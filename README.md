@@ -1,2 +1,17 @@
-# cracktro
-A dedicated presentation system for Agentic Workflows
+# Cracktro
+
+Cracktro is an agent skill for creating and maintaining interactive, browser-based talk decks.
+
+Install it in your repository with GitHub CLI:
+
+```bash
+gh skills add githubnext/cracktro
+```
+
+In non-interactive environments, select the skill explicitly:
+
+```bash
+gh skills add githubnext/cracktro cracktro
+```
+
+See the [skill README](skills/cracktro/README.md) for requirements, setup, preview, and updates.
