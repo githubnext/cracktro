@@ -22,9 +22,9 @@ voice recordings or a populated 41-slide deck. Performance test files are named
 `perf.test.mjs` or `*.perf.test.mjs`; all other `*.test.mjs` files belong to
 the fast suite.
 
-CI runs the fast suite on pull requests and pushes to `main`, and the performance
-suite only on pushes to `main`. The release workflow runs the fast suite. To run
-one test file directly:
+The CI workflow runs the fast suite on pull requests and pushes to `main`; the
+separate Performance workflow runs the performance suite only on pushes to
+`main`. The release workflow runs the fast suite. To run one test file directly:
 
 ```bash
 node --test skills/cracktro/build/visualization.test.mjs

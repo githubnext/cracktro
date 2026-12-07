@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("./test.sh", import.meta.url));
+
+test("fast CI and main-only performance tests use separate workflows", () => {
+  const ci = readFileSync(new URL("../workflows/ci.yml", import.meta.url), "utf8");
+  const perf = readFileSync(new URL("../workflows/cp.yml", import.meta.url), "utf8");
+  assert.match(ci, /^  pull_request:\s*$/m);
+  assert.match(ci, /^  push:\n    branches: \[main\]$/m);
+  assert.match(ci, /run: sh \.github\/scripts\/test\.sh fast/);
+  assert.doesNotMatch(ci, /run: sh \.github\/scripts\/test\.sh perf/);
+  assert.match(perf, /^  push:\n    branches: \[main\]$/m);
+  assert.doesNotMatch(perf, /^  pull_request(?:_target)?:/m);
+  assert.match(perf, /^    if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'$/m);
+  assert.match(perf, /run: sh \.github\/scripts\/test\.sh perf/);
+});
 
 test("CI test runner selects suites, generates the demo, and propagates failures", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-ci-test-"));
