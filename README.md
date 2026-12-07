@@ -15,3 +15,6 @@ gh skills add githubnext/cracktro cracktro
 ```
 
 See the [skill README](skills/cracktro/README.md) for requirements, setup, preview, and updates.
+
+For debugging or contributing to Cracktro's implementation, see
+[CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
