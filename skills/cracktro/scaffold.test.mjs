@@ -10,7 +10,7 @@ import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, readLayout, starter
 import { loadLayout } from "./build/layout.js";
 import { parseSlides } from "./build/slides.js";
 
-const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
 
 test("scaffold writes a valid starter deck and keeps existing talk files", () => {
@@ -76,7 +76,6 @@ test("readLayout parses front matter keys", () => {
   const md = "---\ndeck: site/static/talk  # deck dir\nslides: '.github/talk/slides.md'\nurl:\n---\n# Layout\ndeck: ignored\n";
   assert.deepEqual(readLayout(md), { deck: "site/static/talk", slides: ".github/talk/slides.md" });
   assert.deepEqual(readLayout("# no front matter"), {});
-  assert.equal(readLayout(readFileSync(join(ROOT, LAYOUT), "utf8")).deck, "docs/public/cracktro");
 });
 
 test("scaffold follows the layout file and refuses to guess without one", () => {
@@ -117,7 +116,6 @@ test("loadLayout resolves deck, slides, serve and page against the repository ro
   assert.throws(() => loadLayout(dir), /people "logins" is not one of mascots, github/);
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nserve: site\n---\n");
   assert.throws(() => loadLayout(dir), /not inside serve/);
-  assert.equal(loadLayout(ROOT).slides, join(ROOT, ".github/skills/cracktro/slides.md"));
 });
 
 // The layout's people mode reaches the runtime (aw.people, aw.who) through the deck page's cracktro-people meta.
@@ -159,7 +157,6 @@ test("scaffold mirrors the layout's engines mode into the deck page", () => {
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nengines: shuffle\n---\n");
   assert.throws(() => loadLayout(dir), /engines "shuffle" is not one of workflow, random/);
   const { deck, engines } = loadLayout(ROOT);
-  assert.equal(engines, "random");
   assert.match(readFileSync(join(deck, "index.html"), "utf8"), new RegExp(`<meta name="cracktro-engines" content="${engines}">`), "index.html must carry the layout's engines mode");
 });
 

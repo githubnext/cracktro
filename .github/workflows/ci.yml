@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Generate the demo deck
+        run: node skills/cracktro/scaffold.mjs
+      - name: Run unit tests
+        # These integration checks depend on voice recordings or a populated 41-slide consumer deck.
+        run: |
+          find skills/cracktro -name '*.test.mjs' -exec node --test \
+            --test-skip-pattern='checking the voice track needs no Python interpreter|encode the exact slide collection in deck order as the runtime decodes it' {} +
