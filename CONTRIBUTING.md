@@ -68,7 +68,10 @@ the layout and deck, rather than adding guessed layout or deck files here.
 
 The performance guard also launches a browser and can take longer than the
 unit tests. Consult `skills/cracktro/perf.md` for its browser requirements and
-budgets. If a browser or layout prerequisite is unavailable, report the exact
+budgets. On Ubuntu 23.10+ (including GitHub-hosted runners), Chromium aborts
+with "No usable sandbox" unless unprivileged user namespaces are allowed; the
+workflows run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`
+first. If a browser or layout prerequisite is unavailable, report the exact
 test and missing prerequisite rather than claiming the check passed.
 
 ## Changes
