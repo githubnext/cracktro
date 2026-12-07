@@ -36,7 +36,7 @@ jobs:
           node-version: 22
 
       - name: Run tests
-        run: node --test $(find skills .github/scripts -name '*.test.mjs' -print)
+        run: sh .github/scripts/test.sh
 
   release:
     needs: tests

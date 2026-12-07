@@ -172,6 +172,24 @@ test("a failed startup reports its phase and stops the heartbeat", async () => {
   assert.equal(lines.length, seen, "heartbeat kept firing after run() failed");
 });
 
+test("browser startup errors retain the first diagnostic when stderr is long", { skip: process.platform === "win32" && "needs a POSIX shell" }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-perf-error-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const broken = join(dir, "broken.sh");
+  writeFileSync(broken, '#!/bin/sh\nprintf "first diagnostic\\n" >&2\nprintf "%5000s\\n" "" >&2\nprintf "last diagnostic\\n" >&2\nexit 1\n', { mode: 0o700 });
+  const cdp = launch(broken, [], 1000);
+  try {
+    await assert.rejects(cdp.send("Browser.getVersion"), error => {
+      assert.match(error.message, /Chrome exited \(1\)/);
+      assert.match(error.message, /first diagnostic/);
+      assert.match(error.message, /last diagnostic/);
+      return true;
+    });
+  } finally {
+    await cdp.close();
+  }
+});
+
 test("invalid numeric flags are rejected before any server or browser starts", async () => {
   const bad = [
     ["--heartbeat", "abc"],
