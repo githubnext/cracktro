@@ -1638,7 +1638,7 @@
         new FontFace(family, `url(${JSON.stringify(url)}) format("woff2")`, { display: "block" })
           .load()
           .then(face => (document.fonts.add(face), true))
-          .catch(err => (console.warn(`BrandGrid: font ${url} failed to load`, err), false))
+          .catch(err => (console.warn("BrandGrid: font %s failed to load", url, err), false))
       );
     return fontLoads.get(url);
   }

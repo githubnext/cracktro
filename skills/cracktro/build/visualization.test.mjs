@@ -206,6 +206,11 @@ test("the Markdown inventory states coverage and says nothing can be inferred wi
   assert.doesNotMatch(empty, /### Techniques|No example among/);
 });
 
+test("tour names escape backslashes before table separators", () => {
+  const inv = visualInventory(parseSlides(FIXTURE), { tours: { "path\\|name": [] } });
+  assert.ok(renderVisualInventory(inv).includes("| path\\\\\\|name |"));
+});
+
 test("partial slides without techniques count as unknown, not as evidence a technique is unused", () => {
   const data = (id, techniques) => ["### " + id + " {#" + id + "}", "", "#### Summary", "", "Summary " + id + ".", "", "#### Keywords", "", "k" + id, "", "#### Captions", "", "- c", "- d", "", "#### Visualization", "", "slide-type: data", ...(techniques ? ["techniques: " + techniques] : []), ""].join("\n");
   const inv = visualInventory(parseSlides([data("a", "bar-chart"), data("b"), data("c")].join("\n"), "s.md"));

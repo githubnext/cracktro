@@ -336,7 +336,7 @@ export function visualInventory(slides, { tours = {}, mode = DEFAULT_MODE } = {}
 
 /** @typedef {ReturnType<typeof visualInventory>} VisualInventory */
 
-const cell = (/** @type {unknown} */ v) => String(v).replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+const cell = (/** @type {unknown} */ v) => String(v).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 const examples = (/** @type {string[]} */ ids) => ids.slice(0, 5).map(id => `#${id}`).join(", ") + (ids.length > 5 ? ` (+${ids.length - 5})` : "");
 const TITLES = /** @type {const} */ ([
   ["narrative-pattern", "Narrative patterns"],
