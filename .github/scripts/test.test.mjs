@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -8,14 +8,33 @@ import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("./test.sh", import.meta.url));
 
-test("CI test runner generates the demo, skips consumer-only checks and propagates failures", t => {
+test("fast CI and main-only performance tests use separate workflows", () => {
+  const ci = readFileSync(new URL("../workflows/ci.yml", import.meta.url), "utf8");
+  const perf = readFileSync(new URL("../workflows/cp.yml", import.meta.url), "utf8");
+  assert.match(ci, /^  pull_request:\s*$/m);
+  assert.match(ci, /^  push:\n    branches: \[main\]$/m);
+  assert.match(ci, /run: sh \.github\/scripts\/test\.sh fast/);
+  assert.doesNotMatch(ci, /run: sh \.github\/scripts\/test\.sh perf/);
+  assert.match(perf, /^  push:\n    branches: \[main\]$/m);
+  assert.doesNotMatch(perf, /^  pull_request(?:_target)?:/m);
+  assert.match(perf, /^    if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'$/m);
+  assert.match(perf, /run: sh \.github\/scripts\/test\.sh perf/);
+});
+
+test("CI test runner selects suites, generates the demo, and propagates failures", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-ci-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  mkdirSync(join(dir, "skills/cracktro"), { recursive: true });
+  mkdirSync(join(dir, "skills/cracktro/perf"), { recursive: true });
   mkdirSync(join(dir, ".github/scripts"), { recursive: true });
   writeFileSync(join(dir, "skills/cracktro/scaffold.mjs"), 'import { writeFileSync } from "node:fs"; writeFileSync("demo-ready", "");');
-  const fixture = join(dir, "skills/cracktro/fixture.test.mjs");
-  writeFileSync(fixture, `
+  writeFileSync(
+    join(dir, "skills/cracktro/perf/perf.mjs"),
+    'export const findChrome = () => process.env.FIXTURE_NO_CHROME ? undefined : "/fixture/chrome";'
+  );
+  const fast = join(dir, "skills/cracktro/fixture.test.mjs");
+  const perf = join(dir, "skills/cracktro/fixture.perf.test.mjs");
+  const legacyPerf = join(dir, "skills/cracktro/perf/perf.test.mjs");
+  writeFileSync(fast, `
     import { test } from "node:test";
     import { existsSync } from "node:fs";
     import assert from "node:assert/strict";
@@ -23,14 +42,60 @@ test("CI test runner generates the demo, skips consumer-only checks and propagat
     test("checking the voice track needs no Python interpreter", () => assert.fail());
     test("encode the exact slide collection in deck order as the runtime decodes it", () => assert.fail());
   `);
+  writeFileSync(perf, 'import { test } from "node:test"; test("perf failure", () => { throw new Error("perf failure"); });');
+  writeFileSync(legacyPerf, 'import { test } from "node:test"; test("legacy perf failure", () => { throw new Error("legacy perf failure"); });');
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  const run = () => spawnSync("sh", [script], { cwd: dir, env, encoding: "utf8" });
-  const success = run();
-  assert.equal(success.status, 0, success.stdout + success.stderr);
+  delete env.FIXTURE_NO_CHROME;
+  const run = (args = [], extraEnv = {}) => spawnSync("sh", [script, ...args], { cwd: dir, env: { ...env, ...extraEnv }, encoding: "utf8" });
 
-  writeFileSync(fixture, 'import { test } from "node:test"; test("failure", () => { throw new Error("expected failure"); });');
-  const failure = run();
-  assert.notEqual(failure.status, 0);
-  assert.match(failure.stdout, /expected failure/);
+  const fastSuccess = run();
+  assert.equal(fastSuccess.status, 0, fastSuccess.stdout + fastSuccess.stderr);
+  assert.doesNotMatch(fastSuccess.stdout, /perf failure/);
+
+  writeFileSync(fast, 'import { test } from "node:test"; test("fast failure", () => { throw new Error("fast failure"); });');
+  writeFileSync(perf, `
+    import { test } from "node:test";
+    import { existsSync, writeFileSync } from "node:fs";
+    import assert from "node:assert/strict";
+    test("perf runs after the demo is generated", () => {
+      assert.ok(existsSync("demo-ready"));
+      writeFileSync("perf-ran", "");
+    });
+  `);
+  writeFileSync(legacyPerf, `
+    import { test } from "node:test";
+    import { writeFileSync } from "node:fs";
+    test("legacy perf file runs", () => writeFileSync("legacy-perf-ran", ""));
+  `);
+  const perfSuccess = run(["perf"]);
+  assert.equal(perfSuccess.status, 0, perfSuccess.stdout + perfSuccess.stderr);
+  assert.ok(existsSync(join(dir, "perf-ran")));
+  assert.ok(existsSync(join(dir, "legacy-perf-ran")));
+  assert.doesNotMatch(perfSuccess.stdout, /fast failure/);
+
+  const fastFailure = run(["fast"]);
+  assert.notEqual(fastFailure.status, 0);
+  assert.match(fastFailure.stdout, /fast failure/);
+
+  writeFileSync(perf, 'import { test } from "node:test"; test("perf failure", () => { throw new Error("perf failure"); });');
+  const perfFailure = run(["perf"]);
+  assert.notEqual(perfFailure.status, 0);
+  assert.match(perfFailure.stdout, /perf failure/);
+
+  const noChrome = run(["perf"], { FIXTURE_NO_CHROME: "1" });
+  assert.notEqual(noChrome.status, 0);
+  assert.match(noChrome.stderr, /require Chrome or Chromium/);
+
+  rmSync(perf);
+  rmSync(legacyPerf);
+  const noPerfTests = run(["perf"]);
+  assert.notEqual(noPerfTests.status, 0);
+  assert.match(noPerfTests.stderr, /No perf test files found/);
+
+  for (const args of [["all"], ["fast", "perf"]]) {
+    const invalid = run(args);
+    assert.equal(invalid.status, 2);
+    assert.match(invalid.stderr, /Usage:/);
+  }
 });
