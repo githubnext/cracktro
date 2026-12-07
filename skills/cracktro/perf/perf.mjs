@@ -111,10 +111,16 @@ export function launch(chrome, extra, timeoutMs = 60000) {
   const proc = spawn(chrome, args, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
   let id = 0,
     buf = "",
-    stderr = "";
+    stderrHead = "",
+    stderrTail = "";
   const pending = new Map(),
     listeners = [];
-  proc.stderr.on("data", d => (stderr = (stderr + d).slice(-4000)));
+  proc.stderr.on("data", d => {
+    const text = d.toString();
+    const remaining = 4000 - stderrHead.length;
+    stderrHead += text.slice(0, remaining);
+    stderrTail = (stderrTail + text.slice(remaining)).slice(-4000);
+  });
   proc.stdio[4].on("data", d => {
     buf += d;
     let i;
@@ -129,11 +135,12 @@ export function launch(chrome, extra, timeoutMs = 60000) {
     }
   });
   let dead = null;
-  const exited = new Promise(ok => proc.on("exit", ok));
+  const exited = new Promise(ok => proc.on("close", (code, signal) => ok({ code, signal })));
   proc.on("error", e => (dead = e));
   proc.stdio[3].on("error", () => {});
-  exited.then(code => {
-    dead ??= new Error(`Chrome exited (${code}): ${stderr.trim().split("\n").slice(-3).join(" ")}`);
+  exited.then(({ code, signal }) => {
+    const stderr = [stderrHead.trim(), stderrTail.trim()].filter(Boolean).join(" ... ").replace(/\s*\n\s*/g, " ");
+    dead ??= new Error(`Chrome exited (${signal ? `signal ${signal}` : code}): ${stderr}`);
     pending.forEach(p => p.fail(dead));
   });
   const send = (method, params = {}, sessionId) =>

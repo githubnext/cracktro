@@ -14,7 +14,10 @@ the skill belongs to the consuming repository and is not part of this checkout.
    when the change crosses module boundaries.
 
 There is no root package manifest or install step for the Node tests; they use
-Node's built-in test runner. From the repository root, run one test file with:
+Node's built-in test runner. CI and release both run `sh .github/scripts/test.sh`,
+which generates the configured demo and skips two checks requiring consumer
+voice recordings or a populated 41-slide deck. From the repository root, run
+one test file with:
 
 ```bash
 node --test skills/cracktro/build/visualization.test.mjs
@@ -57,16 +60,18 @@ repository itself does not contain a configured deck to preview.
 
 Some tests exercise Cracktro inside a consuming repository. They need that
 repository's `.github/cracktro.md` layout, which describes its deck, slides,
-and preview paths. This source-only checkout does not include that file, so
-layout-dependent tests (including some scaffold, voice, and editorial tests)
-can fail before reaching the behavior under test. Treat the missing layout as
-an environment prerequisite, not as a reason to add a guessed layout to this
-repository. Run those tests in a configured consuming repository or a test
-fixture that supplies the layout.
+and preview paths. The layout in this repository points to a generated demo;
+without that demo, layout-dependent tests (including some scaffold, voice, and
+editorial tests) can fail before reaching the behavior under test. Run those
+tests in a configured consuming repository or an isolated fixture that supplies
+the layout and deck, rather than adding guessed layout or deck files here.
 
 The performance guard also launches a browser and can take longer than the
 unit tests. Consult `skills/cracktro/perf.md` for its browser requirements and
-budgets. If a browser or layout prerequisite is unavailable, report the exact
+budgets. On Ubuntu 23.10+ (including GitHub-hosted runners), Chromium aborts
+with "No usable sandbox" unless unprivileged user namespaces are allowed; the
+workflows run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`
+first. If a browser or layout prerequisite is unavailable, report the exact
 test and missing prerequisite rather than claiming the check passed.
 
 ## Changes

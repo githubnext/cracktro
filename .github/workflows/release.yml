@@ -35,8 +35,11 @@ jobs:
         with:
           node-version: 22
 
+      # Ubuntu 24.04 AppArmor blocks the user namespaces Chromium's sandbox needs.
+      - name: Allow Chromium sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run tests
-        run: node --test $(find skills .github/scripts -name '*.test.mjs' -print)
+        run: sh .github/scripts/test.sh
 
   release:
     needs: tests

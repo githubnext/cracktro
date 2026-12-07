@@ -1,7 +1,6 @@
 name: CI
 
 on:
-  push:
   pull_request:
 
 permissions: {}
@@ -18,10 +17,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: Generate the demo deck
-        run: node skills/cracktro/scaffold.mjs
+      # Ubuntu 24.04 AppArmor blocks the user namespaces Chromium's sandbox needs.
+      - name: Allow Chromium sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run unit tests
-        # These integration checks depend on voice recordings or a populated 41-slide consumer deck.
-        run: |
-          find skills/cracktro -name '*.test.mjs' -exec node --test \
-            --test-skip-pattern='checking the voice track needs no Python interpreter|encode the exact slide collection in deck order as the runtime decodes it' {} +
+        run: sh .github/scripts/test.sh
