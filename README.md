@@ -18,3 +18,7 @@ See the [skill README](skills/cracktro/README.md) for requirements, setup, previ
 
 For debugging or contributing to Cracktro's implementation, see
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## Releases
+
+Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the Node.js test suite, then creates a `vMAJOR.MINOR.PATCH` tag and GitHub release with generated release notes. The first release starts from `v0.0.0`.
