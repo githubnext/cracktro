@@ -14,16 +14,24 @@ the skill belongs to the consuming repository and is not part of this checkout.
    when the change crosses module boundaries.
 
 There is no root package manifest or install step for the Node tests; they use
-Node's built-in test runner. CI and release both run `sh .github/scripts/test.sh`,
-which generates the configured demo and skips two checks requiring consumer
-voice recordings or a populated 41-slide deck. From the repository root, run
-one test file with:
+Node's built-in test runner. From the repository root, run the fast suite with
+`sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`) and the
+long-running browser performance suite with `sh .github/scripts/test.sh perf`.
+Both generate the configured demo; the runner skips checks requiring consumer
+voice recordings or a populated 41-slide deck. Performance test files are named
+`perf.test.mjs` or `*.perf.test.mjs`; all other `*.test.mjs` files belong to
+the fast suite.
+
+CI runs the fast suite on pull requests and pushes to `main`, and the performance
+suite only on pushes to `main`. The release workflow runs the fast suite. To run
+one test file directly:
 
 ```bash
 node --test skills/cracktro/build/visualization.test.mjs
 ```
 
-Run all discoverable Node tests with:
+Run all discoverable Node tests directly (including performance tests and without
+the CI runner's consumer-only skips) with:
 
 ```bash
 node --test
@@ -66,13 +74,14 @@ editorial tests) can fail before reaching the behavior under test. Run those
 tests in a configured consuming repository or an isolated fixture that supplies
 the layout and deck, rather than adding guessed layout or deck files here.
 
-The performance guard also launches a browser and can take longer than the
-unit tests. Consult `skills/cracktro/perf.md` for its browser requirements and
-budgets. On Ubuntu 23.10+ (including GitHub-hosted runners), Chromium aborts
-with "No usable sandbox" unless unprivileged user namespaces are allowed; the
-workflows run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`
-first. If a browser or layout prerequisite is unavailable, report the exact
-test and missing prerequisite rather than claiming the check passed.
+The performance suite requires Chrome or Chromium and fails if no browser is
+found; its individual browser tests skip when run directly without one. Consult
+`skills/cracktro/perf.md` for browser requirements and budgets. On Ubuntu
+23.10+ (including GitHub-hosted runners), Chromium aborts with "No usable
+sandbox" unless unprivileged user namespaces are allowed; the performance CI
+job runs `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` first.
+If a browser or layout prerequisite is unavailable, report the exact test and
+missing prerequisite rather than claiming the check passed.
 
 ## Changes
 

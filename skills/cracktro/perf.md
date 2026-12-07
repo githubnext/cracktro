@@ -7,7 +7,8 @@ Load when a change touches `runtime.js` (frame loop, background, transitions), a
 ```bash
 node .github/skills/cracktro/perf/perf.mjs                # whole deck, ~9 min, exit 0 pass / 1 budget exceeded / 2 tool error
 node .github/skills/cracktro/perf/perf.mjs --slides security,dreaming --revisits 1   # changed slides only (ids from slides.md)
-node --test .github/skills/cracktro/perf/perf.test.mjs   # guard regression test on a runaway fixture deck (perf/fixture.html)
+node --test .github/skills/cracktro/perf/unit.test.mjs  # fast guard tests, no browser required
+node --test .github/skills/cracktro/perf/perf.test.mjs  # slow browser regression tests on perf/fixture.html
 ```
 
 - Dependency-free Node (`perf/perf.mjs`; gh-aw aliases: `npm --prefix docs run perf:cracktro`, `test:cracktro-perf`): serves the layout's `serve` and opens its deck (`--root DIR --path /page.html` override; without both, a missing or invalid `.github/cracktro.md` exits 2), drives the real deck in headless Chrome over the DevTools pipe at 1920x1080, DPR 1.

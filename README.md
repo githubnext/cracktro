@@ -21,4 +21,4 @@ For debugging or contributing to Cracktro's implementation, see
 
 ## Releases
 
-Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the Node.js test suite, then creates a `vMAJOR.MINOR.PATCH` tag and GitHub release with generated release notes. The first release starts from `v0.0.0`.
+Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, then creates a `vMAJOR.MINOR.PATCH` tag and GitHub release with generated release notes. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
