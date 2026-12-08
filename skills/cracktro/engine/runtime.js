@@ -7248,7 +7248,10 @@
         img.src = "";
       }
       crop(gridc, gridc.width / innerWidth);
-      const skip = lib.isEvidenceSlot;
+      const skip = lib.isEvidenceSlot ?? (el =>
+        el.hasAttribute("data-cracktro-evidence-slot") ||
+        el.classList.contains("cr-evb-slot") ||
+        el.classList.contains("evb-slot"));
       paint(await lib.picture(s.el, { width: W, height: H, skip }));
       return { jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) };
     }

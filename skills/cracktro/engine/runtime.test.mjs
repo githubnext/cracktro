@@ -7,6 +7,24 @@ const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const helpers = new Function("h", `${source.slice(source.indexOf("  const chromeClass"), source.indexOf("  // Split text"))}
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
 
+test("runtime PDF export excludes all slot markers with an older copied PDF engine", () => {
+  const start = source.indexOf("      const skip = lib.isEvidenceSlot");
+  const end = source.indexOf("      paint(await lib.picture", start);
+  const skipFor = new Function("lib", `${source.slice(start, end)}return skip;`);
+  const skip = skipFor({});
+  const marker = (classes = [], attributes = []) => ({
+    classList: { contains: name => classes.includes(name) },
+    hasAttribute: name => attributes.includes(name),
+  });
+  assert.equal(skip(marker(["cr-evb-slot"])), true);
+  assert.equal(skip(marker([], ["data-cracktro-evidence-slot"])), true);
+  assert.equal(skip(marker(["evb-slot", "evb-low"])), true);
+  assert.equal(skip(marker(["cr-evb"])), false);
+  assert.equal(skip(marker()), false);
+  const shared = () => true;
+  assert.equal(skipFor({ isEvidenceSlot: shared }), shared);
+});
+
 test("chrome namespace leaves deck helper classes and public modes alone", () => {
   for (const name of ["dots", "notes", "progress", "arrows", "snd", "evb", "evd-code", "fz-list", "smp-col", "tmr-arc", "awd-ph", "ph-body", "kb-k"]) {
     assert.equal(helpers.chromeClass(name), `cr-${name}`);

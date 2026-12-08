@@ -273,7 +273,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(await captureSlides(p, [slides[2], slides[0]], { outDir: workspace, log() {} }), 4,
         "reverse id order still replays the forward initial state and both steps");
     });
-    await t.test("PDF picker exports only selected slides in deck order with populated still frames", async () => {
+    await t.test("PDF picker with older PDF engine excludes evidence slots and preserves populated still frames", async () => {
       const p = await page("?motion=1", 1280, 720);
       await browser.send("Browser.setDownloadBehavior", { behavior: "allowAndName", downloadPath: workspace, eventsEnabled: true });
       const downloaded = new Promise((done, reject) => {
@@ -291,6 +291,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
           script.src = "/pdf.js"; script.onload = done; script.onerror = reject;
           document.head.append(script);
         });
+        delete CracktroPdf.isEvidenceSlot;
         window.pdfFrames = [];
         const picture = CracktroPdf.picture;
         CracktroPdf.picture = async (el, options) => {
@@ -303,6 +304,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
               code: el.querySelector(".loop-code")?.textContent,
               picturedCode: markup.includes("safe-outputs: [add-comment]"),
               picturedSvg: markup.includes("fm-pill"),
+              picturedEvidenceSlots: /cr-evb-slot|data-cracktro-evidence-slot|legacy-slot|legacy-low-slot/.test(markup),
             });
             return image;
           }
@@ -330,6 +332,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(result.frames.map(f => f.title), ["Fixture", "Light"]);
       assert.deepEqual(result.frames[0].steps, [2, 2]);
       assert.equal(result.frames[0].picturedSvg, true);
+      assert.equal(result.frames[0].picturedEvidenceSlots, false);
       assert.equal(result.frames[1].code, "imports:\n  - connectors/linear.md\ntools: [get-issue, list-comments]\nsafe-outputs: [add-comment]");
       assert.equal(result.frames[1].picturedCode, true);
       assert.match(result.status, /\(2 pages,/);

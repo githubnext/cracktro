@@ -124,7 +124,11 @@
           if (a.effect && a.effect.getComputedTiming().endTime !== Infinity) a.finish();
         } catch {}
       await wait(step);
-      const img = await lib.picture(s.el, { width: W, height: H, skip: lib.isEvidenceSlot });
+      const skip = lib.isEvidenceSlot ?? (el =>
+        el.hasAttribute("data-cracktro-evidence-slot") ||
+        el.classList.contains("cr-evb-slot") ||
+        el.classList.contains("evb-slot"));
+      const img = await lib.picture(s.el, { width: W, height: H, skip });
       const c = document.createElement("canvas");
       c.width = W;
       c.height = H;

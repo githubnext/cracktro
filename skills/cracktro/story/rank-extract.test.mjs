@@ -20,7 +20,7 @@ function element({ classes = [], evidenceButton = false } = {}) {
   };
 }
 
-function contextFor(slides, { picture } = {}) {
+function contextFor(slides, { picture, oldPdf = false } = {}) {
   let current = -1;
   const deck = {
     list: () => slides.map(({ id }, index) => ({ id, heading: id, index })),
@@ -35,6 +35,7 @@ function contextFor(slides, { picture } = {}) {
       el.classList?.contains("cr-evb-slot") ||
       el.classList?.contains("evb-slot"), picture },
   };
+  if (oldPdf) delete window.CracktroPdf.isEvidenceSlot;
   const canvases = {
     createElement(tag) {
       assert.equal(tag, "canvas");
@@ -60,12 +61,14 @@ test("story extraction recognizes automatic and manually placed evidence buttons
   assert.deepEqual(Array.from(records, ({ id, evidence }) => [id, evidence]), [["automatic", true], ["manual", true]]);
 });
 
-test("story capture delegates automatic, manual and legacy slot exclusion to PDF", async () => {
+for (const oldPdf of [false, true]) {
+test(`story capture excludes automatic, manual and legacy slots with ${oldPdf ? "old" : "current"} PDF`, async () => {
   let skip;
   const rank = contextFor([{
     id: "manual",
     el: element(),
   }], {
+    oldPdf,
     picture: async (_el, options) => {
       skip = options.skip;
       return { src: "" };
@@ -80,4 +83,6 @@ test("story capture delegates automatic, manual and legacy slot exclusion to PDF
   assert.equal(skip(marker([], ["data-cracktro-evidence-slot"])), true);
   assert.equal(skip(marker(["evb-slot"])), true);
   assert.equal(skip(marker(["cr-evb"])), false);
+  assert.equal(skip(marker()), false);
 });
+}

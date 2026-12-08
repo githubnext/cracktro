@@ -43,6 +43,7 @@ regenerable by `evidence.mjs`, never hand-maintained.
   ```
 
   The runtime-generated `.cr-evb-slot` and legacy `.evb-slot` classes are also recognized as slot markers for compatibility. Legacy `.evb-slot` keeps its old top-right positioning (`right: 110px; top: 76px`); adding `.evb-low` moves it to `top: 150px`. The stable attribute is preferred for manual placement because it marks export exclusion without applying that legacy positioning.
+  Runtime PDF export and story capture also recognize all three markers when using an older copied `pdf.js` without the shared slot helper.
 - Captions don't change, so no voice rebuild; add `show evidence` to the slide's Keywords in `slides.md`.
 
 ## 2. Add a panel
