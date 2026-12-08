@@ -370,20 +370,35 @@ composition: panels
 animation: progressive-reveal
 devices: evidence-drill, highlight, annotation
 
-### How the voice works {#how-the-voice-works}
+### A changed caption mutes its old recording {#how-the-voice-works}
 
 #### Summary
 
-Recorded clips play only while their caption hash still matches; otherwise a local browser voice reads the captions.
+The voice is built from the captions: each recording is stamped with a hash of its caption lines and plays only while that hash still matches, so a changed caption mutes the old take and a local browser voice reads the new words until voice.mjs rebuilds it.
 
 #### Keywords
 
-voice track, text to speech, caption hash, stale clip, speechSynthesis, voice.md
+voice track, voice pipeline, text to speech, caption hash, FNV-1a, stale clip, voice/index.js, voice.mjs check, voice.mjs build, speechSynthesis, browser voice, V key, voice.md
 
 #### Captions
 
-- What stops a recording from saying the wrong thing?
-- Each clip carries a hash of its captions, and a changed caption falls back to browser speech.
+- Last week you recorded the voice. Today you change one caption.
+- Does the recording still say the old words?
+- Never. It carries a fingerprint of its words; change one and a browser voice takes over.
+- Then voice check names the clip to rebuild.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: journey, anomaly
+techniques: flow-diagram, code-listing
+composition: panels
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation
 
 ### One data entry restyles the whole deck {#design-a-theme}
 
