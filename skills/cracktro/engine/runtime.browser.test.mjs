@@ -525,6 +525,28 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         }
       }
     });
+    await t.test("the break timer slides like a slide: in from the right, and ←/→ slide the time", async () => {
+      const slides = async query => {
+        const p = await page(query, 1280, 720);
+        return p.evaluate(() => {
+          const tmr = document.querySelector(".cr-tmr"), time = document.querySelector(".cr-tmr-n");
+          document.querySelector(".cr-tmb").click();
+          const shift = key => {
+            for (const a of time.getAnimations()) a.cancel();
+            tmr.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+            return time.getAnimations().map(a => a.effect.getKeyframes()[0].transform);
+          };
+          const frames = name => [...document.styleSheets].flatMap(s => [...s.cssRules]).find(r => r.type === CSSRule.KEYFRAMES_RULE && r.name === name)?.cssText;
+          return { right: shift("ArrowRight"), left: shift("ArrowLeft"), in: frames("tmr-in"), out: frames("tmr-out") };
+        });
+      };
+      const moving = await slides("?motion=1");
+      assert.deepEqual([moving.right, moving.left], [["translateX(40%)"], ["translateX(-40%)"]]);
+      assert.match(moving.in, /translateX\(100%\)/);
+      assert.match(moving.out, /translateX\(100%\)/);
+      const still = await slides("?motion=0");
+      assert.deepEqual([still.right, still.left], [[], []], "no slide with animations off");
+    });
     await t.test("settlement waits through staged light/dark navigation and emits the final id", async () => {
       const p = await page("?motion=1", 1280, 720);
       const result = await p.evaluate(async () => {
