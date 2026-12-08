@@ -1394,7 +1394,7 @@
     engines: Object.freeze([...AW_ENGINES]),
     names: Object.freeze({ ...AW_NAMES }),
     brands: /** @type {CracktroDeck.AW["brands"]} */ (Object.freeze(Object.fromEntries(Object.entries(AW_BRAND).map(([k, v]) => [k, Object.freeze({ ...v })])))),
-    icons: Object.freeze(Object.fromEntries(Object.entries(AW_ICONS).map(([k, v]) => [k, Object.freeze([...v])]))),
+    icons: /** @type {Readonly<Record<keyof typeof AW_ICONS, readonly string[]>>} */ (Object.freeze(Object.fromEntries(Object.entries(AW_ICONS).map(([k, v]) => [k, Object.freeze([...v])])))),
     avatars: Object.freeze({ ...AW_AVATARS }),
     esc: awEsc,
     brand: awBrand,
