@@ -117,7 +117,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   });
   assert.deepEqual(title.el.descendants().filter(element => element.tag === "code").map(element => element.textContent), [
     "gh skill install githubnext/cracktro skills/cracktro --agent universal --force",
-    "/cracktro",
+    "/cracktro create deck",
   ]);
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
   // Every slide list section matches a slide object id, or a band header's pinned id in BANDS.
@@ -732,7 +732,7 @@ test("starter title copies each command and reports clipboard failures", async (
   await buttons[1].attrs.onclick();
   assert.deepEqual(copied, [
     "gh skill install githubnext/cracktro skills/cracktro --agent universal --force",
-    "/cracktro",
+    "/cracktro create deck",
   ]);
   assert.deepEqual(buttons.map(button => button.textContent), ["Copied!", "Copied!"]);
   assert.deepEqual(statuses.map(status => status.textContent), ["Install command copied.", "Agent prompt copied."]);

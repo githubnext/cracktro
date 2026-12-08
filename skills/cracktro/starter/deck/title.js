@@ -70,7 +70,7 @@ window.CracktroDeck.slide({
           "div",
           { class: "ct-title-commands" },
           command("gh skill install githubnext/cracktro skills/cracktro --agent universal --force", "install command"),
-          command("/cracktro", "agent prompt")
+          command("/cracktro create deck", "agent prompt")
         )
       ),
     };
