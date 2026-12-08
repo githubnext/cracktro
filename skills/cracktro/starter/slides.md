@@ -259,24 +259,35 @@ data-driven, augmentation, arrays, map, code, generated cards, slide patterns, i
 - How does one array become a set of cards?
 - Each illustrative row becomes one card; measured figures also need a source and refresh guide.
 
-### Show evidence {#show-evidence}
-
-#### Notes
-
-illustrative
+### One click shows the lines behind a claim {#show-evidence}
 
 #### Summary
 
-The shared runtime can bundle a source excerpt in a modal, highlight supporting lines, and pause the slide while it is open.
+A Show evidence button opens the exact source lines behind a slide's claim, bundled with the deck and pinned to a commit, and the slide holds still until Esc returns to the same step.
 
 #### Keywords
 
-evidence, source excerpt, pinned permalink, modal, highlight, focus, bundle
+show evidence, source excerpt, pinned permalink, modal, highlighted line, citation, Esc, refresh/evidence.md
 
 #### Captions
 
-- How can a reader check the source behind a slide's claim?
-- Add a bundled excerpt and a pinned link. This panel is illustrative, not a live citation.
+- How does an audience check a claim without leaving the talk?
+- They click once, and the exact line behind it lights up, pinned to a commit and bundled with the deck.
+- And the talk waits while they read?
+- Everything on the slide freezes until Esc, then it carries on from the same step.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: journey
+techniques: flow-diagram, code-listing
+composition: panels
+animation: progressive-reveal
+devices: evidence-drill, highlight, annotation
 
 ### How the voice works {#how-the-voice-works}
 

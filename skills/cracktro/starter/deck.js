@@ -57,12 +57,6 @@
     .ct-title-command { display: grid; gap: 12px; padding: 18px 24px; border: 1px solid #3d444d; border-radius: 14px; background: #0d1117e8; }
     .ct-title-command b { color: #8cf2a6; font: 500 18px/1.2 var(--mono); letter-spacing: .1em; }
     .ct-title-command code { color: #e6edf3; font: 400 20px/1.4 var(--mono); overflow-wrap: anywhere; }
-    .ct-bars { position: absolute; inset: 0; pointer-events: none; }
-    .ct-bars i { position: absolute; left: 0; right: 0; top: 34%; height: 18px; opacity: .1;
-      background: linear-gradient(#0a241b, #08872b 30%, #8cf2a6 50%, #08872b 70%, #0a241b);
-      animation: ct-bar 18s ease-in-out infinite; animation-delay: calc(var(--n) * -1.4s); }
-    @keyframes ct-bar { 0%, 100% { transform: translateY(-48px); } 50% { transform: translateY(48px); } }
-    @media (prefers-reduced-motion: reduce) { .ct-bars { display: none; } }
 
     /* live slide map (Bands, lines and columns) */
     .ct-map { display: grid; gap: 14px; align-content: start; padding: 28px 30px; border-radius: 22px; background: #0d1117d0; border: 1px solid #30363d; }
@@ -215,7 +209,34 @@
     .ct .ct-vz-side .ct-code[data-at]:not(.on) { display: none; }
     .ct-vz-side.rec .ct-vz-card { padding: 10px 22px; }
     .ct-vz-side.rec .ct-vz-card span, .ct-vz-side.rec .ct-data-note { display: none; }
+    /* Show evidence: claim → panel → Esc trace around a real evidence button */
+    .ct-ev { display: grid; grid-template-columns: 470px 110px 1fr; grid-template-rows: auto auto; gap: 26px 0; align-items: center; }
+    .ct-ev-claim { gap: 22px; }
+    .ct-ev-say { margin: 0; font: 700 38px/1.2 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
+    .ct-ev-act { display: flex; align-items: center; gap: 16px; color: #9198a1; font: 400 21px/1.3 var(--mono); }
+    .ct-ev-act .cr-evb { margin-left: auto; width: 72px; height: 72px; border-radius: 14px; opacity: .8; }
+    .ct-ev-act .cr-evb svg { width: 38px; height: 38px; }
+    .ct-ev-ring { width: 54px; height: 54px; border-radius: 50%; border: 4px dashed var(--ac); animation: ct-orbit-spin 4s linear infinite; }
+    .ct-ev-arrow { display: grid; justify-items: center; color: var(--ac); font: 700 48px/1 var(--mono); }
+    .ct-ev-arrow span { font: 500 20px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .ct-ev-panel { display: grid; gap: 12px; padding: 22px 30px 24px; border: 2px solid #4493f8; border-radius: 16px; background: #0d1117; box-shadow: 0 24px 80px #000c; }
+    .ct-ev-bar { display: flex; justify-content: space-between; align-items: center; color: #79c0ff; font: 600 18px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .ct-ev-bar kbd { font-size: 18px; letter-spacing: 0; text-transform: none; }
+    .ct-ev-panel h3 { margin: 0; font: 700 34px/1.15 var(--sans); color: #f0f6fc; }
+    .ct-ev-file, .ct-ev-src { margin: 0; font: 500 19px/1.3 var(--mono); color: #9198a1; }
+    .ct-ev-src { color: #79c0ff; }
+    .ct-ev-code { margin: 0; padding: 12px 0; border: 1px solid #3d444d; border-radius: 10px; background: #010409; font: 400 19px/1.6 var(--mono); color: #c9d1d9; }
+    .ct-ev-l { display: grid; grid-template-columns: 4.2ch 2ch 1fr; padding-right: 12px; border-left: 6px solid transparent; }
+    .ct-ev-l b { padding-right: 1ch; text-align: right; color: #6e7681; font-weight: 400; }
+    .ct-ev-l i { color: #79c0ff; font-style: normal; }
+    .ct-ev-l.mark { background: #4493f829; border-left-color: #4493f8; color: #f0f6fc; font-weight: 700; }
+    .ct-ev-l.mark b { color: #79c0ff; }
+    .ct-ev-back { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center; padding: 14px 28px; border: 1px dashed color-mix(in srgb, var(--ac) 60%, #3d444d); border-radius: 18px; }
+    .ct-ev-back p { margin: 0; font-size: 28px; color: #e6edf3; }
+    .ct-ev-esc { display: flex; gap: 12px; align-items: center; color: var(--ac); font: 700 40px/1 var(--mono); }
+    .ct-ev-back .ct-code { padding: 12px 20px; font-size: 21px; }
     @media (prefers-reduced-motion: reduce) {
+      .ct-ev-ring { animation: none; }
       .ct-ring, .ct-core::after, .ct-flow-svg .packet, .slide.active .ct-chart-bar i { animation: none; }
       .ct-vz-u, .ct-vz-l { transition: none; }
       .ct-core::after, .ct-flow-svg .packet { display: none; }
@@ -1133,40 +1154,109 @@
       });
     }
 
-    // Evidence: a bundled excerpt, pinned to its public source
-    out.push({
-      id: "show-evidence",
-      group: "build",
-      notes:
-        "What: The evidence panel is an illustrative, static preview of a feature in the shared runtime; real evidence is a bundled excerpt pinned to a public source.\nWhy: Readers can inspect the exact lines behind a claim without a network request, and the deck pauses while the panel is open.\nWhen: Add an evidence config to a slide when it makes a verifiable claim; YAML and Markdown excerpts need a pinned code-view permalink to their exact source lines.",
-      el: h(
+    // Show evidence: a real button beside a claim opens its bundled, pinned source lines; the trace previews that panel
+    {
+      // Real, checkable evidence (refresh/evidence.mjs): the runtime guide line that backs this slide's claim.
+      const ev = {
+        evidence: {
+          kind: "markdown",
+          title: "Evidence holds the slide",
+          file: "skills/cracktro/mechanics.md",
+          first: 158,
+          lines: [
+            "`enter(dir)` resets a slide, `tick(t)` runs only for the current unparked",
+            "slide, and `still()` optionally paints its finished export frame. Use",
+            "`CracktroDeck.now()` or `tick`'s `t`, never wall time, for timed state: tour",
+            "jumps park the slide without re-entering it and stop its clock until return.",
+            "Evidence dialogs also hold its clock and animations.",
+          ],
+          mark: [162],
+          note: "While this panel is open, the slide's clock and animations wait.",
+          href: "https://github.com/githubnext/cracktro/blob/0ac49b092cbc6b5e67d1a8e4dc0a02bb6bed6973/skills/cracktro/mechanics.md?plain=1#L158-L162",
+        },
+      }.evidence;
+      const button = window.CracktroDeck.evidence(ev);
+      const last = ev.first + ev.lines.length - 1;
+      const excerpt = h(
+        "pre",
+        { class: "ct-ev-code", "aria-label": `${ev.file}, lines ${ev.first} to ${last}; highlighted: ${ev.mark.join(", ")}` },
+        ev.lines.map((text, i) => {
+          const n = ev.first + i;
+          const on = ev.mark.includes(n);
+          return h("span", { class: `ct-ev-l${on ? " mark" : ""}` }, h("b", {}, String(n)), h("i", { "aria-hidden": "true" }, on ? "▶" : ""), h("span", {}, text));
+        })
+      );
+      const el = h(
         "section",
         { class: "slide ct build" },
-        head("Build · evidence", ["Show ", em("evidence")], "Bundle the source excerpt with the slide, so a reader can inspect the exact lines behind a claim."),
+        head("Build · evidence", ["One click shows the ", em("lines"), " behind a claim"], "Press → to trace it; click the icon to open the real panel."),
         h(
           "div",
-          { class: "ct-cols" },
+          { class: "ct-ev" },
           h(
             "div",
-            { class: "ct-card" },
-            h("div", { class: "ct-lbl" }, "ILLUSTRATIVE PANEL · NOT A LIVE SOURCE"),
-            h("h3", {}, "Workflow schedule"),
-            h("p", { class: "ct-note" }, "example.yml · lines 12–14"),
-            h("pre", { class: "ct-code" }, "12  schedule:\n", "13    - cron: ", h("b", {}, '"0 9 * * 1-5"'), "\n14  permissions: {}"),
-            h("p", { class: "ct-note" }, "Highlight only the lines that support this slide's claim.")
+            { class: "ct-card ct-ev-claim" },
+            h("div", { class: "ct-lbl" }, "A claim on this slide"),
+            h("p", { class: "ct-ev-say" }, "This slide holds still while its evidence is open."),
+            h("div", { class: "ct-ev-act" }, h("span", { class: "ct-ev-ring", "aria-hidden": "true" }), h("span", {}, "looping animation"), button)
           ),
-          h(
-            "div",
-            { class: "ct-card" },
-            h("div", { class: "ct-lbl" }, "ADD TO A SLIDE"),
-            h("pre", { class: "ct-code" }, "evidence: {\n  kind: ", h("b", {}, '"yaml"'), ",\n  file, title, first, lines,\n  mark, note, href: ", h("b", {}, "pinnedPermalink"), ",\n}"),
-            row(["Button"], "The runtime opens a modal with the bundled lines"),
-            row(["Esc"], "Close and return focus to the same slide"),
-            h("p", { class: "ct-note" }, "Opening it holds the slide clock and animations. YAML/Markdown links point to exact lines at a pinned commit.")
+          at(1, h("div", { class: "ct-ev-arrow", "aria-hidden": "true" }, h("span", {}, "click"), "→")),
+          at(
+            1,
+            h(
+              "div",
+              { class: "ct-ev-panel" },
+              h("div", { class: "ct-ev-bar" }, h("span", {}, "Evidence · Markdown excerpt"), h("kbd", {}, "Close · Esc")),
+              h("h3", {}, ev.title),
+              h("p", { class: "ct-ev-file" }, `${ev.file} · lines ${ev.first}–${last}`),
+              at(2, excerpt),
+              at(2, h("p", { class: "ct-ev-src" }, `Pinned · lines ${ev.first}–${last} at commit ${ev.href.split("/blob/")[1].slice(0, 7)} ↗`))
+            )
+          ),
+          at(
+            3,
+            h(
+              "div",
+              { class: "ct-ev-back" },
+              h("span", { class: "ct-ev-esc" }, "←", kbd("Esc")),
+              h("p", {}, "Back on the same step: focus returns to the icon and the loop resumes."),
+              h("pre", { class: "ct-code" }, "evidence: { kind, file, first,\n  lines, ", h("b", {}, "mark"), ", href }")
+            )
           )
         )
-      ),
-    });
+      );
+      const st = steps(el, 3);
+      const paint = () => button.classList.toggle("cue", Number(el.dataset.step) === 1);
+      paint();
+      out.push({
+        id: "show-evidence",
+        group: "build",
+        reading: {
+          blocks: [
+            { type: "text", text: `The claim "This slide holds still while its evidence is open" has a Show evidence button. One click opens a panel with ${ev.file}, lines ${ev.first} to ${last}, bundled in the deck and pinned to a commit; line ${ev.mark[0]} is highlighted. Esc closes it and returns to the same step.` },
+            { type: "code", text: ev.lines.map((text, i) => `${ev.first + i}  ${text}`).join("\n") },
+          ],
+        },
+        notes:
+          "What: A claim with a real Show evidence button; the steps trace the click, the panel's highlighted line and the Esc return. The panel preview is drawn from the same bundled excerpt the button opens.\nWhy: The audience can check the exact source line behind a claim without leaving the talk; the panel is bundled (no network request) and pinned to a commit. Open it live and the looping ring stops until Esc.\nWhen: Give a slide an evidence config when it makes a verifiable claim; Markdown and YAML excerpts need a pinned code-view link to their exact lines (refresh/evidence.md).",
+        el,
+        enter(dir) {
+          st.enter(dir);
+          paint();
+        },
+        steps: st.steps,
+        onNext() {
+          const moved = st.onNext();
+          paint();
+          return moved;
+        },
+        onPrev() {
+          const moved = st.onPrev();
+          paint();
+          return moved;
+        },
+      });
+    }
 
     // How the voice works: captions, recorded clips and the browser fallback
     {
@@ -1382,11 +1472,6 @@
         el: h(
           "section",
           { class: "slide ct ct-title home" },
-          h(
-            "div",
-            { class: "ct-bars", "aria-hidden": "true" },
-            [0, 1, 2, 3, 4].map(n => h("i", { "--n": n }))
-          ),
           h("div", { class: "kicker" }, "Your turn"),
           h("h1", {}, letters("Make it yours", "l-grad")),
           h("p", {}, "Replace these slides and their slide list sections with your talk. Keep the engine; rerun the scaffold to update it."),

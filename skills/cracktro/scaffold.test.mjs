@@ -339,7 +339,8 @@ class TestElement {
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
   const aw = { agent: () => "", maintainer: () => "", crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
-  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw };
+  const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
+  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
   runInNewContext(starterDeck("Test"), {
     window: { CracktroDeck: api },
     CracktroDeck: api,
@@ -352,15 +353,13 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   });
 }
 
-test("starter omits scrolling wavy text and moving bars on the title", () => {
+test("starter omits scrolling wavy text and moving bars", () => {
   const slides = loadStarter();
-  const title = slides.find(slide => slide.id === "title");
-  const finale = slides.find(slide => slide.id === "make-it-yours");
-  assert.ok(!title.el.descendants().some(node => node.classList.contains("ct-bars")));
-  assert.ok(finale.el.descendants().some(node => node.classList.contains("ct-bars")));
-  for (const slide of slides)
+  for (const slide of slides) {
     assert.ok(!slide.el.descendants().some(node => node.classList.contains("ct-scroll")), slide.id);
-  assert.doesNotMatch(starterDeck("Test"), /ct-scroll|ct-marq|ct-wave/);
+    assert.ok(!slide.el.descendants().some(node => node.classList.contains("ct-bars")), slide.id);
+  }
+  assert.doesNotMatch(starterDeck("Test"), /ct-scroll|ct-marq|ct-wave|ct-bars/);
 });
 
 test("starter chart builds an honest, accessible data story and supports reduced motion", () => {
@@ -434,6 +433,25 @@ test("starter data example reveals matching source rows and cards", () => {
   slide.onPrev();
   assert.ok(!rows[2].classList.contains("on"));
   assert.ok(!cards[2].classList.contains("on"));
+});
+
+test("starter evidence slide places a real pinned excerpt button and cues it on the click step", () => {
+  const slide = loadStarter().find(item => item.id === "show-evidence");
+  const button = slide.el.descendants().find(node => node.classList.contains("cr-evb"));
+  const { cfg } = button;
+  const pin = /\/blob\/[0-9a-f]{40}\/[^?]+\?plain=1#L(\d+)-L(\d+)$/.exec(cfg.href);
+  assert.deepEqual([+pin[1], +pin[2]], [cfg.first, cfg.first + cfg.lines.length - 1]);
+  assert.ok(cfg.mark.every(n => n >= cfg.first && n <= cfg.first + cfg.lines.length - 1));
+  const marked = slide.el.descendants().filter(node => node.classList.contains("mark"));
+  assert.equal(marked.map(node => node.textContent).join("\n"), [...cfg.mark].map(n => `${n}▶${cfg.lines[n - cfg.first]}`).join("\n"));
+  slide.enter(1);
+  assert.ok(!button.classList.contains("cue"));
+  slide.onNext();
+  assert.ok(button.classList.contains("cue"));
+  slide.onNext();
+  assert.ok(!button.classList.contains("cue"));
+  slide.onPrev();
+  assert.ok(button.classList.contains("cue"));
 });
 
 test("sound demo reopens its cue window before playing a reveal", () => {
