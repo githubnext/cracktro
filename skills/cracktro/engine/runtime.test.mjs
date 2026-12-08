@@ -150,6 +150,15 @@ test("AwIconName matches every runtime icon exactly and icon APIs use it", () =>
   const declared = [...union.matchAll(/"([^"]+)"/g)].map(m => m[1]).sort();
   assert.equal(names.length, 28);
   assert.deepEqual(declared, names);
+  const runtimeIcons = new Function(`${iconsSource}\nreturn AW_ICONS;`)();
+  const exportedIcons = new Function("AW_ICONS", `return ${source.match(/^    icons: (.*),$/m)[1]};`)(runtimeIcons);
+  assert.deepEqual(Object.keys(exportedIcons).sort(), declared);
+  assert.ok(Object.isFrozen(exportedIcons));
+  for (const name of names) {
+    assert.deepEqual(exportedIcons[name], runtimeIcons[name]);
+    assert.notEqual(exportedIcons[name], runtimeIcons[name]);
+    assert.ok(Object.isFrozen(exportedIcons[name]));
+  }
   assert.match(types, /icon\(name: AwIconName,/);
   assert.match(types, /iconSvg\(name: AwIconName,/);
   const paths = source.slice(source.indexOf("  const awPaths ="), source.indexOf("  const awIcon ="));
