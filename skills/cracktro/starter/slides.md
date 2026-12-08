@@ -1015,13 +1015,13 @@ devices: reference-line, direct-labels, highlight, annotation
 
 #### Rank
 
-total: 78.9
-scores: thesis 3, arc 3, focus 1, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: 70293203f4d4
+total: 84.8
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 2, voice 3, memorability 3
+fingerprint: ca4a83c6f309
 rubric: 1
 ranked: 2026-12-08
-why: Focus: 341 visible words; monitor, reel, presenter mock with clamped notes paragraph, dock and stay-length bar all compete with the caption-hold peak.
-fix: slide-patterns.md 'Stepped timeline' with visual-language.md `rhythm` + progressive-reveal: greek the presenter-window notes to placeholder lines and let the stay-length bar (15 s → caption hold → voice +60 s cap) carry the peak; title "The screen waits for the last word, not the clock"
+why: Evidence: every number carries a unit, the 15 s reference line and a visible derivation line, so the unlabelled-numbers flag is mostly a false positive, but that line (88 words at 3.2 words/s + 3 s) sums to about 30 s, not the ≈35 s shown, because it omits the 1.2 s start and 0.9 s per turn. Arc/focus: after the captions peak at step 2, the voice and presenter rows keep growing, and the full-width accent 'held' bar at the last step outshines the captions bar that carries the message.
+fix: visual-language.md `reference-line` + `annotation` with slide-patterns.md 'Stepped timeline and crew clusters': complete the source line (1.2 s + 88 words ÷ 3.2 + 4 turns × 0.9 s + 3 s ≈ 35 s), keep the accent only on the captions overrun and mute the V/P rows to grey as the Release; title "Captions hold the screen 20 s past the 15 s clock"
 
 ### Ink and zoom only borrow the slide {#draw-and-zoom}
 
