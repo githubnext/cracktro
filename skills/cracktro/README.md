@@ -97,6 +97,13 @@ of 5 slide screenshots uploaded as GitHub attachments.
 To check the preview for issues such as low contrast or undersized controls, run
 the [bundled accessibility scan and review checklist](a11y.md).
 
+## PDF and LinkedIn carousels
+
+Open Share with **S**, choose **PDF**, and select the slides to download. The
+export contains one static image page per slide, not searchable or tagged text.
+For selection, verification, accessible alternatives and LinkedIn document
+posts, see [pdf.md](pdf.md).
+
 ## Host build integration
 
 The deck itself is static; no bundler is required to preview it. For refreshed

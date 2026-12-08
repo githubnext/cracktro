@@ -43,11 +43,11 @@ Shared slides are reported but never decide, so a slide can return in a genuinel
 
 `link` returns `<deck url>?slide=<first>&view=<base64url {"t": title, "s": [ids]}>`. This is the runtime's own custom-view format: `queryToHash` and `resolveView` in `runtime.js`. Opening it shows exactly those slides as "This view". IDs are validated against `slides.md` and sorted into deck order. With `--deck-list` (the JSON from `CracktroDeck.deck().list()`), an example slide is rejected when its parent is missing, because the runtime would drop it.
 
-To export the PDF, open the link, press **S**, choose **PDF**, keep **This view** and click **Download PDF**. This is the existing `engine/pdf.js` writer: one 1920x1080 JPEG page per slide's final step, within LinkedIn's document-post limits. The workflow tries this in Playwright and uploads the PDF as a run artifact. If that fails, the issue gives these manual steps.
+To export the PDF, open the link, press **S**, choose **PDF**, keep **This view** and click **Download PDF**. The existing `engine/pdf.js` writer produces one image page per slide's final step; the default stage is 1920x1080. The workflow tries this in Playwright and uploads the PDF as a run artifact. If that fails, the issue gives these manual steps. See [pdf.md](../pdf.md) for carousel design, accessibility limitations and verification.
 
 Missing capabilities, documented rather than duplicated:
 
-- **No 4:5 layout.** PDF pages are always 16:9. A 4:5 page (1080x1350) with the slide on top and explanatory text beneath would need a page-layout option in `pdf.js` and a text source per slide (the Summary or Captions).
+- **No separate 4:5 layout.** PDF pages follow the deck's configured stage, 16:9 by default. A 4:5 page (1080x1350) with the slide on top and explanatory text beneath would need a page-layout option in `pdf.js` and a text source per slide (the Summary or Captions).
 - **No per-slide captions** in the PDF. Slides must therefore read without narration; the post text carries the explanation.
 - **No URL parameter** that opens the share dialog on the PDF tab, so export is one key press and two clicks.
 
