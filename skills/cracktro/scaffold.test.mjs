@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -19,8 +19,68 @@ function fixture(t) {
   return dir;
 }
 
+test("source validation requires existing deck files and rejects symlinks", t => {
+  const dir = fixture(t);
+  const deck = join(dir, "website/static/cracktro");
+  mkdirSync(deck, { recursive: true });
+  const files = [join(deck, "index.html"), join(deck, "deck.js"), join(deck, "slides.md")];
+  for (const file of files) writeFileSync(file, "source");
+  assert.doesNotThrow(() => validateDeckSources(dir, deck, files[2]));
+
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    rmSync(file);
+    assert.throws(
+      () => validateDeckSources(dir, deck, files[2]),
+      new RegExp(`Missing required cracktro source: ${file.replace(`${dir}/`, "").replace(".", "\\.")}`)
+    );
+    writeFileSync(file, text);
+  }
+
+  writeFileSync(join(dir, "outside.txt"), "outside the deck");
+  symlinkSync(join(dir, "outside.txt"), join(deck, "linked.txt"));
+  assert.throws(() => validateDeckSources(dir, deck, files[2]), /Cracktro source contains symbolic links: website\/static\/cracktro\/linked\.txt/);
+});
+
+test("source validation rejects symlinked deck and external-slide parents", t => {
+  const dir = fixture(t);
+  const externalDeck = join(dir, "external/cracktro");
+  mkdirSync(externalDeck, { recursive: true });
+  for (const file of ["index.html", "deck.js", "slides.md"]) writeFileSync(join(externalDeck, file), "source");
+  writeFileSync(join(dir, "external/slides.md"), "external slides");
+  mkdirSync(join(dir, "website"), { recursive: true });
+  symlinkSync(join(dir, "external"), join(dir, "website/static"));
+  assert.throws(
+    () => validateDeckSources(dir, "website/static/cracktro", "website/static/cracktro/slides.md"),
+    /Cracktro source contains symbolic links: website\/static/
+  );
+
+  symlinkSync(join(dir, "external"), join(dir, ".github"));
+  assert.throws(
+    () => validateDeckSources(dir, externalDeck, ".github/slides.md"),
+    /Cracktro source contains symbolic links: \.github/
+  );
+  assert.equal(readFileSync(join(dir, "external/slides.md"), "utf8"), "external slides");
+});
+
+test("--validate-sources fails before scaffold can create missing talk files", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"));
+  mkdirSync(join(dir, "deck"));
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: deck\nslides: deck/slides.md\n---\n");
+  writeFileSync(join(dir, "deck/index.html"), "existing");
+  writeFileSync(join(dir, "deck/deck.js"), "existing");
+  const result = spawnSync("node", [SCAFFOLD, "--validate-sources"], { cwd: dir, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /scaffold: Missing required cracktro source: deck\/slides\.md/);
+  assert.equal(existsSync(join(dir, "deck/slides.md")), false);
+  assert.equal(existsSync(join(dir, "deck/runtime.js")), false);
+});
+
 test("setup skill installs the release for the universal agent", () => {
   const setup = readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8");
+  assert.match(setup, /`metadata\.github-ref: refs\/tags\/\$release`/);
+  assert.doesNotMatch(setup, /github-pinned|--pin/);
   assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
 });
 

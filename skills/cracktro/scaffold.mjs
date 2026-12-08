@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --reading]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --reading | --validate-sources]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
@@ -9,13 +9,14 @@
 // authoring skeleton with --minimal. A new index.html loads every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
+// --validate-sources checks required existing talk files and rejects symlinks before a CI scaffold can fill gaps.
 // The layout's `people` (mascots|github) and `engines` (workflow|random) modes are mirrored into index.html's
 // cracktro-people and cracktro-engines metas on every run.
 // Paths come from the repository's deck layout, LAYOUT front matter (`deck`, `slides`, `serve`), written on first
 // run per setup.md; --dir overrides `deck` (slides.md then sits beside it). No layout and no --dir is an error:
 // the layout differs per repository, so it is discovered, never assumed.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
@@ -26,6 +27,62 @@ export { LAYOUT, readLayout };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ENGINE_DIR = join(HERE, "engine");
+
+export function validateDeckSources(root, deckDir, slidesFile) {
+  const repo = resolve(root);
+  const deck = resolve(repo, deckDir);
+  const slides = resolve(repo, slidesFile);
+  const sourceFiles = [join(deck, "index.html"), join(deck, "deck.js"), slides];
+  const checked = new Set();
+  const checkPath = target => {
+    const path = resolve(target);
+    const rel = relative(repo, path);
+    if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) {
+      throw new Error(`Cracktro source is outside the repository: ${target}`);
+    }
+    let current = repo;
+    for (const part of rel.split(sep).filter(Boolean)) {
+      current = join(current, part);
+      if (checked.has(current)) continue;
+      checked.add(current);
+      let stat;
+      try {
+        stat = lstatSync(current);
+      } catch (error) {
+        if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return;
+        throw error;
+      }
+      if (stat.isSymbolicLink()) {
+        throw new Error(`Cracktro source contains symbolic links: ${relative(repo, current)}`);
+      }
+    }
+  };
+  for (const file of sourceFiles) {
+    checkPath(file);
+    let stat;
+    try {
+      stat = lstatSync(file);
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+        throw new Error(`Missing required cracktro source: ${relative(repo, file)}`);
+      }
+      throw error;
+    }
+    if (!stat.isFile()) {
+      throw new Error(`Required cracktro source is not a regular file: ${relative(repo, file)}`);
+    }
+  }
+  const scan = directory => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isSymbolicLink()) {
+        throw new Error(`Cracktro source contains symbolic links: ${relative(repo, path)}`);
+      }
+      if (entry.isDirectory()) scan(path);
+    }
+  };
+  scan(deck);
+}
 
 // Engine files, at the same path under engine/ and inside the deck directory.
 export const ENGINE = [
@@ -218,7 +275,7 @@ export const unloadedSlides = (html, ids) => {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false }, reading: { type: "boolean" } } });
+  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false } } });
   const root = repoRoot();
   const layoutFile = join(root, LAYOUT);
   const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
@@ -230,6 +287,16 @@ if (isMain) {
   const slidesFile = o.dir || !layout.slides ? join(dir, "slides.md") : join(root, layout.slides);
   const serve = layout.serve && !o.dir ? join(root, layout.serve) : dirname(dir);
   const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
+  if (o["validate-sources"]) {
+    try {
+      validateDeckSources(root, dir, slidesFile);
+    } catch (error) {
+      console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
+      process.exit(1);
+    }
+    console.log("cracktro: source files validated");
+    process.exit(0);
+  }
   const loadReadingSlides = () => {
     const slides = loadSlides(slidesFile);
     for (const { id, line } of missingReading(slides)) console.warn(`${relative(root, slidesFile)}:${line}: #${id} needs a Reading equivalent for its visualization`);

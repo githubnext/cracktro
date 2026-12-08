@@ -8,10 +8,23 @@ Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI versi
 
 ## Install
 
-See [setup.md](setup.md#install).
+Install the skill into the repository where you want the deck, pinned to a
+reviewed immutable [release](https://github.com/githubnext/cracktro/releases),
+and keep it out of Git. Replace the example version as needed:
 
-Commit the generated deck and `.github/cracktro.md`; see [setup.md](setup.md)
-for the layout and [CI recipes](setup.md#build-integration).
+```bash
+gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --agent universal --force
+echo ".agents/skills/cracktro/" >> .gitignore
+```
+
+This installs the skill in the agent-neutral `.agents/skills/cracktro/`.
+
+The installed skill is local tooling: do not commit or vendor it. Rerun the
+same command (`--force` makes it idempotent) after a fresh clone, in a new
+worktree or in CI. Commit the generated deck and `.github/cracktro.md`, which
+records the pinned command; see [setup.md](setup.md) for the layout and
+[CI recipes](setup.md#build-integration). The optional `cracktro-setup` skill
+can reinstall it on demand; see [installation](setup.md#install).
 
 ## Get started
 
@@ -21,7 +34,11 @@ for the layout and [CI recipes](setup.md#build-integration).
    /cracktro Discover this repository's deck layout and create .github/cracktro.md.
    ```
 
-   The skill examines the docs system and deployment, then asks you to confirm the proposed layout. See [setup.md](setup.md) for the manual steps.
+   The skill examines the docs system and deployment, then asks you to confirm the proposed layout.
+   Setup prefers GitHub Pages: it adds a read-only deck preparation job to an existing Pages publisher
+   and merges the deck before upload, or creates a publishing workflow filtered to relevant files
+   on the default branch when none exists. The preparation job installs a pinned skill with
+   `gh skill install`. See [setup.md](setup.md) for the manual steps.
 
 2. From the repository root, create the starter deck:
 

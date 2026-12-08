@@ -19,6 +19,10 @@ talk content.
   deck), then docs system, deployment, preview, integrations and publishing.
 - Missing: follow `setup.md` to discover and confirm a layout before creating a
   deck. Never guess a docs framework, static folder, deployment base or tests.
+- During setup, prefer GitHub Pages for this static site. Scan existing Pages
+  publishers and extend their upload job with a read-only preparation job;
+  only when none exists, add a default-branch, path-filtered publishing workflow.
+  Follow `setup.md` Pages publishing, including branch-based publishers.
 - Throughout this guide, `<skill-dir>` means the active installed skill
   directory; `<deck>`, `<slides>` and `<serve>` mean the layout values.
   `<tests>` means its optional host browser-spec path, not a bundled test.
