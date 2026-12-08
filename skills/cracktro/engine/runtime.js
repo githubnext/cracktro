@@ -2907,18 +2907,22 @@
     font-family: var(--sans); overflow-y: auto; box-shadow: 0 24px 80px #000c; }
   .evd::backdrop { background: #0d1117b3; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   /* the panel slides up while the backdrop fades in; .evd-out slides it back down and fades the backdrop out before it closes */
-  .evd[open] { animation: evd-up .32s cubic-bezier(.2,.9,.3,1.1) both; }
-  .evd[open]::backdrop { animation: evd-fade .32s ease-out both; }
-  .evd.evd-out { animation: evd-down .22s ease-in both; }
-  .evd.evd-out::backdrop { animation: evd-fade .22s ease-in reverse both; }
-  @keyframes evd-up { from { opacity: 0; transform: translateY(56px); } }
-  @keyframes evd-down { to { opacity: 0; transform: translateY(56px); } }
+  .evd[open] { animation: evd-up .6s cubic-bezier(.16,1,.3,1) both; }
+  .evd[open]::backdrop { animation: evd-fade .45s ease-out both; }
+  .evd.evd-out { animation: evd-down .3s cubic-bezier(.5,0,.75,0) both; }
+  .evd.evd-out::backdrop { animation: evd-fade .3s ease-in reverse both; }
+  @keyframes evd-up { from { opacity: 0; transform: translateY(18vh); } }
+  @keyframes evd-down { to { opacity: 0; transform: translateY(18vh); } }
   @keyframes evd-fade { from { opacity: 0; } }
   html.motion-off .evd, html.motion-off .evd::backdrop { animation: none !important; }
   @media (prefers-reduced-motion: reduce) { .evd, .evd::backdrop { animation: none !important; } }
   /* a flow node's tooltip: a narrower panel with the title and its explanation */
   .evd.evd-tip { width: min(720px, calc(100% - 32px)); }
   .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
+  /* a flow node's panel is headed by a copy of the node, shown lit and still */
+  .evd-t.evd-tn { display: flex; align-items: center; gap: .45em; }
+  .evd-node { flex: none; height: 2.6em; overflow: visible; }
+  .evd-node > g { opacity: 1; animation: none; transform: none; transition: none; }
   .evd-b { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); padding: clamp(16px, 2.4vh, 28px) clamp(18px, 2.4vw, 36px); }
   .evd-bar { display: flex; align-items: center; gap: 12px; }
   .evd-k { flex: 1; margin: 0; font: 600 clamp(13px, 1.1vw, 17px)/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #79c0ff; }
@@ -6032,11 +6036,14 @@
     // no tick, its CSS animations paused, and on close its clock skips the time held, so tick(t) continues from the
     // exact step. Native modal dialog: the rest of the page is inert; Tab wraps inside; Esc or Close dismisses it.
     // A linked presenter or audience window opens and closes the same panel (evd message, see ---------- presenter ----------).
-    // A flow node's tooltip ({ title, text }) opens the same panel with just its title and explanation (.evd-tip).
+    // A flow node's tooltip ({ title, text }) opens the same panel with just its title and explanation (.evd-tip);
+    // either kind is headed by a copy of the node (evdNode).
     // It slides up over a fading backdrop and, closed by Esc, Close, the backdrop or a peer, slides back down (evdHide).
     const evd = h("dialog", { class: "evd", "aria-labelledby": "evd-t" });
     const EVD_OUT = chromeClass("evd-out"),
-      EVD_TIP = chromeClass("evd-tip");
+      EVD_TIP = chromeClass("evd-tip"),
+      EVD_TN = chromeClass("evd-tn"),
+      EVD_NODE = chromeClass("evd-node");
     let evdTrigger = null,
       evdAt = 0,
       evdSlide = -1,
@@ -6054,7 +6061,7 @@
       }
       if (evd.classList.contains(EVD_OUT)) return;
       evd.classList.add(EVD_OUT);
-      evdOutT = setTimeout(() => evdHide(true), 220);
+      evdOutT = setTimeout(() => evdHide(true), 300);
     }
     // a slide's evidence triggers in document order: evidence buttons and aw nodes drawn with `tooltip` or `evidence`
     const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip]")];
@@ -6086,6 +6093,12 @@
         evd.removeAttribute("aria-describedby");
         evdEvidence(cfg, close);
       }
+      const node = trigger?.hasAttribute?.("data-aw-tooltip") ? evdNode(trigger, cfg.title) : null;
+      if (node) {
+        const t = /** @type {HTMLElement} */ (evd.querySelector("#evd-t"));
+        t.classList.add(EVD_TN);
+        t.replaceChildren(...node);
+      }
       evdTrigger = trigger;
       // a flow node stays lit (halo on) while its panel is open, here and in a linked window
       if (trigger?.hasAttribute?.("data-aw-tooltip")) trigger.classList.add("awi-on");
@@ -6099,6 +6112,46 @@
       const i = linked && !peer && cur >= 0 ? evbs(cur).indexOf(trigger) : -1;
       if (i >= 0) post({ t: "evd", n: cur, i });
     };
+    // A flow node's panel is headed by the node itself: a copy of its disc or box (and label pill), fitted to its
+    // drawn bounds without the halo. When its label is the title the copy stands in for the text (role=img, named
+    // by the title); otherwise the title follows it. Null when the node has no box to copy (not rendered).
+    /** @param {Element} node @param {string} title @returns {Node[] | null} */
+    function evdNode(node, title) {
+      let x0 = Infinity,
+        y0 = Infinity,
+        x1 = -Infinity,
+        y1 = -Infinity;
+      const inv = /** @type {SVGGraphicsElement} */ (node).getCTM()?.inverse();
+      for (const c of /** @type {SVGGraphicsElement[]} */ ([...node.children])) {
+        if (c.matches(".fm-halo, clipPath, title, desc")) continue;
+        const b = c.getBBox?.(),
+          m = inv && c.getCTM() ? inv.multiply(/** @type {DOMMatrix} */ (c.getCTM())) : new DOMMatrix();
+        if (!b || !(b.width || b.height)) continue;
+        // getBBox ignores the child's own transform (an icon's translate/scale): map its corners into the node's space
+        for (const [x, y] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) {
+          const q = new DOMPoint(x, y).matrixTransform(m);
+          x0 = Math.min(x0, q.x);
+          y0 = Math.min(y0, q.y);
+          x1 = Math.max(x1, q.x);
+          y1 = Math.max(y1, q.y);
+        }
+      }
+      if (!(x1 > x0 && y1 > y0)) return null;
+      const copy = /** @type {Element} */ (node.cloneNode(true));
+      copy.querySelectorAll(".fm-halo, clipPath").forEach(e => e.remove());
+      for (const a of ["id", "data-aw-tooltip", "tabindex", "role", "aria-haspopup", "aria-label"]) copy.removeAttribute(a);
+      copy.classList.remove("fm-tooltip", "fm-evidence", "awi-on", "on");
+      const pad = 12,
+        w = x1 - x0 + 2 * pad,
+        ht = y1 - y0 + 2 * pad,
+        label = copy.querySelector(".fm-pill text")?.textContent?.trim() || "",
+        same = label.toLowerCase() === title.trim().toLowerCase(),
+        svg = awSvg({ cls: EVD_NODE, viewBox: `${x0 - pad} ${y0 - pad} ${w} ${ht}`, label: same ? title : undefined });
+      svg.style.width = `${(2.6 * w) / ht}em`;
+      if (!same) svg.setAttribute("aria-hidden", "true");
+      svg.append(copy);
+      return same ? [svg] : [svg, h("span", {}, title)];
+    }
     // fills the panel with an evidence config's excerpt, note and source link (and its generating workflow)
     function evdEvidence(cfg, close) {
       const { kind, title, file, lines, first, mark = [], note, href, outcome, source } = cfg;

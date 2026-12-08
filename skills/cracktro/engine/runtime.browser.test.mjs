@@ -388,20 +388,32 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
           title: evd.querySelector("#evd-t").textContent, text: evd.querySelector("#evd-d").textContent, described: evd.getAttribute("aria-describedby"),
           excerpt: !!evd.querySelector(".cr-evd-code"), lit: node.classList.contains("awi-on"), hold: document.body.classList.contains("evd-hold"),
           state: at(), anims: anims(), popover: !!document.querySelector(".cr-awd-pop") };
+        const glyph = evd.querySelector("#evd-t > svg.cr-evd-node");
+        const head = { glyph: !!glyph, hidden: glyph?.getAttribute("aria-hidden"), box: glyph?.getAttribute("viewBox"), text: evd.querySelector("#evd-t > span")?.textContent,
+          bare: !glyph?.querySelector("[id], [data-aw-tooltip], [tabindex], .fm-halo, .fm-tooltip") };
         evd.querySelector(".cr-fz-x").click();
         const closing = { open: evd.open, out: evd.classList.contains("cr-evd-out"), anims: anims() };
-        await wait(400);
+        await wait(500);
         const closed = { open: evd.open, focus: document.activeElement === node, lit: node.classList.contains("awi-on"), hold: document.body.classList.contains("evd-hold"), state: at() };
         key(node, "Enter");
         const entered = { open: evd.open, state: at() };
         evd.dispatchEvent(new Event("cancel", { cancelable: true }));
-        await wait(400);
+        await wait(500);
         const escaped = { open: evd.open, focus: document.activeElement === node };
         key(node, " ");
         const spaceDown = evd.open;
         key(node, " ", "keyup");
         const spaceUp = { open: evd.open, state: at() };
-        return { bad, markup, before, clicked, closing, closed, entered, escaped, spaceDown, spaceUp, sounds: [...uiSounds], errors: window.errors };
+        evd.close();
+        await wait(50);
+        // a node whose label is the title: the copy alone heads the panel, named by the title
+        node.closest("svg").insertAdjacentHTML("beforeend", CracktroDeck.aw.person({ id: "tipPerson", x: 60, y: 75, w: 160, tooltip: { title: "developer", text: "Writes the workflow" } }));
+        document.getElementById("tipPerson").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        const own = evd.querySelector("#evd-t");
+        const labelled = { kids: [...own.children].map(c => c.tagName.toLowerCase()), role: own.firstElementChild?.getAttribute("role"), name: own.firstElementChild?.getAttribute("aria-label") };
+        evd.close();
+        await wait(50);
+        return { bad, markup, before, clicked, head, closing, closed, entered, escaped, spaceDown, spaceUp, labelled, sounds: [...uiSounds], errors: window.errors };
       });
       assert.deepEqual(result.errors, []);
       assert.match(result.bad, /tooltip needs a non-empty title and text/);
@@ -409,13 +421,15 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual({ ...result.markup, cls: undefined }, { cls: undefined, role: "button", tab: "0", label: "About Pull request <draft>", popup: "dialog", expanded: false, plain: false });
       assert.deepEqual(result.clicked, { open: true, tip: true, kicker: "About", title: "Pull request <draft>", text: "Line one\nLine two", described: "evd-d",
         excerpt: false, lit: true, hold: true, state: result.before, anims: ["::backdrop:evd-fade", "panel:evd-up"], popover: false });
+      assert.deepEqual(result.head, { glyph: true, hidden: "true", box: "272 29 96 92", text: "Pull request <draft>", bare: true }, "the panel is headed by a copy of the node, fitted without its halo, then the title");
+      assert.deepEqual(result.labelled, { kids: ["svg"], role: "img", name: "developer" }, "a node labelled with the title heads the panel alone");
       assert.deepEqual(result.closing, { open: true, out: true, anims: ["::backdrop:evd-fade", "panel:evd-down"] }, "Close slides the panel down and fades the backdrop before closing");
       assert.deepEqual(result.closed, { open: false, focus: true, lit: false, hold: false, state: result.before });
       assert.deepEqual(result.entered, { open: true, state: result.before }, "Enter on the node opens it instead of stepping the slide");
       assert.deepEqual(result.escaped, { open: false, focus: true }, "Esc slides it down and returns focus to the node");
       assert.equal(result.spaceDown, false, "Space opens on keyup, like a native button");
       assert.deepEqual(result.spaceUp, { open: true, state: result.before });
-      assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on"]);
+      assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on", "off", "on", "off"]);
     });
     await t.test("flow node evidence opens the Show evidence panel from the node, and interactive nodes get a halo", async () => {
       const p = await page("?motion=0", 1280, 720);
