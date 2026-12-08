@@ -84,6 +84,8 @@ captures each slide's initial frame and actual consumed steps at 1280×720.
 It uses an existing Playwright/browser installation and installs nothing.
 See [mechanics.md](mechanics.md#settled-state-and-screenshot-automation) for
 options, prerequisites, settled-state APIs and chrome-free capture guidance.
+Optionally, [readme-gallery.md](readme-gallery.md) refreshes a README gallery
+of 5 slide screenshots uploaded as GitHub attachments.
 
 To check the preview for issues such as low contrast or undersized controls, run
 the [bundled accessibility scan and review checklist](a11y.md).

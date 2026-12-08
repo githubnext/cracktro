@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve, join } from "node:path";
@@ -17,7 +18,8 @@ Always uses a 1280x720 viewport, reduced motion and the runtime's settled API.
   --help            Show help without requiring a browser
 
 Uses an existing optional playwright, @playwright/test or playwright-core install
-resolved from the current project or this script. No dependency is installed.
+resolved from the current project, this script or the global npm root (including
+@playwright/cli). No dependency is installed.
 Set CHROME_PATH for an existing Chromium executable (required by playwright-core).
 Browser launch flags may be supplied in CRACKTRO_SHOOT_CHROME_ARGS.
 `;
@@ -36,8 +38,15 @@ export function parseCLI(args) {
   return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), outDir: resolve(values.out), timeout, maxSteps };
 }
 
-export async function loadPlaywright(cwd = process.cwd()) {
-  const resolvers = [createRequire(join(cwd, "package.json")), createRequire(import.meta.url)];
+function npmGlobalRoot() {
+  try { return execFileSync("npm", ["root", "-g"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; }
+}
+
+// Project, then this script, then global npm installs (including the copy bundled with @playwright/cli).
+export async function loadPlaywright(cwd = process.cwd(), globalRoot = npmGlobalRoot()) {
+  const bases = [join(cwd, "package.json"), import.meta.url];
+  if (globalRoot) bases.push(join(globalRoot, "package.json"), join(globalRoot, "@playwright/cli/package.json"));
+  const resolvers = bases.map(base => createRequire(base));
   for (const name of ["playwright", "@playwright/test", "playwright-core"]) {
     for (const require of resolvers) {
       let entry;
@@ -47,7 +56,7 @@ export async function loadPlaywright(cwd = process.cwd()) {
       if (chromium) return chromium;
     }
   }
-  throw new Error("Playwright is not available. Run from a project with an existing playwright, @playwright/test or playwright-core installation. Install its Chromium browser separately (`npx playwright install chromium`), or set CHROME_PATH to an existing browser. No packages were installed.");
+  throw new Error("Playwright is not available. Run from a project with an existing playwright, @playwright/test or playwright-core installation, or install one globally. Install its Chromium browser separately (`npx playwright install chromium`), or set CHROME_PATH to an existing browser. No packages were installed.");
 }
 
 export function selectSlides(slides, ids = []) {

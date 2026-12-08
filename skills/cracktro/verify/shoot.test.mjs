@@ -89,3 +89,21 @@ test("walking fails on unbounded onNext instead of looping forever", async () =>
   await assert.rejects(captureSlides(page, [{ index: 0, id: "loop" }], { outDir: "screenshots", maxSteps: 2, log() {} }), /exceeded --max-steps=2/);
   assert.equal(page.shots.length, 3);
 });
+
+test("loadPlaywright falls back to the global npm root, including @playwright/cli's bundled copy", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { loadPlaywright } = await import("./shoot.mjs");
+  const root = mkdtempSync(join(tmpdir(), "cracktro-global-"));
+  try {
+    const pkg = join(root, "@playwright/cli/node_modules/playwright-core");
+    mkdirSync(pkg, { recursive: true });
+    writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "playwright-core", main: "index.js" }));
+    writeFileSync(join(pkg, "index.js"), "exports.chromium = { fake: 'global' };");
+    const chromium = await loadPlaywright(join(root, "project"), root);
+    assert.equal(chromium.fake, "global");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

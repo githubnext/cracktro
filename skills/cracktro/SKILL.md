@@ -125,6 +125,7 @@ talk content.
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan and manual WCAG checks. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
+| `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |
 
 ## People, content and colour
 
