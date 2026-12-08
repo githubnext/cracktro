@@ -166,7 +166,7 @@ window.CracktroDeck.slide({
           h("div", { class: "ct-smt-pill" }, h("span", {}, h("i", { class: "on-tour" }, "Tour"), h("i", { class: "ret" }, "Back to"), pillT, pillN), h("b", {}, "✕")),
           h(
             "div",
-            { class: "ct-smt-tmr" },
+            { class: "ct-smt-tmr", "data-cracktro-overlap": "ignore" },
             h("div", { class: "ct-smt-ring" }, h("i", {}, "Break"), h("b", {}, "10:00"), h("span", {}, "Esc → ", backTo))
           )
         ),

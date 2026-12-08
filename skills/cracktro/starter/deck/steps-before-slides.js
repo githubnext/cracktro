@@ -61,7 +61,7 @@ window.CracktroDeck.slide({
     arc.setAttribute("class", "ct-sbs-arc");
     arc.setAttribute("viewBox", "0 0 1078 150");
     arc.setAttribute("aria-hidden", "true");
-    arc.innerHTML = '<path class="ln" pathLength="1" d="M392 146C470 20 902 20 980 146"/><path class="tip" d="M961 128L980 146L986 120"/>';
+    arc.innerHTML = '<path class="ln" pathLength="1" d="M392 146C470 20 902 20 980 146"/><path class="tip" d="M957 133L980 146L979 120"/>';
     const el = h(
       "section",
       { class: "slide ct nav ct-sbs" },

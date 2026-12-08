@@ -406,6 +406,8 @@ do not supply width/height: use a sized wrapper and size its inner SVG.
 Prefer the shared builders to hand-drawn engine discs or clip paths:
 `agent`, `badge`, `developer`/`maintainer`/`contributor`, `avatarClip`, `box`,
 `pill`, `chip`, `wire`, `arrow`/`arrows`, `svg`, `ease` and `esc`.
+Hand-drawn arrowheads must follow their shaft's end tangent; see `arrows.md` and lint them
+with `verify/arrows.mjs`.
 `pickEngine()` follows the layout's workflow/random mode; `who` and `crew`
 follow its mascots/GitHub people policy (`content-rules.md`).
 

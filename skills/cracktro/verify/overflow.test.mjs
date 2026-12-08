@@ -15,6 +15,7 @@ test("overflow help and argument errors need no browser package", async () => {
   assert.equal(help.status, 0);
   assert.match(help.stdout, /1920x1080/);
   assert.match(help.stdout, /data-cracktro-overflow="ignore"/);
+  assert.match(help.stdout, /text overlap/);
   assert.match(help.stdout, /no dependency is installed/);
   const invalid = spawnSync(process.execPath, [script, "javascript:alert(1)"], { encoding: "utf8" });
   assert.equal(invalid.status, 2);
@@ -82,19 +83,36 @@ bad.innerHTML=\`
     <g data-cracktro-overflow="ignore"><text x="200" y="190">Ignored SVG artwork</text></g>
   </svg>\`;
 const build=h("section",{class:"slide"});
-build.innerHTML='<div id="late" style="position:absolute;left:100px;top:100px;white-space:nowrap">Appears out of bounds only on step one</div>';
+build.innerHTML='<div id="late" data-cracktro-overlap="ignore" style="position:absolute;left:100px;top:100px;white-space:nowrap">Appears out of bounds only on step one</div>';
+const overlap=h("section",{class:"slide"});
+overlap.innerHTML=\`
+  <div id="behind" style="position:absolute;left:90px;top:90px;width:500px;height:180px;background:#eee"></div>
+  <div id="subtitle" style="position:absolute;left:100px;top:100px;width:450px;font:32px/42px sans-serif">Prompts, data stories, slides,<br>and publishing</div>
+  <div id="card" style="position:absolute;z-index:1;left:100px;top:250px;width:300px;height:100px;background:rgba(255,255,255,.8);border-top:4px solid purple"></div>
+  <div id="intentional-cover" data-cracktro-overlap="ignore" style="position:absolute;z-index:1;left:1500px;top:800px;width:250px;height:80px;background:white"></div>
+  <span id="intentional-text" style="position:absolute;left:1520px;top:820px">Under an intentional overlay</span>
+  <div id="label" style="position:absolute;left:650px;top:100px">First label</div>
+  <div id="other-label" style="position:absolute;left:670px;top:110px">Second label</div>
+  <h2 id="inline-heading" style="position:absolute;left:900px;top:100px">Inline <em>emphasis</em></h2>
+  <div id="hidden-label" style="position:absolute;left:650px;top:100px;opacity:0">Hidden label</div>
+  <div data-cracktro-overlap="ignore"><div style="position:absolute;left:650px;top:100px">Intentional text effect</div></div>
+  <div style="position:absolute;left:0;top:0;width:10px;height:10px;overflow:hidden"><div style="position:absolute;left:650px;top:100px;white-space:nowrap">Clipped label</div></div>
+  <div id="touch" style="position:absolute;z-index:1;left:100px;top:176px;width:300px;height:1px;background:red"></div>
+  <div style="position:absolute;left:1100px;top:100px;background:#eee"><span>Unobscured card content</span></div>\`;
 let step=0;
+let overlapStep=0;
 const slides=[
   {id:"fits",group:"dark",el:fit},
   {id:"dense",group:"dark",el:bad},
   {id:"build",group:"dark",el:build,enter(){step=0;build.firstChild.style.left="100px"},onNext(){if(step)return false;step++;build.firstChild.style.left="1900px";return true}},
+  {id:"overlap",group:"dark",el:overlap,enter(){overlapStep=0;overlap.querySelector("#card").style.top="250px"},onNext(){if(overlapStep)return false;overlapStep++;overlap.querySelector("#card").style.top="159px";return true}},
 ];
 CracktroDeck.create({slides,sound:{muted:true,cut(){},techno(){},slide(){},touch(){},step(){}},css:".slide{font:32px sans-serif}.slide table{border-collapse:collapse}"});
 </script>`;
 
 // Use the existing dependency-free CDP driver to exercise the exact evaluator and walker.
 const chrome = findChrome();
-test("rendered scaled stages detect dense text/table/SVG overflow and check actual build steps", {
+test("rendered scaled stages detect overflow and text collisions on actual build steps", {
   skip: !chrome && "Chrome/Chromium is not installed (set CHROME_PATH)",
   timeout: 60000,
 }, async t => {
@@ -129,6 +147,7 @@ test("rendered scaled stages detect dense text/table/SVG overflow and check actu
   const slides = await evaluate(() => CracktroDeck.deck().list()), page = { evaluate };
   const fits = await checkOverflow(page, [slides[0]], { log() {} });
   assert.deepEqual(fits.findings, []);
+  assert.deepEqual(fits.overlaps, []);
   assert.equal(fits.frames, 1);
   const messages = [];
   const dense = await checkOverflow(page, [slides[1]], { log: message => messages.push(message) });
@@ -150,6 +169,19 @@ test("rendered scaled stages detect dense text/table/SVG overflow and check actu
   assert.equal(builds.frames, 2, "onNext steps are traversed without a steps indicator");
   assert.ok(builds.findings.length > 0);
   assert.ok(builds.findings.every(f => f.step === 1 && f.selector === "#late"));
+  const overlapMessages = [];
+  const overlap = await checkOverflow(page, [slides[3]], { log: line => overlapMessages.push(line) });
+  assert.deepEqual(overlap.findings, [], "overlapping content still fits inside the stage");
+  assert.deepEqual(overlap.overlaps.map(({ step, kind, selector, otherSelector }) => [step, kind, selector, otherSelector]), [
+    [0, "text", "#label", "#other-label"],
+    [1, "cover", "#subtitle", "#card"],
+    [1, "text", "#label", "#other-label"],
+  ], JSON.stringify(overlap.overlaps));
+  assert.ok(overlap.overlaps.every(f => !f.selector.includes("#inline-heading") && !f.otherSelector.includes("#inline-heading")),
+    "inline child text is not mistaken for overlapping independent text");
+  assert.ok(overlap.overlaps.find(f => f.kind === "cover").height >= 10);
+  assert.ok(overlapMessages.some(line => /OVERLAP overlap step 1: #subtitle.*covered by #card/.test(line)));
+  assert.match(overlapMessages.at(-1), /^FAIL:/);
   await evaluate(async () => {
     const deck = CracktroDeck.deck();
     deck.go(1, { restart: true });
@@ -198,6 +230,7 @@ test("verification reuses browser loading, closes on errors and persists JSON re
   const workspace = mkdtempSync(join(tmpdir(), "cracktro-overflow-api-"));
   let closed = 0, walked = false, listener;
   const findings = [{ selector: "#long", kinds: ["text"], text: "too long", bounds: { left: 1800, top: 10, right: 2000, bottom: 50 }, overflow: { left: 0, top: 0, right: 80, bottom: 0 } }];
+  const overlaps = [{ kind: "cover", selector: "#subtitle", otherSelector: "#card", text: "and publishing", width: 100, height: 20 }];
   const deck = {
     index: 0, go(index) { this.index = index; walked = true; }, async whenSettled() {},
     state() { return { index: this.index, settled: true }; }, step() { return false; },
@@ -207,7 +240,7 @@ test("verification reuses browser loading, closes on errors and persists JSON re
     on(name, callback) { if (name === "pageerror") listener = callback; },
     setDefaultTimeout() {}, async goto() { return { ok: () => true }; }, async waitForFunction() {},
     async evaluate(fn, arg) {
-      if (fn === inspectOverflow) return { stage: { width: 1920, height: 1080 }, findings };
+      if (fn === inspectOverflow) return { stage: { width: 1920, height: 1080 }, findings, overlaps };
       if (fn.toString().includes("document.fonts.ready")) return;
       const previous = globalThis.window;
       globalThis.window = { CracktroDeck: { deck: () => deck } };
@@ -224,6 +257,7 @@ test("verification reuses browser loading, closes on errors and persists JSON re
     const report = await verifyOverflow({ url: "https://example.test/", chromium, json, log() {} });
     assert.equal(report.frames, 1);
     assert.equal(report.findings[0].slide, "fixture");
+    assert.deepEqual(report.overlaps[0], { slide: "fixture", index: 0, step: 0, stage: { width: 1920, height: 1080 }, ...overlaps[0] });
     assert.deepEqual(JSON.parse(readFileSync(json, "utf8")), report);
     assert.ok(walked);
     assert.equal(closed, 1);
@@ -235,6 +269,8 @@ test("verification reuses browser loading, closes on errors and persists JSON re
     page.goto = async () => ({ ok: () => true });
     assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 1, "CLI runner fails on overflow");
     findings.length = 0;
+    assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 1, "CLI runner fails on overlap alone");
+    overlaps.length = 0;
     assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 0, "CLI runner succeeds when every frame fits");
   } finally { rmSync(workspace, { recursive: true, force: true }); }
 });
