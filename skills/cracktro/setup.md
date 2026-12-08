@@ -202,8 +202,18 @@ Examples use GitHub.com artifact actions; check runner/action compatibility on G
 
 Reuse the workflow, including `gh-pages` branch publishers. Add `prepare-cracktro` from below:
 `ubuntu-slim`, `contents: read`, checkout credentials disabled, no publisher credentials or OIDC.
-It uploads a **regular intermediate artifact** `cracktro-static`, not another Pages artifact. It must not
-depend on upload/deploy. Keep existing host build and publisher runners.
+Replace its final `upload-pages-artifact` step with a **regular intermediate artifact** `cracktro-static`;
+a second `github-pages` artifact makes `deploy-pages` fail. It must not depend on upload/deploy. Keep
+existing host build and publisher runners.
+
+```yaml
+# Final prepare-cracktro step for an existing publisher.
+- uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+  with:
+    name: cracktro-static
+    path: _cracktro-site
+    if-no-files-found: error
+```
 
 Update the upload/publish job, not just `deploy-pages`:
 

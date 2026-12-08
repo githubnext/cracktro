@@ -64,6 +64,14 @@ test("Pages publishing transfers the prepared artifact and limits deployment per
   assert.match(deploy, /permissions:\n      pages: write[^\n]*\n      id-token: write/);
 });
 
+test("existing Pages publishers merge an intermediate artifact, not a second Pages artifact", () => {
+  const existing = setup.match(/### Existing publisher: extend it\n([\s\S]*?)\n### No publisher/)?.[1];
+  assert.ok(existing);
+  assert.match(existing, /actions\/upload-artifact@[\da-f]{40}[^\n]*\n  with:\n    name: cracktro-static\n    path: _cracktro-site/);
+  assert.match(existing, /actions\/download-artifact@[\da-f]{40}[^\n]*\n  with:\n    name: cracktro-static/);
+  assert.doesNotMatch(existing, /uses: actions\/upload-pages-artifact@/);
+});
+
 test("Pages publishing runs for relevant default-branch changes", () => {
   assert.ok(workflow);
   assert.match(workflow, /push:\n    branches: \[main\][^\n]*\n    paths:/);
