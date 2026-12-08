@@ -327,6 +327,8 @@ steps, ink and evidence panels. Embedded slides (`embed=1`) hide chrome and
 autoplay locally without modifying saved mute state.
 
 N opens speaker notes; Ctrl+1/2/3/4 provide zoom, drawing, timer and spotlight.
+Leaving zoom erases the arrows and boxes on the slide (and on any slide drawn
+on while zoomed), as in ZoomIt.
 Evidence opens from the flow node that represents its source (an `aw` node's
 `evidence` option) or a `CracktroDeck.evidence` button; a slide's `evidence`
 config is deprecated (still rendered, `create` warns);
