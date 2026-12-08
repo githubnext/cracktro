@@ -125,6 +125,7 @@ talk content.
 | `concept-style.md`, `guide-style.md` | Header-less concept interludes or guide-slide examples. |
 | `brand-grid.md` | Optional product/customer logo grids and their brand constraints. |
 | `slide-patterns.md` | Archetypes, step engines and the demo-style title slide; examples come from the [gh-aw deck](https://github.github.com/gh-aw/cracktro/). |
+| `arrows.md` | Drawing or reviewing SVG arrows, wires and jump arcs; the `verify/arrows.mjs` broken-arrow linter. |
 | `data-stories.md`, `visual-language.md` | Honest encoding, accessibility, visualization preference and the Visualization field. |
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
 | `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
