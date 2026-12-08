@@ -116,6 +116,7 @@ talk content.
 | `content-rules.md` | Public copy, data, people, images or links; links to the separate gh-aw-only historical appendix. |
 | `workflow-prompts.md` | Optional `/agentic-workflows` prompt lines and phone dialogs. |
 | `data-refresh.md` | Reproducible measurements and per-slide refresh plans. |
+| `ado-pipelines.md` | Inventorying or mining Azure DevOps agentic pipelines compiled by ado-aw (`# @ado-aw` lock files). |
 | `refresh/evidence.md` | Creating, checking, mining or re-pinning Show evidence excerpts. |
 | `brand.md`, `theme.md` | Colour, contrast, skins, typography, glows and gradients. |
 | `concept-style.md`, `guide-style.md` | Header-less concept interludes or guide-slide examples. |
