@@ -579,6 +579,32 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       });
       assert.deepEqual(result, { text: "namevalue0", children: ["name", "value"] });
     });
+    await t.test("public h renders inline SVG markup in the SVG namespace", async () => {
+      const p = await page("?motion=0");
+      const result = await p.evaluate(() => {
+        const { h } = window.CracktroDeck;
+        const el = h("svg", { class: "diagram", viewBox: "0 0 100 20", width: 100,
+          role: "img", "aria-label": "Diagram",
+          innerHTML: '<text x="0" y="15">hi</text><rect width="10" height="10"/>' });
+        const host = h("div", { style: { "--probe": "1" } }, [el]);
+        document.querySelector(".fixture").append(host);
+        const [text, rect] = el.children;
+        return {
+          svg: el instanceof SVGSVGElement,
+          text: text instanceof SVGTextElement && text.textContent,
+          rect: rect instanceof SVGRectElement && rect.getBBox().width,
+          width: el.getAttribute("width"),
+          viewBox: el.getAttribute("viewBox"),
+          className: el.getAttribute("class"),
+          label: el.getAttribute("aria-label"),
+          html: host instanceof HTMLDivElement && host.style.getPropertyValue("--probe"),
+        };
+      });
+      assert.deepEqual(result, {
+        svg: true, text: "hi", rect: 10, width: "100", viewBox: "0 0 100 20",
+        className: "diagram", label: "Diagram", html: "1",
+      });
+    });
     await t.test("narrow default keeps mobile media behavior and authored helper classes", async () => {
       const p = await page("?motion=0");
       const result = await p.evaluate(() => {

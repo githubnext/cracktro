@@ -56,23 +56,31 @@
   const dbgNav = debugLog("cracktro:nav");
   const dbgPdf = debugLog("cracktro:pdf");
   // ---------- helpers ----------
-  const h = (tag, attrs = {}, ...kids) => {
-    const el = document.createElement(tag);
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  /** @template {HTMLElement | SVGSVGElement} T @param {T} el */
+  const populateElement = (el, attrs, kids, svg = false) => {
     for (const [k, v] of Object.entries(attrs)) {
       if (k === "style" && typeof v === "object") for (const [p, x] of Object.entries(v)) p.startsWith("--") ? el.style.setProperty(p, x) : (el.style[p] = x);
       else if (k.startsWith("--")) el.style.setProperty(k, v);
-      else if (k in el && k !== "class") el[k] = v;
+      else if (k === "innerHTML" || k === "textContent" || (!svg && k in el && k !== "class")) el[k] = v;
       else el.setAttribute(k, v);
     }
     el.append(...kids.flat(Infinity).filter(k => k != null));
     return el;
   };
+  const h = (tag, attrs = {}, ...kids) => populateElement(document.createElement(tag), attrs, kids);
   // Only runtime chrome uses this builder. Public h(), slide classes and author CSS stay verbatim.
   const chromeClass = name => /^(?:(?:prv|fz|smp|shr|tmr|lby|tourp|awd|evd|evb|cc|kb|ph|ct-a11y)(?:-[\w-]+)?|bg|gridc|wash|progress|skt|dots|drow|stp|vnb|vnb-t|arrows|notes|snd|fzb|smb|ntb|ksb|ccb|vcb|pwb|tmb|wzb|shb|mob|drb|ink|ink-pad|proto|xbadge)$/.test(name) && !["cc-on", "evd-hold", "tmr-vt"].includes(name) ? `cr-${name}` : name;
   const chromeClasses = names => String(names).replace(/\S+/g, chromeClass);
   const chromeSelector = selector => selector.replace(/\.([a-zA-Z_][\w-]*)/g, (_, name) => `.${chromeClass(name)}`);
   const chromeElement = (tag, attrs = {}, ...kids) => h(tag, attrs.class == null ? attrs : { ...attrs, class: chromeClasses(attrs.class) }, ...kids);
-  const deckElement = h;
+  /** @overload @param {"svg"} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids @returns {SVGSVGElement} */
+  /** @template {keyof HTMLElementTagNameMap} K @overload @param {K} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids @returns {HTMLElementTagNameMap[K]} */
+  /** @overload @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids @returns {HTMLElement | SVGSVGElement} */
+  /** @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
+  function deckElement(tag, attrs = {}, ...kids) {
+    return tag === "svg" ? populateElement(document.createElementNS(SVG_NS, tag), attrs, kids, true) : h(tag, attrs, ...kids);
+  }
 
   // A desktop mobile layout viewport, not a change to the deck's authoring coordinates.
   const desktopViewport = (config, search) => {
@@ -756,7 +764,7 @@
   // An <svg> for a flow: class, viewBox and accessible name set, markup as its children.
   /** @param {{ cls?: string, viewBox?: string, label?: string }} o @param {string} [markup] */
   const awSvg = ({ cls = "fm-svg", viewBox, label }, markup = "") => {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("class", cls);
     if (viewBox) svg.setAttribute("viewBox", viewBox);
     if (label) {
@@ -9462,5 +9470,5 @@
     }
   }
 
-  window.CracktroDeck = { h, letters, resetIndex, kbd, keys, head, card, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();
