@@ -23,6 +23,7 @@ Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.jso
 | Outputs | `gh api`/`gh search` filtered by footer `gh-aw-workflow-id: <id>` | PRs, issues, comments, merges, time to merge |
 | History | `git log` on the workflow, its prompt and the code it touches | evolution, breakthroughs, before/after |
 | Artifacts | generated files, reports, discussions | discovery, specificity |
+| Azure DevOps (ado-aw) | `ado-aw list`/`audit`, `az devops invoke` (GET) per `ado-pipelines.md` | runs, gate/approval/detection outcomes, attributed PRs and work items |
 
 Respect caps (search stops at 1,000; tasks list at 500): window by date, batch, cache raw JSON.
 

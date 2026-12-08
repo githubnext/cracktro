@@ -144,6 +144,9 @@ gh aw list --json                                  # workflow, engine_id, compil
 gh aw health --days 30 --json                      # runs and success rates per workflow
 ```
 
+Azure DevOps agentic pipelines compiled by ado-aw (lock files starting with `# @ado-aw`) are not visible
+to `gh aw`. Inventory and mine them with `ado-pipelines.md`, and add them to the same inventory.
+
 Both need a local checkout of the target repository. When researching other repositories (a multi-repo
 deck), clone them read-only into scratch, or fall back to the Actions API:
 `gh api "repos/$OWNER_REPO/actions/workflows/<file>.lock.yml/runs?per_page=100&created=>=<date>"`. Record
