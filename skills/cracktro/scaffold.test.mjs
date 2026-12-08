@@ -530,7 +530,8 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   mkdirSync(join(dir, ".github"));
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nslides: .github/talk/slides.md\nserve: site/static\n---\n");
   const out = run();
-  assert.match(out, /--directory site\/static .*\/talk\/$/m);
+  assert.ok(out.includes(`preview: node ${JSON.stringify(fileURLToPath(new URL("./serve.mjs", import.meta.url)))}`));
+  assert.doesNotMatch(out, /http\.server|--dir /);
   assert.ok(existsSync(join(dir, "site/static/talk/runtime.js")));
   assert.ok(existsSync(join(dir, ".github/talk/slides.md")));
   assert.ok(!existsSync(join(dir, "site/static/talk/slides.md")));

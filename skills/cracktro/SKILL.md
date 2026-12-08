@@ -165,10 +165,14 @@ a label, icon, dash or other non-colour cue.
 A direct static preview needs no build, but does not apply metadata injection:
 
 ```bash
-python3 -m http.server 4329 --bind 127.0.0.1 --directory <serve>
-# Open http://127.0.0.1:4329/<deck-relative-to-serve>/#<id>
+node <skill-dir>/serve.mjs
+# Open the printed deck URL, then navigate to #<id>.
 ```
 
+Run from the consuming checkout. The dependency-free server reads layout `serve`
+and `deck`, binds only `127.0.0.1:4329`, and sends `Cache-Control: no-store`
+on every response so reloads pick up edits. Use `--port 4330` if needed.
+After replacing a caching server, hard-reload once (and remove any service worker).
 Keep the server running using the host's supported process mechanism. Also
 check the host's integrated dev/build preview, including its deployment base.
 After each edit:

@@ -361,7 +361,6 @@ if (isMain) {
   }
   const dir = join(root, o.dir || layout.deck);
   const slidesFile = o.dir || !layout.slides ? join(dir, "slides.md") : join(root, layout.slides);
-  const serve = layout.serve && !o.dir ? join(root, layout.serve) : dirname(dir);
   const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
   if (o["validate-sources"]) {
     try {
@@ -448,5 +447,5 @@ if (isMain) {
   if (synced !== html) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
-  console.log(`preview: python3 -m http.server 4329 --bind 127.0.0.1 --directory ${relative(root, serve) || "."}  then open http://127.0.0.1:4329/${relative(serve, dir)}/`);
+  console.log(`preview: node ${JSON.stringify(join(HERE, "serve.mjs"))}${o.dir ? ` --dir ${JSON.stringify(dir)}` : ""}  (no-store; prints the deck URL)`);
 }

@@ -70,8 +70,18 @@ GitHub Pages. Respect a choice not to publish.
 - `slides`: `<deck>/slides.md`, unless the generator publishes or renders it (MkDocs, Jekyll, Hugo content).
   Otherwise place it outside the published tree, e.g. `.github/cracktro/slides.md`.
 - `serve`: static preview root; deck URL is `/<deck relative to serve>/`.
-- Preview: `python3 -m http.server --directory <serve>` needs no build. Also record the docs dev command
-  (`package.json` or generator) for integrated preview.
+- Preview: from the consuming checkout, run `node <skill-dir>/serve.mjs`. It needs only Node,
+  reads this layout, binds `127.0.0.1:4329`, and prints the deck URL. Every response sends
+  `Cache-Control: no-store` so reloads fetch edited scripts rather than stale cached bytes.
+  Use `--port 4330` if the port is occupied; `--dir DIR` previews a deck without a layout
+  (serving its parent). A deck equal to `serve` opens at `/`; nested decks retain their path.
+  The server serves only files inside the resolved `serve` root, including symlink targets,
+  and does not list directories. Choose a root without private files: everything under it
+  is available to local clients. This is a trusted-local-files preview, not a production server
+  or a defense against concurrent malicious filesystem changes.
+  Stop any older preview first and hard-reload once if a previous server cached assets;
+  an existing service worker may also need to be unregistered.
+  Also record the docs dev command (`package.json` or generator) for integrated preview.
 
 ### Vite and monorepos
 
