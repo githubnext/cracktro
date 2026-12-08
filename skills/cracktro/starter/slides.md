@@ -784,26 +784,26 @@ ranked: 2026-12-08
 why: Focus: map legend plus four key cards (≈100 words) all visible from the first step compete with the live map.
 fix: visual-language.md progressive-reveal: hold the key cards back so each arrives with its press, and land the ↓×5 vs →×28 contrast as the Peak (Side-by-side race / strike-out); "Five ↓ presses see every band; → takes 28"
 
-### → finishes the steps, then turns the page {#steps-before-slides}
+### → asks the slide first; ⌘/Alt never asks {#steps-before-slides}
 
 #### Summary
 
-→ asks the slide first: it runs the slide's next step while one is left and only then turns the page, while Command or Alt with an arrow skips the remaining steps and changes slide at once.
+Every → asks the slide first: it keeps the press while it has a step to show (onNext returns true) and lets the page turn only when it answers false, while Command or Alt with an arrow never asks, so the steps left are skipped.
 
 #### Keywords
 
-in-slide steps, reveal, build, step pips, onNext, onPrev, return true, right arrow, space, enter, backspace, left arrow, command arrow, alt arrow, skip steps
+in-slide steps, reveal, build, step pips, onNext, onPrev, return true, return false, right arrow, space, enter, backspace, left arrow, command arrow, alt arrow, skip steps
 
 #### Captions
 
-- A slide that builds its argument piece by piece needs the right arrow to mean "next piece" until there are none left.
-- Each press is a question to the slide: while it has a step to show it keeps the press, and when it runs out it lets the deck turn the page.
-- Here's the escape hatch: Command or Alt with the arrow never asks the slide at all, so a long build or a stuck demo is always one press from the next slide.
+- A build only lands one idea per press if the right arrow means "next piece" until the pieces run out, so the deck never decides on its own.
+- It asks the slide first: true means a step just ran and the press is spent; only a false lets the page turn. The pips at the bottom are counting this slide's own steps the same way.
+- Here's the escape hatch: hold Command or Alt and the deck never asks at all, so a long build or a hung demo is always one press from the next slide, and the step you skipped simply never runs.
 
 #### Reading
 
 [
-  {"type":"text","text":"The stage films a slide with two steps, press by press, beside the onNext() handler that answers each press. This slide has five steps of its own, counted by the pips at the bottom of the screen."},
+  {"type":"text","text":"The stage films a slide with two steps, press by press, beside the onNext() handler that answers each press: true, true, then false, and only the third press turns the page. Then Command or Alt with the right arrow jumps from step 1 straight to the next slide, and step 2 never runs. This slide has four steps of its own, counted by the pips at the bottom of the screen."},
   {"type":"table","caption":"What each press does","columns":["Keys","What happens"],"rows":[["→, Space or Enter","Runs the slide's next step (onNext returns true); with none left, turns to the next slide (onNext returns false)"],["← or Backspace","Steps back (onPrev); at the first step, turns to the previous slide"],["⌘+→ or ⌘+← (macOS), Alt+→ or Alt+← (Windows, Linux)","Changes slide at once, skipping any remaining steps"]]},
   {"type":"text","text":"Use steps for reveals and demos, one new idea per press; the skip keys mean a presenter is never stuck inside one."}
 ]
@@ -811,9 +811,9 @@ in-slide steps, reveal, build, step pips, onNext, onPrev, return true, right arr
 #### Visualization
 
 slide-type: diagram
-narrative-pattern: contrast, journey
+narrative-pattern: journey, contrast
 techniques: custom:press-filmstrip, code-listing
-composition: juxtaposed
+composition: juxtaposed, superposed
 animation: progressive-reveal
 devices: highlight, direct-labels, annotation
 
