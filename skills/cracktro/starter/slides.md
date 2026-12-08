@@ -39,7 +39,7 @@ features, showcase, stage, visuals, diagrams, interaction, data, demo
 - First, a glimpse of the stage in action.
 - Animated worlds, moving diagrams and interactive stories.
 
-### Layers around a workflow {#feature-stage}
+### Three checks wrap every workflow run {#feature-stage}
 
 #### Notes
 
@@ -47,17 +47,34 @@ illustrative
 
 #### Summary
 
-An illustrative workflow sits at the center of layered, moving rings.
+Motion makes invisible layers visible: three illustrative checks wrap one workflow run, a travelling packet lights each as it crosses, and the labels still carry the story with motion off.
 
 #### Keywords
 
-opening, orbit, rings, workflow, security, motion, illustration
+opening, layers, rings, packet, workflow, input checks, token limits, output review, security, motion, reduced motion, illustration
 
 #### Captions
 
-- What sits at the center of these rings?
-- An illustrative workflow, surrounded by layers of checks.
-- It is a visual model, not a security assessment.
+- Picture one agent run: an issue goes in, a pull request comes out.
+- The checks around it are invisible in a running system, so we wrap them on one at a time.
+- Then one packet makes the trip, and every layer lights as it passes: that is the moment motion earns its place.
+- Turn motion off and the labels still tell it; this is a picture, not a security assessment.
+
+#### Reading
+
+[
+  {"type":"text","text":"In this illustrative diagram, an issue enters a workflow run and leaves as a pull request. Input checks filter what comes in, a token limit allows only what the run needs, and output review checks what goes out. A travelling packet lights each layer as it crosses; with motion off, the labelled layers carry the same story. It is a visual model, not a security assessment."}
+]
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow, hierarchy
+narrative-pattern: accumulation, journey
+techniques: custom:boundary-rings, illustration
+composition: single
+animation: progressive-reveal, custom:travelling-packet
+devices: direct-labels, highlight
 
 ### A hand-off in motion {#feature-sound-and-skins}
 
@@ -334,20 +351,35 @@ sound, synth, CracktroDeck.synth, voice events, bell, pad, osc, music, mute, M k
 - Do I have to write audio code to give a slide a sound?
 - No: name a sound as a short list of notes, and the runtime synth plays it when the slide calls it.
 
-### Preview and publish {#preview-and-publish}
+### One layout file ships the deck {#preview-and-publish}
 
 #### Summary
 
-Discover the deck layout once, scaffold, preview with a static server and publish through the docs pipeline.
+A layout file written once tells the scaffold, a no-build static preview and the docs site where the deck lives, so the same static files go live and engine updates never overwrite the talk.
 
 #### Keywords
 
-layout, scaffold, local preview, http server, publishing, pull request, screenshot
+.github/cracktro.md, setup.md, scaffold.mjs, deck, slides, serve, url, static files, no build step, local preview, http.server, publishing, Before publishing, canonical URL, Open Graph, pull request, 16:9 capture, engine update
 
 #### Captions
 
-- How does a deck get from my laptop to the web?
-- Preview it as static files, then follow the layout's publishing steps.
+- Does a deck need its own build pipeline to reach the web?
+- No, it is just static files: one layout file, written once, tells the scaffold, the preview server and your docs site where they live.
+- So the big moment is publishing?
+- Yes, the same files you previewed go live at the layout's address, and rerunning the scaffold later updates the engine without touching your talk.
+
+#### Reading
+
+[{"type":"text","text":"Every stage reads one layout file, .github/cracktro.md. Its deck and slides keys tell scaffold.mjs where to write: it refreshes the engine (runtime.js, fonts) and keeps existing talk files (index.html, deck.js, slides.md). The serve key is the folder a static server previews with no build step, and the url key is the published address: follow the layout's Before publishing steps, point canonical and Open Graph links at it, and attach a 16:9 capture of each changed slide to the pull request. For an engine update, rerun the scaffold; the talk stays."},{"type":"code","text":"---\ndeck: docs/public/cracktro\nslides: docs/public/cracktro/slides.md\nserve: docs/public\nurl: https://OWNER.github.io/REPO/cracktro/\n---\n\npython3 -m http.server 4329 --directory docs/public\n# open http://127.0.0.1:4329/cracktro/"}]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: journey
+techniques: flow-diagram, code-listing
+composition: juxtaposed
+animation: progressive-reveal
+devices: highlight, annotation
 
 ### Navigate {#navigate}
 

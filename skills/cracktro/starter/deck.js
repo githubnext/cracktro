@@ -104,28 +104,42 @@
     .ct-steps p { margin: 0; font-size: 28px; color: #c9d1d9; }
     .ct-steps p:first-child { color: #f0f6fc; font-weight: 600; }
     .ct-steps .ct-code { margin-top: 10px; font-size: 22px; padding: 14px 20px; }
-    /* Showcase: orbital instrument, animated hand-off, stepped loop and synthetic data story. */
+    /* Showcase: layered checks, animated hand-off, stepped loop and synthetic data story. */
     .ct-demo { min-height: 0; border: 1px solid #3fb95055; border-radius: 24px; background: #0d1117e8; overflow: hidden; }
     .ct-demo-label { color: #8cf2a6; font: 500 20px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-    .ct-orbit-board { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; padding: 28px 65px; min-height: 590px; }
-    .ct-orbit { position: relative; width: 520px; height: 520px; margin: auto; display: grid; place-items: center; }
-    .ct-orbit::before { content: ""; position: absolute; inset: 18px; border-radius: 50%; background: radial-gradient(circle, #0a3d1f99, transparent 70%); }
-    .ct-ring { position: absolute; border: 2px solid #5fed8355; border-radius: 50%; animation: ct-orbit-spin 24s linear infinite; }
-    .ct-ring:nth-child(1) { width: 94%; height: 94%; border-style: dashed; }
-    .ct-ring:nth-child(2) { width: 72%; height: 72%; animation-duration: 17s; animation-direction: reverse; }
-    .ct-ring:nth-child(3) { width: 50%; height: 50%; border-style: dotted; animation-duration: 12s; }
-    .ct-ring::after { content: ""; position: absolute; top: 10%; left: 18%; width: 14px; height: 14px; border-radius: 50%; background: #8cf2a6; box-shadow: 0 0 18px #5fed8355; }
     @keyframes ct-orbit-spin { to { transform: rotate(360deg); } }
-    .ct-core { position: relative; display: grid; place-content: center; text-align: center; width: 168px; height: 168px;
-      border: 2px solid #5fed83; border-radius: 50%; background: #0d2118; color: #bfffd1; font: 700 27px/1.2 var(--mono); }
-    .ct-core::after { content: ""; position: absolute; inset: -10px; border: 2px solid #8cf2a6; border-radius: 50%; animation: ct-sonar 3s ease-out infinite; }
-    @keyframes ct-sonar { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.7); opacity: 0; } }
-    .ct-orbit-copy { display: grid; gap: 24px; }
-    .ct-orbit-copy strong { color: #f0f6fc; font: 700 64px/1.05 var(--display); }
-    .ct-orbit-copy p { margin: 0; max-width: 610px; color: #c9d1d9; font-size: 30px; }
-    .ct-demo-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .ct-demo-status div { border-top: 2px solid #3fb950; padding-top: 12px; color: #c9d1d9; font: 500 20px/1.5 var(--mono); }
-    .ct-demo-status b { display: block; color: #8cf2a6; font-size: 28px; }
+    /* Three checks wrap every run (#feature-stage): each layer lights as one illustrative packet crosses it. */
+    .ct-ly-board { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; padding: 22px 34px 20px; }
+    .ct-ly-board > .ct-demo-label { position: absolute; top: 22px; left: 34px; }
+    .ct-ly-svg { width: 100%; height: 100%; min-height: 0; }
+    .ct-ly-svg text { font: 400 23px var(--sans); fill: #c9d1d9; }
+    .ct-ly-svg .nm { font: 700 25px var(--mono); letter-spacing: .06em; fill: var(--ac); }
+    .ct-ly-svg .chip { fill: #151b23; stroke: #3d444d; stroke-width: 2; }
+    .ct-ly-svg .chip-t { font: 600 22px var(--mono); letter-spacing: .06em; fill: #e6edf3; }
+    .ct-ly-svg .wire { fill: none; stroke: #3d444d; stroke-width: 3; }
+    .ct-ly-svg .lead { fill: none; stroke: #6e7681; stroke-width: 2; stroke-dasharray: 3 6; }
+    .ct-ly-svg .ring { fill: none; stroke: color-mix(in srgb, var(--ac) 50%, #30363d); stroke-width: 6; }
+    .ct-ly-svg .ring.tok { stroke-dasharray: 16 10; }
+    .ct-ly-svg .core { fill: #0d2118; stroke: var(--ac); stroke-width: 3; }
+    .ct-ly-svg .core-t { font: 700 26px var(--mono); fill: #bfffd1; }
+    .ct-ly-svg .flash { fill: none; stroke: var(--ac); stroke-width: 14; opacity: 0; }
+    .ct-ly-svg .packet { fill: #f0f6fc; stroke: var(--ac); stroke-width: 5; opacity: 0; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .packet { animation: ct-ly-packet 4.5s linear infinite; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.in { animation: ct-ly-in 4.5s linear infinite; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.tok { animation: ct-ly-tok 4.5s linear infinite; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.run { animation: ct-ly-run 4.5s linear infinite; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.out { animation: ct-ly-out 4.5s linear infinite; }
+    /* the packet crosses x = 588, 664, 820, 976 and 1052 at 23.7%, 29.1%, 40%, 51% and 56.3% of the cycle */
+    @keyframes ct-ly-packet { 0% { transform: translateX(0); opacity: 0; } 3% { opacity: 1; } 80% { transform: translateX(1140px); opacity: 1; } 86%, 100% { transform: translateX(1140px); opacity: 0; } }
+    @keyframes ct-ly-in { 0%, 19% { opacity: 0; } 24% { opacity: .9; } 38%, 100% { opacity: 0; } }
+    @keyframes ct-ly-tok { 0%, 25% { opacity: 0; } 30%, 51% { opacity: .9; } 60%, 100% { opacity: 0; } }
+    @keyframes ct-ly-run { 0%, 34% { opacity: 0; } 40% { opacity: .9; } 50%, 100% { opacity: 0; } }
+    @keyframes ct-ly-out { 0%, 52% { opacity: 0; } 57% { opacity: .9; } 71%, 100% { opacity: 0; } }
+    .ct-ly-note { display: flex; gap: 14px; align-items: center; }
+    @media (prefers-reduced-motion: reduce) {
+      :is([data-step="4"], [data-step="5"]) .ct-ly-svg .packet { animation: none; opacity: 0; }
+      :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash:is(.in, .tok, .run, .out) { animation: none; opacity: .5; }
+    }
     .ct-flow-board { padding: 26px 36px 30px; }
     .ct-crew-board { display: grid; grid-template-rows: auto 1fr; gap: 30px; padding: 24px 34px 0; }
     .ct-flow-svg { display: block; width: 100%; height: 510px; }
@@ -235,11 +249,41 @@
     .ct-ev-back p { margin: 0; font-size: 28px; color: #e6edf3; }
     .ct-ev-esc { display: flex; gap: 12px; align-items: center; color: var(--ac); font: 700 40px/1 var(--mono); }
     .ct-ev-back .ct-code { padding: 12px 20px; font-size: 21px; }
+    /* Preview and publish: layout keys wired down into scaffold → preview → publish, then the loop back */
+    .ct-pp { display: grid; gap: 34px; align-content: start; }
+    .ct-pp-file, .ct-pp-run { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 64px; }
+    .ct-pp-file { gap: 12px 64px; padding: 18px 0 20px; border: 1px solid #3d444d; border-radius: 18px; background: #0d1117e8; }
+    .ct-pp-name { grid-column: 1 / -1; display: flex; gap: 22px; align-items: baseline; padding: 0 26px; }
+    .ct-pp-keys { padding: 0 10px; }
+    .ct-pp-name code { font: 500 24px/1.2 var(--mono); color: #f0f6fc; }
+    .ct-pp-name span { font: 500 18px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
+    .ct-pp-keys { display: grid; gap: 6px; align-content: start; }
+    .ct-pp-key { padding: 4px 12px; border-radius: 8px; font: 400 17px/1.5 var(--mono); color: #9198a1; white-space: nowrap; transition: background .4s, color .4s; }
+    .ct-pp-key b { font-weight: 600; color: #c9d1d9; }
+    :is([data-step="1"] .ct-pp-key[data-k~="1"], [data-step="2"] .ct-pp-key[data-k~="2"], [data-step="3"] .ct-pp-key[data-k~="3"], [data-step="4"] .ct-pp-key[data-k~="4"]) {
+      background: color-mix(in srgb, var(--ac) 22%, transparent); color: #f0f6fc; }
+    :is([data-step="1"] .ct-pp-key[data-k~="1"], [data-step="2"] .ct-pp-key[data-k~="2"], [data-step="3"] .ct-pp-key[data-k~="3"], [data-step="4"] .ct-pp-key[data-k~="4"]) b { color: var(--ac); }
+    .ct-pp-st { position: relative; gap: 10px; padding: 20px 26px 22px; }
+    .ct-pp-st::before { content: ""; position: absolute; left: 50%; top: -35px; height: 34px; border-left: 3px dashed #3d444d; }
+    .ct-pp-st.on::before { border-color: var(--ac); }
+    .ct-pp-st:not(:last-child)::after { content: "→"; position: absolute; right: -50px; top: 50%; transform: translateY(-50%); font: 700 36px/1 var(--mono); color: var(--ac); }
+    .ct-pp-st h3 { font-size: 36px; }
+    .ct-pp-st p { font-size: 24px; line-height: 1.3; }
+    .ct-pp-st p b { font-weight: 600; color: var(--ac); }
+    .ct-pp-cmd { margin: 0; padding: 10px 16px; border-radius: 10px; background: #010409; border: 1px solid #30363d; font: 400 20px/1.45 var(--mono); color: #c9d1d9; white-space: pre; }
+    .ct-pp-cmd b { font-weight: 500; color: var(--ac); }
+    .ct-pp-bar { display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 18px; border-radius: 999px; background: #010409; border: 1px solid #3d444d; font: 400 18px/1.3 var(--mono); color: #e6edf3; white-space: nowrap; }
+    .ct-pp-bar em { margin-left: auto; padding: 2px 10px; white-space: nowrap; border-radius: 999px; background: color-mix(in srgb, var(--ac) 22%, transparent); color: var(--ac); font: 600 16px/1.4 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
+    [data-step="3"] .ct-pp-st.peak { background: color-mix(in srgb, var(--ac) 12%, #151b23); box-shadow: 0 0 0 3px var(--ac), 0 18px 60px #000a; }
+    .ct-pp-loop { position: relative; height: 62px; margin: -34px calc((100% - 128px) / 6) 0; border: 3px dashed var(--ac); border-top: 0; border-radius: 0 0 26px 26px; }
+    .ct-pp-loop::before { content: "▲"; position: absolute; left: -14px; top: -4px; font: 700 22px/1 var(--mono); color: var(--ac); }
+    .ct-pp-loop span { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 26px; line-height: 1.2; color: #e6edf3; }
+    .ct-pp-loop span b { color: var(--ac); font-weight: 600; }
     @media (prefers-reduced-motion: reduce) {
       .ct-ev-ring { animation: none; }
-      .ct-ring, .ct-core::after, .ct-flow-svg .packet, .slide.active .ct-chart-bar i { animation: none; }
+      .ct-flow-svg .packet, .slide.active .ct-chart-bar i { animation: none; }
       .ct-vz-u, .ct-vz-l { transition: none; }
-      .ct-core::after, .ct-flow-svg .packet { display: none; }
+      .ct-flow-svg .packet { display: none; }
     }
   `;
 
@@ -312,35 +356,77 @@
     }
 
     // Features: illustrative scenes inspired by the gh-aw deck's diagrams and simulations.
+    // Three checks wrap every workflow run: layers appear one per step, then a packet crosses all three (CSS in .ct-ly-*).
     {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ct-ly-svg");
+      svg.setAttribute("viewBox", "0 0 1640 540");
+      svg.setAttribute("role", "img");
+      // Centre (820, 272); input and output are the two halves of the outer ring (r 232), the token limit is the inner ring (r 156).
+      const inArc = "M795.8 41.3 A232 232 0 0 0 795.8 502.7";
+      const outArc = "M844.2 41.3 A232 232 0 0 1 844.2 502.7";
+      svg.innerHTML = `
+        <path class="wire" d="M250 272 H1390"/>
+        <rect class="chip" x="40" y="240" width="210" height="64" rx="14"/><text class="chip-t" x="145" y="280" text-anchor="middle">ISSUE</text>
+        <rect class="chip" x="1390" y="240" width="210" height="64" rx="14"/><text class="chip-t" x="1495" y="280" text-anchor="middle">PULL REQUEST</text>
+        <g data-at="1"><path class="ring" d="${inArc}"/><path class="flash in" d="${inArc}"/>
+          <text class="nm" x="600" y="100" text-anchor="end">INPUT CHECKS</text><text x="600" y="132" text-anchor="end">filter what comes in</text></g>
+        <g data-at="2"><circle class="ring tok" cx="820" cy="272" r="156"/><circle class="flash tok" cx="820" cy="272" r="156"/>
+          <path class="lead" d="M710 382 L614 448"/>
+          <text class="nm" x="600" y="462" text-anchor="end">TOKEN LIMITS</text><text x="600" y="494" text-anchor="end">only what the run needs</text></g>
+        <g data-at="3"><path class="ring" d="${outArc}"/><path class="flash out" d="${outArc}"/>
+          <text class="nm" x="1040" y="100">OUTPUT REVIEW</text><text x="1040" y="132">check what goes out</text></g>
+        <circle class="core" cx="820" cy="272" r="86"/><circle class="flash run" cx="820" cy="272" r="86"/>
+        <text class="core-t" x="820" y="270" text-anchor="middle">WORKFLOW</text><text x="820" y="302" text-anchor="middle">agent run</text>
+        <g data-at="4" aria-hidden="true"><circle class="packet" cx="250" cy="272" r="13"/></g>
+      `;
+      const aria = [
+        "Illustrative: an issue goes into a workflow run and a pull request comes out, with nothing around the run yet.",
+        "Input checks, the left half of an outer ring, filter what comes in.",
+        "A token limit, an inner ring around the run, allows only what the run needs.",
+        "Output review, the right half of the outer ring, checks what goes out.",
+        "A packet travels from the issue to the pull request, and each of the three layers lights as it crosses.",
+        "With motion off, the packet stops and the three labelled layers stay lit.",
+      ];
+      const el = h(
+        "section",
+        { class: "slide ct features" },
+        head("Features · animated illustration", ["Three checks wrap ", em("every workflow run")], "Illustrative layers; press → to add one at a time."),
+        h(
+          "div",
+          { class: "ct-demo ct-ly-board" },
+          h("div", { class: "ct-demo-label" }, "Illustrative · one run, three layers"),
+          svg,
+          at(5, h("p", { class: "ct-note ct-ly-note" }, keys("Q"), h("span", {}, "stops the motion; the labelled layers still tell the story.")))
+        )
+      );
+      const st = steps(el, 5);
+      const paint = () => {
+        const step = Number(el.dataset.step);
+        svg.setAttribute("aria-label", step < 4 ? aria.slice(0, step + 1).join(" ") : `${aria.slice(0, 4).join(" ")} ${aria[step]}`);
+      };
+      paint();
       out.push({
         id: "feature-stage",
         group: "features",
         notes:
-          "What: An illustrative workflow sits inside three rotating rings, representing input checks, limited permissions and controlled outputs. The scene borrows the layered visual language of the gh-aw deck's supply-chain slide; it is not a security assessment.\nWhy: Motion can make layers of protection visible before a speaker explains them. The static labels carry the same story when motion is reduced.\nWhen: Let the orbit settle before moving on to the hand-off.",
-        el: h(
-          "section",
-          { class: "slide ct features" },
-          head("Features · animated illustration", ["Layers around a ", em("workflow")], "A living diagram makes the invisible visible."),
-          h(
-            "div",
-            { class: "ct-demo ct-orbit-board" },
-            h(
-              "div",
-              { class: "ct-orbit", role: "img", "aria-label": "An illustrative workflow at the center of three moving rings: input checks, limited permissions and controlled outputs." },
-              [0, 1, 2].map(() => h("span", { class: "ct-ring", "aria-hidden": "true" })),
-              h("div", { class: "ct-core" }, "WORKFLOW", h("span", {}, "●"))
-            ),
-            h(
-              "div",
-              { class: "ct-orbit-copy" },
-              h("div", { class: "ct-demo-label" }, "Illustrative · layered checks"),
-              h("strong", {}, "Defense in depth."),
-              h("p", {}, "An animated model brings the layers around an automated workflow into focus."),
-              h("div", { class: "ct-demo-status" }, h("div", {}, h("b", {}, "INPUT"), "CHECKS"), h("div", {}, h("b", {}, "TOKEN"), "LIMITS"), h("div", {}, h("b", {}, "OUTPUT"), "REVIEW"))
-            )
-          )
-        ),
+          "What: An illustrative workflow run gains three layers, one per step: input checks, a token limit and output review. Then a packet carries an issue to a pull request, and each layer lights as the packet crosses it. The layers borrow the visual language of the gh-aw deck's security slides; this is not a security assessment.\nWhy: Motion can make layers of protection visible before a speaker explains them. The static labels carry the same story when motion is reduced.\nWhen: Press → for each layer and let the packet cross once, then press Q to show the still version before moving on to the hand-off.",
+        el,
+        enter(dir) {
+          st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+          paint();
+        },
+        steps: st.steps,
+        onNext() {
+          const moved = st.onNext();
+          paint();
+          return moved;
+        },
+        onPrev() {
+          const moved = st.onPrev();
+          paint();
+          return moved;
+        },
       });
     }
 
@@ -1436,30 +1522,74 @@
       });
     }
 
-    // Preview and publish: the loop from layout to pull request
-    out.push({
-      id: "preview-and-publish",
-      group: "build",
-      notes:
-        "What: The loop from a repository's deck layout to a published deck: discover the layout once, scaffold, preview locally, then publish through your docs pipeline.\nWhy: Every repository hosts docs differently, so the skill records the layout instead of guessing, and the scaffold never overwrites your talk.\nWhen: Rerun the scaffold to update the engine; follow the layout's publishing steps for each change.",
-      el: h(
+    // Preview and publish: one layout file wires the same static files through scaffold, preview and publish
+    {
+      // data-k lists the steps at which a layout key lights: the stage that reads it, and the loop back (4).
+      const key = (k, value, on) => h("div", { class: "ct-pp-key", "data-k": on }, h("b", {}, `${k}:`), " ", value);
+      const bar = (url, tag) => h("div", { class: "ct-pp-bar" }, h("span", {}, url), h("em", {}, tag));
+      const stage = (n, cls, label, title, ...body) => at(n, h("div", { class: `ct-card ct-pp-st${cls}` }, h("div", { class: "ct-lbl" }, label), h("h3", {}, title), ...body));
+      const el = h(
         "section",
         { class: "slide ct build" },
-        head("Build · ship", ["Preview and ", em("publish")], "No build step: the deck is static files. The layout file says where they live and how they ship."),
+        head("Build · ship", ["One ", em("layout file"), " ships the deck"], "Static files, no build step: every stage reads its paths from this one file."),
         h(
           "div",
-          { class: "ct-steps" },
-          h("div", {}, h("div", {}, h("p", {}, "Discover the layout once"), h("p", {}, "setup.md writes .github/cracktro.md: deck, slides, serve and the published url."))),
-          h("div", {}, h("div", {}, h("p", {}, "Scaffold, and rerun to update"), h("p", {}, "scaffold.mjs refreshes runtime.js and the fonts; it never overwrites index.html, deck.js or the slide list."))),
-          h("div", {}, h("div", {}, h("p", {}, "Preview"), h("pre", { class: "ct-code" }, "python3 -m http.server 4329 --bind 127.0.0.1 --directory ", h("b", {}, "<serve>")))),
+          { class: "ct-pp" },
           h(
             "div",
-            {},
-            h("div", {}, h("p", {}, "Publish"), h("p", {}, "Follow the layout's Before publishing steps; point the canonical and Open Graph links in index.html at its url; attach a 16:9 capture of each changed slide to the pull request."))
-          )
+            { class: "ct-pp-file" },
+            h("div", { class: "ct-pp-name" }, h("code", {}, ".github/cracktro.md"), h("span", {}, "written once by setup.md · example paths")),
+            h("div", { class: "ct-pp-keys" }, key("deck", "docs/public/cracktro", "1 4"), key("slides", "docs/public/cracktro/slides.md", "1 4")),
+            h("div", { class: "ct-pp-keys" }, key("serve", "docs/public", "2")),
+            h("div", { class: "ct-pp-keys" }, key("url", "https://OWNER.github.io/REPO/cracktro/", "3"))
+          ),
+          h(
+            "div",
+            { class: "ct-pp-run" },
+            stage(
+              1,
+              "",
+              "1 · Scaffold",
+              "Engine in, talk kept",
+              h("pre", { class: "ct-pp-cmd" }, "node scaffold.mjs"),
+              h("p", {}, h("b", {}, "↻ "), "runtime.js · fonts/"),
+              h("p", {}, h("b", {}, "✓ "), "index.html · deck.js · slides.md")
+            ),
+            stage(
+              2,
+              "",
+              "2 · Preview",
+              "Serve the folder",
+              bar("127.0.0.1:4329/cracktro/", "no build"),
+              h("pre", { class: "ct-pp-cmd" }, "python3 -m http.server 4329\n  --directory ", h("b", {}, "docs/public"))
+            ),
+            stage(
+              3,
+              " peak",
+              "3 · Publish",
+              "Same files, live",
+              bar("OWNER.github.io/REPO/cracktro/", "live"),
+              h("p", {}, "The layout's ", h("b", {}, "Before publishing"), " steps"),
+              h("p", {}, "Canonical + Open Graph → ", h("b", {}, "url")),
+              h("p", {}, "PR: a 16:9 capture per changed slide")
+            )
+          ),
+          at(4, h("div", { class: "ct-pp-loop" }, h("span", {}, h("b", {}, "Engine update?"), " Rerun the scaffold: runtime.js refreshes, your talk stays.")))
         )
-      ),
-    });
+      );
+      const st = steps(el, 4);
+      out.push({
+        id: "preview-and-publish",
+        group: "build",
+        notes:
+          "What: One layout file, .github/cracktro.md, wired into each stage of shipping: deck and slides tell the scaffold where to write, serve is the local preview root, url is the published address. The paths are example values.\nWhy: Every repository hosts docs differently, so the skill records the layout once instead of guessing; the deck is static files, so the preview needs no build, and the scaffold refreshes the engine without overwriting your talk.\nWhen: Rerun the scaffold to update the engine; follow the layout's Before publishing steps for each change, with a 16:9 capture of each changed slide in the pull request.",
+        el,
+        enter: st.enter,
+        steps: st.steps,
+        onNext: st.onNext,
+        onPrev: st.onPrev,
+      });
+    }
 
     // Now make it yours: replace the tutorial with your talk
     {

@@ -392,6 +392,24 @@ test("starter chart builds an honest, accessible data story and supports reduced
   assert.equal(still.el.dataset.step, "3");
 });
 
+test("starter layered checks add one layer per step before the packet and still frame", () => {
+  const slide = loadStarter().find(item => item.id === "feature-stage");
+  const svg = slide.el.descendants().find(node => node.getAttribute("class") === "ct-ly-svg");
+  slide.enter(1);
+  const seen = [svg.getAttribute("aria-label")];
+  while (slide.onNext()) seen.push(svg.getAttribute("aria-label"));
+  assert.equal(seen.length, 6);
+  ["Input checks", "token limit", "Output review", "each of the three layers lights", "motion off"].forEach((text, i) => {
+    assert.doesNotMatch(seen[i], new RegExp(text));
+    assert.match(seen[i + 1], new RegExp(text));
+  });
+  assert.match(svg.innerHTML, /data-at="4"[^>]*><circle class="packet"/);
+  assert.equal(parseSlides(starterSlides("Talk")).find(item => item.id === "feature-stage").visualization.status, "classified");
+  const still = loadStarter(true).find(item => item.id === "feature-stage");
+  still.enter(1);
+  assert.equal(still.el.dataset.step, "5");
+});
+
 test("starter visualization demo morphs one dataset through three recorded concepts", () => {
   const slide = loadStarter().find(item => item.id === "feature-visual-concepts");
   const nodes = slide.el.descendants();
