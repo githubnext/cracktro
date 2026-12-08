@@ -3778,7 +3778,8 @@
     // button) erases the slide's drawings and leaves draw mode.
     // Zoom (Ctrl+1, ZoomIt) sits beside them and combines with drawing: it magnifies the stage around the pointer,
     // panning as it moves until a click fixes the view and enters draw mode (Ctrl+drag draws at once). The wheel and
-    // +/- step the zoom. Esc leaves zoom first, keeping the drawings.
+    // +/- step the zoom. Esc leaves zoom first. Leaving zoom, as in ZoomIt, erases the arrows and boxes of the slide
+    // and of any slide drawn on while zoomed.
     const INK = { r: "#f85149", g: "#3fb950", b: "#4493f8", o: "#ffa657", y: "#ffe135", p: "#db61a2" };
     let inkTool = null,
       inkColor = INK.y,
@@ -3835,6 +3836,7 @@
     let zoomOn = false,
       zoomFixed = false, // a click fixed the view: the pointer no longer pans it
       zoomInk = false, // that click entered draw mode, so leaving zoom leaves it too
+      zoomDrawn = new Set(), // slides drawn on while zoomed, erased when zoom ends
       zoomLv = 2,
       zoomAt = [W / 2, H / 2],
       zoomT = null,
@@ -3864,7 +3866,17 @@
       if (on === zoomOn) return;
       zoomOn = on;
       zoomFixed = false;
-      if (!on && zoomInk) setInk(null);
+      if (!on) {
+        if (inkDrag) {
+          inkDrag.g.remove();
+          inkSync(inkDrag.s);
+          inkDrag = null;
+        }
+        for (const s of new Set([slides[cur], ...zoomDrawn])) inkWipe(s);
+        zoomDrawn.clear();
+        if (zoomInk) setInk(null);
+        else paintInk();
+      }
       zoomInk = false;
       document.body.classList.toggle("zooming", on);
       if (on && ptr) zoomAt = zoomFrom(ptr);
@@ -3976,6 +3988,7 @@
       else {
         g._shape = shape;
         s.ink.push(g);
+        if (zoomOn) zoomDrawn.add(s);
       }
       paintInk();
       inkSync(s);
@@ -4016,6 +4029,13 @@
     }
     // Ctrl+click on macOS opens the context menu; on the stage it starts a box instead
     stage.addEventListener("contextmenu", e => e.ctrlKey && e.preventDefault());
+    // erase one slide's drawings and tell a linked window
+    function inkWipe(s) {
+      if (!s?.ink?.length) return;
+      s.ink.forEach(g => g.remove());
+      s.ink.length = 0;
+      inkSync(s);
+    }
     function inkClear(leave) {
       const s = slides[cur];
       if (s?.ink?.length) {
@@ -4050,7 +4070,7 @@
         zoomBy(e.key === "+" || e.key === "=" ? 1.25 : 0.8, true);
         return true;
       }
-      // Escape leaves zoom first; drawings stay for the next Escape
+      // Escape leaves zoom first (leaving zoom erases its drawings)
       if (e.key === "Escape" && zoomOn) {
         setZoom(false);
         return true;
@@ -6308,9 +6328,9 @@
           [["R", "G", "B", "O", "Y", "P"], "In draw mode: red, green, blue, orange, yellow or pink"],
           [["E"], "In draw mode: erase the slide's drawings"],
           [["Ctrl+Z", "⌘+Z"], "In draw mode: undo the last shape"],
-          [["Ctrl+1"], "Zoom on or off: magnify around the pointer, which pans the view; click to fix it and draw (or the dock's zoom tool)"],
+          [["Ctrl+1"], "Zoom on or off: magnify around the pointer, which pans the view; click to fix it and draw; leaving erases the drawings (or the dock's zoom tool)"],
           [["+", "-"], "While zoomed: zoom in or out (or the wheel)"],
-          [["Esc"], "Leave zoom; again, clear the slide's drawings and leave draw mode"],
+          [["Esc"], "Leave zoom (erasing its drawings); again, clear the slide's drawings and leave draw mode"],
         ],
       ],
       [

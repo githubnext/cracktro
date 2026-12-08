@@ -374,6 +374,29 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.id, "first");
       assert.deepEqual(result.dimensions, [[0, 0], [0, 0], [0, 0]], "page and both settlement canvases are released");
     });
+    await t.test("leaving zoom erases the arrows and boxes drawn on the slide", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const stage = document.querySelector(".stage"), r = stage.getBoundingClientRect();
+        const key = code => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: code.slice(-1), code, ctrlKey: true, bubbles: true }));
+        const drag = (x0, y0, x1, y1) => {
+          const at = (type, x, y) => stage.dispatchEvent(new PointerEvent(type, { pointerId: 7, button: 0, ctrlKey: true, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true }));
+          at("pointerdown", x0, y0);
+          at("pointermove", x1, y1);
+          at("pointerup", x1, y1);
+        };
+        const shapes = () => document.querySelectorAll(".cr-ink g").length;
+        drag(40, 40, 200, 160);
+        const before = shapes();
+        key("Digit1");
+        const zooming = document.body.classList.contains("zooming");
+        drag(300, 200, 420, 300);
+        const zoomed = shapes();
+        key("Digit1");
+        return { before, zooming, zoomed, after: shapes(), stillZooming: document.body.classList.contains("zooming") };
+      });
+      assert.deepEqual(result, { before: 1, zooming: true, zoomed: 2, after: 0, stillZooming: false });
+    });
     await t.test("tour return remains visible and explicit restart un-parks its slide", async () => {
       const p = await page("?motion=0");
       const result = await p.evaluate(async () => {
