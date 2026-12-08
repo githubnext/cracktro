@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "CLI vs MCP" slide and 
 
 # Refresh "CLI vs MCP"
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n`, then `view_range`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `grep -n`, then `view_range`.
 
 ## Workflows mined
 
@@ -19,7 +21,7 @@ Same-workflow before/after natural experiments: commits that flip `tools.github.
 
 ## 1. Slide
 
-- Marker: `// CLI vs MCP:` (`grep -n "// CLI vs MCP:" docs/public/cracktro/deck.js`). CSS prefix `cvm-`. Group `cost`. `#cli-vs-mcp` in `slides.md` (Notes `illustrative`: the flow is synthetic).
+- Marker: `// CLI vs MCP:` (`grep -n "// CLI vs MCP:" "$DECK_DIR/deck.js"`). CSS prefix `cvm-`. Group `cost`. `#cli-vs-mcp` in `slides.md` (Notes `illustrative`: the flow is synthetic).
 - The flow (fat `list_code_scanning_alerts` response vs `--help` → `> alerts.json` → `jq | sort | uniq -c | head`) and its `IN CONTEXT` boxes are synthetic and qualitative: no measured numbers there.
 - Data lives inside that block only:
   1. The `.cvm-cap` caption: `MEASURED, schemas only`, workflow count, runs per side, window, first-request medians (16.7k → 12.8k), whole-run verdict, snapshot.
@@ -33,7 +35,7 @@ Same-workflow before/after natural experiments: commits that flip `tools.github.
 
 ## 3. Sources
 
-Set `$REPO` first: `. .github/skills/cracktro/refresh/repo.sh`.
+Set `$REPO` first: `. "$SKILL_DIR/refresh/repo.sh"`.
 
 - `gh run download <id> -R "$REPO" -n usage`: `agent/token_usage.jsonl`, one line per model request (`input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `output_tokens`, `ai_credits_this_response`, `path`, `model`). Skip `detection/`.
 - Surface of the MCP side: the compiled lock at the MCP-side commit. `GH_AW_MCP_CLI_SERVERS_LIST` naming `` `github` `` means cli-proxy mounted the GitHub MCP as a CLI (no schemas in context); otherwise its schemas were offered to the engine. Front matter alone misses `cli-proxy` set by imports.
@@ -44,7 +46,7 @@ Set `$REPO` first: `. .github/skills/cracktro/refresh/repo.sh`.
 Run from the repo root (needs full git history and `gh auth login`). Download results are cached in a private temporary directory for the run. To reuse them across invocations, set `CACHE` to a directory you control that other users cannot write to:
 
 ```bash
-RAW=$TMPDIR/cvm-raw.json node .github/skills/cracktro/refresh/cli-vs-mcp.mjs > $TMPDIR/cvm-out.json
+RAW=$TMPDIR/cvm-raw.json node "$SKILL_DIR/refresh/cli-vs-mcp.mjs" > $TMPDIR/cvm-out.json
 node -e 'const o=require(process.env.TMPDIR+"/cvm-out.json");console.log(JSON.stringify(o.summary));const c=o.cases.find(c=>c.wf==="ponytail-reviewer");console.log(c.before,c.after,c.delta)'
 ```
 
@@ -69,7 +71,7 @@ Baseline (snapshot 2026-11-17):
 
 ## 6. Validation
 
-- `node --check docs/public/cracktro/deck.js` and the preview at `#cli-vs-mcp`: boxes fit their 536-px rects; caption stays inside the 1620-px viewBox.
+- `node --check "$DECK_DIR/deck.js"` and the preview at `#cli-vs-mcp`: boxes fit their 536-px rects; caption stays inside the 1620-px viewBox.
 - The ponytail case shows `mcpSurface: "schemas"` and equal `requests` medians on both sides; controls stay near 0%.
 - No URLs, SHAs, run IDs or logins on the slide or in the notes.
 

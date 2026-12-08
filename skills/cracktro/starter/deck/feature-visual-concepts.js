@@ -24,7 +24,7 @@ window.CracktroDeck.slide({
     .ct-vz-card code { align-self: center; color: #8cf2a6; font: 500 18px var(--mono); }
     .ct-vz-card span { grid-column: 1 / -1; color: #c9d1d9; font-size: 22px; }
     .ct-vz-side .ct-code { margin: 0; padding: 16px 20px; font-size: 18px; }
-    .ct .ct-vz-side .ct-code[data-at]:not(.on) { display: none; }
+    .ct .ct-vz-side .ct-code.cr-reveal-item.cr-reveal-future { display: none; }
     .ct-vz-side.rec .ct-vz-card { padding: 10px 22px; }
     .ct-vz-side.rec .ct-vz-card span, .ct-vz-side.rec .ct-data-note { display: none; }
   `,

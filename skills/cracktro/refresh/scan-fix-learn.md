@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "Scan · Fix · Learn" 
 
 # Refresh: Scan · Fix · Learn
 
-Plan to recompute the slide's measured panel. Follow `.github/skills/cracktro/SKILL.md`: never read `deck.js` whole; grep the marker, then `view_range`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Plan to recompute the slide's measured panel. Follow `"$SKILL_DIR/SKILL.md"`: never read `deck.js` whole; grep the marker, then `view_range`.
 
 ## Workflows mined
 
@@ -19,7 +21,7 @@ Plan to recompute the slide's measured panel. Follow `.github/skills/cracktro/SK
 ## 1. Slide
 
 - Heading: `Scan · Fix · Learn` (process band). Kicker: "Continuous CI health · as built by the .NET runtime team".
-- Marker: `grep -n "// Scan → Fix → Learn" docs/public/cracktro/deck.js`.
+- Marker: `grep -n "// Scan → Fix → Learn" "$DECK_DIR/deck.js"`.
 - CSS prefixes: `sfm-` (measured panel, the only data); `sfl-` (illustrative loop, do not touch).
 - Data holders inside the slide block:
   - `const KBE_MONTHS = [["May", 65], ...]`: scanner issues per month (bars).
@@ -45,8 +47,8 @@ Plan to recompute the slide's measured panel. Follow `.github/skills/cracktro/SK
 One shot (read-only, prints JSON, no secrets beyond the user's `gh` auth):
 
 ```bash
-.github/skills/cracktro/refresh/scan-fix-learn.sh            # start 2026-05-05
-.github/skills/cracktro/refresh/scan-fix-learn.sh 2026-06-01 # other start
+"$SKILL_DIR/refresh/scan-fix-learn.sh"            # start 2026-05-05
+"$SKILL_DIR/refresh/scan-fix-learn.sh" 2026-06-01 # other start
 ```
 
 Output shape and 14 Nov 2026 baseline:
@@ -88,9 +90,9 @@ gh api "repos/$R/actions/workflows/ci-failure-scan.lock.yml/runs?per_page=1" --j
 
 ## 6. Validation
 
-- `node --check docs/public/cracktro/deck.js`.
+- `node --check "$DECK_DIR/deck.js"`.
 - Preview per SKILL.md (static server on a free port, browser canvas, slide hash). Confirm title and caption each fit on one line (`white-space: nowrap`) and the panel stays above the lane header (y < ~300 px).
-- Content rules: no `dotnet/runtime` or other `org/repo` strings, no 40-hex SHAs, no URLs, no people's names (agents and roles only); `cd docs && npx playwright test tests/talk.spec.ts`.
+- Content rules: no `dotnet/runtime` or other `org/repo` strings, no 40-hex SHAs, no URLs, no people's names (agents and roles only); gh-aw-only: `cd docs && npx playwright test tests/talk.spec.ts`.
 
 ## 7. Pitfalls
 

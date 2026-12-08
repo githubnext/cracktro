@@ -43,6 +43,23 @@ talk content.
 - Published URLs come from layout `url` and the host's deployment settings.
   A reference-deck example is not evidence for the current host's layout.
 
+## Version and source
+
+- [githubnext/cracktro](https://github.com/githubnext/cracktro) is the
+  canonical source; [its releases](https://github.com/githubnext/cracktro/releases)
+  are the only versions. Copies elsewhere (vendored or mirrored skill trees)
+  may lag: reinstall from upstream rather than trusting their age.
+- An installed skill's version is the `metadata.github-ref` release tag that
+  `gh skill install` writes into this file's front matter, with
+  `metadata.github-repo` naming githubnext/cracktro.
+  `node <skill-dir>/scaffold.mjs --version` prints it, or `unversioned` for a
+  source checkout, a copy without that metadata, a branch, a SHA or another
+  repository. Never infer a version from HEAD or the latest release.
+- The scaffold stamps that tag into the deck's `runtime.js`; the runtime-only
+  release bundle stamps its own tag. Pages read it as `CracktroDeck.release`
+  (`{ repo, tag }`, `null` when unversioned); `grep cracktro-release
+  <deck>/runtime.js` shows it without a browser.
+
 ## Agent navigation and maintenance
 
 - Find slides in `<slides>` by Id and read their Summary before opening the
@@ -166,10 +183,17 @@ a label, icon, dash or other non-colour cue.
 A direct static preview needs no build, but does not apply metadata injection:
 
 ```bash
-python3 -m http.server 4329 --bind 127.0.0.1 --directory <serve>
-# Open http://127.0.0.1:4329/<deck-relative-to-serve>/#<id>
+node <skill-dir>/serve.mjs --port 0
+# Open the URL printed by this process, then navigate to #<id>.
 ```
 
+Run from the consuming checkout. The dependency-free server reads layout `serve`
+and `deck`, binds only to loopback, and sends `Cache-Control: no-store` on every
+response so reloads pick up edits. `--port 0` asks the OS for an available port,
+avoiding clashes between concurrent previews. Always open the exact URL printed
+by this server process; it includes the assigned port, so you don't accidentally
+inspect another agent's preview.
+After replacing a caching server, hard-reload once (and remove any service worker).
 Keep the server running using the host's supported process mechanism. Also
 check the host's integrated dev/build preview, including its deployment base.
 After each edit:
@@ -253,7 +277,8 @@ state that limitation at handoff.
 
 Before changing the runtime, record installed upstream provenance from active
 skill metadata (`metadata.github-repo`, `metadata.github-ref`,
-`metadata.github-tree-sha`) or the matching installed-skill entry. A tree SHA
+`metadata.github-tree-sha`; see [Version and source](#version-and-source)) or
+the matching installed-skill entry. A tree SHA
 is not a commit SHA; absent or non-upstream provenance is unknown, never the
 consumer's HEAD or the latest upstream release. Compare vendored and canonical
 engine files where possible and record divergence.

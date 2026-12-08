@@ -33,6 +33,64 @@ window.CracktroDeck.slide({
 - `id` must be unique; registering an id twice, or returning a different `id`
   from `build`, throws.
 
+## HTML card connectors (opt-in)
+
+Slide builders and `kit(services)` receive
+`connect(container, pairs, { shape = "straight", step = pairs.length })`.
+`pairs` is an array of `[fromElement, toElement]` HTML descendants of the
+container. Existing `aw.wire()` remains the SVG-path markup API.
+
+```js
+build: ({ h, connect }) => {
+  const a = h("div", { class: "card" }, "Source");
+  const b = h("div", { class: "card" }, "Target");
+  const cards = h("div", {
+    style: { display: "flex", gap: "100px" },
+  }, a, b);
+  const links = connect(cards, [[a, b]], { step: 0 });
+  let done = 0;
+  return {
+    group: "story",
+    el: h("section", { class: "slide" }, cards),
+    enter(dir) { done = dir < 0 ? 1 : 0; links.start(); links.step(done); },
+    onNext() { if (done) return false; links.step(++done); return true; },
+    onPrev() { if (!done) return false; links.step(--done); return true; },
+    steps: () => [done, 1],
+    still() { done = 1; links.step(done); links.stop(); },
+  };
+}
+```
+
+The decorative, pointer-transparent `links.el` SVG overlays the container
+without participating in flex/grid layout. Each line connects the facing
+edge centres on the dominant horizontal or vertical axis; `shape: "curve"`
+uses a cubic Bezier instead. Measurement accounts for the deck's axis-aligned
+stage scaling, nested offset parents, borders and padding. A static container
+is temporarily positioned relative; its original inline position is restored
+when its last connector handle is destroyed.
+
+`links.step(n)` shows the first `n` pairs (a nonnegative integer), retaining
+that state through all redraws, including hidden slides becoming visible.
+Container/endpoint resize, window resize and descendant scroll schedule a
+coalesced redraw. Call `links.redraw()` after position-only changes (for
+example reordering same-sized grid cells or translating a card), or from
+`tick` while those positions animate. Rotated/skewed containers or cards are
+not supported. Hidden/zero-size endpoints have no path.
+Endpoints are fixed at creation; destroy and recreate to change the pairs.
+
+Lines inherit `currentColor` and have an animated dash by default; style
+`.cr-connect` / `.cr-connect-line` for deck-specific stroke or dash treatment.
+Both system reduced motion and the viewer's Q setting stop dash animation
+without changing visibility. The overlay supplies no semantic relationships:
+keep labels and an accessible reading equivalent in the slide content.
+
+Creation starts observation, including when built before attachment.
+`stop()` disconnects observers/listeners and stops animation but retains the
+overlay and step; `start()` resumes and redraws. `destroy()` also removes the
+overlay and is idempotent; a destroyed handle cannot restart. The helper does
+not add slide hooks or change navigation: the owner calls these methods when
+pausing or disposing a diagram (there is no automatic slide-leave hook).
+
 ## Bands, order and stable ids
 
 The runtime builds rows from each slide's `group`:
@@ -127,6 +185,43 @@ above 12) and presenter readout use this hook.
 When spreading or wrapping a stepped slide, preserve its `steps` hook alongside
 `onNext`/`onPrev`; overriding navigation also requires updating the reported count.
 Helpers with differently named methods need explicit wiring, as below.
+
+### Opt-in per-step emphasis
+
+`CracktroDeck.reveal(el, n = 0)` is also available as `reveal` in the slide
+builder/shared kit services. It captures descendants marked `data-step="k"`
+(nonnegative integers; `0..n` when `n > 0`). `n` is the number of consumable
+presses, not the number of elements; multiple items may share a step.
+
+```js
+build: ({ h, reveal }) => {
+  const el = h("section", { class: "slide" },
+    h("h2", {}, "A readable build"),
+    h("div", { "data-step": 1 }, "First idea"),
+    h("div", { "data-step": 2 }, "Second idea"));
+  return { group: "story", el, ...reveal(el, 2) };
+}
+```
+
+Spread the helper before any custom hooks, and delegate to its corresponding
+method when overriding one. It returns `enter(dir)`, `onNext()`, `onPrev()`,
+`steps(): [done, n]`, and `reset(dir = 1)`. Initial/forward entry and reset start
+at 0; negative entry/reset starts at `n`. Next/previous return false at the
+bounds, leaving normal slide navigation intact. It installs no listeners and
+does not infer steps from the active slide or change existing `steps()` helpers.
+
+Each item receives `cr-reveal-item` and exactly one state class:
+`cr-reveal-future` (dimmed), `cr-reveal-current` (outlined/lifted), or
+`cr-reveal-previous` (full opacity, no lift). Earlier items stay readable.
+Omitting `n`, or passing 0, makes **all items current and visible**, regardless
+of their marker numbers, and consumes no presses. Unmarked content is untouched.
+The helper changes only these classes, not focusability or ARIA visibility;
+future content is dimmed, not hidden. Markup must exist before construction;
+invalid counts/markers throw. Deck CSS can override the prefixed styles.
+Reduced motion (OS or Q) removes transitions and lift without changing states.
+The default tutorial starter uses `reveal` for its shared step helper, which
+also mirrors the current step onto the slide section for bespoke visuals.
+Existing generated decks are not migrated and retain their original styling.
 
 Helper contracts differ:
 
@@ -234,18 +329,37 @@ slide and tour and pauses stage animation, audio and kiosk rotation without
 changing the motion preference. Presenter windows and embeds stay in stage
 mode. See `slides.md` for authoring equivalent reading content.
 
-## CSS namespace and layout pitfalls
+## Reserved runtime CSS classes
 
-Runtime-owned **chrome uses `cr-*`**. Do not use that prefix for authored slide
-classes or override it with broad selectors. Old unprefixed chrome selectors
-have no compatibility aliases. Public slide/helper contracts remain
-`.slide`, `.active`, `.leaving`, `.bh`, `.ch`, `.kicker`, `.line`, plus
-`fm-*` (flows), `cn-*` (concepts), `cw-*` (crew), `hs-*` (history) and
-`ac-*` (activity). Use an unused deck/slide-specific prefix for your own
-classes and keyframes; do not treat these helper families as free names.
+Cracktro uses `cr-*` for many internal classes, but some runtime chrome
+still uses unprefixed names. Do not reuse these names for authored elements
+or target them with broad overrides. The table lists common collision points,
+not an exhaustive list or a public styling API.
 
-- Scope selectors to your slide. Global `text`, `svg`, `button`, `.on`,
-  `.big`, `.head` or `.lbl` rules can damage helpers or chrome.
+| Runtime feature | Reserved classes |
+| --- | --- |
+| Slide badges | `.proto` (research prototype), `.xbadge` (experimental) |
+| Stage and overlays | `.stage`, `.wash`, `.notes`, `.cc` (captions), `.skt` (status toast), `.lby` (lobby), `.evd` (evidence dialog) |
+| Navigation and status | `.progress`, `.dots`, `.drow`, `.arrows`, `.stp` (step indicator), `.vnb` (examples button), `.tourp` |
+| Dock controls | `.snd` (sound), `.fzb`, `.smb`, `.ntb`, `.ksb`, `.ccb`, `.vcb`, `.pwb`, `.wzb`, `.shb`, `.tmb`, `.drb`, `.ink-pad` |
+| Viewer mode and state | `.light`, `.compact-nav`, `.nav-idle`, `.kiosk`, `.embed`, `.presenter`, `.motion-off`, `.inking`, `.zooming`, `.touring` |
+
+Keep intentional slide hooks such as `.slide`, `.active`, `.leaving`,
+`.bh`, `.ch`, `.kicker`, and `.line` in their documented roles. Leave
+the `fm-*` (flows), `cn-*` (concepts), `cw-*` (crew), `hs-*` (history),
+and `ac-*` (activity) class families to the helpers that generate them.
+
+Shared deck CSS and slide-module CSS both apply document-wide. Pick an unused
+deck- or slide-specific prefix for your classes and keyframes, and scope
+selectors to your own elements: use `.demo-status .demo-badge` rather than
+`.proto` or `.slide .proto`. The latter still matches runtime badges inside
+slides, and slide scoping alone cannot protect an authored element from
+runtime rules that already target its class. Avoid unscoped
+element rules such as `text`, `svg`, or `button` and state rules such as
+`.on`, `.off`, or `.head`; they can affect helpers and chrome.
+
+## CSS layout pitfalls
+
 - `grid-template-rows: none` clears explicit tracks; it does **not** disable
   Grid or prevent implicit `auto` rows stretching. Choose explicit tracks,
   set `align-content: start` when appropriate, or switch the layout to flex.

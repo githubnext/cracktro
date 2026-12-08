@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "Spec · Model · Test"
 
 # Refresh: Spec · Model · Test
 
-Plan only. Recompute, then edit `docs/public/cracktro/deck.js` per the `cracktro` skill (never read deck.js whole; grep + `view_range`).
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Plan only. Recompute, then edit `"$DECK_DIR/deck.js"` per the `cracktro` skill (never read deck.js whole; grep + `view_range`).
 
 ## Workflows mined
 
@@ -40,12 +42,12 @@ Plan only. Recompute, then edit `docs/public/cracktro/deck.js` per the `cracktro
 
 ## 4. Queries
 
-One-shot (read-only; prints JSON): `bash .github/skills/cracktro/refresh/spec-model-test.sh [SINCE]` (default `2026-10-02`).
+One-shot (read-only; prints JSON): `bash "$SKILL_DIR/refresh/spec-model-test.sh" [SINCE]` (default `2026-10-02`).
 
 Manual equivalents, from `specs/work-queue`:
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh   # sets $REPO from context
+. "$SKILL_DIR/refresh/repo.sh"   # sets $REPO from context
 ls *.tla | wc -l; ls *.cfg | wc -l; ls Broken*.cfg | wc -l; ls *Witness*.cfg | wc -l   # 16 218 99 55
 git log --since=2026-10-02 --format=%s -- . | grep -oE '\(#[0-9]+\)$' | sort -u | wc -l  # 35
 gh api --paginate "repos/$REPO/actions/workflows/daily-work-queue-formal-verification.lock.yml/runs?per_page=100" \
@@ -66,15 +68,15 @@ Baseline (14 Nov 2026): FairDAGGitHub passed, exhausted, 1,055,182 distinct, dep
 3. `tick()`: replace `1055182`, depth cap, `735`, `756`.
 4. Caption `smt-cap`: record date and daily run date.
 5. Notes: update every number and date; keep the "Illustrative:" sentence (must match `/illustrative|synthetic|simulated/i`).
-6. `.github/skills/cracktro/content-rules.md`: update the Spec · Model · Test "Exception:" bullet numbers and window.
+6. `"$SKILL_DIR/content-rules.md"`: update the Spec · Model · Test "Exception:" bullet numbers and window.
 7. Keep invariant/mutant names in sync with `WorkQueue.tla` if renamed.
 
 ## 6. Validation
 
-- `node --check docs/public/cracktro/deck.js`.
-- Serve `docs/public` (`python3 -m http.server <port> --bind 127.0.0.1 --directory docs/public`), open `/cracktro/#spec-model-test` in the browser canvas, screenshot during all three phases. Check that no ledger line wraps (each `.smt-run`/`.smt-cap` `scrollWidth <= clientWidth`) and that card subtitles stay inside their cards.
+- `node --check "$DECK_DIR/deck.js"`.
+- Run `node "$SKILL_DIR/serve.mjs"` from the host root, open the printed deck URL with `#spec-model-test` appended in the browser canvas, screenshot during all three phases. Check that no ledger line wraps (each `.smt-run`/`.smt-cap` `scrollWidth <= clientWidth`) and that card subtitles stay inside their cards.
 - Content rules: no 40-hex SHAs (artifacts contain `sha`; never copy it), no URLs, no `github/<repo>` strings, no people, agent/role names only.
-- `cd docs && npx playwright test tests/talk.spec.ts`.
+- gh-aw-only: `cd docs && npx playwright test tests/talk.spec.ts`.
 
 ## 7. Pitfalls
 

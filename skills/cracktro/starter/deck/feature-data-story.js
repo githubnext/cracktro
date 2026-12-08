@@ -17,7 +17,8 @@ window.CracktroDeck.slide({
     .ct-chart-line { position: absolute; left: 0; right: 0; border-top: 2px dashed #c9d1d9; pointer-events: none; }
     .ct-chart-line.target { bottom: 50%; }
     .ct-chart-line.median { bottom: 34.375%; border-color: #9198a1; }
-    .ct .ct-chart-line[data-at]:not(.on) { opacity: 0; }
+    .ct .ct-chart-line.cr-reveal-item { outline: none; transform: none; }
+    .ct .ct-chart-line.cr-reveal-item.cr-reveal-future { opacity: 0; }
     .ct-chart-line span { position: absolute; right: 0; bottom: 5px; padding: 2px 6px; background: #151b23; color: #e6edf3; font: 500 17px var(--mono); }
     .ct-chart-line.target span { right: auto; left: 0; }
     .ct-chart-axis { display: flex; justify-content: space-between; color: #9198a1; font: 500 18px var(--mono); }

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { arrowHead, lintArrows, lintSource, parseCLI, parsePath, run } from "./arrows.mjs";
 
 const lint = (...ds) => lintArrows(ds.map(d => ({ d })));
@@ -49,11 +50,11 @@ test("path parsing handles implicit commands and smooth curves", () => {
 
 test("the starter deck has no broken arrows", async () => {
   const lines = [];
-  assert.equal(await run([new URL("../starter", import.meta.url).pathname], l => lines.push(l)), 0, lines.join("\n"));
+  assert.equal(await run([fileURLToPath(new URL("../starter", import.meta.url))], l => lines.push(l)), 0, lines.join("\n"));
 });
 
 test("CLI help, arguments and exit codes", () => {
-  const script = new URL("./arrows.mjs", import.meta.url).pathname;
+  const script = fileURLToPath(new URL("./arrows.mjs", import.meta.url));
   const help = spawnSync(process.execPath, [script, "--help"], { encoding: "utf8" });
   assert.equal(help.status, 0);
   assert.match(help.stdout, /data-cracktro-arrow="ignore"/);

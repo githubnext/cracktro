@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "Skills in review" slid
 
 # Refresh "Skills in review"
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n`, then `view_range`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `grep -n`, then `view_range`.
 
 ## Workflows mined
 
@@ -16,7 +18,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
 
 ## 1. Slide
 
-- Marker: `// Skills in review:` (`grep -n "// Skills in review:" docs/public/cracktro/deck.js`). CSS prefix `sir-`. Group `engineering`. `#skills-in-review` in `slides.md` (no Notes: fully measured).
+- Marker: `// Skills in review:` (`grep -n "// Skills in review:" "$DECK_DIR/deck.js"`). CSS prefix `sir-`. Group `engineering`. `#skills-in-review` in `slides.md` (no Notes: fully measured).
 - Data lives inside that block only:
   1. `TAGS`: `[tag, colour, comments, retired]`; order is the stacking order of `WEEKS`.
   2. `WEEKS`: one row per week starting on the window start (Monday 4 May), values in `TAGS` order (`other` = everything else).
@@ -43,7 +45,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
 PRs and comments (read-only, `gh auth status` OK; ~10 min over six months):
 
 ```bash
-node .github/skills/cracktro/refresh/skills-in-review.mjs 2026-05-04 END > /tmp/sir.json
+node "$SKILL_DIR/refresh/skills-in-review.mjs" 2026-05-04 END > /tmp/sir.json
 # RAW=/tmp/sir-raw.json also dumps one row per comment {pr, skill, at, resolved, outdated, replies}
 ```
 
@@ -60,7 +62,7 @@ node .github/skills/cracktro/refresh/skills-in-review.mjs 2026-05-04 END > /tmp/
 OTel skill events (downloads artifacts; stops at the local storage limit, ~430 runs):
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh   # sets $REPO from context
+. "$SKILL_DIR/refresh/repo.sh"   # sets $REPO from context
 gh aw logs mattpocock-skills-reviewer --repo "$REPO" --start-date S --end-date E -c 600 --json -o /tmp/sirlogs/out > /tmp/sirlogs/runs.json
 cd /tmp/sirlogs/out
 ls -d run-*/usage/aw_session.jsonl | wc -l                                   # run sessions (419)
@@ -82,11 +84,11 @@ Use the actual run dates (`run.json` `createdAt`) for the window text, not the r
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async
-# browser canvas: http://127.0.0.1:4329/cracktro/#skills-in-review, wait ~5 s for the sweep, screenshot .sir-svg
-grep -nE '\b[0-9a-f]{40}\b|https?://' docs/public/cracktro/deck.js | grep -v 'introduction/overview\|agentics-beyond-code\|api.github.com/repositories/\|www.w3.org/2000/svg'   # must be empty
-cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL
+# browser canvas: the printed deck URL with #skills-in-review, wait ~5 s for the sweep, screenshot .sir-svg
+grep -nE '\b[0-9a-f]{40}\b|https?://' "$DECK_DIR/deck.js" | grep -v 'introduction/overview\|agentics-beyond-code\|api.github.com/repositories/\|www.w3.org/2000/svg'   # must be empty
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
 ```
 
 - In the canvas, check every `.sir-svg text` bbox stays inside its `.sir-card` (8 px margin); milestone labels must not overlap.

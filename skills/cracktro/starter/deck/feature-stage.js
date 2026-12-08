@@ -48,16 +48,16 @@ window.CracktroDeck.slide({
         <path class="wire" d="M250 272 H1390"/>
         <rect class="chip" x="40" y="240" width="210" height="64" rx="14"/><text class="chip-t" x="145" y="280" text-anchor="middle">ISSUE</text>
         <rect class="chip" x="1390" y="240" width="210" height="64" rx="14"/><text class="chip-t" x="1495" y="280" text-anchor="middle">PULL REQUEST</text>
-        <g data-at="1"><path class="ring" d="${inArc}"/><path class="flash in" d="${inArc}"/>
+        <g data-step="1"><path class="ring" d="${inArc}"/><path class="flash in" d="${inArc}"/>
           <text class="nm" x="600" y="100" text-anchor="end">INPUT CHECKS</text><text x="600" y="132" text-anchor="end">filter what comes in</text></g>
-        <g data-at="2"><circle class="ring tok" cx="820" cy="272" r="156"/><circle class="flash tok" cx="820" cy="272" r="156"/>
+        <g data-step="2"><circle class="ring tok" cx="820" cy="272" r="156"/><circle class="flash tok" cx="820" cy="272" r="156"/>
           <path class="lead" d="M710 382 L614 448"/>
           <text class="nm" x="600" y="462" text-anchor="end">TOKEN LIMITS</text><text x="600" y="494" text-anchor="end">only what the run needs</text></g>
-        <g data-at="3"><path class="ring" d="${outArc}"/><path class="flash out" d="${outArc}"/>
+        <g data-step="3"><path class="ring" d="${outArc}"/><path class="flash out" d="${outArc}"/>
           <text class="nm" x="1040" y="100">OUTPUT REVIEW</text><text x="1040" y="132">check what goes out</text></g>
         <circle class="core" cx="820" cy="272" r="86"/><circle class="flash run" cx="820" cy="272" r="86"/>
         <text class="core-t" x="820" y="270" text-anchor="middle">WORKFLOW</text><text x="820" y="302" text-anchor="middle">agent run</text>
-        <g data-at="4" aria-hidden="true"><circle class="packet" cx="250" cy="272" r="13"/></g>
+        <g data-step="4" aria-hidden="true"><circle class="packet" cx="250" cy="272" r="13"/></g>
       `;
     const aria = [
       "Illustrative: an issue goes into a workflow run and a pull request comes out, with nothing around the run yet.",

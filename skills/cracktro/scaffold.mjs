@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--minimal | --scheme auto|dark|light | --reading | --validate-sources]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
-// installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
+// installed skill version is the engine version; rerun after `gh skill update` to update them. runtime.js is stamped
+// with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
 // starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
 // authoring skeleton with --minimal. --scheme auto (the default) writes the dark starter with
@@ -27,6 +28,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
+import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { loadSlides, missingReading, parseSlides, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
@@ -111,6 +113,14 @@ export const ENGINE = [
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// One argument for a copy-paste command line: bare when it has no shell metacharacters, otherwise single-quoted so
+// $, backticks and backslashes stay literal (POSIX shells: ' becomes '\''; PowerShell on Windows: ' becomes '').
+export const shellQuote = (arg, platform = process.platform) => {
+  const s = String(arg);
+  if (/^[\w@%+=:,./-]+$/.test(s) || (platform === "win32" && /^[\w@+=:,./\\-]+$/.test(s))) return s;
+  return platform === "win32" ? `'${s.replaceAll("'", "''")}'` : `'${s.replaceAll("'", `'\\''`)}'`;
+};
 
 // First-paint loader (#cracktro-loader): inline HTML and CSS painted before any script runs; runtime.js fades it out.
 // gh-aw's index.html embeds the same block (test-enforced); a deck's own index.html may restyle it freely.
@@ -241,6 +251,7 @@ ${scheme === "dark" ? "" : `    <meta name="color-scheme" content="${scheme === 
 `}    <meta name="cracktro-people" content="${esc(people)}">
     <meta name="cracktro-engines" content="${esc(engines)}">
     <title>${esc(title)}</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
     <meta name="description" content="${esc(description)}">
     <meta property="og:type" content="website">
     <meta property="og:title" content="${esc(socialTitle)}">
@@ -307,6 +318,19 @@ export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people)
 // the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
 // "dark" reuse the dark-authored starters, naming the scheme in create({ scheme }).
 const STARTER = join(HERE, "starter");
+export const starterSocial = (title, social = {}, scheme = "auto") => {
+  const light = scheme === "light";
+  const values = {
+    TITLE: esc(social["social-title"] || title),
+    DESCRIPTION: esc(social["social-description"] || `An interactive presentation: ${title}.`),
+    BG: light ? "#f6f8fa" : "#0d1117",
+    FG: light ? "#1f2328" : "#f0f6fc",
+    MUTED: light ? "#59636e" : "#9198a1",
+    ACCENT: light ? "#1a7f37" : "#3fb950",
+  };
+  return readFileSync(join(STARTER, "og.html"), "utf8").replace(/%(TITLE|DESCRIPTION|BG|FG|MUTED|ACCENT)%/g, (_, key) => values[key]);
+};
+
 const variant = (minimal, scheme) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   return scheme === "light" ? "light" : minimal ? "minimal" : "";
@@ -351,7 +375,11 @@ export const unloadedSlides = (html, ids) => {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false } } });
+  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false }, version: { type: "boolean", default: false } } });
+  if (o.version) {
+    console.log(describeRelease(installedRelease()));
+    process.exit(0);
+  }
   if (!SCHEMES.includes(o.scheme)) {
     console.error(`scaffold: --scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(o.scheme)}`);
     process.exit(1);
@@ -365,7 +393,6 @@ if (isMain) {
   }
   const dir = join(root, o.dir || layout.deck);
   const slidesFile = o.dir || !layout.slides ? join(dir, "slides.md") : join(root, layout.slides);
-  const serve = layout.serve && !o.dir ? join(root, layout.serve) : dirname(dir);
   const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
   if (o["validate-sources"]) {
     try {
@@ -406,9 +433,12 @@ if (isMain) {
   }
 
   log("engine -> %s", dir);
+  // The installed skill's release tag (gh skill install metadata) is stamped into the deck's runtime.js.
+  const release = installedRelease();
   for (const file of ENGINE) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
-    copyFileSync(join(ENGINE_DIR, file), join(dir, file));
+    if (file === "runtime.js" && release.tag) writeFileSync(join(dir, file), stampRuntime(readFileSync(join(ENGINE_DIR, file), "utf8"), release.tag));
+    else copyFileSync(join(ENGINE_DIR, file), join(dir, file));
   }
   const wrote = [];
   const write = (file, text) => {
@@ -441,10 +471,19 @@ if (isMain) {
   const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme, existsSync(join(dir, "voice", "index.js")), layout);
   const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
   const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
-  if (write(index, indexText())) wrote.push(relative(root, index));
+  const indexWritten = write(index, indexText());
+  if (indexWritten) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));
   if (slideCount) wrote.push(`${relative(root, join(dir, "deck"))}/ (${slideCount} slides)`);
   if (slidesWritten) wrote.push(relative(root, slidesFile));
+  if (indexWritten) {
+    for (const [file, text] of [
+      ["favicon.svg", readFileSync(join(STARTER, "favicon.svg"), "utf8")],
+      ["og.html", starterSocial(title, layout, o.scheme)],
+    ]) {
+      if (write(join(dir, file), text)) wrote.push(relative(root, join(dir, file)));
+    }
+  }
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   const slides = loadReadingSlides();
   if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(slides));
@@ -453,6 +492,6 @@ if (isMain) {
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
   if (synced !== html) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
-  console.log(`cracktro: engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
-  console.log(`preview: python3 -m http.server 4329 --bind 127.0.0.1 --directory ${relative(root, serve) || "."}  then open http://127.0.0.1:4329/${relative(serve, dir)}/`);
+  console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
+  console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
 }

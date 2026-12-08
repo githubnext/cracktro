@@ -21,7 +21,9 @@ Uses an existing optional playwright, @playwright/test or playwright-core instal
 resolved from the current project, this script or the global npm root (including
 @playwright/cli). No dependency is installed.
 Set CHROME_PATH for an existing Chromium executable (required by playwright-core).
+Each launch uses Playwright's temporary profile, including Chrome/Edge overrides.
 Browser launch flags may be supplied in CRACKTRO_SHOOT_CHROME_ARGS.
+Do not pass --user-data-dir; Playwright manages profile isolation and cleanup.
 `;
 
 export function parseCLI(args) {
@@ -115,25 +117,44 @@ export async function captureSlides(page, slides, { outDir, timeout = 10000, max
   } });
 }
 
-export async function withDeckPage({ url, ids = [], timeout = 10000, chromium }, visit) {
-  chromium ||= await loadPlaywright();
-  let browser;
+export async function launchBrowser(chromium, env = process.env) {
+  const args = (env.CRACKTRO_SHOOT_CHROME_ARGS || "").split(/\s+/).filter(Boolean);
+  if (args.some(arg => arg.startsWith("--user-data-dir"))) {
+    throw new Error("Do not set --user-data-dir in CRACKTRO_SHOOT_CHROME_ARGS. Playwright creates and cleans up a separate temporary profile for each launch, including CHROME_PATH Chrome/Edge overrides.");
+  }
   try {
-    browser = await chromium.launch({
+    // launch() owns the temporary profile even with an executablePath override.
+    return await chromium.launch({
       headless: true,
-      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
-      args: (process.env.CRACKTRO_SHOOT_CHROME_ARGS || "").split(/\s+/).filter(Boolean),
+      ...(env.CHROME_PATH ? { executablePath: env.CHROME_PATH } : {}),
+      args,
     });
   } catch (error) {
     throw new Error(`Cannot launch Chromium: ${error.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
   }
+}
+
+export async function withBrowserPage({ url, timeout = 10000, chromium, viewport = { width: 1280, height: 720 } }, visit) {
+  chromium ||= await loadPlaywright();
+  const browser = await launchBrowser(chromium);
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     page.setDefaultTimeout(timeout);
-    const response = await page.goto(screenshotURL(url), { waitUntil: "domcontentloaded", timeout });
-    if (response && !response.ok()) throw new Error(`Deck returned HTTP ${response.status()}.`);
+    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
+    if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
+    const result = await visit(page);
+    if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
+    return result;
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function withDeckPage({ url, ids = [], timeout = 10000, chromium }, visit) {
+  return withBrowserPage({ url: screenshotURL(url), timeout, chromium }, async page => {
     await page.waitForFunction(() => window.CracktroDeck?.deck?.());
     const slides = await page.evaluate(() => {
       const deck = window.CracktroDeck.deck();
@@ -146,11 +167,8 @@ export async function withDeckPage({ url, ids = [], timeout = 10000, chromium },
     });
     const selected = selectSlides(slides, ids);
     const result = await visit(page, selected);
-    if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
     return result;
-  } finally {
-    await browser.close();
-  }
+  });
 }
 
 export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, log = console.log, ...options }) {

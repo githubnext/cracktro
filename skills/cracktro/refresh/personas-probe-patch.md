@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Personas · Probe · P
 
 # Refresh: Personas · Probe · Patch
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Reproduce the historical snapshot with `personas-probe-patch.mjs`. The agent was retired; do not combine this cohort with the new skill experiment.
 
 ## Workflows mined
@@ -17,7 +19,7 @@ Reproduce the historical snapshot with `personas-probe-patch.mjs`. The agent was
 ## 1. Slide
 
 - Heading: **Personas · Probe · Patch** (`group: "data"`, AW factory band).
-- Marker: `grep -n "// Personas · Probe · Patch" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Personas · Probe · Patch" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefix: `ppx-` (persona chips, guidance file, cut line, rule, stamps, timeline colours). The strip reuses `.dhm`, `.dhm-k`, `.dhm-tl` and `.dhm-cap` from Docs that heal; panels reuse `sdd-`.
 - Data lives in the slide block:
   - `const DAYS = [...]`: one entry per report issue, as days since the first report (repeats allowed).
@@ -46,7 +48,7 @@ Reproduce the historical snapshot with `personas-probe-patch.mjs`. The agent was
 ## 4. Queries
 
 ```bash
-node .github/skills/cracktro/refresh/personas-probe-patch.mjs > "$TMPDIR/ppx.json"   # ~1 min; run from the repo root
+node "$SKILL_DIR/refresh/personas-probe-patch.mjs" > "$TMPDIR/ppx.json"   # ~1 min; run from the repo root
 ```
 
 Output shape:
@@ -85,16 +87,16 @@ Use these steps only to correct the fixed historical snapshot when its evidence 
 2. **Timeline:** replace `DAYS` and `CLS` with the two lines in `deck` (open reports are emitted as `x`); update the `160` axis span in `TX` and the month ticks (day offsets from `window[0]`, about 6 labels). Update the title counts from `reports`, `guidance` and `other`.
 3. **Caption:** update the snapshot date, the window end and its day count. Keep "MEASURED ·" and "loop illustrative", and keep the caption ending left of the sound button.
 4. **Notes:** update the snapshot date, the window, the persona count, the agent-file size and every number in the measured sentence. Keep "…illustrative, simplified example…" so the notes still match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Personas · Probe · Patch slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Personas · Probe · Patch slide" Exception bullet. Do not change other bullets.
 6. **Guide row slide `persona-optimization`** (`gdp-` classes): update its KPI values, the prefix bar (`17,035 B`, percentage), the caption snapshot/window and the notes, plus its "Personas test the guide" Exception bullet in `content-rules.md`.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; pick a free port; open http://127.0.0.1:4339/cracktro/#personas-probe-patch
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #personas-probe-patch
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, wait one full loop (~18 s): the rule must slide above the cut, `completeness` must turn red then green, and the Maintainer pill must not touch the strip.

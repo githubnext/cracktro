@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
 import { repo as resolveRepo, repoRoot } from "../refresh/repo.mjs";
-import { loadPlaywright, screenshotURL, selectSlides } from "./shoot.mjs";
+import { launchBrowser, loadPlaywright, screenshotURL, selectSlides } from "./shoot.mjs";
 
 export const START = "<!-- cracktro-gallery:start -->";
 export const END = "<!-- cracktro-gallery:end -->";
@@ -100,7 +100,7 @@ function serve(dir) {
 
 /** Step each slide to its last build (step(1) leaves a slide once its steps run out, so count, then replay). */
 async function capture({ chromium, url, ids, outDir, timeout, log }) {
-  const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: (process.env.CRACKTRO_SHOOT_CHROME_ARGS || "").split(/\s+/).filter(Boolean) });
+  const browser = await launchBrowser(chromium);
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5, reducedMotion: "reduce" });
     const errors = [];

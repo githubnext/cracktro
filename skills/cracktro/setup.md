@@ -70,8 +70,22 @@ GitHub Pages. Respect a choice not to publish.
 - `slides`: `<deck>/slides.md`, unless the generator publishes or renders it (MkDocs, Jekyll, Hugo content).
   Otherwise place it outside the published tree, e.g. `.github/cracktro/slides.md`.
 - `serve`: static preview root; deck URL is `/<deck relative to serve>/`.
-- Preview: `python3 -m http.server --directory <serve>` needs no build. Also record the docs dev command
-  (`package.json` or generator) for integrated preview.
+- Preview: from the consuming checkout, run `node <skill-dir>/serve.mjs`. It needs only Node,
+  reads this layout, binds `127.0.0.1:4329`, and prints the deck URL. Every response sends
+  `Cache-Control: no-store` so reloads fetch edited scripts rather than stale cached bytes.
+  For concurrent previews, use `node <skill-dir>/serve.mjs --port 0` to let the OS choose
+  an available port, then open the exact URL printed by that process. This avoids port
+  clashes and ensures you inspect this server rather than another agent's preview.
+  `--dir DIR` previews a deck without a layout
+  (serving its parent). A deck equal to `serve` opens at `/`; nested decks retain their path.
+  The server serves only files inside the resolved `serve` root, including symlink targets,
+  and does not list directories. It refuses requests whose `Host` is not `127.0.0.1:PORT` or
+  `localhost:PORT`, so DNS-rebinding pages cannot read it. Choose a root without private files: everything under it
+  is available to local clients. This is a trusted-local-files preview, not a production server
+  or a defense against concurrent malicious filesystem changes.
+  Stop any older preview first and hard-reload once if a previous server cached assets;
+  an existing service worker may also need to be unregistered.
+  Also record the docs dev command (`package.json` or generator) for integrated preview.
 
 ### Vite and monorepos
 
@@ -92,6 +106,18 @@ Use each tool's ignore/discovery configuration; Git ignores alone do not stop sc
 For ESLint use flat-config global ignores; preserve Vitest defaults when extending `test.exclude`.
 Do not suppress the reusable skill's own tests.
 
+In the host repository's root `.gitattributes`, add the confirmed repository-relative deck path
+(replace `<deck>`, for example `public/cracktro`):
+
+```gitattributes
+<deck>/** text=auto eol=lf
+```
+
+This keeps detected deck text files LF on Windows even with `core.autocrlf`, avoiding
+repeated "LF will be replaced by CRLF" warnings. `text=auto` leaves binary images, fonts
+and audio unmodified; forcing `text` for the whole deck can corrupt them. Preserve
+existing host rules and any more-specific binary `-text` overrides.
+
 ## 4. Check integrations
 
 Optional; mark available only with evidence.
@@ -104,6 +130,9 @@ Optional; mark available only with evidence.
 - Voice track: needs `voice.md` and its parser import.
 - Deck tests: optional `tests` points to an existing host browser spec. Record runner and prerequisites;
   never assume `docs/tests/talk.spec.ts` exists.
+  Without a host suite or docs build, use the generic [static smoke check](verify/smoke.md):
+  `node <skill-dir>/verify/smoke.mjs <preview-or-published-deck-url>`.
+  It requires an existing browser harness, never installs dependencies, and does not replace recorded-voice sync.
 - Story dossiers: optional `stories` points to the host's file or directory. A file such as
   `research/sample.json` can use sibling `deck.json`; without it, dossier-only validation works and reports
   skipped band/deck checks. Discovery tries configured `stories`, `<deck>/stories`, then
@@ -204,6 +233,43 @@ slide and finale instead; by default both follow the viewer's colour preference 
 decks and colour schemes). All modes seed missing captions once; host builds refresh served/emitted metadata,
 not that source file. For static preview after edits, run `node <skill-dir>/scaffold.mjs --reading`
 (see [slide metadata](slides.md#format)).
+
+### Favicon and social card
+
+New decks include an editable `favicon.svg` and `og.html` beside `index.html`.
+The card starts with the deck title (or `social-title`), `social-description`,
+bundled Mona Sans/Monaspace fonts, and the starter palette (light for
+`--scheme light`, dark otherwise). Edit its text, CSS tokens and layout to match
+your deck; the template does not follow later deck theme or title edits.
+Scaffold never replaces these assets and does not add them or a favicon link
+to existing talk HTML.
+
+With the deck served by your recorded preview command, render the template:
+
+```bash
+node <skill-dir>/verify/social.mjs http://127.0.0.1:4329/cracktro/og.html --out <deck>/og.png
+```
+
+Use your actual deck URL path and repository-relative output path. The command
+reuses `verify/shoot.mjs`'s browser tooling at exactly **1200 × 630**, waits for
+fonts and images, and rejects overflowing content or failed assets. It requires
+an existing optional Playwright install (`playwright`, `@playwright/test` or
+`playwright-core`, also discovered globally including `@playwright/cli`) and its
+Chromium browser, or `CHROME_PATH` pointing at an existing Chromium executable.
+It installs nothing; see `node <skill-dir>/verify/shoot.mjs --help`.
+It refuses to overwrite an existing output, including custom images; choose a
+new `--out` path when iterating.
+
+Rendering never edits layout or talk HTML. No image metadata is invented:
+without a configured `social-image`, a new deck keeps a text-only Twitter card
+and omits OG/Twitter image tags, even after rendering. Publish the PNG, confirm
+its public absolute URL loads, then set `social-image` and `social-image-alt`
+in the layout for future scaffolds. For the deck you already created, explicitly
+update its `<head>` with that URL in `og:image` and `twitter:image`, matching
+`og:image:alt` and `twitter:image:alt`, and `twitter:card=summary_large_image`.
+An already configured `social-image` always wins; the generated template and
+render command do not replace it. Never link to an unrendered or unpublished PNG.
+Only the SVG favicon is scaffolded; raster touch icons are not generated.
 
 ## 6. Wire Pages publishing
 
@@ -538,7 +604,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 
 | Path | Contents |
 |---|---|
-| `runtime.js`, `runtime.d.ts` | Browser runtime and TypeScript declarations |
+| `runtime.js`, `runtime.d.ts` | Browser runtime, stamped with the release tag (`CracktroDeck.release`), and TypeScript declarations |
 | `pdf.js` | PDF exporter, loaded by `runtime.js` from beside it |
 | `debug.js` | Diagnostic logger, loaded by `runtime.js` only when debugging is requested |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
@@ -600,6 +666,24 @@ frames; see [mechanics](mechanics.md#settled-state-and-screenshot-automation). I
 (`playwright-core` requires it); `CHROME_PATH` alone does not provide the Playwright module.
 The CLI installs nothing, and `--help` needs neither prerequisite. If unavailable, report screenshot
 verification as not run; do not add dependencies merely for this optional check.
+
+`shoot.mjs` (and the shared verification launch helper) uses Playwright's `chromium.launch()`,
+which creates a fresh temporary user-data directory for every launch and removes it on browser
+close or launch failure. This also applies when `CHROME_PATH` points to Chrome or Microsoft Edge:
+use the full executable path (not a shell command), e.g. in PowerShell:
+
+```powershell
+$env:CHROME_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+```
+
+An already-running personal browser does not share this profile. Verification closes its browser
+in a `finally` block even when page setup, navigation or capture fails. Do not add `--user-data-dir`
+to `CRACKTRO_SHOOT_CHROME_ARGS` or switch to a persistent personal profile; Playwright owns profile
+isolation and cleanup. Other flags in that variable are whitespace-separated (not shell-quoted paths).
+When invoking a browser directly instead of through these helpers, supply a unique temporary
+`--user-data-dir` and remove it only after the browser exits, including on failure.
+This isolation and cleanup was checked with real `CHROME_PATH` Chrome and Edge launches on macOS;
+Windows browser launches have not been tested.
 
 ### Optional overflow verification
 

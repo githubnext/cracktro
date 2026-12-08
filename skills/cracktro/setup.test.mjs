@@ -110,7 +110,7 @@ for (const layout of [
     const installed = join(root, ".agents/skills/cracktro");
     mkdirSync(join(installed, "refresh"), { recursive: true });
     mkdirSync(join(root, ".github"), { recursive: true });
-    for (const path of ["scaffold.mjs", "debug.mjs", "build", "engine", "starter", "refresh/repo.mjs"]) {
+    for (const path of ["scaffold.mjs", "release.mjs", "debug.mjs", "build", "engine", "starter", "refresh/repo.mjs"]) {
       cpSync(join(SKILL, path), join(installed, path), {
         recursive: true,
         filter: source => source !== join(SKILL, "build/fixtures"),

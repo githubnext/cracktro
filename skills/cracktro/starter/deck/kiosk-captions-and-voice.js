@@ -52,12 +52,12 @@ window.CracktroDeck.slide({
     .ct-kc-row kbd { flex: none; font-size: 20px; padding: 2px 10px; }
     .ct-kc-lane { position: relative; height: 40px; }
     .ct-kc-bar { position: absolute; left: 0; top: 0; height: 100%; width: var(--w); border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--ac) 40%, #30363d); transform: scaleX(0); transform-origin: left; transition: transform .7s cubic-bezier(.2,.9,.2,1); }
-    .ct-kc-row.on .ct-kc-bar { transform: scaleX(1); }
+    .ct-kc-row:is(.cr-reveal-current, .cr-reveal-previous) .ct-kc-bar { transform: scaleX(1); }
     .ct-kc-row.c .ct-kc-bar { background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 40%, #30363d) 0 var(--k), var(--ac) var(--k)); }
     .ct-kc-row.v .ct-kc-bar.hold { left: var(--x); width: var(--w); border-radius: 0 6px 6px 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ac) 55%, transparent) 0 8px, transparent 8px 16px); border: 2px dashed var(--ac); border-left: 0; box-sizing: border-box; transition-delay: .35s; }
     .ct-kc-row.p .ct-kc-bar { width: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 40%, #30363d), var(--ac)); clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%); border-radius: 0; }
     .ct-kc-val { position: absolute; top: 50%; left: calc(var(--x) + 14px); transform: translateY(-50%); font: 700 22px/1 var(--mono); color: #f0f6fc; white-space: nowrap; opacity: 0; transition: opacity .4s .35s; }
-    .ct-kc-row.on .ct-kc-val { opacity: 1; }
+    .ct-kc-row:is(.cr-reveal-current, .cr-reveal-previous) .ct-kc-val { opacity: 1; }
     .ct-kc-row.c .ct-kc-val { color: var(--ac); }
     .ct-kc-row.p .ct-kc-val { left: auto; right: 34px; color: #0d1117; }
     .ct-kc-ref { position: absolute; top: 26px; bottom: 30px; left: calc(270px + (100% - 270px) * var(--x)); border-left: 3px dashed #c9d1d9; transition: opacity .4s; }

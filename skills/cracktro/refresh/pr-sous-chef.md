@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "PR Sous Chef" slide an
 
 # Refresh: PR Sous Chef
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `pr-sous-chef.mjs`, then patch `deck.js`. Read-only (GitHub GraphQL search through `gh`); edit only the files listed in step 5.
 
 ## Workflows mined
@@ -17,7 +19,7 @@ Recompute with `pr-sous-chef.mjs`, then patch `deck.js`. Read-only (GitHub Graph
 ## 1. Slide
 
 - Heading: **PR Sous Chef** (`group: "process"`, `under: "prr"`): the last kid of the Pull Request Review² column (after Decide · Draft · Record; its code sits just before `// Patch to PR`).
-- Marker: `grep -n "// PR Sous Chef" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// PR Sous Chef" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefix: `psc-` (`psc-hd` column headers, `psc-c` idle/work chips, `psc-v` nudge or skip verdicts, `psc-m` strip width). It reuses `.sdd-*` panels, `.fm-*` flow, `.dhm*` strip and `.ddm-tl` bars.
 - Data lives in the slide block:
   - `const MONTHS = [["May",211], ...]`: nudges per month; the last bar (class `h`) is the partial snapshot month.
@@ -40,8 +42,8 @@ Recompute with `pr-sous-chef.mjs`, then patch `deck.js`. Read-only (GitHub Graph
 ## 4. Queries
 
 ```bash
-RAW=/tmp/psc-raw.json node .github/skills/cracktro/refresh/pr-sous-chef.mjs > /tmp/psc.json      # ~8 min; default window 2026-05-13..yesterday UTC
-IN=/tmp/psc-raw.json node .github/skills/cracktro/refresh/pr-sous-chef.mjs 2026-05-13 2026-11-16 # recompute from the dump, no API calls
+RAW=/tmp/psc-raw.json node "$SKILL_DIR/refresh/pr-sous-chef.mjs" > /tmp/psc.json      # ~8 min; default window 2026-05-13..yesterday UTC
+IN=/tmp/psc-raw.json node "$SKILL_DIR/refresh/pr-sous-chef.mjs" 2026-05-13 2026-11-16 # recompute from the dump, no API calls
 ```
 
 Output: `{ window: {start, end, days}, nudges, nudgedPRs, prepLists, prepItems: {branch, review, check, other}, ciFollowUps, answered, merged, nudgeToMergeHours: {median, n}, months: {"YYYY-MM": {nudges, prs}}, truncated: [PR numbers] }`.
@@ -64,15 +66,15 @@ Sanity baseline (window 2026-05-13..2026-11-16, run 17 Nov 2026):
 2. **Bars:** replace `MONTHS` with `months[*].nudges` (short month names; keep about 7 bars, dropping the oldest).
 3. **Caption:** snapshot date, window end and day count. Keep "MEASURED ·" and "flow illustrative".
 4. **Notes:** every number and date in the measured sentences (prep lists use `prepLists`, `prepItems.review`, `prepItems.check`). Keep "…illustrative, synthetic example." so the notes still match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the "PR Sous Chef slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the "PR Sous Chef slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4359 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4359/cracktro/#pr-sous-chef
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #pr-sous-chef
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check the strip clears the nav-dot minimap and the sound button, and that bar value labels do not touch the title.

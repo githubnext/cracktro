@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -179,6 +179,7 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: '${url}'\nsocial-title: 'Share "<tag>"'\nsocial-description: '${description}' # public summary\nsocial-image: '${image}'\nsocial-image-alt: 'Cover "<tag>"'\n---\n`);
   execFileSync("node", [SCAFFOLD, "--title", title], { cwd: dir, encoding: "utf8" });
   const html = readFileSync(join(dir, "deck/index.html"), "utf8");
+  assert.equal(existsSync(join(dir, "deck/og.png")), false);
   assert.ok(html.includes('<title>Talk &quot; &amp; &lt;tag&gt; &lt;/script&gt;&lt;!--\u2028\u2029</title>'));
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(blocks.length, 1);
@@ -240,6 +241,45 @@ test("social metadata rejects unsafe URLs and falls back to a text card without 
   assert.match(html, /<meta name="twitter:card" content="summary">/);
   assert.match(html, /<meta property="og:title" content="Talk">/);
   assert.doesNotMatch(html, /og:image|twitter:image|rel="canonical"/);
+});
+
+test("new decks get editable publishing assets without inventing image metadata", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: https://example.test/talk/\nsocial-title: 'Share <this> & "that"'\nsocial-description: 'A </script> preview'\n---\n`);
+  const run = () => execFileSync("node", [SCAFFOLD, "--minimal", "--scheme", "light", "--title", "Talk"], { cwd: dir, encoding: "utf8" });
+  run();
+  const html = readFileSync(join(dir, "deck/index.html"), "utf8");
+  assert.match(html, /<link rel="icon" href="\.\/favicon\.svg" type="image\/svg\+xml">/);
+  assert.match(html, /twitter:card" content="summary"/);
+  assert.doesNotMatch(html, /og:image|twitter:image/);
+  assert.equal(readFileSync(join(dir, "deck/favicon.svg"), "utf8"), readFileSync(join(ROOT, "skills/cracktro/starter/favicon.svg"), "utf8"));
+  const social = readFileSync(join(dir, "deck/og.html"), "utf8");
+  assert.match(social, /<h1>Share &lt;this&gt; &amp; &quot;that&quot;<\/h1>/);
+  assert.match(social, /A &lt;\/script&gt; preview/);
+  assert.match(social, /--bg: #f6f8fa/);
+  assert.match(social, /url\("\.\/fonts\/MonaSansVF\.woff2"\)/);
+  assert.doesNotMatch(social, /%[A-Z]+%|<script\b/);
+  for (const file of ["favicon.svg", "og.html", "og.png"]) writeFileSync(join(dir, "deck", file), `custom ${file}`);
+  run();
+  assert.equal(readFileSync(join(dir, "deck/index.html"), "utf8"), html);
+  for (const file of ["favicon.svg", "og.html", "og.png"]) assert.equal(readFileSync(join(dir, "deck", file), "utf8"), `custom ${file}`);
+});
+
+test("publishing scaffold preserves preexisting assets and never retrofits existing talk HTML", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, "deck"));
+  for (const file of ["favicon.svg", "og.html", "og.png"]) writeFileSync(join(dir, "deck", file), `custom ${file}`);
+  execFileSync("node", [SCAFFOLD, "--dir", "deck", "--minimal"], { cwd: dir, encoding: "utf8" });
+  for (const file of ["favicon.svg", "og.html", "og.png"]) assert.equal(readFileSync(join(dir, "deck", file), "utf8"), `custom ${file}`);
+  const html = readFileSync(join(dir, "deck/index.html"), "utf8").replace(/    <link rel="icon"[^\n]+\n/, "");
+  writeFileSync(join(dir, "deck/index.html"), html);
+  rmSync(join(dir, "deck/favicon.svg"));
+  rmSync(join(dir, "deck/og.html"));
+  execFileSync("node", [SCAFFOLD, "--dir", "deck"], { cwd: dir, encoding: "utf8" });
+  assert.equal(readFileSync(join(dir, "deck/index.html"), "utf8"), html);
+  assert.equal(existsSync(join(dir, "deck/favicon.svg")), false);
+  assert.equal(existsSync(join(dir, "deck/og.html")), false);
 });
 
 test("invalid layout URLs fail before the scaffold writes a deck", t => {
@@ -530,7 +570,8 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   mkdirSync(join(dir, ".github"));
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nslides: .github/talk/slides.md\nserve: site/static\n---\n");
   const out = run();
-  assert.match(out, /--directory site\/static .*\/talk\/$/m);
+  assert.ok(out.includes(`preview: node ${shellQuote(fileURLToPath(new URL("./serve.mjs", import.meta.url)))}  (no-store`));
+  assert.doesNotMatch(out, /http\.server|--dir /);
   assert.ok(existsSync(join(dir, "site/static/talk/runtime.js")));
   assert.ok(existsSync(join(dir, ".github/talk/slides.md")));
   assert.ok(!existsSync(join(dir, "site/static/talk/slides.md")));
@@ -671,6 +712,7 @@ class TestElement {
     this.children = children.flat(Infinity).filter(child => child != null);
     const classes = new Set((attrs.class || "").split(/\s+/).filter(Boolean));
     this.classList = {
+      add: name => classes.add(name),
       contains: name => classes.has(name),
       toggle: (name, enabled) => (enabled ? classes.add(name) : classes.delete(name)),
     };
@@ -685,8 +727,8 @@ class TestElement {
     return this.children.flatMap(child => (child instanceof TestElement ? [child, ...child.descendants()] : []));
   }
   querySelectorAll(selector) {
-    assert.equal(selector, "[data-at]");
-    return this.descendants().filter(child => child.getAttribute("data-at") !== undefined);
+    assert.equal(selector, "[data-step]");
+    return this.descendants().filter(child => child.getAttribute("data-step") !== undefined);
   }
   get textContent() {
     return this.children.map(child => (child instanceof TestElement ? child.textContent : String(child))).join("");
@@ -695,6 +737,9 @@ class TestElement {
     this.children = [String(value)];
   }
 }
+
+const runtimeSource = readFileSync(join(ENGINE_DIR, "runtime.js"), "utf8");
+const reveal = runInNewContext(`${runtimeSource.slice(runtimeSource.indexOf("  const reveal ="), runtimeSource.indexOf("  // Show evidence:"))}\nreveal`);
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
@@ -709,7 +754,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
-  const services = { h: (tag, attrs, ...children) => new TestElement(tag, attrs, children), letters: text => text, resetIndex: () => {} };
+  const services = { h: (tag, attrs, ...children) => new TestElement(tag, attrs, children), letters: text => text, resetIndex: () => {}, reveal };
   const kit = { ...services, ...config.kit(services) };
   const slides = modules.map(mod => mod.build(kit));
   return Object.assign(slides, { nodes });
@@ -822,16 +867,21 @@ test("starter chart builds an honest, accessible data story and supports reduced
   const chart = nodes.find(node => node.classList.contains("ct-chart"));
   const bars = nodes.filter(node => node.classList.contains("ct-chart-bar"));
   const lines = nodes.filter(node => node.classList.contains("ct-chart-line"));
+  const metrics = nodes.filter(node => node.classList.contains("ct-data-metric"));
+  const states = () => metrics.map(node =>
+    ["future", "current", "previous"].filter(state => node.classList.contains(`cr-reveal-${state}`)));
   assert.deepEqual(
     bars.map(bar => Number(bar.textContent)),
     [3, 4, 5, 5, 6, 7, 8, 14]
   );
   slide.enter(1);
   assert.match(chart.getAttribute("aria-label"), /Illustrative.*zero to 16/);
-  assert.ok(lines.every(line => !line.classList.contains("on")));
+  assert.ok(lines.every(line => line.classList.contains("cr-reveal-future")));
+  assert.deepEqual(states(), [["current"], ["future"], ["future"], ["future"]]);
   slide.onNext();
   assert.match(chart.getAttribute("aria-label"), /fictional reference is 8 minutes/);
-  assert.ok(lines[0].classList.contains("on"));
+  assert.ok(lines[0].classList.contains("cr-reveal-current"));
+  assert.deepEqual(states(), [["previous"], ["current"], ["future"], ["future"]]);
   slide.onNext();
   assert.match(chart.getAttribute("aria-label"), /median is 5\.5 minutes/);
   slide.onNext();
@@ -840,6 +890,9 @@ test("starter chart builds an honest, accessible data story and supports reduced
   assert.equal(slide.onNext(), false);
   slide.onPrev();
   assert.ok(!bars[7].classList.contains("focus"));
+  assert.deepEqual(states(), [["previous"], ["previous"], ["current"], ["future"]]);
+  slide.enter(1);
+  assert.deepEqual(states(), [["current"], ["future"], ["future"], ["future"]]);
 
   const still = loadStarter(true).find(item => item.id === "feature-data-story");
   still.enter(1);
@@ -857,7 +910,7 @@ test("starter layered checks add one layer per step before the packet and still 
     assert.doesNotMatch(seen[i], new RegExp(text));
     assert.match(seen[i + 1], new RegExp(text));
   });
-  assert.match(svg.innerHTML, /data-at="4"[^>]*><circle class="packet"/);
+  assert.match(svg.innerHTML, /data-step="4"[^>]*><circle class="packet"/);
   assert.equal(parseSlides(starterSlides("Talk")).find(item => item.id === "feature-stage").visualization.status, "classified");
   const still = loadStarter(true).find(item => item.id === "feature-stage");
   still.enter(1);

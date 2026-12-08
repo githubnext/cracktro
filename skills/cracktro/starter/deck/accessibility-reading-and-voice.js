@@ -57,7 +57,7 @@ window.CracktroDeck.slide({
     .ct-rv-k kbd { font-size: 22px; padding: 1px 10px; }
     .ct-rv-k .sel { padding: 1px 10px; border: 2px solid #c9d1d9; border-radius: 6px; font: 600 22px/1.3 system-ui, sans-serif; color: #f0f6fc; }
     .ct-rv-k b { font: 700 28px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
-    :is([data-step="1"] [data-at="1"], [data-step="2"] [data-at="1"], [data-step="3"] [data-at="3"]).ct-rv-k { border-color: #c9d1d9; }
+    :is([data-step="1"] [data-step="1"], [data-step="2"] [data-step="1"], [data-step="3"] [data-step="3"]).ct-rv-k { border-color: #c9d1d9; }
     @media (prefers-reduced-motion: reduce) {
       .slide.active.ct-rv .ct-rv-stg .fig i { animation: none; }
       .ct-rv-scr, .ct-rv-launch, .ct-rv-dlg, .ct-rv-mid, .ct-rv-page, .ct-rv-blk, .ct-rv-blk .tag, .ct-rv-k, .ct-rv .ct-rv-fly { transition: none; }

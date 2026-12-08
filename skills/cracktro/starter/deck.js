@@ -43,11 +43,8 @@
     .ct-code i { color: #8b949e; font-style: normal; }
     .ct-note { margin: 0; font: 400 26px/1.4 var(--sans); color: #9198a1; }
     .ct-note b { color: #e6edf3; font-weight: 600; }
-    /* in-slide steps: elements with data-at="k" light up once the step reaches k */
-    .ct [data-at] { transition: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.2,1), border-color .45s ease; }
-    .ct [data-at]:not(.on) { opacity: .16; transform: translateY(10px); }
-    .ct [data-at].on.ct-card { border-color: color-mix(in srgb, var(--ac) 55%, #30363d); }
-    @media (prefers-reduced-motion: reduce) { .ct [data-at] { transition: none; } .ct [data-at]:not(.on) { transform: none; } }
+    /* SVG diagram parts must stay aligned while the surrounding items lift. */
+    .ct svg .cr-reveal-item { outline: none; transform: none; }
 
     /* title and finale */
     .ct-title { display: grid; grid-template-rows: auto; place-content: center; justify-items: center; text-align: center; gap: 28px; padding: 0 120px 120px; overflow: hidden; }
@@ -123,7 +120,7 @@
   // Each slide lives in deck/<id>.js and calls CracktroDeck.slide({ id, css, build }); index.html loads those files
   // before this one, in slide order. build() receives the runtime services ({ h, letters, resetIndex, ... }) plus
   // what kit() returns: the shared helpers below and this deck's data.
-  const kit = ({ h }) => {
+  const kit = ({ h, reveal }) => {
     const runDurations = [3, 4, 5, 5, 6, 7, 8, 14];
     const runTable = {
       type: "table",
@@ -137,34 +134,18 @@
     const head = (kicker, title, lede) => h("header", { class: "ct-h" }, h("div", { class: "kicker" }, kicker), h("h2", {}, ...[].concat(title)), lede ? h("p", { class: "ct-lede" }, ...[].concat(lede)) : null);
     const em = t => h("em", {}, t);
     const card = (label, title, ...body) => h("div", { class: "ct-card" }, label ? h("div", { class: "ct-lbl" }, label) : null, title ? h("h3", {}, title) : null, ...body);
-    const at = (n, el) => (el.setAttribute("data-at", String(n)), el);
-    // In-slide steps: → (Space, Enter) and ← (Backspace) walk 0..n before the slide changes; ⌘/Alt+→ skips them.
+    const at = (n, el) => (el.setAttribute("data-step", String(n)), el);
+    // Keep the section's step in sync for slide-specific CSS and visualizations.
     const steps = (el, n) => {
-      let i = 0;
-      const paint = () => {
-        el.dataset.step = String(i);
-        el.querySelectorAll("[data-at]").forEach(x => x.classList.toggle("on", Number(x.getAttribute("data-at")) <= i));
+      const st = reveal(el, n);
+      const sync = fn => (...args) => {
+        const result = fn(...args);
+        el.dataset.step = String(st.steps()[0]);
+        return result;
       };
-      paint();
-      return {
-        enter(dir) {
-          i = dir < 0 ? n : 0;
-          paint();
-        },
-        steps: () => [i, n],
-        onNext() {
-          if (i >= n) return false;
-          i++;
-          paint();
-          return true;
-        },
-        onPrev() {
-          if (i <= 0) return false;
-          i--;
-          paint();
-          return true;
-        },
-      };
+      const enter = sync(st.enter);
+      enter();
+      return { enter, steps: st.steps, onNext: sync(st.onNext), onPrev: sync(st.onPrev) };
     };
     return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, kbd, keys, row, head, em, card, at, steps };
   };

@@ -298,13 +298,49 @@ declare namespace CracktroDeck {
     schedule(events: SynthEvent[], t: number): void;
   }
 
+  /** Opt-in per-step emphasis; no timers or navigation listeners. */
+  interface Reveal {
+    /** Reset to step 0 (default), or to the end for a negative direction. */
+    reset(dir?: number): void;
+    /** Same as reset; wire to the slide's enter hook. */
+    enter(dir?: number): void;
+    steps(): [number, number];
+    onNext(): boolean;
+    onPrev(): boolean;
+  }
+
+  interface ConnectOptions {
+    /** Edge-centre straight segments by default; curve uses a cubic Bezier. */
+    shape?: "straight" | "curve";
+    /** Number of visible connections, in pair order. Omit to show all. */
+    step?: number;
+  }
+
+  interface Connections {
+    /** Decorative, pointer-transparent SVG overlay; style with .cr-connect and .cr-connect-line. */
+    readonly el: SVGSVGElement;
+    /** Show the first n connections; retained across redraw, stop and start. */
+    step(n: number): void;
+    /** Re-measure after position-only layout changes or transforms. */
+    redraw(): void;
+    /** Resume observers and animation, and redraw (already started on creation). */
+    start(): void;
+    /** Pause animation and disconnect observers/listeners without removing the overlay. */
+    stop(): void;
+    /** Stop and remove the overlay. Idempotent; this handle cannot restart. */
+    destroy(): void;
+  }
+
   interface Services {
     h: API["h"];
     letters: API["letters"];
     resetIndex: API["resetIndex"];
+    reveal: API["reveal"];
     font: API["font"];
     sound: Sound;
     current(): Slide | undefined;
+    /** Opt-in connectors for flex/grid HTML cards; endpoints must be descendants of container. */
+    connect(container: HTMLElement, pairs: readonly (readonly [HTMLElement, HTMLElement])[], options?: ConnectOptions): Connections;
   }
 
   /** A predefined filtered view of the deck (`#<slide-id>&tour=<name>`): whole bands by group plus single slides by id. */
@@ -1017,6 +1053,8 @@ declare namespace CracktroDeck {
     h(tag: string, attrs?: Record<string, any>, ...children: Child[]): HTMLElement;
     letters(text: string, className?: string): HTMLElement;
     resetIndex(): number;
+    /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts or markers. */
+    reveal(el: HTMLElement, n?: number): Reveal;
     /** A Show evidence button for a slide: it opens `cfg` in a modal panel and holds the slide (clock, tick, CSS animations) until Esc or Close returns focus to it; a linked presenter or audience window opens and closes the same panel. Throws on an invalid config. */
     evidence(cfg: Evidence): HTMLButtonElement;
     /** Opens `cfg` in a modal phone dialog over the deck (replacing an open one) and returns its close function. While open the page is inert and deck keys, clicks and swipes are swallowed; Esc, Done or a backdrop click closes it and returns focus. */
@@ -1040,6 +1078,14 @@ declare namespace CracktroDeck {
     readonly presenter: boolean;
     /** Helpers for drawing agentic workflows: engines, Octicons and flow nodes (agents, people, outputs, wires). */
     readonly aw: AW;
+    /** The Cracktro release this runtime shipped in, stamped by the runtime bundle or by the scaffold from `gh skill install` metadata; `null` for an unversioned source checkout or copy. */
+    readonly release: Release | null;
+  }
+
+  /** A canonical Cracktro release: `repo` is always `githubnext/cracktro`, `tag` an immutable `vMAJOR.MINOR.PATCH` tag. */
+  interface Release {
+    readonly repo: string;
+    readonly tag: string;
   }
 }
 

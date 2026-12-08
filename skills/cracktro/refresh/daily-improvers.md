@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "Daily Improvers" slide
 
 # Refresh: Daily Improvers
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; use `grep -n` plus `view_range`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; use `grep -n` plus `view_range`.
 
 ## Workflows mined
 
@@ -16,7 +18,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
 
 ## 1. Slide
 
-- Marker: `grep -n "// Daily Improvers (research" docs/public/cracktro/deck.js`. Group `process`, CSS prefix `du-` (styles: `grep -n "\.du-" deck.js`).
+- Marker: `grep -n "// Daily Improvers (research" "$DECK_DIR/deck.js"`. Group `process`, CSS prefix `du-` (styles: `grep -n "\.du-" deck.js`).
 - Data lives in the SVG builder just before `slides.push`, under the comment `// Measured: gh-aw [duplicate-code] issues ...`:
   - `const DU_MONTHS = [[filed, merged], ...]`: one pair per calendar month, oldest first (13 pairs, Oct 2025 → Oct 2026). Bars are 40 px apart from x=608; more than 13 months overflow the 552 px card.
   - Card header string: `7 Oct 2025 – 26 Oct 2026 (385 days) · snapshot 14 Nov 2026`.
@@ -25,7 +27,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
   - Comment line above `DU_MONTHS` repeats the window.
 - `notes:` repeats every number, the window (twice, in words), "112 of them opened by Copilot", the snapshot date and "Since 27 October 2026 the detector opens its pull requests directly".
 - The slide has no caption element; the panel header carries the window.
-- Also stated in `.github/skills/cracktro/content-rules.md`, "Exception: the Daily Improvers slide (20, ...)" bullet.
+- Also stated in `"$SKILL_DIR/content-rules.md"`, "Exception: the Daily Improvers slide (20, ...)" bullet.
 
 ## 2. Window & snapshot
 
@@ -44,7 +46,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
 Run from the repo root with an authenticated `gh` (read-only, prints JSON, no secrets):
 
 ```bash
-node .github/skills/cracktro/refresh/daily-improvers.mjs 2025-10-07 2026-10-26
+node "$SKILL_DIR/refresh/daily-improvers.mjs" 2025-10-07 2026-10-26
 ```
 
 Per month it runs this GraphQL search (≤1,000 hits per query, hence monthly paging) and keeps titles that start with `[duplicate-code]`:
@@ -80,15 +82,15 @@ Run it once on an unchanged window first; if it does not reproduce the baseline 
 3. Stat array: `filed`, `assignedToCopilot`, `closedByMergedPR`, `"<median> h"`.
 4. Panel header: `D Mon YYYY – D Mon YYYY (N days) · snapshot D Mon YYYY` (en dash, middle dot); axis labels to first/last month; update the `// Measured:` comment window.
 5. `notes:`: update every number, "112 of them opened by Copilot", both window mentions, "385 days", and "Snapshot taken ...". Keep the sentences "The flow is illustrative, with synthetic files" (must still match `/illustrative|synthetic|simulated/i`) and the 27 October switch sentence.
-6. `.github/skills/cracktro/content-rules.md`: update the Daily Improvers Exception bullet (window, 211/144/115/3.8 h, snapshot month).
+6. `"$SKILL_DIR/content-rules.md"`: update the Daily Improvers Exception bullet (window, 211/144/115/3.8 h, snapshot month).
 7. Keep `docs/README.md` in sync only if it states these numbers (`grep -n "duplicate-code" docs/README.md`).
 
 ## 6. Validation
 
-- `node --check docs/public/cracktro/deck.js`.
-- Preview both steps (Space toggles): `python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public` (async, detached), open `http://127.0.0.1:4329/cracktro/#daily-improvers` in the browser canvas, reload, screenshot. Check the four stats fit their 138 px columns, bars stay inside the card (tallest bar ≤ ~110 px; the current max is 49), the PR squares fit, and both headers fit.
-- Grep that old values are gone: `grep -n "211\|3.8 h\|26 Oct 2026" docs/public/cracktro/deck.js` should only show intended lines.
-- Content rules: no people, no `github/<repo>` refs, no 40-hex SHAs, no new URLs. Tests (from `docs/`, after `npm ci`): `npx playwright test tests/talk.spec.ts`; say so if not run.
+- `node --check "$DECK_DIR/deck.js"`.
+- Preview both steps (Space toggles): `node "$SKILL_DIR/serve.mjs"` (async, detached), open the printed deck URL with `#daily-improvers` appended in the browser canvas, reload, screenshot. Check the four stats fit their 138 px columns, bars stay inside the card (tallest bar ≤ ~110 px; the current max is 49), the PR squares fit, and both headers fit.
+- Grep that old values are gone: `grep -n "211\|3.8 h\|26 Oct 2026" "$DECK_DIR/deck.js"` should only show intended lines.
+- Content rules: no people, no `github/<repo>` refs, no 40-hex SHAs, no new URLs. gh-aw-only tests (from `docs/`, after `npm ci`): `npx playwright test tests/talk.spec.ts`; say so if not run.
 
 ## 7. Pitfalls
 
@@ -103,7 +105,7 @@ Run it once on an unchanged window first; if it does not reproduce the baseline 
 
 ## Story
 
-Story dossier (`storytelling.md`); validate with `node .github/skills/cracktro/story/check.mjs`. Update `evidence`, `thesis` and `review` on refresh; reopen the narrative when a `reconsider` condition fires.
+Story dossier (`storytelling.md`); validate with `node "$SKILL_DIR/story/check.mjs"`. Update `evidence`, `thesis` and `review` on refresh; reopen the narrative when a `reconsider` condition fires.
 
 ```json story
 {
@@ -151,7 +153,7 @@ Story dossier (`storytelling.md`); validate with `node .github/skills/cracktro/s
       "level": "outcome",
       "claim": "Issue era: 211 [duplicate-code] issues filed, 144 assigned to Copilot, 115 closed by merged pull requests (112 authored by Copilot), median 3.8 h from issue to merge.",
       "value": "115/211; 3.8 h",
-      "source": "node .github/skills/cracktro/refresh/daily-improvers.mjs 2025-10-07 2026-10-26 (refresh/daily-improvers.md query 4a)",
+      "source": "node <skill-dir>/refresh/daily-improvers.mjs 2025-10-07 2026-10-26 (refresh/daily-improvers.md query 4a)",
       "window": "2025-10-07..2026-10-26",
       "snapshot": "2026-12-05",
       "uncertainty": "Issues closed by expiry or manually are not counted as fixes; the issue era includes months with zero issues (Jan to Apr and Sep 2026) whose cause is not established."

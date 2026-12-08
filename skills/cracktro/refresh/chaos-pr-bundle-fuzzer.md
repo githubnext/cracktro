@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Chaos PR Bundle Fuzzer
 
 # Refresh: Chaos PR Bundle Fuzzer
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `chaos-pr-bundle-fuzzer.sh`, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute with `chaos-pr-bundle-fuzzer.sh`, then patch `deck.js`. Read-only on G
 ## 1. Slide
 
 - Heading: **Chaos PR Bundle Fuzzer** (`id: "chaos-pr-bundle-fuzzer"`, `group: "data"`, `under: "patch-to-pr"`, so it hangs below Patch to PR).
-- Marker: `grep -n "// Chaos PR Bundle Fuzzer" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Chaos PR Bundle Fuzzer" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefix `cpf-` (reels, ledger chips, commit graphs, boxes, checks, PR card, strip offsets). It reuses `fm-lane`/`fm-lane-t`/`fm-div` lanes and the `.dhm`, `.dhm-k`, `.dhm-tl` and `.dhm-cap` strip from Docs that heal (`.dhm.cpf-m`, `.dhm-cap.cpf-cap`).
 - Data lives in the slide block:
   - `const MIX = [[label, n], ...]`: strategy mentions, sorted descending; the bar height scale divides by the largest value (`149`), and bars under `50` get the `lo` class.
@@ -40,7 +42,7 @@ Recompute with `chaos-pr-bundle-fuzzer.sh`, then patch `deck.js`. Read-only on G
 ## 4. Queries
 
 ```bash
-.github/skills/cracktro/refresh/chaos-pr-bundle-fuzzer.sh 2026-12-04 > "$TMPDIR/cpf.json"   # omit date = today; needs gh + jq
+"$SKILL_DIR/refresh/chaos-pr-bundle-fuzzer.sh" 2026-12-04 > "$TMPDIR/cpf.json"   # omit date = today; needs gh + jq
 ```
 
 Output shape:
@@ -78,15 +80,15 @@ If the new numbers are lower than the baseline, suspect the query first: the tit
 2. **Bars:** replace `MIX` with `strategies` (short labels: amend, staged, two, CRLF, rename, single, diverge, octopus, merge), sorted descending; update the `149` divisor to the new maximum and the `lo` threshold if needed.
 3. **Caption:** update the snapshot date, the window and its day count. Keep "MEASURED ·" and "loop illustrative".
 4. **Notes:** update the snapshot, window and every number in the measured sentence. Keep "illustrative … synthetic" so the notes still match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Chaos PR Bundle Fuzzer slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Chaos PR Bundle Fuzzer slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4329/cracktro/#chaos-pr-bundle-fuzzer
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://' | grep -v 'w3.org/2000/svg'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #chaos-pr-bundle-fuzzer
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://' | grep -v 'w3.org/2000/svg'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check that the four KPIs and the bars fit on one row, clear the sound button, and do not overlap the lanes above.

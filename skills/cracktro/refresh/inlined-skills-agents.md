@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Inlined Skills & Agent
 
 # Refresh: Inlined Skills & Agents
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Run the read-only helper, update only this slide's measured strip and guidance,
 then verify the diagram and evidence remain distinct. Stop on query errors;
 never substitute zero for missing data.
@@ -47,7 +49,7 @@ do not expand shared imports or infer invocations.
 ## 4. Queries
 
 ```bash
-node .github/skills/cracktro/refresh/inlined-skills-agents.mjs 2026-10-18 2026-11-16 bef5588c471
+node "$SKILL_DIR/refresh/inlined-skills-agents.mjs" 2026-10-18 2026-11-16 bef5588c471
 ```
 
 Output: `{snapshot, sourceCommit, window: {start,end,days}, inventory, examples}`.
@@ -81,14 +83,14 @@ Baseline:
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-node --check .github/skills/cracktro/refresh/inlined-skills-agents.mjs
-python3 scripts/check-instruction-prefixes.py .github/skills/cracktro/refresh/inlined-skills-agents.md
+node --check "$DECK_DIR/deck.js"
+node --check "$SKILL_DIR/refresh/inlined-skills-agents.mjs"
+# gh-aw-only example: python3 scripts/check-instruction-prefixes.py "$SKILL_DIR/refresh/inlined-skills-agents.md"
 ```
 
 Preview the slide, advance twice and screenshot `.stage` in 16:9. Check the
 measured strip clears the minimap and dock, labels fit and backward navigation
-restores each step. Run `docs/tests/talk.spec.ts` when docs dependencies exist;
+restores each step. Run gh-aw's `docs/tests/talk.spec.ts` when docs dependencies exist;
 otherwise report it not run. Follow public-content and colour-accessibility rules.
 
 ## 7. Pitfalls

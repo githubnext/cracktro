@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const script = fileURLToPath(new URL("./voice.mjs", import.meta.url));
 const run = (args, env = process.env) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env });
@@ -42,4 +42,37 @@ test("checking the voice track needs no Python interpreter", () => {
   const result = run(["check"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /voice track in sync/);
+});
+
+test("stale track remediation uses the active installation with shell-safe paths", t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "cracktro-voice-paths-")));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const skill = join(root, "active skill's $files", "cracktro");
+  for (const dir of ["tts", "build"]) {
+    cpSync(new URL(`../${dir}/`, import.meta.url), join(skill, dir), { recursive: true });
+  }
+  const host = join(root, "host checkout");
+  mkdirSync(join(host, ".github"), { recursive: true });
+  mkdirSync(join(host, "public assets/talk"), { recursive: true });
+  writeFileSync(join(host, ".github/cracktro.md"),
+    '---\ndeck: "public assets/talk"\nslides: ".github/narration.md"\nserve: "public assets"\n---\n');
+  writeFileSync(join(host, ".github/narration.md"),
+    "### Hello {#hello}\n#### Summary\nAn introduction.\n#### Keywords\nhello\n#### Captions\n- Hello there.\n- Welcome aboard.\n");
+  const installed = join(skill, "tts/voice.mjs");
+  const result = spawnSync(process.execPath, [installed, "check"], { cwd: host, encoding: "utf8" });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /#hello: no voice file in the table/, result.stderr);
+  assert.ok(result.stdout.includes(pathToFileURL(join(skill, "voice.md")).href + "#setup-once-per-machine"));
+  assert.doesNotMatch(result.stdout, /\.github\/skills\/cracktro/);
+  const command = result.stdout.match(/; run: (.+)/)?.[1];
+  assert.ok(command, result.stdout);
+  const parsed = spawnSync("sh", ["-eu", "-c", `set -- ${command}\nprintf '%s\\n' "$@"`], {
+    encoding: "utf8",
+    env: { ...process.env, TMPDIR: root, VOICE_VENV: join(root, "trusted venv") },
+  });
+  assert.equal(parsed.status, 0, parsed.stderr);
+  assert.deepEqual(parsed.stdout.trimEnd().split("\n"), [
+    `HF_HOME=${root}/hf`, "node", installed, "build", "--python",
+    join(root, "trusted venv/bin/python"), "--jobs", "3",
+  ]);
 });

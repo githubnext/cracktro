@@ -17,6 +17,9 @@ echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
 This installs the skill in the agent-neutral `.agents/skills/cracktro/`.
+`node .agents/skills/cracktro/scaffold.mjs --version` prints the installed
+release; [githubnext/cracktro](https://github.com/githubnext/cracktro) is the
+canonical source, and other copies may lag behind it.
 
 The installed skill is local tooling: do not commit or vendor it. Rerun the
 same command (`--force` makes it idempotent) after a fresh clone, in a new

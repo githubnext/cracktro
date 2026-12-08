@@ -1,13 +1,71 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { captureSlides, parseCLI, selectSlides, screenshotURL } from "./shoot.mjs";
+import { existsSync } from "node:fs";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, withBrowserPage, withDeckPage } from "./shoot.mjs";
 
 test("CLI help works without optional browser packages", () => {
-  const result = spawnSync(process.execPath, [new URL("./shoot.mjs", import.meta.url).pathname, "--help"], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("./shoot.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
   assert.equal(result.status, 0);
   assert.match(result.stdout, /1280x720/);
   assert.match(result.stdout, /No dependency is installed/);
+});
+
+test("launch delegates temporary profile ownership to Playwright, including Chrome/Edge paths with spaces", async () => {
+  const calls = [];
+  const browser = {};
+  const chromium = { async launch(options) { calls.push(options); return browser; } };
+  assert.equal(await launchBrowser(chromium, {}), browser);
+  assert.deepEqual(calls[0], { headless: true, args: [] });
+  for (const executablePath of [
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  ]) {
+    assert.equal(await launchBrowser(chromium, { CHROME_PATH: executablePath, CRACKTRO_SHOOT_CHROME_ARGS: "  --disable-gpu   --mute-audio " }), browser);
+    assert.deepEqual(calls.at(-1), { headless: true, executablePath, args: ["--disable-gpu", "--mute-audio"] });
+  }
+});
+
+test("profile overrides fail before launch with temporary-profile guidance", async () => {
+  const chromium = { async launch() { assert.fail("must not launch with a profile override"); } };
+  for (const args of ["--user-data-dir=personal", "--disable-gpu --user-data-dir C:\\Users\\someone"]) {
+    await assert.rejects(launchBrowser(chromium, { CRACKTRO_SHOOT_CHROME_ARGS: args }), /Do not set --user-data-dir.*Playwright creates and cleans up.*temporary profile/);
+  }
+});
+
+test("launch errors keep the browser failure and installation guidance", async () => {
+  const chromium = { async launch() { throw new Error("executable missing"); } };
+  await assert.rejects(launchBrowser(chromium, {}), /Cannot launch Chromium: executable missing.*\n.*CHROME_PATH/);
+});
+
+test("verification closes its browser after page setup, navigation, selection and capture failures", async () => {
+  let closed = 0;
+  const page = {
+    on() {}, setDefaultTimeout() {},
+    async goto() { return { ok: () => true }; }, async waitForFunction() {},
+    async evaluate() { return [{ index: 0, id: "intro" }]; },
+  };
+  const browser = { async newPage() { return page; }, async close() { closed++; } };
+  const chromium = { async launch() { return browser; } };
+  const options = { url: "https://example.test/", chromium };
+  assert.equal(await withDeckPage(options, async () => "captured"), "captured");
+  assert.equal(closed, 1);
+  browser.newPage = async () => { throw new Error("page setup failed"); };
+  await assert.rejects(withDeckPage(options, assert.fail), /page setup failed/);
+  assert.equal(closed, 2);
+  browser.newPage = async () => page;
+  page.goto = async () => { throw new Error("navigation failed"); };
+  await assert.rejects(withDeckPage(options, assert.fail), /navigation failed/);
+  assert.equal(closed, 3);
+  page.goto = async () => ({ ok: () => true });
+  await assert.rejects(withDeckPage({ ...options, ids: ["missing"] }, assert.fail), /Unknown slide/);
+  assert.equal(closed, 4);
+  await assert.rejects(withDeckPage(options, async () => { throw new Error("capture failed"); }), /capture failed/);
+  assert.equal(closed, 5);
 });
 
 test("CLI validates URLs, ids and safety options", () => {
@@ -90,6 +148,31 @@ test("walking fails on unbounded onNext instead of looping forever", async () =>
   assert.equal(page.shots.length, 3);
 });
 
+test("the shared harness catches console and page errors from initial navigation through the visit", async () => {
+  for (const phase of ["load", "visit"]) for (const type of ["console", "pageerror", "warning"]) {
+    const listeners = new Map(), page = fakePage([0]);
+    let closed = false;
+    const emit = () => listeners.get(type === "pageerror" ? type : "console")({
+      message: "page failed", type: () => type === "warning" ? "warning" : "error", text: () => "console failed",
+    });
+    Object.assign(page.deck, { kiosk() {}, tour() {}, motion() {}, list: () => [{ id: "s0", index: 0 }] });
+    Object.assign(page, {
+      on: (event, handler) => listeners.set(event, handler),
+      setDefaultTimeout() {},
+      async goto() { if (phase === "load") emit(); return { ok: () => true }; },
+      async waitForFunction() {},
+    });
+    const chromium = { async launch() { return { newPage: async () => page, async close() { closed = true; } }; } };
+    const run = () => withDeckPage({ chromium, url: "https://example.test/" }, async () => {
+      if (phase === "visit") emit();
+      return "visited";
+    });
+    if (type === "warning") assert.equal(await run(), "visited");
+    else await assert.rejects(run(), type === "console" ? /Browser errors:\nconsole failed/ : /Browser errors:\npage failed/);
+    assert.ok(closed, "Browser must close even after an error");
+  }
+});
+
 test("loadPlaywright falls back to the global npm root, including @playwright/cli's bundled copy", async () => {
   const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
@@ -105,5 +188,36 @@ test("loadPlaywright falls back to the global npm root, including @playwright/cl
     assert.equal(chromium.fake, "global");
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const realBrowsers = [
+  ["Chrome", ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"]],
+  ["Edge", ["/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"]],
+].map(([name, paths]) => [name, paths.find(path => existsSync(path))]);
+const realChromium = await loadPlaywright().catch(() => undefined);
+const realSkip = !realChromium ? "Playwright is not installed" : realBrowsers.find(([, path]) => !path)?.[0] && `${realBrowsers.find(([, path]) => !path)[0]} is not installed`;
+const profiles = async () => (await readdir(tmpdir())).filter(name => name.startsWith("playwright_chromiumdev_profile-"));
+
+test("real Chrome and Edge launches use distinct temporary profiles removed on close and navigation failure", { skip: realSkip, timeout: 60000 }, async () => {
+  // Playwright places profiles in os.tmpdir(); isolate it from concurrent test files.
+  const saved = { TMPDIR: process.env.TMPDIR, TEMP: process.env.TEMP, TMP: process.env.TMP, CHROME_PATH: process.env.CHROME_PATH };
+  const root = await mkdtemp(join(tmpdir(), "cracktro-profiles-"));
+  Object.assign(process.env, { TMPDIR: root, TEMP: root, TMP: root });
+  try {
+    const browsers = await Promise.all(realBrowsers.map(([, CHROME_PATH]) => launchBrowser(realChromium, { CHROME_PATH })));
+    try {
+      assert.equal((await profiles()).length, 2, "expected one temporary profile per concurrent browser");
+    } finally {
+      await Promise.all(browsers.map(browser => browser.close()));
+    }
+    assert.deepEqual(await profiles(), []);
+
+    process.env.CHROME_PATH = realBrowsers[0][1];
+    await assert.rejects(withBrowserPage({ url: "http://127.0.0.1:9/", timeout: 5000, chromium: realChromium }, () => assert.fail("must not visit")));
+    assert.deepEqual(await profiles(), []);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    await rm(root, { recursive: true, force: true });
   }
 });

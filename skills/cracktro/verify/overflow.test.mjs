@@ -5,18 +5,19 @@ import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { findChrome, launch } from "../perf/perf.mjs";
 import { checkOverflow, inspectOverflow, parseCLI, run, verifyOverflow } from "./overflow.mjs";
 
 test("overflow help and argument errors need no browser package", async () => {
-  const script = new URL("./overflow.mjs", import.meta.url);
-  const help = spawnSync(process.execPath, [script.pathname, "--help"], { encoding: "utf8" });
+  const script = fileURLToPath(new URL("./overflow.mjs", import.meta.url));
+  const help = spawnSync(process.execPath, [script, "--help"], { encoding: "utf8" });
   assert.equal(help.status, 0);
   assert.match(help.stdout, /1920x1080/);
   assert.match(help.stdout, /data-cracktro-overflow="ignore"/);
   assert.match(help.stdout, /text overlap/);
   assert.match(help.stdout, /no dependency is installed/);
-  const invalid = spawnSync(process.execPath, [script.pathname, "javascript:alert(1)"], { encoding: "utf8" });
+  const invalid = spawnSync(process.execPath, [script, "javascript:alert(1)"], { encoding: "utf8" });
   assert.equal(invalid.status, 2);
   assert.match(invalid.stderr, /must use http/);
   assert.equal(await run(["--help"], () => {}), 0);

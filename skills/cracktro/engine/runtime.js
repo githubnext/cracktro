@@ -5,6 +5,8 @@
 (() => {
   // this script's URL, readable only while it runs: lazily loaded engine files (pdf.js) sit beside it
   const RUNTIME_SRC = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src || "";
+  // Release identity: the release bundle and the scaffold (from installer metadata) stamp this line; null is unversioned.
+  const RELEASE = /** @type {CracktroDeck.Release | null} */ (null); // cracktro-release
   // GitHub Pages serves every project site of an owner from one origin (owner.github.io/<repo>/), so saved viewer
   // preferences are keyed with the first path segment ("aw-skin@/repo/"); a deck at the site root keeps the bare name.
   // index.html's inline loader scripts (scaffold.mjs loaderBody, loaderAuto) apply the same rule.
@@ -139,6 +141,34 @@
       [...text].map((c, j) => (c === " " ? " " : h("span", { class: "ch", "--i": charIndex++, "--bx": `${-j * 120}px` }, c)))
     );
   const resetIndex = () => (charIndex = 0);
+
+  /** @param {HTMLElement} el @param {number} [n] @returns {CracktroDeck.Reveal} */
+  const reveal = (el, n = 0) => {
+    if (!Number.isInteger(n) || n < 0) throw new Error("CracktroDeck.reveal: step count must be a nonnegative integer");
+    const items = [...el.querySelectorAll("[data-step]")].map(node => {
+      const raw = node.getAttribute("data-step"), at = Number(raw);
+      if (!raw?.trim() || !Number.isInteger(at) || at < 0 || (n > 0 && at > n))
+        throw new Error(`CracktroDeck.reveal: invalid data-step "${raw}" for ${n} steps`);
+      return { node, at };
+    });
+    let i = 0;
+    const paint = () => {
+      for (const { node, at } of items) {
+        const state = n === 0 || at === i ? "current" : at < i ? "previous" : "future";
+        node.classList.add("cr-reveal-item");
+        for (const name of ["future", "current", "previous"]) node.classList.toggle(`cr-reveal-${name}`, name === state);
+      }
+    };
+    const reset = (dir = 1) => { i = dir < 0 ? n : 0; paint(); };
+    reset();
+    return {
+      reset,
+      enter: reset,
+      steps: () => [i, n],
+      onNext() { if (i >= n) return false; i++; paint(); return true; },
+      onPrev() { if (i <= 0) return false; i--; paint(); return true; },
+    };
+  };
 
   // Show evidence: evidence(cfg) returns a button a slide places where its demo makes a claim. It opens a modal panel
   // with an excerpt bundled in the deck (no network request) while the slide's clock and CSS animations hold still;
@@ -2201,6 +2231,11 @@
 
   // ---------- runtime styles ----------
   const runtimeCss = (W, H) => chromeSelector(`
+    .cr-reveal-item { transition: opacity .3s ease, transform .3s ease, outline-color .3s ease; }
+    .cr-reveal-item.cr-reveal-future { opacity: .16; transform: translateY(8px); }
+    .cr-reveal-item.cr-reveal-previous { opacity: 1; transform: none; }
+    .cr-reveal-item.cr-reveal-current { opacity: 1; transform: translateY(-4px); outline: 2px solid var(--ac, #79c0ff); outline-offset: 4px; }
+    @media (prefers-reduced-motion: reduce) { html .cr-reveal-item.cr-reveal-item { transition: none !important; transform: none; } }
   /* safe-area insets (notch, home indicator) are 0 unless the page is drawn edge to edge (viewport-fit=cover) */
   :root { --mono: ui-monospace, Menlo, monospace; --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
   /* chrome tokens for dark bands (body.light keeps its own greys); a skin's tokens override them inline on <html> */
@@ -3297,6 +3332,115 @@
   @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span { animation: none; } .cw-face { transition: none; } }
   `);
 
+  // ---------- opt-in HTML card connectors ----------
+  /** @type {WeakMap<HTMLElement, { position: string, changed: boolean, count: number }>} */
+  const connectHosts = new WeakMap();
+  /** @type {CracktroDeck.Services["connect"]} */
+  function htmlConnect(container, pairs, options = {}) {
+    const shape = options.shape ?? "straight";
+    const edges = pairs.map(([from, to]) => {
+      if (!(from instanceof HTMLElement) || !(to instanceof HTMLElement) || from === container || to === container || !container.contains(from) || !container.contains(to))
+        throw new Error("CracktroDeck.connect: endpoints must be HTML descendants of container");
+      return { from, to, path: document.createElementNS("http://www.w3.org/2000/svg", "path") };
+    });
+    if (shape !== "straight" && shape !== "curve") throw new Error("CracktroDeck.connect: shape must be straight or curve");
+    const checkStep = n => {
+      if (!Number.isInteger(n) || n < 0) throw new Error("CracktroDeck.connect: step must be a nonnegative integer");
+      return n;
+    };
+    let step = checkStep(options.step ?? edges.length), running = false, destroyed = false, frame = 0;
+    let host = connectHosts.get(container);
+    if (!host) {
+      host = { position: container.style.position, changed: false, count: 0 };
+      connectHosts.set(container, host);
+    }
+    host.count++;
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    el.setAttribute("class", "cr-connect");
+    el.setAttribute("aria-hidden", "true");
+    el.setAttribute("focusable", "false");
+    Object.assign(el.style, { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" });
+    const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent = "@keyframes cr-connect-flow { to { stroke-dashoffset: -28; } }";
+    el.append(style);
+    for (const { path } of edges) {
+      path.setAttribute("class", "cr-connect-line");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", "2");
+      path.setAttribute("stroke-dasharray", "8 6");
+      el.append(path);
+    }
+    container.append(el);
+    const motion = () => {
+      for (const { path } of edges) path.style.animation = running && !reducedMotion() ? "cr-connect-flow 1s linear infinite" : "none";
+    };
+    function redraw() {
+      if (destroyed) return;
+      // Builders run before attachment, when computed positioning is not yet available.
+      if (container.isConnected && !host.changed && getComputedStyle(container).position === "static") {
+        host.changed = true;
+        container.style.position = "relative";
+      }
+      const box = el.getBoundingClientRect(), w = el.clientWidth, h = el.clientHeight;
+      el.setAttribute("viewBox", `0 0 ${w || 1} ${h || 1}`);
+      const sx = box.width / w, sy = box.height / h;
+      edges.forEach(({ from, to, path }, i) => {
+        const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+        const visible = i < step && from.isConnected && to.isConnected && container.contains(from) && container.contains(to) && a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 && sx > 0 && sy > 0 && Number.isFinite(sx) && Number.isFinite(sy);
+        path.style.visibility = visible ? "visible" : "hidden";
+        if (!visible) { path.removeAttribute("d"); return; }
+        const ax = (a.left + a.width / 2 - box.left) / sx, ay = (a.top + a.height / 2 - box.top) / sy;
+        const bx = (b.left + b.width / 2 - box.left) / sx, by = (b.top + b.height / 2 - box.top) / sy;
+        const horizontal = Math.abs(bx - ax) >= Math.abs(by - ay);
+        const sign = Math.sign(horizontal ? bx - ax : by - ay) || 1;
+        const x1 = ax + (horizontal ? sign * a.width / sx / 2 : 0), y1 = ay + (horizontal ? 0 : sign * a.height / sy / 2);
+        const x2 = bx - (horizontal ? sign * b.width / sx / 2 : 0), y2 = by - (horizontal ? 0 : sign * b.height / sy / 2);
+        const bend = Math.abs(horizontal ? x2 - x1 : y2 - y1) / 2 * sign;
+        path.setAttribute("d", shape === "straight" ? `M ${x1} ${y1} L ${x2} ${y2}` :
+          `M ${x1} ${y1} C ${x1 + (horizontal ? bend : 0)} ${y1 + (horizontal ? 0 : bend)} ${x2 - (horizontal ? bend : 0)} ${y2 - (horizontal ? 0 : bend)} ${x2} ${y2}`);
+      });
+    }
+    const schedule = () => {
+      if (!frame && running) frame = requestAnimationFrame(() => { frame = 0; redraw(); });
+    };
+    const observer = new ResizeObserver(schedule);
+    const stop = () => {
+      running = false;
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
+      container.removeEventListener("scroll", schedule, true);
+      motionSubs.delete(motion);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      motion();
+    };
+    const start = () => {
+      if (destroyed || running) return;
+      running = true;
+      new Set([container, ...edges.flatMap(({ from, to }) => [from, to])]).forEach(node => observer.observe(node));
+      window.addEventListener("resize", schedule);
+      container.addEventListener("scroll", schedule, true);
+      motionSubs.add(motion);
+      motion();
+      redraw();
+    };
+    start();
+    return {
+      el, redraw, start, stop,
+      step(n) { step = checkStep(n); redraw(); },
+      destroy() {
+        if (destroyed) return;
+        stop();
+        destroyed = true;
+        el.remove();
+        if (!--host.count) {
+          if (host.changed && container.style.position === "relative") container.style.position = host.position;
+          connectHosts.delete(container);
+        }
+      },
+    };
+  }
   // ---------- slide modules ----------
   // A deck may keep each slide in its own file (deck/<id>.js) that calls CracktroDeck.slide({ id, css, build });
   // index.html loads those files before deck.js, and create() without `slides` builds them in load order.
@@ -3469,7 +3613,7 @@
     }
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
-    const services = { h: deckElement, letters, resetIndex, font, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, letters, resetIndex, reveal, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     if (config.slides && MODULES.length) throw new Error("CracktroDeck.create: pass config.slides or register slides with CracktroDeck.slide, not both");
     // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
@@ -9261,5 +9405,5 @@
     }
   }
 
-  window.CracktroDeck = { h, letters, resetIndex, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw };
+  window.CracktroDeck = { h, letters, resetIndex, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

@@ -7,6 +7,7 @@ import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
+import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
 
 const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
@@ -53,12 +54,24 @@ const light={
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
 window.uiSounds=[];
+const revealSlides = ({h,reveal}) => {
+  if(reveal!==CracktroDeck.reveal)throw Error("Missing reveal service");
+  const el=h("section",{class:"slide"},
+    h("h1",{},"Reveal"),...[0,1,2].map(n=>h("div",{"data-step":n,class:"reveal-card"},"Idea "+n)),
+    h("div",{"data-at":1,class:"legacy on"},"Unchanged"));
+  const controller=reveal(el,2);
+  const zeroEl=h("section",{class:"slide"},h("h1",{},"No steps"),h("div",{"data-step":9},"Always visible"));
+  window.revealFixture={controller,el,zeroEl};
+  return [{id:"reveal",group:"dark",el,...controller},
+    {id:"zero",group:"dark",el:zeroEl,...reveal(zeroEl)}];
+};
 const scheme=new URLSearchParams(location.search).get("scheme")||"dark",picked=new URLSearchParams(location.search).has("scheme");
 CracktroDeck.create({
+  kit(services){window.connectorKit=services;return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
+  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
   css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
@@ -123,10 +136,19 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
 }, async t => {
   const workspace = resolve(tmpdir(), `.crb-${randomBytes(4).toString("hex")}`);
   mkdirSync(workspace);
+  const starter = new Map([
+    ["/starter.js", starterDeck("Reveal tutorial", false, "dark")],
+    ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
+  ]);
   const server = createServer((req, res) => {
-    const script = req.url === "/runtime.js" ? runtime : req.url === "/pdf.js" ? pdf : null;
+    const script = req.url === "/runtime.js" ? runtime : req.url === "/pdf.js" ? pdf : starter.get(req.url);
     res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
-    res.end(script || html);
+    res.end(script || (req.url.startsWith("/tutorial?") ? `<!doctype html><meta charset="utf-8">
+      <div id="cracktro-loader">Loading</div>
+      <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
+      <script defer src="/runtime.js"></script>
+      ${[...starter.keys()].slice(1).map(path => `<script defer src="${path}"></script>`).join("\n")}
+      <script defer src="/starter.js"></script>` : html));
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const browser = launch(workspace);
@@ -169,6 +191,237 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     };
   }
   try {
+    await t.test("default starter uses reveal while preserving its chart and live map steps", async () => {
+      const p = await page("tutorial?motion=off", 1600, 900);
+      const go = id => p.evaluate(async id => {
+        const deck = CracktroDeck.deck();
+        deck.go(deck.list().find(slide => slide.id === id).index, { restart: true });
+        await deck.whenSettled();
+      }, id);
+      const step = direction => p.evaluate(async direction => {
+        const deck = CracktroDeck.deck();
+        if (!deck.step(direction)) throw new Error("Expected the slide to consume a step");
+        return (await deck.whenSettled()).steps;
+      }, direction);
+      const metrics = () => p.evaluate(() => [...document.querySelectorAll(".ct-data-metric")].map(el => {
+        const css = getComputedStyle(el);
+        return [css.opacity, css.outlineStyle, css.transform];
+      }));
+      await go("feature-data-story");
+      // This slide starts at its still frame in reduced motion. Walk back to its first frame.
+      assert.deepEqual(await step(-1), [2, 3]);
+      assert.deepEqual(await step(-1), [1, 3]);
+      assert.deepEqual(await step(-1), [0, 3]);
+      assert.deepEqual((await metrics()).slice(0, 2), [["1", "solid", "none"], ["0.16", "none", "none"]]);
+      assert.deepEqual(await step(1), [1, 3]);
+      assert.deepEqual((await metrics()).slice(0, 2), [["1", "none", "none"], ["1", "solid", "none"]]);
+      await go("bands-lines-and-columns");
+      const arrow = () => p.evaluate(() => {
+        const group = document.querySelector(".ct-blc-svg .r");
+        return [getComputedStyle(group).opacity, getComputedStyle(group.querySelector(".ln")).strokeDashoffset];
+      });
+      assert.deepEqual(await arrow(), ["0", "1px"]);
+      assert.deepEqual(await step(1), [1, 4]);
+      assert.deepEqual(await arrow(), ["1", "0px"]);
+      assert.deepEqual(await step(-1), [0, 4]);
+      assert.deepEqual(await arrow(), ["0", "1px"]);
+      assert.deepEqual(await p.evaluate(() => window.errors), []);
+    });
+    await t.test("opt-in reveal states follow deck steps, resets and reduced motion", async () => {
+      for (const reduced of [false, true]) {
+        const p = await page("?reveal=1&motion=on", 1600, 900,
+          [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }]);
+        const snapshot = () => p.evaluate(async () => {
+          await CracktroDeck.deck().whenSettled();
+          return {
+            steps: CracktroDeck.deck().state().steps,
+            items: [...revealFixture.el.querySelectorAll("[data-step]")].map(el => {
+              const css = getComputedStyle(el);
+              return {
+                states: ["future", "current", "previous"].filter(s => el.classList.contains("cr-reveal-"+s)),
+                opacity: css.opacity, transform: css.transform, transition: css.transitionDuration,
+              };
+            }),
+            legacy: revealFixture.el.querySelector(".legacy").className,
+          };
+        });
+        let state = await snapshot();
+        assert.deepEqual(state.steps, [0, 2]);
+        assert.deepEqual(state.items.map(x => x.states), [["current"], ["future"], ["future"]]);
+        assert.equal(state.items[0].opacity, "1");
+        assert.equal(state.items[1].opacity, "0.16");
+        assert.equal(state.legacy, "legacy on");
+        if (reduced) {
+          assert.ok(state.items.every(x => x.transform === "none" && x.transition === "0s"));
+        } else assert.notEqual(state.items[0].transform, "none");
+        assert.equal(await p.evaluate(() => CracktroDeck.deck().step()), true);
+        state = await snapshot();
+        assert.deepEqual(state.steps, [1, 2]);
+        assert.deepEqual(state.items.map(x => x.states), [["previous"], ["current"], ["future"]]);
+        assert.equal(state.items[0].opacity, "1", "previous items remain readable");
+        assert.equal(state.items[0].transform, "none");
+        assert.equal(await p.evaluate(() => CracktroDeck.deck().step(-1)), true);
+        assert.deepEqual((await snapshot()).steps, [0, 2]);
+        await p.evaluate(() => revealFixture.controller.reset(-1));
+        assert.deepEqual((await snapshot()).items.map(x => x.states), [["previous"], ["previous"], ["current"]]);
+        await p.evaluate(() => revealFixture.controller.reset());
+        assert.deepEqual((await snapshot()).steps, [0, 2]);
+        await p.evaluate(() => CracktroDeck.deck().motion(false));
+        state = await snapshot();
+        assert.ok(state.items.every(x => x.transform === "none" && x.transition === "0s"), "Q disables lift/transitions too");
+        await p.evaluate(() => CracktroDeck.deck().go(1));
+        assert.deepEqual(await p.evaluate(async () => {
+          await CracktroDeck.deck().whenSettled();
+          const el = revealFixture.zeroEl.querySelector("[data-step]");
+          return [getComputedStyle(el).opacity, el.classList.contains("cr-reveal-current"), CracktroDeck.deck().step()];
+        }), ["1", true, false]);
+        await p.evaluate(() => CracktroDeck.deck().go(0));
+        assert.deepEqual((await snapshot()).steps, [2, 2], "backward slide entry starts at the end");
+        await p.evaluate(() => CracktroDeck.deck().go(0, { restart: true }));
+        assert.deepEqual((await snapshot()).steps, [0, 2], "navigation restart resets forward");
+        assert.deepEqual(await p.evaluate(() => window.errors), []);
+      }
+    });
+    await t.test("opt-in HTML connectors anchor scaled grid/flex cards and preserve steps through lifecycle redraws", async () => {
+      const p = await page("?motion=on", 800, 450);
+      assert.equal(await p.evaluate(() => document.querySelectorAll(".cr-connect").length), 0);
+      await p.evaluate(() => {
+        window.connectorFrames = async () => {
+          for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+        };
+        const { h, connect } = window.connectorKit;
+        const a = h("div", { style: { width: "120px", height: "80px" } }, "A");
+        const b = h("div", { style: { width: "120px", height: "80px", marginTop: "24px" } }, "B");
+        const c = h("div", { style: { width: "120px", height: "80px" } }, "C");
+        const nest = el => h("div", { style: { padding: "12px", position: "relative" } }, el);
+        const host = h("div", { style: { width: "700px", height: "300px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "35px", border: "6px solid", padding: "20px" } }, nest(a), nest(b), nest(c));
+        const handle = connect(host, [[a, b], [a, c]], { step: 1 });
+        window.connectorFixture = { a, b, c, host, handle };
+        document.querySelector(".fixture").append(host);
+        window.connectorProbe = () => {
+          const { a, b, c, handle } = window.connectorFixture;
+          const paths = [...handle.el.querySelectorAll("path")];
+          const point = (path, distance) => {
+            const p = path.getPointAtLength(distance);
+            const screen = new DOMPoint(p.x, p.y).matrixTransform(path.getScreenCTM());
+            return [screen.x, screen.y];
+          };
+          const rect = el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; };
+          return {
+            a: rect(a), b: rect(b), c: rect(c),
+            paths: paths.map(path => ({
+              d: path.getAttribute("d"), visible: getComputedStyle(path).visibility,
+              animation: getComputedStyle(path).animationName,
+              ends: path.hasAttribute("d") ? [point(path, 0), point(path, path.getTotalLength())] : null,
+            })),
+            pointer: getComputedStyle(handle.el).pointerEvents,
+            hidden: handle.el.getAttribute("aria-hidden"), errors: window.errors,
+          };
+        };
+        return window.connectorFrames();
+      });
+      const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < .1, `${actual} should equal ${expected}`);
+      let state = await p.evaluate(() => window.connectorProbe());
+      assert.deepEqual(state.errors, []);
+      assert.equal(state.pointer, "none");
+      assert.equal(state.hidden, "true");
+      assert.match(state.paths[0].d, / L /, "straight is the default");
+      close(state.paths[0].ends[0][0], state.a.right);
+      close(state.paths[0].ends[0][1], state.a.cy);
+      close(state.paths[0].ends[1][0], state.b.left);
+      close(state.paths[0].ends[1][1], state.b.cy);
+      assert.equal(state.paths[1].visible, "hidden");
+      assert.equal(state.paths[0].animation, "cr-connect-flow");
+
+      await p.evaluate(async () => {
+        const { host } = window.connectorFixture;
+        Object.assign(host.style, { display: "flex", flexDirection: "column", height: "650px", width: "350px" });
+        await window.connectorFrames();
+      });
+      state = await p.evaluate(() => window.connectorProbe());
+      close(state.paths[0].ends[0][0], state.a.cx);
+      close(state.paths[0].ends[0][1], state.a.bottom);
+      close(state.paths[0].ends[1][0], state.b.cx);
+      close(state.paths[0].ends[1][1], state.b.top);
+      assert.equal(state.paths[1].visible, "hidden", "ResizeObserver does not reset step");
+      await p.send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 675, deviceScaleFactor: 1, mobile: false });
+      await p.evaluate(() => window.connectorFrames());
+      state = await p.evaluate(() => window.connectorProbe());
+      close(state.paths[0].ends[1][1], state.b.top);
+      assert.equal(state.paths[1].visible, "hidden", "viewport resize retains step");
+      await p.evaluate(() => {
+        const { b, handle } = window.connectorFixture;
+        b.style.transform = "translateX(20px)";
+        handle.redraw();
+      });
+      state = await p.evaluate(() => window.connectorProbe());
+      close(state.paths[0].ends[1][0], state.b.cx);
+
+      await p.evaluate(async () => { CracktroDeck.deck().motion(false); window.connectorFixture.handle.step(2); await window.connectorFrames(); });
+      state = await p.evaluate(() => window.connectorProbe());
+      assert.equal(state.paths[0].animation, "none");
+      assert.equal(state.paths[1].visible, "visible", JSON.stringify(state));
+      await p.evaluate(() => CracktroDeck.deck().motion(true));
+      await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+      await p.evaluate(() => window.connectorFrames());
+      assert.equal((await p.evaluate(() => window.connectorProbe())).paths[0].animation, "none");
+      await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+      await p.evaluate(() => window.connectorFrames());
+      assert.equal((await p.evaluate(() => window.connectorProbe())).paths[0].animation, "cr-connect-flow");
+
+      const old = state.paths[0].d;
+      await p.evaluate(async () => {
+        const { host, handle } = window.connectorFixture;
+        handle.stop();
+        host.style.gap = "80px";
+        await window.connectorFrames();
+      });
+      state = await p.evaluate(() => window.connectorProbe());
+      assert.equal(state.paths[0].d, old, "stop disconnects resize observers");
+      assert.equal(state.paths[0].animation, "none");
+      await p.evaluate(() => window.connectorFixture.handle.start());
+      state = await p.evaluate(() => window.connectorProbe());
+      assert.notEqual(state.paths[0].d, old);
+      assert.equal(state.paths[1].visible, "visible", "restart retains step");
+      close(state.paths[0].ends[1][1], state.b.top);
+      await p.evaluate(async () => {
+        window.connectorFixture.host.style.display = "none";
+        await window.connectorFrames();
+      });
+      assert.equal((await p.evaluate(() => window.connectorProbe())).paths[0].d, null);
+      await p.evaluate(async () => {
+        window.connectorFixture.host.style.display = "flex";
+        await window.connectorFrames();
+      });
+      assert.equal((await p.evaluate(() => window.connectorProbe())).paths[1].visible, "visible");
+
+      const cleanup = await p.evaluate(() => {
+        const { host, a, b, handle } = window.connectorFixture;
+        const second = window.connectorKit.connect(host, [[b, a]], { shape: "curve" });
+        const path = second.el.querySelector("path");
+        const curve = path.getAttribute("d");
+        const endpoint = distance => {
+          const pt = path.getPointAtLength(distance);
+          const p = new DOMPoint(pt.x, pt.y).matrixTransform(path.getScreenCTM());
+          return [p.x, p.y];
+        };
+        const ends = [endpoint(0), endpoint(path.getTotalLength())];
+        const positioned = host.style.position;
+        handle.destroy(); handle.destroy(); handle.start();
+        const remaining = host.querySelectorAll(".cr-connect").length;
+        second.destroy();
+        return { curve, ends, positioned, remaining, overlays: host.querySelectorAll(".cr-connect").length, position: host.style.position };
+      });
+      assert.match(cleanup.curve, / C /);
+      close(cleanup.ends[0][0], state.b.cx);
+      close(cleanup.ends[0][1], state.b.top);
+      close(cleanup.ends[1][0], state.a.cx);
+      close(cleanup.ends[1][1], state.a.bottom);
+      assert.equal(cleanup.positioned, "relative");
+      assert.equal(cleanup.remaining, 1);
+      assert.equal(cleanup.overlays, 0);
+      assert.equal(cleanup.position, "");
+    });
     await t.test("WebMCP drives deck playback and presentation controls", async () => {
       const p = await page("?webmcp=mock&motion=off");
       const call = (name, input = {}) => p.evaluate(async ({ name, input }) => {
@@ -873,6 +1126,10 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         lobby: document.body.classList.contains("lobby"),
         embed: CracktroDeck.embed, presenter: CracktroDeck.presenter,
       })), { lobby: false, embed: false, presenter: false });
+    });
+    await t.test("an unversioned source runtime exposes a null release", async () => {
+      const p = await page("#first");
+      assert.equal(await p.evaluate(() => CracktroDeck.release), null);
     });
   } finally {
     await browser.close();

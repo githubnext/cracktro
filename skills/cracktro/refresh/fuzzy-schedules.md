@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Fuzzy schedules" slide
 
 # Refresh: Fuzzy schedules
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `fuzzy-schedules.sh`, then patch `deck.js`. Reads the local checkout only; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -17,7 +19,7 @@ Recompute with `fuzzy-schedules.sh`, then patch `deck.js`. Reads the local check
 ## 1. Slide
 
 - Heading: **Fuzzy schedules** (`group: "engineering"`, right after Don’t Run the Agent). Kicker: "schedule: daily · hashed scatter · skip-if-match · All You Can Eat".
-- Marker: `grep -n "// Fuzzy schedules:" docs/public/cracktro/deck.js`, then `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Fuzzy schedules:" "$DECK_DIR/deck.js"`, then `view_range`. Never read deck.js whole.
 - CSS prefix `fzs-`; reuses `.aex-svg`, `.aex-foot`, `.aex-c`, `.aex-d`.
 - Data lives in the slide block:
   - `const HOURS = [24 counts]` (UTC hour 00–23) and `const MINS = [60 counts]` (minute 0–59). `N` is their sum; the label, spike text and caption use `N`.
@@ -42,7 +44,7 @@ Recompute with `fuzzy-schedules.sh`, then patch `deck.js`. Reads the local check
 ## 4. Queries
 
 ```bash
-git fetch origin main && .github/skills/cracktro/refresh/fuzzy-schedules.sh origin/main > "$TMPDIR/fzs.json"   # omit ref = HEAD; needs git + jq; seconds
+git fetch origin main && "$SKILL_DIR/refresh/fuzzy-schedules.sh" origin/main > "$TMPDIR/fzs.json"   # omit ref = HEAD; needs git + jq; seconds
 ```
 
 Output shape:
@@ -85,15 +87,15 @@ A non-zero `at_00_01` or `on_quarter_minutes` means the selection picked up a no
 
 1. **Data:** replace `HOURS` and `MINS`; check the bar and dot scales above. Re-derive each `SYN` cron; if one changed, update the table and its row in the notes.
 2. **Caption and notes:** update the snapshot date and every measured number (111, 45, 98). Keep "spike and plates illustrative" in the caption and "The spike is illustrative" / "illustrative All You Can Eat loop" in the notes so they still match `/illustrative|synthetic|simulated/i`.
-3. **`.github/skills/cracktro/content-rules.md`:** update the numbers and date in the "Fuzzy schedules slide" Exception bullet. Do not change other bullets.
+3. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and date in the "Fuzzy schedules slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4329/cracktro/#fuzzy-schedules
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.[:alnum:]_])github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #fuzzy-schedules
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.[:alnum:]_])github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - Screenshot after ~1.5 s (spike) and ~8 s (fuzzy). Check that the tallest hour count clears the band labels, that the minute legend clears the hour labels, and that the foot and caption do not collide.
