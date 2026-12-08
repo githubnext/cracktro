@@ -8,37 +8,22 @@ Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI versi
 
 ## Install
 
-Install a published release. Record its immutable tag as `release` in
-`.github/cracktro.md`; later setup reads only that field. Keep the installed
-skill out of Git:
+Install a [release](https://github.com/githubnext/cracktro/releases); keep it out of Git:
 
 ```bash
-RELEASE="vMAJOR.MINOR.PATCH"
-gh skill install githubnext/cracktro "skills/cracktro@$RELEASE" --agent universal --scope project --force
+gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
-For on-demand setup, vendor the standalone setup skill and route deck tasks to it:
+To install on demand instead, commit the [`cracktro-setup`](../cracktro-setup/SKILL.md)
+skill. It installs the `release` from `.github/cracktro.md` when missing:
 
 ```bash
-gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --agent universal --scope project --force
+gh skill install githubnext/cracktro skills/cracktro-setup@vX.Y.Z --agent universal --force
 ```
 
-Commit `.agents/skills/cracktro-setup/`.
-
-Add this route to `AGENTS.md`:
-
-> Before any Cracktro deck task (create, edit, preview, test, capture, publish),
-> follow `.agents/skills/cracktro-setup/SKILL.md`.
-
-Set `release: vMAJOR.MINOR.PATCH` in `.github/cracktro.md`. The setup skill reads that release,
-installs only when stale, and loads Cracktro in the current session.
-`.agents/skills/cracktro/` is local tooling; never commit or vendor it.
-
-For manual installation, read the release from `.github/cracktro.md` and rerun the
-command after a fresh clone, in a new worktree or in CI. Commit the generated
-deck and `.github/cracktro.md`; see [setup.md](setup.md) for the layout and
-[CI recipes](setup.md#build-integration).
+Commit the generated deck and `.github/cracktro.md`; see [setup.md](setup.md)
+for the layout and [CI recipes](setup.md#build-integration).
 
 ## Get started
 

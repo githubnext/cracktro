@@ -19,11 +19,9 @@ function fixture(t) {
   return dir;
 }
 
-test("setup skill installs both skills for the universal agent", () => {
+test("setup skill installs the release for the universal agent", () => {
   const setup = readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8");
-  assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro-setup@\$RELEASE" --agent universal --scope project/);
-  assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal --scope project/);
-  assert.doesNotMatch(setup, /--dir\b/);
+  assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
 });
 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {

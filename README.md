@@ -2,20 +2,20 @@
 
 Cracktro is an agent skill for creating and maintaining interactive, browser-based talk decks.
 
-Install a published release. Record its immutable tag as `release` in
-`.github/cracktro.md`; later setup reads only that field. Keep the installed
-skill out of Git:
+Install a [release](https://github.com/githubnext/cracktro/releases); keep it out of Git:
 
 ```bash
-RELEASE="vMAJOR.MINOR.PATCH"
-gh skill install githubnext/cracktro "skills/cracktro@$RELEASE" --agent universal --scope project --force
+gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
-For on-demand setup, vendor the standalone [`cracktro-setup`](skills/cracktro-setup/SKILL.md) skill
-with `gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --agent universal --scope project --force` and commit it; route deck tasks to it from
-`AGENTS.md`, and keep the release tag in `.github/cracktro.md`. See the
-[skill README](skills/cracktro/README.md) for setup, preview, updates and CI.
+To install on demand instead, commit the [`cracktro-setup`](skills/cracktro-setup/SKILL.md) skill:
+
+```bash
+gh skill install githubnext/cracktro skills/cracktro-setup@vX.Y.Z --agent universal --force
+```
+
+See the [skill README](skills/cracktro/README.md) for setup, preview, updates and CI.
 
 Discover the host layout in `.github/cracktro.md`, then run the installed
 skill's `scaffold.mjs` for a tutorial, or `scaffold.mjs --minimal` for a small
