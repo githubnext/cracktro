@@ -94,7 +94,7 @@ test("setup skill installs the release for the universal agent", () => {
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(26 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(27 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -105,7 +105,20 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   const ids = readdirSync(join(dir, "deck/deck")).map(file => file.replace(/\.js$/, ""));
   const deck = [shared, ...slides.filter(s => ids.includes(s.id)).map(s => readFileSync(join(dir, "deck/deck", `${s.id}.js`), "utf8"))].join("\n");
   assert.match(shared, /const TITLE = "My <talk>";/);
-  assert.match(deck, /gh skill install githubnext\/cracktro "skills\/cracktro@\$RELEASE" --agent universal/);
+  let titleModule;
+  runInNewContext(readFileSync(join(dir, "deck/deck/title.js"), "utf8"), {
+    window: { CracktroDeck: { slide: slide => (titleModule = slide) } },
+  });
+  const title = titleModule.build({
+    h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
+    letters: text => text,
+    resetIndex: () => {},
+    TITLE: "My <talk>",
+  });
+  assert.deepEqual(title.el.descendants().filter(element => element.tag === "code").map(element => element.textContent), [
+    "gh skill install githubnext/cracktro",
+    "/cracktro",
+  ]);
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
   // Every slide list section matches a slide object id, or a band header's pinned id in BANDS.
   for (const s of slides) assert.match(deck, new RegExp(`id: "${s.id}"|\\[[^\\]]*"${s.id}"\\],`), s.id);
@@ -118,6 +131,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-interaction",
     "feature-data-story",
     "prompt-the-skill",
+    "prompt-a-data-story",
     "data-driven-augmentation",
     "show-evidence",
     "slide-map-and-timer",
@@ -137,7 +151,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 26);
+  assert.equal(ids.length, 27);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");
@@ -583,7 +597,75 @@ class TestElement {
   get textContent() {
     return this.children.map(child => (child instanceof TestElement ? child.textContent : String(child))).join("");
   }
+  set textContent(value) {
+    this.children = [String(value)];
+  }
 }
+
+test("starter title copies each command and reports clipboard failures", async () => {
+  let titleModule;
+  let denied = false;
+  let reducedMotion = false;
+  let animations = 0;
+  let nextTimer = 0;
+  const timers = new Map();
+  const copied = [];
+  const context = {
+    window: { CracktroDeck: { slide: slide => (titleModule = slide), reducedMotion: () => reducedMotion } },
+    navigator: { clipboard: { writeText: async text => {
+      if (denied) throw new Error("Clipboard denied");
+      copied.push(text);
+    } } },
+    setTimeout: fn => {
+      const id = ++nextTimer;
+      timers.set(id, fn);
+      return id;
+    },
+    clearTimeout: id => timers.delete(id),
+  };
+  runInNewContext(starterSlideFiles().find(([id]) => id === "title")[1], context);
+  const slide = titleModule.build({
+    h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
+    letters: text => text,
+    resetIndex: () => {},
+    TITLE: "Cracktro",
+  });
+  const buttons = slide.el.descendants().filter(element => element.tag === "button");
+  const statuses = slide.el.descendants().filter(element => element.getAttribute("role") === "status");
+  assert.deepEqual(buttons.map(button => button.getAttribute("aria-label")), ["Copy install command", "Copy agent prompt"]);
+  for (const button of buttons) button.animate = () => animations++;
+
+  await buttons[0].attrs.onclick();
+  await buttons[1].attrs.onclick();
+  assert.deepEqual(copied, ["gh skill install githubnext/cracktro", "/cracktro"]);
+  assert.deepEqual(buttons.map(button => button.textContent), ["Copied!", "Copied!"]);
+  assert.deepEqual(statuses.map(status => status.textContent), ["Install command copied.", "Agent prompt copied."]);
+  assert.equal(animations, 2);
+
+  denied = true;
+  await buttons[0].attrs.onclick();
+  assert.equal(buttons[0].textContent, "Copy failed");
+  assert.match(statuses[0].textContent, /Select and copy/);
+  context.navigator.clipboard = undefined;
+  reducedMotion = true;
+  await buttons[1].attrs.onclick();
+  assert.equal(buttons[1].textContent, "Copy failed");
+  assert.equal(animations, 3, "reduced motion skips the click animation");
+
+  const pending = [];
+  context.navigator.clipboard = { writeText: () => new Promise((resolve, reject) => pending.push({ resolve, reject })) };
+  const earlier = buttons[0].attrs.onclick();
+  const later = buttons[0].attrs.onclick();
+  pending[1].reject(new Error("Clipboard denied"));
+  await later;
+  pending[0].resolve();
+  await earlier;
+  assert.equal(buttons[0].textContent, "Copy failed", "an older result does not replace newer feedback");
+
+  for (const fn of timers.values()) fn();
+  assert.deepEqual(buttons.map(button => button.textContent), ["Copy", "Copy"]);
+  assert.deepEqual(statuses.map(status => status.textContent), ["", ""]);
+});
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;

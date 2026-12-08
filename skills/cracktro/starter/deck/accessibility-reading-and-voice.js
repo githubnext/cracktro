@@ -1,176 +1,153 @@
-// Every slide is also a page: Tab, Enter, Enter turns this slide's stage into its reading page, zoom rewraps it, Q stills the stage
+// Three keys turn any slide into large, still text: Tab, Enter, Enter, and the stage's faint title, moving figures and thin caption strip fly onto the low vision reading page as its large heading, drawing in words and captions; the reader then picks Dark
 window.CracktroDeck.slide({
   id: "accessibility-reading-and-voice",
   css: `
-    /* Every slide is also a page (#accessibility-reading-and-voice): this slide on stage | as its reading page; Tab Enter Enter, zoom, Q */
-    .ct-rv { gap: 36px; }
-    .ct-rv-body { display: grid; grid-template-columns: 720px minmax(0, 1fr) 720px; gap: 10px 0; align-content: start; min-height: 0; }
-    .ct-rv-lbl { font: 500 18px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8b949e; }
+    /* Three keys turn any slide into large, still text (#accessibility-reading-and-voice): stage mock | reading page; Tab Enter (1), Enter: title, figures, captions fly onto the page (peak), Dark palette (release) */
+    .ct-rv-body { position: relative; display: grid; grid-template-columns: 780px minmax(0, 1fr) 780px; gap: 12px 0; align-content: start; min-height: 0; margin-top: 16px; }
+    .ct-rv-lbl { height: 26px; font: 500 20px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8b949e; white-space: nowrap; }
     .ct-rv-lbl.r { grid-column: 3; }
-    .ct-rv-scr { position: relative; width: 720px; height: 405px; overflow: hidden; border: 1px solid #3d444d; border-radius: 16px; background: #0d1117; transition: opacity .5s, border-color .5s; }
+    .ct-rv-scr { position: relative; width: 780px; height: 439px; overflow: hidden; border: 1px solid #3d444d; border-radius: 16px; background: #0d1117; transition: opacity .5s, border-color .5s; }
     .ct-rv-scr.pg { border-style: dashed; background: transparent; }
-    .ct-rv:not([data-step="0"], [data-step="1"], [data-step="2"]) .ct-rv-scr.pg { border-style: solid; }
-    .ct-rv-stg { position: absolute; inset: 0; display: grid; gap: 12px; align-content: start; padding: 32px 34px; background: linear-gradient(160deg, color-mix(in srgb, var(--ac) 12%, #0d1117), #0d1117 70%); }
-    .ct-rv-stg .k { font: 500 14px/1 var(--mono); color: #9198a1; }
-    .ct-rv-stg .t { font: 700 36px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
-    .ct-rv-stg .t em { font-style: normal; color: var(--ac); }
-    .ct-rv-stg .ld { width: 64%; height: 10px; border-radius: 5px; background: #3d444d; }
-    .ct-rv-stg .fig { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: center; margin-top: 10px; text-align: center; }
-    .ct-rv-stg .fig i { height: 190px; border: 1px solid #3d444d; border-radius: 10px; background: #151b23; }
-    .ct-rv-stg .fig b { font: 700 24px/1 var(--mono); color: var(--ac); }
-    .ct-rv-stg .row { display: flex; gap: 10px; margin-top: 8px; }
-    .ct-rv-stg .row i { flex: 1; height: 24px; border-top: 3px solid #30363d; }
-    .slide.active.ct-rv:not([data-step="5"]) .ct-rv-stg .fig i { animation: ct-rv-breathe 1.6s ease-in-out infinite alternate; }
-    .slide.active.ct-rv:not([data-step="5"]) .ct-rv-stg .fig i:last-child { animation-delay: .8s; }
-    @keyframes ct-rv-breathe { to { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 22%, #151b23); transform: translateY(-6px); } }
+    .ct-rv:is([data-step="2"], [data-step="3"]) .ct-rv-scr.pg { border: 2px solid #c9d1d9; }
+    .ct-rv:is([data-step="2"], [data-step="3"]) .ct-rv-scr.st { opacity: .6; }
+    .ct-rv-stg { position: absolute; inset: 0; display: grid; gap: 14px; align-content: start; padding: 30px 36px; background: linear-gradient(160deg, #1c2128, #0d1117 70%); }
+    .ct-rv-stg > i { display: block; height: 8px; border-radius: 4px; background: #30363d; }
+    .ct-rv-stg .k { width: 22%; }
+    .ct-rv-stg > .t { width: 64%; height: 16px; border-radius: 5px; background: #6e7681; }
+    .ct-rv-stg .fig { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 10px; }
+    .ct-rv-stg .fig i { height: 230px; border: 1px solid #30363d; border-radius: 10px; background: #151b23; }
+    .ct-rv-stg .cc { --gw: #3d444d; justify-self: center; width: 60%; height: 22px; margin-top: 10px; padding: 0 10px; border: 1px solid #30363d; border-radius: 6px; background: #151b23; font-size: 10px; line-height: 20px; white-space: nowrap; overflow: hidden; }
+    .ct-rv-stg .cc > i, .ct-rv-blk > i { display: inline-block; height: .55em; margin-right: .35em; border-radius: .3em; background: var(--gw); vertical-align: middle; }
+    .slide.active.ct-rv:is([data-step="0"], [data-step="1"]) .ct-rv-stg .fig i { animation: ct-rv-breathe 1.6s ease-in-out infinite alternate; }
+    .slide.active.ct-rv:is([data-step="0"], [data-step="1"]) .ct-rv-stg .fig i:last-child { animation-delay: .8s; }
+    @keyframes ct-rv-breathe { to { border-color: #6e7681; background: #262c36; transform: translateY(-8px); } }
     .ct-rv-launch { position: absolute; top: 10px; left: 10px; padding: 6px 10px; border: 2px solid #f0f6fc; border-radius: 6px; background: #0d1117; color: #f0f6fc; font: 700 16px/1.3 system-ui, sans-serif; outline: 3px solid #f0f6fc; outline-offset: 3px; opacity: 0; transition: opacity .35s; }
-    .ct-rv:is([data-step="1"], [data-step="2"]) .ct-rv-launch { opacity: 1; }
-    .ct-rv-dlg { position: absolute; inset: 0; display: grid; place-items: center; background: #010409b0; opacity: 0; transition: opacity .35s; }
-    .ct-rv-dlg > div { display: grid; gap: 10px; width: 330px; padding: 16px; border: 2px solid #f0f6fc; border-radius: 8px; background: #0d1117; color: #f0f6fc; font: 400 16px/1.3 system-ui, sans-serif; }
-    .ct-rv-dlg b { font-size: 21px; }
-    .ct-rv-dlg span { padding: 7px 10px; border: 2px solid currentColor; border-radius: 6px; font-weight: 700; }
-    .ct-rv-dlg span.f { outline: 3px solid var(--ac); outline-offset: 3px; color: var(--ac); }
-    .ct-rv-dlg i { margin-left: 6px; padding: 0 5px; border: 1px solid; border-radius: 4px; font-style: normal; font-weight: 400; }
-    .ct-rv[data-step="2"] .ct-rv-dlg { opacity: 1; }
-    .ct-rv-toast { position: absolute; left: 50%; bottom: 16px; display: flex; gap: 10px; align-items: baseline; padding: 9px 16px; border: 1px solid var(--ac); border-radius: 999px; background: #151b23f0; color: #f0f6fc; font: 600 18px/1 var(--sans); white-space: nowrap; opacity: 0; transform: translate(-50%, 8px); transition: opacity .35s, transform .35s; }
-    .ct-rv-toast small { color: #9198a1; font: 400 14px/1 var(--mono); }
-    .ct-rv[data-step="5"] .ct-rv-toast { opacity: 1; transform: translate(-50%, 0); }
-    .ct-rv-mid { display: grid; place-content: center; justify-items: center; }
-    .ct-rv-mid span { display: none; justify-items: center; gap: 6px; font: 500 18px/1.2 var(--mono); color: var(--ac); text-align: center; }
-    .ct-rv-mid b { font: 700 56px/1 var(--mono); }
-    .ct-rv:is([data-step="3"], [data-step="4"]) .ct-rv-mid .go, .ct-rv[data-step="5"] .ct-rv-mid .back { display: grid; }
-    .ct-rv-page { --pf: #161616; position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px 22px 0; background: #fff; color: var(--pf); font: 400 17px/1.45 system-ui, sans-serif; opacity: 0; transition: opacity .5s, background .6s, color .6s; }
-    .ct-rv-bar { display: flex; gap: 10px; align-items: center; font-size: 14px; }
-    .ct-rv-bar span { padding: 3px 8px; border: 2px solid currentColor; border-radius: 4px; font-weight: 600; }
-    .ct-rv-bar em { margin-left: 8px; font-style: normal; }
-    .ct-rv-bar .dk, .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-bar .lt { display: none; }
-    .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-bar .dk { display: inline; }
+    .ct-rv[data-step="1"] .ct-rv-launch { opacity: 1; }
+    .ct-rv-dlg { position: absolute; inset: 0; display: grid; place-items: center; background: #010409b0; opacity: 0; transition: opacity .35s .5s; }
+    .ct-rv-dlg > div { display: grid; gap: 10px; width: 330px; padding: 16px; border: 2px solid #f0f6fc; border-radius: 8px; background: #0d1117; color: #f0f6fc; font: 700 17px/1.3 system-ui, sans-serif; }
+    .ct-rv-dlg span { padding: 7px 10px; border: 2px solid currentColor; border-radius: 6px; outline: 3px solid #f0f6fc; outline-offset: 3px; }
+    .ct-rv-dlg i { height: 38px; border: 2px solid #3d444d; border-radius: 6px; }
+    .ct-rv[data-step="1"] .ct-rv-dlg { opacity: 1; }
+    .ct-rv-mid { display: grid; place-content: center; justify-items: center; gap: 6px; font: 500 18px/1.2 var(--mono); color: #8b949e; opacity: 0; transition: opacity .4s; }
+    .ct-rv-mid b { font: 700 56px/1 var(--mono); color: #c9d1d9; }
+    .ct-rv:is([data-step="2"], [data-step="3"]) .ct-rv-mid { opacity: 1; }
+    .ct-rv-page { --pf: #161616; --gw: #424a53; position: absolute; inset: 0; display: flex; flex-direction: column; padding: 14px 22px 0; background: #fff; color: var(--pf); font: 600 17px/1 system-ui, sans-serif; opacity: 0; transition: opacity .4s, background .6s, color .6s; }
+    .ct-rv:is([data-step="2"], [data-step="3"]) .ct-rv-page { opacity: 1; }
+    .ct-rv[data-step="3"] .ct-rv-page { --pf: #fafafa; --gw: #c9d1d9; background: #111; }
+    .ct-rv-bar { display: flex; gap: 10px; align-items: center; }
+    .ct-rv-bar span { padding: 4px 9px; border: 2px solid currentColor; border-radius: 4px; }
     .ct-rv-bar i { font-style: normal; }
-    .ct-rv-doc { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 72px), transparent); mask-image: linear-gradient(#000 calc(100% - 72px), transparent); margin-top: 10px; padding-left: 104px; font-size: 17px; transition: font-size .8s cubic-bezier(.2,.9,.2,1), padding .8s cubic-bezier(.2,.9,.2,1); }
-    .ct-rv-blk { position: relative; margin-bottom: .4em; }
-    .ct-rv-blk .tag { position: absolute; right: calc(100% + 14px); top: .25em; font: 500 13px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #59636e; white-space: nowrap; transition: opacity .4s; }
-    .ct-rv-blk.rd .tag { color: #7d4e00; }
-    .ct-rv-blk h4 { margin: 0; font: 700 1.6em/1.15 system-ui, sans-serif; }
-    .ct-rv-blk h5 { margin: 0 0 .15em; font: 700 1.1em/1.2 system-ui, sans-serif; }
-    .ct-rv-blk p { margin: 0 0 .25em; }
-    .ct-rv-blk.rd p { padding-left: 10px; border-left: 4px solid #9a6700; }
-    .ct-rv:not([data-step="0"], [data-step="1"], [data-step="2"]) .ct-rv-page { opacity: 1; }
-    .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-page { --pf: #fafafa; background: #111; }
-    .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-doc { padding-left: 0; font-size: 34px; }
-    .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-blk .tag { opacity: 0; }
-    .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-blk.rd p { border-left-color: var(--ac); }
-    .ct-rv[data-step="5"] .ct-rv-scr.pg { opacity: .3; }
-    .ct-rv-peak, .ct-rv-zoom { position: absolute; border-radius: 999px; font: 600 19px/1.3 var(--mono); opacity: 0; transition: opacity .4s; }
-    .ct-rv-peak { left: 0; right: 0; bottom: 0; padding: 44px 20px 16px; border-radius: 0; background: linear-gradient(#11111100, #111 55%); color: var(--ac); text-align: center; }
-    .ct-rv-zoom { top: 10px; right: 16px; padding: 4px 14px; background: var(--ac); color: #0d1117; }
-    .ct-rv[data-step="4"] :is(.ct-rv-peak, .ct-rv-zoom) { opacity: 1; }
-    .ct-rv-scr.pg::after { content: ""; position: absolute; right: 5px; top: 52px; width: 7px; height: 70px; border-radius: 4px; background: #8b949e; opacity: 0; transition: opacity .4s; }
-    .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-scr.pg::after { opacity: 1; }
-    .ct-rv-keys { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
-    .ct-rv-k { display: grid; gap: 6px; align-content: start; padding-top: 12px; border-top: 4px solid #30363d; transition: border-color .4s, opacity .45s, transform .45s; }
-    .ct-rv-k > div { display: flex; gap: 10px; align-items: center; }
-    .ct-rv-k kbd { font-size: 20px; padding: 1px 9px; }
-    .ct-rv-k b { font: 700 26px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; transition: color .4s; }
-    .ct-rv-k p { margin: 0; font-size: 21px; line-height: 1.3; color: #c9d1d9; }
-    :is([data-step="1"] [data-at="1"], [data-step="2"] [data-at="2"], [data-step="3"] [data-at="3"], [data-step="4"] [data-at="4"], [data-step="5"] [data-at="5"]).ct-rv-k { border-color: var(--ac); }
-    :is([data-step="1"] [data-at="1"], [data-step="2"] [data-at="2"], [data-step="3"] [data-at="3"], [data-step="4"] [data-at="4"], [data-step="5"] [data-at="5"]).ct-rv-k b { color: var(--ac); }
+    .ct-rv-bar .pal { margin-left: auto; }
+    .ct-rv-bar .dk, .ct-rv[data-step="3"] .ct-rv-bar .lt { display: none; }
+    .ct-rv[data-step="3"] .ct-rv-bar .dk { display: inline; }
+    .ct-rv-doc { flex: 1; min-height: 0; overflow: hidden; margin-top: 14px; padding-left: 184px; font-size: 24px; -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent); mask-image: linear-gradient(#000 calc(100% - 40px), transparent); }
+    .ct-rv-blk { position: relative; margin-bottom: .5em; line-height: 1.5; opacity: 0; transition: opacity .4s; }
+    .ct-rv:is([data-step="2"], [data-step="3"]) .ct-rv-blk { opacity: 1; transition-delay: var(--land, .2s); }
+    .ct-rv-blk .tag { position: absolute; right: calc(100% + 14px); top: .15em; font: 500 14px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #59636e; white-space: nowrap; transition: color .6s; }
+    .ct-rv[data-step="3"] .ct-rv-blk .tag { color: #8b949e; }
+    .ct-rv-blk.hd > i { height: 1.1em; background: var(--pf); }
+    .ct-rv-blk.rd { padding-left: .5em; border-left: .2em solid var(--pf); }
+    /* object continuity: each box leaves a stage mark and grows into the page block it becomes (positions measured on enter) */
+    .ct-rv-fly { position: absolute; left: 0; top: 0; width: var(--w0, 0); height: var(--h0, 0); transform: translate(var(--x0, 0), var(--y0, 0)); box-sizing: border-box; border: 3px solid var(--ac); border-radius: 8px; background: color-mix(in srgb, var(--ac) 14%, transparent); opacity: 0; pointer-events: none; transition: opacity .25s, transform .8s cubic-bezier(.5, 0, .2, 1), width .8s cubic-bezier(.5, 0, .2, 1), height .8s cubic-bezier(.5, 0, .2, 1); }
+    .ct-rv[data-step="2"] .ct-rv-fly { opacity: 1; width: var(--w1, 0); height: var(--h1, 0); transform: translate(var(--x1, 0), var(--y1, 0)); transition-delay: 0s, var(--d), var(--d), var(--d); }
+    .ct-rv[data-step="3"] .ct-rv-fly { width: var(--w1, 0); height: var(--h1, 0); transform: translate(var(--x1, 0), var(--y1, 0)); transition: opacity .4s; }
+    .ct-rv-keys { grid-column: 1 / -1; display: grid; grid-template-columns: 780px minmax(0, 1fr) 780px; margin-top: 18px; }
+    .ct-rv-k { grid-column: 1; display: flex; gap: 14px; align-items: center; padding-top: 14px; border-top: 4px solid #30363d; transition: border-color .4s; }
+    .ct-rv-k + .ct-rv-k { grid-column: 3; }
+    .ct-rv-k kbd { font-size: 22px; padding: 1px 10px; }
+    .ct-rv-k .sel { padding: 1px 10px; border: 2px solid #c9d1d9; border-radius: 6px; font: 600 22px/1.3 system-ui, sans-serif; color: #f0f6fc; }
+    .ct-rv-k b { font: 700 28px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
+    :is([data-step="1"] [data-at="1"], [data-step="2"] [data-at="1"], [data-step="3"] [data-at="3"]).ct-rv-k { border-color: #c9d1d9; }
     @media (prefers-reduced-motion: reduce) {
       .slide.active.ct-rv .ct-rv-stg .fig i { animation: none; }
-      .ct-rv-scr, .ct-rv-launch, .ct-rv-dlg, .ct-rv-toast, .ct-rv-page, .ct-rv-doc, .ct-rv-blk .tag, .ct-rv-peak, .ct-rv-zoom, .ct-rv-scr.pg::after, .ct-rv-k { transition: none; }
+      .ct-rv-scr, .ct-rv-launch, .ct-rv-dlg, .ct-rv-mid, .ct-rv-page, .ct-rv-blk, .ct-rv-blk .tag, .ct-rv-k, .ct-rv .ct-rv-fly { transition: none; }
     }
   `,
   build: ({ h, keys, head, em, at, steps }) => {
-    // mock-ups of this very slide; the page text mirrors its Summary, Reading and Captions in slides.md
-    const SUMMARY = "Tab, Enter, Enter turns any slide into a low vision reading page: its heading, summary, drawing in words and captions, in Light or Dark, rewrapping at any browser zoom. Back on stage, Q turns animations off.";
-    const READING = "On the left, a miniature of this slide sits on the fixed stage; on the right, the same slide as its reading page.";
-    const CAPS = [
-      "Slides are made for the room, at the room's size. What about someone who needs the text twice as big, or still?",
-      "Behind every slide sits a plain page: the same words, and the drawing told in a sentence.",
-    ];
-    const title = () => ["Every slide is also ", em("a page")];
+    // greek text: word widths in em, drawn small and faint on the stage, large and high-contrast on the page
+    const W = [3.2, 5.1, 2.4, 6.3, 4, 2.8, 5.6, 3.5, 4.4, 2.2, 6, 3.8, 4.9, 2.6, 5.3, 3.1, 4.6, 2.9, 5.8, 3.4];
+    const words = (n, from = 0) => Array.from({ length: n }, (_, i) => h("i", { style: `width:${W[(from + i * 3) % W.length]}em` }));
+    const blk = (tag, cls, n, from, land) => h("div", { class: `ct-rv-blk ${cls}`, style: `--land:${land}s` }, h("span", { class: "tag" }, tag), ...words(n, from));
+    const title = h("i", { class: "t" });
+    const fig = h("div", { class: "fig" }, h("i", {}), h("i", {}));
+    const cc = h("div", { class: "cc" }, ...words(8, 2));
+    const heading = blk("heading", "hd", 4, 1, 0.75);
+    const drawing = blk("drawing in words", "rd", 9, 5, 0.9);
+    const captions = blk("captions", "", 9, 2, 1.05);
     const stage = h(
       "div",
-      { class: "ct-rv-scr" },
-      h(
-        "div",
-        { class: "ct-rv-stg" },
-        h("span", { class: "k" }, "Present · accessibility"),
-        h("b", { class: "t" }, ...title()),
-        h("i", { class: "ld" }),
-        h("div", { class: "fig" }, h("i", {}), h("b", {}, "→"), h("i", {})),
-        h("div", { class: "row" }, h("i", {}), h("i", {}), h("i", {}), h("i", {}), h("i", {}))
-      ),
+      { class: "ct-rv-scr st" },
+      h("div", { class: "ct-rv-stg" }, h("i", { class: "k" }), title, fig, cc),
       h("span", { class: "ct-rv-launch" }, "Accessibility settings"),
-      h(
-        "div",
-        { class: "ct-rv-dlg" },
-        h("div", {}, h("b", {}, "Accessibility settings"), h("span", { class: "f" }, "Low vision reading view"), h("span", {}, "Disable animations ", h("i", {}, "Off")), h("span", {}, "Close"))
-      ),
-      h("div", { class: "ct-rv-toast" }, "Animations off", h("small", {}, "Q toggles"))
+      h("div", { class: "ct-rv-dlg" }, h("div", {}, h("span", {}, "Low vision reading view"), h("i", {}), h("i", {})))
     );
-    const blk = (tag, cls, ...kids) => h("div", { class: `ct-rv-blk ${cls}` }, h("span", { class: "tag" }, tag), ...kids);
     const page = h(
       "div",
       { class: "ct-rv-scr pg" },
       h(
         "div",
         { class: "ct-rv-page" },
-        h("div", { class: "ct-rv-bar" }, h("span", {}, "Back to stage"), h("em", {}, "Color palette"), h("span", {}, h("i", { class: "lt" }, "Light"), h("i", { class: "dk" }, "Dark"), " ▾")),
-        h(
-          "div",
-          { class: "ct-rv-doc" },
-          blk("Heading", "", h("h4", {}, "Every slide is also a page")),
-          blk("Summary", "", h("p", {}, SUMMARY)),
-          blk("Reading", "rd", h("p", {}, READING)),
-          blk("Captions", "", h("h5", {}, "Closed captions"), ...CAPS.map(c => h("p", {}, c)))
-        )
-      ),
-      h("div", { class: "ct-rv-peak" }, "Twice the size: the lines rewrap, nothing is cut off"),
-      h("div", { class: "ct-rv-zoom" }, "Zoom 200%")
-    );
-    const step = (n, ks, name, text) => at(n, h("div", { class: "ct-rv-k" }, h("div", {}, keys(...ks), h("b", {}, name)), h("p", {}, ...[].concat(text))));
-    const el = h(
-      "section",
-      { class: "slide ct show ct-rv" },
-      head("Present · accessibility", title(), "Three keys turn the stage into a page in your colours, size and pace."),
-      h(
-        "div",
-        { class: "ct-rv-body" },
-        h("div", { class: "ct-rv-lbl" }, "Stage · a fixed 16:9 picture"),
-        h("div", { class: "ct-rv-lbl r" }, "Low vision reading view · a page"),
-        h(
-          "div",
-          { class: "ct-rv-shot", role: "img", "aria-label": "A miniature of this slide on the fixed stage. Tab reveals an Accessibility settings button; Enter opens the settings with Low vision reading view focused." },
-          stage
-        ),
-        h("div", { class: "ct-rv-mid", "aria-hidden": "true" }, h("span", { class: "go" }, h("b", {}, "→"), "Enter"), h("span", { class: "back" }, h("b", {}, "←"), "Back to stage")),
-        h(
-          "div",
-          { class: "ct-rv-shot", role: "img", "aria-label": "The same slide as a reading page: Back to stage and Color palette controls, then its heading, summary, the drawing described in words, and closed captions. At the peak the page turns dark and doubles in size; the lines rewrap and nothing is cut off." },
-          page
-        ),
-        h(
-          "div",
-          { class: "ct-rv-keys" },
-          step(1, ["Tab"], "Settings", "A hidden Accessibility settings button appears"),
-          step(2, ["Enter"], "Reading view", "Low vision reading view is already focused"),
-          step(3, ["Enter"], "A page", "Heading, summary, the drawing in words, captions"),
-          step(4, ["⌘/Ctrl", "+"], "Your size", "Light or Dark; browser zoom rewraps the text"),
-          step(5, ["Q"], "Stillness", "Back on stage, animations off; both choices are remembered")
-        )
+        h("div", { class: "ct-rv-bar" }, h("span", {}, "Back to stage"), h("span", { class: "pal" }, h("i", { class: "lt" }, "Light"), h("i", { class: "dk" }, "Dark"), " ▾")),
+        h("div", { class: "ct-rv-doc" }, heading, blk("summary", "", 8, 0, 0.6), drawing, captions)
       )
     );
-    const st = steps(el, 5);
+    const pairs = [
+      [title, heading],
+      [fig, drawing],
+      [cc, captions],
+    ];
+    const flyers = pairs.map((_, i) => h("i", { class: "ct-rv-fly", style: `--d:${0.1 + i * 0.15}s` }));
+    const body = h(
+      "div",
+      { class: "ct-rv-body" },
+      h("div", { class: "ct-rv-lbl" }, "Stage"),
+      h("div", { class: "ct-rv-lbl r" }, "Low vision reading view"),
+      h(
+        "div",
+        { role: "img", "aria-label": "A mock-up of this slide on the stage: a faint title, two moving figures and a thin caption strip on a dark background. Tab reveals an Accessibility settings button; Enter opens it with Low vision reading view focused." },
+        stage
+      ),
+      h("div", { class: "ct-rv-mid", "aria-hidden": "true" }, h("b", {}, "→"), "Enter"),
+      h(
+        "div",
+        { role: "img", "aria-label": "A mock-up of the same slide as its low vision reading page, text drawn as placeholder lines. On Enter the stage's title, figures and caption strip each move across and grow into the page's heading, its drawing in words and its captions, large near-black text on white with nothing moving, under Back to stage and a Light palette. In the last step the palette switches to Dark: near-white text on near-black." },
+        page
+      ),
+      h(
+        "div",
+        { class: "ct-rv-keys" },
+        at(1, h("div", { class: "ct-rv-k" }, keys("Tab", "Enter", "Enter"), h("b", {}, "Open the page"))),
+        at(3, h("div", { class: "ct-rv-k" }, h("span", { class: "sel" }, "Dark ▾"), h("b", {}, "Pick your palette")))
+      ),
+      h("div", { "aria-hidden": "true" }, ...flyers)
+    );
+    // layout offsets (unscaled by the stage fit) of an element inside the body
+    const box = e => {
+      const r = { x: 0, y: 0, w: e.offsetWidth, h: e.offsetHeight };
+      for (let n = e; n && n !== body; n = n.offsetParent) (r.x += n.offsetLeft), (r.y += n.offsetTop);
+      return r;
+    };
+    const measure = () => {
+      if (!body.offsetWidth) return;
+      const p = box(page), floor = p.y + p.h - 12;
+      pairs.forEach(([from, to], i) => {
+        const a = box(from), b = box(to), pad = 5;
+        const v = { x0: a.x - 4, y0: a.y - 4, w0: a.w + 8, h0: a.h + 8, x1: b.x - pad, y1: b.y - pad, w1: b.w + 2 * pad, h1: Math.min(b.h + 2 * pad, floor - b.y + pad) };
+        for (const k in v) flyers[i].style.setProperty(`--${k}`, `${Math.round(v[k])}px`);
+      });
+    };
+    const el = h("section", { class: "slide ct show ct-rv" }, head("Present · accessibility", ["Three keys turn any slide into ", em("large, still text")]), body);
+    const st = steps(el, 3);
     return {
       id: "accessibility-reading-and-voice",
       group: "show",
       notes:
-        "What: Tab, Enter, Enter opens Low vision reading view: a plain page with this slide's heading, summary, reading text (the drawing in words) and closed captions, in a Light or Dark palette, rewrapping at any browser zoom. Back to stage, Q (or Disable animations in Accessibility settings) turns animations off; the deck remembers both choices. The two screens are mock-ups of this slide.\nWhy: The stage is a fixed 16:9 picture scaled to the window; a page lets each viewer choose size, contrast and pace, and stillness serves anyone motion bothers. Kiosk voice reads the same captions aloud for those who would rather listen.\nWhen: Try Tab, Enter, Enter on this slide now, then Ctrl or ⌘ plus to zoom, Back to stage and Q. A link with ?view=reading opens the page directly.",
+        "What: The low vision reading view is the deck's low vision friendly mode. Tab reveals the hidden Accessibility settings button, Enter opens it with Low vision reading view focused, and Enter again swaps the stage for a plain page. At the peak the stage's faint title, moving figures and thin caption strip each move across and grow into the page's large heading, its drawing in words and its captions transcript, in system text with nothing moving; the slide's summary joins them. At the end the Color palette goes from Light to Dark; the deck remembers it. Both screens are mock-ups of this slide, with the page text drawn as placeholder lines.\nWhy: The stage is one picture sized and lit for the room; small, faint or moving text shuts out anyone with low vision. The page keeps every piece of the slide but as text they can read at their own size, contrast and pace, and it grows with the browser's text size. Kiosk voice reads the same captions aloud, and Q stills the stage's motion.\nWhen: Try Tab, Enter, Enter on this slide now, pick a palette, then Back to stage. A link with ?view=reading opens the page directly.",
       el,
-      enter: st.enter,
+      enter: dir => (st.enter(dir), measure()),
       steps: st.steps,
-      onNext: st.onNext,
-      onPrev: st.onPrev,
+      onNext: () => (measure(), st.onNext()),
+      onPrev: () => (measure(), st.onPrev()),
     };
   },
 });

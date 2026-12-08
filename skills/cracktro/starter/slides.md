@@ -14,6 +14,7 @@ existing talk files; it seeds captions.js once, and the docs build refreshes cap
 #### Summary
 
 The title and install prompt for a starter deck that opens with a visual showcase, then teaches the controls and skill.
+Each command has a copy button.
 
 #### Keywords
 
@@ -22,7 +23,7 @@ cracktro, tutorial, starter, getting started, keyboard, demo scene
 #### Captions
 
 - Welcome to Cracktro.
-- Install the skill, then ask it to build a deck for this repo.
+- Install the skill, then invoke Cracktro in your agent.
 
 ### Features {#features}
 
@@ -78,13 +79,12 @@ devices: direct-labels, highlight
 
 #### Rank
 
-total: 75.8
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: 7adc696b5523
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 47ebb6cfdfb8
 rubric: 1
 ranked: 2026-12-08
-why: Strong layered build and packet peak, but the travelling dot sits on the WORKFLOW label and the 'every workflow run' claim rests only on an illustrative label.
-fix: Boundary map with travelling packets: park the packet off the label and land the peak on a lit output ring — "Every agent run passes three checks before it ships".
+fix: slide-patterns.md 'Boundary map with travelling packets': let the packet visibly stop at a failing ring once so the Peak shows a check doing work; title "Nothing leaves a run without crossing three checks"
 
 ### Agents propose, a person decides {#feature-sound-and-skins}
 
@@ -125,13 +125,12 @@ devices: direct-labels, highlight, annotation
 
 #### Rank
 
-total: 87.9
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: 00d342bcb427
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 9c6a33ea1c2c
 rubric: 1
 ranked: 2026-12-08
-why: Clear fan-out → rejoin → human decision; dense three-lane board and a second (amber) accent compete a little, and it repeats the flow shape of its neighbours.
-fix: Swimlane hand-off loop: dim the agent lanes at the peak so only the maintainer and her three verdicts are lit — "Three agents propose; one maintainer decides what ships".
+fix: slide-patterns.md 'Router / hub fan-out' with a distinct return beat (one result sent back) so it differs from the packet in #feature-stage; title "Three agents fan out; one maintainer decides what ships"
 
 ### An agent loops until the evidence answers {#feature-interaction}
 
@@ -174,11 +173,10 @@ devices: direct-labels, annotation, highlight
 
 total: 95.5
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: 4253a0036fc5
+fingerprint: 8a1ff9199e79
 rubric: 1
 ranked: 2026-12-08
-why: Loop ring plus lap counter beside a transcript makes the second-lap answer an earned peak; ~98 words and key hints on the slide crowd focus slightly.
-fix: Scenario console: move the keyboard hint to notes and keep the lap counter as the single accent — "An agent loops until the evidence answers".
+fix: slide-patterns.md 'Scenario console': dim earlier transcript lines as each lap lands to keep about four new things per step; title "The first lap finds a symptom; the second finds the cause"
 
 ### One slow run stands out {#feature-data-story}
 
@@ -205,13 +203,12 @@ deck
 
 #### Rank
 
-total: 87.9
-scores: thesis 3, arc 2, focus 3, encoding 3, evidence 3, voice 2, memorability 2
-fingerprint: ebbc74c792e4
+total: 83.3
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: d06d6bee8db1
 rubric: 1
 ranked: 2026-12-08
-why: Exemplary labelled bar chart with guide and median, but only two captions for three steps and no #### Visualization field, so the build and voice are thinner than the chart.
-fix: Threshold story: add the Visualization field and a caption per step that names the 14-minute peak — "One slow run takes six minutes past the guide".
+fix: data-stories.md §8 'Threshold story' (values → labelled guide → outlier flagged with shape and label), add the missing #### Visualization field and a caption per step; title "Run 8 takes 14 minutes, six past the guide"
 
 ### Same runs, three drawings {#feature-visual-concepts}
 
@@ -252,11 +249,10 @@ continuity: redraws the eight runs of #feature-data-story to compare encodings
 
 total: 86.4
 scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 3
-fingerprint: d3951eee0c59
+fingerprint: 0ce6a5c68c51
 rubric: 1
 ranked: 2026-12-08
-why: Morph across bar, strip and unit chart is memorable, but the heading is a description not a finding and the printed Visualization code panel competes with the chart.
-fix: Drillable unit chart by question: shrink the code panel to a reveal on the last step — "The question you ask picks the drawing".
+fix: slide-patterns.md 'Drillable unit chart by question' with visual-language.md morph: put each question in the heading at its step and drop the printed field at the last step; title "One slow run costs a quarter of all run time"
 
 ### Agents join the crew; nobody leaves {#feature-crew}
 
@@ -291,15 +287,14 @@ continuity: the maintainer who decides in #feature-sound-and-skins now directs t
 
 #### Rank
 
-total: 84.8
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 3
-fingerprint: 9db28e15c8bd
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 22072d656ee5
 rubric: 1
 ranked: 2026-12-08
-why: Accumulating crew lands a clear point, but work is encoded as conic ring colours (angle/hue) needing a legend, and bubble sizes are synthetic without a visible note.
-fix: Stepped timeline and crew clusters: replace ring hues with a direct-labelled work × crew matrix at the last step — "Every kind of work keeps a person beside an agent".
+fix: slide-patterns.md 'Stepped timeline and crew clusters': make the work rings the Peak step, pairing each ring with one person and one agent by position; title "Every kind of work keeps a person beside an agent"
 
-### Click a node to explain it {#feature-tooltips}
+### A person writes the agent's limits first {#feature-tooltips}
 
 #### Notes
 
@@ -307,38 +302,51 @@ illustrative
 
 #### Summary
 
-A flow from a developer to a workflow's agent, its pull request and a maintainer. The people open a tooltip explaining their role; the agent and the pull request carry their evidence on the node and open the Show evidence panel with the gh-aw workflow lines behind them.
+Before an agent runs, a person has already written its limits: an illustrative flow fills one real gh-aw workflow file with the lines that name its engine, keep it read-only and send every write through safe outputs, so its work leaves only as a pull request a maintainer outside the file receives. Every node is a tooltip or evidence button that opens the explanation or verbatim lines behind it.
 
 #### Keywords
 
-tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer
+tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer, workflow file, permissions, read only, safe outputs, engine, limits
 
 #### Captions
 
-- What does each part of this flow mean?
-- Click a person for a short explanation, or the agent and its pull request for the workflow lines behind them.
+- Who sets an agent's limits: the agent itself, or the person who writes its workflow?
+- Before it runs, one file already names the agent and lets it read the repository, but not change it.
+- So its work has a single door: the agent holds no write token, and only the outputs the file lists, here a pull request, get out.
+- You don't have to trust the agent; click any node and read the line that bounds it.
 
 #### Reading
 
 [
-  {"type":"text","text":"A developer writes a workflow. Its agent, named by the workflow engine setting, works in a sandbox, and the workflow turns its output into a pull request. A maintainer reviews the diff and decides whether to merge. The people open a short explanation of their role; the agent and the pull request open the workflow source behind them."}
+  {"type":"text","text":"An illustrative flow built around a real gh-aw workflow file, daily-doc-updater.md. A developer writes the file. Lines 41 and 42 name the agent's engine, Codex. Lines 8 and 9 give it read-only permissions on the repository's contents. Lines 23 and 24 list its safe output, create-pull-request: the agent holds no write token, so every write goes through safe outputs, and its work leaves the file as a pull request. That pull request reaches a maintainer, outside the file, who owns the repository. The developer and maintainer open a short explanation of their role; the agent, the lock and the pull request open the verbatim workflow lines behind them."}
 ]
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow, hierarchy
+narrative-pattern: accumulation, journey
+techniques: flow-diagram, code-listing, custom:file-boundary
+composition: single
+animation: progressive-reveal
+devices: evidence-drill, annotation, highlight, direct-labels
+continuity: the person who decides in #feature-sound-and-skins now writes the agent's limits before it runs
 
 #### Rank
 
-total: 48.5
-scores: thesis 1, arc 1, focus 2, encoding 2, evidence 2, voice 1, memorability 1
-fingerprint: a703eda2eed4
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 11bac01781d3
 rubric: 1
 ranked: 2026-12-08
-why: Heading is an instruction, not a finding; static with no steps, captions recite the subtitle, it repeats the developer→agent→PR→maintainer flow of its neighbours, and the PR evidence (auto-merge: true) undercuts the maintainer's 'choose whether to merge' tooltip.
-fix: Clickable explorer with evidence on the node: add steps that light each node and open its card, mark evidence-backed nodes visibly, drop the duplicate 'Click' label and reconcile auto-merge — "Every claim in the flow carries its own source".
+why: Clear 4-step arc (empty file → engine → read-only → safe-outputs PR as Peak → maintainer), backed by real pinned workflow lines. But the boundary never visibly stops anything, so the limit is asserted, not shown. At the last step nothing is dimmed and green covers the labels, wires, file edge and note. Its 'a person decides' theme and boundary look echo #feature-sound-and-skins and #feature-stage.
+fix: slide-patterns.md 'Boundary map with travelling packets' + 'Code ↔ consequence split' (visual-language.md highlight): at the Peak, bounce a direct-push packet off the file edge while the PR passes the single door, and dim the earlier line chips; title "The agent can't push; its only way out is a pull request"
 
 ### Build with the skill {#build-with-the-skill}
 
 #### Summary
 
-Band header (Build with the skill): prompting the agent skill to write slides, voices, themes and sound, then publishing.
+Band header (Build with the skill): prompting the agent skill to write slides and data stories, voices, themes and sound, then publishing.
 
 #### Keywords
 
@@ -347,7 +355,7 @@ authoring, agent skill, editing, workflow
 #### Captions
 
 - Now let's build a deck.
-- Prompts, slide anatomy, the voice, themes, sound and publishing.
+- Prompts, data stories, slide anatomy, the voice, themes, sound and publishing.
 
 ### One prompt loads only the guides it needs {#prompt-the-skill}
 
@@ -384,13 +392,61 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 91.2
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: e5e56b5e8012
+total: 84.2
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 8c7905c4b25e
 rubric: 1
 ranked: 2026-12-08
-why: Clean router arc (empty → skin prompt loads three guides → notes prompt swaps them → prompt anatomy); the 14-tile shelf and the release's tagged prompt make the last steps busy.
-fix: Router / hub fan-out: fade the unlit shelf tiles further and move the skill/outcome/slide-id tags into the release only — "Name the outcome and the skill picks the guide".
+fix: visual-language.md direct-labels + highlight: mute the 14 unloaded guide names to a count so only the swapping LOADED pair carries colour; title "Each prompt swaps in only the guide it names"
+
+### A chart request gets a topic; a question gets a thesis {#prompt-a-data-story}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Two prompts race through the same stations: a chart request skips evidence and thesis and ends on a chart titled with its topic, while a question makes the /cracktro skill mine evidence first, drop what answers nothing, write the thesis, and only then draw a chart titled with that finding.
+
+#### Keywords
+
+data story, storytelling, data mining, prompt, /cracktro, storytelling.md, question, evidence, thesis, topic title, action title, strike-out, slope chart, illustrative
+
+#### Captions
+
+- Ask for a chart and you win the race: it's drawn at once, and its title can only say what the data is about.
+- Ask a question about the workflow instead, and the agent goes digging first: what could answer it?
+- Your question is the filter. Stars look impressive, but they say nothing about reply speed, so they never reach the slide.
+- Only what survives becomes the claim, written down before a single line is drawn.
+- Now the drawing has a job: prove the sentence above it. Same agent, same skill; the question made the difference.
+
+#### Reading
+
+[
+  {"type": "text", "text": "Illustrative example with synthetic numbers. Two prompts about the same repository race through the storytelling.md stations: mine evidence (stage 2), write the thesis (stage 3) and draw (stage 6). \"Use /cracktro to add a bar chart of our run times\" goes straight to drawing: no evidence is mined and no thesis is written, so the bar chart can only be titled with its topic, \"Run times\". \"Use /cracktro to tell the story of our triage workflow: did it reply faster?\" stops at every station. The question selects candidates: time to first reply answers it and replies posted explains it, so both are kept; repo stars answer nothing and are struck out. From the two kept facts the agent writes the thesis \"New issues hear back sooner\" before drawing, then picks a slope chart of median first reply, 9 hours before and 3 hours after, titled with that thesis. Name the workflow and the question, not the chart type."},
+  {"type": "table", "caption": "What each prompt gives the pipeline (illustrative)", "columns": ["Prompt", "Evidence mined", "Thesis", "Drawing"], "rows": [["Add a bar chart of our run times", "none", "none", "bar chart titled Run times (topic)"], ["Tell the story of our triage workflow: did it reply faster?", "time to first reply, replies posted kept; repo stars dropped", "New issues hear back sooner", "slope chart, 9 h to 3 h, titled with the thesis"]]}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: contrast, journey
+analytical-intent: comparison
+techniques: custom:prompt-race, slope-chart, bar-chart
+composition: juxtaposed
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation, direct-labels
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 544cb2d1225a
+rubric: 1
+ranked: 2026-12-08
+why: The two lanes chart different data (run times vs reply time), so the topic-vs-thesis contrast is confounded, and the 'race' never moves: the chart lane sits complete from step 0 while ~159 mostly mono annotation words crowd the final frame.
+fix: slide-patterns.md Side-by-side race / strike-out with visual-language.md highlight: make both prompts ask about reply time ("add a bar chart of our reply times") so only the question differs, let the chart lane land first as the race's opening beat, and mute the per-row mono glosses; title "Same data, two prompts: only the question earns a thesis"
 
 ### Every slide is two halves, changed together {#anatomy-of-a-slide}
 
@@ -430,11 +486,10 @@ devices: highlight, annotation
 
 total: 87.7
 scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 3
-fingerprint: 110c8e1247c4
+fingerprint: 4c5f65ac458f
 rubric: 1
 ranked: 2026-12-08
-why: Self-referential rename peak is memorable, but three dense code/stage panels compete at once and the wiring between fields and parts is mostly highlight, not drawn.
-fix: Code ↔ consequence split: draw explicit wires from each lit field to the stage part it powers and mute the other half — "Rename the slide, keep the id, and every link still lands".
+fix: slide-patterns.md before/after archetype with visual-language.md linking lines: trim both code panes to the lines that change and draw one connector per pair; title "Rename a slide in one commit and its links still land"
 
 ### Change the row, not the card {#data-driven-augmentation}
 
@@ -475,13 +530,12 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 86.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: a1a6d93dc729
+total: 80.3
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 79cab326e5cc
 rubric: 1
 ranked: 2026-12-08
-why: Clearly labelled illustrative and the held measured row is a good anomaly, but it carries two messages (templated cards and the provenance gate) under a heading that names only one.
-fix: Threshold story applied to a check: make the held fourth card the visual peak (empty slot with the four missing fields struck through) — "A number without a source never reaches the card".
+fix: data-stories.md §8 anomaly recipe: make the held-back measured row the single Peak, with the row-edit beat as setup and the redraw dimmed; title "A number without a source never reaches the card"
 
 ### Each node carries the lines that prove it {#show-evidence}
 
@@ -518,13 +572,12 @@ devices: evidence-drill, highlight, annotation
 
 #### Rank
 
-total: 95.5
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: f91c7ea651cd
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 2, memorability 3
+fingerprint: 223054a9be71
 rubric: 1
 ranked: 2026-12-08
-why: Strong contrast → journey arc (ambiguous corner button with ? ties → proof on the node → panel replica peak → Esc release) with real pinned lines; release step prints narration-like prose.
-fix: Event timeline with drill-in pattern: cut the release prose to the Esc key and a one-line focus cue so the live nodes carry the step — "Every claim opens its own proof".
+fix: Keep the contrast/journey pattern; drop the meta 'The peak:' from captions and let the narration say what the four lines prove; title "Each claim carries the lines that prove it"
 
 ### A changed caption mutes its old recording {#how-the-voice-works}
 
@@ -558,13 +611,13 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 92.4
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 3
-fingerprint: 121d3a5c6a23
+total: 84.8
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 1, memorability 3
+fingerprint: 63f43c18415f
 rubric: 1
 ranked: 2026-12-08
-why: Live hashes of its own captions make the mismatch peak vivid; captions-read-slide is by design (the slide prints its captions), so voice adds little beyond the panels; 150+ words.
-fix: Trace across panels: shrink the terminal strip to the release step and let the hash mismatch (red ≠) own the peak — "Change one word and the old recording falls silent".
+why: Captions are printed verbatim on the slide (95% overlap), so the voice recites rather than adds perspective.
+fix: visual-language.md highlight + annotation: show only the one changed caption line and its hash diff, and let the captions carry the why; title "Change one word and the old recording falls silent"
 
 ### One data entry restyles the whole deck {#design-a-theme}
 
@@ -598,13 +651,12 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 84.8
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
-fingerprint: e02d2b9affde
+total: 87.7
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 2, memorability 2
+fingerprint: 29a75bbee64e
 rubric: 1
 ranked: 2026-12-08
-why: One key per step onto a live miniature then every band is a good accumulation; config literals read as unlabelled numbers and the 'And the big moment?' caption is filler.
-fix: Lockstep dashboard: one entry drives the miniature and all band thumbnails in sync, with a 'real SKINS entry' label — "Add one skin entry and every band follows".
+fix: slide-patterns.md before/after archetype with visual-language.md small multiples: show the band strip flipping as the Peak and collapse the SKINS listing to the four keys; title "One SKINS entry restyles every band, zero slide lines changed"
 
 ### Sounds are notes, not audio code {#sound-is-data}
 
@@ -638,53 +690,53 @@ devices: annotation, highlight, direct-labels
 
 #### Rank
 
-total: 90.9
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 3
-fingerprint: a39f75daa75e
+total: 86
+scores: thesis 3, arc 3, focus 1, encoding 3, evidence -, voice 2, memorability 3
+fingerprint: 973e18ff31b0
 rubric: 1
 ranked: 2026-12-08
-why: Pitch-over-time score with grey runtime layer is a truthful, distinctive encoding; ~26 numeric annotations crowd the peak and are not marked as derived from the config.
-fix: Before / after slope idea as layers: keep only note names on the score and move Hz/overtone figures into the grey runtime peak — "You write three notes; the runtime writes the rest".
+why: Twenty-six numbers (axis ticks, Hz notes, code literals) compete with the pitch-over-time score.
+fix: visual-language.md direct-labels with muted context: drop axis ticks and per-entry Hz annotations, keep notes on the score and the grey runtime layer as the only contrast; title "You write three notes; the runtime writes the rest"
 
-### One layout file ships the deck {#preview-and-publish}
+### You preview the folder that goes live {#preview-and-publish}
 
 #### Summary
 
-A layout file written once tells the scaffold, a no-build static preview and the docs site where the deck lives, so the same static files go live and engine updates never overwrite the talk.
+The deck is static files in a folder the layout file names: the scaffold writes it, a static server previews it at its path under serve with no build, and publishing changes only the origin in front of that same path; rerunning the scaffold recopies the engine and never overwrites the talk.
 
 #### Keywords
 
-.github/cracktro.md, setup.md, scaffold.mjs, deck, slides, serve, url, static files, no build step, local preview, http.server, publishing, Before publishing, canonical URL, Open Graph, pull request, 16:9 capture, engine update
+.github/cracktro.md, setup.md, scaffold.mjs, deck, slides, serve, url, static files, no build step, local preview, http.server, publishing, docs deploy, Before publishing, canonical URL, Open Graph, engine update, talk files
 
 #### Captions
 
-- Does a deck need its own build pipeline to reach the web?
-- No, it is just static files: one layout file, written once, tells the scaffold, the preview server and your docs site where they live.
-- So the big moment is publishing?
-- Yes, the same files you previewed go live at the layout's address, and rerunning the scaffold later updates the engine without touching your talk.
+- Where should a deck live, so the thing you rehearse is the thing people open?
+- In a plain folder your docs site already publishes. The skill writes down where, once, so nothing has to guess.
+- And the jump from my laptop to the real site?
+- Only the address changes. The folder ships as it is, and a later engine update never touches your talk.
 
 #### Reading
 
-[{"type":"text","text":"Every stage reads one layout file, .github/cracktro.md. Its deck and slides keys tell scaffold.mjs where to write: it refreshes the engine (runtime.js, fonts) and keeps existing talk files (index.html, deck.js, slides.md). The serve key is the folder a static server previews with no build step, and the url key is the published address: follow the layout's Before publishing steps, point canonical and Open Graph links at it, and attach a 16:9 capture of each changed slide to the pull request. For an engine update, rerun the scaffold; the talk stays."},{"type":"code","text":"---\ndeck: docs/public/cracktro\nslides: docs/public/cracktro/slides.md\nserve: docs/public\nurl: https://OWNER.github.io/REPO/cracktro/\n---\n\npython3 -m http.server 4329 --directory docs/public\n# open http://127.0.0.1:4329/cracktro/"}]
+[{"type": "text", "text": "One layout file, .github/cracktro.md, names the deck folder (deck) and the folder a static server serves (serve). scaffold.mjs writes the deck there; any static server previews it with no build step at the deck's path under serve, here /cracktro/. Publishing changes only the origin in front of that path: your docs site's deploy publishes the same folder, and the url key (the published address) fills the canonical and Open Graph links of a new index.html. Follow the layout's Before publishing steps for each change. For an engine update, rerun the scaffold: it recopies runtime.js, pdf.js and fonts/ and never overwrites talk files (index.html, deck.js, deck/, slides.md)."}, {"type": "code", "text": "---\ndeck: docs/public/cracktro\nserve: docs/public\nurl: https://OWNER.github.io/REPO/cracktro/\n---\n\npython3 -m http.server 4329 --directory docs/public\n# preview: http://127.0.0.1:4329/cracktro/\n# live:    https://OWNER.github.io/REPO/cracktro/"}]
 
 #### Visualization
 
 slide-type: diagram
-narrative-pattern: journey
-techniques: flow-diagram, code-listing
+narrative-pattern: journey, transformation
+techniques: custom:address-bar, tree-diagram, code-listing
 composition: juxtaposed
-animation: progressive-reveal
+animation: progressive-reveal, morph
 devices: highlight, annotation
 
 #### Rank
 
-total: 63.2
-scores: thesis 2, arc 2, focus 2, encoding 2, evidence -, voice 2, memorability 1
-fingerprint: f70c6e60bf1e
+total: 86
+scores: thesis 3, arc 3, focus 1, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 430f972ed961
 rubric: 1
 ranked: 2026-12-08
-why: Memorability: a generic three-box scaffold → preview → publish pipeline interchangeable with any deploy slide; publish is a weak peak and the 'ships' title overstates what the file does.
-fix: Transform pipeline with travelling packets: send the same deck.js file through all three stages unchanged, peaking on the rerun loop that leaves it untouched — "The files you preview are the files that go live".
+why: By the last step the slide prints its narration as prose (docs deploy, Before publishing checks, engine-update rerun), about 126 words, and adds a second message (engine recopy vs kept talk files) beside the preview-equals-live thesis.
+fix: visual-language.md direct-labels on the address-bar morph: replace the right panel's sentences with short labels under the bar (serve root → published base, same folder), and leave Before publishing and the engine update to the captions and Reading; title "Only the origin changes; the folder you previewed ships"
 
 ### Navigate {#navigate}
 
@@ -738,32 +790,32 @@ devices: highlight, annotation, perspective
 
 total: 95.5
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: 6e2dfe8e88c6
+fingerprint: cb31c8b521f5
 rubric: 1
 ranked: 2026-12-08
-why: Live map of the deck itself traces →, ↓, ↑ then lands the ↓×5 vs →×28 contrast; counts are read off the visible map; the small PgDn/column footnote crowds the ↓ row.
-fix: Predict, then reveal recipe: ask how many presses tour every band before the ↓×5 vs →×28 lands, and move the PgDn/column footnote to Reading — "Five ↓ presses tour the deck; → needs 28".
+why: Focus: map legend plus four key cards (≈100 words) all visible from the first step compete with the live map.
+fix: visual-language.md progressive-reveal: hold the key cards back so each arrives with its press, and land the ↓×5 vs →×28 contrast as the Peak (Side-by-side race / strike-out); "Five ↓ presses see every band; → takes 28"
 
-### → finishes the steps, then turns the page {#steps-before-slides}
+### → asks the slide first; ⌘/Alt never asks {#steps-before-slides}
 
 #### Summary
 
-→ asks the slide first: it runs the slide's next step while one is left and only then turns the page, while Command or Alt with an arrow skips the remaining steps and changes slide at once.
+Every → asks the slide first: it keeps the press while it has a step to show (onNext returns true) and lets the page turn only when it answers false, while Command or Alt with an arrow never asks, so the steps left are skipped.
 
 #### Keywords
 
-in-slide steps, reveal, build, step pips, onNext, onPrev, return true, right arrow, space, enter, backspace, left arrow, command arrow, alt arrow, skip steps
+in-slide steps, reveal, build, step pips, onNext, onPrev, return true, return false, right arrow, space, enter, backspace, left arrow, command arrow, alt arrow, skip steps
 
 #### Captions
 
-- A slide that builds its argument piece by piece needs the right arrow to mean "next piece" until there are none left.
-- Each press is a question to the slide: while it has a step to show it keeps the press, and when it runs out it lets the deck turn the page.
-- Here's the escape hatch: Command or Alt with the arrow never asks the slide at all, so a long build or a stuck demo is always one press from the next slide.
+- A build only lands one idea per press if the right arrow means "next piece" until the pieces run out, so the deck never decides on its own.
+- It asks the slide first: true means a step just ran and the press is spent; only a false lets the page turn. The pips at the bottom are counting this slide's own steps the same way.
+- Here's the escape hatch: hold Command or Alt and the deck never asks at all, so a long build or a hung demo is always one press from the next slide, and the step you skipped simply never runs.
 
 #### Reading
 
 [
-  {"type":"text","text":"The stage films a slide with two steps, press by press, beside the onNext() handler that answers each press. This slide has five steps of its own, counted by the pips at the bottom of the screen."},
+  {"type":"text","text":"The stage films a slide with two steps, press by press, beside the onNext() handler that answers each press: true, true, then false, and only the third press turns the page. Then Command or Alt with the right arrow jumps from step 1 straight to the next slide, and step 2 never runs. This slide has four steps of its own, counted by the pips at the bottom of the screen."},
   {"type":"table","caption":"What each press does","columns":["Keys","What happens"],"rows":[["→, Space or Enter","Runs the slide's next step (onNext returns true); with none left, turns to the next slide (onNext returns false)"],["← or Backspace","Steps back (onPrev); at the first step, turns to the previous slide"],["⌘+→ or ⌘+← (macOS), Alt+→ or Alt+← (Windows, Linux)","Changes slide at once, skipping any remaining steps"]]},
   {"type":"text","text":"Use steps for reveals and demos, one new idea per press; the skip keys mean a presenter is never stuck inside one."}
 ]
@@ -771,21 +823,21 @@ in-slide steps, reveal, build, step pips, onNext, onPrev, return true, right arr
 #### Visualization
 
 slide-type: diagram
-narrative-pattern: contrast, journey
+narrative-pattern: journey, contrast
 techniques: custom:press-filmstrip, code-listing
-composition: juxtaposed
+composition: juxtaposed, superposed
 animation: progressive-reveal
 devices: highlight, direct-labels, annotation
 
 #### Rank
 
-total: 84.2
-scores: thesis 3, arc 2, focus 2, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: 46f81edbfa09
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 587ff346de41
 rubric: 1
 ranked: 2026-12-08
-why: Filmstrip plus lit onNext() lines encode the press protocol truthfully, but step 5 adds the ← keys after the ⌘/Alt peak instead of releasing, and two films, code, callout and back keys crowd the last step.
-fix: Code ↔ consequence split archetype: end on the ⌘/Alt escape as the peak, release with one line, and move the ← keys to Reading — "Every → asks the slide before it turns the page".
+why: Focus: the heading carries two claims and the onNext() panel duplicates the filmstrip's true/false labels, so at the last step the room reads both; memorability: the skip arc is clear but expected, with no surprise beyond the 'never called' stamp.
+fix: slide-patterns.md Side-by-side race / strike-out: at the Peak, set the three-press → route against the one-press ⌘/Alt jump with the skipped step struck out, and dim the code to one highlighted line per press; "Three presses by the slide's rules, one press around them"
 
 ### Hang examples below: the main line stays short {#columns-hold-examples}
 
@@ -824,11 +876,11 @@ devices: highlight, direct-labels, annotation
 
 total: 91.2
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: da791cd999f8
+fingerprint: b04662f272ed
 rubric: 1
 ranked: 2026-12-08
-why: Live band strip morphs the real example down into its column (key → under → line closes → rule), but the two-line title and long subtitle crowd the board, and its tiles look like the neighbouring example slide.
-fix: Side-by-side race / strike-out archetype: count the → stops on this band before and after the drop so the closed-up line is a visible saving — "A column takes a stop off everyone's walk".
+why: Memorability: the live strip echoes the grid map and strips of neighbouring slides, so the drop-below moment is less distinct.
+fix: slide-patterns.md Transform pipeline with visual-language.md morph: animate the main line visibly shrinking by one stop as the example drops, and trim the hang/keep lists into captions; "One key moves the example off everyone's path"
 
 ### Examples are a detour: every arrow rejoins the main line {#column-example}
 
@@ -865,13 +917,13 @@ devices: highlight, direct-labels, annotation
 
 #### Rank
 
-total: 87.7
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 2, memorability 2
-fingerprint: c2d66bd89958
+total: 80.7
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence -, voice 2, memorability 2
+fingerprint: beaabaf95378
 rubric: 1
 ranked: 2026-12-08
-why: Live grid crop draws each exit then kiosk's route past the example, but it reuses its pattern slide's tiles (memorability), its own heading is truncated, and the last caption echoes the printed closing line.
-fix: Boundary map with travelling packets archetype: run a kiosk packet along the main line past this example while the presenter's cursor detours down and back — "Kiosk never comes down here, so the main line must stand alone".
+why: Arc: the steps list the exits in turn (↑, ←, →, kiosk) without a clear build to a single Peak.
+fix: slide-patterns.md Router / hub fan-out: light all exits as one fan-out, then make kiosk skipping the column the Peak and give captions the 'why' instead of reciting arrows; "Kiosk never comes down here, so the main line must stand alone"
 
 ### Find any slide by name, never by number {#search-map-and-links}
 
@@ -909,12 +961,12 @@ devices: highlight, annotation, direct-labels
 #### Rank
 
 total: 84.8
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
-fingerprint: eca137d5cf0a
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 1, memorability 3
+fingerprint: e4aff03b8ef3
 rubric: 1
 ranked: 2026-12-08
-why: Live strip with real numbers shifts when a slide is inserted (strong peak), but the inserted slide is hypothetical with no visible illustrative label, and captions largely recite the three printed cards.
-fix: Hypothetical → measured morph recipe: label the inserted tile "illustrative", let the #24 and #id links race to their targets as it lands, and voice why links break in shared docs — "Insert one slide and every number link breaks; ids never do".
+why: Voice: captions mostly recite the slide's printed steps (search with slash, share with S, #24 opens the wrong slide) instead of adding perspective; the simulated insertion also lacks a visible illustrative label.
+fix: data-stories.md Predict, then reveal: ask 'where does #24 go after an insert?', reveal the renumbering with a visible SIMULATED INSERT label, and let captions say why ids matter for shared links; "A number link breaks on the next insert; an id link never does"
 
 ### Present {#present}
 
@@ -931,85 +983,87 @@ presenting, booth, live talk, speaker tools
 - Next, presenting.
 - Kiosk mode, captions and voice, then drawing and zoom.
 
-### A booth screen runs this talk without you {#kiosk-captions-and-voice}
+### The screen waits for the last word, not the clock {#kiosk-captions-and-voice}
 
 #### Summary
 
-K turns the deck into an unattended screen that shows the next main-line slide every 15 seconds; captions (C) and voice (V) stretch each stay until the last line is read, and P hands control to a presenter window.
+K runs the deck unattended on a 15-second clock, but with captions on, as kiosk starts, a slide stays until its last caption has rolled (about 35 seconds for this one); V waits for the last spoken word, at most 60 seconds more, and P holds the screen while a presenter drives.
 
 #### Keywords
 
-kiosk, K key, booth, lobby screen, auto-advance, kioskInterval, closed captions, CC, C key, voice, V key, text to speech, presenter window, P key, share link
+kiosk, K key, booth, lobby screen, auto-advance, kioskInterval, closed captions, CC, C key, caption dwell, voice, V key, text to speech, voice hold, presenter window, P key, share link
 
 #### Captions
 
-- Picture a conference lobby screen: nobody is standing next to it to press the arrow.
-- One key and the talk plays itself, captioned like a muted TV over a busy hall.
-- The part people miss: it never cuts a sentence off. The screen waits for the last caption, and for the last spoken word.
-- And when you walk up, a presenter window takes the wheel without stopping the show.
+- A lobby screen has nobody next to it to press the arrow, so K gives every slide a fifteen second clock.
+- But a clock would cut these very captions off before they finish.
+- So with captions on, the screen waits for the last line: about thirty-five seconds here, over twice the clock.
+- Voice waits for the last spoken word too, with a one minute cap so a stalled voice never freezes the booth.
+- And when you walk up and press P, the screen simply holds while you drive.
 
 #### Reading
 
-[{"type":"text","text":"A mock booth monitor sits above a bar labelled How long the screen stays on one slide. At first the deck waits in a browser window for the arrow key. K makes it fullscreen and rotates this deck's real next main-line slides, one every 15 seconds. C adds roll-up closed captions in black boxes, and a slide stays until its captions finish. V reads the same lines aloud, from a recorded voice track or a local browser voice, and holds the slide until the last word, at most 60 seconds more. P links a presenter window with notes, the next slide and a timer; the screen then holds while the presenter drives."},{"type":"text","text":"The bar grows one segment per key: 0 to 15 seconds for K, then extra time for captions and for the last spoken word, then a dashed hold for the presenter. Lengths past 15 seconds are illustrative. A line under the bar reports what this copy of the deck has: authored or fallback captions, and a recorded or browser voice."}]
+[{"type":"text","text":"A mock booth monitor sits beside a chart titled Seconds on this slide: one row per key, every bar starting at zero, and a dashed line at the 15-second clock. At first the deck waits in a browser window for the arrow key, forever."},{"type":"table","caption":"How long kiosk mode stays on this slide","columns":["Key","Stay","Why"],"rows":[["K, captions off","15 s","The kioskInterval clock, then the next main-line slide"],["K, captions on (the default)","About 35 s","Its 88 caption words roll at 3.2 words per second, then the last row stays 3 s"],["V","Up to 60 s more","Holds until the last spoken word, capped so a stalled voice never freezes the screen"],["P","Held","A linked presenter window drives; no clock runs"]]},{"type":"text","text":"The peak is the captions row overrunning the 15-second line: the screen never cuts a line off. The captions length is approximate because caption bursts vary slightly; the voice row shows the cap, not a measured length."}]
 
 #### Visualization
 
 slide-type: guide
-narrative-pattern: rhythm
+narrative-pattern: contrast
 techniques: timeline, illustration
 composition: juxtaposed
-animation: staged-transition, progressive-reveal
-devices: annotation, highlight, direct-labels
+animation: progressive-reveal, staged-transition
+devices: reference-line, direct-labels, highlight, annotation
 
 #### Rank
 
-total: 89.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 3
-fingerprint: 7302b45622b3
+total: 84.8
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 2, voice 3, memorability 3
+fingerprint: ca4a83c6f309
 rubric: 1
 ranked: 2026-12-08
-why: Clear K→C→V peak→P release arc with labelled illustrative lengths, but monitor, presenter notes and bar compete and the bar's segment widths are not proportional to time.
-fix: Stepped timeline and crew clusters: make the bar a true (illustrative) time axis and shrink the presenter mock to a cue — "The screen waits for the last word, not the clock".
+why: Evidence: every number carries a unit, the 15 s reference line and a visible derivation line, so the unlabelled-numbers flag is mostly a false positive, but that line (88 words at 3.2 words/s + 3 s) sums to about 30 s, not the ≈35 s shown, because it omits the 1.2 s start and 0.9 s per turn. Arc/focus: after the captions peak at step 2, the voice and presenter rows keep growing, and the full-width accent 'held' bar at the last step outshines the captions bar that carries the message.
+fix: visual-language.md `reference-line` + `annotation` with slide-patterns.md 'Stepped timeline and crew clusters': complete the source line (1.2 s + 88 words ÷ 3.2 + 4 turns × 0.9 s + 3 s ≈ 35 s), keep the accent only on the captions overrun and mute the V/P rows to grey as the Release; title "Captions hold the screen 20 s past the 15 s clock"
 
-### Point and zoom without leaving the slide {#draw-and-zoom}
+### Ink and zoom only borrow the slide {#draw-and-zoom}
 
 #### Summary
 
-Ctrl+2 draws and Ctrl+1 zooms over any slide; the two combine on one point, and Esc releases the zoom while the ink stays with its slide.
+Ctrl+2 draws an arrow from the point you press, Ctrl+1 magnifies the slide twice around the pointer with the ink growing too, and Esc leaves the zoom and erases the ink with it, handing the slide back as it was. Ink drawn without zoom stays on its slide until Esc clears it.
 
 #### Keywords
 
-pointing, annotate, ink, draw mode, arrow, box, ink colour, Ctrl 2, zoom, magnify, Ctrl 1, Esc, ZoomIt
+pointing, annotate, ink, draw mode, arrow, box, ink colour, Ctrl 2, zoom, magnify, Ctrl 1, zoom level, Esc, erase, ZoomIt
 
 #### Captions
 
-- Ever watched a room hunt for the one bar you were talking about?
-- Here the slide itself is your pointer: an arrow and a zoom land on the same point, and nothing underneath changes.
-- And when the moment has passed?
-- Escape lifts the zoom, but the arrow stays on that slide until you press it again.
+- Twenty people, one chart, and the question you always get: which bar?
+- Ctrl+2, press on the bar, pull out the tail: an arrow does what your hand would from the stage.
+- Ctrl+1 brings the room right up to it, and the arrow comes along, twice the size.
+- Then Esc, and like ZoomIt the zoom takes its ink with it: nothing you drew was ever part of the slide.
+- Draw without zooming, though, and the arrow waits on that slide until you clear it.
 
 #### Reading
 
-[{"type":"text","text":"The stage shows a sample slide with no data while three tool rows build up beside it. Ctrl+2 enters draw mode: drag to draw an arrow, Ctrl+drag to draw a box, and press R, G, B, O, Y or P to change the ink colour. Ctrl+1 magnifies around the pointer; + and - set the zoom level."},{"type":"text","text":"At the peak, the arrow and the zoom land on the same point of the sample slide. Esc then turns off the zoom while the ink stays with that slide; a second Esc clears the ink and leaves draw mode."}]
+[{"type":"text","text":"Beside three key rows sits a sample slide with no data: two grey title lines and six grey bars, under the question Which bar? Ctrl+2 enters draw mode: pressing on the tallest bar and dragging out the tail draws a yellow arrow with a white outline, and the draw button in the corner dock lights. Ctrl+drag draws a box instead, and R, G, B, O, Y or P change the ink colour."},{"type":"text","text":"At the peak, Ctrl+1 magnifies the whole slide twice around the pointer, which rests on the bar, and the arrow grows with it; a click holds the view, and + and - or the wheel set the level from 1.25 to 6 times. Then Esc leaves the zoom and, as in ZoomIt, erases the slide's ink with it: the bars are back exactly as they were, and a second Esc leaves draw mode. Ink drawn without zooming stays on its slide as you move away and back, until Esc clears it."}]
 
 #### Visualization
 
 slide-type: guide
-narrative-pattern: accumulation
+narrative-pattern: overview-to-detail
 techniques: illustration
 composition: juxtaposed
-animation: progressive-reveal
-devices: annotation, highlight
+animation: staged-transition, progressive-reveal
+devices: direct-labels, highlight, annotation
 
 #### Rank
 
-total: 82.5
-scores: thesis 2, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: c9fba6864390
+total: 84.2
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 142574cd6165
 rubric: 1
 ranked: 2026-12-08
-why: Heading names a capability (point and zoom) rather than the audience payoff the captions set up, and the key table carries most of the meaning while the mock only illustrates it.
-fix: Side-by-side race / strike-out (slide-patterns.md): an unmarked sample chart where the room hunts versus the same chart with ink and zoom landing on one bar — "Two keys end the room's hunt for your bar".
+why: Encoding: the thesis ('only borrow the slide') is proven at the Release, but the last frame looks the same as the first, with only an 'Esc the slide as it was' tag, so the unchanged slide depends on memory, not on the picture. The subtitle already spells out the full draw→zoom→Esc sequence, and the rail repeats the stage tags with extra detail (Ctrl+drag, RGB, +/-, second Esc).
+fix: slide-patterns.md 'Side-by-side race / strike-out' with visual-language.md `contrast` (before/after): at Esc, slide a faint ghost of the inked, zoomed frame off beside the restored slide so the audience sees nothing remained, cut the rail to key + one verb and drop the spoiler subtitle; title "Ink and zoom vanish on Esc; the slide never changed"
 
 ### Jump anywhere; B brings you back {#slide-map-and-timer}
 
@@ -1043,56 +1097,55 @@ devices: highlight, annotation, direct-labels
 
 #### Rank
 
-total: 87.7
-scores: thesis 3, arc 2, focus 2, encoding 3, evidence -, voice 3, memorability 3
-fingerprint: dee7307153a9
+total: 94.7
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 3
+fingerprint: e65eae838cb6
 rubric: 1
 ranked: 2026-12-08
-why: The live map's out-and-back detour is a strong peak, but the Ctrl+3 break timer adds a second idea as the release and covers the route at the last step.
-fix: Boundary map with travelling packets: let the release be the tour resuming from stop 3 and move the break timer to a footnote — "A detour never costs you the tour".
+fix: visual-language.md `journey` on the live map: add a visible 'slide numbers' label to clear the unlabelled-numbers flag and drop the D/manual footer line to tighten focus; title "Detour anywhere; B returns you to the same step"
 
-### Every slide is also a page {#accessibility-reading-and-voice}
+### Three keys turn any slide into large, still text {#accessibility-reading-and-voice}
 
 #### Summary
 
-Tab, Enter, Enter turns any slide into a low vision reading page: its heading, summary, drawing in words and captions, in Light or Dark, rewrapping at any browser zoom. Back on stage, Q turns animations off.
+The low vision reading view is the deck's low vision friendly mode. Tab, Enter, Enter carries each part of a slide off the stage onto a plain page: the faint title becomes a large heading, the moving figures become a drawing in words, and the thin caption strip becomes a transcript, in high-contrast text that holds still. The reader then picks a Light or Dark palette.
 
 #### Keywords
 
-accessibility, low vision, reading view, Tab, color palette, browser zoom, contrast, reduced motion, Q, captions, kiosk voice
+accessibility, low vision, low vision friendly, reading view, Tab, large text, high contrast, color palette, dark mode, plain text, drawing in words, captions, transcript, kiosk voice, reduced motion
 
 #### Captions
 
-- Slides are made for the room, at the room's size. What about someone who needs the text twice as big, or still?
-- Behind every slide sits a plain page: the same words, and the drawing told in a sentence.
-- Push the zoom to double and nothing gets cut off; the lines just rewrap. That's the moment the slide stops being a picture.
-- Back on stage, Q stills every animation; and if you'd rather listen, kiosk voice reads these same captions aloud.
+- A projector shows one picture for the whole room, and for anyone with low vision its faint title, moving figures and thin caption strip slip away.
+- Tab, then Enter, opens Accessibility settings with Low vision reading view already chosen.
+- One more Enter, and every piece moves onto a plain page: the title grows into a heading, the figures turn into words, the captions into a transcript, and nothing moves.
+- Then the reader picks Light or Dark, and the deck remembers. Rather listen? Kiosk voice reads these captions aloud, and Q stills the stage.
 
 #### Reading
 
 [
-  {"type":"text","text":"On the left, a miniature of this slide sits on the fixed stage; on the right, the same slide as its reading page. Both are mock-ups. Tab reveals a hidden Accessibility settings button, Enter opens it with Low vision reading view already focused, and Enter again swaps the stage for a page: Back to stage and Color palette controls, then the heading, the summary, this text describing the drawing, and the closed captions. Accessibility is also in the slide map header, and a link with ?view=reading opens the page directly."},
-  {"type":"text","text":"At the peak the page switches to the Dark palette and the browser zoom doubles: the text grows to twice its size and the lines rewrap with nothing cut off. Back on stage, Q, or Disable animations in Accessibility settings, stills every animation, and the deck remembers both the palette and the motion choice. To listen instead, kiosk voice reads the same captions aloud."}
+  {"type":"text","text":"This is the deck's low vision friendly mode. On the left, a mock-up of a slide on the stage: a faint title, two softly moving figures and a thin caption strip. On the right, the same slide's low vision reading page, its text drawn as placeholder lines. Tab reveals a hidden Accessibility settings button, and Enter opens it with Low vision reading view already focused. On the next Enter, three highlighted boxes lift off the stage and fly across, growing as they go: the title lands on the page's heading, the figure pair on the drawing in words, and the caption strip on the closed captions. The summary fills in between them, under Back to stage and Color palette controls, in large near-black text on white with nothing moving."},
+  {"type":"text","text":"In the last step the palette switches from Light to Dark, near-white text on near-black; the deck remembers the choice. Accessibility is also in the slide map header, and a link with ?view=reading opens the page directly. The page's text follows the browser's text size, and Previous slide, Next slide and Jump to slide move through the talk one page at a time. Back on stage, Q, or Disable animations in Accessibility settings, stills every animation. To listen instead, kiosk voice reads the same captions aloud."}
 ]
 
 #### Visualization
 
 slide-type: guide
 narrative-pattern: transformation
-techniques: illustration
+techniques: illustration, custom:greeked-text
 composition: juxtaposed
-animation: staged-transition, progressive-reveal
-devices: annotation, highlight
+animation: morph, progressive-reveal
+devices: highlight, annotation, direct-labels
 
 #### Rank
 
-total: 78.9
-scores: thesis 3, arc 3, focus 1, encoding 2, evidence -, voice 2, memorability 3
-fingerprint: 6b96f81d8b72
+total: 84.2
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: a2870ab5d105
 rubric: 1
 ranked: 2026-12-08
-why: Focus: the reading-page mock prints the summary and captions verbatim (245 words, captions-read-slide), so the 200% rewrap peak drowns in text.
-fix: Side-by-side race / strike-out: placeholder lines in the page mock, then at 200% show the stage cropping while the page rewraps — "At double size the page rewraps; the slide would crop".
+why: Encoding: the stage-to-page mapping lives only in the transient flyers (they fade at the Dark release, so the held frame shows two unlinked greeked panels), and 'large, still text' is never legible: both frames are the same size and the page is placeholder bars, so the low-vision payoff rests on bar thickness and labels. Focus: the peak lands about eight things at once (frame border, arrow, toolbar, four blocks including an unflown summary, three flyers), and Dark appears twice (page dropdown and the key-rail chip). Memorability: the greeked mock-slide-in-a-frame plus key rail is the same vocabulary as #draw-and-zoom and #kiosk-captions-and-voice.
+fix: visual-language.md `transformation` with object continuity on slide-patterns.md 'Transform pipeline' (two states side by side, chips naming each part): render the page heading as this slide's real title in large system text (greek only the body) so the payoff is readable, tag the stage's title, figure pair and caption strip with the same chips the page blocks carry and keep those chips lit after the flyers land, let the summary arrive one beat after the three flown blocks, and move the Dark choice onto the page's own dropdown instead of a second rail chip; title "Tab, Enter, Enter lifts any slide into large, still text"
 
 ### Your talk replaces this tutorial; the engine stays {#make-it-yours}
 
@@ -1127,10 +1180,9 @@ continuity: reuses the live slide-map tiles from the slide map slide as a callba
 
 #### Rank
 
-total: 89.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 3
-fingerprint: 382852a5967e
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 51bcc5470ecc
 rubric: 1
 ranked: 2026-12-08
-why: Clean Establisher (live tutorial map) → collapse to one blank slide → peak prompt titles it → release rerun note; the collapse is a truthful metaphor, but the last step stacks the headline, two notes, three Stays cards and the prompt (~93 words), and the release step is a printed note rather than something drawn.
-fix: Code ↔ consequence split: at the release step, draw the ↻ rerun as a pulse that refreshes only the runtime.js card while the blank-slide side stays still, dim the Stays cards during the peak, and move the two printed notes into captions (no horizontal rules); title: "One prompt starts your talk; rerunning the scaffold only refreshes the engine".
+fix: slide-patterns.md 'Transform pipeline' with visual-language.md `transformation` object continuity: empty the tutorial tiles into one '<your topic>' tile while the STAYS column stays lit, so the callback reads as a distinct turn rather than a second slide map; title "Empty two files; the engine and the skill stay running"
