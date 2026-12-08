@@ -64,7 +64,8 @@ and the verdict), plus `diversity` and `encoding` for data slides.
 After all slides: read the inventory and `deck.json` in order. Flag repeated metaphor worlds, three structure +
 layout repeats in a row, a band whose slides could be reordered without loss (no arc), a band with a header
 outside 3 to 7 main-line slides or without one theme and question (`story-craft.md` §6), motifs that recur
-without new meaning, and a deck arc that only ever succeeds. Request the smallest change that fixes each.
+without new meaning, a deck arc that only ever succeeds, and a deck with no product band after the title
+(what the repository builds and its headline features, `story-craft.md` §6 Deck arc). Request the smallest change that fixes each.
 
 Then read the visualization inventory at four levels: slide (encoding test), neighbours within each band (repetition pairs and
 runs; a band header breaks them), tours (distinct primary techniques per tour) and deck (technique and narrative-pattern frequencies,
