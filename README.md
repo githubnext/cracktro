@@ -19,11 +19,11 @@ Cracktro is an agent skill for creating and maintaining interactive, browser-bas
 
 ## Get started
 
-In the repository where you want the deck, install the skill and select
-`cracktro` when prompted Then run the skill in your coding agent.
+In the repository where you want the deck, install the pinned Cracktro skill
+without a skill-selection prompt, then run it in your coding agent.
 
 ```bash
-gh skill install githubnext/cracktro
+gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --agent universal --force
 /cracktro
 ```
 

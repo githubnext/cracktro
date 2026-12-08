@@ -116,7 +116,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     TITLE: "My <talk>",
   });
   assert.deepEqual(title.el.descendants().filter(element => element.tag === "code").map(element => element.textContent), [
-    "gh skill install githubnext/cracktro",
+    "gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --agent universal --force",
     "/cracktro",
   ]);
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
@@ -669,7 +669,10 @@ test("starter title copies each command and reports clipboard failures", async (
 
   await buttons[0].attrs.onclick();
   await buttons[1].attrs.onclick();
-  assert.deepEqual(copied, ["gh skill install githubnext/cracktro", "/cracktro"]);
+  assert.deepEqual(copied, [
+    "gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --agent universal --force",
+    "/cracktro",
+  ]);
   assert.deepEqual(buttons.map(button => button.textContent), ["Copied!", "Copied!"]);
   assert.deepEqual(statuses.map(status => status.textContent), ["Install command copied.", "Agent prompt copied."]);
   assert.equal(animations, 2);
