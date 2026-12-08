@@ -1012,35 +1012,36 @@ ranked: 2026-12-08
 why: Focus: 341 visible words; monitor, reel, presenter mock with clamped notes paragraph, dock and stay-length bar all compete with the caption-hold peak.
 fix: slide-patterns.md 'Stepped timeline' with visual-language.md `rhythm` + progressive-reveal: greek the presenter-window notes to placeholder lines and let the stay-length bar (15 s → caption hold → voice +60 s cap) carry the peak; title "The screen waits for the last word, not the clock"
 
-### Point and zoom without leaving the slide {#draw-and-zoom}
+### Ink and zoom only borrow the slide {#draw-and-zoom}
 
 #### Summary
 
-Ctrl+2 draws and Ctrl+1 zooms over any slide; the two combine on one point, and Esc releases the zoom while the ink stays with its slide.
+Ctrl+2 draws an arrow from the point you press, Ctrl+1 magnifies the slide twice around the pointer with the ink growing too, and Esc leaves the zoom and erases the ink with it, handing the slide back as it was. Ink drawn without zoom stays on its slide until Esc clears it.
 
 #### Keywords
 
-pointing, annotate, ink, draw mode, arrow, box, ink colour, Ctrl 2, zoom, magnify, Ctrl 1, Esc, ZoomIt
+pointing, annotate, ink, draw mode, arrow, box, ink colour, Ctrl 2, zoom, magnify, Ctrl 1, zoom level, Esc, erase, ZoomIt
 
 #### Captions
 
-- Ever watched a room hunt for the one bar you were talking about?
-- Here the slide itself is your pointer: an arrow and a zoom land on the same point, and nothing underneath changes.
-- And when the moment has passed?
-- Escape lifts the zoom, but the arrow stays on that slide until you press it again.
+- Twenty people, one chart, and the question you always get: which bar?
+- Ctrl+2, press on the bar, pull out the tail: an arrow does what your hand would from the stage.
+- Ctrl+1 brings the room right up to it, and the arrow comes along, twice the size.
+- Then Esc, and like ZoomIt the zoom takes its ink with it: nothing you drew was ever part of the slide.
+- Draw without zooming, though, and the arrow waits on that slide until you clear it.
 
 #### Reading
 
-[{"type":"text","text":"The stage shows a sample slide with no data while three tool rows build up beside it. Ctrl+2 enters draw mode: drag to draw an arrow, Ctrl+drag to draw a box, and press R, G, B, O, Y or P to change the ink colour. Ctrl+1 magnifies around the pointer; + and - set the zoom level."},{"type":"text","text":"At the peak, the arrow and the zoom land on the same point of the sample slide. Esc then turns off the zoom while the ink stays with that slide; a second Esc clears the ink and leaves draw mode."}]
+[{"type":"text","text":"Beside three key rows sits a sample slide with no data: two grey title lines and six grey bars, under the question Which bar? Ctrl+2 enters draw mode: pressing on the tallest bar and dragging out the tail draws a yellow arrow with a white outline, and the draw button in the corner dock lights. Ctrl+drag draws a box instead, and R, G, B, O, Y or P change the ink colour."},{"type":"text","text":"At the peak, Ctrl+1 magnifies the whole slide twice around the pointer, which rests on the bar, and the arrow grows with it; a click holds the view, and + and - or the wheel set the level from 1.25 to 6 times. Then Esc leaves the zoom and, as in ZoomIt, erases the slide's ink with it: the bars are back exactly as they were, and a second Esc leaves draw mode. Ink drawn without zooming stays on its slide as you move away and back, until Esc clears it."}]
 
 #### Visualization
 
 slide-type: guide
-narrative-pattern: accumulation
+narrative-pattern: overview-to-detail
 techniques: illustration
 composition: juxtaposed
-animation: progressive-reveal
-devices: annotation, highlight
+animation: staged-transition, progressive-reveal
+devices: direct-labels, highlight, annotation
 
 #### Rank
 
