@@ -29,7 +29,7 @@ its reference deck, not mandatory paths or content policies for other hosts.
   and `stories/deck.json` (deck and band arcs). `gh aw logs --json` downloads files:
   use `-o` scratch, bound collection, and clean logs
   ([data refresh](data-refresh.md#log-downloads-and-scratch)).
-- Gate after phase 4: show the context brief, the product band's features, cluster table, band plan (each
+- Gate after phase 4: show the context brief, the product band's features, detected campaigns, cluster table, band plan (each
   band's theme, question and 3 to 7 slides), deck arc and each AW's thesis. Interactive: confirm with the
   user. Autopilot: state the assumptions and continue.
 
@@ -38,7 +38,7 @@ its reference deck, not mandatory paths or content policies for other hosts.
 | # | Phase | Output |
 |---|---|---|
 | 1 | Research the context and sniff the brand | `context.md` brief, `brand.json`, visual identity and guidelines |
-| 2 | Inventory AWs and Actions | `inventory.json` |
+| 2 | Inventory AWs, campaigns and Actions | `inventory.json` |
 | 3 | Recover intent and mine evidence (`storytelling.md` stages 1–2) | dossier `intent`, `evidence[]`; evidence ranges in `inventory.json` |
 | 4 | Cluster, discover stories, compose the arc (stages 3–4) | `clusters.json`, dossier `narrative`, `deck.json` (gate) |
 | 5 | Design the skin and synth | `SKINS`, `THEME`, `MUSIC`, `sound` in `deck.js` |
@@ -208,6 +208,34 @@ overview slide, not one slide each.
 No AWs at all: the deck becomes "Our automation today" (Actions clusters) plus a finale proposing where AWs
 fit, driven by the context's pain points; skip the per-AW mining and slides.
 
+### Campaigns
+
+A campaign is one outcome rolled out across many target repositories by an orchestrator AW that selects and
+dispatches, plus one or more independently dispatchable worker AWs that each act on one dispatched target
+([Central Agentic Ops](https://github.com/githubnext/gh-cao), `gh cao`). Detect campaigns after listing the AWs,
+from parsed YAML and JSON (never by regular expressions or names alone), strongest signal first:
+
+1. Policy: `.github/workflows/cao.json` `control-plane.campaigns.<slug>` with its `workers.<key>.workflow`
+   slugs, `enabled`, `mode` (`review` or `live`), `max-repositories` and exact `targets`. Entries under
+   `control-plane.workflows` are standalone workflows, not campaigns.
+2. Imports: an AW importing `shared/control.md` with `with.campaign: <slug>` and `role: orchestrator` or
+   `role: worker` (plus `worker: <key>`). `role: standalone` is not a campaign.
+3. Package and ownership records: `<slug>/cao.json` (`campaign`, `orchestrator`, `workers`) beside an
+   `aw.yml` (`name`, `icon`, `description`, `experimental`) in a catalog repository, or
+   `.github/aw/campaigns/<slug>.json` in a control repository.
+4. Without CAO: an orchestrator AW whose `safe-outputs.dispatch-workflow.workflows` lists sibling worker AWs
+   that take a `target_repo` input. Record it as a campaign only when every listed worker exists.
+
+Record each campaign in `inventory.json` as `campaigns[]`: `slug`, display `name` (the orchestrator's `name`,
+or `aw.yml` `name`), `description`, `source` (the signal above and its file), `orchestrator`, `workers`
+(`{ key, workflow }`), `enabled`, `mode`, `targets` (count, plus names only for public repositories),
+`experimental`, and on each member AW `campaign: <slug>` and `role`. Mine campaign evidence in phase 3 from
+the control repository: orchestrator runs and dispatches, worker runs per target, and Worker Report issues and
+PRs found by the campaign and worker labels. Private target repositories appear only as counts.
+
+The repository that hosts the campaigns is a control repository: its deck is a fleet of campaigns, never a
+single-AW story, even when it has one campaign.
+
 ## 3. Recover intent and mine evidence
 
 Per active AW, run `storytelling.md` stages 1–2 (Intent and Evidence researcher child sessions; batch several AWs
@@ -245,7 +273,29 @@ scratch. Any number that does not reproduce on a second run is dropped, not roun
 
 ## 4. Cluster, discover stories and compose the arc
 
-Cluster by job-to-be-done, from safe outputs first, then trigger, then name and description:
+Campaigns first: every campaign in `inventory.json` `campaigns[]` gets a dedicated band (`group:
+"campaign-<slug>"`), and its orchestrator and workers leave the job-to-be-done clustering below. Never merge
+a campaign into another band or spread its AWs across bands. Its header is the campaign's display name (or
+its outcome, within the header length rule), its theme is the outcome, and its question is how one
+orchestrator carries that outcome across repositories. Plan 3 to 7 main-line slides from the evidence:
+
+- Dispatch flow (the band's Establisher): orchestrator selects and ranks targets within the CAO policy, then
+  dispatches workers, each acting on one repository, ending at the review or live gate (`aw.lanes`,
+  `aw.edges`, `aw.process`). Pin the orchestrator's `dispatch-workflow` and the worker's `safe-outputs`
+  excerpts as evidence.
+- One slide per worker: its single-target job and its measured outcome (Worker Reports, PRs, issues).
+- Rollout: targets reached and each target's `review` or `live` mode, from `cao.json` and dispatch runs;
+  label `experimental` campaigns.
+- Results: dispatches, worker runs and outcomes over the window.
+
+A campaign with more than 7 slides splits into bands by worker. One whose evidence cannot support 3 slides
+(for example a disabled campaign with no runs) stays its own band with the dispatch flow, its workers on one
+roster and the rollout policy; never pad it. Campaign bands come after the job-to-be-done bands, before the
+closing band, ordered by measured activity. In a control repository, campaign bands are the workflow bands;
+cluster only the remaining standalone AWs.
+
+Cluster the remaining AWs by job-to-be-done, from safe outputs first, then trigger, then name and
+description:
 
 | Signal | Cluster (rename in the repository's vocabulary) |
 |---|---|
@@ -317,11 +367,12 @@ holds 3 to 7 main-line slides; the title, inspiration and finale are `solo: true
 6. One band per cluster: header (problem and question), then 3 to 7 main-line slides, one per AW, each a different archetype from
    `slide-patterns.md` (see phase 6). A band whose AWs work differently (a `workflow_run` repair loop, a
    cross-repo hand-off, a slash-command dialogue) gets its own flow slide for that mechanism.
+   Then one dedicated band per campaign (above), opening on its dispatch flow.
 7. Closing band (theme "the fleet", question "does it hold together?"; 3 slides):
    - Hand-offs: where one AW's output is another's input (an issue filed by A, assigned by B, fixed by the
      coding agent, reviewed by C), from shared labels, footers and triggers; draw it as a flow, not a table.
    - Guardrails: aggregate permissions, safe outputs, network and threat detection across the fleet, with
-     evidence.
+     evidence; with campaigns, add the CAO policy (scope, review versus live targets).
    - Results: window totals that the per-AW refresh skills already measure (no new queries).
 8. Finale (header-less coda): gaps (clusters without AWs, top pain points left), next workflows to add, the
    docs link the content rules allow.
