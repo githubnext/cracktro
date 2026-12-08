@@ -317,7 +317,7 @@ jobs:
     name: Upload Pages artifact
     needs: prepare-cracktro
     runs-on: ubuntu-slim
-    permissions: {}
+    permissions: {} # Same-run artifact download/upload uses the runner token, not GITHUB_TOKEN.
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
