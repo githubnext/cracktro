@@ -33,6 +33,64 @@ window.CracktroDeck.slide({
 - `id` must be unique; registering an id twice, or returning a different `id`
   from `build`, throws.
 
+## HTML card connectors (opt-in)
+
+Slide builders and `kit(services)` receive
+`connect(container, pairs, { shape = "straight", step = pairs.length })`.
+`pairs` is an array of `[fromElement, toElement]` HTML descendants of the
+container. Existing `aw.wire()` remains the SVG-path markup API.
+
+```js
+build: ({ h, connect }) => {
+  const a = h("div", { class: "card" }, "Source");
+  const b = h("div", { class: "card" }, "Target");
+  const cards = h("div", {
+    style: { display: "flex", gap: "100px" },
+  }, a, b);
+  const links = connect(cards, [[a, b]], { step: 0 });
+  let done = 0;
+  return {
+    group: "story",
+    el: h("section", { class: "slide" }, cards),
+    enter(dir) { done = dir < 0 ? 1 : 0; links.start(); links.step(done); },
+    onNext() { if (done) return false; links.step(++done); return true; },
+    onPrev() { if (!done) return false; links.step(--done); return true; },
+    steps: () => [done, 1],
+    still() { done = 1; links.step(done); links.stop(); },
+  };
+}
+```
+
+The decorative, pointer-transparent `links.el` SVG overlays the container
+without participating in flex/grid layout. Each line connects the facing
+edge centres on the dominant horizontal or vertical axis; `shape: "curve"`
+uses a cubic Bezier instead. Measurement accounts for the deck's axis-aligned
+stage scaling, nested offset parents, borders and padding. A static container
+is temporarily positioned relative; its original inline position is restored
+when its last connector handle is destroyed.
+
+`links.step(n)` shows the first `n` pairs (a nonnegative integer), retaining
+that state through all redraws, including hidden slides becoming visible.
+Container/endpoint resize, window resize and descendant scroll schedule a
+coalesced redraw. Call `links.redraw()` after position-only changes (for
+example reordering same-sized grid cells or translating a card), or from
+`tick` while those positions animate. Rotated/skewed containers or cards are
+not supported. Hidden/zero-size endpoints have no path.
+Endpoints are fixed at creation; destroy and recreate to change the pairs.
+
+Lines inherit `currentColor` and have an animated dash by default; style
+`.cr-connect` / `.cr-connect-line` for deck-specific stroke or dash treatment.
+Both system reduced motion and the viewer's Q setting stop dash animation
+without changing visibility. The overlay supplies no semantic relationships:
+keep labels and an accessible reading equivalent in the slide content.
+
+Creation starts observation, including when built before attachment.
+`stop()` disconnects observers/listeners and stops animation but retains the
+overlay and step; `start()` resumes and redraws. `destroy()` also removes the
+overlay and is idempotent; a destroyed handle cannot restart. The helper does
+not add slide hooks or change navigation: the owner calls these methods when
+pausing or disposing a diagram (there is no automatic slide-leave hook).
+
 ## Bands, order and stable ids
 
 The runtime builds rows from each slide's `group`:

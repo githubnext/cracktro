@@ -309,6 +309,28 @@ declare namespace CracktroDeck {
     onPrev(): boolean;
   }
 
+  interface ConnectOptions {
+    /** Edge-centre straight segments by default; curve uses a cubic Bezier. */
+    shape?: "straight" | "curve";
+    /** Number of visible connections, in pair order. Omit to show all. */
+    step?: number;
+  }
+
+  interface Connections {
+    /** Decorative, pointer-transparent SVG overlay; style with .cr-connect and .cr-connect-line. */
+    readonly el: SVGSVGElement;
+    /** Show the first n connections; retained across redraw, stop and start. */
+    step(n: number): void;
+    /** Re-measure after position-only layout changes or transforms. */
+    redraw(): void;
+    /** Resume observers and animation, and redraw (already started on creation). */
+    start(): void;
+    /** Pause animation and disconnect observers/listeners without removing the overlay. */
+    stop(): void;
+    /** Stop and remove the overlay. Idempotent; this handle cannot restart. */
+    destroy(): void;
+  }
+
   interface Services {
     h: API["h"];
     letters: API["letters"];
@@ -317,6 +339,8 @@ declare namespace CracktroDeck {
     font: API["font"];
     sound: Sound;
     current(): Slide | undefined;
+    /** Opt-in connectors for flex/grid HTML cards; endpoints must be descendants of container. */
+    connect(container: HTMLElement, pairs: readonly (readonly [HTMLElement, HTMLElement])[], options?: ConnectOptions): Connections;
   }
 
   /** A predefined filtered view of the deck (`#<slide-id>&tour=<name>`): whole bands by group plus single slides by id. */

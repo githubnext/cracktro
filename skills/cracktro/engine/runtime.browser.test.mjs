@@ -67,6 +67,7 @@ const revealSlides = ({h,reveal}) => {
 };
 const scheme=new URLSearchParams(location.search).get("scheme")||"dark",picked=new URLSearchParams(location.search).has("scheme");
 CracktroDeck.create({
+  kit(services){window.connectorKit=services;return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
@@ -280,6 +281,146 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         assert.deepEqual((await snapshot()).steps, [0, 2], "navigation restart resets forward");
         assert.deepEqual(await p.evaluate(() => window.errors), []);
       }
+    });
+    await t.test("opt-in HTML connectors anchor scaled grid/flex cards and preserve steps through lifecycle redraws", async () => {
+      const p = await page("?motion=on", 800, 450);
+      assert.equal(await p.evaluate(() => document.querySelectorAll(".cr-connect").length), 0);
+      await p.evaluate(() => {
+        window.connectorFrames = async () => {
+          for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+        };
+        const { h, connect } = window.connectorKit;
+        const a = h("div", { style: { width: "120px", height: "80px" } }, "A");
+        const b = h("div", { style: { width: "120px", height: "80px", marginTop: "24px" } }, "B");
+        const c = h("div", { style: { width: "120px", height: "80px" } }, "C");
+        const nest = el => h("div", { style: { padding: "12px", position: "relative" } }, el);
+        const host = h("div", { style: { width: "700px", height: "300px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "35px", border: "6px solid", padding: "20px" } }, nest(a), nest(b), nest(c));
+        const handle = connect(host, [[a, b], [a, c]], { step: 1 });
+        window.connectorFixture = { a, b, c, host, handle };
+        document.querySelector(".fixture").append(host);
+        window.connectorProbe = () => {
+          const { a, b, c, handle } = window.connectorFixture;
+          const paths = [...handle.el.querySelectorAll("path")];
+          const point = (path, distance) => {
+            const p = path.getPointAtLength(distance);
+            const screen = new DOMPoint(p.x, p.y).matrixTransform(path.getScreenCTM());
+            return [screen.x, screen.y];
+          };
+          const rect = el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; };
+          return {
+            a: rect(a), b: rect(b), c: rect(c),
+            paths: paths.map(path => ({
+              d: path.getAttribute("d"), visible: getComputedStyle(path).visibility,
+              animation: getComputedStyle(path).animationName,
+              ends: path.hasAttribute("d") ? [point(path, 0), point(path, path.getTotalLength())] : null,
+            })),
+            pointer: getComputedStyle(handle.el).pointerEvents,
+            hidden: handle.el.getAttribute("aria-hidden"), errors: window.errors,
+          };
+        };
+        return window.connectorFrames();
+      });
+      const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < .1, `${actual} should equal ${expected}`);
+      let state = await p.evaluate(() => window.connectorProbe());
+      assert.deepEqual(state.errors, []);
+      assert.equal(state.pointer, "none");
+      assert.equal(state.hidden, "true");
+      assert.match(state.paths[0].d, / L /, "straight is the default");
+      close(state.paths[0].ends[0][0], state.a.right);
+      close(state.paths[0].ends[0][1], state.a.cy);
+      close(state.paths[0].ends[1][0], state.b.left);
+      close(state.paths[0].ends[1][1], state.b.cy);
+      assert.equal(state.paths[1].visible, "hidden");
+      assert.equal(state.paths[0].animation, "cr-connect-flow");
+
+      await p.evaluate(async () => {
+        const { host } = window.connectorFixture;
+        Object.assign(host.style, { display: "flex", flexDirection: "column", height: "650px", width: "350px" });
+        await window.connectorFrames();
+      });
+      state = await p.evaluate(() => window.connectorProbe());
+      close(state.paths[0].ends[0][0], state.a.cx);
+      close(state.paths[0].ends[0][1], state.a.bottom);
+      close(state.paths[0].ends[1][0], state.b.cx);
+      close(state.paths[0].ends[1][1], state.b.top);
+      assert.equal(state.paths[1].visible, "hidden", "ResizeObserver does not reset step");
+      await p.send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 675, deviceScaleFactor: 1, mobile: false });
+      await p.evaluate(() => window.connectorFrames());
+      state = await p.evaluate(() => window.connectorProbe());
+      close(state.paths[0].ends[1][1], state.b.top);
+      assert.equal(state.paths[1].visible, "hidden", "viewport resize retains step");
+      await p.evaluate(() => {
+        const { b, handle } = window.connectorFixture;
+        b.style.transform = "translateX(20px)";
+        handle.redraw();
+      });
+      state = await p.evaluate(() => window.connectorProbe());
+      close(state.paths[0].ends[1][0], state.b.cx);
+
+      await p.evaluate(async () => { CracktroDeck.deck().motion(false); window.connectorFixture.handle.step(2); await window.connectorFrames(); });
+      state = await p.evaluate(() => window.connectorProbe());
+      assert.equal(state.paths[0].animation, "none");
+      assert.equal(state.paths[1].visible, "visible", JSON.stringify(state));
+      await p.evaluate(() => CracktroDeck.deck().motion(true));
+      await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+      await p.evaluate(() => window.connectorFrames());
+      assert.equal((await p.evaluate(() => window.connectorProbe())).paths[0].animation, "none");
+      await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+      await p.evaluate(() => window.connectorFrames());
+      assert.equal((await p.evaluate(() => window.connectorProbe())).paths[0].animation, "cr-connect-flow");
+
+      const old = state.paths[0].d;
+      await p.evaluate(async () => {
+        const { host, handle } = window.connectorFixture;
+        handle.stop();
+        host.style.gap = "80px";
+        await window.connectorFrames();
+      });
+      state = await p.evaluate(() => window.connectorProbe());
+      assert.equal(state.paths[0].d, old, "stop disconnects resize observers");
+      assert.equal(state.paths[0].animation, "none");
+      await p.evaluate(() => window.connectorFixture.handle.start());
+      state = await p.evaluate(() => window.connectorProbe());
+      assert.notEqual(state.paths[0].d, old);
+      assert.equal(state.paths[1].visible, "visible", "restart retains step");
+      close(state.paths[0].ends[1][1], state.b.top);
+      await p.evaluate(async () => {
+        window.connectorFixture.host.style.display = "none";
+        await window.connectorFrames();
+      });
+      assert.equal((await p.evaluate(() => window.connectorProbe())).paths[0].d, null);
+      await p.evaluate(async () => {
+        window.connectorFixture.host.style.display = "flex";
+        await window.connectorFrames();
+      });
+      assert.equal((await p.evaluate(() => window.connectorProbe())).paths[1].visible, "visible");
+
+      const cleanup = await p.evaluate(() => {
+        const { host, a, b, handle } = window.connectorFixture;
+        const second = window.connectorKit.connect(host, [[b, a]], { shape: "curve" });
+        const path = second.el.querySelector("path");
+        const curve = path.getAttribute("d");
+        const endpoint = distance => {
+          const pt = path.getPointAtLength(distance);
+          const p = new DOMPoint(pt.x, pt.y).matrixTransform(path.getScreenCTM());
+          return [p.x, p.y];
+        };
+        const ends = [endpoint(0), endpoint(path.getTotalLength())];
+        const positioned = host.style.position;
+        handle.destroy(); handle.destroy(); handle.start();
+        const remaining = host.querySelectorAll(".cr-connect").length;
+        second.destroy();
+        return { curve, ends, positioned, remaining, overlays: host.querySelectorAll(".cr-connect").length, position: host.style.position };
+      });
+      assert.match(cleanup.curve, / C /);
+      close(cleanup.ends[0][0], state.b.cx);
+      close(cleanup.ends[0][1], state.b.top);
+      close(cleanup.ends[1][0], state.a.cx);
+      close(cleanup.ends[1][1], state.a.bottom);
+      assert.equal(cleanup.positioned, "relative");
+      assert.equal(cleanup.remaining, 1);
+      assert.equal(cleanup.overlays, 0);
+      assert.equal(cleanup.position, "");
     });
     await t.test("WebMCP drives deck playback and presentation controls", async () => {
       const p = await page("?webmcp=mock&motion=off");
