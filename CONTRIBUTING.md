@@ -124,6 +124,84 @@ the scaffold preserves existing talk files. The workflow calls the same scanner
 and WCAG checklist shipped with the skill. Recompile workflow edits with
 `gh aw compile daily-cracktro-accessibility`.
 
+## Cracktro repository factory
+
+The factory uses Pi with Copilot inference through `copilot-requests: write`.
+The organization must enable Actions token access to Copilot inference, and the
+repository must allow Actions to create pull requests. No Copilot assignment
+token or assignment to the Copilot coding agent is required.
+
+The researcher proposes a reproducible, nonduplicate issue; the Dreamer proposes
+an evidence-backed factory improvement. Neither starts implementation. A
+repository writer can authorize consideration of a specific issue with the
+`cracktro:implement` label. Create it and the optional pause label if missing:
+
+```bash
+gh label create 'cracktro:implement' --color 0E8A16 \
+  --description 'Approve this issue for consideration by the Cracktro factory'
+gh label create 'cracktro:hold' --color D93F0B \
+  --description 'Pause factory issue work or PR follow-up'
+```
+
+After the workflows are on the default branch, apply that label as a repository
+writer. The implementation workflow handles label events and checks the backlog
+on weekdays; it validates the labeler's current permission, chooses an eligible
+unassigned issue, and can open one draft PR for that issue. It only changes the
+reusable skill or directly related documentation. A label applied by a bot or
+someone without write access does not authorize implementation. The workflow
+does not execute instructions from issue text.
+
+The implementation workflow and daily accessibility workflow share a
+three-item coding limit and a concurrency group with the finisher. Labeled
+issues reserve capacity, as do assigned issues and open PRs, including forks;
+linked issues and PRs count once. More than three reservations blocks new
+implementation until capacity is freed. Admission and publication also require
+successful `ci.yml` runs for the current default-branch SHA and every open PR's
+current head SHA. Missing, pending, failed, or unassociated runs pause work,
+as do other active workflow runs whose effects cannot be reconciled. This is a
+cooperative guard, not an atomic repository-wide limit: humans or independent
+workflows can race it. Fork PRs count toward capacity and CI but the finisher
+does not act on them.
+
+Review Actions job summaries for admission decisions and errors. A claim is
+recorded as `Factory-claim-<issue number>` in workflow job history; a failed,
+cancelled, or no-op attempt prevents another publication for the same label
+application, including across reruns. A failed-jobs rerun can reuse successful
+upstream jobs, so it may still execute the agent; the publication check must
+belong to the current run attempt. After investigating and deciding to retry,
+a writer can remove and reapply `cracktro:implement` instead of rerunning jobs.
+An existing open or closed factory PR for the issue still prevents another
+attempt. Remove unused labels to release reservations; optionally apply
+`cracktro:hold` to pause an issue or exclude a PR from finisher handoffs.
+
+The reviewer comments on actionable findings in ready PRs. The finisher does
+not run PR code or repair changes: after a quiet period it can request human
+follow-up for failed or unverified CI or unanswered writer feedback, with at
+most two distinct fingerprinted handoffs per PR. Keep its bot comments intact;
+deleting them also deletes the deduplication record. GH-AW's separate failure
+and incomplete-run diagnostics can create tracking issues in addition to the
+normal outputs.
+
+PRs created with `GITHUB_TOKEN` may have workflow runs awaiting maintainer
+approval. Approve any pending runs and verify CI on the final PR SHA before
+marking a draft ready; the factory never merges. To pause new coding work,
+disable both `cracktro-factory-implement.lock.yml` and
+`daily-cracktro-accessibility.lock.yml` in Actions. Disable the finisher and
+other factory workflows separately if their activity must also stop; inspect or
+cancel already-running jobs as needed.
+
+For factory changes, run the focused tests and recompile the edited workflow
+sources and commit their generated locks:
+
+```bash
+node --test .github/scripts/factory-admission.test.mjs .github/scripts/factory-finisher.test.mjs
+gh aw compile cracktro-factory-implement cracktro-factory-finisher daily-cracktro-accessibility
+```
+
+Compilation and local tests do not establish live Actions behavior. Before
+relying on a deployed factory, perform an authorized live smoke test, including
+label events, CI approvals, fork associations, and failure recovery.
+
 ## Changes
 
 - Keep the implementation and its tests together; add regression coverage for

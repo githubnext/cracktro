@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { createFinisherReader, evaluateFinisher } from "./factory-finisher.mjs";
+
+const now = new Date("2026-12-07T12:00:00Z");
+const sha = "a".repeat(40);
+const baseSha = "b".repeat(40);
+const old = "2026-12-07T10:00:00Z";
+const ci = { id: 10, run_attempt: 1, status: "completed", conclusion: "failure", updated_at: old };
+const comment = (id, body, login = "maintainer", createdAt = old) => ({
+  id, body, user: { login }, created_at: createdAt, updated_at: createdAt,
+});
+const state = (extra = {}) => ({
+  pr: {
+    number: 7, state: "open", draft: false, updated_at: old, labels: [], assignees: [],
+    user: { login: "author" }, base: { ref: "main", repo: { full_name: "o/r" } },
+    head: { sha, repo: { full_name: "o/r" } },
+  },
+  defaultBranch: "main", baseSha, commitDate: old, issueComments: [], reviewComments: [],
+  reviews: [], threads: [], ciRuns: [ci], activeRuns: [], ...extra,
+});
+const evaluate = (snapshot, extra = {}) => evaluateFinisher(snapshot, {
+  repository: "o/r", now, runId: 99, ...extra,
+});
+
+test("selects only quiet, same-repository PRs with no competing workflow or coding agent", () => {
+  const selected = evaluate(state());
+  assert.equal(selected.ready, true);
+  assert.match(selected.fingerprint, /^[a-f0-9]{64}$/);
+  assert.equal(evaluate(state({ pr: { ...state().pr, draft: true } })).ready, false);
+  assert.equal(evaluate(state({ pr: { ...state().pr, head: { sha, repo: { full_name: "fork/r" } } } })).ready, false);
+  assert.equal(evaluate(state({ pr: { ...state().pr, assignees: [{ login: "copilot-swe-agent[bot]" }] } })).ready, false);
+  assert.equal(evaluate(state({ activeRuns: [{ id: 3, path: ".github/workflows/other.yml", status: "in_progress" }] })).ready, false);
+  assert.equal(evaluate(state({ activeRuns: [{ id: 3, path: ".github/workflows/cracktro-factory-implement.lock.yml" }] })).ready, false);
+  assert.equal(evaluate(state({ issueComments: [comment(1, "recent", "author", "2026-12-07T11:55:00Z")] })).ready, false);
+  assert.equal(evaluate(state({ issueComments: [comment(1, "@copilot please inspect")] })).ready, false);
+});
+
+test("waits for recent CI and treats missing or stale CI as unverified, not successful", () => {
+  const pending = { ...ci, status: "in_progress", conclusion: null, updated_at: "2026-12-07T11:50:00Z" };
+  assert.equal(evaluate(state({ ciRuns: [pending], activeRuns: [pending] })).ready, false);
+  assert.equal(evaluate(state({ ciRuns: [{ ...pending, updated_at: old }] })).ready, true);
+  assert.equal(evaluate(state({ ciRuns: [{ ...pending, status: "waiting", updated_at: "2026-12-07T11:55:00Z" }] })).ready, false);
+  assert.equal(evaluate(state({ ciRuns: [] })).ready, true);
+  assert.equal(evaluate(state({ ciRuns: [{ ...ci, conclusion: "success" }] })).ready, false);
+});
+
+test("only treats unanswered unresolved feedback from verified writers as actionable", () => {
+  const thread = (permission, extra = {}) => ({
+    id: "thread", isResolved: false, isOutdated: false,
+    comments: { totalCount: 1, nodes: [{ body: "Please fix", author: { login: "reviewer", __typename: "User" }, permission }] },
+    ...extra,
+  });
+  const green = [{ ...ci, conclusion: "success" }];
+  assert.equal(evaluate(state({ ciRuns: green, threads: [thread("write")] })).ready, true);
+  assert.equal(evaluate(state({ ciRuns: green, threads: [thread("read")] })).ready, false);
+  assert.equal(evaluate(state({ ciRuns: green, threads: [thread("write", { isResolved: true })] })).ready, false);
+  assert.equal(evaluate(state({ ciRuns: green, threads: [thread("write", { comments: { totalCount: 2, nodes: [] } })] })).ready, false);
+  const review = { id: 4, state: "CHANGES_REQUESTED", body: "Needs a fix", submitted_at: old,
+    user: { type: "User", login: "reviewer" }, permission: "write" };
+  assert.equal(evaluate(state({ ciRuns: green, reviews: [review] })).ready, true);
+  assert.equal(evaluate(state({ ciRuns: green, reviews: [review, { ...review, id: 5, state: "APPROVED" }] })).ready, false);
+});
+
+test("persists fingerprints, refuses duplicates, rechecks changes and stops after two handoffs", () => {
+  const first = evaluate(state());
+  const marker = fingerprint => `<!-- cracktro-factory-finisher:${fingerprint} -->`;
+  const previous = [
+    comment(1, marker(first.fingerprint), "github-actions[bot]", "2026-12-07T10:10:00Z"),
+    comment(2, "Investigating", "author", "2026-12-07T10:20:00Z"),
+  ];
+  assert.equal(evaluate(state({ issueComments: previous })).ready, false);
+  assert.equal(evaluate(state(), { expectedFingerprint: "f".repeat(64) }).ready, false);
+  assert.equal(evaluate(state(), { expectedBaseSha: "c".repeat(40) }).ready, false);
+  const secondState = state({ issueComments: previous, ciRuns: [{ ...ci, conclusion: "timed_out" }] });
+  const second = evaluate(secondState);
+  assert.equal(second.ready, true);
+  const twoHandoffs = [...previous,
+    comment(3, marker(second.fingerprint), "github-actions[bot]", "2026-12-07T10:30:00Z"),
+    comment(4, "Checking again", "author", "2026-12-07T10:40:00Z"),
+  ];
+  assert.equal(evaluate(state({ issueComments: twoHandoffs, ciRuns: [] })).ready, false);
+  assert.equal(evaluate(state({ issueComments: [previous[0]] })).ready, false);
+});
+
+test("finisher metadata paginates threads, verifies reviewers and fails closed on incomplete reads", async () => {
+  let incomplete = false;
+  const calls = [];
+  const pr = state().pr;
+  const fetchImpl = async (url, options) => {
+    const parsed = new URL(url);
+    const path = parsed.pathname;
+    calls.push(path);
+    let data;
+    if (path === "/repos/o/r") data = { default_branch: "main" };
+    else if (path === "/repos/o/r/pulls/7") data = pr;
+    else if (path === "/repos/o/r/commits/main") data = { sha: baseSha };
+    else if (path === `/repos/o/r/commits/${sha}`) data = { commit: { committer: { date: old } } };
+    else if (path === "/repos/o/r/issues/7/comments" || path === "/repos/o/r/pulls/7/comments"
+        || path === "/repos/o/r/pulls/7/reviews") data = [];
+    else if (path === "/repos/o/r/collaborators/reviewer/permission") data = { permission: "write" };
+    else if (path.endsWith("/actions/runs")) data = { workflow_runs: [] };
+    else if (path.endsWith("/actions/workflows/ci.yml/runs")) {
+      data = { workflow_runs: [{ ...ci, conclusion: "success", head_sha: sha, event: "pull_request",
+        pull_requests: [{ number: 7 }] }] };
+    } else if (path === "/graphql") {
+      const { cursor } = JSON.parse(options.body).variables;
+      const nodes = cursor ? [] : [{ id: "thread", isResolved: false, isOutdated: false,
+        comments: { totalCount: 1, nodes: [{ body: "Please fix", author: { login: "reviewer", __typename: "User" } }] } }];
+      data = { data: { repository: { pullRequest: { reviewThreads: {
+        nodes, pageInfo: { hasNextPage: incomplete ? null : !cursor, endCursor: cursor ? null : "next" },
+      } } } } };
+    } else throw new Error(`Unexpected request: ${url}`);
+    return { ok: true, json: async () => data };
+  };
+  const reader = createFinisherReader({ repository: "o/r", token: "fixture", fetchImpl });
+  const result = await reader.select({ prNumber: 7, runId: 99, now, expectedBaseSha: baseSha });
+  assert.equal(result.ready, true);
+  assert.equal(calls.filter(path => path === "/graphql").length, 2);
+  assert.ok(calls.includes("/repos/o/r/collaborators/reviewer/permission"));
+  incomplete = true;
+  await assert.rejects(reader.select({ prNumber: 7, runId: 99, now }), /Incomplete review-thread metadata/);
+});
+
+test("compiled publication requires a successful recheck and trusted issue or PR selection", () => {
+  const workflow = name => readFileSync(new URL(`../workflows/${name}.lock.yml`, import.meta.url), "utf8");
+  const job = (text, name) => {
+    const match = text.match(new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=^  [\\w-]+:\\n|(?![\\s\\S]))`, "m"));
+    assert.ok(match, `missing ${name} job`);
+    return match[1];
+  };
+  for (const [name, prefilter, recheck] of [
+    ["cracktro-factory-implement", "factory_prefilter", "factory_recheck"],
+    ["daily-cracktro-accessibility", "factory_prefilter", "factory_recheck"],
+    ["cracktro-factory-finisher", "finisher_prefilter", "finisher_recheck"],
+  ]) {
+    const output = job(workflow(name), "safe_outputs");
+    assert.match(output, new RegExp(`- ${recheck}\\b`));
+    assert.match(output, new RegExp(`needs\\.${recheck}\\.result == 'success'`));
+    assert.match(output, new RegExp(`needs\\.${recheck}\\.outputs\\.run_attempt == github\\.run_attempt`));
+    assert.match(job(workflow(name), recheck), /run_attempt: ["']?\$\{\{ steps\.\w+\.outputs\.run_attempt \}\}/);
+    if (name !== "daily-cracktro-accessibility") assert.match(output, new RegExp(`- ${prefilter}\\b`));
+    assert.match(job(workflow(name), prefilter), /ref: \$\{\{ github\.sha \}\}/);
+  }
+  const implementation = workflow("cracktro-factory-implement");
+  assert.match(job(implementation, "factory_claim"), /name: Factory-claim-\$\{\{ needs\.factory_prefilter\.outputs\.issue_number \}\}/);
+  assert.match(job(implementation, "agent"), /- factory_claim\b/);
+  assert.match(job(implementation, "safe_outputs"), /cracktro\/issue-\$\{\{ needs\.factory_prefilter\.outputs\.issue_number \}\}/);
+  assert.match(job(workflow("cracktro-factory-finisher"), "safe_outputs"),
+    /cracktro-factory-finisher:\$\{\{ needs\.finisher_prefilter\.outputs\.fingerprint \}\}/);
+});
