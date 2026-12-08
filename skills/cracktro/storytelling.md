@@ -60,7 +60,7 @@ record exact queries in evidence `source`. The editor must use a fresh context.
 
 ## Dossier (one per workflow slide)
 
-JSON, validated by `node .github/skills/cracktro/story/check.mjs <dir-or-file>…`. Examples:
+JSON, validated by `node <skill-dir>/story/check.mjs [--deck <deck>] <dir-or-file>…`. Examples:
 `story/examples/*.json` (field reference by example; read one, not all).
 
 - Default deck: scratch `$TMPDIR/cracktro-default/stories/<slide-id>.json`, plus
@@ -69,8 +69,14 @@ JSON, validated by `node .github/skills/cracktro/story/check.mjs <dir-or-file>�
   `## Story` section holding one fenced block with info string `json story`; keep it after the refresh
   procedure (see `data-refresh.md`). Persist the matching deck-wide metadata as
   `.github/skills/cracktro/refresh/deck.json` alongside those blocks. Maintain its thesis, motif exemptions,
-  band arcs and ordered slide ids whenever the stories or deck order change. The checker scans `refresh/`
-  by default and loads this `deck.json`, so normal checks retain the inventory context.
+  band arcs and ordered slide ids whenever the stories or deck order change. Set the layout's `stories`
+  to that refresh directory so normal checks load both the dossiers and `deck.json`.
+
+Without explicit dossier paths, the checker tries layout `stories`, `<deck>/stories`, then
+`<root>/.cracktro-work/stories`, skipping empty directories. It prints the absolute sources it loads.
+A configured missing path still fails rather than silently checking a different deck.
+Use `--deck <directory>` to select a standalone deck without a layout; its canonical slides default to
+`<deck>/slides.md`. Explicit `--slides` overrides that path. `--json` sends source diagnostics to stderr.
 
 | Field | Holds | Guide |
 |---|---|---|
@@ -104,6 +110,11 @@ band in `refresh/deck.json` and on two slides in a planned band sharing a layout
 twice, adjacent slides in a band share a primary pattern, or a band that is not `solo: true` lists fewer than 3 or
 more than 7 slides. Repetition is allowed only as a deliberate motif,
 callback or justified layout repeat named in `refresh/deck.json`.
+
+With canonical slides available, the checker also warns about stale slide ids in `bands[].slides` and
+requires the first (title) slide and any `finale`/`finale-*` slide each to be the sole member of its own
+`solo: true` band, including when that band was omitted from `deck.json`. Bands named `title` or `finale`
+must contain exactly one slide and set `solo: true` even in dossier-only checks.
 
 The same command appends the visualization inventory read from the layout's `slides` file (`--visuals` prints
 it alone; `--tours FILE`, `--mode`, `--json`, which keeps stdout to the JSON and sends the rest to stderr;
