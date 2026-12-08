@@ -152,12 +152,13 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
           var v = new URLSearchParams(location.hash.slice(1)).get(k);
           return v != null ? v : new URLSearchParams(location.search).get(k);
         };
+        var r = /^\/([^/]+)\//.exec(location.pathname), q = function (n) { return r ? n + "@/" + r[1] + "/" : n; };
         try {
-          var m = JSON.parse(localStorage.getItem("aw-loader") || "null"), s = m && m.skins;
-          var t = (s && (s[p("skin")] || s[localStorage.getItem("aw-skin")] || s[m.default])) || {};
+          var m = JSON.parse(localStorage.getItem(q("aw-loader")) || "null"), s = m && m.skins;
+          var t = (s && (s[p("skin")] || s[localStorage.getItem(q("aw-skin"))] || s[m.default])) || {};
           for (var k in t) if (/^--ld-[\w-]+$/.test(k)) l.style.setProperty(k, String(t[k]));
           var mo = p("motion");
-          if (mo != null ? /^(0|off|false|no)$/i.test(mo) : localStorage.getItem("aw-motion") === "off") l.dataset.motion = "off";
+          if (mo != null ? /^(0|off|false|no)$/i.test(mo) : localStorage.getItem(q("aw-motion")) === "off") l.dataset.motion = "off";
         } catch (e) {}
         addEventListener("load", function () {
           var d = window.CracktroDeck;
@@ -180,7 +181,8 @@ export const loaderLight = String.raw`    <style>
 
 // Auto decks: the light first paint while the viewer picks light (aw-scheme, from the slide map's switch) or, without a
 // pick, prefers it; then the viewer's saved loader map (aw-loader-<scheme>, written by the runtime) copied into
-// aw-loader before the loader script reads it.
+// aw-loader before the loader script reads it. Keys carry the repo path (aw-scheme@/repo/), as runtime.js saves them:
+// GitHub Pages serves every project site of an owner from one origin.
 export const loaderAuto = String.raw`    <style>
       html[data-scheme="light"] { background: #f6f8fa; color-scheme: light; }
       html[data-scheme="dark"] { color-scheme: dark; }
@@ -189,11 +191,12 @@ export const loaderAuto = String.raw`    <style>
     <script>
       (function () {
         var s = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        var r = /^\/([^/]+)\//.exec(location.pathname), q = function (n) { return r ? n + "@/" + r[1] + "/" : n; };
         try {
-          var p = localStorage.getItem("aw-scheme");
+          var p = localStorage.getItem(q("aw-scheme"));
           if (p === "light" || p === "dark") s = p;
-          var m = localStorage.getItem("aw-loader-" + s);
-          if (m) localStorage.setItem("aw-loader", m);
+          var m = localStorage.getItem(q("aw-loader-" + s));
+          if (m) localStorage.setItem(q("aw-loader"), m);
         } catch (e) {}
         document.documentElement.dataset.scheme = s;
       })();

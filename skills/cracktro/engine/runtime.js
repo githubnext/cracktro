@@ -5,6 +5,11 @@
 (() => {
   // this script's URL, readable only while it runs: lazily loaded engine files (pdf.js) sit beside it
   const RUNTIME_SRC = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src || "";
+  // GitHub Pages serves every project site of an owner from one origin (owner.github.io/<repo>/), so saved viewer
+  // preferences are keyed with the first path segment ("aw-skin@/repo/"); a deck at the site root keeps the bare name.
+  // index.html's inline loader scripts (scaffold.mjs loaderBody, loaderAuto) apply the same rule.
+  const STORE_SCOPE = /^\/([^/]+)\//.exec(globalThis.location?.pathname ?? "")?.[1];
+  const storeKey = (/** @type {string} */ name) => (STORE_SCOPE ? `${name}@/${STORE_SCOPE}/` : name);
   // ---------- helpers ----------
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -362,7 +367,7 @@
     };
   };
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
-  const SKIN_KEY = "aw-skin";
+  const SKIN_KEY = storeKey("aw-skin");
   // A skin is a data-only overlay on the band themes (see resolveTheme in create); a deck lists them in config.skins.
   const skinParam = () => {
     const pairs = location.hash
@@ -1853,7 +1858,7 @@
     };
     /** @type {CracktroDeck.SynthDef} */
     const spec = (typeof def === "function" ? def(kit) : def) || {};
-    const key = spec.storage || "aw-mute";
+    const key = storeKey(spec.storage || "aw-mute");
     // an embedded slide and the presenter window stay silent without touching the saved preference
     muted =
       EMBED ||
@@ -2085,8 +2090,8 @@
   // Animations off (Q, a link's motion=0, controller.motion) makes the deck behave as under the OS "reduce motion"
   // setting: every `prefers-reduced-motion: reduce` media rule applies, reducedMotion() is true for slide code, and
   // CSS animations and transitions finish at once. A link's motion param, then the viewer's last pick, set it at load.
-  const MOTION_KEY = "aw-motion";
-  const SCHEME_KEY = "aw-scheme";
+  const MOTION_KEY = storeKey("aw-motion");
+  const SCHEME_KEY = storeKey("aw-scheme");
   const RM_TEST = /\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/i;
   const RM_ALL = new RegExp(RM_TEST.source, "gi");
   const osReduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -3544,8 +3549,8 @@
           const map = JSON.stringify({ default: SKIN_DEFAULT, skins });
           if (localStorage.getItem(key) !== map) localStorage.setItem(key, map);
         };
-        save("aw-loader", prefLightNow());
-        if (SCHEME === "auto") for (const m of ["dark", "light"]) save(`aw-loader-${m}`, m === "light");
+        save(storeKey("aw-loader"), prefLightNow());
+        if (SCHEME === "auto") for (const m of ["dark", "light"]) save(storeKey(`aw-loader-${m}`), m === "light");
       } catch {}
       const fade = reducedMotion() ? 0 : Math.max(0, LOADER.fade ?? 400);
       const hold = Math.max(0, (LOADER.hold ?? 0) - performance.now());
@@ -6079,8 +6084,8 @@
     // talk's `sound.clock.tick`, scheduled on the audio clock so the beat is even) and rings at zero, then counts the
     // overtime up beside "Time's up". Time comes from Date.now(), so a throttled tab stays exact; the interval runs
     // only while the timer is open. The last length and the tick choice are remembered.
-    const TMR_TICK_KEY = "aw-timer-tick",
-      TMR_KEY = "aw-timer",
+    const TMR_TICK_KEY = storeKey("aw-timer-tick"),
+      TMR_KEY = storeKey("aw-timer"),
       TMR_PRESETS = [5, 10, 15, 20, 30],
       TMR_MIN = 60000,
       TMR_MAX = 99 * TMR_MIN;
@@ -7323,7 +7328,7 @@
     vidVoice.input.checked = REC;
     // the microphone starts off; ticking it asks for permission once, which is also what reveals device names
     const MIC_OK = !!navigator.mediaDevices?.getUserMedia,
-      MIC_KEY = "aw-mic";
+      MIC_KEY = storeKey("aw-mic");
     vidMic.input.addEventListener("change", () => vidMic.input.checked && micList(true));
     if (MIC_OK) navigator.mediaDevices.addEventListener?.("devicechange", () => vidMic.input.checked && micList(false));
     const shrMode = v => h("input", { type: "radio", name: "shr-mode", value: v, onchange: () => shrPaint() }),
@@ -8776,8 +8781,8 @@
     }
 
     // ---------- low vision reading view ----------
-    const READING_KEY = "cracktro-display-mode";
-    const PALETTE_KEY = "cracktro-reading-palette";
+    const READING_KEY = storeKey("cracktro-display-mode");
+    const PALETTE_KEY = storeKey("cracktro-reading-palette");
     const readPref = key => {
       try { return localStorage.getItem(key); } catch { return null; }
     };

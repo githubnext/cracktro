@@ -8,7 +8,8 @@ Viewers choose skins in three ways:
 
 - T cycles forward and Shift+T back.
 - A link chooses one with `?skin=<name>` or `#<id>&skin=<name>`.
-- The last pick persists in `localStorage["aw-skin"]`.
+- The last pick persists in `localStorage["aw-skin"]`, keyed with the repo path
+  like every saved viewer preference (see `mechanics.md`).
 
 The starter ships nine built-in skins, in this cycle order:
 
