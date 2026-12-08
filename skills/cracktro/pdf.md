@@ -35,7 +35,8 @@ meets it.
 ## Export
 
 1. Open the host's local or published deck in a browser. Choose the desired
-   theme and check that its slides and assets load. Use a browser UI or
+   theme (light mode for a LinkedIn carousel; see below) and check that its
+   slides and assets load. Use a browser UI or
    browser automation that can receive downloads; WebMCP does not expose
    PDF export.
 2. Press **S** or use the Share control, then choose **PDF**. In the upper
@@ -69,6 +70,16 @@ limitation or author a suitable deck when that is in scope.
   context, label charts and units, and include necessary sources or
   attribution. Do not rely on narration, reveals, tiny footnotes or clickable
   slide links. Check text and visual contrast at phone-sized viewing width.
+- Prefer light mode for carousel pages: they sit in a mostly light feed and
+  stay legible on small screens. The PDF captures the scheme shown when you
+  export. In a `scheme: "auto"` deck, open the slide map with **G** and use
+  its **Light mode** switch (or, in browser automation, emulate
+  `prefers-color-scheme: light`, e.g. Playwright `colorScheme: "light"`)
+  before exporting. A `scheme: "light"` deck is already light. A
+  `scheme: "dark"` deck has no light mode unless it offers a skin with
+  `scheme: "light"`; choose that skin if present, otherwise export dark and
+  tell the user. Inspect light pages for slides whose own colours lose
+  contrast in derived light mode (`theme.md`).
 - The default export is landscape, not a 4:5 portrait template. If a specific
   portrait layout is required, use a suitable separately supported authoring
   workflow or report the limitation; do not relabel or stretch the landscape

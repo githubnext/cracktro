@@ -43,7 +43,7 @@ Shared slides are reported but never decide, so a slide can return in a genuinel
 
 `link` returns `<deck url>?slide=<first>&view=<base64url {"t": title, "s": [ids]}>`. This is the runtime's own custom-view format: `queryToHash` and `resolveView` in `runtime.js`. Opening it shows exactly those slides as "This view". IDs are validated against `slides.md` and sorted into deck order. With `--deck-list` (the JSON from `CracktroDeck.deck().list()`), an example slide is rejected when its parent is missing, because the runtime would drop it.
 
-To export the PDF, open the link, press **S**, choose **PDF**, keep **This view** and click **Download PDF**. The existing `engine/pdf.js` writer produces one image page per slide's final step; the default stage is 1920x1080. The workflow tries this in Playwright and uploads the PDF as a run artifact. If that fails, the issue gives these manual steps. See [pdf.md](../pdf.md) for carousel design, accessibility limitations and verification.
+To export the PDF, open the link, switch to light mode (the preferred carousel theme: the slide map's **Light mode** switch, or `colorScheme: "light"` in Playwright), press **S**, choose **PDF**, keep **This view** and click **Download PDF**. The existing `engine/pdf.js` writer produces one image page per slide's final step; the default stage is 1920x1080. The workflow tries this in Playwright and uploads the PDF as a run artifact. If that fails, the issue gives these manual steps. See [pdf.md](../pdf.md) for carousel design, accessibility limitations and verification.
 
 Missing capabilities, documented rather than duplicated:
 
