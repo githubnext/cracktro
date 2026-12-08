@@ -129,9 +129,9 @@ are optional host integrations, not assumed repository paths.
 
 ## Update
 
-Change `release` in `.github/cracktro.md`, rerun the install command, then rerun
-the scaffold and commit refreshed deck engine files. Reinstalling overwrites local
-edits to the installed skill; the scaffold replaces engine files but preserves
-existing talk files.
+Ask `/cracktro Update this deck` and follow the [update playbook](update.md).
+It covers reviewing and applying the latest release, deciding whether the talk
+needs new or revised slides, refreshing data, and using Story Rank to fix weak
+slides before regenerating the deck.
 
 For slide design, themes, speaker notes, and verification, see [SKILL.md](SKILL.md).

@@ -1,6 +1,6 @@
 ---
 name: cracktro
-description: Create, edit, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first use, discover the repository's docs layout and generate a default deck of its agentic workflows.
+description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first use, discover the repository's docs layout and generate a default deck of its agentic workflows.
 license: MIT
 ---
 
@@ -130,6 +130,7 @@ talk content.
 | File | Load when |
 |---|---|
 | `setup.md` | Discovering or changing layout, docs hosting, preview or deployment. |
+| `update.md` | Updating an existing deck: reviewing releases, applying an upgrade, revising slides or refreshing data. |
 | `default-deck.md` | Researching and producing a repository's agentic-workflow talk. |
 | `storytelling.md` | Workflow-slide intent, evidence, narrative, concepts and review; routes to `story-*.md`. |
 | `mechanics.md` | Bands, stable header ids, steps, navigation, transitions, CSS, sound or workflow diagrams. |
