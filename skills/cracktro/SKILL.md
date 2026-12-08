@@ -10,7 +10,7 @@ Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents.
 
 A dependency-free browser deck of horizontal bands, published at the layout's
 `url`. The skill implementation is separate from the consuming repository's
-talk content. To install, see [Install in another repository](#install-in-another-repository).
+talk content.
 
 ## Deck layout (mandatory, first)
 
@@ -191,48 +191,6 @@ A PR changing a slide should show a 16:9 `.stage` capture of each changed
 slide at the step carrying its message. Upload and embed captures inline;
 do not commit screenshots. If attachment upload is unavailable, state that
 clearly. Follow the host's publishing instructions, not a reference deck's.
-
-## Install in another repository
-
-```bash
-gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project --force
-```
-
-Pin a release tag (`cracktro@<tag>`) or commit (`--pin <sha>`). The usual
-GitHub Copilot install is `.agents/skills/cracktro`; substitute the actual
-installed path for `<skill-dir>`. The installed skill is gitignored local
-tooling, never committed or vendored; `setup.md` §5 records the pin and Build
-integration keeps CI on it.
-
-1. Follow `setup.md` and write `.github/cracktro.md` from repository evidence.
-2. Run `node <skill-dir>/scaffold.mjs [--title TEXT] [--minimal]`. It copies the
-   engine and creates missing starter talk files without replacing content.
-   The default is the tutorial; `--minimal` creates a title, generated band
-   header, one content slide and a finale. Missing captions are seeded once.
-   Rerun after reinstalling a newer pinned version to refresh engine files. `--dir DIR`
-   bypasses layout discovery; it does not configure deployment or a host build.
-3. Replace the tutorial with your own talk, or follow `default-deck.md` for an
-   evidence-backed repository workflow deck.
-4. Preview statically, then through the host integration; publish according to
-   the layout's Before publishing entry.
-
-For generated captions, JSON-LD and the agent-guide index, use one of:
-
-- Astro: default import from `<skill-dir>/build/integration.js`.
-- Vite: default plugin import from `<skill-dir>/build/vite.js`; it follows
-  resolved Vite `root`, `publicDir`, `base` and `build.outDir`.
-- Other generators/static builds: `createBuild` or `buildDeck` from
-  `<skill-dir>/build/index.js`, or
-  `node <skill-dir>/build/cli.mjs --root . --out-dir dist`.
-
-See `setup.md` Build integration for options, canonical URL validation and wiring.
-In monorepos, set the build option `root` to the consuming repository when
-layout discovery would otherwise start at a nested app. Do not import a
-layout belonging to the installed skill itself.
-
-Write your own slides, prompts, tours, optional extensions, voice, social card,
-refresh plans and host policy. Do not copy gh-aw's measurements, URL allowlist,
-workflow prompt provenance or test fixtures.
 
 ## Slide object and runtime reference
 

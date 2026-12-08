@@ -13,11 +13,11 @@ Install the skill into the repository where you want the deck, pinned to a
 and keep it out of Git:
 
 ```bash
-gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project --force
+gh skills add githubnext/cracktro cracktro@<version> --agent universal --scope project --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
-This installs the skill for GitHub Copilot under `.agents/skills/cracktro/`. For another agent, see `gh skill install --help`.
+This installs the skill in the agent-neutral `.agents/skills/cracktro/`.
 
 The installed skill is local tooling: do not commit or vendor it. Rerun the
 same command (`--force` makes it idempotent) after a fresh clone, in a new

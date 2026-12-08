@@ -6,7 +6,7 @@ Install it in your repository with GitHub CLI, pinned to a release, and keep
 the installed skill out of Git:
 
 ```bash
-gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project --force
+gh skills add githubnext/cracktro cracktro@<version> --agent universal --scope project --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
