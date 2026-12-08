@@ -315,7 +315,7 @@ follow its mascots/GitHub people policy (`content-rules.md`).
 `THEME[group]` controls a band's canvas, header and music:
 `{ base, pal, grid, ang, cell, accent, light?, blend?, red?, music, prog }`.
 `create({ scheme: "light" })` starts every band from the light default
-instead of the dark one. `scheme: "auto"` follows `prefers-color-scheme`; in
+instead of the dark one. `scheme: "auto"` (default) follows `prefers-color-scheme`; in
 light mode (also forced by a skin with `scheme: "light"`) a dark-authored band
 takes a derived light theme and its deck CSS, inline and SVG colours are
 mirrored (`theme.md` Light decks and colour schemes).

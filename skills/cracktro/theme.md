@@ -40,11 +40,11 @@ The minimal starter leaves skins to the author.
 
 The author picks the deck's scheme in `create({ scheme })` (or `scaffold.mjs --scheme`):
 
-- `"dark"` (default): dark mode for every viewer; `prefers-color-scheme` is ignored.
+- `"dark"`: dark mode for every viewer; `prefers-color-scheme` is ignored.
 - `"light"`: forced light mode. Write the deck's colours, slide CSS and captures for a pale canvas. Bands start
   from the light default theme: `light: true`, base `#f6f8fa`, faint dark pattern ink, `glow: 0.5`,
   `blend: "multiply"` (glows tint the canvas; additive glows cannot darken it) and Primer light blue accents.
-- `"auto"`: a dark deck that switches to light mode while the viewer prefers light, live as the preference
+- `"auto"` (default): a dark deck that switches to light mode while the viewer prefers light, live as the preference
   changes. Author it dark; the light mode is derived (below) unless configured. The slide map's Light mode / Dark mode
   switch (or `controller.scheme("light" | "dark" | null)`) overrides the preference; the pick is saved
   (`aw-scheme`) until the viewer's preference changes, and the scaffold's first-paint loader honours it.
