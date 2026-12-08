@@ -8,19 +8,7 @@ Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI versi
 
 ## Install
 
-Install a [release](https://github.com/githubnext/cracktro/releases); keep it out of Git:
-
-```bash
-gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force
-echo ".agents/skills/cracktro/" >> .gitignore
-```
-
-To install on demand instead, commit the [`cracktro-setup`](../cracktro-setup/SKILL.md)
-skill. It installs the `release` from `.github/cracktro.md` when missing:
-
-```bash
-gh skill install githubnext/cracktro skills/cracktro-setup@vX.Y.Z --agent universal --force
-```
+See [setup.md](setup.md#install).
 
 Commit the generated deck and `.github/cracktro.md`; see [setup.md](setup.md)
 for the layout and [CI recipes](setup.md#build-integration).

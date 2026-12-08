@@ -5,6 +5,26 @@ Run once per repository when `.github/cracktro.md` is missing. Explore the repos
 gh-aw's own `.github/cracktro.md` is a worked example (Astro Starlight docs, `docs/public/`); many repositories
 differ, so record what you find, cite evidence, and never invent a value.
 
+## Install
+
+Install a [release](https://github.com/githubnext/cracktro/releases); keep `.agents/skills/cracktro/` out of Git:
+
+```bash
+gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force
+```
+
+On demand instead: commit the `cracktro-setup` skill; it installs `release` from `.github/cracktro.md` when missing:
+
+```bash
+gh skill install githubnext/cracktro skills/cracktro-setup@vX.Y.Z --agent universal --force
+```
+
+Brand Grid research:
+
+```bash
+gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main
+```
+
 ## 1. Find the docs system
 
 Look at the repository root and common docs folders (`docs/`, `website/`, `site/`, `www/`). Read only the

@@ -15,7 +15,7 @@ Load this file when adding, configuring or reviewing a slide that shows third-pa
 
 ## Install in a deck
 
-Paths name gh-aw's layout: elsewhere, replace `.github/skills/` with the installed skill directory (`.agents/skills/` after `gh skill install`), here and in the research skill's commands. Brand research is a separate skill: `gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main`.
+Paths name gh-aw's layout: elsewhere, replace `.github/skills/` with the installed skill directory (`.agents/skills/`), here and in the research skill's commands. Brand research is a separate skill; install it per [setup.md](setup.md#install).
 
 ```bash
 node .github/skills/cracktro/brand-grid/catalog.mjs install --dir docs/public/cracktro   # <deck>
