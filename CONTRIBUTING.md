@@ -202,6 +202,12 @@ Compilation and local tests do not establish live Actions behavior. Before
 relying on a deployed factory, perform an authorized live smoke test, including
 label events, CI approvals, fork associations, and failure recovery.
 
+## Releases
+
+Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, then creates a `vMAJOR.MINOR.PATCH` tag and GitHub release with generated release notes. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
+
+Each release attaches a runtime-only bundle, `cracktro-runtime-vMAJOR.MINOR.PATCH.tar.gz`, built by `.github/scripts/runtime-bundle.mjs`, with a `SHA256SUMS` file and a build-provenance attestation. Its layout and verification steps are in [setup.md](skills/cracktro/setup.md#runtime-release-bundle).
+
 ## Changes
 
 - Keep the implementation and its tests together; add regression coverage for
