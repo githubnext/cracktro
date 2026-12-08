@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { captureSlides, launchBrowser, parseCLI, selectSlides, screenshotURL, withDeckPage } from "./shoot.mjs";
+import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, withBrowserPage, withDeckPage } from "./shoot.mjs";
 
 test("CLI help works without optional browser packages", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./shoot.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
@@ -185,4 +188,33 @@ test("loadPlaywright falls back to the global npm root, including @playwright/cl
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+const realBrowsers = [
+  ["Chrome", ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"]],
+  ["Edge", ["/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"]],
+].map(([name, paths]) => [name, paths.find(path => existsSync(path))]);
+const realChromium = await loadPlaywright().catch(() => undefined);
+const realSkip = !realChromium ? "Playwright is not installed" : realBrowsers.find(([, path]) => !path)?.[0] && `${realBrowsers.find(([, path]) => !path)[0]} is not installed`;
+const profiles = async () => new Set((await readdir(tmpdir())).filter(name => name.startsWith("playwright_chromiumdev_profile-")));
+
+test("real Chrome and Edge launches use distinct temporary profiles removed on close and navigation failure", { skip: realSkip, timeout: 60000 }, async () => {
+  const before = await profiles();
+  const browsers = await Promise.all(realBrowsers.map(([, CHROME_PATH]) => launchBrowser(realChromium, { CHROME_PATH })));
+  try {
+    const created = [...await profiles()].filter(name => !before.has(name));
+    assert.ok(created.length >= 2, `expected a separate profile per browser, saw ${created.join(", ")}`);
+  } finally {
+    await Promise.all(browsers.map(browser => browser.close()));
+  }
+  assert.deepEqual([...await profiles()].filter(name => !before.has(name)), []);
+
+  const previous = process.env.CHROME_PATH;
+  process.env.CHROME_PATH = realBrowsers[0][1];
+  try {
+    await assert.rejects(withBrowserPage({ url: "http://127.0.0.1:9/", timeout: 5000, chromium: realChromium }, () => assert.fail("must not visit")));
+  } finally {
+    if (previous === undefined) delete process.env.CHROME_PATH; else process.env.CHROME_PATH = previous;
+  }
+  assert.deepEqual([...await profiles()].filter(name => !before.has(name)), []);
 });
