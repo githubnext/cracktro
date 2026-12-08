@@ -1,4 +1,4 @@
-// Title: a crack intro for the deck itself (starfield, green copper bars, checkerboard floor and a straight scroller)
+// Title: a crack intro for the deck itself (starfield, checkerboard floor and a straight scroller)
 // in the deck's own type and single green accent, then the two commands that start a deck. CSS in .ct-hero-*; motion is
 // transform/opacity only, so the runtime pauses it off screen, and the scroller canvas draws only from tick (one still
 // frame without motion).
@@ -7,7 +7,7 @@ window.CracktroDeck.slide({
   css: `
     .ct.ct-hero { display: block; padding: 0; overflow: hidden; text-align: center; isolation: isolate;
       background: radial-gradient(ellipse 70% 55% at 50% 36%, #0b3a2455, transparent 70%); }
-    .ct-hero-sky, .ct-hero-copper, .ct-hero-floor, .ct-hero-scroll { position: absolute; pointer-events: none; }
+    .ct-hero-sky, .ct-hero-floor, .ct-hero-scroll { position: absolute; pointer-events: none; }
 
     /* starfield: two tiled layers, twice the stage wide, sliding one stage width for a seamless loop */
     .ct-hero-sky { inset: 0; overflow: hidden; z-index: -2; }
@@ -21,19 +21,9 @@ window.CracktroDeck.slide({
         radial-gradient(2.5px 2.5px at 801px 288px, #f0f6fc, transparent), radial-gradient(2px 2px at 1222px 175px, #bfffd1, transparent) 0 0 / 1280px 380px; }
     @keyframes ct-hero-stars { to { transform: translateX(-1920px); } }
 
-    /* copper bars in shades of the brand green, sweeping behind the title */
-    .ct-hero-copper { left: 0; right: 0; top: 150px; height: 400px; z-index: -1; opacity: .4;
-      mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
-    .ct-hero-copper i { position: absolute; left: 0; right: 0; top: 0; height: 56px; will-change: transform;
-      background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 30%, transparent) 22%, var(--c) 44%, #bfffd1 50%, var(--c) 56%, color-mix(in srgb, var(--c) 30%, transparent) 78%, transparent);
-      animation: ct-hero-copper 5.2s cubic-bezier(.45,0,.55,1) calc(var(--k) * -1.3s) infinite alternate; }
-    @keyframes ct-hero-copper { to { transform: translateY(344px); } }
-
     /* checkerboard floor rolling toward the room */
     .ct-hero-floor { left: 0; right: 0; bottom: 0; height: 330px; z-index: -1; overflow: hidden; perspective: 300px; perspective-origin: 50% 0;
       mask-image: linear-gradient(180deg, transparent, #000 34%); }
-    .ct-hero-floor::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 1;
-      background: linear-gradient(90deg, transparent, #5fed83 30%, #bfffd1 50%, #5fed83 70%, transparent); box-shadow: 0 0 24px 4px #5fed8340; }
     .ct-hero-plane { position: absolute; left: -1920px; right: -1920px; top: 0; height: 1400px; transform-origin: 50% 0; transform: rotateX(79deg); overflow: hidden; }
     .ct-hero-plane i { position: absolute; left: 0; right: 0; top: -128px; bottom: 0; will-change: transform;
       background: repeating-conic-gradient(#2ea04347 0 25%, #020a06d9 0 50%) 0 0 / 128px 128px; animation: ct-hero-floor 1.2s linear infinite; }
@@ -71,15 +61,13 @@ window.CracktroDeck.slide({
     .ct-hero-scroll { left: 0; top: 810px; width: 1920px; height: 140px; z-index: 2; }
 
     @media (prefers-reduced-motion: reduce) {
-      .ct-hero-sky i, .ct-hero-copper i, .ct-hero-plane i, .ct-hero-cmd:last-child code::after,
+      .ct-hero-sky i, .ct-hero-plane i, .ct-hero-cmd:last-child code::after,
       .active.ct-hero :is(h1 .ch, .ct-hero-tag, .ct-hero-cmd, .ct-hero-go) { animation: none; }
-      .ct-hero-copper i { transform: translateY(calc(var(--k) * 90px + 20px)); }
     }
   `,
   build: ({ h, letters, resetIndex, TITLE }) => {
     resetIndex();
     const deck = window.CracktroDeck;
-    const BARS = ["#0fbf3e", "#5fed83", "#2ea043", "#8cf2a6"];
     const SCROLL =
       "Cracktro  \u2726  Talk decks that play like demos  \u2726  Your agent writes the slides from your repo  \u2726  Press \u2192 to start  \u2726  G opens the map  \u2726  M for music  \u2726  T swaps the skin  \u2726  K runs it as a kiosk  \u2726  Greetings to every speaker who ever asked \u201Ccan everyone see my screen?\u201D  \u2726  ";
     const CW = 1920,
@@ -126,7 +114,6 @@ window.CracktroDeck.slide({
       "section",
       { class: "slide ct ct-hero home" },
       h("div", { class: "ct-hero-sky", "aria-hidden": "true" }, h("i"), h("i")),
-      h("div", { class: "ct-hero-copper", "aria-hidden": "true" }, BARS.map((c, k) => h("i", { "--c": c, "--k": k }))),
       h("div", { class: "ct-hero-floor", "aria-hidden": "true" }, h("div", { class: "ct-hero-plane" }, h("i"))),
       h(
         "div",
@@ -148,7 +135,7 @@ window.CracktroDeck.slide({
       id: "title",
       group: "intro",
       notes:
-        "What: A starter deck that explains itself, opening like a demoscene crack intro: green copper bars, a starfield, a checkerboard floor and a scroller listing the first keys, in the same type and single green accent as the rest of the deck. Every slide after this teaches one part of the cracktro runtime or the skill that edits it.\nWhy: The fastest way to learn the keys is to use them while reading about them, and the intro shows the stage can move before a word is explained.\nWhen: Press → to step through, or G for the map; replace this deck with your own talk once you know your way around.",
+        "What: A starter deck that explains itself, opening like a demoscene crack intro: a starfield, a checkerboard floor and a scroller listing the first keys, in the same type and single green accent as the rest of the deck. Every slide after this teaches one part of the cracktro runtime or the skill that edits it.\nWhy: The fastest way to learn the keys is to use them while reading about them, and the intro shows the stage can move before a word is explained.\nWhen: Press → to step through, or G for the map; replace this deck with your own talk once you know your way around.",
       el,
       enter() {
         frozen = false;
