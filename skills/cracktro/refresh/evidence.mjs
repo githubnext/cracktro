@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Check, re-pin or mine every Show evidence excerpt bundled in deck.js (slide `evidence: {...}` fields and
+// Check, re-pin or mine every Show evidence excerpt bundled in deck.js (slide and flow-node `evidence: {...}` fields and
 // `CracktroDeck.evidence({...})` calls) against its public source. Run from the repo root:
 //   node <skill-dir>/refresh/evidence.mjs [check] [--json]         check: summary, exit 1 on drift
 //   node <skill-dir>/refresh/evidence.mjs repin [ref] [--json]    re-pin at ref (default origin/main)

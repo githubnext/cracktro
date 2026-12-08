@@ -148,11 +148,12 @@
   };
   let evidenceShow = null; // set by create(): opens the panel for a config and its trigger button
   const evidenceCfg = new WeakMap(); // button -> config, so a linked presenter or audience window opens the same panel
-  /** @param {CracktroDeck.Evidence} cfg */
-  const evidence = cfg => {
+  // Validates an evidence config (throws "<who>: why"); shared by evidence() and aw nodes drawn with `evidence`.
+  /** @param {CracktroDeck.Evidence} cfg @param {string} [who] */
+  const evidenceCheck = (cfg, who = "CracktroDeck.evidence") => {
     const { kind, title, lines, first, mark = [], href } = cfg || /** @type {any} */ {};
     const fail = why => {
-      throw new Error(`CracktroDeck.evidence: ${why}`);
+      throw new Error(`${who}: ${why}`);
     };
     if (!EVIDENCE_KINDS[kind]) fail(`unknown kind "${kind}" (${Object.keys(EVIDENCE_KINDS).join(", ")})`);
     if (!title) fail("title is required");
@@ -176,6 +177,11 @@
       if (sm.some(n => !Number.isInteger(n) || n < sf || n > sf + sl.length - 1)) fail(`source mark lines must lie in ${sf}-${sf + sl.length - 1}`);
       pinned(source.href, sf, sl.length);
     }
+  };
+  /** @param {CracktroDeck.Evidence} cfg */
+  const evidence = cfg => {
+    evidenceCheck(cfg);
+    const { kind } = cfg;
     const b = chromeElement("button", {
       class: "evb",
       type: "button",
@@ -509,49 +515,61 @@
   const awIconSvg = (n, fill) => `<svg viewBox="0 0 ${awGrid(n)} ${awGrid(n)}"${fill ? ` fill="${fill}"` : ""}>${awPaths(n)}</svg>`;
   /** @param {{ x: number, y: number, w: number, label: string, cls?: string }} o */
   const awPill = ({ x, y, w, label, cls = "" }) => `<g class="fm-pill${cls ? " " + cls : ""}"><rect x="${x}" y="${y - 25}" width="${w}" height="50" rx="25"/><text x="${x + 18 + w / 2}" y="${y + 8}">${label}</text></g>`;
-  // A node with `tooltip` becomes a focusable button that opens its tooltip popover; the copy stays in AW_TOOLTIP (keyed by
-  // data-aw-tooltip), out of the markup, so it survives cloning without attribute escaping.
-  /** @type {Map<string, CracktroDeck.AwTooltip>} */
+  // A node with `tooltip` becomes a focusable button that opens its tooltip popover; a node with `evidence` opens the
+  // Show evidence panel for that bundled excerpt instead, so each node in a flow can carry the source behind it. The
+  // entry stays in AW_TOOLTIP (keyed by data-aw-tooltip), out of the markup, so it survives cloning without attribute
+  // escaping. Either way the node gets a halo (.fm-halo, drawn first so it sits behind) that lights on hover and focus.
+  /** @type {Map<string, Readonly<{ title: string, text?: string, ev?: CracktroDeck.Evidence }>>} */
   const AW_TOOLTIP = new Map();
   let awTipN = 0;
-  /** @param {CracktroDeck.AwTooltip | undefined} tooltip */
-  const awTooltipAttrs = tooltip => {
-    if (tooltip == null) return "";
+  /** @param {CracktroDeck.AwTooltip | undefined} tooltip @param {CracktroDeck.Evidence | undefined} ev */
+  const awTooltipAttrs = (tooltip, ev) => {
+    if (tooltip == null && ev == null) return "";
+    if (tooltip != null && ev != null) throw new Error("CracktroDeck.aw: a node takes tooltip or evidence, not both");
+    const key = `i${++awTipN}`;
+    if (ev != null) {
+      evidenceCheck(ev, "CracktroDeck.aw: evidence");
+      AW_TOOLTIP.set(key, Object.freeze({ title: ev.title, ev }));
+      return ` data-aw-tooltip="${key}" data-aw-evidence="" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Show evidence: ${awEsc(ev.title)}"`;
+    }
     const { title, text } = /** @type {any} */ (tooltip);
     if (typeof title !== "string" || !title.trim() || typeof text !== "string" || !text.trim()) throw new Error("CracktroDeck.aw: tooltip needs a non-empty title and text");
-    const key = `i${++awTipN}`;
     AW_TOOLTIP.set(key, Object.freeze({ title, text }));
     return ` data-aw-tooltip="${key}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-label="About ${awEsc(title)}"`;
   };
-  /** @param {string} base @param {{ id?: string, cls?: string, tooltip?: CracktroDeck.AwTooltip }} o */
-  const awNode = (base, { id, cls, tooltip }) => {
-    const ia = awTooltipAttrs(tooltip);
-    return `<g class="${base}${ia ? " fm-tooltip" : ""}${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""}${ia}>`;
+  // halo: the shape's halo element, emitted only for an interactive node
+  /** @param {string} base @param {{ id?: string, cls?: string, tooltip?: CracktroDeck.AwTooltip, evidence?: CracktroDeck.Evidence }} o @param {string} [halo] */
+  const awNode = (base, { id, cls, tooltip, evidence: ev }, halo = "") => {
+    const ia = awTooltipAttrs(tooltip, ev);
+    return `<g class="${base}${ia ? " fm-tooltip" : ""}${ia && ev != null ? " fm-evidence" : ""}${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""}${ia}>${ia ? halo : ""}`;
   };
+  // a ring around the disc, or a stadium around the disc and its label pill (x-34 .. x+w)
+  const awHaloDisc = (x, y, w) => (w ? `<rect class="fm-halo" x="${x - 48}" y="${y - 48}" width="${w + 62}" height="96" rx="48"/>` : `<circle class="fm-halo" cx="${x}" cy="${y}" r="48"/>`);
   // An engine disc with a centred mark: the engine's own mark (nudged 1 down) or any Octicon (centred, white).
   /** @param {CracktroDeck.AwBadge} o */
   const awBadge = ({ x, y, r = 34, engine = "copilot", icon = engine, size = r + 4, dy = icon === engine ? 1 : 0, fill = icon === engine ? awFg(engine) : "#f0f6fc" }) =>
     `<circle cx="${x}" cy="${y}" r="${r}" ${awDisc(engine)}/>${awIcon(icon, x, y + dy, size, fill)}`;
   /** @param {CracktroDeck.AwAgent} o */
-  const awAgent = ({ id, x, y, w, label, engine = "copilot", cls, tooltip }) => awNode("fm-task", { id, cls, tooltip }) + (w ? awPill({ x, y, w, label: label ?? AW_NAMES[engine] ?? engine }) : "") + awBadge({ x, y, engine }) + "</g>";
+  const awAgent = ({ id, x, y, w, label, engine = "copilot", cls, tooltip, evidence: ev }) => awNode("fm-task", { id, cls, tooltip, evidence: ev }, awHaloDisc(x, y, w)) + (w ? awPill({ x, y, w, label: label ?? AW_NAMES[engine] ?? engine }) : "") + awBadge({ x, y, engine }) + "</g>";
   let awClipN = 0;
   const awAvatarClip = id => `<clipPath id="${id}" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>`;
   /** @param {CracktroDeck.AwPerson} o */
-  const awPerson = ({ id, x, y, w = 200, label, role = "developer", avatar, clip, cls, tooltip }) => {
+  const awPerson = ({ id, x, y, w = 200, label, role = "developer", avatar, clip, cls, tooltip, evidence: ev }) => {
     const r = AW_ROLES[role];
     if (!r) throw new Error(`CracktroDeck.aw: unknown role "${role}"; known: ${Object.keys(AW_ROLES).join(", ")}`);
     const href = AW_AVATARS[avatar || r.avatar];
     if (!href) throw new Error(`CracktroDeck.aw: unknown avatar "${avatar}"; people are only the mascots ${Object.keys(AW_AVATARS).join(", ")}`);
     const own = clip ? "" : awAvatarClip((clip = `awAvatar${++awClipN}`));
     return (
-      awNode("fm-task", { id, cls, tooltip }) +
+      awNode("fm-task", { id, cls, tooltip, evidence: ev }, awHaloDisc(x, y, w)) +
       own +
       (w ? awPill({ x, y, w, label: label ?? r.label, cls: r.pill }) : "") +
       `<circle cx="${x}" cy="${y}" r="34" fill="#0d1117" stroke="${r.ring}" stroke-width="3"/><image href="${href}" x="${x - 31}" y="${y - 31}" width="62" height="62" clip-path="url(#${clip})"/></g>`
     );
   };
   /** @param {CracktroDeck.AwNode & { icon: string, fill?: string }} o */
-  const awBox = ({ id, x, y, icon, fill, cls, tooltip }) => awNode("fm-out", { id, cls, tooltip }) + `<rect x="${x - 36}" y="${y - 34}" width="72" height="68" rx="14"/>${awIcon(icon, x, y, 34, fill)}</g>`;
+  const awBox = ({ id, x, y, icon, fill, cls, tooltip, evidence: ev }) =>
+    awNode("fm-out", { id, cls, tooltip, evidence: ev }, `<rect class="fm-halo" x="${x - 50}" y="${y - 48}" width="100" height="96" rx="26"/>`) + `<rect x="${x - 36}" y="${y - 34}" width="72" height="68" rx="14"/>${awIcon(icon, x, y, 34, fill)}</g>`;
   /** @param {{ cx: number, y: number, w: number, icon: string, label: string }} o */
   const awChip = ({ cx, y, w, icon, label }) => `<rect x="${cx - w / 2}" y="${y - 26}" width="${w}" height="52" rx="14"/>${awIcon(icon, cx - w / 2 + 26, y, 24)}<text x="${cx - w / 2 + 46}" y="${y + 7}">${label}</text>`;
   // Arrowhead <marker> for marker-end="url(#<id>)"; arrows(prefix) gives url(#<prefix>P) purple (agent work) and
@@ -2941,12 +2959,17 @@
   .fm-wire.hot + .mra-l { opacity: 1; }
   .mra-lane { transition: fill .4s; } .mra-lane.on { fill: #f0f6fc; }
   @keyframes fm-pop { from { transform: scale(.4); } }
-  /* a node with a tooltip (aw.agent/person/box { tooltip }) is a button that opens its tooltip popover (.awd-pop) */
+  /* a node with a tooltip or evidence (aw.agent/person/box { tooltip } or { evidence }) is a button that opens its tooltip popover (.awd-pop) or the evidence panel */
   /* hover lifts and lights the node so it reads as clickable; the open node stays lifted */
   .fm-tooltip { transform-box: fill-box; transform-origin: center; transition: opacity .3s, transform .18s ease-out; }
   .slide.active .fm-tooltip { pointer-events: auto; cursor: pointer; }
   .fm-tooltip:is(:hover, :focus-visible, .awi-on) { opacity: 1; transform: scale(1.08); }
-  .fm-tooltip:is(:hover, :focus-visible, .awi-on) :is(rect, circle) { filter: drop-shadow(0 0 16px #79c0ff) brightness(1.15); }
+  .fm-tooltip:is(:hover, :focus-visible, .awi-on) :is(rect, circle):not(.fm-halo) { filter: drop-shadow(0 0 16px #79c0ff) brightness(1.15); }
+  /* the halo: a soft ring behind the node, hidden until hover or focus (and while its card or evidence panel is open), then it breathes */
+  g.fm-tooltip > .fm-halo.fm-halo { fill: #79c0ff14; stroke: #79c0ff; stroke-width: 3; opacity: 0; filter: drop-shadow(0 0 12px #79c0ff); transition: opacity .18s ease-out; }
+  g.fm-tooltip:is(:hover, :focus-visible, .awi-on) > .fm-halo.fm-halo { opacity: 1; animation: fm-halo 1.6s ease-in-out infinite; }
+  g.fm-evidence > .fm-halo.fm-halo { stroke-dasharray: 10 7; }
+  @keyframes fm-halo { 50% { stroke-opacity: .4; fill-opacity: .5; } }
   .fm-tooltip:active { transform: scale(1.02); transition-duration: .06s; }
   .fm-tooltip:focus { outline: none; }
   .fm-tooltip:focus-visible { outline: 3px solid #ab7df8; outline-offset: 6px; border-radius: 12px; }
@@ -2964,7 +2987,7 @@
   .awd-pop-x:focus-visible { outline: 2px solid #4493f8; outline-offset: 1px; }
   body.light .awd-pop { background: #fffffff7; color: #1f2328; border-color: #d1d9e0; box-shadow: 0 16px 48px #1f232833, 0 0 0 1px #0969da22; }
   body.light .awd-pop-d { color: #424a53; } body.light .awd-pop-x { color: #59636e; } body.light .awd-pop-x:hover { color: #1f2328; background: #1f23280f; }
-  @media (prefers-reduced-motion: reduce) { .awd-pop, .awd-pop.on, .fm-tooltip:is(:hover, :focus-visible, .awi-on, :active) { transform: none; transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .awd-pop, .awd-pop.on, .fm-tooltip:is(:hover, :focus-visible, .awi-on, :active) { transform: none; transition: none; } g.fm-tooltip > .fm-halo.fm-halo { animation: none; } }
   body.awi-hold .slide.active, body.awi-hold .slide.active * { animation-play-state: paused !important; }
   /* concept slides (CracktroDeck.aw.concept): neutral problem line, green answer line(s), one live visual; light bands via body.light */
   .cn-copy h2 { margin: 0; letter-spacing: -.02em; }
@@ -4475,6 +4498,7 @@
     const hashFor = n => `#${slides[n].id}${view ? "&" + view.key : ""}${EMBED ? `${skin ? `&skin=${encodeURIComponent(skin)}` : ""}&embed=1` : ""}${PRESENTER ? `&presenter=${encodeURIComponent(PRESENTER_SID)}` : ""}`;
 
     // ---------- tooltip popovers ----------
+    // A flow node drawn with `evidence` opens the Show evidence panel instead (awiShow hands it to evidenceShow).
     // A flow node drawn with `tooltip` (aw.agent/person/box) is a button: a click, Enter or Space opens a small non-modal
     // card beside it with the node's title and explanation. While it is open the slide holds like the evidence panel
     // (no tick, CSS animations paused, its clock stopped), kiosk rotation and the voice pause, and both resume on close.
@@ -4533,7 +4557,18 @@
     /** @param {Element} node */
     function awiShow(node) {
       const tip = AW_TOOLTIP.get(node.getAttribute("data-aw-tooltip") || "");
-      if (!tip || awiBlocked()) return;
+      if (!tip) return;
+      // an evidence node opens the Show evidence panel like a slide's evidence button; the node stays lit while it is open
+      if (tip.ev) {
+        if (evdOpen()) return;
+        awiClose();
+        evidenceShow?.(tip.ev, node);
+        if (!evdOpen()) return;
+        node.classList.add("awi-on");
+        sfx.ui?.("on");
+        return;
+      }
+      if (awiBlocked()) return;
       if (awiNode === node) return awiClose({ focus: true, sound: true });
       awiClose();
       for (const d of [fz, smp, shr, accessibility]) if (d.open) d.close();
@@ -6098,7 +6133,9 @@
       evdPeer = false; // closed on a peer's message: not sent back, focus stays put
     const evdOpen = () => evd.open;
     document.body.append(evd);
-    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb")];
+    // a slide's evidence triggers in document order: evidence buttons and aw nodes drawn with `evidence`
+    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-evidence]")];
+    const evbCfg = b => evidenceCfg.get(b) || AW_TOOLTIP.get(b.getAttribute("data-aw-tooltip") || "")?.ev;
     evidenceShow = (cfg, trigger) => {
       if (lobby || evd.open) return;
       const peer = peerView;
@@ -6165,7 +6202,7 @@
     function evdPeerMsg(n, i) {
       if (!Number.isInteger(i) || i < 0) return evdDrop();
       const b = n === cur && !redT ? evbs(n)[i] : null,
-        cfg = b && evidenceCfg.get(b);
+        cfg = b && evbCfg(b);
       if (cfg) evidenceShow(cfg, b);
     }
     function evdDrop() {
@@ -6188,6 +6225,7 @@
       document.body.classList.remove("evd-hold");
       const t = evdTrigger;
       evdTrigger = null;
+      t?.classList.remove("awi-on");
       if (evdPeer) evdPeer = false;
       else {
         post({ t: "evd", n: evdSlide, i: -1 });

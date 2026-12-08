@@ -10,10 +10,10 @@ host repository: `<deck>` below is its `deck` directory, and `<skill-dir>` is th
 installed skill's directory (for example `.agents/skills/cracktro`).
 Never read `<deck>/deck.js` whole; `grep -n 'evidence:'`, then `view_range`.
 
-Every workflow story and source-backed slide needs a visible evidence button when
+Every workflow story and source-backed slide needs a visible evidence trigger (a button, or the flow node it backs) when
 a real public source supports its claim. A bundled excerpt alone does not render
-a button: pass the config through the slide's `evidence` field (or
-`CracktroDeck.evidence(cfg)` for a custom placement). Every excerpt must be
+a button: pass the config through the slide's `evidence` field, a flow node's
+`evidence` option (or `CracktroDeck.evidence(cfg)` for a custom placement). Every excerpt must be
 regenerable by `evidence.mjs`, never hand-maintained.
 
 ## 1. Rules
@@ -34,7 +34,7 @@ regenerable by `evidence.mjs`, never hand-maintained.
 - Excerpt: 3 to 10 **verbatim** contiguous lines (a generated item may quote 1 or 2 long paragraph lines) (no edits, elisions or reindenting) so `evidence.mjs` can find it again.
 - `href`: `https://github.com/<owner>/<repo>/blob/<40-hex>/<path>?plain=1#L<first>-L<last>`. `?plain=1` opens code view; the runtime rejects anything else.
 - `mark`: 1 to 4 absolute line numbers carrying the slide's point; `note`: one sentence on what they do.
-- Prefer the slide field `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) (top-right `.evb-slot` button). Use `CracktroDeck.evidence(cfg)` only when the demo needs the button elsewhere (Patch to PR).
+- Prefer the slide field `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) (top-right `.evb-slot` button). When a flow node (`aw.agent`, a person or `aw.box`) represents the source, attach the same config to that node instead (`aw.box({ ..., evidence: {...} })`): clicking the node opens the panel, so each claim carries its proof in context. Use `CracktroDeck.evidence(cfg)` only when the demo needs the button elsewhere (Patch to PR).
 - Captions don't change, so no voice rebuild; add `show evidence` to the slide's Keywords in `slides.md`.
 
 ## 2. Add a panel

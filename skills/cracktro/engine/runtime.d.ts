@@ -519,8 +519,10 @@ declare namespace CracktroDeck {
     y: number;
     /** Extra classes on the node group. */
     cls?: string;
-    /** Makes the node a button: click, Enter or Space opens a popover beside it explaining the concept. */
+    /** Makes the node a button: click, Enter or Space opens a popover beside it explaining the concept. A halo lights on hover and focus. */
     tooltip?: AwTooltip;
+    /** Attaches evidence to the node that represents it: click, Enter or Space opens the Show evidence panel for this excerpt (validated like `evidence(cfg)`). Use instead of `tooltip`, not with it. */
+    evidence?: Evidence;
   }
 
   /** Author-written explanation shown in a flow node's tooltip popover. Both fields are plain text. */

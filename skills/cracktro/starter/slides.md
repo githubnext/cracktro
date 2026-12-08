@@ -195,21 +195,21 @@ illustrative
 
 #### Summary
 
-An illustrative flow from a developer to a coding agent, a pull request and a maintainer, where clicking any node opens a tooltip explaining that concept.
+A flow from a developer to a workflow's agent, its pull request and a maintainer. The people open a tooltip explaining their role; the agent and the pull request carry their evidence on the node and open the Show evidence panel with the gh-aw workflow lines behind them.
 
 #### Keywords
 
-tooltip, popover, explain, click, node, aw.agent, aw.box, developer, coding agent, pull request, maintainer
+tooltip, popover, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer
 
 #### Captions
 
 - What does each part of this flow mean?
-- Click any node to open a short explanation of that concept.
+- Click a person for a short explanation, or the agent and its pull request for the workflow lines behind them.
 
 #### Reading
 
 [
-  {"type":"text","text":"A developer asks a coding agent for an outcome. The agent works on a branch and opens a pull request. A maintainer reviews the diff and decides whether to merge. Each node opens a card explaining its role."}
+  {"type":"text","text":"A developer writes a workflow. Its agent, named by the workflow engine setting, works in a sandbox, and the workflow turns its output into a pull request. A maintainer reviews the diff and decides whether to merge. The people open a card explaining their role; the agent and the pull request open the workflow source behind them."}
 ]
 
 ### Build with the skill {#build-with-the-skill}
