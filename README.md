@@ -17,12 +17,31 @@ Cracktro is an agent skill for creating and maintaining interactive, browser-bas
 </p>
 <!-- cracktro-gallery:end -->
 
-Install: see [setup.md](skills/cracktro/setup.md#install). See the
-[skill README](skills/cracktro/README.md) for setup, preview, updates and CI.
+## Get started
 
-Discover the host layout in `.github/cracktro.md`, then run the installed
-skill's `scaffold.mjs` for a tutorial, or `scaffold.mjs --minimal` for a small
-authoring skeleton. Existing talk content is preserved on reruns.
+In the repository where you want the deck, install a reviewed immutable
+[release](https://github.com/githubnext/cracktro/releases). Replace the example
+version with the release you reviewed:
+
+```bash
+gh skill install githubnext/cracktro skills/cracktro@v0.1.3 --agent universal --force
+```
+
+The landing page's `gh skill install githubnext/cracktro` opens an interactive
+skill picker. Keep the installed `.agents/skills/cracktro/` directory out of Git.
+Git, Node.js, a GitHub CLI with `gh skill`, and Python 3 for local preview are
+required.
+
+Open the repository in a coding agent that supports skills and run:
+
+```text
+/cracktro Discover this repository's deck layout and create a starter talk deck.
+```
+
+The skill discovers and confirms the layout, creates `.github/cracktro.md` and
+sets up the deck. Ask for a minimal skeleton instead of the tutorial if you
+prefer; existing talk content is preserved on reruns. See the
+[skill README](skills/cracktro/README.md) for preview, updates and CI.
 
 The deck previews as static files. Optional
 [build integrations](skills/cracktro/setup.md#build-integration) for Astro, Vite or other
