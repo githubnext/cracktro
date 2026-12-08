@@ -51,6 +51,13 @@ slide full width, the other four two per row, each linking to `<url>#<id>`.
    `https://github.com/user-attachments/assets/` URLs and no local paths.
    Do not commit the PNGs; delete them or keep the output directory ignored.
 
+7. Publish the attachments. Fresh uploads return 404 to everyone else until a
+   saved issue or pull request body references them, so paste the generated
+   block into the README pull request's description (or a comment on it).
+   Then confirm each URL serves an image without authentication:
+   `curl -sL -o /dev/null -w '%{http_code} %{content_type}\n' <url>` prints
+   `200 image/png`.
+
 The block says it is generated; rerun the command rather than editing it.
 
 ## Snap slides

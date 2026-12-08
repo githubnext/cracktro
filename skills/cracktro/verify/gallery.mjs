@@ -189,6 +189,7 @@ export async function gallery({ ids = [], readme = "README.md", link, out = "scr
   }
   await writeFile(readmePath, replaceBlock(await readFile(readmePath, "utf8"), renderBlock(images, link)));
   log(`updated ${relative(root, readmePath)}`);
+  log("New attachments stay private until a saved issue or pull request body references them: paste the block into the README pull request description.");
   return images;
 }
 

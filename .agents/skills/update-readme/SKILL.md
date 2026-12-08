@@ -35,6 +35,10 @@ repository-specific choices live here.
    `user-attachments/assets` URLs. Delete `_site/gallery` and commit only
    `README.md`.
 
+5. Open the pull request with the generated block in its description so the
+   new attachments become public, then check each URL returns `200 image/png`
+   without authentication (step 7 of the guide).
+
 If Playwright's bundled browser is missing locally, set
 `CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
 (macOS) or another installed Chrome/Chromium.
