@@ -119,8 +119,8 @@ test("build/check warn on stale tour/band ids and source captions but still gene
       aliases: { s: ["ending"], b: ["finale"] },
       computed: { slides: globalThis.mustNotRun() },
     };
-    CracktroDeck.slide({ id: "opening", build: () => ({ group: "intro" }) });
-    CracktroDeck.slide({ id: "ending", build: () => ({ group: "finale" }) });
+    CracktroDeck.slide({ id: "opening", build: () => ({ group: "intro", el: h("section", { id: "opening-panel" }) }) });
+    CracktroDeck.slide({ id: "ending", build: () => { return { group: "finale", el: h("section", { id: "ending-panel" }) }; } });
   `;
   const sourceDeck = f.put(`web/static/${PAGE}deck.js`, deckSource);
   const sourceCaptions = f.put(`web/static/${PAGE}captions.js`, "window.CracktroCaptions = {};\n");

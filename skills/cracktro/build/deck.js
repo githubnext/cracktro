@@ -134,11 +134,19 @@ export function parseDeckMetadata(source) {
       const expression = [".", "[", "(", "?", "+", "-", "*", "/", "&", "|", "=", "!", "%", "<", ">", "in", "instanceof"].includes(list[end]?.text);
       metadata[list[i + 1].text === "BANDS" ? "bands" : "tours"] = expression ? UNKNOWN : value;
     }
-    if (text === "{") stack.push({ ids: new Set(), groups: new Set() });
-    else if (text === "}" && stack.length) {
+    if (text === "{") {
+      let before = i - 1;
+      while (list[before]?.text === "(") before--;
+      const returned = list[before]?.text === "return" || (list[before]?.text === ">" && list[before - 1]?.text === "=");
+      stack.push({ ids: new Set(), groups: new Set(), returnedGroups: new Set(), returned });
+    } else if (text === "}" && stack.length) {
       const entry = stack.pop();
-      if (entry.ids.size === 1 && entry.groups.size === 1) metadata.groups[[...entry.ids][0]] = [...entry.groups][0];
-      if (stack.length) for (const key of ["ids", "groups"]) for (const value of entry[key]) stack.at(-1)[key].add(value);
+      const groups = entry.groups.size ? entry.groups : entry.returnedGroups;
+      if (entry.ids.size === 1 && groups.size === 1) metadata.groups[[...entry.ids][0]] = [...groups][0];
+      // Only a returned slide's group crosses scopes; nested DOM/data ids belong to their own objects.
+      if (stack.length && !entry.ids.size && (entry.returned || entry.returnedGroups.size)) {
+        for (const group of groups) stack.at(-1).returnedGroups.add(group);
+      }
     } else if (["id", "group"].includes(list[i].string ? list[i].value : text) && list[i + 1]?.text === ":" && typeof list[i + 2]?.value === "string" && stack.length) {
       stack.at(-1)[(list[i].value ?? text) === "id" ? "ids" : "groups"].add(list[i + 2].value);
     }

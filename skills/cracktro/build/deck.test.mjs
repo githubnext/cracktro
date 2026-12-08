@@ -52,6 +52,38 @@ test("dynamic metadata is never executed or mistaken for a literal prefix", () =
   }
 });
 
+test("direct slide/module ids take precedence over nested DOM/data ids and groups", () => {
+  const parsed = parseDeckMetadata(`
+    CracktroDeck.slide({
+      id: "opening",
+      build: () => ({
+        group: "intro",
+        el: h("section", { id: "opening-panel" }),
+        data: { id: "opening-data", items: [{ id: "nested-item" }] },
+        render: () => ({ group: "not-a-band" }),
+      }),
+    });
+    CracktroDeck.slide({
+      id: "ending",
+      build: () => {
+        const data = { id: "ending-data", settings: { group: "not-a-band" } };
+        return {
+          group: "finale",
+          el: h("section", { id: "ending-panel" }),
+          data,
+        };
+      },
+    });
+    out.push({
+      id: "result",
+      group: "core",
+      el: h("section", { id: "result-panel" }),
+      data: { id: "result-data", settings: { group: "not-a-band" } },
+    });
+  `);
+  assert.deepEqual(parsed.groups, { opening: "intro", ending: "finale", result: "core" });
+});
+
 test("the shipped starter resolves band headers and slide groups in canonical order", () => {
   const dir = fileURLToPath(new URL("../starter/", import.meta.url));
   const slides = loadSlides(new URL("../starter/slides.md", import.meta.url));
