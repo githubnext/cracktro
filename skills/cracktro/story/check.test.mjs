@@ -306,6 +306,18 @@ test("empty dossier sets fail and deck bands retain non-dossier slides while che
   assert.doesNotMatch(res.errors.join("\n"), /title-slide/);
 });
 
+test("deck bands warn outside 3 to 7 slides unless solo", () => {
+  const a = valid();
+  const sizeWarnings = slides => {
+    const deck = { thesis: "t", bands: [{ id: "docs", arc: "a", slides }, { id: "title", arc: "t", solo: true, slides: ["title-slide"] }] };
+    return checkStories([{ story: a, where: "a" }], deck).warnings.filter(w => /main-line slides per band/.test(w));
+  };
+  assert.match(sizeWarnings(["sample-slide", "x"]).join("\n"), /band docs: 2 slide\(s\); plan 3 to 7/);
+  assert.match(sizeWarnings(["sample-slide", "a", "b", "c", "d", "e", "f", "g"]).join("\n"), /band docs: 8 slide\(s\)/);
+  assert.deepEqual(sizeWarnings(["sample-slide", "x", "y"]), []);
+  assert.deepEqual(sizeWarnings(["sample-slide", "a", "b", "c", "d", "e", "f"]), []);
+});
+
 test("inventory tolerates malformed narrative patterns and defaults include a deck inventory", () => {
   const malformed = valid();
   malformed.narrative.patterns = "not-an-array";

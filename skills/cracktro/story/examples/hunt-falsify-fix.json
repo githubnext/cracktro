@@ -304,8 +304,8 @@
   "layout": "Swimlane hand-off loop: scope, hunt/falsify and fix lanes above a measured one-square-per-day activity grid with KPI tiles",
   "interaction": "Martini-glass ending: hover the 12 report squares (and failed days) in the ledger grid for date, CWE id and outcome; Show evidence for the scoping YAML.",
   "band": {
-    "id": "security",
-    "role": "The verification-first scanner of the band: findings must survive the agent's own disproof before anyone sees them, and the slide shows what survived and what got fixed."
+    "id": "hand-offs",
+    "role": "Release of the hand-offs band. The verification-first scanner: findings must survive the agent's own disproof before anyone sees them, and the slide shows what survived and what got fixed."
   },
   "reconsider": [
     "A new [vulnhunter] issue appears, or any finding stays open without a merged fix for more than 7 days.",

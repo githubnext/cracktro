@@ -291,6 +291,9 @@ export function checkStories(dossiers, deck = null) {
         if (story.band?.id !== b.id) errors.push(`${id}: listed in deck.json band ${b.id} but its dossier belongs to band ${story.band?.id ?? "?"}`);
         order.push(story);
       }
+      // A band is a sequence with its own question: 3 to 7 main-line slides (story-craft.md §6); solo interludes are exempt.
+      if (b?.solo !== true && (b.slides.length < 3 || b.slides.length > 7))
+        warnings.push(`band ${b.id}: ${b.slides.length} slide(s); plan 3 to 7 main-line slides per band (merge into a neighbour, grow from evidence or split; list non-dossier slides too, or mark a header-less interlude solo)`);
       for (let i = 1; i < order.length; i++) {
         const [a, c] = [order[i - 1], order[i]];
         if (!a || !c) continue;
