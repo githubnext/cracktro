@@ -101,8 +101,10 @@ missing prerequisite rather than claiming the check passed.
 
 The [daily accessibility workflow](.github/workflows/daily-cracktro-accessibility.md)
 rotates through all 13 [WCAG 2.2](https://www.w3.org/TR/WCAG22/) guidelines and
-a conformance review. It tracks evidence and follow-ups on the `repo-memory`
+a conformance review. It tracks evidence and follow-ups on the `memory/cracktro-a11y`
 branch and opens at most one `a11y`-labeled draft PR for a reproduced fix.
+Its patch allowlist includes the accessibility scanner and its focused test,
+but excludes generated decks and workflow files.
 It runs on the default branch and uses Pi with Copilot inference via the
 repository's Actions token (`copilot-requests: write`); the organization must
 enable Actions token access for Copilot inference.
@@ -178,9 +180,11 @@ An existing open or closed factory PR for the issue still prevents another
 attempt. Remove unused labels to release reservations; optionally apply
 `cracktro:hold` to pause an issue or exclude a PR from finisher handoffs.
 
-The reviewer comments on actionable findings in ready PRs. The finisher does
-not run PR code or repair changes: after a quiet period it can request human
-follow-up for failed or unverified CI or unanswered writer feedback, with at
+The reviewer reads diffs through the read-only GitHub MCP tools and comments
+on actionable findings in ready PRs. Closed, draft, or superseded PR revisions
+are no-ops, not incomplete reviews. It does not check out or execute PR code.
+The finisher does not run PR code or repair changes: after a quiet period it can
+request human follow-up for failed or unverified CI or unanswered writer feedback, with at
 most two distinct fingerprinted handoffs per PR. Keep its bot comments intact;
 deleting them also deletes the deduplication record. GH-AW's separate failure
 and incomplete-run diagnostics can create tracking issues in addition to the
