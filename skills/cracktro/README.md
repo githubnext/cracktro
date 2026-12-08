@@ -71,6 +71,9 @@ It uses an existing Playwright/browser installation and installs nothing.
 See [mechanics.md](mechanics.md#settled-state-and-screenshot-automation) for
 options, prerequisites, settled-state APIs and chrome-free capture guidance.
 
+To check the preview for issues such as low contrast or undersized controls, run
+the [bundled accessibility scan and review checklist](a11y.md).
+
 ## Host build integration
 
 The deck itself is static; no bundler is required to preview it. For refreshed

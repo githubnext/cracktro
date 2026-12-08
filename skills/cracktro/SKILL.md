@@ -110,6 +110,7 @@ talk content. To install, see [Install in another repository](#install-in-anothe
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
 | `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
+| `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan and manual WCAG checks. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 
 ## People, content and colour
