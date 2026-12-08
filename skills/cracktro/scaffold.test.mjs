@@ -172,8 +172,10 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   const dir = fixture(t);
   const title = 'Talk " & <tag> </script><!--\u2028\u2029';
   const url = 'https://example.com/talk/?q="&tag=</script>';
+  const image = 'https://example.com/cover.png?q="&size=large';
+  const description = 'A #preview & </script> "card"';
   mkdirSync(join(dir, ".github"));
-  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: '${url}'\n---\n`);
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: '${url}'\nsocial-title: 'Share "<tag>"'\nsocial-description: '${description}' # public summary\nsocial-image: '${image}'\nsocial-image-alt: 'Cover "<tag>"'\n---\n`);
   execFileSync("node", [SCAFFOLD, "--title", title], { cwd: dir, encoding: "utf8" });
   const html = readFileSync(join(dir, "deck/index.html"), "utf8");
   assert.ok(html.includes('<title>Talk &quot; &amp; &lt;tag&gt; &lt;/script&gt;&lt;!--\u2028\u2029</title>'));
@@ -183,6 +185,7 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   const metadata = JSON.parse(blocks[0][1]);
   assert.equal(metadata["@type"], "PresentationDigitalDocument");
   assert.equal(metadata.name, title);
+  assert.equal(metadata.description, description);
   assert.equal(metadata.url, url);
   assert.equal(metadata.inLanguage, "en");
   assert.deepEqual(metadata.hasPart, []);
@@ -192,13 +195,17 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   assert.match(html, /Ctrl\+3: break timer/);
   assert.match(html, /G: slide map/);
   for (const tag of [
-    '<meta name="description"',
+    '<meta name="description" content="A #preview &amp; &lt;/script&gt; &quot;card&quot;">',
     '<meta property="og:type" content="website">',
-    '<meta property="og:title"',
-    '<meta property="og:description"',
-    '<meta name="twitter:card" content="summary">',
-    '<meta name="twitter:title"',
-    '<meta name="twitter:description"',
+    '<meta property="og:title" content="Share &quot;&lt;tag&gt;&quot;">',
+    '<meta property="og:description" content="A #preview &amp; &lt;/script&gt; &quot;card&quot;">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:title" content="Share &quot;&lt;tag&gt;&quot;">',
+    '<meta name="twitter:description" content="A #preview &amp; &lt;/script&gt; &quot;card&quot;">',
+    '<meta property="og:image" content="https://example.com/cover.png?q=&quot;&amp;size=large">',
+    '<meta name="twitter:image" content="https://example.com/cover.png?q=&quot;&amp;size=large">',
+    '<meta property="og:image:alt" content="Cover &quot;&lt;tag&gt;&quot;">',
+    '<meta name="twitter:image:alt" content="Cover &quot;&lt;tag&gt;&quot;">',
   ]) assert.ok(html.includes(tag), tag);
   const escapedUrl = 'https://example.com/talk/?q=&quot;&amp;tag=&lt;/script&gt;';
   for (const tag of [
@@ -215,7 +222,33 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
   assert.ok(enhanced.includes("#feature-stage"));
+  assert.ok(enhanced.includes('<meta property="og:title" content="Share &quot;&lt;tag&gt;&quot;">'));
   assert.equal(readFileSync(join(dir, "deck/captions.js"), "utf8"), renderCaptions(slides));
+});
+
+test("social metadata rejects unsafe URLs and falls back to a text card without an image", () => {
+  for (const url of [
+    "javascript:", "data:image/png,", "//example.com/cover.png", "https:///example.com/cover.png",
+    "https://reader:password@example.com/cover.png", "https://@example.com/cover.png",
+    "https://example.com/a\tb", "https://example.com\\cover.png", "https://example.com/#cover",
+  ]) {
+    assert.throws(() => starterIndex("Talk", undefined, undefined, url), /layout url must be an absolute HTTP\(S\) URL/);
+    assert.throws(() => starterIndex("Talk", undefined, undefined, "", [], "auto", false, { "social-image": url }), /layout social-image must be an absolute HTTP\(S\) URL/);
+  }
+  const html = starterIndex("Talk");
+  assert.match(html, /<meta name="twitter:card" content="summary">/);
+  assert.match(html, /<meta property="og:title" content="Talk">/);
+  assert.doesNotMatch(html, /og:image|twitter:image|rel="canonical"/);
+});
+
+test("invalid layout URLs fail before the scaffold writes a deck", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: deck\nsocial-image: https://example.com/cover.png#fragment\n---\n");
+  const result = spawnSync("node", [SCAFFOLD, "--title", "Talk"], { cwd: dir, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /layout social-image must be an absolute HTTP\(S\) URL/);
+  assert.equal(existsSync(join(dir, "deck")), false);
 });
 
 test("slide files load in slide-list order and unloaded files are reported", () => {

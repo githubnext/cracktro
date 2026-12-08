@@ -206,9 +206,19 @@ export const loaderAuto = String.raw`    <style>
       })();
     </script>`;
 
-export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false) => {
+const validatePreviewUrl = (value, key) => {
+  if (!value) return;
+  const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1];
+  if (!authority || authority.includes("@") || /[\x00-\x20\x7f\\#]/.test(value) || !URL.canParse(value)) {
+    throw new Error(`cracktro: layout ${key} must be an absolute HTTP(S) URL without credentials, whitespace, or a fragment`);
+  }
+};
+
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
-  const description = `An interactive presentation: ${title}.`;
+  const { "social-title": socialTitle = title, "social-description": description = `An interactive presentation: ${title}.`, "social-image": image = "", "social-image-alt": imageAlt = "" } = social;
+  validatePreviewUrl(url, "url");
+  validatePreviewUrl(image, "social-image");
   const document = {
     "@context": "https://schema.org",
     "@type": "PresentationDigitalDocument",
@@ -229,12 +239,16 @@ ${scheme === "dark" ? "" : `    <meta name="color-scheme" content="${scheme === 
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="${esc(title)}">
+    <meta property="og:title" content="${esc(socialTitle)}">
     <meta property="og:description" content="${esc(description)}">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="${esc(title)}">
+    <meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">
+    <meta name="twitter:title" content="${esc(socialTitle)}">
     <meta name="twitter:description" content="${esc(description)}">
-${url ? `    <link rel="canonical" href="${esc(url)}">
+${image ? `    <meta property="og:image" content="${esc(image)}">
+    <meta name="twitter:image" content="${esc(image)}">
+${imageAlt ? `    <meta property="og:image:alt" content="${esc(imageAlt)}">
+    <meta name="twitter:image:alt" content="${esc(imageAlt)}">
+` : ""}` : ""}${url ? `    <link rel="canonical" href="${esc(url)}">
     <meta property="og:url" content="${esc(url)}">
     <meta name="twitter:url" content="${esc(url)}">
 ` : ""}    <script type="application/ld+json">${serializeJsonLd(document)}</script>
@@ -382,6 +396,10 @@ if (isMain) {
       title = "Cracktro";
     }
   }
+  if (!existsSync(index)) {
+    validatePreviewUrl(layout.url, "url");
+    validatePreviewUrl(layout["social-image"], "social-image");
+  }
 
   for (const file of ENGINE) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
@@ -414,7 +432,7 @@ if (isMain) {
     writeFileSync(to, from);
     return true;
   }).length;
-  const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme, existsSync(join(dir, "voice", "index.js")));
+  const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme, existsSync(join(dir, "voice", "index.js")), layout);
   const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
   const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
   if (write(index, indexText())) wrote.push(relative(root, index));
