@@ -1,209 +1,174 @@
-// Ask a question, and the agent mines before it draws: a chart prompt vs a story prompt, each phrase wired to the
-// storytelling.md stage it unlocks, ending on a number that carries its refresh query or stays illustrative
+// A chart request gets a topic; a question gets a thesis: two prompts race through the same stations, and only the
+// question stops to mine evidence (striking out what answers nothing) and write the thesis before it draws
 window.CracktroDeck.slide({
   id: "prompt-a-data-story",
   css: `
-    /* Ask a question, and the agent mines before it draws (#prompt-a-data-story): prompt → seven stages → output.
-       paint() toggles .on (pane or prompt shown), .cur (stage or phrase current) and .done per step */
+    /* A chart request gets a topic; a question gets a thesis (#prompt-a-data-story): two lanes over shared stations.
+       Parts list the steps they show (data-s → .on); paint() also sets .cur on the station the question lane is in */
     .ct-pds-board { position: relative; width: 1640px; height: 470px; }
-    .ct-pds-lbl { font: 500 18px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
-    .ct-pds-arrow { position: absolute; top: 218px; font: 400 34px/1 var(--mono); color: #6e7681; }
-    .ct-pds-prompt { position: absolute; left: 0; top: 30px; width: 470px; height: 410px; padding: 22px 26px; border-radius: 22px 22px 22px 6px; border: 1px solid #3d444d; background: #151b23e0; }
-    .ct-pds-say { position: absolute; left: 26px; right: 16px; top: 62px; display: grid; font: 400 23px/2.3 var(--mono); color: #e6edf3; opacity: 0; transition: opacity .4s; }
-    .ct-pds-say.on { opacity: 1; }
-    .ct-pds-seg { position: relative; transition: color .4s; }
-    .ct-pds-seg::after { content: attr(data-tag); position: absolute; left: 0; top: calc(100% + 6px); font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: #6e7681; opacity: 0; transition: opacity .4s, color .4s; }
-    .ct-pds-seg.done::after { opacity: 1; }
-    .ct-pds-seg.cur { color: var(--ac); text-decoration: underline 2px; text-underline-offset: 5px; }
-    .ct-pds-seg.cur::after { opacity: 1; color: var(--ac); }
-    .ct-pds-tbl { position: absolute; left: 540px; top: 0; width: 540px; }
-    .ct-pds-st { position: absolute; left: 0; width: 540px; height: 54px; display: grid; grid-template-columns: 36px 1fr auto; gap: 14px; align-items: center; padding: 0 18px 0 12px; border-radius: 14px;
-      border: 1px solid #30363d; background: #0d1117; opacity: .42; transition: opacity .4s, border-color .4s, background .4s; }
-    .ct-pds-st i { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #3d444d; font: 600 18px/1 var(--mono); font-style: normal; color: #9198a1; }
-    .ct-pds-st b { font-size: 24px; font-weight: 500; color: #c9d1d9; }
-    .ct-pds-st code { font: 400 18px/1 var(--mono); color: #8b949e; }
-    .ct-pds-st.done { opacity: .85; }
-    .ct-pds-st.done i { border-color: #6e7681; color: #e6edf3; }
-    .ct-pds-st.cur { opacity: 1; border: 2px solid var(--ac); background: color-mix(in srgb, var(--ac) 14%, #0d1117); }
-    .ct-pds-st.cur i { border-color: var(--ac); background: var(--ac); color: #0d1117; }
-    .ct-pds-st.cur b { color: #f0f6fc; }
-    .ct-pds-st.cur code { color: var(--ac); }
-    .ct-pds-out { position: absolute; left: 1140px; top: 0; width: 500px; height: 470px; padding: 20px 26px; border-radius: 22px; border: 1px solid #30363d; background: #151b23e0; }
-    .ct-pds-out > header { display: flex; justify-content: space-between; align-items: baseline; }
-    .ct-pds-ill { font: 600 15px/1 var(--mono); letter-spacing: .1em; padding: 5px 10px; border: 1px dashed #6e7681; border-radius: 999px; color: #9198a1; }
-    .ct-pds-pane { position: absolute; left: 26px; right: 26px; top: 66px; bottom: 20px; display: grid; align-content: start; gap: 14px; opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
-    .ct-pds-pane.on { opacity: 1; visibility: visible; }
-    .ct-pds-pane h3 { margin: 0; font: 600 17px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ac); }
-    .ct-pds-pane p { margin: 0; font-size: 24px; line-height: 1.35; color: #c9d1d9; }
-    .ct-pds-bars { display: flex; align-items: flex-end; gap: 12px; height: 170px; padding: 0 6px; border-bottom: 2px solid #3d444d; }
-    .ct-pds-bars span { flex: 1; border-radius: 6px 6px 0 0; background: #6e7681; }
-    .ct-pds-topic { display: flex; gap: 14px; align-items: baseline; font-size: 26px; color: #f0f6fc; }
-    .ct-pds-topic small { font: 500 17px/1.2 var(--mono); color: #9198a1; }
-    .ct-pds-miss { display: flex; gap: 10px; flex-wrap: wrap; }
-    .ct-pds-miss span, .ct-pds-chip { padding: 5px 12px; border: 1px dashed #3d444d; border-radius: 10px; font: 400 19px/1.3 var(--mono); color: #9198a1; }
-    .ct-pds-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    .ct-pds-list li { display: grid; grid-template-columns: 30px 1fr; align-items: baseline; font-size: 23px; line-height: 1.3; color: #e6edf3; }
-    .ct-pds-list li::before { content: attr(data-n); font: 600 17px/1 var(--mono); color: var(--ac); }
-    .ct-pds-q { padding: 10px 14px; border-left: 4px solid var(--ac); background: #0d1117; font-size: 23px; color: #f0f6fc; }
-    .ct-pds-led { display: grid; grid-template-columns: 112px 1fr; gap: 8px 12px; align-items: baseline; font-size: 22px; color: #e6edf3; }
-    .ct-pds-led em { font: 500 16px/1.2 var(--mono); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--ac); }
-    .ct-pds-led .out { color: #6e7681; }
-    .ct-pds-led s { color: #6e7681; }
-    .ct-pds-thesis { margin: 0; font: 700 30px/1.2 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
-    .ct-pds-chips { display: flex; flex-wrap: wrap; gap: 10px; }
-    .ct-pds-chip.pick { border: 2px solid var(--ac); color: var(--ac); }
-    .ct-pds-slide { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; padding: 14px 18px; border-radius: 14px; border: 1px solid #3d444d; background: #0d1117; }
-    .ct-pds-slide strong { grid-row: span 2; font: 800 76px/1 var(--display); color: var(--ac); }
-    .ct-pds-slide b { font: 700 26px/1.15 var(--display); color: #f0f6fc; }
-    .ct-pds-slide small { font: 400 17px/1.2 var(--mono); color: #9198a1; }
-    .ct-pds-rule { display: grid; gap: 8px; font-size: 21px; line-height: 1.3; color: #c9d1d9; }
-    .ct-pds-rule code { font: 400 19px/1.3 var(--mono); color: #e6edf3; }
-    .ct-pds-stamp { justify-self: start; padding: 6px 14px; border-radius: 999px; border: 2px dashed var(--ac); color: var(--ac); font: 700 18px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
-    @media (prefers-reduced-motion: reduce) { .ct-pds-say, .ct-pds-seg, .ct-pds-seg::after, .ct-pds-st, .ct-pds-pane { transition: none; } }
+    .ct-pds-col { position: absolute; top: 0; font: 500 17px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; white-space: nowrap; }
+    .ct-pds-col i { font-style: normal; color: #6e7681; }
+    .ct-pds-ill { position: absolute; right: 0; top: -6px; padding: 5px 12px; border: 1px dashed #6e7681; border-radius: 999px; font: 600 14px/1 var(--mono); letter-spacing: .1em; color: #9198a1; white-space: nowrap; }
+    .ct-pds-box { position: absolute; padding: 16px 20px; border-radius: 16px; border: 1px solid #30363d; background: #151b23e0; transition: border-color .4s, background .4s, opacity .4s; }
+    .ct-pds-box.cur { border: 2px solid var(--ac); background: color-mix(in srgb, var(--ac) 10%, #151b23); }
+    .ct-pds-lane { font: 600 15px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
+    .ct-pds-say { margin-top: 12px; font: 400 21px/1.45 var(--mono); color: #e6edf3; }
+    .ct-pds-say b { font-weight: 400; transition: color .4s; }
+    .ct-pds[data-step="2"] .ct-pds-say b { color: var(--ac); }
+    .ct-pds-wait { position: absolute; left: 20px; right: 20px; top: 50%; transform: translateY(-50%); text-align: center; font: 400 18px/1.3 var(--mono); color: #6e7681; transition: opacity .4s; }
+    .ct-pds-wait.on { opacity: 0; }
+    [data-s].ct-pds-in { opacity: 0; transition: opacity .45s; }
+    [data-s].ct-pds-in.on { opacity: 1; }
+    .ct-pds-jump { position: absolute; left: 360px; top: 128px; width: 800px; border-top: 3px dashed #6e7681; }
+    .ct-pds-jump::after { content: ""; position: absolute; right: -2px; top: -9px; border: 8px solid transparent; border-left: 12px solid #6e7681; border-right: 0; }
+    .ct-pds-none { position: absolute; top: 96px; height: 64px; display: grid; place-items: center; border: 2px dashed #3d444d; border-radius: 14px; background: #0d1117; font: 400 19px/1 var(--mono); color: #6e7681; }
+    .ct-pds-arrow { position: absolute; top: 334px; width: 40px; text-align: center; font: 400 30px/1 var(--mono); color: #3d444d; transition: color .4s; }
+    .ct-pds-arrow.on { color: var(--ac); }
+    .ct-pds-ev { display: grid; gap: 8px; margin-top: 12px; }
+    .ct-pds-ev > div { display: grid; grid-template-columns: 30px 1fr; align-items: baseline; row-gap: 2px; }
+    .ct-pds-ev i { font: 700 20px/1 var(--mono); font-style: normal; color: var(--ac); opacity: 0; transition: opacity .4s; }
+    .ct-pds-ev b { font: 500 23px/1.15 var(--sans); color: #e6edf3; transition: color .4s; }
+    .ct-pds-stamp { margin-left: 12px; padding: 2px 8px; border: 2px solid var(--ac); border-radius: 6px; font: 700 14px/1 var(--mono); font-style: normal; letter-spacing: .12em; color: var(--ac); opacity: 0; transition: opacity .4s; }
+    .ct-pds-ev small { grid-column: 2; font: 400 15px/1.2 var(--mono); color: #6e7681; }
+    .ct-pds-ev small span { opacity: 0; transition: opacity .4s; }
+    .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-ev i,
+    .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-ev small span,
+    .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-stamp { opacity: 1; }
+    .ct-pds-ev s { text-decoration: none; transition: color .4s; }
+    .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-ev .drop b s { color: #6e7681; text-decoration: line-through 3px #c9d1d9; }
+    .ct-pds-ev .drop i { color: #9198a1; }
+    .ct-pds-ev .drop small span { color: #c9d1d9; }
+    .ct-pds-thesis { margin: 14px 0 0; font: 700 32px/1.15 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
+    .ct-pds-from { margin-top: 12px; font: 400 16px/1.3 var(--mono); color: #9198a1; }
+    .ct-pds-out { display: grid; grid-template-columns: 196px 1fr; gap: 16px; height: 100%; align-items: center; }
+    .ct-pds-tag { justify-self: start; padding: 4px 10px; border-radius: 8px; border: 1px solid #6e7681; font: 600 15px/1.1 var(--mono); letter-spacing: .1em; color: #c9d1d9; }
+    .ct-pds-tag.acc { border: 2px solid var(--ac); color: var(--ac); }
+    .ct-pds-name { display: grid; gap: 10px; align-content: center; }
+    .ct-pds-name b { font: 700 30px/1.12 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
+    .ct-pds-name small { font: 400 15px/1.3 var(--mono); color: #9198a1; }
+    .ct-pds-bars { position: relative; display: flex; align-items: flex-end; gap: 8px; height: 104px; padding: 0 4px; border-bottom: 2px solid #3d444d; }
+    .ct-pds-bars span { flex: 1; border-radius: 4px 4px 0 0; background: #6e7681; }
+    .ct-pds-axis { margin-top: 6px; font: 400 14px/1 var(--mono); color: #9198a1; }
+    .ct-pds-slope { display: block; overflow: visible; }
+    .ct-pds-slope text { font: 400 14px var(--mono); fill: #9198a1; }
+    .ct-pds-slope .v { font: 600 18px var(--mono); fill: #f0f6fc; }
+    @media (prefers-reduced-motion: reduce) { .ct-pds-box, .ct-pds-say b, .ct-pds-wait, [data-s].ct-pds-in, .ct-pds-arrow, .ct-pds-ev i, .ct-pds-ev b, .ct-pds-ev small span, .ct-pds-stamp { transition: none; } }
   `,
   build: ({ h, head, em, steps, runDurations }) => {
-    // each part lists the steps it shows (s), is current (cur) or is done (done) at
     const parts = [];
-    const tag = (el, steps) => (parts.push({ el, ...steps }), el);
-    const seg = (text, label, cur, done) =>
-      tag(h("span", { class: "ct-pds-seg", "data-tag": label }, text), {
-        cur,
-        done,
-      });
-    const say = (s, ...lines) =>
-      tag(
+    const show = (s, el) => (el.setAttribute("data-s", s), parts.push([el, s.split(" ")]), el);
+    const box = (x, y, w, ht, ...kids) => h("div", { class: "ct-pds-box", style: { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${ht}px` } }, ...kids);
+    const wait = (s, text) => show(s, h("div", { class: "ct-pds-wait" }, text));
+    const late = (s, ...kids) => show(s, h("div", { class: "ct-pds-in" }, ...kids));
+    const col = (x, name, stage) => h("div", { class: "ct-pds-col", style: { left: `${x}px` } }, name, stage ? h("i", {}, ` · stage ${stage}`) : null);
+    const arrow = (x, s) => show(s, h("div", { class: "ct-pds-arrow", "aria-hidden": "true", style: { left: `${x}px` } }, "→"));
+    const max = Math.max(...runDurations);
+
+    // Question lane stations: .cur marks where the question is at each step
+    const mine = box(
+      400, 240, 380, 230,
+      h("div", { class: "ct-pds-lane" }, "Candidates"),
+      wait("1 2 3 4", "waits for a question"),
+      late(
+        "1 2 3 4",
         h(
           "div",
-          { class: "ct-pds-say" },
-          lines.map(l => h("span", {}, ...[].concat(l))),
+          { class: "ct-pds-ev" },
+          h("div", {}, h("i", {}, "✓"), h("b", {}, "time to first reply"), h("small", {}, "outcome", h("span", {}, " · answers it"))),
+          h("div", {}, h("i", {}, "✓"), h("b", {}, "replies posted"), h("small", {}, "activity", h("span", {}, " · explains it"))),
+          h("div", { class: "drop" }, h("i", {}, "✗"), h("b", {}, h("s", {}, "repo stars"), h("em", { class: "ct-pds-stamp" }, "DROPPED")), h("small", {}, "popularity", h("span", {}, " · answers nothing"))),
         ),
-        { s },
-      );
-    const stages = [
-      ["Recover intent", "intent", "1", "2 3 4"],
-      ["Mine evidence", "evidence[]", "2", "3 4"],
-      ["Write the thesis", "thesis", "3", "4"],
-      ["Plan the beats", "beats[]", "3", "4"],
-      ["Explore ≥ 3 concepts", "concepts[]", "3", "4"],
-      ["Produce, classify", "Visualization", "0 4", ""],
-      ["Editorial review", "review", "4", ""],
-    ];
-    const rows = stages.map(([name, out, cur, done], i) =>
-      tag(h("div", { class: "ct-pds-st", style: { top: `${44 + i * 61}px` } }, h("i", {}, String(i + 1)), h("b", {}, name), h("code", {}, out)), { cur, done }),
+      ),
     );
-    const pane = (s, title, ...kids) =>
-      tag(h("div", { class: "ct-pds-pane" }, h("h3", {}, title), ...kids), {
-        s,
-      });
-    const max = Math.max(...runDurations);
+    const thesis = box(
+      820, 240, 300, 230,
+      h("div", { class: "ct-pds-lane" }, "Claim"),
+      wait("3 4", "waits for the evidence"),
+      late("3 4", h("p", { class: "ct-pds-thesis" }, "“New issues hear back sooner.”"), h("div", { class: "ct-pds-from" }, "written from the two kept facts, before any drawing")),
+    );
+    const slope = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    slope.setAttribute("class", "ct-pds-slope");
+    slope.setAttribute("viewBox", "0 0 230 170");
+    slope.setAttribute("width", "230");
+    slope.setAttribute("height", "170");
+    slope.setAttribute("aria-hidden", "true");
+    // median first reply in hours, before → after, on a zero-based scale (11 px per hour)
+    const y = hours => 140 - hours * 11;
+    slope.innerHTML = `<text x="115" y="12" text-anchor="middle">median first reply</text>
+      <line x1="50" y1="30" x2="50" y2="140" stroke="#3d444d" stroke-width="2"/><line x1="180" y1="30" x2="180" y2="140" stroke="#3d444d" stroke-width="2"/>
+      <line x1="50" y1="${y(9)}" x2="180" y2="${y(3)}" stroke="var(--ac)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="50" cy="${y(9)}" r="6" fill="var(--ac)"/><circle cx="180" cy="${y(3)}" r="6" fill="var(--ac)"/>
+      <text class="v" x="40" y="${y(9) + 6}" text-anchor="end">9 h</text><text class="v" x="190" y="${y(3) + 6}">3 h</text>
+      <text x="40" y="145" text-anchor="end">0</text><text x="50" y="162" text-anchor="middle">before</text><text x="180" y="162" text-anchor="middle">after</text>`;
+    const drawn = box(
+      1160, 240, 480, 230,
+      wait("4", "waits for the thesis"),
+      late(
+        "4",
+        h(
+          "div",
+          { class: "ct-pds-out" },
+          h("div", { class: "ct-pds-name" }, h("span", { class: "ct-pds-tag acc" }, "THESIS"), h("b", {}, "New issues hear back sooner"), h("small", {}, "states the finding")),
+          slope,
+        ),
+      ),
+    );
+    const stations = [[mine, "1 2"], [thesis, "3"], [drawn, "4"]];
+
     const board = h(
       "div",
       { class: "ct-pds-board", role: "img" },
-      h(
-        "div",
-        { class: "ct-pds-prompt" },
-        h("div", { class: "ct-pds-lbl" }, "Your prompt"),
-        say("0", "Use /cracktro to", seg("add a bar chart", "output", "0", ""), "of our run times"),
-        say(
-          "1 2 3 4",
-          "Use /cracktro to",
-          seg("tell the story of", "story", "3", "4"),
-          [seg("our triage workflow", "workflow", "1", "2 3 4"), ":"],
-          seg("did it reply faster?", "question", "2", "3 4"),
-          ["Add it as ", seg("#triage-story", "slide id", "4", "")],
+      col(0, "Prompt"),
+      col(400, "Mine evidence", 2),
+      col(820, "Write the thesis", 3),
+      col(1160, "Draw", 6),
+      h("span", { class: "ct-pds-ill" }, "ILLUSTRATIVE · SYNTHETIC"),
+      // chart lane: straight from the prompt to the drawing
+      box(0, 40, 360, 180, h("div", { class: "ct-pds-lane" }, "Ask for a chart"), h("div", { class: "ct-pds-say" }, "Use /cracktro to add a bar chart of our run times")),
+      h("div", { class: "ct-pds-jump", "aria-hidden": "true" }),
+      h("div", { class: "ct-pds-none", style: { left: "470px", width: "240px" } }, "no evidence"),
+      h("div", { class: "ct-pds-none", style: { left: "855px", width: "230px" } }, "no thesis"),
+      box(
+        1160, 40, 480, 180,
+        h(
+          "div",
+          { class: "ct-pds-out" },
+          h("div", { class: "ct-pds-name" }, h("span", { class: "ct-pds-tag" }, "TOPIC"), h("b", {}, "Run times"), h("small", {}, "names the data")),
+          h("div", {}, h("div", { class: "ct-pds-bars", "aria-hidden": "true" }, runDurations.map(m => h("span", { style: { height: `${(m / max) * 100}%` } }))), h("div", { class: "ct-pds-axis" }, "minutes per run")),
         ),
       ),
-      h("div", { class: "ct-pds-arrow", style: { left: "488px" } }, "→"),
-      h("div", { class: "ct-pds-tbl" }, h("div", { class: "ct-pds-lbl" }, "storytelling.md · stages"), rows),
-      h("div", { class: "ct-pds-arrow", style: { left: "1096px" } }, "→"),
-      h(
-        "div",
-        { class: "ct-pds-out" },
-        h("header", {}, h("div", { class: "ct-pds-lbl" }, "What it has to go on"), h("span", { class: "ct-pds-ill" }, "ILLUSTRATIVE")),
-        pane(
-          "0",
-          "Stage 6 · a chart",
-          h(
-            "div",
-            { class: "ct-pds-bars", "aria-hidden": "true" },
-            runDurations.map(m => h("span", { style: { height: `${(m / max) * 100}%` } })),
-          ),
-          h("div", { class: "ct-pds-topic" }, "Run times", h("small", {}, "a topic, not a finding")),
-          h("div", { class: "ct-pds-miss" }, h("span", {}, "intent ?"), h("span", {}, "question ?"), h("span", {}, "thesis ?")),
-        ),
-        pane(
-          "1",
-          "Stage 1 · intent",
-          h("p", {}, "Why the workflow exists, read in order from:"),
-          h(
-            "ul",
-            { class: "ct-pds-list" },
-            h("li", { "data-n": "1" }, "its intent: front matter"),
-            h("li", { "data-n": "2" }, "the prompt that created it"),
-            h("li", { "data-n": "3" }, "else inferred from its history"),
-          ),
-        ),
-        pane(
-          "2",
-          "Stage 2 · evidence[]",
-          h("div", { class: "ct-pds-q" }, "Did first replies get faster?"),
-          h(
-            "div",
-            { class: "ct-pds-led" },
-            h("em", {}, "outcome"),
-            h("span", {}, "time to first reply"),
-            h("em", {}, "activity"),
-            h("span", {}, "runs, replies posted"),
-            h("em", { class: "out" }, "dropped"),
-            h("span", {}, h("s", {}, "repo stars"), " · answers no question"),
-          ),
-        ),
-        pane(
-          "3",
-          "Stages 3–5 · thesis first",
-          h("p", { class: "ct-pds-thesis" }, "“New issues hear back sooner.”"),
-          h("p", {}, "Beats: establish → build → peak → release"),
-          h(
-            "div",
-            { class: "ct-pds-chips" },
-            h("span", { class: "ct-pds-chip" }, "strip plot"),
-            h("span", { class: "ct-pds-chip pick" }, "slope chart ✓"),
-            h("span", { class: "ct-pds-chip" }, "unit chart"),
-          ),
-        ),
-        pane(
-          "4",
-          "Stages 6–7 · #triage-story",
-          h("div", { class: "ct-pds-slide" }, h("strong", {}, "3×"), h("b", {}, "First replies 3× sooner"), h("small", {}, "slope chart · before / after")),
-          h("div", { class: "ct-pds-rule" }, h("span", {}, "Measured only with ", h("code", {}, "refresh/<slug>.md"), ":"), h("span", {}, "its query, n, window and snapshot.")),
-          h("span", { class: "ct-pds-stamp" }, "else ILLUSTRATIVE"),
-        ),
+      // question lane: one station per step
+      box(
+        0, 240, 360, 230,
+        h("div", { class: "ct-pds-lane" }, "Ask a question"),
+        wait("1 2 3 4", "waits for your question"),
+        late("1 2 3 4", h("div", { class: "ct-pds-say" }, "Use /cracktro to tell the story of our triage workflow: ", h("b", {}, "did it reply faster?"))),
       ),
+      arrow(360, "1 2 3 4"),
+      arrow(780, "3 4"),
+      arrow(1120, "4"),
+      mine,
+      thesis,
+      drawn,
     );
     const el = h(
       "section",
       { class: "slide ct build ct-pds" },
-      head("Build · data story", ["Ask a question, and the agent ", em("mines before it draws")], "Press → to turn a chart request into a story request."),
+      head("Build · data story", ["A chart request gets a topic; a question gets a ", em("thesis")], "Press → to race a question against a chart request."),
       board,
     );
     const aria = [
-      "Illustrative example. Left: the prompt “Use /cracktro to add a bar chart of our run times”; it names an output. Middle: storytelling.md's seven stages; only stage 6, produce, has a brief. Right: a grey bar chart titled with the topic “Run times”, with intent, question and thesis all marked unknown.",
-      "A story prompt replaces it: “Use /cracktro to tell the story of our triage workflow: did it reply faster? Add it as #triage-story.” The workflow name lights stage 1, recover intent: read from its intent front matter, then the prompt that created it, else inferred from its history.",
-      "The question lights stage 2, mine evidence: time to first reply (an outcome) and runs and replies (activity) enter the ledger; repo stars answer no question and are dropped.",
-      "“Tell the story” lights stages 3 to 5: the thesis “New issues hear back sooner” is written from the evidence, the beats are planned, and three concepts, strip plot, slope chart and unit chart, are explored before the slope chart is picked.",
-      "Peak: stages 6 and 7 produce and review #triage-story. Its number, 3× sooner first replies, counts as measured only with a query, n, window and snapshot in refresh/<slug>.md; this example has none, so it is stamped illustrative.",
+      "Illustrative two-lane diagram with columns prompt, mine evidence, write the thesis and draw. Top lane: the prompt “Use /cracktro to add a bar chart of our run times” jumps straight to the drawing, past empty “no evidence” and “no thesis” boxes, and lands on a grey bar chart of eight synthetic run times titled “Run times”, tagged topic: it names the data. The bottom lane is empty.",
+      "Bottom lane: the prompt “Use /cracktro to tell the story of our triage workflow: did it reply faster?” moves to mine evidence, where three candidates appear: time to first reply, replies posted and repo stars.",
+      "The question filters the candidates: time to first reply answers it and replies posted explains it, both kept; repo stars answer nothing and are struck out and dropped.",
+      "From the two kept facts the agent writes the thesis “New issues hear back sooner” before anything is drawn; the drawing column still waits.",
+      "Peak: the question lane's drawing arrives, a slope chart of synthetic median first reply falling from 9 hours before to 3 hours after, titled with the thesis “New issues hear back sooner”. Side by side, the chart request ended on a topic, the question on a thesis.",
     ];
     const st = steps(el, 4);
     const paint = () => {
       const s = el.dataset.step;
-      const at = list => list.split(" ").includes(s);
-      for (const { el: x, s: shows, cur, done } of parts) {
-        if (shows != null) x.classList.toggle("on", at(shows));
-        if (cur != null) {
-          x.classList.toggle("cur", at(cur));
-          x.classList.toggle("done", at(done));
-        }
-      }
+      for (const [x, at] of parts) x.classList.toggle("on", at.includes(s));
+      for (const [b, at] of stations) b.classList.toggle("cur", at.split(" ").includes(s));
       board.setAttribute("aria-label", aria[Number(s)]);
     };
     paint();
@@ -211,7 +176,7 @@ window.CracktroDeck.slide({
       id: "prompt-a-data-story",
       group: "build",
       notes:
-        "What: Two prompts about the same runs, with an illustrative workflow and synthetic numbers. “Add a bar chart of our run times” names an output, so only the drawing stage has a brief. “Tell the story of our triage workflow: did it reply faster?” sends the skill through storytelling.md: recover the workflow's intent, mine only the evidence that answers the question, write the thesis, plan beats and explore at least three concepts, then produce, classify and review the slide.\nWhy: The stages run in dependency order: no thesis before evidence is in the ledger, no picture before the thesis. A measured figure needs its query in refresh/<slug>.md; anything else is labelled illustrative.\nWhen: Name the skill, the workflow, the question you want answered and the slide id; let the agent mine before it draws.",
+        "What: Two prompts about the same workflow, with synthetic, illustrative numbers. “Add a bar chart of our run times” goes straight to drawing: no evidence is mined, no thesis is written, and the chart can only be titled with its topic. “Tell the story of our triage workflow: did it reply faster?” sends the skill through storytelling.md: it mines the candidates the question selects, drops repo stars because they answer nothing, writes the thesis from the two kept facts, and only then draws a slope chart titled with that thesis.\nWhy: The stages run in dependency order, no thesis before evidence and no picture before the thesis, so the question decides what reaches the slide. A measured number would also need its refresh query; this example is illustrative.\nWhen: Name the skill, the workflow and the question you want answered, not the chart type; let the agent pick the drawing after it has a claim.",
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
