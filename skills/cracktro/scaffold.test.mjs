@@ -107,7 +107,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(shared, /const TITLE = "My <talk>";/);
   let titleModule;
   runInNewContext(readFileSync(join(dir, "deck/deck/title.js"), "utf8"), {
-    window: { CracktroDeck: { slide: slide => (titleModule = slide) } },
+    window: { CracktroDeck: { slide: slide => (titleModule = slide), aw: { icons: { github: ["M0 0Z"] } } } },
   });
   const title = titleModule.build({
     h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
@@ -119,6 +119,9 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "gh skill install githubnext/cracktro skills/cracktro --agent universal --force",
     "/cracktro create deck",
   ]);
+  const repo = title.el.descendants().find(element => element.tag === "a");
+  assert.equal(repo.attrs.href, "https://github.com/githubnext/cracktro");
+  assert.match(repo.attrs.innerHTML, /<svg[^>]*><path d="M0 0Z"\/><\/svg>/);
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
   // Every slide list section matches a slide object id, or a band header's pinned id in BANDS.
   for (const s of slides) assert.match(deck, new RegExp(`id: "${s.id}"|\\[[^\\]]*"${s.id}"\\],`), s.id);
@@ -704,7 +707,7 @@ test("starter title copies each command and reports clipboard failures", async (
   const timers = new Map();
   const copied = [];
   const context = {
-    window: { CracktroDeck: { slide: slide => (titleModule = slide), reducedMotion: () => reducedMotion } },
+    window: { CracktroDeck: { slide: slide => (titleModule = slide), reducedMotion: () => reducedMotion, aw: { icons: { github: [] } } } },
     navigator: { clipboard: { writeText: async text => {
       if (denied) throw new Error("Clipboard denied");
       copied.push(text);
@@ -768,7 +771,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   // flow nodes record their options and leave a marker, so a test can read the nodes a slide's svg drew
   const nodes = [];
   const node = o => (nodes.push(o), `<!--aw:${nodes.length - 1}-->`);
-  const aw = { agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
+  const aw = { icons: { github: ["M0 0Z"] }, agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
   const modules = [];

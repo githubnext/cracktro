@@ -10,9 +10,13 @@ window.CracktroDeck.slide({
     .ct-title-copy:focus-visible { outline: 3px solid #8cf2a6; outline-offset: 3px; }
     .ct-title-copy[data-state="copied"] { border-color: #5fed83; background: #5fed83; color: #0d1117; }
     .ct-title-copy[data-state="error"] { border-color: #f85149; color: #ffb4a7; }
+    .ct-title-repo { display: inline-flex; align-items: center; gap: 16px; margin-top: 28px; padding: 14px 28px 14px 20px; border: 1px solid #3d444d; border-radius: 999px; background: #0d1117e8; color: #f0f6fc; font: 600 32px/1 var(--mono); text-decoration: none; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+    .ct-title-repo svg { width: 48px; height: 48px; fill: currentColor; flex: none; }
+    .ct-title-repo:hover { border-color: #5fed83; background: #21262d; transform: translateY(-2px); }
+    .ct-title-repo:focus-visible { outline: 3px solid #8cf2a6; outline-offset: 3px; }
     .ct-title-copy-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     @media (hover: none) { .ct-title-copy { opacity: 1; pointer-events: auto; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .ct-title-copy { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-title-copy, .ct-title-repo { transition: none; } .ct-title-repo:hover { transform: none; } }
   `,
   build: ({ h, letters, resetIndex, TITLE }) => {
     resetIndex();
@@ -56,6 +60,20 @@ window.CracktroDeck.slide({
       }, "Copy");
       return h("div", { class: "ct-title-command" }, h("code", {}, text), button, status);
     };
+    // GitHub's Mona (Invertocat) mark from the runtime's Octicons, linking to the skill's repository.
+    const mona = window.CracktroDeck.aw.icons.github.map(d => `<path d="${d}"/>`).join("");
+    const repo = h(
+      "a",
+      {
+        class: "ct-title-repo",
+        href: "https://github.com/githubnext/cracktro",
+        target: "_blank",
+        rel: "noopener noreferrer",
+        "aria-label": "githubnext/cracktro on GitHub",
+        innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${mona}</svg>`,
+      },
+      "githubnext/cracktro"
+    );
     return {
       id: "title",
       group: "intro",
@@ -71,7 +89,8 @@ window.CracktroDeck.slide({
           { class: "ct-title-commands" },
           command("gh skill install githubnext/cracktro skills/cracktro --agent universal --force", "install command"),
           command("/cracktro create deck", "agent prompt")
-        )
+        ),
+        repo
       ),
     };
   },
