@@ -63,7 +63,7 @@
         steps,
         stepped: typeof s.onNext === "function" || typeof s.onKey === "function",
         animated: typeof s.tick === "function",
-        evidence: !!s.evidence || !!s.el.querySelector(".evb"),
+        evidence: !!s.evidence || !!s.el.querySelector(".evb, .fm-evidence"),
         experimental: s.experimental || null,
         notesIllustrative: /illustrative|synthetic|simulated/i.test(s.notes || ""),
         labelIllustrative: /illustrative|synthetic|simulated/i.test(last),

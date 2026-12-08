@@ -3433,6 +3433,15 @@
         s.id = id;
       }
     }
+    // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
+    // node that represents its source, so the proof opens in context.
+    {
+      const old = slides.filter(s => s.evidence).map(s => `#${s.id}`);
+      if (old.length)
+        console.warn(
+          `CracktroDeck: the slide \`evidence\` field is deprecated (${old.join(", ")}); pass \`evidence\` to the aw.agent, person or aw.box node that represents the source, or place CracktroDeck.evidence(cfg) beside the claim`,
+        );
+    }
 
     const stage = h(
       "div",

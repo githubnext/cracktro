@@ -61,12 +61,13 @@ exception list. Label synthetic parts illustrative.
 Keep the title slide first and alone in a header-less group, separate from
 `intro`; omit that group from `BANDS`, optionally label it in `SOLO`, give it
 its own `THEME` entry and include it in the full tour. `SOLO` names a row; it
-does not suppress a header present in `BANDS`. Every workflow story slide must set an `evidence`
-config so the runtime shows its top-right button; an excerpt bundled in a data object alone does not create
-the button. Add buttons to other measured or source-backed slides only when the pinned excerpt directly
+does not suppress a header present in `BANDS`. Every workflow story slide must attach an `evidence`
+config to the flow node that represents its source (`aw.agent`, a person or `aw.box`), so clicking the node
+opens the excerpt; an excerpt bundled in a data object alone renders nothing, and the slide-level `evidence`
+field (top-right button) is deprecated. Attach evidence to other measured or source-backed slides only when the pinned excerpt directly
 supports their claim. Each workflow slide needs its dossier, slide metadata, speaker notes, refresh plan for
 measured data, and voice when available. Run both story checks, applicable refresh and evidence checks,
-preview every evidence-backed slide and open its button to verify the excerpt, and run layout-provided tests
+preview every evidence-backed slide and click each evidence node to verify the excerpt, and run layout-provided tests
 and performance guard. Report unavailable validation; never invent evidence or dispatch workflows.
 
 Structure (mandatory, reviewed in phase 7):
@@ -340,8 +341,9 @@ Every AW slide carries:
 3. Measured strip: `MEASURED · <WINDOW> · snapshot <date>` plus 2 to 4 numbers, or an `ILLUSTRATIVE` label.
    When the snapshot is the window's end, shorten it to `MEASURED · <start> → <end> (snapshot)` and keep the
    tag on one line (`white-space: nowrap`); a date split across lines reads as two facts.
-4. A per-row pinned `evidence:` config that renders the top-right button; verify the button and excerpt in
-   preview. Bundling an excerpt without passing it to the slide is not sufficient. Optional
+4. Pinned `evidence:` configs on the flow nodes that represent their sources (the agent, the safe output it
+   writes); verify each node opens its excerpt in preview. Bundling an excerpt without passing it to a node
+   is not sufficient, and the slide-level `evidence` field is deprecated. Optional
    `/agentic-workflows` prompt line.
 
 Flow slides explain, they do not decorate. Build them with `aw.lanes` (one lane per job: activation, agent,
@@ -403,8 +405,8 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
     for its size; `story/check.mjs` prints no band-size warning.
 - Re-run each refresh query once and compare with the slide's numbers.
 - Preview loop (`SKILL.md`): open every slide, step to its last step, capture `.stage`; on each
-  evidence-backed slide, open the top-right button and verify its highlighted excerpt and source link. Check
-  the skin cycle (T) and sound toggle; no console warnings from `create` (tours, ids).
+  evidence-backed slide, click each evidence node (or button) and verify its highlighted excerpt and source link. Check
+  the skin cycle (T) and sound toggle; no console warnings from `create` (tours, ids, deprecated slide `evidence`).
 - Tests (the layout's optional `tests` path and documented runner) and the
   performance guard (`perf.md`) when available; otherwise report them as not
   run. Do not assume a `docs/` application or gh-aw's browser spec.
@@ -576,8 +578,10 @@ these historical figures into a new deck as current evidence.
   `deck.js` (never fetched) and links its exact lines at a full commit SHA:
   `href` must be a code-view `blob/<40-hex>/<path>?plain=1#L<first>-L<last>`
   permalink matching the excerpt (validated by the runtime; `?plain=1` makes
-  Markdown files show numbered lines instead of rendering). Prefer the slide
-  `evidence` field (top-right `.evb-slot` button). Excerpts must stay easy to
+  Markdown files show numbered lines instead of rendering). Attach each to
+  the flow node that represents its source (an `aw.agent`, person or
+  `aw.box` `evidence` option); the slide `evidence` field (top-right
+  `.evb-slot` button) is deprecated. Excerpts must stay easy to
   regenerate: add and re-pin them only with `refresh/evidence.md`
   (`refresh/evidence.mjs` checks every excerpt against its pin and
   `repin <ref>` rewrites `deck.js` and the tests). A panel may instead quote

@@ -12,7 +12,7 @@ const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
 const html = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
 <div id="cracktro-loader">Loading</div>
-<script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));</script>
+<script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));window.warns=[];const warn=console.warn;console.warn=(...a)=>{warns.push(a.join(" "));warn(...a)};</script>
 <script src="/runtime.js"></script><script>
 const {h,aw,evidence}=CracktroDeck;
 let step=0,until=0;
@@ -37,7 +37,7 @@ window.uiSounds=[];
 CracktroDeck.create({
   width:1600,height:900,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red")}],
+  slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
   css:".fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
@@ -455,9 +455,13 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         const entered = evd.open;
         evd.close();
         await new Promise(r => setTimeout(r, 50));
-        return { fails, markup, clicked, closed, entered, sounds: [...uiSounds], errors: window.errors };
+        return { fails, markup, clicked, closed, entered, sounds: [...uiSounds], errors: window.errors,
+          deprecated: { warns: warns.filter(w => /deprecated/.test(w)), slots: document.querySelectorAll(".cr-evb-slot").length } };
       });
       assert.deepEqual(result.errors, []);
+      assert.equal(result.deprecated.slots, 1, "a deprecated slide evidence field still renders its button");
+      assert.equal(result.deprecated.warns.length, 1);
+      assert.match(result.deprecated.warns[0], /^CracktroDeck: the slide `evidence` field is deprecated \(#red\); pass `evidence` to the aw\.agent, person or aw\.box node/);
       assert.match(result.fails[0], /tooltip or evidence, not both/);
       assert.match(result.fails[1], /^CracktroDeck\.aw: evidence: href must link the generated issue itself/);
       assert.match(result.markup.cls, /\bfm-out fm-tooltip fm-evidence\b/);

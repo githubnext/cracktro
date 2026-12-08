@@ -1172,11 +1172,11 @@
       id: "show-evidence",
       group: "build",
       notes:
-        "What: The evidence panel is an illustrative, static preview of a feature in the shared runtime; real evidence is a bundled excerpt pinned to a public source.\nWhy: Readers can inspect the exact lines behind a claim without a network request, and the deck pauses while the panel is open.\nWhen: Add an evidence config to a slide when it makes a verifiable claim; YAML and Markdown excerpts need a pinned code-view permalink to their exact source lines.",
+        "What: The evidence panel is an illustrative, static preview of a feature in the shared runtime; real evidence is a bundled excerpt pinned to a public source.\nWhy: Readers can inspect the exact lines behind a claim without a network request, and the deck pauses while the panel is open.\nWhen: Attach an evidence config to the flow node that represents the source when a slide makes a verifiable claim; YAML and Markdown excerpts need a pinned code-view permalink to their exact source lines.",
       el: h(
         "section",
         { class: "slide ct build" },
-        head("Build · evidence", ["Show ", em("evidence")], "Bundle the source excerpt with the slide, so a reader can inspect the exact lines behind a claim."),
+        head("Build · evidence", ["Show ", em("evidence")], "Attach the source excerpt to the node it backs, so a reader can inspect the exact lines behind a claim."),
         h(
           "div",
           { class: "ct-cols" },
@@ -1192,9 +1192,9 @@
           h(
             "div",
             { class: "ct-card" },
-            h("div", { class: "ct-lbl" }, "ADD TO A SLIDE"),
-            h("pre", { class: "ct-code" }, "evidence: {\n  kind: ", h("b", {}, '"yaml"'), ",\n  file, title, first, lines,\n  mark, note, href: ", h("b", {}, "pinnedPermalink"), ",\n}"),
-            row(["Button"], "The runtime opens a modal with the bundled lines"),
+            h("div", { class: "ct-lbl" }, "ATTACH TO A FLOW NODE"),
+            h("pre", { class: "ct-code" }, "aw.box({ x, y, icon, evidence: {\n  kind: ", h("b", {}, '"yaml"'), ",\n  file, title, first, lines,\n  mark, note, href: ", h("b", {}, "pinnedPermalink"), ",\n} })"),
+            row(["Click"], "The node opens a modal with the bundled lines"),
             row(["Esc"], "Close and return focus to the same slide"),
             h("p", { class: "ct-note" }, "Opening it holds the slide clock and animations. YAML/Markdown links point to exact lines at a pinned commit.")
           )

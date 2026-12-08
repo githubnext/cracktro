@@ -24,7 +24,10 @@ declare namespace CracktroDeck {
     /** Public, static equivalent for the reading view. Derive tables and text from the data used on stage. */
     reading?: ReadingSlide;
     experimental?: string;
-    /** A Show evidence button the runtime pins top right (below a badge); place `evidence(cfg)` by hand instead to tie it to a demo step. */
+    /**
+     * A Show evidence button the runtime pins top right (below a badge).
+     * @deprecated Attach evidence to the flow node that represents its source (`aw.agent`, a person or `aw.box` `evidence`), or place `evidence(cfg)` beside the claim. Still rendered; `create` warns.
+     */
     evidence?: Evidence;
     key?: string;
     under?: string;
