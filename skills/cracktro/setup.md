@@ -123,6 +123,16 @@ Commit the scaffolded deck, including `runtime.js`, `pdf.js` and `fonts/`; the p
   cinematic transitions). Accuracy still applies. See `visual-language.md` §6.
 - Voice (optional): `voice: <folder>` keeps the recorded voice track outside the deck; the scaffold copies it
   into `<deck>/voice/`. Default `<deck>/voice`. See `voice.md`.
+- Share previews (optional): use the deployed deck's `url`, a short `social-title` and
+  `social-description` based on the repository's public README or About text, and a
+  `social-image` with `social-image-alt`. Prefer a public landscape PNG or JPEG
+  (around 1200 × 630) that represents the deck and loads without authentication.
+  Use absolute HTTPS URLs (HTTP also accepted), without credentials or fragments.
+  Use only public text and URLs; never put secrets in metadata. Quote values
+  containing `#` so they aren't read as comments.
+  Scaffold writes the tags into new `index.html` files. It preserves existing deck
+  HTML, so update the `<head>` on existing decks rather than rerunning scaffold
+  to change their preview.
 
 `scaffold.mjs` and `build/layout.js` read front matter for docs build, voice and performance. One `key: value`
 per line; filesystem paths relative to repository root.
@@ -133,6 +143,10 @@ deck: website/static/cracktro
 slides: website/static/cracktro/slides.md
 serve: website/static
 url: https://OWNER.github.io/REPO/cracktro/
+social-title: "Project: An interactive tour"
+social-description: Explore how the project works in an interactive talk deck.
+social-image: https://OWNER.github.io/REPO/cracktro/cover.png
+social-image-alt: Title slide of the project tour
 people: mascots
 engines: workflow
 visualization: editorial

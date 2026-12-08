@@ -1,4 +1,4 @@
-// Cracktro deck layout (.github/cracktro.md front matter: `deck`, `slides`, `serve`, `voice`, `url`, `people`, `engines`, `visualization`, `release`), shared by scaffold.mjs,
+// Cracktro deck layout (.github/cracktro.md front matter), shared by scaffold.mjs,
 // the docs build (integration.js, slides.js), tts/voice.mjs and the tests. The layout is per repository and written
 // on first run per setup.md; paths resolve against the repository root, never against this skill's install location.
 
@@ -9,17 +9,22 @@ import { VISUALIZATION_MODES, visualizationMode } from "./visualization.js";
 
 export const LAYOUT = ".github/cracktro.md";
 
-// `key: value` lines of the layout file's front matter (values may carry a trailing `# comment`).
+// `key: value` lines; quote values containing `#` to distinguish them from a trailing comment.
 export const readLayout = text => {
   const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] || "";
   return Object.fromEntries(
     fm
       .split(/\r?\n/)
       .map(l => /^([\w-]+):(.*)$/.exec(l))
-      .map(m => m && [m[1], m[2].split("#")[0].trim()])
+      .map(m => m && [m[1], layoutValue(m[2])])
       .filter(m => m && m[1])
-      .map(m => [m[0], m[1].replace(/^["']|["']$/g, "")])
   );
+};
+
+const layoutValue = raw => {
+  const value = raw.trim();
+  const quoted = /^(["'])(.*?)\1(?:\s+#.*)?$/.exec(value);
+  return quoted?.[2] ?? value.split(/(?:^|\s)#/, 1)[0].trimEnd();
 };
 
 // Nearest directory at or above `start` holding LAYOUT, else "".
