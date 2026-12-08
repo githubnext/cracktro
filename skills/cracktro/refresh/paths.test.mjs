@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const guide = readFileSync(new URL("./README.md", import.meta.url), "utf8");
@@ -19,10 +20,12 @@ for (const layout of [
     const root = realpathSync(mkdtempSync(join(tmpdir(), "cracktro-refresh-paths-")));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const skill = join(root, "active skill's $files", "cracktro");
-    mkdirSync(join(skill, "build"), { recursive: true });
-    for (const file of ["layout.js", "visualization.js"]) {
-      cpSync(new URL(`../build/${file}`, import.meta.url), join(skill, "build", file));
-    }
+    // Skip fixtures: other tests create and delete transient hosts there concurrently.
+    const build = fileURLToPath(new URL("../build/", import.meta.url));
+    cpSync(build, join(skill, "build"), {
+      recursive: true,
+      filter: src => !/^fixtures([\\/]|$)|\.test\.mjs$/.test(relative(build, src)),
+    });
     mkdirSync(join(skill, ".github"));
     writeFileSync(join(skill, ".github/cracktro.md"), "---\ndeck: wrong-deck\nserve: .\n---\n");
     const host = join(root, "host checkout");
