@@ -119,6 +119,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "gh skill install githubnext/cracktro skills/cracktro --agent universal --force",
     "/cracktro create deck",
   ]);
+  assert.equal(title.el.descendants().find(element => element.tag === "p").textContent, "A skill to generate an interactive tour of your Agentic Workflows factory rooted in data.");
   const repo = title.el.descendants().find(element => element.tag === "a");
   assert.equal(repo.attrs.href, "https://github.com/githubnext/cracktro");
   assert.match(repo.attrs.innerHTML, /<svg[^>]*><path d="M0 0Z"\/><\/svg>/);

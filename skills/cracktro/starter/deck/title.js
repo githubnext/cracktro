@@ -2,6 +2,7 @@
 window.CracktroDeck.slide({
   id: "title",
   css: `
+    .ct-title-slogan { max-width: 1500px; margin: 0 0 36px; color: #e6edf3; font: 500 44px/1.3 var(--sans); text-wrap: balance; }
     .ct-title-commands { position: relative; display: grid; gap: 12px; width: min(1500px, 100%); padding: 28px 36px; border: 1px solid #3d444d; border-radius: 14px; background: #0d1117e8; text-align: left; }
     .ct-title-command { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 20px; align-items: center; }
     .ct-title-command code { color: #e6edf3; font: 500 48px/1.35 var(--mono); overflow-wrap: anywhere; }
@@ -84,6 +85,7 @@ window.CracktroDeck.slide({
         { class: "slide ct ct-title home" },
         h("div", { class: "kicker" }, "SELF-TEACHING TALK DECK"),
         h("h1", {}, letters(TITLE, "l-grad")),
+        h("p", { class: "ct-title-slogan" }, "A skill to generate an interactive tour of your Agentic Workflows factory rooted in data."),
         h(
           "div",
           { class: "ct-title-commands" },
