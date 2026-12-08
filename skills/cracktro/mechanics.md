@@ -452,7 +452,9 @@ is a viewport PNG, including visible chrome; use a `.stage` element capture
 for chrome-free PR images. Keep captures uncommitted.
 
 The CLI uses an existing `playwright`, `@playwright/test` or `playwright-core`
-installation from the project or skill location; it installs nothing.
+installation from the project, skill location or global npm root (including
+`@playwright/cli`); it installs nothing. For final-build, chrome-free captures
+or a README gallery, see [readme-gallery.md](readme-gallery.md).
 Set `CHROME_PATH` for an existing browser (`playwright-core` needs one);
 `CRACKTRO_SHOOT_CHROME_ARGS` optionally supplies launch flags. `--help` works
 without browser packages. Report missing package/browser prerequisites
