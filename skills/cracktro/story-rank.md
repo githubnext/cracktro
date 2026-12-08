@@ -12,6 +12,14 @@ Tools in `story/`: `rank-extract.js` (page-side extractor and capturer, `window.
 
 ## Procedure
 
+**New slide gate**: Every new slide, including a title or band header, needs a
+current total of at least **80/100**. Judge any new title or header explicitly
+in step 3 (the `judge:` list omits them), and use `rank --all` in step 4.
+Review the rendered slide, revise anything below 80, and re-extract and
+re-rank after changes before storing the passing score. Missing or stale
+scores do not pass. The worst-slide selection in step 6 is for remake passes,
+not new slides.
+
 1. **Extract** what each slide shows at its first and last step. Serve the repository root (so the extractor is fetchable) and open the deck in the browser canvas:
 
    ```bash

@@ -519,6 +519,11 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
   With slide metadata and `deck.json`, the checker also warns about unknown band slide IDs and checks
   title (first slide)/finale (last slide, plus `finale`/`finale-*` IDs) solo bands.
   Bundled skill examples are not the host's story inventory.
+- Every new slide must earn a story rank of at least **80/100** before publishing
+  the deck. Judge the rendered slides using [the story rank procedure](story-rank.md#procedure),
+  revise and re-rank any slide below 80, and store the passing scores with
+  `story/rank.mjs store`. Use `rank --all` to check the title and band headers
+  as well as the other slides; missing or stale scores do not pass.
 - `node --check` each edited JS file; `node <skill-dir>/refresh/evidence.mjs` exits 0.
 - Structure check in preview (fail and fix, do not report):
   - `CracktroDeck.deck().slides[0].group` is used by no other slide, and its row has no band header.
