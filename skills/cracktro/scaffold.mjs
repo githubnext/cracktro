@@ -151,7 +151,7 @@ ${loaderHead}
       K: kiosk. C: captions. V: voice. P: presenter window (kiosk only).
       M: sound. Q: motion. T / Shift+T: next / previous skin (when available).
       X: exit filtered view. B: return to tour after a jump (when available).
-      Ctrl+1: zoom (+/- adjusts). Ctrl+2: draw. Ctrl+3: break timer. Ctrl+4: spotlight ([/] adjusts).
+      Ctrl+1: zoom (+/- adjusts). Ctrl+2: draw. Ctrl+3: break timer.
       In draw mode: R/G/B/O/Y/P selects ink, Ctrl+Z undoes, E erases.
       Ctrl+drag: box. Ctrl+Shift+drag: arrow. Escape: dismiss active tool, notes or kiosk.
       In the slide map, use its keyboard manual for map-specific shortcuts.

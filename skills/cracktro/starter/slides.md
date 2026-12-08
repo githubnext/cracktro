@@ -929,7 +929,7 @@ presenting, booth, live talk, speaker tools
 #### Captions
 
 - Next, presenting.
-- Kiosk mode, captions and voice, then drawing, zoom and the spotlight.
+- Kiosk mode, captions and voice, then drawing and zoom.
 
 ### A booth screen runs this talk without you {#kiosk-captions-and-voice}
 
@@ -971,26 +971,26 @@ ranked: 2026-12-08
 why: Clear K→C→V peak→P release arc with labelled illustrative lengths, but monitor, presenter notes and bar compete and the bar's segment widths are not proportional to time.
 fix: Stepped timeline and crew clusters: make the bar a true (illustrative) time axis and shrink the presenter mock to a cue — "The screen waits for the last word, not the clock".
 
-### Point, zoom and spotlight without leaving the slide {#draw-zoom-and-spotlight}
+### Point and zoom without leaving the slide {#draw-and-zoom}
 
 #### Summary
 
-Ctrl+2 draws, Ctrl+1 zooms and Ctrl+4 spotlights over any slide; the three combine on one point, and Esc releases zoom and spotlight while the ink stays with its slide.
+Ctrl+2 draws and Ctrl+1 zooms over any slide; the two combine on one point, and Esc releases the zoom while the ink stays with its slide.
 
 #### Keywords
 
-pointing, annotate, ink, draw mode, arrow, box, ink colour, Ctrl 2, zoom, magnify, Ctrl 1, spotlight, Ctrl 4, Esc, ZoomIt
+pointing, annotate, ink, draw mode, arrow, box, ink colour, Ctrl 2, zoom, magnify, Ctrl 1, Esc, ZoomIt
 
 #### Captions
 
 - Ever watched a room hunt for the one bar you were talking about?
-- Here the slide itself is your pointer: an arrow, a zoom and a spotlight all land on the same point, and nothing underneath changes.
+- Here the slide itself is your pointer: an arrow and a zoom land on the same point, and nothing underneath changes.
 - And when the moment has passed?
-- Escape lifts the zoom and the spotlight, but the arrow stays on that slide until you press it again.
+- Escape lifts the zoom, but the arrow stays on that slide until you press it again.
 
 #### Reading
 
-[{"type":"text","text":"The stage shows a sample slide with no data while four tool rows build up beside it. Ctrl+2 enters draw mode: drag to draw an arrow, Ctrl+drag to draw a box, and press R, G, B, O, Y or P to change the ink colour. Ctrl+1 magnifies around the pointer; + and - set the zoom level. Ctrl+4 dims everything except a circle around the pointer; [ and ] resize it."},{"type":"text","text":"At the peak, the arrow, the zoom and the spotlight all land on the same point of the sample slide. Esc then turns off zoom and spotlight while the ink stays with that slide; a second Esc clears the ink and leaves draw mode."}]
+[{"type":"text","text":"The stage shows a sample slide with no data while three tool rows build up beside it. Ctrl+2 enters draw mode: drag to draw an arrow, Ctrl+drag to draw a box, and press R, G, B, O, Y or P to change the ink colour. Ctrl+1 magnifies around the pointer; + and - set the zoom level."},{"type":"text","text":"At the peak, the arrow and the zoom land on the same point of the sample slide. Esc then turns off the zoom while the ink stays with that slide; a second Esc clears the ink and leaves draw mode."}]
 
 #### Visualization
 
@@ -1005,11 +1005,11 @@ devices: annotation, highlight
 
 total: 82.5
 scores: thesis 2, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: 9b2943c1fdcb
+fingerprint: c9fba6864390
 rubric: 1
 ranked: 2026-12-08
-why: Clean Draw→Zoom→Spotlight peak→Esc release on a labelled sample slide, but the title is a feature promise and the key rail is a list beside a generic chart.
-fix: Code ↔ consequence split: pair each key row with its effect drawn on the sample slide — "Ink, zoom and spotlight land on one point; Esc keeps only the ink".
+why: Heading names a capability (point and zoom) rather than the audience payoff the captions set up, and the key table carries most of the meaning while the mock only illustrates it.
+fix: Side-by-side race / strike-out (slide-patterns.md): an unmarked sample chart where the room hunts versus the same chart with ink and zoom landing on one bar — "Two keys end the room's hunt for your bar".
 
 ### Jump anywhere; B brings you back {#slide-map-and-timer}
 
