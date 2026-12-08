@@ -309,8 +309,8 @@
   "layout": "Measured chart that animates into evidence: a 20-page prompt-book timeline with stamp glyphs, margin-note rules for workflow PRs, and three amendment slips below",
   "interaction": "After the stepped story, hover any page for its run date and agent-declared reason; click an amendment slip to open its old/new lines via Show evidence.",
   "band": {
-    "id": "meta",
-    "role": "Turns the camera on the deck itself: the workflow that keeps this talk current, shown with its held nights and small accepted fixes, as an honest unfinished coda."
+    "id": "honest-craft",
+    "role": "Release of the honest-craft band. Turns the camera on the deck itself: the workflow that keeps this talk current, shown with its held nights and small accepted fixes, as an honest unfinished coda."
   },
   "review": {
     "stage": "plan",

@@ -268,8 +268,8 @@
   "layout": "Dense canvas grid: 2,161 file dots with a register overlay",
   "interaction": "After the last step, hover any file dot to read its namespace stamp or 'no logger'; Show evidence opens the pre-flight grep predicate from go-logger.md.",
   "band": {
-    "id": "continuous-improvement",
-    "role": "The steady-cadence instrumenter: proves small daily PRs merge reliably, then asks whether instrumentation that merges is instrumentation that gets used."
+    "id": "hand-offs",
+    "role": "Peak of the hand-offs band. The steady-cadence instrumenter: proves small daily PRs merge reliably, then asks whether instrumentation that merges is instrumentation that gets used."
   },
   "reconsider": [
     "Any '[log] ' PR with the go-logger footer closes unmerged in a refresh window.",

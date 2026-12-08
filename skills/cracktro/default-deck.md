@@ -22,7 +22,8 @@ Paths use gh-aw's layout; substitute the layout's `deck`, `slides` and skill dir
 - Scratch goes to `$TMPDIR/cracktro-default/` (never committed): `context.md`, `inventory.json`,
   `clusters.json`, `raw/` (cached API output shared by child sessions), `stories/<slide-id>.json` (dossiers)
   and `stories/deck.json` (deck and band arcs).
-- Gate after phase 4: show the context brief, cluster table, deck arc and each AW's thesis. Interactive: confirm with the
+- Gate after phase 4: show the context brief, cluster table, band plan (each band's theme, question and 3 to 7
+  slides), deck arc and each AW's thesis. Interactive: confirm with the
   user. Autopilot: state the assumptions and continue.
 
 ## Phases
@@ -71,6 +72,9 @@ Structure (mandatory, reviewed in phase 7):
   workflow band, stating the thesis as a problem/answer with one live metaphor and no data.
 - Diversity: no two slides in a band share a `slide-patterns.md` archetype, and adjacent slides never share
   a layout, even across bands. Shared data tables are fine; a shared per-AW slide factory is not a design.
+- Bands: every band with a header is one section with one theme and one dramatic question, told in 3 to 7
+  main-line slides (`story-craft.md` §6 Band size). Never ship a one- or two-slide band; only header-less solo
+  slides (title, inspiration, a standalone finale) stand alone.
 
 <!-- instruction-prefix-end -->
 
@@ -180,8 +184,8 @@ scratch. Any number that does not reproduce on a second run is dropped, not roun
   (`since` matches update time).
 - Label and comment events: attribute by actor (`github-actions[bot]` for safe outputs) from
   `issues/<n>/events`; assignments made through another token are not the agent's.
-- Single-AW repository: one story, not a fleet. Spend the bands on its front door (input volume), its
-  steps and guardrails (prompt and safe outputs), then measured outcomes; skip clustering.
+- Single-AW repository: one story, not a fleet. Spend the bands (3 to 7 slides each) on its front door (input
+  volume), its steps and guardrails (prompt and safe outputs), then measured outcomes; skip clustering.
 
 ## 4. Cluster, discover stories and compose the arc
 
@@ -199,9 +203,15 @@ Cluster by job-to-be-done, from safe outputs first, then trigger, then name and 
 | releases, deploys, incident follow-up | Release and operations |
 | workflows that maintain workflows or instructions | Meta |
 
-- 3 to 7 clusters. Merge clusters with one AW into the nearest neighbour or "More workflows".
+- 3 to 7 clusters, then plan each as a band of 3 to 7 main-line slides (`story-craft.md` §6 Band size): its AW
+  slides plus, where the evidence supports them, a flow slide for its mechanism, a roster or a measured result.
+  A cluster that yields fewer than 3 slides merges into the neighbouring band whose question it answers (or a
+  "More workflows" band with a real question of its own); never pad a band with a slide the evidence does not
+  support. A cluster that yields more than 7 splits into two bands with separate questions, or hangs the rest
+  under a column head (below).
 - Each cluster is a band (`group`) with a header (`Band header (<band>):` in `slides`) naming the problem it
-  solves. Header titles render at about 150 px in a 960 px column: keep them to two or three short words
+  solves; its `deck.json` arc states the band's theme, the dramatic question it opens and how its last slide
+  answers it, and its slides follow the shape for its size (`story-craft.md` §6 Band shape). Header titles render at about 150 px in a 960 px column: keep them to two or three short words
   (about 12 characters per line), e.g. "The pipeline", not "How a command runs". Inside a band, order AWs as a pipeline (intake before review before improvement) and, for more than
   6, make the strongest AW the column head (`key`) and hang the rest `under` it (`mechanics.md`).
 - Over about 40 AWs: per-AW slides for the active ones with the most measured impact; the rest appear on the
@@ -211,29 +221,38 @@ Per AW, run stages 3–4 (`story-craft.md`): patterns, thesis, limits, structure
 dossier. Then compose each band's arc and the deck arc in `deck.json` (`story-craft.md` §6). The skeleton
 below is the default deck arc; per-AW slides take their headline from the thesis.
 
-Deck skeleton (`deck.json` bands and slide ids; non-AW slides need no dossier):
+Deck skeleton (`deck.json` bands and slide ids; non-AW slides need no dossier). Every band below with a header
+holds 3 to 7 main-line slides; the title, inspiration and finale are `solo: true` punctuation:
 
 1. Title (its own band, e.g. `group: "title"` in `SOLO` with its own `THEME`): repository name and the
    thesis. Nothing else shares its row; `intro` starts the next band.
-2. Context: what the repository builds and for whom; measured activity strip.
-3. Inventory: every AW as a tile coloured by cluster, triggers on a 24 h clock (event vs schedule), counts.
-4. Inspiration (header-less `SOLO` interlude, `concept-style.md`): the thesis as a problem/answer statement
+2. Opening band (`intro`, 3 to 5 slides; theme "the setting", question "what does this repository need
+   automated?"):
+   - Context: what the repository builds and for whom; measured activity strip.
+   - Pain points: the problems the automation answers (labels, issue titles, CONTRIBUTING), measured where the
+     window allows.
+   - Project history and team, when they support the thesis (below).
+   - Inventory, the payoff: every AW as a tile coloured by cluster, triggers on a 24 h clock (event vs
+     schedule), counts.
+3. Inspiration (header-less `SOLO` interlude, `concept-style.md`): the thesis as a problem/answer statement
    with one live metaphor drawn from the repository's own context (e.g. "every red build is an unopened
    letter"). No numbers, no workflow names; it is the breath before the bands.
-5. How an AW runs (flow explainer): one AW, ideally the most representative, traced end to end through
+4. How an AW runs (flow explainer), opening the first workflow band as its Establisher: one AW, ideally the
+   most representative, traced end to end through
    swimlanes for the activation, agent (read-only tools) and safe-output (write-scoped) jobs, with a
    travelling token and one stepped beat per stage, ending at the human gate and the merged/closed outcome.
    Pin its `on:` + `safe-outputs:` excerpt as evidence.
-6. One band per cluster: header (problem), then one slide per AW, each a different archetype from
+5. One band per cluster: header (problem and question), then 3 to 7 main-line slides, one per AW, each a different archetype from
    `slide-patterns.md` (see phase 6). A band whose AWs work differently (a `workflow_run` repair loop, a
    cross-repo hand-off, a slash-command dialogue) gets its own flow slide for that mechanism.
-7. Hand-offs: where one AW's output is another's input (an issue filed by A, assigned by B, fixed by the
-   coding agent, reviewed by C), from shared labels, footers and triggers; draw it as a flow, not a table.
-8. Guardrails: aggregate permissions, safe outputs, network and threat detection across the fleet, with
-   evidence.
-9. Results: window totals that the per-AW refresh skills already measure (no new queries).
-10. Finale: gaps (clusters without AWs, top pain points left), next workflows to add, the docs link the
-   content rules allow.
+6. Closing band (theme "the fleet", question "does it hold together?"; 3 slides):
+   - Hand-offs: where one AW's output is another's input (an issue filed by A, assigned by B, fixed by the
+     coding agent, reviewed by C), from shared labels, footers and triggers; draw it as a flow, not a table.
+   - Guardrails: aggregate permissions, safe outputs, network and threat detection across the fleet, with
+     evidence.
+   - Results: window totals that the per-AW refresh skills already measure (no new queries).
+7. Finale (header-less coda): gaps (clusters without AWs, top pain points left), next workflows to add, the
+   docs link the content rules allow.
 
 Record each slide's archetype in its dossier `layout` and list the bands in `deck.json`: `story/check.mjs`
 fails when two slides in a planned band share an archetype. A `custom` layout must be named
@@ -361,6 +380,8 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
     each band with a distinct mechanism has its own.
   - A table of slide → band → archetype (from `--inventory`) shows no archetype twice in a band and no two
     adjacent slides alike; captures of a band's slides side by side do not look like the same template.
+  - Every band with a header has 3 to 7 main-line slides that answer its `deck.json` question in the shape
+    for its size; `story/check.mjs` prints no band-size warning.
 - Re-run each refresh query once and compare with the slide's numbers.
 - Preview loop (`SKILL.md`): open every slide, step to its last step, capture `.stage`; on each
   evidence-backed slide, open the top-right button and verify its highlighted excerpt and source link. Check
