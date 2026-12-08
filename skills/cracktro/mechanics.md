@@ -328,6 +328,9 @@ Keep contrast against the brightest glow overlap, not just the base.
 Skins overlay theme data in order: band theme, `skin.band`, `skin.dark` or
 `skin.light`, then `skin.bands[group]`; `fixed` theme keys resist overrides.
 T/Shift+T cycles skins; link `skin=...` and `aw-skin` storage select one.
+Saved viewer preferences (`aw-*`, `cracktro-*` in localStorage) are keyed with
+the first path segment, `aw-skin@/repo/`, because GitHub Pages serves every
+project site of an owner from one origin; a site-root deck keeps bare names.
 Skin typography/tokens/sound are overlays too (`theme.md`).
 
 Prefer `CracktroDeck.synth({ music, sounds, ... })` for the `sound` passed to

@@ -322,14 +322,35 @@ test("--scheme auto writes the dark starters following prefers-color-scheme", t 
     if (pick) storage["aw-scheme"] = pick;
     else delete storage["aw-scheme"];
     const documentElement = { dataset: {} };
-    runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { localStorage, matchMedia: () => ({ matches }), document: { documentElement } });
+    runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location: { pathname: "/" }, localStorage, matchMedia: () => ({ matches }), document: { documentElement } });
     assert.equal(documentElement.dataset.scheme, want, `pick ${pick}, prefers light ${matches}`);
     assert.equal(storage["aw-loader"], want === "light" ? "L" : "D");
   }
   // storage that throws still paints the system preference
   const documentElement = { dataset: {} };
-  runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { localStorage: { getItem() { throw new Error("blocked"); } }, matchMedia: () => ({ matches: true }), document: { documentElement } });
+  runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location: { pathname: "/" }, localStorage: { getItem() { throw new Error("blocked"); } }, matchMedia: () => ({ matches: true }), document: { documentElement } });
   assert.equal(documentElement.dataset.scheme, "light");
+});
+
+// GitHub Pages serves an owner's project sites from one origin: the inline scripts key storage with the repo path, as
+// runtime.js does, so another repo's (or the site root's) pick never reaches this deck's first paint.
+test("index.html's inline loader scripts key storage with the repo path", () => {
+  const storage = {
+    "aw-scheme": "light", "aw-scheme@/repo-b/": "light", "aw-loader-dark@/repo-a/": "A",
+    "aw-skin": "neon", "aw-motion": "off", "aw-skin@/repo-a/": "paper",
+  };
+  const localStorage = { getItem: k => storage[k] ?? null, setItem: (k, v) => (storage[k] = v) };
+  const documentElement = { dataset: {} };
+  const location = { pathname: "/repo-a/", hash: "", search: "" };
+  runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location, localStorage, matchMedia: () => ({ matches: false }), document: { documentElement } });
+  assert.equal(documentElement.dataset.scheme, "dark", "another repo's light pick is not read back");
+  assert.equal(storage["aw-loader@/repo-a/"], "A");
+  assert.equal(storage["aw-loader"], undefined, "the site root's map is untouched");
+  storage["aw-loader@/repo-a/"] = JSON.stringify({ skins: { neon: { "--ld-bg": "#f00" }, paper: { "--ld-bg": "#fff" } } });
+  const props = {}, l = { style: { setProperty: (k, v) => (props[k] = v) }, dataset: {} };
+  runInNewContext(loaderBody("T").match(/<script>([\s\S]*?)<\/script>/)[1], { location, localStorage, URLSearchParams, document: { getElementById: () => l }, addEventListener() {} });
+  assert.equal(props["--ld-bg"], "#fff", "this repo's skin, not the site root's");
+  assert.equal(l.dataset.motion, undefined, "the site root's motion choice is not read back");
 });
 
 test("an unknown --scheme fails before writing any file", t => {

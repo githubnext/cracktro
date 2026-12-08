@@ -252,7 +252,7 @@ declare namespace CracktroDeck {
     sounds?: Record<string, SynthSound>;
     /** Muted until the viewer presses M (when no choice is saved); default false. */
     muted?: boolean;
-    /** localStorage key for the mute choice; default "aw-mute". */
+    /** localStorage key for the mute choice, keyed with the repo path like every saved preference ("aw-mute@/repo/"); default "aw-mute". */
     storage?: string;
     /** Set false to drop the slide-change whoosh. */
     whoosh?: boolean;
@@ -353,7 +353,7 @@ declare namespace CracktroDeck {
     tokens?: Record<string, string | number>;
     /** Tokens for light mode, over the (mirrored) `tokens`; a skin's `lightTokens` overlay them. */
     lightTokens?: Record<string, string | number>;
-    /** Named looks cycled with T / Shift+T, linked with `skin=<name>` and remembered in localStorage (aw-skin). */
+    /** Named looks cycled with T / Shift+T, linked with `skin=<name>` and remembered in localStorage (aw-skin, keyed with the repo path). */
     skins?: Record<string, Skin>;
     /** Default skin name; defaults to the first in `skins`. */
     skin?: string;
