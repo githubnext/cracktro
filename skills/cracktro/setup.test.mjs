@@ -19,9 +19,9 @@ test("layout release is shared by on-demand and CI installs", () => {
   assert.match(setup, /cracktro-setup` skill; it installs `release`/);
 });
 
-test("Pages workflow uses slim runners for preparation, upload, and deployment", () => {
+test("Pages workflow uses slim runners for preparation and deployment", () => {
   assert.ok(workflow, "setup must provide a Pages workflow");
-  for (const job of ["prepare-cracktro", "upload", "deploy"]) {
+  for (const job of ["prepare-cracktro", "deploy"]) {
     const body = workflow.match(new RegExp(`^  ${job}:\\n([\\s\\S]*?)(?=^  [\\w-]+:|$(?![\\s\\S]))`, "m"))?.[1];
     assert.ok(body, `workflow includes ${job}`);
     assert.match(body, /^    runs-on: ubuntu-slim$/m);
@@ -51,19 +51,16 @@ test("Pages publishing transfers the prepared artifact and limits deployment per
   assert.ok(workflow);
   const body = job => workflow.match(new RegExp(`^  ${job}:\\n([\\s\\S]*?)(?=^  [\\w-]+:|$(?![\\s\\S]))`, "m"))?.[1];
   const prepare = body("prepare-cracktro");
-  const upload = body("upload");
   const deploy = body("deploy");
-  assert.ok(prepare && upload && deploy);
+  assert.ok(prepare && deploy);
+  assert.equal(body("upload"), undefined, "preparation uploads the Pages artifact directly");
   assert.match(workflow, /^permissions: \{\}$/m);
   assert.match(prepare, /permissions:\n      contents: read/);
   assert.match(prepare, /persist-credentials: false/);
   assert.doesNotMatch(prepare, /(?:pages|id-token|contents): write/);
-  assert.match(prepare, /actions\/upload-artifact@[\da-f]{40}[\s\S]*name: cracktro-static[\s\S]*path: _cracktro-site/);
-  assert.match(upload, /needs: prepare-cracktro/);
-  assert.match(upload, /permissions: \{\}/);
-  assert.match(upload, /actions\/download-artifact@[\da-f]{40}[\s\S]*name: cracktro-static[\s\S]*path: _cracktro-site/);
-  assert.match(upload, /actions\/upload-pages-artifact@[\da-f]{40}[\s\S]*path: _cracktro-site/);
-  assert.match(deploy, /needs: upload/);
+  assert.match(prepare, /actions\/upload-pages-artifact@[\da-f]{40}[^\n]*\n        with:\n          path: _cracktro-site/);
+  assert.doesNotMatch(workflow, /actions\/(?:upload|download)-artifact@/);
+  assert.match(deploy, /needs: prepare-cracktro/);
   assert.match(deploy, /permissions:\n      pages: write[^\n]*\n      id-token: write/);
 });
 

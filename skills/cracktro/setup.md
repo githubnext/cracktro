@@ -307,22 +307,7 @@ jobs:
           mkdir -p _cracktro-site/cracktro
           cp -R website/static/cracktro/. _cracktro-site/cracktro/
           node .agents/skills/cracktro/build/cli.mjs --root . --out-dir _cracktro-site
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cracktro-static
-          path: _cracktro-site
-          if-no-files-found: error
-
-  upload:
-    name: Upload Pages artifact
-    needs: prepare-cracktro
-    runs-on: ubuntu-slim
-    permissions: {} # Same-run artifact download/upload uses the runner token, not GITHUB_TOKEN.
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: cracktro-static
-          path: _cracktro-site
+      # Same-run artifact upload uses the runner token; no extra GITHUB_TOKEN scope.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _cracktro-site
@@ -330,7 +315,7 @@ jobs:
   deploy:
     name: Deploy Pages
     if: github.ref == 'refs/heads/main' # Actual default branch, including manual runs.
-    needs: upload
+    needs: prepare-cracktro
     runs-on: ubuntu-slim
     permissions:
       pages: write # Create the Pages deployment.
