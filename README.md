@@ -8,12 +8,12 @@ skill out of Git:
 
 ```bash
 RELEASE="vMAJOR.MINOR.PATCH"
-gh skill install githubnext/cracktro "skills/cracktro@$RELEASE" --agent github-copilot --scope project --force
+gh skill install githubnext/cracktro "skills/cracktro@$RELEASE" --agent universal --scope project --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
 For on-demand setup, vendor the standalone [`cracktro-setup`](skills/cracktro-setup/SKILL.md) skill
-with `gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --dir .github/skills --force` and commit it; route deck tasks to it from
+with `gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --agent universal --scope project --force` and commit it; route deck tasks to it from
 `AGENTS.md`, and keep the release tag in `.github/cracktro.md`. See the
 [skill README](skills/cracktro/README.md) for setup, preview, updates and CI.
 

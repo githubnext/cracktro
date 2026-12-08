@@ -14,20 +14,22 @@ skill out of Git:
 
 ```bash
 RELEASE="vMAJOR.MINOR.PATCH"
-gh skill install githubnext/cracktro "skills/cracktro@$RELEASE" --agent github-copilot --scope project --force
+gh skill install githubnext/cracktro "skills/cracktro@$RELEASE" --agent universal --scope project --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
 For on-demand setup, vendor the standalone setup skill and route deck tasks to it:
 
 ```bash
-gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --dir .github/skills --force
+gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --agent universal --scope project --force
 ```
+
+Commit `.agents/skills/cracktro-setup/`.
 
 Add this route to `AGENTS.md`:
 
 > Before any Cracktro deck task (create, edit, preview, test, capture, publish),
-> follow `.github/skills/cracktro-setup/SKILL.md`.
+> follow `.agents/skills/cracktro-setup/SKILL.md`.
 
 Set `release: vMAJOR.MINOR.PATCH` in `.github/cracktro.md`. The setup skill reads that release,
 installs only when stale, and loads Cracktro in the current session.

@@ -5,7 +5,7 @@ description: Install and load this repository's released Cracktro skill before a
 
 # Cracktro setup
 
-Standalone bootstrap. Vendor with `gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --dir .github/skills --force`; commit it. Needs only `gh` (with `gh skill`), `grep`, network, and `.github/cracktro.md` with `release: vMAJOR.MINOR.PATCH` in front matter.
+Standalone bootstrap. Vendor with `gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --agent universal --scope project --force`; commit `.agents/skills/cracktro-setup/`. Needs only `gh` (with `gh skill`), `grep`, network, and `.github/cracktro.md` with `release: vMAJOR.MINOR.PATCH` in front matter.
 
 Before creating, editing, previewing, testing, capturing, or publishing a Cracktro deck, from the repository root:
 
@@ -14,7 +14,7 @@ Before creating, editing, previewing, testing, capturing, or publishing a Crackt
 3. Install:
 
    ```sh
-   gh skill install githubnext/cracktro "skills/cracktro@$release" --agent github-copilot --scope project --force
+   gh skill install githubnext/cracktro "skills/cracktro@$release" --agent universal --scope project --force
    ```
 
 4. Install fails, or `gh skill`/network unavailable: stop; report the error. No fallback.

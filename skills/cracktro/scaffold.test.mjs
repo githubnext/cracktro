@@ -19,6 +19,13 @@ function fixture(t) {
   return dir;
 }
 
+test("setup skill installs both skills for the universal agent", () => {
+  const setup = readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8");
+  assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro-setup@\$RELEASE" --agent universal --scope project/);
+  assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal --scope project/);
+  assert.doesNotMatch(setup, /--dir\b/);
+});
+
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
@@ -33,7 +40,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   const ids = readdirSync(join(dir, "deck/deck")).map(file => file.replace(/\.js$/, ""));
   const deck = [shared, ...slides.filter(s => ids.includes(s.id)).map(s => readFileSync(join(dir, "deck/deck", `${s.id}.js`), "utf8"))].join("\n");
   assert.match(shared, /const TITLE = "My <talk>";/);
-  assert.match(deck, /gh skill install githubnext\/cracktro "skills\/cracktro@\$RELEASE"/);
+  assert.match(deck, /gh skill install githubnext\/cracktro "skills\/cracktro@\$RELEASE" --agent universal/);
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
   // Every slide list section matches a slide object id, or a band header's pinned id in BANDS.
   for (const s of slides) assert.match(deck, new RegExp(`id: "${s.id}"|\\[[^\\]]*"${s.id}"\\],`), s.id);
