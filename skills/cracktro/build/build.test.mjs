@@ -132,7 +132,7 @@ test("build/check warn on stale tour/band ids and source captions but still gene
   assert.match(warnings.join("\n"), /band "retired" names unknown header slide id: deleted-header/);
   assert.match(warnings.join("\n"), /band "retired" matches no slide/);
   assert.match(warnings.join("\n"), /tour "computed" slides cannot be checked statically/);
-  assert.match(warnings.join("\n"), /stale source captions\.js.*content\/talk\.md.*scaffold\.mjs --reading/);
+  assert.match(warnings.join("\n"), /stale source captions\.js.*content[\\/]talk\.md.*scaffold\.mjs --reading/);
   assert.doesNotMatch(warnings.join("\n"), /tour "aliases"/);
   assert.deepEqual(result.order, [{ band: "intro", slides: ["opening"] }, { band: "finale", slides: ["ending"] }]);
   const warningCount = warnings.length;
