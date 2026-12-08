@@ -51,7 +51,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   execFileSync(process.execPath, [fileURLToPath(new URL("./scaffold.mjs", import.meta.url)), "--dir", "deck", "--title", "Reading fixture"], { cwd: dir });
   const server = await serve(dir);
   t.after(() => new Promise(resolve => server.close(resolve)));
-  const browser = launch(chrome, [], 15000);
+  const browser = launch(chrome, []);
   t.after(() => browser.close());
   const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
