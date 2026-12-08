@@ -398,7 +398,7 @@ rubric: 1
 ranked: 2026-12-08
 fix: visual-language.md direct-labels + highlight: mute the 14 unloaded guide names to a count so only the swapping LOADED pair carries colour; title "Each prompt swaps in only the guide it names"
 
-### Ask a question, and the agent mines before it draws {#prompt-a-data-story}
+### A chart request gets a topic; a question gets a thesis {#prompt-a-data-story}
 
 #### Notes
 
@@ -406,33 +406,34 @@ illustrative
 
 #### Summary
 
-Prompt the /cracktro skill with a workflow and a question, not a chart: it recovers the workflow's intent, mines only the evidence that answers the question and writes the thesis before it draws, and a number counts as measured only with its refresh query; otherwise it is labelled illustrative.
+Two prompts race through the same stations: a chart request skips evidence and thesis and ends on a chart titled with its topic, while a question makes the /cracktro skill mine evidence first, drop what answers nothing, write the thesis, and only then draw a chart titled with that finding.
 
 #### Keywords
 
-data story, storytelling, data mining, prompt, /cracktro, storytelling.md, workflow, question, intent, evidence ledger, thesis, beats, concepts, refresh, measured, illustrative, action title
+data story, storytelling, data mining, prompt, /cracktro, storytelling.md, question, evidence, thesis, topic title, action title, strike-out, slope chart, illustrative
 
 #### Captions
 
-- Ask for a bar chart and you get one: a topic for a title and no question behind it.
-- Name the workflow instead, and the agent starts where the workflow started: why it was built.
-- Your question picks the evidence. Anything that answers nothing, like repo stars, never reaches the slide.
-- Only now does it write the thesis, and it sketches three pictures before choosing one.
-- The number arrives last: three times sooner, but measured only with its query, window and snapshot. Without them it says illustrative.
+- Ask for a chart and you win the race: it's drawn at once, and its title can only say what the data is about.
+- Ask a question about the workflow instead, and the agent goes digging first: what could answer it?
+- Your question is the filter. Stars look impressive, but they say nothing about reply speed, so they never reach the slide.
+- Only what survives becomes the claim, written down before a single line is drawn.
+- Now the drawing has a job: prove the sentence above it. Same agent, same skill; the question made the difference.
 
 #### Reading
 
 [
-  {"type": "text", "text": "Illustrative example. A prompt that names an output, \"Use /cracktro to add a bar chart of our run times\", gives only the drawing stage a brief: no intent, question or thesis. A story prompt, \"Use /cracktro to tell the story of our triage workflow: did it reply faster? Add it as #triage-story\", sends the skill through the seven stages of storytelling.md in order. The workflow name lets it recover intent from the workflow's intent front matter, the prompt that created it, or its history. The question decides which evidence is mined: time to first reply and runs enter the ledger, repo stars answer nothing and are dropped. The thesis is written from that evidence before any picture, three concepts are explored, and the slide is produced, classified and reviewed. Its headline number, first replies 3× sooner, counts as measured only with a query, n, window and snapshot in refresh/<slug>.md; this example has none, so it is labelled illustrative."},
-  {"type": "table", "caption": "The seven storytelling.md stages and what the story prompt gives each", "columns": ["Stage", "Output", "From the prompt"], "rows": [["1 Recover intent", "intent", "the workflow name"], ["2 Mine evidence", "evidence[]", "the question"], ["3 Write the thesis", "thesis", "tell the story"], ["4 Plan the beats", "beats[]", "tell the story"], ["5 Explore at least 3 concepts", "concepts[]", "tell the story"], ["6 Produce, classify", "Visualization", "the slide id"], ["7 Editorial review", "review", "—"]]}
+  {"type": "text", "text": "Illustrative example with synthetic numbers. Two prompts about the same repository race through the storytelling.md stations: mine evidence (stage 2), write the thesis (stage 3) and draw (stage 6). \"Use /cracktro to add a bar chart of our run times\" goes straight to drawing: no evidence is mined and no thesis is written, so the bar chart can only be titled with its topic, \"Run times\". \"Use /cracktro to tell the story of our triage workflow: did it reply faster?\" stops at every station. The question selects candidates: time to first reply answers it and replies posted explains it, so both are kept; repo stars answer nothing and are struck out. From the two kept facts the agent writes the thesis \"New issues hear back sooner\" before drawing, then picks a slope chart of median first reply, 9 hours before and 3 hours after, titled with that thesis. Name the workflow and the question, not the chart type."},
+  {"type": "table", "caption": "What each prompt gives the pipeline (illustrative)", "columns": ["Prompt", "Evidence mined", "Thesis", "Drawing"], "rows": [["Add a bar chart of our run times", "none", "none", "bar chart titled Run times (topic)"], ["Tell the story of our triage workflow: did it reply faster?", "time to first reply, replies posted kept; repo stars dropped", "New issues hear back sooner", "slope chart, 9 h to 3 h, titled with the thesis"]]}
 ]
 
 #### Visualization
 
 slide-type: diagram
-narrative-pattern: journey, contrast
-techniques: table, illustration
-composition: panels
+narrative-pattern: contrast, journey
+analytical-intent: comparison
+techniques: custom:prompt-race, slope-chart, bar-chart
+composition: juxtaposed
 animation: progressive-reveal, staged-transition
 devices: highlight, annotation, direct-labels
 
