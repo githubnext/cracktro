@@ -244,8 +244,10 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   await navigate("?view=reading&cc=0#slide-map-and-timer");
   assert.equal(await js("document.querySelector('#cracktro-read-captions').textContent"), "Closed captions");
   assert.deepEqual(await captionTurns(), [
-    "Where can I jump to a slide or pause for a break?",
-    "G opens the map with tours and a keyboard manual; Ctrl+3 opens the timer, also available from the map.",
+    "Someone asks about a slide twenty minutes back. Do you lose your route to answer?",
+    "Not here: jump straight to it from the map, and the tour quietly keeps your place.",
+    "One key, B, and you are back on the same stop, at the very step you left.",
+    "And when the room needs a break, Ctrl+3 puts a countdown over the deck without leaving the slide.",
   ]);
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `
     if (location.search.includes('check=integrated')) {
