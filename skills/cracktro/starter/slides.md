@@ -1103,34 +1103,34 @@ rubric: 1
 ranked: 2026-12-08
 fix: visual-language.md `journey` on the live map: add a visible 'slide numbers' label to clear the unlabelled-numbers flag and drop the D/manual footer line to tighten focus; title "Detour anywhere; B returns you to the same step"
 
-### Every slide has a low vision mode {#accessibility-reading-and-voice}
+### Three keys turn any slide into large, still text {#accessibility-reading-and-voice}
 
 #### Summary
 
-The low vision reading view is the deck's low vision friendly mode. Tab, Enter, Enter swaps any slide's small, faint, moving stage picture for a page of large, high-contrast plain text that holds still: its heading, summary, drawing in words and captions, in the Light or Dark palette the reader picks. Kiosk voice reads the captions aloud; Q stills the stage.
+The low vision reading view is the deck's low vision friendly mode. Tab, Enter, Enter carries each part of a slide off the stage onto a plain page: the faint title becomes a large heading, the moving figures become a drawing in words, and the thin caption strip becomes a transcript, in high-contrast text that holds still. The reader then picks a Light or Dark palette.
 
 #### Keywords
 
-accessibility, low vision, low vision friendly, reading view, Tab, large text, high contrast, color palette, dark mode, plain text, drawing in words, captions, kiosk voice, reduced motion
+accessibility, low vision, low vision friendly, reading view, Tab, large text, high contrast, color palette, dark mode, plain text, drawing in words, captions, transcript, kiosk voice, reduced motion
 
 #### Captions
 
-- A projector picks one picture for the whole room, and for anyone with low vision its small, faint, moving text is hard to follow.
-- So the deck gives them a way out: three keystrokes turn any slide into a page of large, high-contrast text that holds still.
-- The drawing comes along as words, and the captions as a transcript, so nothing on the stage is lost.
-- Then the reader picks Light or Dark, and the deck remembers. Rather listen? Kiosk voice reads these captions aloud.
+- A projector shows one picture for the whole room, and for anyone with low vision its faint title, moving figures and thin caption strip slip away.
+- Tab, then Enter, opens Accessibility settings with Low vision reading view already chosen.
+- One more Enter, and every piece moves onto a plain page: the title grows into a heading, the figures turn into words, the captions into a transcript, and nothing moves.
+- Then the reader picks Light or Dark, and the deck remembers. Rather listen? Kiosk voice reads these captions aloud, and Q stills the stage.
 
 #### Reading
 
 [
-  {"type":"text","text":"This is the deck's low vision friendly mode. On the left, a mock-up of this slide on the stage: a faint title, small dim text, two moving figures and a thin caption strip. On the right, the same slide as its low vision reading page, with the page text drawn as placeholder lines. Tab reveals a hidden Accessibility settings button, Enter opens it with Low vision reading view already focused, and Enter again swaps the stage for a page: Back to stage and Color palette controls, then the heading, the summary, this text describing the drawing, and the closed captions, in large near-black text on white with nothing moving. Accessibility is also in the slide map header, and a link with ?view=reading opens the page directly."},
-  {"type":"text","text":"In the last step the palette switches from Light to Dark, near-white text on near-black; the deck remembers the choice. The page's text follows the browser's text size, and Previous slide, Next slide and Jump to slide move through the talk one page at a time. Back on stage, Q, or Disable animations in Accessibility settings, stills every animation. To listen instead, kiosk voice reads the same captions aloud."}
+  {"type":"text","text":"This is the deck's low vision friendly mode. On the left, a mock-up of a slide on the stage: a faint title, two softly moving figures and a thin caption strip. On the right, the same slide's low vision reading page, its text drawn as placeholder lines. Tab reveals a hidden Accessibility settings button, and Enter opens it with Low vision reading view already focused. On the next Enter, three highlighted boxes lift off the stage and fly across, growing as they go: the title lands on the page's heading, the figure pair on the drawing in words, and the caption strip on the closed captions. The summary fills in between them, under Back to stage and Color palette controls, in large near-black text on white with nothing moving."},
+  {"type":"text","text":"In the last step the palette switches from Light to Dark, near-white text on near-black; the deck remembers the choice. Accessibility is also in the slide map header, and a link with ?view=reading opens the page directly. The page's text follows the browser's text size, and Previous slide, Next slide and Jump to slide move through the talk one page at a time. Back on stage, Q, or Disable animations in Accessibility settings, stills every animation. To listen instead, kiosk voice reads the same captions aloud."}
 ]
 
 #### Visualization
 
 slide-type: guide
-narrative-pattern: transformation, contrast
+narrative-pattern: transformation
 techniques: illustration, custom:greeked-text
 composition: juxtaposed
 animation: morph, progressive-reveal
