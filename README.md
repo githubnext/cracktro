@@ -19,40 +19,20 @@ Cracktro is an agent skill for creating and maintaining interactive, browser-bas
 
 ## Get started
 
-In the repository where you want the deck, install a reviewed immutable
-[release](https://github.com/githubnext/cracktro/releases). Replace the example
-version with the release you reviewed:
+In the repository where you want the deck, install the skill and select
+`cracktro` when prompted:
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro@v0.1.3 --agent universal --force
+gh skill install githubnext/cracktro
 ```
 
-The landing page's `gh skill install githubnext/cracktro` opens an interactive
-skill picker. Keep the installed `.agents/skills/cracktro/` directory out of Git.
-Git, Node.js, a GitHub CLI with `gh skill`, and Python 3 for local preview are
-required.
-
-Open the repository in a coding agent that supports skills and run:
+Then run the skill in your coding agent:
 
 ```text
-/cracktro Discover this repository's deck layout and create a starter talk deck.
+/cracktro
 ```
 
-The skill discovers and confirms the layout, creates `.github/cracktro.md` and
-sets up the deck. Ask for a minimal skeleton instead of the tutorial if you
-prefer; existing talk content is preserved on reruns. See the
-[skill README](skills/cracktro/README.md) for preview, updates and CI.
-
-The deck previews as static files. Optional
-[build integrations](skills/cracktro/setup.md#build-integration) for Astro, Vite or other
-generators refresh captions, JSON-LD and the agent-guide slide index without
-rewriting source HTML.
+See the [skill README](skills/cracktro/README.md) for more information.
 
 For debugging or contributing to Cracktro's implementation, see
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
-
-## Releases
-
-Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, then creates a `vMAJOR.MINOR.PATCH` tag and GitHub release with generated release notes. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
-
-Each release attaches a runtime-only bundle, `cracktro-runtime-vMAJOR.MINOR.PATCH.tar.gz`, built by `.github/scripts/runtime-bundle.mjs`, with a `SHA256SUMS` file and a build-provenance attestation. Its layout and verification steps are in [setup.md](skills/cracktro/setup.md#runtime-release-bundle).
