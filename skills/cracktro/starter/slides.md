@@ -1138,13 +1138,13 @@ devices: highlight, annotation, direct-labels
 
 #### Rank
 
-total: 68.4
-scores: thesis 3, arc 2, focus 1, encoding 2, evidence -, voice 2, memorability 2
-fingerprint: 0bf445994b3c
+total: 84.2
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: a2870ab5d105
 rubric: 1
 ranked: 2026-12-08
-why: Focus: ~245 words with the reading page reprinting the summary and captions verbatim, plus a five-key rail, so the 200% rewrap peak is buried (text-heavy, captions-read-slide).
-fix: visual-language.md `transformation` morph (stage tile → page) with slide-patterns.md 'Side-by-side race / strike-out': greek the page body to lines, make the 200% rewrap the single accented peak and step the Tab/Enter/Enter keys; title "At double size the slide rewraps instead of cutting off"
+why: Encoding: the stage-to-page mapping lives only in the transient flyers (they fade at the Dark release, so the held frame shows two unlinked greeked panels), and 'large, still text' is never legible: both frames are the same size and the page is placeholder bars, so the low-vision payoff rests on bar thickness and labels. Focus: the peak lands about eight things at once (frame border, arrow, toolbar, four blocks including an unflown summary, three flyers), and Dark appears twice (page dropdown and the key-rail chip). Memorability: the greeked mock-slide-in-a-frame plus key rail is the same vocabulary as #draw-and-zoom and #kiosk-captions-and-voice.
+fix: visual-language.md `transformation` with object continuity on slide-patterns.md 'Transform pipeline' (two states side by side, chips naming each part): render the page heading as this slide's real title in large system text (greek only the body) so the payoff is readable, tag the stage's title, figure pair and caption strip with the same chips the page blocks carry and keep those chips lit after the flyers land, let the summary arrive one beat after the three flown blocks, and move the Dark choice onto the page's own dropdown instead of a second rail chip; title "Tab, Enter, Enter lifts any slide into large, still text"
 
 ### Your talk replaces this tutorial; the engine stays {#make-it-yours}
 
