@@ -46,7 +46,6 @@ export async function startPreview({ cwd = process.cwd(), dir, port = 4329 } = {
   const index = await realpath(join(deck, "index.html"));
   if (!inside(root, index) || !(await stat(index)).isFile()) throw new Error(`deck index must be a regular file inside preview root: ${index}`);
 
-  const base = root.endsWith(sep) ? root : `${root}${sep}`;
   let hosts = new Set();
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -71,9 +70,11 @@ export async function startPreview({ cwd = process.cwd(), dir, port = 4329 } = {
       }
       if (pathname.split("/").includes("..")) throw failure(403, "Path is outside preview root");
       let path = resolve(root, `.${pathname}`);
-      if (path !== root && !path.startsWith(base)) throw failure(403, "Path is outside preview root");
+      let rel = relative(root, path);
+      if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) throw failure(403, "Path is outside preview root");
       path = await realpath(path);
-      if (path !== root && !path.startsWith(base)) throw failure(403, "Symlink escapes preview root");
+      rel = relative(root, path);
+      if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) throw failure(403, "Symlink escapes preview root");
       let info = await stat(path);
       if (info.isDirectory()) {
         if (!pathname.endsWith("/")) {
