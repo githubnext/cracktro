@@ -100,7 +100,7 @@ vendored. When `<skill-dir>` is inside the repository (for example
 `.agents/skills/cracktro/`), add it to `.gitignore` if it is not already
 ignored, and never stage or commit it; a user-scope install needs no ignore
 entry. Read the installed version from `metadata.github-ref` in
-`<skill-dir>/SKILL.md` (for example `refs/tags/v0.1.0`; use the tag, or the
+`<skill-dir>/SKILL.md` (for example `refs/tags/<version>`; use the tag, or the
 commit SHA when no tag was installed) and record the reinstall command in the
 layout's Skill section; any CI that builds the deck must pin the same version
 (see [Build integration](#build-integration)). Commit the scaffolded deck,
@@ -144,7 +144,7 @@ Not committed (`.agents/skills/cracktro/` is in `.gitignore`). Reinstall on dema
 from the repository root — after a fresh clone, in a new worktree, or in CI before
 a build that imports `build/` helpers:
 
-    gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project --force
+    gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project --force
 
 CI pins the same version (<workflow file and step>). To upgrade, change the tag here
 and in CI, rerun the command, then rerun `node .agents/skills/cracktro/scaffold.mjs`
@@ -202,23 +202,21 @@ layout's Skill section, and update both together. When the build imports
 
 ```yaml
 - name: Install Cracktro skill
-  run: gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project --force
+  run: gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project --force
   env:
     GH_TOKEN: ${{ github.token }}
 ```
 
-For the framework-neutral CLI, a shallow fetch at the pinned commit SHA
-(`git ls-remote https://github.com/githubnext/cracktro 'refs/tags/v0.1.0^{}'`)
-keeps the tooling outside the checkout and needs no `gh` authentication:
+For the framework-neutral CLI, install the pinned skill into a directory
+outside the checkout with `--dir`, so nothing lands in the working tree:
 
 ```yaml
-- name: Fetch Cracktro build tooling
-  run: |
-    git init -q "$RUNNER_TEMP/cracktro"
-    git -C "$RUNNER_TEMP/cracktro" fetch -q --depth 1 https://github.com/githubnext/cracktro 6f0d77b35ff95608bc25e9cbdce102a7bff77b2f # v0.1.0
-    git -C "$RUNNER_TEMP/cracktro" checkout -q FETCH_HEAD
+- name: Install Cracktro build tooling
+  run: gh skills add githubnext/cracktro cracktro@<version> --dir "$RUNNER_TEMP/skills" --force
+  env:
+    GH_TOKEN: ${{ github.token }}
 - run: npm run build
-- run: node "$RUNNER_TEMP/cracktro/skills/cracktro/build/cli.mjs" --root . --out-dir dist
+- run: node "$RUNNER_TEMP/skills/cracktro/build/cli.mjs" --root . --out-dir dist
 ```
 
 The CLI runs from any path; `--root` selects the consuming repository and its

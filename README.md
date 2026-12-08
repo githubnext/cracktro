@@ -5,7 +5,7 @@ Cracktro is an agent skill for creating and maintaining interactive, browser-bas
 Install it in your repository with GitHub CLI, pinned to a release:
 
 ```bash
-gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project
+gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project
 ```
 
 The installed skill (`.agents/skills/cracktro/`) is local tooling: add it to

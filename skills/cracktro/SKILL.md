@@ -196,7 +196,7 @@ clearly. Follow the host's publishing instructions, not a reference deck's.
 ## Install in another repository
 
 ```bash
-gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project --force
+gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project --force
 ```
 
 Pin a release tag (`cracktro@<tag>`) or commit (`--pin <sha>`). The usual

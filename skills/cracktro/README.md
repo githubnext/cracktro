@@ -12,7 +12,7 @@ Install the skill into the repository where you want the deck, pinned to a
 [release](https://github.com/githubnext/cracktro/releases) (or `--pin <sha>`):
 
 ```bash
-gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project
+gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project
 ```
 
 This installs the skill for GitHub Copilot under `.agents/skills/cracktro/`. For another agent, see `gh skill install --help`.
@@ -32,7 +32,7 @@ Commit the deck the scaffold generates (including its copied `runtime.js`,
 in a new worktree — with the same pin:
 
 ```bash
-gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project --force
+gh skills add githubnext/cracktro cracktro@<version> --agent github-copilot --scope project --force
 ```
 
 Record that command in the Skill section of `.github/cracktro.md` (see
