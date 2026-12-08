@@ -14,6 +14,7 @@ test("fast CI and main-only performance tests use separate workflows", () => {
   assert.match(ci, /^  pull_request:\s*$/m);
   assert.match(ci, /^  push:\n    branches: \[main\]$/m);
   assert.match(ci, /run: sh \.github\/scripts\/test\.sh fast/);
+  assert.match(ci, /npx --yes --package=typescript@5\.9\.3 tsc --noEmit --allowJs --checkJs --target ES2022 --lib ES2022,DOM,DOM\.Iterable skills\/cracktro\/engine\/runtime\.js/);
   assert.doesNotMatch(ci, /run: sh \.github\/scripts\/test\.sh perf/);
   assert.match(perf, /^  push:\n    branches: \[main\]$/m);
   assert.doesNotMatch(perf, /^  pull_request(?:_target)?:/m);

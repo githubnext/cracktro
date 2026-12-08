@@ -43,6 +43,12 @@ For a syntax-only check of a JavaScript file:
 node --check skills/cracktro/engine/runtime.js
 ```
 
+CI also checks the browser runtime against its declarations with TypeScript:
+
+```bash
+npx --yes --package=typescript@5.9.3 tsc --noEmit --allowJs --checkJs --target ES2022 --lib ES2022,DOM,DOM.Iterable skills/cracktro/engine/runtime.js
+```
+
 Use the test file closest to the change as the first check, for example
 `skills/cracktro/scaffold.test.mjs` for scaffolding or
 `skills/cracktro/tts/voice.test.mjs` for voice tooling. Tests are named
