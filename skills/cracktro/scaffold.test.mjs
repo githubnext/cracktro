@@ -338,29 +338,54 @@ class TestElement {
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
-  const aw = { agent: () => "", developer: () => "", maintainer: () => "", box: () => "", crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
-  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw };
+  // flow nodes record their options and leave a marker, so a test can read the nodes a slide's svg drew
+  const nodes = [];
+  const node = o => (nodes.push(o), `<!--aw:${nodes.length - 1}-->`);
+  const aw = { agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
+  const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
+  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
   runInNewContext(starterDeck("Test"), {
     window: { CracktroDeck: api },
     CracktroDeck: api,
     document: { createElementNS: (_namespace, tag) => new TestElement(tag) },
   });
-  return config.slides({
+  const slides = config.slides({
     h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
     letters: text => text,
     resetIndex: () => {},
   });
+  return Object.assign(slides, { nodes });
 }
 
-test("starter omits scrolling wavy text and moving bars on the title", () => {
+test("starter omits scrolling wavy text and moving bars", () => {
   const slides = loadStarter();
-  const title = slides.find(slide => slide.id === "title");
-  const finale = slides.find(slide => slide.id === "make-it-yours");
-  assert.ok(!title.el.descendants().some(node => node.classList.contains("ct-bars")));
-  assert.ok(finale.el.descendants().some(node => node.classList.contains("ct-bars")));
-  for (const slide of slides)
+  for (const slide of slides) {
     assert.ok(!slide.el.descendants().some(node => node.classList.contains("ct-scroll")), slide.id);
-  assert.doesNotMatch(starterDeck("Test"), /ct-scroll|ct-marq|ct-wave/);
+    assert.ok(!slide.el.descendants().some(node => node.classList.contains("ct-bars")), slide.id);
+  }
+  assert.doesNotMatch(starterDeck("Test"), /ct-scroll|ct-marq|ct-wave|ct-bars/);
+});
+
+test("show-evidence pins each flow node's evidence and steps from corner button to node, panel and Esc", () => {
+  const slides = loadStarter();
+  const slide = slides.find(item => item.id === "show-evidence");
+  assert.equal(slide.evidence, undefined, "the slide-level evidence field is deprecated");
+  const svg = slide.el.descendants().find(child => child.tag === "svg");
+  const drawn = [...svg.innerHTML.matchAll(/<!--aw:(\d+)-->/g)].map(m => slides.nodes[Number(m[1])]);
+  assert.equal(drawn.length, 3);
+  const pin = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/blob\/[0-9a-f]{40}\/[^#?\s]+\?plain=1#L(\d+)-L(\d+)$/;
+  for (const { evidence: ev } of drawn) {
+    assert.ok(ev, "every node carries evidence");
+    const [, a, b] = pin.exec(ev.href) || [];
+    assert.deepEqual([Number(a), Number(b)], [ev.first, ev.first + ev.lines.length - 1], ev.title);
+    assert.ok(ev.lines.length >= 3 && ev.lines.length <= 10, ev.title);
+    assert.ok(ev.mark.length && ev.mark.every(n => n >= ev.first && n < ev.first + ev.lines.length), ev.title);
+  }
+  // the peak's panel replica shows the agent's own excerpt, marked lines included
+  const agent = drawn[1].evidence;
+  const marks = slide.el.descendants().filter(child => child.tag === "mark").map(child => child.textContent);
+  assert.deepEqual(marks, Array.from(agent.mark, n => `${n}▶${agent.lines[n - agent.first]}`));
+  assert.deepEqual(Array.from(slide.steps()), [0, 3]);
 });
 
 test("starter chart builds an honest, accessible data story and supports reduced motion", () => {
@@ -393,6 +418,46 @@ test("starter chart builds an honest, accessible data story and supports reduced
   assert.equal(still.el.dataset.step, "3");
 });
 
+test("starter layered checks add one layer per step before the packet and still frame", () => {
+  const slide = loadStarter().find(item => item.id === "feature-stage");
+  const svg = slide.el.descendants().find(node => node.getAttribute("class") === "ct-ly-svg");
+  slide.enter(1);
+  const seen = [svg.getAttribute("aria-label")];
+  while (slide.onNext()) seen.push(svg.getAttribute("aria-label"));
+  assert.equal(seen.length, 6);
+  ["Input checks", "token limit", "Output review", "each of the three layers lights", "motion off"].forEach((text, i) => {
+    assert.doesNotMatch(seen[i], new RegExp(text));
+    assert.match(seen[i + 1], new RegExp(text));
+  });
+  assert.match(svg.innerHTML, /data-at="4"[^>]*><circle class="packet"/);
+  assert.equal(parseSlides(starterSlides("Talk")).find(item => item.id === "feature-stage").visualization.status, "classified");
+  const still = loadStarter(true).find(item => item.id === "feature-stage");
+  still.enter(1);
+  assert.equal(still.el.dataset.step, "5");
+});
+
+test("starter agent loop takes two laps before the answer and keeps its beats under reduced motion", () => {
+  const slide = loadStarter().find(item => item.id === "feature-interaction");
+  const svg = slide.el.descendants().find(node => node.getAttribute("class")?.startsWith("ct-il-svg"));
+  slide.enter(1);
+  assert.ok(svg.classList.contains("snap"), "entering does not replay the lap marker");
+  const seen = [svg.getAttribute("aria-label")];
+  while (slide.onNext()) seen.push(svg.getAttribute("aria-label"));
+  assert.equal(seen.length, 6);
+  assert.ok(!svg.classList.contains("snap"), "stepping animates the lap marker");
+  assert.match(seen[0], /Laps: 0/);
+  assert.match(seen[1], /Lap 1/);
+  assert.match(seen[2], /goes round the loop again instead of answering/);
+  assert.match(seen[3], /Lap 2/);
+  assert.match(seen[4], /after two laps the agent leaves the loop/);
+  assert.ok(slide.onPrev());
+  assert.equal(svg.getAttribute("aria-label"), seen[4]);
+  assert.equal(parseSlides(starterSlides("Talk")).find(item => item.id === "feature-interaction").visualization.status, "classified");
+  const still = loadStarter(true).find(item => item.id === "feature-interaction");
+  still.enter(1);
+  assert.equal(still.el.dataset.step, "0");
+});
+
 test("starter visualization demo morphs one dataset through three recorded concepts", () => {
   const slide = loadStarter().find(item => item.id === "feature-visual-concepts");
   const nodes = slide.el.descendants();
@@ -418,22 +483,58 @@ test("starter visualization demo morphs one dataset through three recorded conce
   assert.equal(still.el.dataset.step, "3");
 });
 
-test("starter data example reveals matching source rows and cards", () => {
+test("starter data slide redraws only the edited row's card and holds a measured row until it has provenance", () => {
   const slide = loadStarter().find(item => item.id === "data-driven-augmentation");
   const nodes = slide.el.descendants();
-  const rows = nodes.filter(node => node.classList.contains("ct-code-line"));
-  const cards = nodes.filter(node => node.classList.contains("ct-data-items"))[0].children;
+  const slots = nodes.filter(node => node.classList.contains("ct-dd-slot"));
+  const drawn = () => slots.map(slot => slot.classList.contains("drawn"));
+  const shown = text => nodes.some(node => node.classList.contains("ct-dd-x") && node.classList.contains("cur") && node.textContent.includes(text));
   slide.enter(1);
-  for (let i = 0; i < cards.length; i++) {
-    assert.match(rows[i].textContent, new RegExp(cards[i].children[1].textContent));
-    slide.onNext();
-    assert.ok(rows[i].classList.contains("on"));
-    assert.ok(cards[i].classList.contains("on"));
-    if (i + 1 < cards.length) assert.ok(!cards[i + 1].classList.contains("on"));
-  }
+  assert.deepEqual(drawn(), [false, false, false, false]);
+  slide.onNext();
+  assert.deepEqual(drawn(), [true, true, true, false]);
+  slide.onNext();
+  assert.deepEqual(
+    slots.map(slot => slot.classList.contains("dim")),
+    [true, false, true, true]
+  );
+  assert.ok(shown("redrawn") && shown("auto-advance; Esc stops"));
+  slide.onNext();
+  assert.ok(!slots[3].classList.contains("gone") && !slots[3].classList.contains("drawn"));
+  assert.ok(shown("held by check") && shown("refresh guide"));
+  slide.onNext();
+  assert.deepEqual(drawn(), [true, true, true, true]);
+  assert.ok(shown("gh run list") && !shown("held by check"));
   slide.onPrev();
-  assert.ok(!rows[2].classList.contains("on"));
-  assert.ok(!cards[2].classList.contains("on"));
+  assert.ok(!slots[3].classList.contains("drawn"));
+  const still = loadStarter(true).find(item => item.id === "data-driven-augmentation");
+  still.enter(1);
+  assert.equal(still.el.dataset.step, "4");
+});
+
+test("starter anatomy slide lights each half, then renames it in both while the id stays lit", () => {
+  const slide = loadStarter().find(item => item.id === "anatomy-of-a-slide");
+  const nodes = slide.el.descendants();
+  const lit = () => nodes.filter(node => node.classList.contains("hl")).map(node => node.textContent);
+  slide.enter(1);
+  assert.deepEqual(lit(), []);
+  slide.onNext();
+  assert.ok(lit().some(text => text.includes('group: "build"')));
+  assert.ok(!lit().some(text => text.includes("#### Summary") || text.includes("One sentence")));
+  slide.onNext();
+  assert.ok(lit().some(text => text.includes("One sentence")));
+  assert.ok(!lit().some(text => text.includes("group:")));
+  slide.onNext();
+  assert.equal(slide.el.dataset.step, "3");
+  assert.ok(lit().some(text => text.includes('id: "anatomy-of-a-slide"')));
+  assert.ok(lit().some(text => text === "{#anatomy-of-a-slide}"));
+  assert.ok(lit().some(text => text.startsWith("talk/#anatomy-of-a-slide")));
+  slide.onPrev();
+  assert.ok(!lit().some(text => text.includes("id:")));
+  const still = loadStarter(true).find(item => item.id === "anatomy-of-a-slide");
+  still.enter(1);
+  assert.equal(still.el.dataset.step, "4");
+  assert.deepEqual(still.el.descendants().filter(node => node.classList.contains("hl")), []);
 });
 
 test("sound demo reopens its cue window before playing a reveal", () => {

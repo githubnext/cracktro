@@ -37,9 +37,10 @@ export function topicLabel(heading) {
 }
 
 // Deterministic flags a judge must look at; they never score by themselves.
-export function flags(r, slide) {
+// Only content slides are flagged: band headers and the title slide are judged on their own terms.
+export function flags(r, slide, kind = r.header ? "header" : "slide") {
   const f = [];
-  if (!r.header && r.id !== "github-agentic-workflows") {
+  if (kind === "slide") {
     if (topicLabel(r.heading)) f.push("topic-title");
     if (r.steps === 0 && !r.animated) f.push("static");
     if (r.words.last > 170) f.push("text-heavy");
@@ -52,15 +53,22 @@ export function flags(r, slide) {
   return f;
 }
 
-// Top-level slide blocks of the deck source: the two-space-indented `{` ... `}` sections that build slides. Shared
-// top-level helpers outside these blocks (repoWidget, kpi) are not hashed (story-rank.md "Stored ranks").
+// Slide blocks of the deck source: the outermost `{` ... `}` sections (or bare `out.push({` ... `});` statements) at
+// any indent that build slides, whether top-level (gh-aw) or inside a slides builder (starter). Shared helpers outside
+// these blocks (repoWidget, kpi) are not hashed (story-rank.md "Stored ranks").
+const OPEN = /^(\s*)(?:\{|[\w$.]+\.push\(\{)$/;
 export function deckBlocks(deck) {
   const blocks = [];
-  let start = -1;
+  let start = -1,
+    indent = "";
   const lines = String(deck).split("\n");
   lines.forEach((line, i) => {
-    if (line === "  {") start = i;
-    else if (line === "  }" && start >= 0) {
+    const open = line.match(OPEN);
+    // An opener at or left of the open block's indent means that block never closed: restart there.
+    if (open && (start < 0 || open[1].length <= indent.length)) {
+      start = i;
+      indent = open[1];
+    } else if (start >= 0 && /^\s*\}(?:\);?|,)?$/.test(line) && line.length - line.trimStart().length === indent.length) {
       blocks.push(lines.slice(start, i + 1).join("\n"));
       start = -1;
     }
@@ -68,11 +76,19 @@ export function deckBlocks(deck) {
   return blocks;
 }
 
-// The deck block holding a slide's code: the one containing most of its methods' exact source (rank-extract.js), ties
-// broken by its kicker text (remade slides share step engines). Slides built by a runtime helper (aw.concept) have
-// method source from runtime.js, not deck.js: their block is the one holding the kicker. Null when no single block
-// resolves: such a slide's fingerprint cannot see edits to its block, so signals never marks it cached.
-export function sourceOf(blocks, probe) {
+// The deck block holding a slide's code. The unique block declaring the slide's id literal wins: it also covers static
+// slides (no methods, so no probe). Otherwise the block containing most of its methods' exact source
+// (rank-extract.js), ties broken by its kicker text (remade slides share step engines). Slides built by a runtime
+// helper (aw.concept) have method source from runtime.js, not deck.js: their block is the one holding the kicker. Null
+// when no single block resolves: such a slide's fingerprint cannot see edits to its block, so signals never marks it
+// cached.
+export function sourceOf(blocks, probe, id = null) {
+  if (id) {
+    const lit = new RegExp(`\\bid:\\s*(["'\`])${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`);
+    const own = blocks.filter(b => lit.test(b));
+    if (own.length === 1) return own[0];
+    if (own.length > 1) blocks = own;
+  }
   if (!probe) return null;
   const { methods, kicker = null } = typeof probe === "object" && !Array.isArray(probe) ? probe : { methods: [probe].flat() };
   const hits = blocks.map(b => methods.filter(m => b.includes(m)).length);
@@ -104,11 +120,12 @@ export function signals(extract, slides, deck = "", { fresh = false } = {}) {
   const missing = slides.filter(s => !extract.some(r => r.id === s.id)).map(s => s.id);
   const records = extract.map(r => {
     const slide = byId.get(r.id);
+    const kind = r.header ? "header" : r.id === slides[0]?.id ? "title" : "slide";
     const record = {
       id: r.id,
       heading: r.heading,
       band: r.group,
-      kind: r.header ? "header" : r.id === slides[0]?.id ? "title" : "slide",
+      kind,
       steps: r.steps,
       animated: r.animated,
       evidence: r.evidence,
@@ -118,13 +135,13 @@ export function signals(extract, slides, deck = "", { fresh = false } = {}) {
       marks: r.marks,
       numbers: r.numbers,
       captionOverlap: slide ? overlap(slide.captions, r.text.last) : null,
-      flags: flags(r, slide),
+      flags: flags(r, slide, kind),
       summary: slide?.summary ?? null,
       captions: slide?.captions ?? [],
       visualization: slide?.visualization ?? null,
       text: r.text,
     };
-    const code = sourceOf(blocks, r.source);
+    const code = sourceOf(blocks, r.source, r.id);
     if (r.source && code === null) record.unresolved = true;
     record.fingerprint = fingerprint(record, code);
     record.cached = !fresh && !record.unresolved && !!slide?.rank && slide.rank.fingerprint === record.fingerprint && slide.rank.rubric === RUBRIC;
