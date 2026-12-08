@@ -8,12 +8,11 @@ Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI versi
 
 ## Install
 
-Install the skill into the repository where you want the deck, pinned to a
-reviewed immutable [release](https://github.com/githubnext/cracktro/releases),
-and keep it out of Git. Replace the example version as needed:
+Install the skill into the repository where you want the deck, using the latest
+release, without a skill-selection prompt. Keep it out of Git.
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --agent universal --force
+gh skill install githubnext/cracktro skills/cracktro --agent universal --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
@@ -21,8 +20,8 @@ This installs the skill in the agent-neutral `.agents/skills/cracktro/`.
 
 The installed skill is local tooling: do not commit or vendor it. Rerun the
 same command (`--force` makes it idempotent) after a fresh clone, in a new
-worktree or in CI. Commit the generated deck and `.github/cracktro.md`, which
-records the pinned command; see [setup.md](setup.md) for the layout and
+worktree or in CI. Commit the generated deck and `.github/cracktro.md`; see
+[setup.md](setup.md) for the layout and
 [CI recipes](setup.md#build-integration). The optional `cracktro-setup` skill
 can reinstall it on demand; see [installation](setup.md#install).
 
