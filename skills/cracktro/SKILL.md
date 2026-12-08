@@ -35,6 +35,8 @@ talk content. To install, see [Install in another repository](#install-in-anothe
   the `origin` remote. Use `-R "$REPO"`, `repos/$REPO/...`, `repo:$REPO`.
 - Installed skill paths vary by agent. The examples below use
   `.agents/skills/cracktro`; do not assume `.github/skills/cracktro` exists.
+  If `<skill-dir>` tooling is missing (fresh clone, worktree, CI), rerun the
+  pinned command in the layout's Skill section; never commit the skill.
 - Published URLs come from layout `url` and the host's deployment settings.
   A reference-deck example is not evidence for the current host's layout.
 
@@ -194,18 +196,23 @@ clearly. Follow the host's publishing instructions, not a reference deck's.
 ## Install in another repository
 
 ```bash
-gh skills add githubnext/cracktro cracktro
+gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project --force
 ```
 
-The usual GitHub Copilot install is `.agents/skills/cracktro`; substitute the
-actual installed path for `<skill-dir>`.
+Pin a release tag (`cracktro@<tag>`) or commit (`--pin <sha>`). The usual
+GitHub Copilot install is `.agents/skills/cracktro`; substitute the actual
+installed path for `<skill-dir>`. The installed skill is local tooling: add a
+project-scope `<skill-dir>` to `.gitignore` and never commit or vendor it.
+Record the pinned reinstall command in the layout's Skill section and keep CI
+on the same version (`setup.md` Build integration). The scaffolded deck,
+including its engine copies, is committed.
 
 1. Follow `setup.md` and write `.github/cracktro.md` from repository evidence.
 2. Run `node <skill-dir>/scaffold.mjs [--title TEXT] [--minimal]`. It copies the
    engine and creates missing starter talk files without replacing content.
    The default is the tutorial; `--minimal` creates a title, generated band
    header, one content slide and a finale. Missing captions are seeded once.
-   Rerun after `gh skill update cracktro` to refresh engine files. `--dir DIR`
+   Rerun after reinstalling a newer pinned version to refresh engine files. `--dir DIR`
    bypasses layout discovery; it does not configure deployment or a host build.
 3. Replace the tutorial with your own talk, or follow `default-deck.md` for an
    evidence-backed repository workflow deck.

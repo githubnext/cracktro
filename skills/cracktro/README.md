@@ -8,13 +8,39 @@ Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI versi
 
 ## Install
 
-Install the skill into the repository where you want the deck:
+Install the skill into the repository where you want the deck, pinned to a
+[release](https://github.com/githubnext/cracktro/releases) (or `--pin <sha>`):
 
 ```bash
-gh skills add githubnext/cracktro cracktro --agent github-copilot --scope project
+gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project
 ```
 
 This installs the skill for GitHub Copilot under `.agents/skills/cracktro/`. For another agent, see `gh skill install --help`.
+
+### Keep the skill out of Git
+
+The installed skill is local tooling, not part of your repository: do not
+commit or vendor it. Ignore its install directory:
+
+```bash
+echo ".agents/skills/cracktro/" >> .gitignore
+```
+
+Commit the deck the scaffold generates (including its copied `runtime.js`,
+`pdf.js` and `fonts/`, which the published page loads) and
+`.github/cracktro.md`. Reinstall the skill on demand — after a fresh clone or
+in a new worktree — with the same pin:
+
+```bash
+gh skills add githubnext/cracktro cracktro@v0.1.0 --agent github-copilot --scope project --force
+```
+
+Record that command in the Skill section of `.github/cracktro.md` (see
+[setup.md](setup.md)) and keep CI on the same version
+([CI recipes](setup.md#build-integration)). `--force` makes the command safe
+to rerun. To keep the skill out of the repository entirely, install it with
+`--scope user` instead and substitute that directory for
+`.agents/skills/cracktro` below.
 
 ## Get started
 
@@ -86,15 +112,22 @@ consuming site's build:
   `<skill-dir>/build/index.js`, or
   `node <skill-dir>/build/cli.mjs --root . --out-dir dist`.
 
-`<skill-dir>` is your actual installed directory. See
-[setup.md](setup.md#build-integration) for executable examples, options and URL
-validation. Build output is enhanced without rewriting source HTML.
+`<skill-dir>` is your actual installed directory. Because it is not committed,
+reinstall the pinned skill (or fetch the CLI at the pinned commit) before the
+host build, locally and in CI. See
+[setup.md](setup.md#build-integration) for executable examples, CI recipes,
+options and URL validation. Build output is enhanced without rewriting source HTML.
 For Vite `root`, `publicDir`, deployment `base` and host lint/test excludes,
 follow [setup.md](setup.md). Browser tests, story dossiers and recorded voice
 are optional host integrations, not assumed repository paths.
 
 ## Update
 
-Run `gh skill update cracktro`, then rerun the scaffold. The update overwrites local edits to the installed skill; the scaffold replaces engine files but preserves existing talk files. Skills installed with `--pin` are skipped unless unpinned.
+Rerun the pinned install command with the new release tag, update that tag in
+`.github/cracktro.md`, then rerun the scaffold and commit the refreshed deck
+engine files. (An unpinned install can use `gh skill update cracktro` instead;
+pinned installs are skipped by `gh skill update` unless unpinned.) Reinstalling
+overwrites local edits to the installed skill; the scaffold replaces engine
+files but preserves existing talk files.
 
 For slide design, themes, speaker notes, and verification, see [SKILL.md](SKILL.md).
