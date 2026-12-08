@@ -464,20 +464,38 @@ key, under, examples, column head, down arrow, depth
 - Where do the worked examples go?
 - In a column under their pattern slide; press the down arrow to reach them.
 
-### You found the example {#column-example}
+### Examples are a detour: every arrow rejoins the main line {#column-example}
 
 #### Summary
 
-Example slides sit one level down; kiosk mode skips them and U climbs back to the pattern.
+An example slide is a detour one level below its pattern: ↑ or U climbs back, ← and → rejoin the main line beside the pattern, and kiosk mode never lands here.
 
 #### Keywords
 
-example slide, under, U key, up arrow, optional depth
+example slide, under, U key, up arrow, main line, detour, kiosk skips examples, column, one level down, optional depth
 
 #### Captions
 
-- So this is an example slide.
-- Right, and U or the up arrow takes you back to the pattern it belongs to.
+- You came down here on purpose: this example hangs one level below its pattern.
+- Up or U climbs back to the pattern; left or right rejoin the main line on either side of it.
+- Kiosk mode rides only the main line, so it never lands here. That's why worked cases belong down here.
+
+#### Reading
+
+[
+  {"type":"text","text":"The stage shows a live crop of the deck grid: this slide's pattern above it, the main-line slides on either side of the pattern, and this example one level down. The steps draw each way out, then kiosk mode's route."},
+  {"type":"table","caption":"Ways out of an example slide","columns":["Key","Goes to"],"rows":[["↑ or U","The pattern this example hangs under"],["→ (after any in-slide steps)","The next main-line slide after the pattern"],["←","The main-line slide before the pattern"],["↓ past the last example","The first slide of the next band"],["Kiosk mode","Never lands here: it rides only the main line"]]},
+  {"type":"text","text":"Put worked cases down here. The main line has to make sense without them."}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: contrast
+techniques: custom:live-grid-crop, illustration
+composition: single
+animation: progressive-reveal
+devices: highlight, direct-labels, annotation
 
 ### Find any slide by name, never by number {#search-map-and-links}
 
