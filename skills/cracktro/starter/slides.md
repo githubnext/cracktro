@@ -345,7 +345,7 @@ fix: slide-patterns.md 'Clickable explorer' plus visual-language.md progressive-
 
 #### Summary
 
-Band header (Build with the skill): prompting the agent skill to write slides, voices, themes and sound, then publishing.
+Band header (Build with the skill): prompting the agent skill to write slides and data stories, voices, themes and sound, then publishing.
 
 #### Keywords
 
@@ -354,7 +354,7 @@ authoring, agent skill, editing, workflow
 #### Captions
 
 - Now let's build a deck.
-- Prompts, slide anatomy, the voice, themes, sound and publishing.
+- Prompts, data stories, slide anatomy, the voice, themes, sound and publishing.
 
 ### One prompt loads only the guides it needs {#prompt-the-skill}
 
@@ -397,6 +397,44 @@ fingerprint: 8c7905c4b25e
 rubric: 1
 ranked: 2026-12-08
 fix: visual-language.md direct-labels + highlight: mute the 14 unloaded guide names to a count so only the swapping LOADED pair carries colour; title "Each prompt swaps in only the guide it names"
+
+### Ask a question, and the agent mines before it draws {#prompt-a-data-story}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Prompt the /cracktro skill with a workflow and a question, not a chart: it recovers the workflow's intent, mines only the evidence that answers the question and writes the thesis before it draws, and a number counts as measured only with its refresh query; otherwise it is labelled illustrative.
+
+#### Keywords
+
+data story, storytelling, data mining, prompt, /cracktro, storytelling.md, workflow, question, intent, evidence ledger, thesis, beats, concepts, refresh, measured, illustrative, action title
+
+#### Captions
+
+- Ask for a bar chart and you get one: a topic for a title and no question behind it.
+- Name the workflow instead, and the agent starts where the workflow started: why it was built.
+- Your question picks the evidence. Anything that answers nothing, like repo stars, never reaches the slide.
+- Only now does it write the thesis, and it sketches three pictures before choosing one.
+- The number arrives last: three times sooner, but measured only with its query, window and snapshot. Without them it says illustrative.
+
+#### Reading
+
+[
+  {"type": "text", "text": "Illustrative example. A prompt that names an output, \"Use /cracktro to add a bar chart of our run times\", gives only the drawing stage a brief: no intent, question or thesis. A story prompt, \"Use /cracktro to tell the story of our triage workflow: did it reply faster? Add it as #triage-story\", sends the skill through the seven stages of storytelling.md in order. The workflow name lets it recover intent from the workflow's intent front matter, the prompt that created it, or its history. The question decides which evidence is mined: time to first reply and runs enter the ledger, repo stars answer nothing and are dropped. The thesis is written from that evidence before any picture, three concepts are explored, and the slide is produced, classified and reviewed. Its headline number, first replies 3× sooner, counts as measured only with a query, n, window and snapshot in refresh/<slug>.md; this example has none, so it is labelled illustrative."},
+  {"type": "table", "caption": "The seven storytelling.md stages and what the story prompt gives each", "columns": ["Stage", "Output", "From the prompt"], "rows": [["1 Recover intent", "intent", "the workflow name"], ["2 Mine evidence", "evidence[]", "the question"], ["3 Write the thesis", "thesis", "tell the story"], ["4 Plan the beats", "beats[]", "tell the story"], ["5 Explore at least 3 concepts", "concepts[]", "tell the story"], ["6 Produce, classify", "Visualization", "the slide id"], ["7 Editorial review", "review", "—"]]}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: journey, contrast
+techniques: table, illustration
+composition: panels
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation, direct-labels
 
 ### Every slide is two halves, changed together {#anatomy-of-a-slide}
 
