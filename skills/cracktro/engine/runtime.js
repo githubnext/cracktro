@@ -18,7 +18,7 @@
     return el;
   };
   // Only runtime chrome uses this builder. Public h(), slide classes and author CSS stay verbatim.
-  const chromeClass = name => /^(?:(?:prv|fz|smp|shr|tmr|lby|tourp|awd|evd|evb|cc|kb|ph|ct-a11y)(?:-[\w-]+)?|bg|gridc|wash|progress|skt|dots|drow|stp|vnb|vnb-t|arrows|notes|snd|fzb|smb|ntb|ksb|ccb|vcb|pwb|tmb|wzb|shb|mob|drb|ink|ink-pad|spot|spot-tint|proto|xbadge)$/.test(name) && !["cc-on", "evd-hold", "tmr-vt"].includes(name) ? `cr-${name}` : name;
+  const chromeClass = name => /^(?:(?:prv|fz|smp|shr|tmr|lby|tourp|awd|evd|evb|cc|kb|ph|ct-a11y)(?:-[\w-]+)?|bg|gridc|wash|progress|skt|dots|drow|stp|vnb|vnb-t|arrows|notes|snd|fzb|smb|ntb|ksb|ccb|vcb|pwb|tmb|wzb|shb|mob|drb|ink|ink-pad|proto|xbadge)$/.test(name) && !["cc-on", "evd-hold", "tmr-vt"].includes(name) ? `cr-${name}` : name;
   const chromeClasses = names => String(names).replace(/\S+/g, chromeClass);
   const chromeSelector = selector => selector.replace(/\.([a-zA-Z_][\w-]*)/g, (_, name) => `.${chromeClass(name)}`);
   const chromeElement = (tag, attrs = {}, ...kids) => h(tag, attrs.class == null ? attrs : { ...attrs, class: chromeClasses(attrs.class) }, ...kids);
@@ -2236,7 +2236,7 @@
   .prv-top .prv-stp:empty { display: none; }
   .prv-top .prv-stp.end { opacity: .55; }
   /* --- example column button (dock): only on a column's head and its examples --- */
-  .vnb { position: fixed; right: calc(424px + var(--wz, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
+  .vnb { position: fixed; right: calc(384px + var(--wz, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); font: 600 13px/1 var(--mono); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; touch-action: manipulation; }
   .vnb.on { display: flex; }
   .vnb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
@@ -2315,7 +2315,7 @@
   /* workflow wizard (W): only when create() receives config.wizard */
   .wzb { right: calc(264px + var(--sr)); }
   .wzb:hover { color: #e3b341; border-color: #d29922; }
-  /* ink (ZoomIt-style annotations, see ---------- ink ----------): arrow, box, spotlight and zoom tools left of the
+  /* ink (ZoomIt-style annotations, see ---------- ink ----------): arrow, box and zoom tools left of the
      wizard (--wz is its slot, 0 without one); the clear button shows only while the slide holds drawings */
   .drb { position: fixed; bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
@@ -2323,12 +2323,11 @@
   .drb svg { width: 100%; height: 100%; display: block; }
   .drb.ar { right: calc(264px + var(--wz, 0px) + var(--sr)); }
   .drb.bx { right: calc(304px + var(--wz, 0px) + var(--sr)); }
-  .drb.sp { right: calc(344px + var(--wz, 0px) + var(--sr)); }
-  .drb.zm { right: calc(384px + var(--wz, 0px) + var(--sr)); }
-  .drb.cl { right: calc(424px + var(--wz, 0px) + var(--sr)); display: none; }
+  .drb.zm { right: calc(344px + var(--wz, 0px) + var(--sr)); }
+  .drb.cl { right: calc(384px + var(--wz, 0px) + var(--sr)); display: none; }
   .drb.cl.on { display: block; }
   @media (width > 900px) {
-    body:has(.drb.cl.on) .vnb { right: calc(464px + var(--wz, 0px) + var(--sr)); }
+    body:has(.drb.cl.on) .vnb { right: calc(424px + var(--wz, 0px) + var(--sr)); }
   }
   .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
   body.light .drb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
@@ -2338,25 +2337,13 @@
   .ink * { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .ink-pad { position: fixed; inset: 0; z-index: 4; display: none; cursor: crosshair; touch-action: none; }
   body:is(.inking, .zooming) .ink-pad { display: block; }
-  /* spotlight: the window dims except a circle at the pointer (--spx, --spy, --spr in client px), below the dock;
-     the edge eases from clear at about half the radius to a light dim at 1.6x, so the light stands out and the rest stays readable */
-  .spot { position: fixed; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .35s, visibility .35s;
-    background: radial-gradient(circle at var(--spx, 50%) var(--spy, 50%), transparent calc(var(--spr, 160px) * .5),
-      #0104090e calc(var(--spr, 160px) * .7), #0104092c calc(var(--spr, 160px) * .9), #0104094a calc(var(--spr, 160px) * 1.1),
-      #01040962 calc(var(--spr, 160px) * 1.3), #01040970 calc(var(--spr, 160px) * 1.6)); }
-  /* inside the light the slide's colours shift slightly toward the band accent (--spc); a sibling layer, as .spot's own children
-     would blend only within its stacking context */
-  .spot-tint { position: fixed; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .35s, visibility .35s;
-    mix-blend-mode: soft-light;
-    background: radial-gradient(circle at var(--spx, 50%) var(--spy, 50%), var(--spc, #79c0ff) calc(var(--spr, 160px) * .3), transparent calc(var(--spr, 160px) * 1.1)); }
-  body.spotting :is(.spot, .spot-tint) { visibility: visible; opacity: 1; }
   /* zoom: the stage magnifies around the pointer; the eased move is only for turning it on, off or a key step */
   .stage.zt { transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
   .ntb[aria-pressed="true"] { color: #f0f6fc; border-color: currentColor; box-shadow: inset 0 -3px currentColor; }
   body.light .ntb[aria-pressed="true"] { color: #1f2328; }
   /* kiosk mode: slides rotate on their own; the chrome hides except the stop button and the sound toggle beside it,
      which fade when idle */
-  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .ntb, .wzb, .shb, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
+  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .ntb, .wzb, .shb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
   body.kiosk :is(.ksb, .snd) { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
   body.kiosk .snd { right: calc(144px + var(--sr)); }
   body.kiosk.nav-idle :is(.ksb, .snd):not(:focus-visible) { opacity: 0; }
@@ -2457,9 +2444,8 @@
     .drb { bottom: calc(52px + var(--sb)); }
     .drb.ar { right: calc(24px + var(--sr)); }
     .drb.bx { right: calc(64px + var(--sr)); }
-    .drb.sp { right: calc(104px + var(--sr)); }
-    .drb.zm { right: calc(144px + var(--sr)); }
-    .drb.cl { right: calc(184px + var(--sr)); }
+    .drb.zm { right: calc(104px + var(--sr)); }
+    .drb.cl { right: calc(144px + var(--sr)); }
     .vnb { right: calc(264px + var(--wz, 0px) + var(--sr)); }
     .notes { bottom: calc(94px + var(--sb)); }
   }
@@ -2474,9 +2460,8 @@
     .shb { right: auto; left: calc(52px + var(--sl)); }
     /* The drawing tools take a third row above the tools row. */
     .drb { bottom: calc(94px + var(--sb)); }
-    .drb.sp { right: calc(104px + var(--sr)); }
-    .drb.zm { right: calc(144px + var(--sr)); }
-    .drb.cl { right: calc(184px + var(--sr)); }
+    .drb.zm { right: calc(104px + var(--sr)); }
+    .drb.cl { right: calc(144px + var(--sr)); }
     /* Translate rather than switch anchors so the arrows can slide beneath the toolbar. */
     .arrows { transform: translateX(calc(100vw - 100% - 36px - var(--sl) - var(--sr))); }
     .notes { bottom: calc(136px + var(--sb)); padding: 14px 16px; font-size: 16px; line-height: 1.5; }
@@ -2731,12 +2716,12 @@
   /* --- kiosk lobby: a shared kiosk link waits for one click, the gesture that may start sound, fullscreen and the animations --- */
   .lby { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
     background: #0d1117e6; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f0f6fc; text-align: center; font-family: var(--sans); }
-  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
+  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
   body.lobby .stage * { animation-play-state: paused !important; }
   /* --- embed: one slide in an iframe, no chrome and no input (the stage is inert) --- */
   body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tourp, .notes, .progress, .cc) { display: none !important; }
   /* a video recording (share dialog, Video tab) films the stage alone: no chrome, no pointer */
-  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .pwb, .tmb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
+  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .pwb, .tmb, .ink-pad, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
   body.rec, body.rec * { cursor: none !important; }
   body.rec .cc-box { bottom: 72px !important; }
   .lby-k { margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #79c0ff; }
@@ -3791,11 +3776,10 @@
     // its tail. Shapes live in stage units on each slide's own SVG layer, so they stay with the slide across
     // navigation. In draw mode R/G/B/O/Y/P pick the colour, E erases the slide, Ctrl+Z undoes; Esc (or the clear
     // button) erases the slide's drawings and leaves draw mode.
-    // Two pointer tools sit beside them and combine with each other and with drawing: the spotlight (Ctrl+4) dims the
-    // window except a circle that follows the pointer, and zoom (Ctrl+1, ZoomIt) magnifies the stage around the
-    // pointer, panning as it moves until a click fixes the view and enters draw mode (Ctrl+drag draws at once). The
-    // wheel zooms while zoomed, else resizes the spotlight; +/- step the zoom and [/] the spotlight. Esc leaves both
-    // first. Leaving zoom, as in ZoomIt, erases the arrows and boxes of the slide and of any slide drawn on while zoomed.
+    // Zoom (Ctrl+1, ZoomIt) sits beside them and combines with drawing: it magnifies the stage around the pointer,
+    // panning as it moves until a click fixes the view and enters draw mode (Ctrl+drag draws at once). The wheel and
+    // +/- step the zoom. Esc leaves zoom first. Leaving zoom, as in ZoomIt, erases the arrows and boxes of the slide
+    // and of any slide drawn on while zoomed.
     const INK = { r: "#f85149", g: "#3fb950", b: "#4493f8", o: "#ffa657", y: "#ffe135", p: "#db61a2" };
     let inkTool = null,
       inkColor = INK.y,
@@ -3818,14 +3802,6 @@
     };
     const arBtn = inkBtn("ar", "Draw arrows", "Control+2", "Draw arrows (Ctrl+2; Ctrl+Shift+drag anywhere)", '<path d="M19 19 6 6M6 6h8M6 6v8"/>', () => setInk(inkTool === "arrow" ? null : "arrow"));
     const bxBtn = inkBtn("bx", "Draw boxes", "Control+2", "Draw boxes (Ctrl+drag anywhere)", '<rect x="4" y="6" width="16" height="12" rx="1"/>', () => setInk(inkTool === "box" ? null : "box"));
-    const spBtn = inkBtn(
-      "sp",
-      "Spotlight",
-      "Control+4",
-      "Spotlight: follows the pointer, wheel resizes (Ctrl+4)",
-      '<circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
-      () => setSpot(!spotOn)
-    );
     const zmBtn = inkBtn(
       "zm",
       "Zoom",
@@ -3844,28 +3820,20 @@
       document.documentElement.style.setProperty("--ink", inkColor);
       arBtn.setAttribute("aria-pressed", String(inkTool === "arrow"));
       bxBtn.setAttribute("aria-pressed", String(inkTool === "box"));
-      spBtn.setAttribute("aria-pressed", String(spotOn));
       zmBtn.setAttribute("aria-pressed", String(zoomOn));
       clBtn.classList.toggle("on", !!slides[cur]?.ink?.length);
-      if (spotOn) paintSpot();
       if (PRESENTER) for (const b of document.querySelectorAll(".cr-prv-ctl [data-ink]")) b.setAttribute("aria-pressed", String(inkTool === /** @type {HTMLElement} */ (b).dataset.ink));
     }
     function setInk(tool) {
       inkTool = tool;
       paintInk();
     }
-    // spotlight radius in stage units (it scales with the window, not with zoom); zoom level and centre in stage units
-    /** @type {[number, number]} */
-    const SPOT_R = [60, 720];
+    // zoom level and centre in stage units
     /** @type {[number, number]} */
     const ZOOM_LV = [1.25, 6];
     /** @type {(v: number, range: [number, number]) => number} */
     const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
-    const spot = h("div", { class: "spot", "aria-hidden": "true" }),
-      spotTint = h("div", { class: "spot-tint", "aria-hidden": "true" });
-    let spotOn = false,
-      spotR = 240,
-      zoomOn = false,
+    let zoomOn = false,
       zoomFixed = false, // a click fixed the view: the pointer no longer pans it
       zoomInk = false, // that click entered draw mode, so leaving zoom leaves it too
       zoomDrawn = new Set(), // slides drawn on while zoomed, erased when zoom ends
@@ -3893,22 +3861,6 @@
     // the pointer (client px) in stage units of the unzoomed, fitted stage, kept on the slide
     /** @type {(p: number[]) => [number, number]} */
     const zoomFrom = ([cx, cy]) => [clamp((cx - fitC[0]) / fitS + W / 2, [0, W]), clamp((cy - fitC[1]) / fitS + H / 2, [0, H])];
-    function paintSpot() {
-      const [x, y] = ptr || [innerWidth / 2, innerHeight / 2],
-        c = THEME[slides[cur]?.group]?.accent?.[0];
-      for (const el of [spot, spotTint]) {
-        el.style.setProperty("--spx", `${x.toFixed(1)}px`);
-        el.style.setProperty("--spy", `${y.toFixed(1)}px`);
-        el.style.setProperty("--spr", `${(spotR * fitS).toFixed(1)}px`);
-      }
-      if (c) spotTint.style.setProperty("--spc", c);
-    }
-    function setSpot(on) {
-      spotOn = !!on && !inkBlocked();
-      if (spotOn) paintSpot();
-      document.body.classList.toggle("spotting", spotOn);
-      spBtn.setAttribute("aria-pressed", String(spotOn));
-    }
     function setZoom(on) {
       on = !!on && !inkBlocked();
       if (on === zoomOn) return;
@@ -3935,15 +3887,10 @@
       zoomLv = clamp(zoomLv * f, ZOOM_LV);
       paintStage(ease);
     }
-    function spotBy(f) {
-      spotR = clamp(spotR * f, SPOT_R);
-      paintSpot();
-    }
     addEventListener(
       "pointermove",
       e => {
         ptr = [e.clientX, e.clientY];
-        if (spotOn) paintSpot();
         // a fixed view or a drag in progress keeps the view still, so the shape stays under the pointer
         if (zoomOn && !zoomFixed && !inkDrag) {
           zoomAt = zoomFrom(ptr);
@@ -3955,11 +3902,9 @@
     addEventListener(
       "wheel",
       e => {
-        if (!(zoomOn || spotOn) || e.ctrlKey || inkBlocked() || /** @type {Element} */ (e.target).closest?.(".cr-notes")) return;
+        if (!zoomOn || e.ctrlKey || inkBlocked() || /** @type {Element} */ (e.target).closest?.(".cr-notes")) return;
         e.preventDefault();
-        const f = Math.exp(-Math.max(-1, Math.min(1, e.deltaY / 100)) * 0.12);
-        if (zoomOn) zoomBy(f, false);
-        else spotBy(f);
+        zoomBy(Math.exp(-Math.max(-1, Math.min(1, e.deltaY / 100)) * 0.12), false);
       },
       { passive: false }
     );
@@ -4113,11 +4058,6 @@
         setZoom(!zoomOn);
         return true;
       }
-      // Ctrl+3 is ZoomIt's break timer, so the spotlight takes the next free slot
-      if (e.ctrlKey && !e.altKey && !e.metaKey && (e.code === "Digit4" || e.key === "4")) {
-        setSpot(!spotOn);
-        return true;
-      }
       const s = slides[cur];
       if (inkTool && (e.ctrlKey || e.metaKey) && !e.altKey && k === "z") {
         s.ink?.pop()?.remove();
@@ -4130,13 +4070,8 @@
         zoomBy(e.key === "+" || e.key === "=" ? 1.25 : 0.8, true);
         return true;
       }
-      if (spotOn && (e.key === "[" || e.key === "]")) {
-        spotBy(e.key === "]" ? 1.2 : 1 / 1.2);
-        return true;
-      }
-      // Escape leaves the spotlight and zoom first (leaving zoom erases its drawings)
-      if (e.key === "Escape" && (spotOn || zoomOn)) {
-        setSpot(false);
+      // Escape leaves zoom first (leaving zoom erases its drawings)
+      if (e.key === "Escape" && zoomOn) {
         setZoom(false);
         return true;
       }
@@ -4189,8 +4124,6 @@
       gridc,
       stage,
       inkPad,
-      spot,
-      spotTint,
       ccEl,
       progress,
       dots,
@@ -4205,7 +4138,6 @@
       ...(wzBtn ? [wzBtn] : []),
       arBtn,
       bxBtn,
-      spBtn,
       zmBtn,
       clBtn,
       notesBtn,
@@ -4305,12 +4237,11 @@
       fitC = [innerWidth / 2, innerHeight / 2];
       ccF.style.transform = `scale(${s}) translate(-50%, -50%)`;
       paintStage(false);
-      if (spotOn) paintSpot();
       // Captions sit 72px above the stage bottom; a letterbox below the stage (in stage px) lets them move down, off
       // the slide when it fits three rows (~176px) plus 16px, easing to 24px from the window bottom.
       const below = Math.max(0, (innerHeight / s - H) / 2);
       ccRows.style.bottom = `${Math.max(-192, 72 - below - Math.min(48, below))}px`;
-      document.body.classList.toggle("compact-nav", dotsWidth > innerWidth - (wzBtn ? 510 : 470));
+      document.body.classList.toggle("compact-nav", dotsWidth > innerWidth - (wzBtn ? 470 : 430));
     };
     addEventListener("resize", fit);
     fit();
@@ -4413,7 +4344,6 @@
       if (on) {
         kiosk = { t: null, hold: 0, full: !!fsEl(), entered: false };
         setInk(null);
-        setSpot(false);
         setZoom(false);
         const k = kiosk;
         if (config.sound && !sfx.muted) sfx.unlock?.();
@@ -5392,7 +5322,6 @@
       stage.style.left = `${fitC[0]}px`;
       stage.style.top = `${fitC[1]}px`;
       paintStage(false);
-      if (spotOn) paintSpot();
     }
     // A cloned slide repeats the live slide's ids: prefix them so they stay unique, and point the clone's own
     // url(#id), href="#id" and id-list references (gradients, markers, masks, clip paths, filters, <use>) at the copies.
@@ -6401,9 +6330,7 @@
           [["Ctrl+Z", "⌘+Z"], "In draw mode: undo the last shape"],
           [["Ctrl+1"], "Zoom on or off: magnify around the pointer, which pans the view; click to fix it and draw; leaving erases the drawings (or the dock's zoom tool)"],
           [["+", "-"], "While zoomed: zoom in or out (or the wheel)"],
-          [["Ctrl+4"], "Spotlight on or off: dim all but a circle at the pointer (or the dock's spotlight tool)"],
-          [["[", "]"], "With the spotlight: smaller or larger (or the wheel, when not zoomed)"],
-          [["Esc"], "Leave zoom (erasing its drawings) and spotlight; again, clear the slide's drawings and leave draw mode"],
+          [["Esc"], "Leave zoom (erasing its drawings); again, clear the slide's drawings and leave draw mode"],
         ],
       ],
       [
@@ -6515,8 +6442,6 @@
       Z: "undo",
       "+": "zoom",
       "-": "zoom",
-      "[": "spot",
-      "]": "spot",
       R: "red",
       B: "resume",
       O: "orange",
@@ -7539,7 +7464,6 @@
         const lib = await loadPdf();
         if (kiosk) setKiosk(false);
         setInk(null);
-        setSpot(false);
         setZoom(false);
         if (loud) applySound(false);
         pdfBusy = true;
@@ -7767,7 +7691,6 @@
         if (kiosk) setKiosk(false);
         if (wizOpen()) wizard.close?.();
         setInk(null);
-        setSpot(false);
         setZoom(false);
         applySound(wantSound);
         document.body.classList.add("rec");
@@ -8622,7 +8545,6 @@
         }
         setInk(null);
         setZoom(false);
-        setSpot(false);
         jumpBuf = "";
         clearTimeout(jumpT);
         sfx.cut();

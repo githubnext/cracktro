@@ -218,6 +218,21 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         assert.ok(Math.abs(result.scaledWidth - result.innerWidth) < 1);
       }
     });
+    await t.test("the pointing dock is arrow, box and zoom side by side, and Ctrl+4 is left to the browser", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const result = await p.evaluate(() => {
+        const ctrl = (key, code) => !document.dispatchEvent(new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true }));
+        const tools = [...document.querySelectorAll(".cr-drb:not(.cl)")].map(b => [b.getAttribute("aria-label"), Math.round(b.getBoundingClientRect().left)]);
+        const zoomed = ctrl("1", "Digit1");
+        ctrl("1", "Digit1");
+        return { tools, zoomed, ctrl4: ctrl("4", "Digit4"), spot: !!document.querySelector(".cr-spot, .spotting") };
+      });
+      assert.deepEqual(result.tools.map(([label]) => label), ["Draw arrows", "Draw boxes", "Zoom"]);
+      assert.deepEqual(result.tools.slice(1).map(([, x], i) => result.tools[i][1] - x), [40, 40]);
+      assert.equal(result.zoomed, true);
+      assert.equal(result.ctrl4, false);
+      assert.equal(result.spot, false);
+    });
     await t.test("settlement waits through staged light/dark navigation and emits the final id", async () => {
       const p = await page("?motion=1", 1280, 720);
       const result = await p.evaluate(async () => {
