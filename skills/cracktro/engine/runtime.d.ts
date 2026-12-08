@@ -66,7 +66,10 @@ declare namespace CracktroDeck {
     prog: number[];
     music?: string;
     red?: boolean;
+    /** A light band: dark text and chrome on a pale canvas. Defaults to the deck's `scheme`; skins never change it. */
     light?: boolean;
+    /** How the glow blobs meet the canvas: "lighter" adds light (dark canvases), "multiply" tints (light canvases). Default "lighter", or "multiply" under scheme "light". */
+    blend?: "lighter" | "multiply";
     /** Background pattern drawn on the grid lattice; default "grid". */
     pattern?: "grid" | "lines" | "dots" | "cross" | "none";
     /** Multiplier for the drifting glow blobs' strength (0 hides them); default 1. */
@@ -324,6 +327,8 @@ declare namespace CracktroDeck {
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
     /** Deck-wide helpers and data merged into the services passed to slide builders. */
     kit?: (services: Services) => Record<string, any>;
+    /** The author's colour scheme, never switched automatically (prefers-color-scheme is ignored): "dark" (default) or "light", whose bands start from a pale canvas, dark pattern, multiplied glows and Primer light accents. Any other value throws. */
+    scheme?: "dark" | "light";
     themes?: Record<string, Partial<Theme>>;
     /** Band title, subtitle and optional header slide id (defaults to the group). */
     bands?: Record<string, [title: string, subtitle: string, id?: string]>;

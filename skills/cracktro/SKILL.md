@@ -140,6 +140,9 @@ Default `engines: workflow` preserves each workflow's declared engine;
 accurate claim about a workflow's configuration.
 
 Keep a neutral canvas/text with one accent hue per slide (`brand.md`).
+Decks are dark unless `deck.js` sets `scheme: "light"`; build a light deck only
+when the author asks for one, then use the light palette throughout. Never
+switch schemes automatically (`theme.md` Light decks).
 Use resolved typography variables (`theme.md`), not hard-coded font families.
 Never make text wavy: no sine scrollers or per-letter bobbing (`brand.md`).
 Open with a demo-style title slide designed for the talk (`slide-patterns.md`

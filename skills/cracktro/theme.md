@@ -35,6 +35,19 @@ New tutorial decks include them automatically; rerunning the scaffold preserves
 an existing `deck.js`, so add the entries to that deck's `SKINS` to adopt them.
 The minimal starter leaves skins to the author.
 
+### Light decks
+
+A deck is dark unless its author writes `create({ scheme: "light" })` (or scaffolds with `--scheme light`). The
+runtime never reads `prefers-color-scheme`, and no skin or link switches a deck between schemes: write a light
+deck's colours, slide CSS and captures for a pale canvas only. The scheme sets `<html data-scheme>`, the page
+background and the default band theme: `light: true`, base `#f6f8fa`, faint dark pattern ink, `glow: 0.5`,
+`blend: "multiply"` (glows tint the canvas; additive glows cannot darken it) and Primer light blue accents.
+A band theme may still set `light: false` explicitly. Skins cannot: the resolved `light` flag always comes from
+the band, so a light deck's skins use only the `light` layer (the light starter ships `paper`, `print` and
+`sky`). Keep `accent[2]` dark (at least 4.5:1 on the base and on white): band headers use it for card numbers and
+the key chip. Dots and crosses draw 2.5x the major grid alpha, which is too dark on a light canvas unless
+`grid[3]` and `grid[4]` drop to match.
+
 Never add skin logic to `runtime.js` or to slide code. If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 
 First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
@@ -59,7 +72,8 @@ First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s
    | `ang` | pattern angle in radians |
    | `cell` | grid cell in px (min 12); a major line every 5 cells |
    | `pattern` | `"grid"`, `"dots"`, `"cross"`, `"lines"` or `"none"` |
-   | `glow` | glow strength: 0 hides the glows, 1 is normal |
+   | `glow` | glow strength: 0 hides the glows, 1 is normal (0.5 for `scheme: "light"`) |
+   | `blend` | `"lighter"` (default) adds glows; `"multiply"` (the light scheme default) tints a light canvas |
    | `drift` | glow speed multiplier: 0 holds them still |
    | `wash` | `["#inner", "#mid", "#outer", shade?, edge?]` recolours the red security wash. Use `#rrggbb` for the first three (otherwise the default red wash is kept); `shade` and `edge` take `#rrggbb[aa]` and default to `mid` and `outer` with alpha. |
    | `accent` | 4 band header colours |
@@ -88,7 +102,7 @@ First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s
    | `music` | `false` plays only the transition whoosh; a `music` key of the synth declaration (such as `title`, `process`, `finale`) plays that theme for every band |
 
    Grep `CracktroDeck.synth(` and read its `music` keys.
-6. **Brand check** (`brand.md`): neutral canvas, one accent hue, no rainbow; Mona Sans stays the default sans. Body text `#e6edf3` needs at least 7:1 contrast and muted `#8b949e` at least 4:1 against the brightest glow overlap (`base` plus each `pal` colour). Never use red and green alone for opposing states. To check contrast, pass background colours as arguments:
+6. **Brand check** (`brand.md`): neutral canvas, one accent hue, no rainbow; Mona Sans stays the default sans. Body text `#e6edf3` needs at least 7:1 contrast and muted `#8b949e` at least 4:1 against the brightest glow overlap (`base` plus each `pal` colour). On a light deck, check `#1f2328` (7:1) and `#59636e` (4.5:1) against the darkest overlap instead: `base` multiplied by every glow, then a major pattern mark. Never use red and green alone for opposing states. To check contrast, pass background colours as arguments:
    ```bash
    node -e 'const L=h=>{const c=h.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const r=(a,b)=>{const[x,y]=[L(a),L(b)].sort((p,q)=>q-p);return((x+.05)/(y+.05)).toFixed(2)};for(const bg of process.argv.slice(1))console.log(bg,"text",r("e6edf3",bg),"muted",r("8b949e",bg))' 030a18 06285e 0b3166
    ```

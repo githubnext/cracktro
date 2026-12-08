@@ -49,7 +49,9 @@ const light={
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
 window.uiSounds=[];
+const scheme=new URLSearchParams(location.search).get("scheme")||undefined;
 CracktroDeck.create({
+  scheme,skins:scheme?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
@@ -124,13 +126,14 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const browser = launch(workspace);
-  async function page(query, width = 533, height = 861) {
+  async function page(query, width = 533, height = 861, media = []) {
     const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
     const send = (method, params) => browser.send(method, params, sessionId);
     await send("Page.enable");
     await send("Runtime.enable");
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    if (media.length) await send("Emulation.setEmulatedMedia", { features: media });
     const loaded = new Promise((done, reject) => {
       const timer = setTimeout(() => { browser.listeners.delete(listener); reject(new Error("Page did not load")); }, 10000);
       const listener = event => {
@@ -378,6 +381,37 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.zoomed, true);
       assert.equal(result.ctrl4, false);
       assert.equal(result.spot, false);
+    });
+    await t.test("the author's scheme picks light or dark bands; the viewer's preference and skins never switch it", async () => {
+      const probe = () => {
+        const bg = document.querySelector("canvas.cr-bg");
+        return {
+          scheme: document.documentElement.dataset.scheme, light: document.body.classList.contains("light"),
+          html: getComputedStyle(document.documentElement).backgroundColor,
+          pixel: [...bg.getContext("2d").getImageData(1, 1, 1, 1).data.slice(0, 3)],
+          errors: window.errors,
+        };
+      };
+      const dark = await (await page("?motion=0", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }])).evaluate(probe);
+      assert.deepEqual(dark.errors, []);
+      assert.equal(dark.scheme, "dark");
+      assert.equal(dark.light, false, "prefers-color-scheme: light does not lighten a dark deck");
+      assert.ok(dark.pixel.every(v => v < 40), `dark canvas ${dark.pixel}`);
+      const p = await page("?motion=0&scheme=light", 1280, 720, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const light = await p.evaluate(probe);
+      assert.deepEqual(light.errors, []);
+      assert.equal(light.scheme, "light");
+      assert.equal(light.light, true, "an untyped band is light under scheme light, whatever the viewer prefers");
+      assert.equal(light.html, "rgb(246, 248, 250)");
+      assert.deepEqual(light.pixel, [255, 255, 255], "the skin's light layer applies and its band.light: false is ignored");
+      const invalid = await p.evaluate(() => {
+        try {
+          CracktroDeck.create({ scheme: "auto", slides: [] });
+        } catch (error) {
+          return { message: error.message, scheme: document.documentElement.dataset.scheme };
+        }
+      });
+      assert.deepEqual(invalid, { message: 'CracktroDeck.create: scheme must be "dark" or "light", not "auto"', scheme: "light" });
     });
     await t.test("settlement waits through staged light/dark navigation and emits the final id", async () => {
       const p = await page("?motion=1", 1280, 720);

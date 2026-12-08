@@ -285,6 +285,21 @@
     glow: 1,
     drift: 1,
   };
+  // create({ scheme: "light" }) starts every band from this instead: a pale canvas, a dark pattern, glows that tint by
+  // multiplying (additive glows cannot darken a light base) and Primer light accents. Glow and pattern stay faint so
+  // muted #59636e text keeps 4.5:1 where every glow and a major line overlap. The author picks the scheme; the
+  // runtime never follows prefers-color-scheme, and no skin turns a dark band light or a light band dark.
+  const LIGHT_THEME = {
+    ...DEFAULT_THEME,
+    base: [246, 248, 250],
+    pal: ["#80ccff", "#d8b9ff", "#6fdd8b", "#4ac26b"],
+    grid: [31, 35, 40, 0.03, 0.05],
+    glow: 0.5,
+    accent: ["#0969da", "#218bff", "#0550ae", "#ddf4ff"],
+    light: true,
+    blend: "multiply",
+  };
+  const SCHEMES = { dark: DEFAULT_THEME, light: LIGHT_THEME };
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = "aw-skin";
   // A skin is a data-only overlay on the band themes (see resolveTheme in create); a deck lists them in config.skins.
@@ -2089,6 +2104,9 @@
   *, *::before, *::after, *::backdrop { cursor: default !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d1117; color: #f0f6fc;
     font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  /* create({ scheme: "light" }): the author's choice, never prefers-color-scheme */
+  html[data-scheme="light"], html[data-scheme="light"] body { background: #f6f8fa; color-scheme: light; }
+  html[data-scheme="light"] body.light { color: #1f2328; }
   html.cracktro-reading, body.cracktro-reading { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; }
   body.cracktro-reading > .cracktro-stage-only, .cracktro-reader[hidden] { display: none !important; }
   .cracktro-reader {
@@ -2184,6 +2202,8 @@
   @keyframes flex { 0%, 100% { font-variation-settings: "wght" 700, "wdth" var(--wdth); } 50% { font-variation-settings: "wght" 700, "wdth" var(--wdth); } }
   @keyframes hue { from { background-position: var(--bx) 0; } to { background-position: calc(var(--bx) - 1800px) 0; } }
   body.light .kicker { color: #424a53; }
+  body.light .l-grad .ch { background-image: linear-gradient(90deg, #1f2328, var(--lg, #1f2328), #1f2328, var(--lg, #1f2328), #1f2328); }
+  body.light .l-out .ch { -webkit-text-stroke-color: #1f2328; }
   body.light .dots button { background: #1f232833; }
   body.light .dots button.hd { background: transparent; box-shadow: inset 0 0 0 2px #1f232859; }
   body.light .dots button.on { background: #1f2328; box-shadow: none; }
@@ -2221,6 +2241,9 @@
   .dots button.col { box-shadow: 0 3px 0 -1px #ffffff80; }
   .dots button.sub { width: 4px; height: 6px; margin: 1px -1px 0; border-radius: 2px; background: #ffffff26; }
   .dots button.sub.on { width: 12px; background: #f0f6fc; }
+  body.light .dots button.col { box-shadow: 0 3px 0 -1px #1f232880; }
+  body.light .dots button.sub { background: #1f232833; }
+  body.light .dots button.sub.on { background: #1f2328; }
   /* in-slide steps (a slide's steps() hook): filled pips are shown steps, hollow ones are what → still runs;
      all filled and dimmed means → moves to the next slide */
   .stp { position: fixed; left: 50%; bottom: calc(22px + var(--sb)); transform: translateX(-50%); display: none; align-items: center; gap: 5px; z-index: 4; pointer-events: none;
@@ -2283,6 +2306,18 @@
   .bh-row.many li { height: 150px; padding: 18px 22px; }
   .bh-row.many .bh-t { font-size: 25px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: .2em; margin-bottom: -.2em; }
   .bh-t { font-size: 28px; line-height: 1.15; font-variation-settings: "wght" 600, "wdth" var(--wdth); }
+  /* light bands: dark ink, pale cards; --bh2 (accent[2]) is text there, so a light band's accent[2] must be dark */
+  body.light .bh .l-grad .ch { background-image: linear-gradient(90deg, var(--bh), var(--bh2), #1f2328, var(--bh2), var(--bh)); }
+  body.light .bh-sub { color: #424a53; }
+  body.light .bh-ml { color: #59636e; }
+  body.light .bh-mrow.on .bh-ml { color: #1f2328; }
+  body.light .bh-mrow i { background: #1f232833; }
+  body.light .bh-mrow i.hd { background: transparent; box-shadow: inset 0 0 0 2px #1f232866; }
+  body.light .bh-mrow.on i { background: var(--bh); box-shadow: 0 0 10px color-mix(in srgb, var(--bh) 45%, transparent); }
+  body.light .bh-mrow.on i.hd { background: transparent; box-shadow: inset 0 0 0 2px var(--bh2); }
+  body.light .bh-row li { border-color: #d1d9e0; border-top-color: var(--bh); background: #ffffffcc; color: #1f2328; }
+  body.light .bh-row li:hover { border-color: var(--bh2); background: #ffffff; }
+  body.light .bh-k { color: #ffffff; }
   .arrows { position: fixed; left: calc(12px + var(--sl)); bottom: calc(10px + var(--sb)); display: none; gap: 6px; z-index: 5; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
   .arrows button { width: 34px; height: 34px; padding: 7px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-bg);
     color: var(--ui-fg); cursor: pointer; transition: color .2s, border-color .2s; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -3177,7 +3212,10 @@
   let DECK = null;
   function create(config = {}) {
     const h = chromeElement;
-    const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null } = config;
+    const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "dark" } = config;
+    if (!Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark" or "light", not ${JSON.stringify(SCHEME)}`);
+    const SCHEME_THEME = SCHEMES[SCHEME];
+    document.documentElement.dataset.scheme = SCHEME;
     const viewport = desktopViewport(config, location.search);
     if (viewport && Object.values(viewport).every(n => Number.isFinite(n) && n >= 320 && n <= 16384)) {
       DESKTOP_VIEWPORT = viewport;
@@ -3213,10 +3251,11 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
-    // DEFAULT_THEME < config.themes[g] < skin.band < skin.dark or skin.light (by the band's own light flag) < skin.bands[g],
-    // except the keys a band theme lists in `fixed` (e.g. Brand Grid's pure white, gridless background), which no skin changes
+    // scheme default (DEFAULT_THEME, or LIGHT_THEME for scheme "light") < config.themes[g] < skin.band < skin.dark or
+    // skin.light (by the band's own light flag) < skin.bands[g], except the keys a band theme lists in `fixed` (e.g.
+    // Brand Grid's pure white, gridless background), which no skin changes
     const resolveTheme = (g, sk = SKINS[skin]) => {
-      const base = { ...DEFAULT_THEME, ...config.themes?.[g] };
+      const base = { ...SCHEME_THEME, ...config.themes?.[g] };
       const kept = Object.fromEntries((base.fixed || []).map(k => [k, base[k]]));
       return { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: base.light };
     };
@@ -8349,7 +8388,8 @@
       ctx.globalCompositeOperation = "source-over";
       ctx.fillStyle = `rgb(${Math.round(bgv[0])},${Math.round(bgv[1])},${Math.round(bgv[2])})`; // rounded: the asymptotic ease never floors short of the target
       ctx.fillRect(0, 0, cw, ch);
-      ctx.globalCompositeOperation = "lighter";
+      // additive glows brighten a dark canvas; "multiply" tints a light one (a band switches at once, never eased)
+      ctx.globalCompositeOperation = th.blend === "multiply" ? "multiply" : "lighter";
       const R = Math.max(cw, ch) * 0.55;
       if (!REDUCED && bpt != null) bph += Math.min(t - bpt, 100) * bgv[10];
       bpt = t;

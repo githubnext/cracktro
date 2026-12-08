@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -257,6 +257,82 @@ test("minimal option cannot replace an existing tutorial or its captions", t => 
   files.forEach((file, i) => assert.equal(readFileSync(join(dir, "talk", file), "utf8"), before[i], file));
   assert.match(before[0], /src="\.\/deck\/feature-stage\.js"/);
   assert.ok(existsSync(join(dir, "talk/deck/feature-stage.js")));
+});
+
+test("--scheme light writes the light skeleton with a light first paint", t => {
+  const dir = fixture(t);
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Bright", ...args], { cwd: dir, encoding: "utf8" });
+  run("--scheme", "light");
+  const read = file => readFileSync(join(dir, "talk", file), "utf8");
+  let config;
+  runInNewContext(read("deck.js"), { window: { CracktroDeck: { create: value => (config = value) } } });
+  assert.equal(config.scheme, "light");
+  assert.ok(Object.values(config.themes).every(theme => theme.light === undefined), "bands inherit light from the scheme");
+  assert.deepEqual(parseSlides(read("slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
+  assert.equal(existsSync(join(dir, "talk/deck")), false, "no tutorial slide files");
+  const html = read("index.html");
+  assert.match(html, /<meta name="color-scheme" content="light">/);
+  assert.ok(html.includes(`${loaderHead}\n${loaderLight}\n  </head>`), "light loader overrides follow the shared loader block");
+  assert.equal(starterIndex("Bright", "mascots", "workflow", "", [], "dark").includes(loaderLight), false);
+  assert.equal(starterDeck("Bright", true, "light"), starterDeck("Bright", false, "light"));
+  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js"].map(file => [file, read(file)]));
+  run();
+  for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved on a dark rerun`);
+});
+
+test("an unknown --scheme fails before writing any file", t => {
+  const dir = fixture(t);
+  const result = spawnSync("node", [SCAFFOLD, "--dir", "talk", "--scheme", "auto"], { cwd: dir, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--scheme must be dark or light, not "auto"/);
+  assert.equal(existsSync(join(dir, "talk")), false);
+  assert.throws(() => starterDeck("x", false, "auto"), /scheme must be dark or light/);
+  assert.throws(() => starterIndex("x", "mascots", "workflow", "", [], "auto"), /scheme must be dark or light/);
+});
+
+test("light starter skins stay light and keep text readable on the darkest tint", () => {
+  const runtime = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
+  const { SCHEMES } = new Function(`${runtime.slice(runtime.indexOf("  const DEFAULT_THEME"), runtime.indexOf("  const PATTERNS"))} return { SCHEMES };`)();
+  let config;
+  runInNewContext(starterDeck("Light", false, "light"), { window: { CracktroDeck: { create: value => (config = value) } } });
+  const rgb = hex => hex.match(/\w\w/g).map(value => parseInt(value, 16));
+  const luminance = color => {
+    const [r, g, b] = color.map(value => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  assert.ok(Object.keys(config.skins).length >= 2);
+  for (const [name, skin] of Object.entries({ none: {}, ...config.skins })) {
+    assert.equal(skin.dark, undefined, `${name}: a light deck has no dark bands to skin`);
+    assert.equal(skin.band, undefined, `${name}: overlay light bands only`);
+    // {} is a band that only inherits the runtime's light default
+    for (const theme of [{}, ...Object.values(config.themes)]) {
+      const th = { ...SCHEMES.light, ...theme, ...skin.light };
+      assert.equal(th.light, true);
+      assert.equal(th.blend, "multiply", `${name}: glows tint rather than brighten`);
+      const ga = 0.1 * th.glow;
+      // Worst case: every glow centre multiplied in, then a major pattern mark drawn over it.
+      const alpha = th.pattern === "none" ? 0 : th.grid[4] * (th.pattern === "dots" || th.pattern === "cross" ? 2.5 : 1);
+      const darkest = th.base.map((value, i) => {
+        const tinted = th.pal.map(rgb).reduce((v, color) => v * (1 - ga + ga * color[i] / 255), value);
+        return tinted * (1 - alpha) + th.grid[i] * alpha;
+      });
+      for (const background of [th.base, darkest]) {
+        assert.ok(contrast(rgb("1f2328"), background) >= 7, `${name}: body text >= 7:1 on ${background}`);
+        assert.ok(contrast(rgb("424a53"), background) >= 4.5, `${name}: secondary text >= 4.5:1 on ${background}`);
+        assert.ok(contrast(rgb("59636e"), background) >= 4.5, `${name}: muted text >= 4.5:1 on ${background}`);
+        assert.ok(contrast(rgb(th.accent[2].slice(1)), background) >= 4.5, `${name}: band header text accent[2] on ${background}`);
+      }
+      assert.ok(contrast(rgb(th.accent[2].slice(1)), [255, 255, 255]) >= 4.5, `${name}: accent[2] on band header cards`);
+      assert.ok(contrast([255, 255, 255], rgb(th.accent[2].slice(1))) >= 4.5, `${name}: white key on accent[2]`);
+    }
+  }
 });
 
 test("--reading refreshes static captions and reading metadata without replacing the deck", t => {

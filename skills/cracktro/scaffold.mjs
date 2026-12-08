@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --reading | --validate-sources]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --scheme light | --reading | --validate-sources]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
 // starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
-// authoring skeleton with --minimal. A new index.html loads every deck/<id>.js in slide-list order before deck.js;
+// authoring skeleton with --minimal. --scheme light (default dark) writes a light skeleton instead: deck.js sets
+// create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark only. A new index.html loads every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
 // --validate-sources checks required existing talk files and rejects symlinks before a CI scaffold can fill gaps.
@@ -166,7 +167,16 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
 // One deferred tag per slide file (deck/<id>.js), in slide order; they register before deck.js calls create().
 export const slideScripts = ids => ids.map(id => `    <script defer src="./deck/${esc(id)}.js"></script>\n`).join("");
 
-export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = []) => {
+// Starter schemes: the author picks one; nothing switches on the viewer's prefers-color-scheme.
+export const SCHEMES = ["dark", "light"];
+// Light decks: a light first paint after loaderHead (kept byte-identical to gh-aw's); a saved skin's --ld-* still win.
+export const loaderLight = String.raw`    <style>
+      html { background: #f6f8fa; color-scheme: light; }
+      #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
+    </style>`;
+
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "dark") => {
+  if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(" or ")}, not ${JSON.stringify(scheme)}`);
   const description = `An interactive presentation: ${title}.`;
   const document = {
     "@context": "https://schema.org",
@@ -182,7 +192,8 @@ export const starterIndex = (title, people = "mascots", engines = "workflow", ur
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="cracktro-people" content="${esc(people)}">
+${scheme === "light" ? `    <meta name="color-scheme" content="light">
+` : ""}    <meta name="cracktro-people" content="${esc(people)}">
     <meta name="cracktro-engines" content="${esc(engines)}">
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}">
@@ -197,7 +208,8 @@ ${url ? `    <link rel="canonical" href="${esc(url)}">
     <meta name="twitter:url" content="${esc(url)}">
 ` : ""}    <script type="application/ld+json">${serializeJsonLd(document)}</script>
 ${loaderHead}
-  </head>
+${scheme === "light" ? `${loaderLight}
+` : ""}  </head>
   <body>
     <!-- AGENT GUIDE
       Talk content: deck.js (shared styles, themes, sound and the slide kit) and deck/<id>.js (one slide each, loaded
@@ -241,16 +253,21 @@ export const syncMeta = (html, name, value) => {
 };
 export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people);
 
-// Tutorial by default; starter/minimal/ supplies a title, one band and content slide, and a finale.
+// Tutorial by default; starter/minimal/ supplies a title, one band and content slide, and a finale; starter/light/ is
+// the same skeleton for scheme "light" (with or without minimal: the tutorial is dark only).
 const STARTER = join(HERE, "starter");
-const fill = (file, value, minimal) =>
-  readFileSync(join(STARTER, minimal ? "minimal" : "", file), "utf8")
+const variant = (minimal, scheme) => {
+  if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(" or ")}, not ${JSON.stringify(scheme)}`);
+  return scheme === "light" ? "light" : minimal ? "minimal" : "";
+};
+const fill = (file, value, minimal, scheme) =>
+  readFileSync(join(STARTER, variant(minimal, scheme), file), "utf8")
     .split(file.endsWith(".js") ? '"%TITLE%"' : "%TITLE%")
     .join(value);
 
-export const starterDeck = (title, minimal = false) => fill("deck.js", JSON.stringify(String(title)), minimal);
+export const starterDeck = (title, minimal = false, scheme = "dark") => fill("deck.js", JSON.stringify(String(title)), minimal, scheme);
 
-export const starterSlides = (title, minimal = false) => fill("slides.md", String(title).replace(/\s+/g, " ").trim(), minimal);
+export const starterSlides = (title, minimal = false, scheme = "dark") => fill("slides.md", String(title).replace(/\s+/g, " ").trim(), minimal, scheme);
 
 // Slide file ids (deck/<id>.js) in slide-list order; files the list does not name follow alphabetically.
 export const orderSlideFiles = (ids, markdown = "") => {
@@ -275,7 +292,11 @@ export const unloadedSlides = (html, ids) => {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false } } });
+  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "dark" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false } } });
+  if (!SCHEMES.includes(o.scheme)) {
+    console.error(`scaffold: --scheme must be ${SCHEMES.join(" or ")}, not ${JSON.stringify(o.scheme)}`);
+    process.exit(1);
+  }
   const root = repoRoot();
   const layoutFile = join(root, LAYOUT);
   const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
@@ -333,11 +354,12 @@ if (isMain) {
     return true;
   };
   const deckFile = join(dir, "deck.js");
-  // The tutorial's slide files come only with a fresh tutorial deck.js; --minimal stays a single file.
-  const slideCount = !o.minimal && !existsSync(deckFile) ? starterSlideFiles().filter(([id, text]) => write(join(dir, "deck", `${id}.js`), text)).length : 0;
-  const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""));
-  const deckWritten = write(deckFile, starterDeck(title, o.minimal));
-  const slidesWritten = write(slidesFile, starterSlides(title, o.minimal));
+  // The tutorial's slide files come only with a fresh tutorial deck.js; --minimal and --scheme light stay a single file.
+  const tutorial = !o.minimal && o.scheme === "dark";
+  const slideCount = tutorial && !existsSync(deckFile) ? starterSlideFiles().filter(([id, text]) => write(join(dir, "deck", `${id}.js`), text)).length : 0;
+  const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme);
+  const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
+  const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
   if (write(index, indexText())) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));
   if (slideCount) wrote.push(`${relative(root, join(dir, "deck"))}/ (${slideCount} slides)`);
