@@ -77,14 +77,14 @@
     .ct-rv-mid span { display: none; justify-items: center; gap: 6px; font: 500 18px/1.2 var(--mono); color: var(--ac); text-align: center; }
     .ct-rv-mid b { font: 700 56px/1 var(--mono); }
     .ct-rv:is([data-step="3"], [data-step="4"]) .ct-rv-mid .go, .ct-rv[data-step="5"] .ct-rv-mid .back { display: grid; }
-    .ct-rv-page { --pf: #161616; position: absolute; inset: 0; padding: 12px 22px; background: #fff; color: var(--pf); font: 400 17px/1.45 system-ui, sans-serif; opacity: 0; transition: opacity .5s, background .6s, color .6s; }
+    .ct-rv-page { --pf: #161616; position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px 22px 0; background: #fff; color: var(--pf); font: 400 17px/1.45 system-ui, sans-serif; opacity: 0; transition: opacity .5s, background .6s, color .6s; }
     .ct-rv-bar { display: flex; gap: 10px; align-items: center; font-size: 14px; }
     .ct-rv-bar span { padding: 3px 8px; border: 2px solid currentColor; border-radius: 4px; font-weight: 600; }
     .ct-rv-bar em { margin-left: 8px; font-style: normal; }
     .ct-rv-bar .dk, .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-bar .lt { display: none; }
     .ct-rv:is([data-step="4"], [data-step="5"]) .ct-rv-bar .dk { display: inline; }
     .ct-rv-bar i { font-style: normal; }
-    .ct-rv-doc { margin-top: 10px; padding-left: 104px; font-size: 17px; transition: font-size .8s cubic-bezier(.2,.9,.2,1), padding .8s cubic-bezier(.2,.9,.2,1); }
+    .ct-rv-doc { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 72px), transparent); mask-image: linear-gradient(#000 calc(100% - 72px), transparent); margin-top: 10px; padding-left: 104px; font-size: 17px; transition: font-size .8s cubic-bezier(.2,.9,.2,1), padding .8s cubic-bezier(.2,.9,.2,1); }
     .ct-rv-blk { position: relative; margin-bottom: .4em; }
     .ct-rv-blk .tag { position: absolute; right: calc(100% + 14px); top: .25em; font: 500 13px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #59636e; white-space: nowrap; transition: opacity .4s; }
     .ct-rv-blk.rd .tag { color: #7d4e00; }
@@ -1869,7 +1869,7 @@
       const el = h(
         "section",
         { class: "slide ct show ct-rv" },
-        head("Present · accessibility", title(), "Three keys swap the fixed stage for a page in your colours, at your size and your pace. Try them here."),
+        head("Present · accessibility", title(), "Three keys turn the stage into a page in your colours, size and pace."),
         h(
           "div",
           { class: "ct-rv-body" },
