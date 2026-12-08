@@ -83,6 +83,37 @@ job runs `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` first.
 If a browser or layout prerequisite is unavailable, report the exact test and
 missing prerequisite rather than claiming the check passed.
 
+## Generated-deck accessibility
+
+The [daily accessibility workflow](.github/workflows/daily-cracktro-accessibility.md)
+rotates through all 13 [WCAG 2.2](https://www.w3.org/TR/WCAG22/) guidelines and
+a conformance review. It tracks evidence and follow-ups on the `repo-memory`
+branch and opens at most one `a11y`-labeled draft PR for a reproduced fix.
+It runs on the default branch and uses Pi with Copilot inference via the
+repository's Actions token (`copilot-requests: write`); the organization must
+enable Actions token access for Copilot inference.
+
+To repeat the browser lint locally, use Python 3, `jq`, and Playwright CLI:
+
+```bash
+npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund axe-core@4.11.1 @playwright/cli@0.1.25
+export PATH="$PWD/node_modules/.bin:$PATH"
+export CRACKTRO_A11Y_STATE="$(mktemp -d)"
+playwright-cli install-browser chromium
+node skills/cracktro/scaffold.mjs --dir _site/a11y/before --title Cracktro
+sh .github/scripts/cracktro-a11y.sh start
+sh .github/scripts/cracktro-a11y.sh scan before
+sh .github/scripts/cracktro-a11y.sh stop
+```
+
+The scan saves details in `$CRACKTRO_A11Y_STATE/before.json`. Stop the local server
+even if the scan fails. Use a fresh scaffold directory after editing the starter:
+the scaffold preserves existing talk files. The scan reports violations and
+items needing manual review on the generated slides and the
+search, slide map and share dialogs. It does not cover every interaction,
+assistive technology or WCAG criterion; use the workflow's focused checks for
+those. Recompile workflow edits with `gh aw compile daily-cracktro-accessibility`.
+
 ## Changes
 
 - Keep the implementation and its tests together; add regression coverage for
