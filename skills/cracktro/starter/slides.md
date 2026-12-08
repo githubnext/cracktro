@@ -537,20 +537,38 @@ composition: single
 animation: progressive-reveal
 devices: highlight, annotation, perspective
 
-### Steps before slides {#steps-before-slides}
+### → finishes the steps, then turns the page {#steps-before-slides}
 
 #### Summary
 
-The right arrow walks a slide's steps before changing slide, while Command or Alt with an arrow skips straight to the next slide.
+→ asks the slide first: it runs the slide's next step while one is left and only then turns the page, while Command or Alt with an arrow skips the remaining steps and changes slide at once.
 
 #### Keywords
 
-in-slide steps, reveal, onNext, onPrev, skip, space, enter, backspace
+in-slide steps, reveal, build, step pips, onNext, onPrev, return true, right arrow, space, enter, backspace, left arrow, command arrow, alt arrow, skip steps
 
 #### Captions
 
-- What happens when a slide reveals its point in pieces?
-- The right arrow plays each step first, and Command or Alt with an arrow always skips ahead.
+- A slide that builds its argument piece by piece needs the right arrow to mean "next piece" until there are none left.
+- Each press is a question to the slide: while it has a step to show it keeps the press, and when it runs out it lets the deck turn the page.
+- Here's the escape hatch: Command or Alt with the arrow never asks the slide at all, so a long build or a stuck demo is always one press from the next slide.
+
+#### Reading
+
+[
+  {"type":"text","text":"The stage films a slide with two steps, press by press, beside the onNext() handler that answers each press. This slide has five steps of its own, counted by the pips at the bottom of the screen."},
+  {"type":"table","caption":"What each press does","columns":["Keys","What happens"],"rows":[["→, Space or Enter","Runs the slide's next step (onNext returns true); with none left, turns to the next slide (onNext returns false)"],["← or Backspace","Steps back (onPrev); at the first step, turns to the previous slide"],["⌘+→ or ⌘+← (macOS), Alt+→ or Alt+← (Windows, Linux)","Changes slide at once, skipping any remaining steps"]]},
+  {"type":"text","text":"Use steps for reveals and demos, one new idea per press; the skip keys mean a presenter is never stuck inside one."}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: contrast, journey
+techniques: custom:press-filmstrip, code-listing
+composition: juxtaposed
+animation: progressive-reveal
+devices: highlight, direct-labels, annotation
 
 ### Hang examples below: the main line stays short {#columns-hold-examples}
 
