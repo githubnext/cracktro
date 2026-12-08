@@ -199,7 +199,7 @@ A flow from a developer to a workflow's agent, its pull request and a maintainer
 
 #### Keywords
 
-tooltip, popover, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer
+tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer
 
 #### Captions
 
@@ -209,7 +209,7 @@ tooltip, popover, explain, click, node, halo, show evidence, aw.agent, aw.box, d
 #### Reading
 
 [
-  {"type":"text","text":"A developer writes a workflow. Its agent, named by the workflow engine setting, works in a sandbox, and the workflow turns its output into a pull request. A maintainer reviews the diff and decides whether to merge. The people open a card explaining their role; the agent and the pull request open the workflow source behind them."}
+  {"type":"text","text":"A developer writes a workflow. Its agent, named by the workflow engine setting, works in a sandbox, and the workflow turns its output into a pull request. A maintainer reviews the diff and decides whether to merge. The people open a short explanation of their role; the agent and the pull request open the workflow source behind them."}
 ]
 
 ### Build with the skill {#build-with-the-skill}

@@ -369,49 +369,53 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.stillParked, false);
       assert.equal(result.consumed, true);
     });
-    await t.test("flow node tooltip opens a popover that pauses the slide and closes on Esc or navigation", async () => {
-      const p = await page("?motion=0", 1280, 720);
+    await t.test("flow node tooltip opens the evidence panel, which slides up over a fading backdrop and back down on close", async () => {
+      const p = await page("?motion=1", 1280, 720);
       const result = await p.evaluate(async () => {
-        const deck = CracktroDeck.deck(), node = document.getElementById("tipBox");
-        const pop = () => document.querySelector(".cr-awd-pop");
-        const open = () => !!pop()?.classList.contains("on");
+        const deck = CracktroDeck.deck(), node = document.getElementById("tipBox"), evd = document.querySelector("dialog.cr-evd");
         const at = () => { const { index, id, steps } = deck.state(); return { index, id, steps }; };
-        const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+        const key = (el, k, type = "keydown") => el.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const anims = () => document.getAnimations().filter(a => a.effect?.target === evd).map(a => `${a.effect.pseudoElement || "panel"}:${a.animationName}`).sort();
         let bad = "";
         try { CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr", tooltip: { title: " ", text: "x" } }); } catch (e) { bad = e.message; }
         const markup = { cls: node.getAttribute("class"), role: node.getAttribute("role"), tab: node.getAttribute("tabindex"), label: node.getAttribute("aria-label"),
-          plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("data-aw-tooltip") };
+          popup: node.getAttribute("aria-haspopup"), expanded: node.hasAttribute("aria-expanded"), plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("data-aw-tooltip") };
         const before = at();
         uiSounds.length = 0;
         node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-        const clicked = { open: open(), title: pop().querySelector("h2").textContent, text: pop().querySelector("p").textContent,
-          hold: document.body.classList.contains("awi-hold"), expanded: node.getAttribute("aria-expanded"), state: at(),
-          focusInside: pop().contains(document.activeElement), modal: pop().getAttribute("aria-modal") };
-        key(document.activeElement, "Escape");
-        const escaped = { open: open(), focus: document.activeElement === node, hold: document.body.classList.contains("awi-hold"), state: at() };
+        const clicked = { open: evd.open, tip: evd.classList.contains("cr-evd-tip"), kicker: evd.querySelector(".cr-evd-k").textContent,
+          title: evd.querySelector("#evd-t").textContent, text: evd.querySelector("#evd-d").textContent, described: evd.getAttribute("aria-describedby"),
+          excerpt: !!evd.querySelector(".cr-evd-code"), lit: node.classList.contains("awi-on"), hold: document.body.classList.contains("evd-hold"),
+          state: at(), anims: anims(), popover: !!document.querySelector(".cr-awd-pop") };
+        evd.querySelector(".cr-fz-x").click();
+        const closing = { open: evd.open, out: evd.classList.contains("cr-evd-out"), anims: anims() };
+        await wait(400);
+        const closed = { open: evd.open, focus: document.activeElement === node, lit: node.classList.contains("awi-on"), hold: document.body.classList.contains("evd-hold"), state: at() };
         key(node, "Enter");
-        const entered = { open: open(), state: at() };
-        node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-        const toggled = open();
+        const entered = { open: evd.open, state: at() };
+        evd.dispatchEvent(new Event("cancel", { cancelable: true }));
+        await wait(400);
+        const escaped = { open: evd.open, focus: document.activeElement === node };
         key(node, " ");
-        deck.go(1);
-        await deck.whenSettled();
-        return { bad, markup, before, clicked, escaped, entered, toggled, navigated: { open: open(), node: node.classList.contains("awi-on") }, sounds: [...uiSounds], errors: window.errors };
+        const spaceDown = evd.open;
+        key(node, " ", "keyup");
+        const spaceUp = { open: evd.open, state: at() };
+        return { bad, markup, before, clicked, closing, closed, entered, escaped, spaceDown, spaceUp, sounds: [...uiSounds], errors: window.errors };
       });
       assert.deepEqual(result.errors, []);
       assert.match(result.bad, /tooltip needs a non-empty title and text/);
       assert.match(result.markup.cls, /\bfm-out fm-tooltip\b/);
-      assert.equal(result.markup.role, "button");
-      assert.equal(result.markup.tab, "0");
-      assert.equal(result.markup.label, "About Pull request <draft>");
-      assert.equal(result.markup.plain, false);
-      assert.deepEqual(result.clicked, { open: true, title: "Pull request <draft>", text: "Line one\nLine two", hold: true, expanded: "true",
-        state: result.before, focusInside: true, modal: "false" });
-      assert.deepEqual(result.escaped, { open: false, focus: true, hold: false, state: result.before });
+      assert.deepEqual({ ...result.markup, cls: undefined }, { cls: undefined, role: "button", tab: "0", label: "About Pull request <draft>", popup: "dialog", expanded: false, plain: false });
+      assert.deepEqual(result.clicked, { open: true, tip: true, kicker: "About", title: "Pull request <draft>", text: "Line one\nLine two", described: "evd-d",
+        excerpt: false, lit: true, hold: true, state: result.before, anims: ["::backdrop:evd-fade", "panel:evd-up"], popover: false });
+      assert.deepEqual(result.closing, { open: true, out: true, anims: ["::backdrop:evd-fade", "panel:evd-down"] }, "Close slides the panel down and fades the backdrop before closing");
+      assert.deepEqual(result.closed, { open: false, focus: true, lit: false, hold: false, state: result.before });
       assert.deepEqual(result.entered, { open: true, state: result.before }, "Enter on the node opens it instead of stepping the slide");
-      assert.equal(result.toggled, false, "clicking the open node closes it");
-      assert.deepEqual(result.navigated, { open: false, node: false });
-      assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on"], "click and keyboard opens and closes play the UI blip; a slide change closes silently");
+      assert.deepEqual(result.escaped, { open: false, focus: true }, "Esc slides it down and returns focus to the node");
+      assert.equal(result.spaceDown, false, "Space opens on keyup, like a native button");
+      assert.deepEqual(result.spaceUp, { open: true, state: result.before });
+      assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on"]);
     });
     await t.test("flow node evidence opens the Show evidence panel from the node, and interactive nodes get a halo", async () => {
       const p = await page("?motion=0", 1280, 720);
@@ -436,6 +440,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         node.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
         const entered = evd.open;
         evd.close();
+        await new Promise(r => setTimeout(r, 50));
         return { fails, markup, clicked, closed, entered, sounds: [...uiSounds], errors: window.errors };
       });
       assert.deepEqual(result.errors, []);
@@ -449,7 +454,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(result.clicked, { open: true, title: "Node evidence", lit: true, halo: "1", popover: false });
       assert.deepEqual(result.closed, { focus: true, lit: false });
       assert.equal(result.entered, true, "Enter on an evidence node opens the panel");
-      assert.deepEqual(result.sounds, ["on", "on"]);
+      assert.deepEqual(result.sounds, ["on", "off", "on", "off"]);
     });
     await t.test("screenshot URL normalization avoids the kiosk lobby and special window modes", async () => {
       const clean = new URL(screenshotURL("http://fixture.test/?kiosk=1&voice=1&presenter=peer#light&embed=1&kiosk=1&motion=1"));

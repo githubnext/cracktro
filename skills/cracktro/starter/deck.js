@@ -629,8 +629,8 @@
     }
 
     {
-      // tooltip: { title, text } turns an aw node into a button that opens a popover explaining the concept;
-      // an `evidence` config attaches a bundled source excerpt to the node it backs, opening the Show evidence panel.
+      // tooltip: { title, text } turns an aw node into a button that opens the Show evidence panel explaining the concept;
+      // an `evidence` config attaches a bundled source excerpt to the node it backs and opens it in the same panel.
       const { aw } = window.CracktroDeck;
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("class", "ct-flow-svg");
@@ -652,7 +652,7 @@
         id: "feature-tooltips",
         group: "features",
         notes:
-          "What: Each node in this flow is a button. The developer and maintainer carry tooltip: { title, text } and open a short explanation; the agent and the pull request carry an evidence config and open the Show evidence panel with the gh-aw workflow lines behind them. Hover or focus lights a halo around the node.\nWhy: Evidence sits on the node it backs instead of a slide-wide button, so viewers browsing on their own can check each claim in context; the slide's animation, kiosk rotation and voice pause while a card or panel is open.\nWhen: Click the pull request, then press Esc to close the panel and return focus to the node.",
+          "What: Each node in this flow is a button. The developer and maintainer carry tooltip: { title, text } and open a short explanation; the agent and the pull request carry an evidence config and open the Show evidence panel with the gh-aw workflow lines behind them. Hover or focus lights a halo around the node.\nWhy: Evidence sits on the node it backs instead of a slide-wide button, so viewers browsing on their own can check each claim in context; the same panel slides up for both, and the slide's animation holds while it is open.\nWhen: Click the pull request, then press Esc to close the panel and return focus to the node.",
         el: h(
           "section",
           { class: "slide ct features" },
