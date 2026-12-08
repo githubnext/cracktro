@@ -1,14 +1,13 @@
 # First run: discover the deck layout
 
-Run once per repository when `.github/cracktro.md` is missing. Explore the repository read-only, then write
-`.github/cracktro.md` from the template below. Every later cracktro task reads it instead of assuming a layout.
-gh-aw's own `.github/cracktro.md` is a worked example (Astro Starlight docs, `docs/public/`); many repositories
-differ, so record what you find, cite evidence, and never invent a value.
+When `.github/cracktro.md` is missing, inspect the repository read-only, then write the layout below.
+Later cracktro tasks read it. gh-aw's `.github/cracktro.md` is one example (Astro Starlight, `docs/public/`);
+repositories differ. Cite evidence; never invent values. Cracktro is static: prefer GitHub Pages and reuse
+an existing publisher.
 
 ## 1. Find the docs system
 
-Look at the repository root and common docs folders (`docs/`, `website/`, `site/`, `www/`). Read only the
-configuration you need.
+Inspect the root and common docs folders (`docs/`, `website/`, `site/`, `www/`). Read only needed config.
 
 | Evidence | System | Static files (copied as is) | Published base |
 |---|---|---|---|
@@ -22,99 +21,87 @@ configuration you need.
 | `vite.config.*` | Vite | `publicDir` relative to Vite `root` (default `<root>/public`) | `base` |
 | none | no docs site | a new top-level folder | Pages or none |
 
-Several docs sites, or a monorepo: ask the user which one hosts the deck. No docs site: propose a standalone
-folder (default `cracktro/`) and ask whether to publish it.
+Multiple sites or monorepo: ask which hosts the deck. No docs site: propose standalone `cracktro/` on
+GitHub Pages. Respect a choice not to publish.
 
 ## 2. Find the deployment
 
-- Workflows: `grep -rlE "deploy-pages|upload-pages-artifact|actions-gh-pages|gh-pages" .github/workflows`;
-  note the build command, the uploaded directory and the trigger paths (a deck outside them never deploys).
+- Inspect `.yml` and `.yaml` files under `.github/workflows/` for
+  `actions/deploy-pages`, `actions/upload-pages-artifact`, `peaceiris/actions-gh-pages`,
+  `JamesIves/github-pages-deploy-action`, `publish-pages`, `gh-pages`, and shell pushes to any Pages source
+  branch. Follow local reusable workflows and composite actions. Names or comments alone prove nothing.
+  Record build and upload/publish jobs, `needs`, output directory, destination branch/folder, permissions,
+  event conditions and trigger paths. Distinguish Pages from unrelated deployments.
 - Pages settings: `. <skill-dir>/refresh/repo.sh && gh api "repos/$REPO/pages" --jq '{source, build_type, html_url, cname}'`
-  (404: Pages is off; say so).
+  (404: unavailable or unconfigured; report it, not a confirmed deployment).
+  Direct branch publishing is an existing site even without a publishing workflow.
 - Custom domain: `CNAME` in the static folder or Pages settings.
-- Published deck URL = published base + the deck's path under the static folder + `/`.
+- Deck URL = published base + deck path under static folder + `/`.
+- Default branch: `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`; do not assume `main`.
+  After layout confirmation, [wire Pages](#6-wire-pages-publishing); do not merely record deployment.
 
 ## 3. Choose the paths
 
-- `deck`: `<static folder>/cracktro` (index.html, runtime.js, deck.js, deck/<id>.js, fonts/). Keep it out of folders the
-  generator renders or rewrites (Markdown pipelines, `_`-prefixed Jekyll folders).
-- `slides`: the slide list. Use `<deck>/slides.md` unless the generator would publish or render it (MkDocs,
-  Jekyll, Hugo content); then put it outside the published tree, for example `.github/cracktro/slides.md`.
-- `serve`: the folder a static server serves for preview, so the deck opens at `/<deck relative to serve>/`.
-- Preview: the deck is static, so `python3 -m http.server --directory <serve>` works without building; also
-  record the docs dev command (from `package.json` scripts or the generator) for checking the integrated page.
+- `deck`: `<static folder>/cracktro` (index.html, runtime.js, deck.js, deck/<id>.js, fonts/). Avoid folders
+  the generator renders or rewrites (Markdown pipelines, `_`-prefixed Jekyll folders).
+- `slides`: `<deck>/slides.md`, unless the generator publishes or renders it (MkDocs, Jekyll, Hugo content).
+  Otherwise place it outside the published tree, e.g. `.github/cracktro/slides.md`.
+- `serve`: static preview root; deck URL is `/<deck relative to serve>/`.
+- Preview: `python3 -m http.server --directory <serve>` needs no build. Also record the docs dev command
+  (`package.json` or generator) for integrated preview.
 
 ### Vite and monorepos
 
-Read the resolved Vite configuration, not just the repository's folder names.
-Vite's `root` may be a nested application; `publicDir` is relative to that root
-(or an absolute path), and `publicDir: false` disables its static public tree.
-Set layout `serve` to the actual public directory and `deck` beneath it. For
-example, Vite `root: "website"` and `publicDir: "static"` mean
-`serve: website/static` and `deck: website/static/cracktro`. Layout paths remain
-relative to the repository root, not the Vite root or installed skill.
-For the common `root: "src", publicDir: false` host, enable the repository's
-public tree with `publicDir: "../public"`, then use `serve: public` and
+Read resolved Vite config, not folder names. `root` may be nested; `publicDir` is relative to that root
+or absolute. `publicDir: false` disables the public tree. Set `serve` to the actual public directory,
+`deck` beneath it. Example: `root: "website"`, `publicDir: "static"` gives `serve: website/static`,
+`deck: website/static/cracktro`. Layout paths are repository-relative, not Vite- or skill-relative.
+For `root: "src", publicDir: false`, enable `publicDir: "../public"`; use `serve: public`,
 `deck: public/cracktro`.
 
-Vite copies public files unchanged. A source URL such as
-`/cracktro/runtime.js` ignores a deployment `base: "/project/"`; use
-deck-relative script, font, image and voice URLs. Check the integrated URL
-`/project/cracktro/` as well as a direct static preview. The static server does
-not add Vite's `base`, metadata or build output.
+Vite copies public files unchanged. `/cracktro/runtime.js` ignores `base: "/project/"`; use deck-relative
+script, font, image and voice URLs. Check both integrated `/project/cracktro/` and static preview.
+The static server adds no Vite base, metadata or build output.
 
-Keep the generated deck out of application-only analysis. Add the configured
-`<deck>/**` to the host's ESLint flat-config global ignores (or its existing
-ignore mechanism), and exclude it from Vitest discovery if the host's patterns
-would collect deck or copied skill files. Preserve Vitest's default excludes
-when extending `test.exclude`. These are host configuration choices, not a
-reason to suppress tests for the reusable skill itself.
+Add `<deck>/**` to host ESLint flat-config global ignores (or equivalent); exclude it from Vitest discovery
+when host patterns collect deck or installed-skill files. Preserve Vitest defaults in `test.exclude`.
+Do not suppress the reusable skill's own tests.
 
 ## 4. Check integrations
 
-Each is optional; mark it available only with evidence.
+Optional; mark available only with evidence.
 
-- Captions, reading view metadata, JSON-LD and agent-guide slide index: wire the skill's Astro integration,
-  Vite plugin or framework-neutral build API/CLI into the docs build. See
-  [Build integration](#build-integration) for exact calls and options. Plain
-  static preview uses the scaffold's `captions.js` (or `reading.js` on older
-  pages that already load it). After editing the slide list, run
-  `scaffold.mjs --reading` to refresh the generated script without changing
-  talk files.
+- Captions, reading metadata, JSON-LD, agent-guide index: wire Astro, Vite or build API/CLI into the docs
+  build; see [Build integration](#build-integration). Static preview uses scaffolded `captions.js`
+  (or `reading.js` on older pages that load it). After slide-list edits, run `scaffold.mjs --reading`
+  to refresh the script without changing talk files.
 - Voice track: needs `voice.md` and its parser import.
-- Deck tests: record an existing host browser spec in optional `tests`; do not
-  assume `docs/tests/talk.spec.ts` exists. Record its runner and prerequisites.
-- Story dossiers: optional `stories` points at the host's dossier file or
-  directory. A single file such as `research/sample.json` may use a sibling
-  `deck.json` inventory when present; dossier-only validation remains valid
-  without one and reports the skipped band/deck checks. Without `stories`,
-  discovery uses `<deck>/stories` only if that exists; bundled skill examples
-  are not the host's stories.
-- Show evidence and data refresh: need `refresh/` helpers and the repository from `refresh/repo.sh`.
+- Deck tests: optional `tests` points to an existing host browser spec. Record runner and prerequisites;
+  never assume `docs/tests/talk.spec.ts` exists.
+- Story dossiers: optional `stories` points to the host's file or directory. A file such as
+  `research/sample.json` can use sibling `deck.json`; without it, dossier-only validation works and reports
+  skipped band/deck checks. Without `stories`, use `<deck>/stories` only if present. Bundled examples are not
+  host stories.
+- Evidence and data refresh: need `refresh/` helpers and the repository from `refresh/repo.sh`.
 
 ## 5. Write `.github/cracktro.md`
 
-Show the user the chosen `deck`, `url` and deployment, and confirm before
-writing. The installed skill is reinstalled on demand, never committed or
-vendored: when `<skill-dir>` is inside the repository, add it to `.gitignore`.
-Take `<version>` from `metadata.github-ref` in `<skill-dir>/SKILL.md` (the tag,
-or the commit SHA when no tag was installed) for the Skill section below.
-Commit the scaffolded deck, including `runtime.js`, `pdf.js` and `fonts/`,
-because the published page loads it. Record these choices:
+Show `deck`, `url` and deployment; get confirmation before writing. Reinstall the skill on demand; never
+commit or vendor it. Gitignore `<skill-dir>` when inside the repository. For the Skill section, use the
+reviewed immutable release tag or commit SHA from `metadata.github-pinned` or `metadata.github-ref` in
+`<skill-dir>/SKILL.md`; strip `refs/tags/` from a release ref. Resolve a moving branch or mutable tag to
+its full commit SHA. Commit the scaffolded deck, including `runtime.js`, `pdf.js` and `fonts/`; the page
+loads them. Record:
 
-- People: `people: mascots` (default; Mona and Ducky), or `people: github`
-  only when the author opts into real logins/avatars with people's consent.
-- Engines: `engines: workflow` (default; the workflow's declared engine), or
-  `engines: random` for a seeded diversity demonstration about engines.
-- Visualizations: `visualization: editorial` (default; clear, memorable and
-  varied), `analytical` for quantitative precision with familiar encodings and
-  little animation, or `experimental` for bespoke metaphors, SVG, data comics
-  and cinematic transitions. Accuracy rules still apply.
-  `visual-language.md` §6 defines the modes.
+- People: `people: mascots` (default; Mona and Ducky), or `people: github` only with author opt-in and
+  consent for real logins/avatars.
+- Engines: `engines: workflow` (default; declared engine), or `engines: random` for seeded diversity.
+- Visualizations: `visualization: editorial` (default; clear, memorable, varied), `analytical` (quantitative
+  precision, familiar encodings, little animation), or `experimental` (bespoke metaphors, SVG, data comics,
+  cinematic transitions). Accuracy still applies. See `visual-language.md` §6.
 
-Front matter keys are read by `scaffold.mjs` and `build/layout.js` (docs
-build, voice, performance guard). Keep each `key: value` on one line, with
-filesystem paths relative to the repository root.
+`scaffold.mjs` and `build/layout.js` read front matter for docs build, voice and performance. One `key: value`
+per line; filesystem paths relative to repository root.
 
 ```markdown
 ---
@@ -137,9 +124,9 @@ Generated by the cracktro skill (setup.md); update when the docs or deployment c
 
 Gitignored; reinstall from the repository root after a fresh clone or in a new worktree:
 
-    gh skills add githubnext/cracktro cracktro@<version> --agent universal --scope project --force
+    gh skill install githubnext/cracktro cracktro --agent universal --scope project --pin <version> --force
 
-CI pins the same version (<workflow file and step, or "none">). To upgrade, change
+CI pins the same release or commit (<workflow file and step, or "none">). To upgrade, change
 `<version>` here and in CI, reinstall, rerun the scaffold and commit the refreshed
 engine files.
 
@@ -166,40 +153,221 @@ when there is no corresponding host path>
 <steps to deploy a change: trigger paths, required build, links to fix (canonical, Open Graph)>
 ```
 
-The paths in the template are a worked example, not defaults to copy blindly;
-the Skill section uses the actual `<version>`, agent and scope.
-`tests` and `stories` are optional; remove them when unavailable. Then run
-`node <skill-dir>/scaffold.mjs` from the repository root; it creates the tutorial
-at `deck` without replacing existing talk content. Add `--minimal` for a title,
-one generated band header, one content slide and a finale instead. Missing
-captions are seeded once in either mode; a host build refreshes them after
-slide-list edits. For a static-only deck, run `scaffold.mjs --reading` after
-edits to regenerate the script.
+Template paths are examples; set actual Skill `<version>`, agent and scope. Remove unavailable optional
+`tests` and `stories`. From repository root, run `node <skill-dir>/scaffold.mjs`: it creates a tutorial
+at `deck` without replacing talk content. `--minimal` creates a title, generated band header, one content
+slide and finale instead. Both seed missing captions once; host build refreshes them after slide-list edits.
+For static-only decks, run `scaffold.mjs --reading` after edits.
+
+## 6. Wire Pages publishing
+
+After confirming layout and publishing, refresh the installed engine and captions/metadata from committed
+talk sources. No AI, live data, voice generation or commits. Each runner uses
+[`gh skill install`](https://cli.github.com/manual/gh_skill_install). Pin the reviewed immutable release
+or commit used to author the deck, replacing the example version. `metadata.github-ref` or
+`metadata.github-pinned` can record it; resolve moving branches or mutable tags to commit SHAs.
+`metadata.github-tree-sha` is a tree SHA, not a commit. Never silently replace local skill changes.
+
+Runner needs GitHub CLI with preview `gh skill install` and public skill-repository access. `GH_TOKEN`
+supplies the job's read-only `GITHUB_TOKEN`. `--force` replaces the runner's local install. If the deck
+needs local skill modifications, publish and review them in the skill source; pin that revision instead.
+Examples use GitHub.com artifact actions; check runner/action compatibility on GitHub Enterprise Server.
+
+### Existing publisher: extend it
+
+Reuse the workflow, including `gh-pages` branch publishers. Add `prepare-cracktro` from below:
+`ubuntu-slim`, `contents: read`, checkout credentials disabled, no publisher credentials or OIDC.
+It uploads a **regular intermediate artifact** `cracktro-static`, not another Pages artifact. It must not
+depend on upload/deploy. Keep existing host build and publisher runners.
+
+Update the upload/publish job, not just `deploy-pages`:
+
+1. Append `prepare-cracktro` to `needs`; preserve dependencies and conditions.
+2. After host build and output cleanup, **before** Pages upload or branch publishing, download
+   `cracktro-static` to the actual site output root. It contains `cracktro/`, yielding
+   `<site-output>/cracktro/index.html`, not `<site-output>/cracktro/cracktro/`. Adapt staging and
+   destination to the deck path relative to `serve`. Download overlays; it does not remove stale files.
+   Clean/reconcile the output deck first without deleting host-owned files. Preserve other host files,
+   `CNAME`, artifact name and deployment config.
+3. Keep the Pages upload path or branch action's `publish_dir`/`folder` at the **combined** site root.
+   Preserve deploy artifact/dependency wiring. A build job that uploads can depend on preparation;
+   never add a reverse dependency or cycle.
+4. Extend push filters for layout, deck, slides, workflow and other build inputs. Preserve host filters and
+   triggers; adjust `paths-ignore` or job `if` gates that skip deck-only changes. Never mix `paths` with
+   `paths-ignore` for one event, add `pull_request_target`, or deploy untrusted PR artifacts.
+
+```yaml
+# Insert after the site build, immediately before the existing upload/publish step.
+- name: Merge prepared cracktro
+  uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+  with:
+    name: cracktro-static
+    path: website/output # Existing publisher's site output root, not its source folder.
+```
+
+If a reusable workflow hides upload, use its documented artifact/build hook or update the owning local
+workflow. If inaccessible, report the blocker; do not silently add another publisher.
+
+Both `actions/upload-artifact` and `actions/upload-pages-artifact` exclude hidden files by default.
+Preserve required `.nojekyll`, `.well-known/`, etc. at every applicable upload, including the host artifact.
+Enable `include-hidden-files: true` only after checking the entire upload for secrets and other private
+files. Check branch-publisher hidden-file behavior separately. Artifact upload follows symlinks; the example
+rejects links in deck sources and source paths. Copy assets as regular files; check host output separately.
+
+### No publisher: create a workflow
+
+Only if no Pages publisher exists, create `.github/workflows/cracktro-pages.yml`. Example:
+`serve: website/static`, `deck: website/static/cracktro`, `slides: website/static/cracktro/slides.md`,
+skill `.agents/skills/cracktro`, default branch `main`. **Replace the pin, paths and branch** from
+discovery. Require source `index.html`, `deck.js` and slides before scaffolding; otherwise it may publish
+a tutorial. The staging path must not already exist. For standalone `deck: cracktro`, use `serve: .`;
+still stage at `_cracktro-site/cracktro`.
+
+Build CLI requires the deck strictly inside `serve` with a nonempty relative page path; it cannot enhance
+`/`. Choose a subdirectory or a separately designed static-only root publisher. Never publish repository
+root or installed skill. Preserve any non-Pages host site; this workflow publishes only the static deck.
+`ubuntu-slim` is a container runner with a 15-minute job limit; keep heavy host builds on existing runners.
+
+If Pages serves a branch directly without a workflow, do not replace the site with a deck-only artifact or
+silently change its source. Integrate existing content or obtain approval for a full-site-preserving migration.
+
+```yaml
+name: Publish cracktro to Pages
+
+on:
+  push:
+    branches: [main] # Actual default branch.
+    paths:
+      - '.github/cracktro.md'
+      - '.github/workflows/cracktro-pages.yml'
+      - 'website/static/cracktro/**'
+      # Include the slides path separately when it lives outside the deck.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  prepare-cracktro:
+    name: Prepare cracktro
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read # Check out the deck and layout.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install pinned Cracktro skill
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh skill install githubnext/cracktro cracktro \
+            --agent universal --scope project --pin v0.1.0 --force
+      - name: Prepare cracktro
+        run: |
+          for file in website/static/cracktro/index.html website/static/cracktro/deck.js website/static/cracktro/slides.md; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing required cracktro source: $file"
+              exit 1
+            fi
+            source_path="$file"
+            while [ "$source_path" != "." ] && [ "$source_path" != "/" ]; do
+              if [ -L "$source_path" ]; then
+                echo "::error::Cracktro source contains symbolic links; use regular files for published assets."
+                exit 1
+              fi
+              source_path="$(dirname "$source_path")"
+            done
+          done
+          links="$(find website/static/cracktro -type l -print -quit)"
+          if [ -n "$links" ]; then
+            echo "::error::Cracktro source contains symbolic links; use regular files for published assets."
+            exit 1
+          fi
+          if [ -e _cracktro-site ] || [ -L _cracktro-site ]; then
+            echo "::error::Cracktro staging path already exists; choose an empty path."
+            exit 1
+          fi
+          node .agents/skills/cracktro/scaffold.mjs
+          node .agents/skills/cracktro/scaffold.mjs --reading
+          mkdir -p _cracktro-site/cracktro
+          cp -R website/static/cracktro/. _cracktro-site/cracktro/
+          node .agents/skills/cracktro/build/cli.mjs --root . --out-dir _cracktro-site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cracktro-static
+          path: _cracktro-site
+          if-no-files-found: error
+
+  upload:
+    name: Upload Pages artifact
+    needs: prepare-cracktro
+    runs-on: ubuntu-slim
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cracktro-static
+          path: _cracktro-site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _cracktro-site
+
+  deploy:
+    name: Deploy Pages
+    if: github.ref == 'refs/heads/main' # Actual default branch, including manual runs.
+    needs: upload
+    runs-on: ubuntu-slim
+    permissions:
+      pages: write # Create the Pages deployment.
+      id-token: write # Verify the deployment comes from this workflow.
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+```
+
+For a new artifact publisher, set Pages source to **GitHub Actions** or report that an administrator must
+enable it. Never switch an existing branch-based source without consent. Preserve custom-domain `CNAME`
+in staging when needed. The example uploads only the deck; hidden files remain excluded unless reviewed
+and enabled above. Only deploy gets `pages: write` and `id-token: write`; branch publishers retain their
+existing narrowly scoped `contents: write` job.
+
+Before finishing: run preparation locally; check combined output, expected relative URL, refreshed
+captions/JSON-LD and relative assets. Run host workflow checks (e.g. actionlint). Verify a default-branch
+deck-only push matches filters and reaches publishing. Record workflow, jobs, filters, Pages settings and
+final URL in layout Deployment and Before publishing. Report unavailable settings/checks; a workflow alone
+does not prove deployment.
 
 ## Build integration
 
-The reusable `build/` subtree has no framework or third-party runtime
-dependency. Use it from the installed skill rather than a vendored copy, which
-drifts from upstream. This does not imply a published npm registry package.
-The host still copies the deck's static files to its output; these helpers
-enhance the served/emitted HTML and captions, never source HTML.
+`build/` has no framework or third-party runtime dependency. Use the installed skill, not a drifting
+vendored copy; this is not a published npm package. Host build copies static deck files; helpers enhance
+served/emitted HTML and captions, never source HTML.
 
-Every environment that builds the deck installs the skill first, at the
-`<version>` in the layout's Skill section. In CI, when the build imports
-`<skill-dir>` (Vite or Astro adapters), install before the build step:
+Every build environment installs the layout's Skill `<version>` first. In CI, install before builds that
+import `<skill-dir>` (Vite/Astro). Replace the example pin with the reviewed layout release or commit:
 
 ```yaml
 - name: Install Cracktro skill
-  run: gh skills add githubnext/cracktro cracktro@<version> --agent universal --scope project --force
+  run: gh skill install githubnext/cracktro cracktro --agent universal --scope project --pin v0.1.0 --force
   env:
     GH_TOKEN: ${{ github.token }}
 ```
 
-For the framework-neutral CLI, `--dir` installs outside the checkout:
+For the framework-neutral CLI, install outside the checkout with `--dir`:
 
 ```yaml
 - name: Install Cracktro build tooling
-  run: gh skills add githubnext/cracktro cracktro@<version> --dir "$RUNNER_TEMP/skills" --force
+  run: gh skill install githubnext/cracktro cracktro --dir "$RUNNER_TEMP/skills" --pin v0.1.0 --force
   env:
     GH_TOKEN: ${{ github.token }}
 - run: npm run build
@@ -208,13 +376,11 @@ For the framework-neutral CLI, `--dir` installs outside the checkout:
 
 `--root` selects the consuming repository and its layout.
 
-For a local package install, use `npm install --save-dev ./path/to/build`.
-Imports then use `cracktro-build`, `cracktro-build/vite`,
-`cracktro-build/astro`, `cracktro-build/slides` or `cracktro-build/layout`;
-the installed executable is `cracktro-build`. Direct relative imports below
-do not require that install.
+Local package: `npm install --save-dev ./path/to/build`. Import `cracktro-build`, `cracktro-build/vite`,
+`cracktro-build/astro`, `cracktro-build/slides` or `cracktro-build/layout`; executable: `cracktro-build`.
+Direct relative imports below need no package install.
 
-Choose **one** adapter for a deck:
+Choose **one** adapter:
 
 ### Vite
 
@@ -232,25 +398,20 @@ export default defineConfig({
 });
 ```
 
-With the earlier layout's `deck: website/static/cracktro`, this serves
-`/project/cracktro/` and enhances `website/output/cracktro/index.html` plus
-`captions.js`. Set layout `url` to the actual published absolute URL, including
-`/project/`. The deployment `base` is a URL prefix, not an extra output folder.
-The plugin honors resolved Vite paths and finds the nearest host layout above
-Vite's root, never the installed skill's layout. Use
-`cracktro({ root: "/path/to/repository" })` to select an explicit repository
-root in a monorepo. `publicDir: false` is unsupported.
+With `deck: website/static/cracktro`, this serves `/project/cracktro/` and enhances
+`website/output/cracktro/index.html` and `captions.js`. Set layout `url` to the actual absolute URL,
+including `/project/`. Deployment `base` is a URL prefix, not an output folder. The plugin honors resolved
+Vite paths and finds the nearest host layout above Vite root, never the installed skill's layout.
+For monorepos, use `cracktro({ root: "/path/to/repository" })`. `publicDir: false` is unsupported.
 
-Dev middleware runs before Vite's public-file handler, supports GET/HEAD,
-redirects the bare deck path to its trailing-slash URL (preserving queries),
-and refreshes slide metadata/captions. Restart after layout/deployment changes.
-Build validation runs before output and against the emitted index; that index
-must exist (`build.write: false` is not a post-build target).
+Dev middleware runs before Vite public files, handles GET/HEAD, redirects the bare deck path to its
+trailing-slash URL (preserving queries), and refreshes slide metadata/captions. Restart after
+layout/deployment changes. Build validates before output and against the emitted index, which must exist;
+`build.write: false` is not a post-build target.
 
 ### Astro
 
-Keep the existing Astro adapter; do not install the Vite adapter alongside it
-for the same deck:
+Keep the Astro adapter; do not also install the Vite adapter for the same deck:
 
 ```js
 import { defineConfig } from "astro/config";
@@ -263,23 +424,21 @@ export default defineConfig({
 });
 ```
 
-Adjust the import relative to the config file and set layout `serve` to
-Astro's actual `publicDir`. Its `site`, `base` and output directory determine
-the built page URL and location.
+Adjust import relative to config; set layout `serve` to Astro's actual `publicDir`. Astro `site`, `base`
+and output directory determine page URL and location.
 
 ### Other static builds: CLI or JavaScript API
 
-Run the CLI **after** the host build copies the deck to its output:
+Run CLI **after** host build copies the deck to output:
 
 ```bash
 npm run build
 node .agents/skills/cracktro/build/cli.mjs --root . --out-dir website/output --base /project/
 ```
 
-`--check` validates source without writing; `--help` lists all flags.
-Filesystem arguments are relative to `--root` (nearest layout above cwd,
-otherwise cwd, when omitted). `--site https://example.com` and `--base
-/project/` can derive an absolute URL when layout `url` is unavailable.
+`--check` validates source without writing; `--help` lists flags. Filesystem arguments are relative to
+`--root` (nearest layout above cwd, otherwise cwd, when omitted). `--site https://example.com` plus
+`--base /project/` can derive an absolute URL without layout `url`.
 
 ```js
 import { createBuild, buildDeck } from "./.agents/skills/cracktro/build/index.js";
@@ -299,14 +458,11 @@ const generated = await buildDeck(options);
 // { html, captions, slides, indexFile, captionsFile }; absolute output paths
 ```
 
-Explicit options work without a layout. `createBuild()` returns resolved
-`config`, synchronous `render(html)`, asynchronous `validate()` and
-`write(outDir?)`, plus Connect-compatible `middleware(req, res, next)`.
-`createMiddleware(transformHtml)` optionally creates a middleware with an
-asynchronous or synchronous `(html, req)` transform for dev HTML only.
-`buildDeck(options)` is shorthand for `createBuild(options).write()`.
-`resolveBuildOptions` and the existing parser/rendering/layout helpers are
-also exported from `build/index.js`; existing direct imports still work.
+Explicit options need no layout. `createBuild()` returns resolved `config`, synchronous `render(html)`,
+async `validate()` and `write(outDir?)`, plus Connect-compatible `middleware(req, res, next)`.
+`createMiddleware(transformHtml)` accepts an async or sync `(html, req)` transform for dev HTML only.
+`buildDeck(options)` means `createBuild(options).write()`. `build/index.js` also exports
+`resolveBuildOptions` and existing parser/rendering/layout helpers; direct imports still work.
 
 | Option | Default |
 |---|---|
@@ -320,35 +476,29 @@ also exported from `build/index.js`; existing direct imports still work.
 | `pageUrl` | Layout `url`, otherwise `site` + `base` + `page` |
 | `site` | No default; an HTTP(S) origin for URL derivation |
 
-Filesystem options accept absolute paths or paths relative to `root`. Vite
-supplies resolved public/output paths. An explicit `page` selects the served
-and emitted path; without explicit `deck`, it also selects source under
-`<publicDir>/<page>`. An HTTP(S) asset `base` uses its pathname for routing.
+Filesystem options accept absolute or `root`-relative paths. Vite supplies resolved public/output paths.
+Explicit `page` selects served/emitted path and, without explicit `deck`, source under `<publicDir>/<page>`.
+An HTTP(S) asset `base` uses its pathname for routing.
 
 ### Required metadata hooks
 
-Both source and emitted index need exactly one JSON-LD script with
-`"@type": "PresentationDigitalDocument"` and its `url` exactly equal to
-`pageUrl`, plus exactly one `@slide-index-begin` / `@slide-index-end` marker
-pair in the agent-guide comment. Other JSON-LD and page content are preserved.
-Fresh scaffolds provide these hooks. Without a layout URL, the scaffold does
-not invent one: configure source JSON-LD/canonical URLs before enabling a
-build adapter. Do not strip the marker comment with a minifier first.
+Source and emitted index each need exactly one JSON-LD script with
+`"@type": "PresentationDigitalDocument"` and `url` exactly equal to `pageUrl`, plus one
+`@slide-index-begin` / `@slide-index-end` pair in the agent-guide comment. Other JSON-LD/content stays.
+Fresh scaffolds provide hooks but do not invent a missing layout URL; configure source JSON-LD/canonical URLs
+before enabling an adapter. Do not minify away the marker comment.
 
-Malformed slides, duplicate ids, missing hooks and URL mismatches fail the
-build. The API refuses to use source deck files as output.
+Malformed slides, duplicate IDs, missing hooks or URL mismatches fail the build. API refuses source files as output.
 
 ## Runtime release bundle
 
-Hosts that want local runtime files without vendoring the skill can pin a
-release asset instead. Each release from `v0.0.4` onwards attaches:
+For local runtime files without vendoring the skill, pin a release asset. Releases with runtime bundles,
+such as `v0.1.0`, attach:
 
-- `cracktro-runtime-vX.Y.Z.tar.gz`: runtime files only, reproducible, with a
-  GitHub build-provenance attestation.
+- `cracktro-runtime-vX.Y.Z.tar.gz`: reproducible runtime-only archive with GitHub build-provenance attestation.
 - `SHA256SUMS`: the archive's SHA-256 in `sha256sum -c` format.
 
-The archive has no top-level folder; its paths match a scaffolded deck
-directory, so unpack it straight into the deck folder (layout `deck`):
+No top-level folder; paths match a scaffolded deck. Unpack directly into layout `deck`:
 
 | Path | Contents |
 |---|---|
@@ -361,24 +511,21 @@ directory, so unpack it straight into the deck folder (layout `deck`):
 | `manifest.json` | `version`, `tag` and each file's `path`, `size`, `sha256` |
 
 ```bash
-TAG=v0.0.4
+TAG=v0.1.0
 gh release download "$TAG" --repo githubnext/cracktro --pattern 'cracktro-runtime-*' --pattern SHA256SUMS
 sha256sum -c SHA256SUMS   # macOS: shasum -a 256 -c SHA256SUMS
 gh attestation verify "cracktro-runtime-$TAG.tar.gz" --repo githubnext/cracktro
 tar -xzf "cracktro-runtime-$TAG.tar.gz" -C website/static/cracktro
 ```
 
-Pin the archive's SHA-256 in the host rather than trusting a downloaded
-`SHA256SUMS` alone. The bundle carries no talk files (`index.html`, `deck.js`,
-slides, captions) and no build helpers; those still come from the scaffold
-and `build/`.
+Pin archive SHA-256 in the host; do not trust downloaded `SHA256SUMS` alone. Bundle excludes talk files
+(`index.html`, `deck.js`, slides, captions) and build helpers; use scaffold and `build/` for those.
 
 ## Host browser smoke test
 
-If the host already uses Playwright, adapt this inline template to its
-configured `baseURL`, integrated preview command and deck path. This is not a
-new universal spec location: record the chosen file in optional layout
-`tests`. For TypeScript checking, include the shipped `runtime.d.ts`.
+If host already uses Playwright, adapt this template to its `baseURL`, integrated preview command and deck
+path. Record the chosen file in optional layout `tests`; do not assume a universal spec location.
+For TypeScript checks, include shipped `runtime.d.ts`.
 
 ```ts
 import { expect, test } from "@playwright/test";
@@ -399,14 +546,9 @@ test("Cracktro renders its slide inventory", async ({ page }) => {
 });
 ```
 
-Keep browser tests out of Vitest's unit-test collection (for example
-`**/*.spec.ts` if that convention is exclusively browser tests in this host).
-When extending Vitest `test.exclude`, retain `configDefaults.exclude` from
-`vitest/config` and append that pattern plus the configured deck directory.
-Also exclude installed skill copies (`.agents/**` and `.github/skills/**`)
-from the consuming application's lint/unit-test discovery, since those
-copies include the skill's own Node tests; ignoring them in Git is not enough
-for tools that scan the working tree. Add those paths and the actual
-`<deck>/**` as global ESLint ignores rather than applying application-only
-rules to installed or generated code. These host excludes do not disable the reusable
-skill implementation's own test commands.
+Exclude browser tests from Vitest unit discovery (e.g. `**/*.spec.ts` only if exclusively browser tests).
+When extending `test.exclude`, keep `configDefaults.exclude` from `vitest/config`; append that pattern and
+the configured deck directory. Exclude installed copies (`.agents/**`, `.github/skills/**`) from host
+lint/unit discovery: they contain skill Node tests, and Git ignores do not stop working-tree scans.
+Add those paths and `<deck>/**` as global ESLint ignores; do not apply app-only rules to installed/generated
+code. Host excludes must not disable the reusable skill's own tests.

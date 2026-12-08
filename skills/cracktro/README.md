@@ -9,11 +9,11 @@ Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI versi
 ## Install
 
 Install the skill into the repository where you want the deck, pinned to a
-[release](https://github.com/githubnext/cracktro/releases) (or `--pin <sha>`),
-and keep it out of Git:
+reviewed immutable [release](https://github.com/githubnext/cracktro/releases)
+or commit SHA, and keep it out of Git. Replace the example version as needed:
 
 ```bash
-gh skills add githubnext/cracktro cracktro@<version> --agent universal --scope project --force
+gh skill install githubnext/cracktro cracktro --agent universal --scope project --pin v0.1.0 --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
@@ -33,7 +33,11 @@ records the pinned command; see [setup.md](setup.md) for the layout and
    /cracktro Discover this repository's deck layout and create .github/cracktro.md.
    ```
 
-   The skill examines the docs system and deployment, then asks you to confirm the proposed layout. See [setup.md](setup.md) for the manual steps.
+   The skill examines the docs system and deployment, then asks you to confirm the proposed layout.
+   Setup prefers GitHub Pages: it adds a read-only deck preparation job to an existing Pages publisher
+   and merges the deck before upload, or creates a publishing workflow filtered to relevant files
+   on the default branch when none exists. The preparation job installs a pinned skill with
+   `gh skill install`. See [setup.md](setup.md) for the manual steps.
 
 2. From the repository root, create the starter deck:
 
