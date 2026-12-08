@@ -45,13 +45,13 @@ async (page) => {
     await scan(`slide:${id}`);
   }
 
-  for (const [state, trigger, dialog] of [
-    ["search", ".fzb", "dialog.fz"],
-    ["slide-map", ".smb", "dialog.smp"],
-    ["share", ".shb", "dialog.shr"],
+  for (const [state, buttonName, dialogName] of [
+    ["search", "Search slides (/)", "Search slides"],
+    ["slide-map", "Slide map (G)", "Slide map"],
+    ["share", "Share a link (S)", "Share a link"],
   ]) {
-    await page.locator(trigger).click({ timeout: 5000 });
-    const panel = page.locator(`${dialog}[open]`);
+    await page.getByRole("button", { name: buttonName, exact: true }).click({ timeout: 5000 });
+    const panel = page.getByRole("dialog", { name: dialogName, exact: true });
     await panel.waitFor({ timeout: 5000 });
     await scan(state);
     await panel.evaluate(element => element.close());

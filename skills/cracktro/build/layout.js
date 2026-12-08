@@ -55,13 +55,13 @@ export { visualizationMode };
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Absolute layout paths for the repository holding this skill (`.github/skills/cracktro` or `.agents/skills/cracktro`),
- * else the working directory's. `slides` defaults to `<deck>/slides.md`, `serve` to the deck's parent and `page` is
+ * Absolute layout paths for the working repository, falling back to the repository holding this skill
+ * (`.github/skills/cracktro` or `.agents/skills/cracktro`). `slides` defaults to `<deck>/slides.md`, `serve` to the deck's parent and `page` is
  * the deck folder relative to `serve`, with a trailing slash (`cracktro/`).
  * @param {string} [root]
  */
-export function loadLayout(root = findLayoutRoot(HERE) || findLayoutRoot(process.cwd())) {
-  if (!root) throw new Error(`cracktro: no ${LAYOUT} above ${HERE} or ${process.cwd()}; follow the cracktro skill's setup.md to write it`);
+export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoot(HERE)) {
+  if (!root) throw new Error(`cracktro: no ${LAYOUT} above ${process.cwd()} or ${HERE}; follow the cracktro skill's setup.md to write it`);
   const fm = readLayout(readFileSync(join(root, LAYOUT), "utf8"));
   if (!fm.deck) throw new Error(`cracktro: ${join(root, LAYOUT)} has no \`deck\` in its front matter`);
   const deck = resolve(root, fm.deck);

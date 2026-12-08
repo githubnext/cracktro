@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
 // deck.js, slides.md) are written only when missing; deck.js and slides.md start as the self-teaching tutorial in
-// starter/ (a cracktro about cracktro).
+// starter/ (a cracktro about cracktro), or a small authoring skeleton with --minimal.
+// captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
 // The layout's `people` (mascots|github) and `engines` (workflow|random) modes are mirrored into index.html's
 // cracktro-people and cracktro-engines metas on every run.
 // Paths come from the repository's deck layout, LAYOUT front matter (`deck`, `slides`, `serve`), written on first
@@ -16,6 +17,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
+import { parseSlides, renderCaptions, serializeJsonLd } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 
 export { LAYOUT, readLayout };
@@ -102,7 +104,18 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
       })();
     </script>`;
 
-export const starterIndex = (title, people = "mascots", engines = "workflow") => `<!doctype html>
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "") => {
+  const description = `An interactive presentation: ${title}.`;
+  const document = {
+    "@context": "https://schema.org",
+    "@type": "PresentationDigitalDocument",
+    name: String(title),
+    description,
+    inLanguage: "en",
+    url: String(url),
+    hasPart: [],
+  };
+  return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
@@ -110,16 +123,51 @@ export const starterIndex = (title, people = "mascots", engines = "workflow") =>
     <meta name="cracktro-people" content="${esc(people)}">
     <meta name="cracktro-engines" content="${esc(engines)}">
     <title>${esc(title)}</title>
+    <meta name="description" content="${esc(description)}">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="${esc(title)}">
+    <meta property="og:description" content="${esc(description)}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="${esc(title)}">
+    <meta name="twitter:description" content="${esc(description)}">
+${url ? `    <link rel="canonical" href="${esc(url)}">
+    <meta property="og:url" content="${esc(url)}">
+    <meta name="twitter:url" content="${esc(url)}">
+` : ""}    <script type="application/ld+json">${serializeJsonLd(document)}</script>
 ${loaderHead}
   </head>
   <body>
+    <!-- AGENT GUIDE
+      Talk content: deck.js. Canonical slide descriptions and caption turns: slides.md (or the layout's slides path).
+      Update both together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
+      The docs build fills the slide index below and JSON-LD hasPart from the canonical slide list.
+
+      Keyboard (outside dialogs and text fields):
+      Right / Space / Enter: next step, then slide. Left / Backspace: previous step, then slide.
+      Meta+Right/Left or Alt+Right/Left: change slide, skipping steps.
+      Up/Down: column or band navigation. Shift+Up/Down and PageUp/PageDown: change band. U: parent slide.
+      Home / End: first / last slide. Shift+Home: start of band. Digits then Enter: jump by number.
+      / or Ctrl+K / Meta+K: search. G: slide map. S: share and export. N: notes. F: fullscreen.
+      K: kiosk. C: captions. V: voice. P: presenter window (kiosk only).
+      M: sound. Q: motion. T / Shift+T: next / previous skin (when available).
+      X: exit filtered view. B: return to tour after a jump (when available).
+      Ctrl+1: zoom (+/- adjusts). Ctrl+2: draw. Ctrl+3: break timer. Ctrl+4: spotlight ([/] adjusts).
+      In draw mode: R/G/B/O/Y/P selects ink, Ctrl+Z undoes, E erases.
+      Ctrl+drag: box. Ctrl+Shift+drag: arrow. Escape: dismiss active tool, notes or kiosk.
+      In the slide map, use its keyboard manual for map-specific shortcuts.
+
+      @slide-index-begin
+      @slide-index-end
+    -->
     <noscript>This interactive talk requires JavaScript.</noscript>
 ${loaderBody(title)}
     <script defer src="./runtime.js"></script>
+    <script defer src="./captions.js"></script>
     <script defer src="./deck.js"></script>
   </body>
 </html>
 `;
+};
 
 // Mirrors a layout mode into a deck page: replaces its cracktro-<name> meta, else adds one after the charset.
 export const syncMeta = (html, name, value) => {
@@ -130,20 +178,20 @@ export const syncMeta = (html, name, value) => {
 };
 export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people);
 
-// The starter talk (starter/deck.js and starter/slides.md): a tutorial deck about the deck and this skill.
+// Tutorial by default; starter/minimal/ supplies a title, one band and content slide, and a finale.
 const STARTER = join(HERE, "starter");
-const fill = (file, value) =>
-  readFileSync(join(STARTER, file), "utf8")
+const fill = (file, value, minimal) =>
+  readFileSync(join(STARTER, minimal ? "minimal" : "", file), "utf8")
     .split(file.endsWith(".js") ? '"%TITLE%"' : "%TITLE%")
     .join(value);
 
-export const starterDeck = title => fill("deck.js", JSON.stringify(String(title)));
+export const starterDeck = (title, minimal = false) => fill("deck.js", JSON.stringify(String(title)), minimal);
 
-export const starterSlides = title => fill("slides.md", String(title).replace(/\s+/g, " ").trim());
+export const starterSlides = (title, minimal = false) => fill("slides.md", String(title).replace(/\s+/g, " ").trim(), minimal);
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" } } });
+  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false } } });
   const root = repoRoot();
   const layoutFile = join(root, LAYOUT);
   const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
@@ -172,15 +220,17 @@ if (isMain) {
   }
   const wrote = [];
   for (const [file, text] of [
-    [join(dir, "index.html"), starterIndex(title, people, engines)],
-    [join(dir, "deck.js"), starterDeck(title)],
-    [slidesFile, starterSlides(title)],
+    [join(dir, "index.html"), starterIndex(title, people, engines, layout.url)],
+    [join(dir, "deck.js"), starterDeck(title, o.minimal)],
+    [slidesFile, starterSlides(title, o.minimal)],
   ]) {
     if (existsSync(file)) continue;
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
     wrote.push(relative(root, file));
   }
+  const captionsFile = join(dir, "captions.js");
+  if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(parseSlides(readFileSync(slidesFile, "utf8"), slidesFile)));
   const index = join(dir, "index.html");
   const html = readFileSync(index, "utf8");
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
