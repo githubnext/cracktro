@@ -58,6 +58,9 @@ talk content.
   change. Summaries are durable public takeaways, not aging counts or dates.
   Band headers start `Band header (<band>):`; keywords are accurate,
   comma-separated search terms.
+- Captions are the spoken voice script: write them as a Host/Builder
+  conversation per `tts/personas.md` and `voice.md` "Write the voice script
+  first", never as a reading of the heading, summary, notes or on-slide text.
 - When the host has recorded voice, caption or slide changes require its voice
   update too (`voice.md`). Remove/rename matching clips with their slides;
   run the voice check and report a blocked build explicitly. No voice

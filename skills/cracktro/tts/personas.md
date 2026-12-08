@@ -22,6 +22,20 @@ They are roles, not people: never name them, give them a gender in text, or tie 
 - Not a newscast: no "tonight", "desk", "breaking", "story", "correspondent", "good evening", "stay tuned".
 - Section intros use "Up next, the <band> section."; the finale ends "Thanks for joining us, and happy building!"
 
+## Conversation, not narration
+
+Captions are the voice script: generate a dialogue about the slide, never a reading of it. The Host asks what a newcomer would ask; the Builder answers; the next Host turn reacts or follows up. Do not recite the Heading, Summary, notes or visible labels, and do not split one narrator's paragraph across alternating voices.
+
+Narration (avoid):
+
+- Same eight runs, three different drawings.
+- Bars compare runs, a strip shows the gap, units show the cost.
+
+Conversation (write):
+
+- Same eight runs, three different drawings. Why not just pick one chart?
+- Because each answers a different question: bars compare runs, a strip shows the gap, units show the cost.
+
 ## Writing for speech
 
 - One or two short sentences per turn, under about 30 words. Each turn is synthesized as one utterance, so punctuation sets the pauses inside it; `timing.turn` sets the hand-off between turns.

@@ -13,6 +13,23 @@ Any other slide falls back to browser `speechSynthesis`, so a stale file never s
 - Anchor identities and caption-writing rules are in `tts/personas.md`. Read it before writing captions.
 - Encoding choices and model licences are described in the separate [speech-audio-encoding skill](https://github.com/github/gh-aw/blob/main/.github/skills/speech-audio-encoding/SKILL.md).
 
+## Write the voice script first (mandatory)
+
+The generator speaks a slide's Captions exactly as written, so the Captions are the voice script. Before any
+`build`, write them as a conversation between the two hosts in `tts/personas.md`; never generate audio from text
+that only reads the slide.
+
+- Generate the conversation: the Host asks or frames what the audience is wondering, the Builder answers with the
+  mechanism, example or trade-off, and each turn responds to the one before it ("So...", "Exactly, and...").
+- Do not read the Heading, Summary, Reading, speaker notes or on-slide labels aloud, or split one narrator's
+  paragraph across turns. Use them as source facts, then say the takeaway the way two people would talk it through.
+- Turn 1, 3, 5... is the Host and turn 2, 4, 6... the Builder (voices follow turn parity), so a question must sit on
+  a Host turn and its answer on the next Builder turn.
+- Follow the `personas.md` identity and speech rules: section intros, the finale line, caveats such as
+  "illustrative" or "synthetic", no names of people or mascots, and about 30 words per turn at most.
+- Read the script aloud before building: if one voice could say every line, or it sounds like the slide being read
+  back, rewrite it.
+
 ## Voice folder outside the deck
 
 By default the track lives in `<deck>/voice/`. The layout's optional `voice` key (a path from the repository root)
