@@ -187,6 +187,31 @@ crew, teams, aw.crew, people, mascots, maintainers, community, contributors, age
 - Maintainers and community contributors work side by side with agents.
 - A maintainer directs the agents and reviews their work.
 
+### Click a node to explain it {#feature-tooltips}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+A flow from a developer to a workflow's agent, its pull request and a maintainer. The people open a tooltip explaining their role; the agent and the pull request carry their evidence on the node and open the Show evidence panel with the gh-aw workflow lines behind them.
+
+#### Keywords
+
+tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer
+
+#### Captions
+
+- What does each part of this flow mean?
+- Click a person for a short explanation, or the agent and its pull request for the workflow lines behind them.
+
+#### Reading
+
+[
+  {"type":"text","text":"A developer writes a workflow. Its agent, named by the workflow engine setting, works in a sandbox, and the workflow turns its output into a pull request. A maintainer reviews the diff and decides whether to merge. The people open a short explanation of their role; the agent and the pull request open the workflow source behind them."}
+]
+
 ### Build with the skill {#build-with-the-skill}
 
 #### Summary
@@ -267,11 +292,11 @@ illustrative
 
 #### Summary
 
-The shared runtime can bundle a source excerpt in a modal, highlight supporting lines, and pause the slide while it is open.
+A live demo: a schedule, an agent and a pull request flow node each carry a bundled excerpt of gh-aw's daily-doc-updater workflow, pinned to a commit. Clicking a node opens the Show evidence panel with its supporting lines highlighted and pauses the slide while it is open; a code card shows the node `evidence` config.
 
 #### Keywords
 
-evidence, source excerpt, pinned permalink, modal, highlight, focus, bundle
+evidence, source excerpt, pinned permalink, modal, highlight, focus, bundle, flow node, aw.box, aw.agent, demo
 
 #### Captions
 

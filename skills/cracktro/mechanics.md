@@ -327,7 +327,9 @@ steps, ink and evidence panels. Embedded slides (`embed=1`) hide chrome and
 autoplay locally without modifying saved mute state.
 
 N opens speaker notes; Ctrl+1/2/3/4 provide zoom, drawing, timer and spotlight.
-Evidence buttons use a slide's `evidence` config or `CracktroDeck.evidence`;
+Evidence opens from the flow node that represents its source (an `aw` node's
+`evidence` option) or a `CracktroDeck.evidence` button; a slide's `evidence`
+config is deprecated (still rendered, `create` warns);
 the phone dialog is `CracktroDeck.phone`. Both hold deck interaction while
 open. New controls need a title/shortcut, accessible name and keyboard
 behavior; runtime key changes also update its keyboard-map documentation.

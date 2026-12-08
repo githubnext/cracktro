@@ -338,7 +338,7 @@ class TestElement {
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
-  const aw = { agent: () => "", maintainer: () => "", crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
+  const aw = { agent: () => "", developer: () => "", maintainer: () => "", box: () => "", crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw };
   runInNewContext(starterDeck("Test"), {
     window: { CracktroDeck: api },

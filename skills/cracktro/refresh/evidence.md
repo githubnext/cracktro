@@ -10,10 +10,14 @@ host repository: `<deck>` below is its `deck` directory, and `<skill-dir>` is th
 installed skill's directory (for example `.agents/skills/cracktro`).
 Never read `<deck>/deck.js` whole; `grep -n 'evidence:'`, then `view_range`.
 
-Every workflow story and source-backed slide needs a visible evidence button when
-a real public source supports its claim. A bundled excerpt alone does not render
-a button: pass the config through the slide's `evidence` field (or
-`CracktroDeck.evidence(cfg)` for a custom placement). Every excerpt must be
+Every workflow story and source-backed slide needs a visible evidence trigger when
+a real public source supports its claim. Attach evidence to the flow node that
+represents its source: pass the config as the node's `evidence` option
+(`aw.agent`, a person or `aw.box`), so clicking the node opens the excerpt in
+context. A bundled excerpt alone renders nothing. When no node represents the
+source, place `CracktroDeck.evidence(cfg)` beside the claim. The slide-level
+`evidence` field (a top-right button) is deprecated: it still renders, but
+`create` warns; move each one onto its node. Every excerpt must be
 regenerable by `evidence.mjs`, never hand-maintained.
 
 ## 1. Rules
@@ -34,14 +38,14 @@ regenerable by `evidence.mjs`, never hand-maintained.
 - Excerpt: 3 to 10 **verbatim** contiguous lines (a generated item may quote 1 or 2 long paragraph lines) (no edits, elisions or reindenting) so `evidence.mjs` can find it again.
 - `href`: `https://github.com/<owner>/<repo>/blob/<40-hex>/<path>?plain=1#L<first>-L<last>`. `?plain=1` opens code view; the runtime rejects anything else.
 - `mark`: 1 to 4 absolute line numbers carrying the slide's point; `note`: one sentence on what they do.
-- Prefer the slide field `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) (top-right `.evb-slot` button). Use `CracktroDeck.evidence(cfg)` only when the demo needs the button elsewhere (Patch to PR).
+- Placement: attach `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) to the flow node (`aw.agent`, a person or `aw.box`) that represents the source: `aw.box({ ..., evidence: {...} })`. Clicking the node (dashed halo) opens the panel, so each claim carries its proof in context; give each node its own excerpt rather than one per slide. If the slide has no flow, draw the node the claim is about (the workflow's agent, its safe output) before reaching for a button; otherwise place `CracktroDeck.evidence(cfg)` beside the claim, or on the demo step that makes it (Patch to PR). Do not add the deprecated slide `evidence` field; when touching a slide that has one, move it onto its node.
 - Captions don't change, so no voice rebuild; add `show evidence` to the slide's Keywords in `slides.md`.
 
 ## 2. Add a panel
 
 1. Pick the file and lines at a fixed commit: `git fetch origin && git rev-parse origin/main`.
 2. Print them numbered: `git show <sha>:<path> | sed -n '<first>,<last>p' | cat -n`.
-3. Insert the config after the slide's `group:` line; copy `lines` exactly (JSON-escape quotes).
+3. Attach the config to the node that represents the source (section 1, Placement); copy `lines` exactly (JSON-escape quotes).
 4. If the host keeps an evidence-link test table, add `[heading, title, href]`
    (an item: `[heading, title, itemHref, sourceHref]`) in `deck.js` source order.
    Set optional layout `tests: test/talk.spec.ts` to its actual repository-root-
@@ -107,7 +111,7 @@ It skips noise titles (`[WIP]`, `[aw]` failure reports, `: work in progress`, `:
 ## 6. Validation
 
 - `node --check <deck>/deck.js`; the check above exits 0.
-- Preview loop: open the slide, press the evidence icon button, confirm highlighted lines and that the link lands on them in code view.
+- Preview loop: open the slide, click each evidence node (or button), confirm highlighted lines and that the link lands on them in code view; the console shows no slide `evidence` deprecation warning.
 - Run the host's evidence browser tests, if configured, when the browser can run.
 - Story dossiers are separate: `node <skill-dir>/story/check.mjs` uses optional
   layout `stories` (a repository-root-relative directory or file), otherwise

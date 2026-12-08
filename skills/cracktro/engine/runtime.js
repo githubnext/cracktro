@@ -148,11 +148,12 @@
   };
   let evidenceShow = null; // set by create(): opens the panel for a config and its trigger button
   const evidenceCfg = new WeakMap(); // button -> config, so a linked presenter or audience window opens the same panel
-  /** @param {CracktroDeck.Evidence} cfg */
-  const evidence = cfg => {
+  // Validates an evidence config (throws "<who>: why"); shared by evidence() and aw nodes drawn with `evidence`.
+  /** @param {CracktroDeck.Evidence} cfg @param {string} [who] */
+  const evidenceCheck = (cfg, who = "CracktroDeck.evidence") => {
     const { kind, title, lines, first, mark = [], href } = cfg || /** @type {any} */ {};
     const fail = why => {
-      throw new Error(`CracktroDeck.evidence: ${why}`);
+      throw new Error(`${who}: ${why}`);
     };
     if (!EVIDENCE_KINDS[kind]) fail(`unknown kind "${kind}" (${Object.keys(EVIDENCE_KINDS).join(", ")})`);
     if (!title) fail("title is required");
@@ -176,6 +177,11 @@
       if (sm.some(n => !Number.isInteger(n) || n < sf || n > sf + sl.length - 1)) fail(`source mark lines must lie in ${sf}-${sf + sl.length - 1}`);
       pinned(source.href, sf, sl.length);
     }
+  };
+  /** @param {CracktroDeck.Evidence} cfg */
+  const evidence = cfg => {
+    evidenceCheck(cfg);
+    const { kind } = cfg;
     const b = chromeElement("button", {
       class: "evb",
       type: "button",
@@ -509,31 +515,62 @@
   const awIconSvg = (n, fill) => `<svg viewBox="0 0 ${awGrid(n)} ${awGrid(n)}"${fill ? ` fill="${fill}"` : ""}>${awPaths(n)}</svg>`;
   /** @param {{ x: number, y: number, w: number, label: string, cls?: string }} o */
   const awPill = ({ x, y, w, label, cls = "" }) => `<g class="fm-pill${cls ? " " + cls : ""}"><rect x="${x}" y="${y - 25}" width="${w}" height="50" rx="25"/><text x="${x + 18 + w / 2}" y="${y + 8}">${label}</text></g>`;
-  const awNode = (base, { id, cls }) => `<g class="${base}${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""}>`;
+  // A node with `tooltip` or `evidence` becomes a focusable button that opens the Show evidence panel: a tooltip shows
+  // its title and explanation, evidence its bundled excerpt, so each node in a flow can carry the concept or source
+  // behind it. The entry stays in AW_TOOLTIP (keyed by data-aw-tooltip), out of the markup, so it survives cloning
+  // without attribute escaping. Either way the node gets a halo (.fm-halo, drawn first so it sits behind) that lights
+  // on hover and focus.
+  /** @type {Map<string, Readonly<{ title: string, text?: string, ev?: CracktroDeck.Evidence }>>} */
+  const AW_TOOLTIP = new Map();
+  let awTipN = 0;
+  /** @param {CracktroDeck.AwTooltip | undefined} tooltip @param {CracktroDeck.Evidence | undefined} ev */
+  const awTooltipAttrs = (tooltip, ev) => {
+    if (tooltip == null && ev == null) return "";
+    if (tooltip != null && ev != null) throw new Error("CracktroDeck.aw: a node takes tooltip or evidence, not both");
+    const key = `i${++awTipN}`;
+    if (ev != null) {
+      evidenceCheck(ev, "CracktroDeck.aw: evidence");
+      AW_TOOLTIP.set(key, Object.freeze({ title: ev.title, ev }));
+      return ` data-aw-tooltip="${key}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Show evidence: ${awEsc(ev.title)}"`;
+    }
+    const { title, text } = /** @type {any} */ (tooltip);
+    if (typeof title !== "string" || !title.trim() || typeof text !== "string" || !text.trim()) throw new Error("CracktroDeck.aw: tooltip needs a non-empty title and text");
+    AW_TOOLTIP.set(key, Object.freeze({ title, text }));
+    return ` data-aw-tooltip="${key}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="About ${awEsc(title)}"`;
+  };
+  // halo: the shape's halo element, emitted only for an interactive node
+  /** @param {string} base @param {{ id?: string, cls?: string, tooltip?: CracktroDeck.AwTooltip, evidence?: CracktroDeck.Evidence }} o @param {string} [halo] */
+  const awNode = (base, { id, cls, tooltip, evidence: ev }, halo = "") => {
+    const ia = awTooltipAttrs(tooltip, ev);
+    return `<g class="${base}${ia ? " fm-tooltip" : ""}${ia && ev != null ? " fm-evidence" : ""}${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""}${ia}>${ia ? halo : ""}`;
+  };
+  // a ring around the disc, or a stadium around the disc and its label pill (x-34 .. x+w)
+  const awHaloDisc = (x, y, w) => (w ? `<rect class="fm-halo" x="${x - 48}" y="${y - 48}" width="${w + 62}" height="96" rx="48"/>` : `<circle class="fm-halo" cx="${x}" cy="${y}" r="48"/>`);
   // An engine disc with a centred mark: the engine's own mark (nudged 1 down) or any Octicon (centred, white).
   /** @param {CracktroDeck.AwBadge} o */
   const awBadge = ({ x, y, r = 34, engine = "copilot", icon = engine, size = r + 4, dy = icon === engine ? 1 : 0, fill = icon === engine ? awFg(engine) : "#f0f6fc" }) =>
     `<circle cx="${x}" cy="${y}" r="${r}" ${awDisc(engine)}/>${awIcon(icon, x, y + dy, size, fill)}`;
   /** @param {CracktroDeck.AwAgent} o */
-  const awAgent = ({ id, x, y, w, label, engine = "copilot", cls }) => awNode("fm-task", { id, cls }) + (w ? awPill({ x, y, w, label: label ?? AW_NAMES[engine] ?? engine }) : "") + awBadge({ x, y, engine }) + "</g>";
+  const awAgent = ({ id, x, y, w, label, engine = "copilot", cls, tooltip, evidence: ev }) => awNode("fm-task", { id, cls, tooltip, evidence: ev }, awHaloDisc(x, y, w)) + (w ? awPill({ x, y, w, label: label ?? AW_NAMES[engine] ?? engine }) : "") + awBadge({ x, y, engine }) + "</g>";
   let awClipN = 0;
   const awAvatarClip = id => `<clipPath id="${id}" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>`;
   /** @param {CracktroDeck.AwPerson} o */
-  const awPerson = ({ id, x, y, w = 200, label, role = "developer", avatar, clip, cls }) => {
+  const awPerson = ({ id, x, y, w = 200, label, role = "developer", avatar, clip, cls, tooltip, evidence: ev }) => {
     const r = AW_ROLES[role];
     if (!r) throw new Error(`CracktroDeck.aw: unknown role "${role}"; known: ${Object.keys(AW_ROLES).join(", ")}`);
     const href = AW_AVATARS[avatar || r.avatar];
     if (!href) throw new Error(`CracktroDeck.aw: unknown avatar "${avatar}"; people are only the mascots ${Object.keys(AW_AVATARS).join(", ")}`);
     const own = clip ? "" : awAvatarClip((clip = `awAvatar${++awClipN}`));
     return (
-      awNode("fm-task", { id, cls }) +
+      awNode("fm-task", { id, cls, tooltip, evidence: ev }, awHaloDisc(x, y, w)) +
       own +
       (w ? awPill({ x, y, w, label: label ?? r.label, cls: r.pill }) : "") +
       `<circle cx="${x}" cy="${y}" r="34" fill="#0d1117" stroke="${r.ring}" stroke-width="3"/><image href="${href}" x="${x - 31}" y="${y - 31}" width="62" height="62" clip-path="url(#${clip})"/></g>`
     );
   };
   /** @param {CracktroDeck.AwNode & { icon: string, fill?: string }} o */
-  const awBox = ({ id, x, y, icon, fill, cls }) => awNode("fm-out", { id, cls }) + `<rect x="${x - 36}" y="${y - 34}" width="72" height="68" rx="14"/>${awIcon(icon, x, y, 34, fill)}</g>`;
+  const awBox = ({ id, x, y, icon, fill, cls, tooltip, evidence: ev }) =>
+    awNode("fm-out", { id, cls, tooltip, evidence: ev }, `<rect class="fm-halo" x="${x - 50}" y="${y - 48}" width="100" height="96" rx="26"/>`) + `<rect x="${x - 36}" y="${y - 34}" width="72" height="68" rx="14"/>${awIcon(icon, x, y, 34, fill)}</g>`;
   /** @param {{ cx: number, y: number, w: number, icon: string, label: string }} o */
   const awChip = ({ cx, y, w, icon, label }) => `<rect x="${cx - w / 2}" y="${y - 26}" width="${w}" height="52" rx="14"/>${awIcon(icon, cx - w / 2 + 26, y, 24)}<text x="${cx - w / 2 + 46}" y="${y + 7}">${label}</text>`;
   // Arrowhead <marker> for marker-end="url(#<id>)"; arrows(prefix) gives url(#<prefix>P) purple (agent work) and
@@ -2869,8 +2906,26 @@
   .evd { width: min(1180px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 2px solid #4493f8; border-radius: 16px; background: #0d1117; color: #f0f6fc;
     font-family: var(--sans); overflow-y: auto; box-shadow: 0 24px 80px #000c; }
   .evd::backdrop { background: #0d1117b3; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  /* the panel slides up while the backdrop fades in; .evd-out slides it back down and fades the backdrop out before it closes */
+  .evd[open] { animation: evd-up .6s cubic-bezier(.16,1,.3,1) both; }
+  .evd[open]::backdrop { animation: evd-fade .45s ease-out both; }
+  .evd.evd-out { animation: evd-down .3s cubic-bezier(.5,0,.75,0) both; }
+  .evd.evd-out::backdrop { animation: evd-fade .3s ease-in reverse both; }
+  @keyframes evd-up { from { opacity: 0; transform: translateY(18vh); } }
+  @keyframes evd-down { to { opacity: 0; transform: translateY(18vh); } }
+  @keyframes evd-fade { from { opacity: 0; } }
+  html.motion-off .evd, html.motion-off .evd::backdrop { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { .evd, .evd::backdrop { animation: none !important; } }
+  /* a flow node's tooltip: a narrower panel with the title and its explanation */
+  .evd.evd-tip { width: min(720px, calc(100% - 32px)); }
+  .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
+  /* a flow node's panel is headed by a copy of the node, shown lit and still */
+  .evd-t.evd-tn { display: flex; align-items: center; gap: .45em; }
+  .evd-node { flex: none; height: 2.6em; overflow: visible; }
+  .evd-node > g { opacity: 1; animation: none; transform: none; transition: none; }
   .evd-b { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); padding: clamp(16px, 2.4vh, 28px) clamp(18px, 2.4vw, 36px); }
   .evd-bar { display: flex; align-items: center; gap: 12px; }
+  .evd-bar > .evd-t { flex: 1; min-width: 0; }
   .evd-k { flex: 1; margin: 0; font: 600 clamp(13px, 1.1vw, 17px)/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #79c0ff; }
   .evd-t { margin: 0; font: 700 clamp(24px, 2.6vw, 40px)/1.15 var(--sans); }
   .evd-f { margin: 0; font: 500 clamp(14px, 1.2vw, 19px)/1.3 var(--mono); color: #9198a1; overflow-wrap: anywhere; }
@@ -2923,6 +2978,21 @@
   .fm-wire.hot + .mra-l { opacity: 1; }
   .mra-lane { transition: fill .4s; } .mra-lane.on { fill: #f0f6fc; }
   @keyframes fm-pop { from { transform: scale(.4); } }
+  /* a node with a tooltip or evidence (aw.agent/person/box { tooltip } or { evidence }) is a button that opens the evidence panel */
+  /* hover lifts and lights the node so it reads as clickable; the open node stays lifted */
+  .fm-tooltip { transform-box: fill-box; transform-origin: center; transition: opacity .3s, transform .18s ease-out; }
+  .slide.active .fm-tooltip { pointer-events: auto; cursor: pointer; }
+  .fm-tooltip:is(:hover, :focus-visible, .awi-on) { opacity: 1; transform: scale(1.08); }
+  .fm-tooltip:is(:hover, :focus-visible, .awi-on) :is(rect, circle):not(.fm-halo) { filter: drop-shadow(0 0 16px #79c0ff) brightness(1.15); }
+  /* the halo: a soft ring behind the node, hidden until hover or focus (and while its panel is open), then it breathes */
+  g.fm-tooltip > .fm-halo.fm-halo { fill: #79c0ff14; stroke: #79c0ff; stroke-width: 3; opacity: 0; filter: drop-shadow(0 0 12px #79c0ff); transition: opacity .18s ease-out; }
+  g.fm-tooltip:is(:hover, :focus-visible, .awi-on) > .fm-halo.fm-halo { opacity: 1; animation: fm-halo 1.6s ease-in-out infinite; }
+  g.fm-evidence > .fm-halo.fm-halo { stroke-dasharray: 10 7; }
+  @keyframes fm-halo { 50% { stroke-opacity: .4; fill-opacity: .5; } }
+  .fm-tooltip:active { transform: scale(1.02); transition-duration: .06s; }
+  .fm-tooltip:focus { outline: none; }
+  .fm-tooltip:focus-visible { outline: 3px solid #ab7df8; outline-offset: 6px; border-radius: 12px; }
+  @media (prefers-reduced-motion: reduce) { .fm-tooltip:is(:hover, :focus-visible, .awi-on, :active) { transform: none; transition: none; } g.fm-tooltip > .fm-halo.fm-halo { animation: none; } }
   /* concept slides (CracktroDeck.aw.concept): neutral problem line, green answer line(s), one live visual; light bands via body.light */
   .cn-copy h2 { margin: 0; letter-spacing: -.02em; }
   .cn-stop { color: #f0f6fc; } .cn-go { color: #3fb950; }
@@ -3362,6 +3432,15 @@
         seen.add(id);
         s.id = id;
       }
+    }
+    // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
+    // node that represents its source, so the proof opens in context.
+    {
+      const old = slides.filter(s => s.evidence).map(s => `#${s.id}`);
+      if (old.length)
+        console.warn(
+          `CracktroDeck: the slide \`evidence\` field is deprecated (${old.join(", ")}); pass \`evidence\` to the aw.agent, person or aw.box node that represents the source, or place CracktroDeck.evidence(cfg) beside the claim`,
+        );
     }
 
     const stage = h(
@@ -4430,6 +4509,52 @@
     };
     // an embed keeps its skin in the hash so a reload shows the same look without touching the viewer's saved pick
     const hashFor = n => `#${slides[n].id}${view ? "&" + view.key : ""}${EMBED ? `${skin ? `&skin=${encodeURIComponent(skin)}` : ""}&embed=1` : ""}${PRESENTER ? `&presenter=${encodeURIComponent(PRESENTER_SID)}` : ""}`;
+
+    // ---------- flow-node panels ----------
+    // A flow node drawn with `tooltip` or `evidence` (aw.agent/person/box) is a button: a click, Enter or Space opens the
+    // Show evidence panel for it (a tooltip shows its title and explanation, evidence its excerpt) with the deck's UI
+    // blip, and the node stays lit (.awi-on) until the panel closes; the panel then returns focus to it (see evidence).
+    /** @param {Element} node */
+    function awiShow(node) {
+      const tip = AW_TOOLTIP.get(node.getAttribute("data-aw-tooltip") || "");
+      if (!tip || evdOpen()) return;
+      evidenceShow?.(tip.ev || tip, node);
+      if (evdOpen()) sfx.ui?.("on");
+    }
+    stage.addEventListener("click", e => {
+      const node = e.target instanceof Element ? e.target.closest("[data-aw-tooltip]") : null;
+      if (node && stage.contains(node)) awiShow(node);
+    });
+    // Enter on a focused node opens it on keydown, Space on keyup like a native button (so the keyup cannot click the
+    // panel's Close); both are taken before the deck reads them as "next"
+    /** @type {Element | null} */
+    let awiSpace = null;
+    const awiKey = e => (e.target instanceof Element ? e.target.closest("[data-aw-tooltip]") : null);
+    addEventListener(
+      "keydown",
+      e => {
+        const node = awiKey(e);
+        if (!node || !stage.contains(node) || (e.key !== "Enter" && e.key !== " ") || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) return;
+        if (e.key === "Enter") awiShow(node);
+        else awiSpace = node;
+      },
+      true
+    );
+    addEventListener(
+      "keyup",
+      e => {
+        if (e.key !== " " || !awiSpace) return;
+        const node = awiSpace;
+        awiSpace = null;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (awiKey(e) === node) awiShow(node);
+      },
+      true
+    );
 
     // ---------- navigation ----------
     let cur = -1,
@@ -5921,27 +6046,130 @@
     // no tick, its CSS animations paused, and on close its clock skips the time held, so tick(t) continues from the
     // exact step. Native modal dialog: the rest of the page is inert; Tab wraps inside; Esc or Close dismisses it.
     // A linked presenter or audience window opens and closes the same panel (evd message, see ---------- presenter ----------).
+    // A flow node's tooltip ({ title, text }) opens the same panel with just its title (in the bar, beside Close) and
+    // explanation (.evd-tip);
+    // either kind is headed by a copy of the node (evdNode).
+    // It slides up over a fading backdrop and, closed by Esc, Close, the backdrop or a peer, slides back down (evdHide).
     const evd = h("dialog", { class: "evd", "aria-labelledby": "evd-t" });
+    const EVD_OUT = chromeClass("evd-out"),
+      EVD_TIP = chromeClass("evd-tip"),
+      EVD_TN = chromeClass("evd-tn"),
+      EVD_NODE = chromeClass("evd-node");
     let evdTrigger = null,
       evdAt = 0,
       evdSlide = -1,
+      evdOutT = 0,
       evdPeer = false; // closed on a peer's message: not sent back, focus stays put
     const evdOpen = () => evd.open;
     document.body.append(evd);
-    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb")];
+    /** @param {boolean} [now] close at once, without the slide-down (navigation, reading mode, reduced motion) */
+    function evdHide(now = false) {
+      if (!evd.open) return;
+      if (now || reducedMotion()) {
+        clearTimeout(evdOutT);
+        evd.classList.remove(EVD_OUT);
+        return evd.close();
+      }
+      if (evd.classList.contains(EVD_OUT)) return;
+      evd.classList.add(EVD_OUT);
+      evdOutT = setTimeout(() => evdHide(true), 300);
+    }
+    // a slide's evidence triggers in document order: evidence buttons and aw nodes drawn with `tooltip` or `evidence`
+    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip]")];
+    const evbCfg = b => {
+      const tip = AW_TOOLTIP.get(b.getAttribute("data-aw-tooltip") || "");
+      return evidenceCfg.get(b) || tip?.ev || tip;
+    };
     evidenceShow = (cfg, trigger) => {
       if (lobby || evd.open) return;
       const peer = peerView;
       for (const d of [fz, smp, shr]) if (d.open) d.close();
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
+      const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
+      const tip = typeof cfg.text === "string";
+      evd.classList.toggle(EVD_TIP, tip);
+      if (tip) {
+        evd.setAttribute("aria-describedby", "evd-d");
+        evd.replaceChildren(
+          h(
+            "div",
+            { class: "evd-b" },
+            h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.title), close),
+            h("p", { class: "evd-note", id: "evd-d" }, cfg.text)
+          )
+        );
+      } else {
+        evd.removeAttribute("aria-describedby");
+        evdEvidence(cfg, close);
+      }
+      const node = trigger?.hasAttribute?.("data-aw-tooltip") ? evdNode(trigger, cfg.title) : null;
+      if (node) {
+        const t = /** @type {HTMLElement} */ (evd.querySelector("#evd-t"));
+        t.classList.add(EVD_TN);
+        t.replaceChildren(...node);
+      }
+      evdTrigger = trigger;
+      // a flow node stays lit (halo on) while its panel is open, here and in a linked window
+      if (trigger?.hasAttribute?.("data-aw-tooltip")) trigger.classList.add("awi-on");
+      evdSlide = cur;
+      evdAt = performance.now();
+      document.body.classList.add("evd-hold");
+      clearTimeout(evdOutT);
+      evd.classList.remove(EVD_OUT);
+      evd.showModal();
+      close.focus({ preventScroll: true });
+      const i = linked && !peer && cur >= 0 ? evbs(cur).indexOf(trigger) : -1;
+      if (i >= 0) post({ t: "evd", n: cur, i });
+    };
+    // A flow node's panel is headed by the node itself: a copy of its disc or box (and label pill), fitted to its
+    // drawn bounds without the halo. When its label is the title the copy stands in for the text (role=img, named
+    // by the title); otherwise the title follows it. Null when the node has no box to copy (not rendered).
+    /** @param {Element} node @param {string} title @returns {Node[] | null} */
+    function evdNode(node, title) {
+      let x0 = Infinity,
+        y0 = Infinity,
+        x1 = -Infinity,
+        y1 = -Infinity;
+      const inv = /** @type {SVGGraphicsElement} */ (node).getCTM()?.inverse();
+      for (const c of /** @type {SVGGraphicsElement[]} */ ([...node.children])) {
+        if (c.matches(".fm-halo, clipPath, title, desc")) continue;
+        const b = c.getBBox?.(),
+          m = inv && c.getCTM() ? inv.multiply(/** @type {DOMMatrix} */ (c.getCTM())) : new DOMMatrix();
+        if (!b || !(b.width || b.height)) continue;
+        // getBBox ignores the child's own transform (an icon's translate/scale): map its corners into the node's space
+        for (const [x, y] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) {
+          const q = new DOMPoint(x, y).matrixTransform(m);
+          x0 = Math.min(x0, q.x);
+          y0 = Math.min(y0, q.y);
+          x1 = Math.max(x1, q.x);
+          y1 = Math.max(y1, q.y);
+        }
+      }
+      if (!(x1 > x0 && y1 > y0)) return null;
+      const copy = /** @type {Element} */ (node.cloneNode(true));
+      copy.querySelectorAll(".fm-halo, clipPath").forEach(e => e.remove());
+      for (const a of ["id", "data-aw-tooltip", "tabindex", "role", "aria-haspopup", "aria-label"]) copy.removeAttribute(a);
+      copy.classList.remove("fm-tooltip", "fm-evidence", "awi-on", "on");
+      const pad = 12,
+        w = x1 - x0 + 2 * pad,
+        ht = y1 - y0 + 2 * pad,
+        label = copy.querySelector(".fm-pill text")?.textContent?.trim() || "",
+        same = label.toLowerCase() === title.trim().toLowerCase(),
+        svg = awSvg({ cls: EVD_NODE, viewBox: `${x0 - pad} ${y0 - pad} ${w} ${ht}`, label: same ? title : undefined });
+      svg.style.width = `${(2.6 * w) / ht}em`;
+      if (!same) svg.setAttribute("aria-hidden", "true");
+      svg.append(copy);
+      return same ? [svg] : [svg, h("span", {}, title)];
+    }
+    // fills the panel with an evidence config's excerpt, note and source link (and its generating workflow)
+    function evdEvidence(cfg, close) {
       const { kind, title, file, lines, first, mark = [], note, href, outcome, source } = cfg;
       const span = (a, b) => (a === b ? `line ${a}` : `lines ${a}–${b}`),
         last = first + lines.length - 1,
         range = span(first, last),
         item = EVIDENCE_ITEM[kind],
         num = item?.[0].exec(href)?.[1];
-      const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evd.close() }, "Close · Esc");
       // numbered excerpt lines; marked lines become <mark>; md renders a generated item's body as light Markdown
       const excerpt = (ls, l0, marks, label, md) =>
         h(
@@ -5982,26 +6210,21 @@
             : null
         )
       );
-      evdTrigger = trigger;
-      evdSlide = cur;
-      evdAt = performance.now();
-      document.body.classList.add("evd-hold");
-      evd.showModal();
-      close.focus({ preventScroll: true });
-      const i = linked && !peer && cur >= 0 ? evbs(cur).indexOf(trigger) : -1;
-      if (i >= 0) post({ t: "evd", n: cur, i });
-    };
+    }
     // a peer opened slide n's i-th evidence panel (i >= 0) or closed its panel (i < 0)
     function evdPeerMsg(n, i) {
-      if (!Number.isInteger(i) || i < 0) return evdDrop();
+      if (!Number.isInteger(i) || i < 0) {
+        if (evd.open) evdPeer = true;
+        return evdHide();
+      }
       const b = n === cur && !redT ? evbs(n)[i] : null,
-        cfg = b && evidenceCfg.get(b);
+        cfg = b && evbCfg(b);
       if (cfg) evidenceShow(cfg, b);
     }
     function evdDrop() {
       if (!evd.open) return;
       evdPeer = true;
-      evd.close();
+      evdHide(true);
     }
     evd.addEventListener("keydown", e => {
       if (e.key !== "Tab") return;
@@ -6012,12 +6235,23 @@
       f[to]?.focus();
     });
     // a click on the backdrop (outside the panel box) closes it too
-    evd.addEventListener("click", e => e.target === evd && evd.close());
+    evd.addEventListener("click", e => e.target === evd && evdHide());
+    // Esc slides it down too (a second Esc while it does closes at once)
+    evd.addEventListener("cancel", e => {
+      if (evd.classList.contains(EVD_OUT)) return;
+      e.preventDefault();
+      evdHide();
+    });
     evd.addEventListener("close", () => {
+      clearTimeout(evdOutT);
+      evd.classList.remove(EVD_OUT);
       if (evdSlide === cur) clockOff += performance.now() - evdAt;
       document.body.classList.remove("evd-hold");
       const t = evdTrigger;
       evdTrigger = null;
+      // a flow node's panel closed by this window plays the UI blip back
+      if (t?.classList.contains("awi-on") && !evdPeer) sfx.ui?.("off");
+      t?.classList.remove("awi-on");
       if (evdPeer) evdPeer = false;
       else {
         post({ t: "evd", n: evdSlide, i: -1 });

@@ -135,6 +135,7 @@
     .ct-flow-board { padding: 26px 36px 30px; }
     .ct-crew-board { display: grid; grid-template-rows: auto 1fr; gap: 30px; padding: 24px 34px 0; }
     .ct-flow-svg { display: block; width: 100%; height: 510px; }
+    .ct-flow-svg.ct-ev-flow { height: auto; aspect-ratio: 560 / 200; }
     .ct-flow-svg .lane { fill: #151b23; stroke: #30363d; stroke-width: 2; }
     .ct-flow-svg .node { fill: #0d2118; stroke: #3fb950; stroke-width: 2; }
     .ct-flow-svg .wire { fill: none; stroke: #3fb95099; stroke-width: 3; }
@@ -624,6 +625,40 @@
           { class: "slide ct features" },
           head("Features · teams", ["Meet the ", em("crew")]),
           h("div", { class: "ct-demo ct-crew-board" }, h("div", { class: "ct-demo-label" }, "Illustrative · who builds it"), crew.el)
+        ),
+      });
+    }
+
+    {
+      // tooltip: { title, text } turns an aw node into a button that opens the Show evidence panel explaining the concept;
+      // an `evidence` config attaches a bundled source excerpt to the node it backs and opens it in the same panel.
+      const { aw } = window.CracktroDeck;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ct-flow-svg");
+      svg.setAttribute("viewBox", "0 0 1400 470");
+      // a group, not an image, so screen readers still reach the node buttons inside
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", "Flow: a developer writes a workflow, its agent opens a pull request, a maintainer reviews it. The people open an explanation; the agent and the pull request open the workflow source behind them.");
+      svg.innerHTML = `
+        <rect class="lane" x="0" y="0" width="1400" height="470" rx="18"/>
+        <text class="label" x="28" y="42">CLICK OR TAB TO A NODE</text>
+        <path class="wire" d="M340 235 H460 M760 235 H880 M980 235 H1100"/>
+        ${aw.developer({ x: 110, y: 235, w: 220, cls: "on", tooltip: { title: "Developer", text: "The person with the problem. They write a workflow: a Markdown file that says when the agent runs, what it should do and what it may write." } })}
+        ${aw.agent({ x: 500, y: 235, w: 250, engine: "codex", cls: "on", evidence: { kind: "yaml", title: "The agent behind the workflow", file: ".github/workflows/daily-doc-updater.md", first: 41, lines: ["engine:", "  id: codex", "  model-provider: github"], mark: [42], note: "The workflow names its engine; the agent reads the repository and works in a sandbox.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L41-L43" } })}
+        ${aw.box({ x: 930, y: 235, icon: "pr", cls: "on", evidence: { kind: "yaml", title: "Its only write is a pull request", file: ".github/workflows/daily-doc-updater.md", first: 23, lines: ["safe-outputs:", "  create-pull-request:", "    auto-merge: true", "    expires: 1d", "    labels:", "    - documentation", "    - automation", "    protected-files: fallback-to-issue"], mark: [23, 24], note: "The agent has no write token; the workflow turns its output into a labelled pull request.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L23-L30" } })}
+        ${aw.maintainer({ x: 1140, y: 235, w: 220, cls: "on", tooltip: { title: "Maintainer", text: "The human decision. They review the diff, ask the agent for changes in comments, and choose whether to merge." } })}
+        <text class="sub" x="76" y="330">WHO ASKS</text><text class="sub" x="466" y="330">WHO WORKS</text><text class="sub" x="874" y="330">WHAT SHIPS</text><text class="sub" x="1106" y="330">WHO DECIDES</text>
+      `;
+      out.push({
+        id: "feature-tooltips",
+        group: "features",
+        notes:
+          "What: Each node in this flow is a button. The developer and maintainer carry tooltip: { title, text } and open a short explanation; the agent and the pull request carry an evidence config and open the Show evidence panel with the gh-aw workflow lines behind them. Hover or focus lights a halo around the node.\nWhy: Evidence sits on the node it backs instead of a slide-wide button, so viewers browsing on their own can check each claim in context; the same panel slides up for both, and the slide's animation holds while it is open.\nWhen: Click the pull request, then press Esc to close the panel and return focus to the node.",
+        el: h(
+          "section",
+          { class: "slide ct features" },
+          head("Features · tooltips", ["Click a node to ", em("explain"), " it"], "People open a short explanation; the agent and its pull request open the workflow source behind them."),
+          h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Click any node"), svg)
         ),
       });
     }
@@ -1133,40 +1168,54 @@
       });
     }
 
-    // Evidence: a bundled excerpt, pinned to its public source
-    out.push({
-      id: "show-evidence",
-      group: "build",
-      notes:
-        "What: The evidence panel is an illustrative, static preview of a feature in the shared runtime; real evidence is a bundled excerpt pinned to a public source.\nWhy: Readers can inspect the exact lines behind a claim without a network request, and the deck pauses while the panel is open.\nWhen: Add an evidence config to a slide when it makes a verifiable claim; YAML and Markdown excerpts need a pinned code-view permalink to their exact source lines.",
-      el: h(
-        "section",
-        { class: "slide ct build" },
-        head("Build · evidence", ["Show ", em("evidence")], "Bundle the source excerpt with the slide, so a reader can inspect the exact lines behind a claim."),
-        h(
-          "div",
-          { class: "ct-cols" },
+    // Evidence: a bundled excerpt, pinned to its public source, attached to the node it backs
+    {
+      const { aw } = window.CracktroDeck;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ct-flow-svg ct-ev-flow");
+      svg.setAttribute("viewBox", "0 0 560 200");
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", "Flow: a schedule starts a read-only agent, which opens a pull request. Each node opens the workflow lines behind it.");
+      svg.innerHTML = `
+        <rect class="lane" x="0" y="0" width="560" height="200" rx="18"/>
+        <path class="wire" d="M130 88 H230 M330 88 H430"/>
+        ${aw.box({ x: 90, y: 88, icon: "calendar", cls: "on", evidence: { kind: "yaml", title: "It runs on a schedule", file: ".github/workflows/daily-doc-updater.md", first: 3, lines: ["on:", "  schedule:", "  - cron: daily around 10:00", "  workflow_dispatch: null"], mark: [4, 5], note: "A daily schedule starts each run; workflow_dispatch also allows a manual one.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L3-L6" } })}
+        ${aw.agent({ x: 280, y: 88, engine: "codex", cls: "on", evidence: { kind: "yaml", title: "The agent can only read", file: ".github/workflows/daily-doc-updater.md", first: 8, lines: ["permissions:", "  contents: read", "  issues: read", "  pull-requests: read"], mark: [9, 10, 11], note: "Every permission is read: the agent cannot push, comment or merge on its own.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L8-L11" } })}
+        ${aw.box({ x: 470, y: 88, icon: "pr", cls: "on", evidence: { kind: "yaml", title: "Its pull request asks for review", file: ".github/workflows/daily-doc-updater.md", first: 31, lines: ["    excluded-files:", "    - README.md", "    - docs/src/content/docs/index.mdx", "    reviewers:", "    - copilot", '    title-prefix: "[docs] "'], mark: [34, 35, 36], note: "Each pull request is titled [docs], requests a Copilot review and leaves excluded files alone.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L31-L36" } })}
+        <text class="sub" x="90" y="170" text-anchor="middle">WHEN</text><text class="sub" x="280" y="170" text-anchor="middle">WHO</text><text class="sub" x="470" y="170" text-anchor="middle">WHAT SHIPS</text>
+      `;
+      out.push({
+        id: "show-evidence",
+        group: "build",
+        notes:
+          "What: A live demo. Each node in the flow carries an evidence config: a few lines of gh-aw's daily-doc-updater.md bundled in the deck and pinned to a commit. Click a node, or tab to it and press Enter, to open the Show evidence panel.\nWhy: Readers can inspect the exact lines behind each claim, in context, without a network request, and the deck pauses while the panel is open.\nWhen: Attach an evidence config to the flow node that represents the source when a slide makes a verifiable claim; YAML and Markdown excerpts need a pinned code-view permalink to their exact source lines.",
+        el: h(
+          "section",
+          { class: "slide ct build" },
+          head("Build · evidence", ["Show ", em("evidence")], "Attach the source excerpt to the node it backs, so a reader can inspect the exact lines behind a claim."),
           h(
             "div",
-            { class: "ct-card" },
-            h("div", { class: "ct-lbl" }, "ILLUSTRATIVE PANEL · NOT A LIVE SOURCE"),
-            h("h3", {}, "Workflow schedule"),
-            h("p", { class: "ct-note" }, "example.yml · lines 12–14"),
-            h("pre", { class: "ct-code" }, "12  schedule:\n", "13    - cron: ", h("b", {}, '"0 9 * * 1-5"'), "\n14  permissions: {}"),
-            h("p", { class: "ct-note" }, "Highlight only the lines that support this slide's claim.")
-          ),
-          h(
-            "div",
-            { class: "ct-card" },
-            h("div", { class: "ct-lbl" }, "ADD TO A SLIDE"),
-            h("pre", { class: "ct-code" }, "evidence: {\n  kind: ", h("b", {}, '"yaml"'), ",\n  file, title, first, lines,\n  mark, note, href: ", h("b", {}, "pinnedPermalink"), ",\n}"),
-            row(["Button"], "The runtime opens a modal with the bundled lines"),
-            row(["Esc"], "Close and return focus to the same slide"),
-            h("p", { class: "ct-note" }, "Opening it holds the slide clock and animations. YAML/Markdown links point to exact lines at a pinned commit.")
+            { class: "ct-cols" },
+            h(
+              "div",
+              { class: "ct-card" },
+              h("div", { class: "ct-lbl" }, "LIVE · CLICK A NODE"),
+              svg,
+              h("p", { class: "ct-note" }, "Real excerpts from gh-aw daily-doc-updater.md, pinned to a commit.")
+            ),
+            h(
+              "div",
+              { class: "ct-card" },
+              h("div", { class: "ct-lbl" }, "ATTACH TO A FLOW NODE"),
+              h("pre", { class: "ct-code" }, "aw.box({ x, y, icon, evidence: {\n  kind: ", h("b", {}, '"yaml"'), ",\n  file, title, first, lines,\n  mark, note, href: ", h("b", {}, "pinnedPermalink"), ",\n} })"),
+              row(["Click"], "The node opens a modal with the bundled lines"),
+              row(["Esc"], "Close and return focus to the same node"),
+              h("p", { class: "ct-note" }, "Opening it holds the slide clock and animations. YAML/Markdown links point to exact lines at a pinned commit.")
+            )
           )
-        )
-      ),
-    });
+        ),
+      });
+    }
 
     // How the voice works: captions, recorded clips and the browser fallback
     {

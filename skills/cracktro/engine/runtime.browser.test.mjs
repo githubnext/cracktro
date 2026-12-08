@@ -12,7 +12,7 @@ const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
 const html = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
 <div id="cracktro-loader">Loading</div>
-<script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));</script>
+<script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));window.warns=[];const warn=console.warn;console.warn=(...a)=>{warns.push(a.join(" "));warn(...a)};</script>
 <script src="/runtime.js"></script><script>
 const {h,aw,evidence}=CracktroDeck;
 let step=0,until=0;
@@ -21,7 +21,7 @@ const first={
     h("h1",{},"Fixture"),h("div",{class:"dots"},"Deck dots"),
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
     h("div",{class:"viewport-probe"},"Viewport"),
-    aw.svg("0 0 400 150",aw.pill({x:100,y:75,w:160,label:"Helper"})),
+    aw.svg("0 0 520 150",aw.pill({x:100,y:75,w:160,label:"Helper"})+aw.box({id:"tipBox",x:320,y:75,icon:"pr",tooltip:{title:"Pull request <draft>",text:"Line one\\nLine two"}})+aw.box({id:"evBox",x:450,y:75,icon:"issue",evidence:{kind:"issue",title:"Node evidence",href:"https://github.com/acme/demo/issues/2",first:1,lines:["Node excerpt"]}})),
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
   enter(dir){step=dir<0?2:0;until=0},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;until=performance.now()+80;return true},
   onPrev(){if(!step)return false;step--;return true},steps:()=>[step,2],
@@ -33,9 +33,11 @@ const light={
   id:"light",group:"light",el:h("section",{class:"slide"},h("h1",{},"Light"),code),
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
+window.uiSounds=[];
 CracktroDeck.create({
-  width:1600,height:900,forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red")}],
+  width:1600,height:900,
+  sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
+  slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
   css:".fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
@@ -375,6 +377,111 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.parkedReturn, true);
       assert.equal(result.stillParked, false);
       assert.equal(result.consumed, true);
+    });
+    await t.test("flow node tooltip opens the evidence panel, which slides up over a fading backdrop and back down on close", async () => {
+      const p = await page("?motion=1", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck(), node = document.getElementById("tipBox"), evd = document.querySelector("dialog.cr-evd");
+        const at = () => { const { index, id, steps } = deck.state(); return { index, id, steps }; };
+        const key = (el, k, type = "keydown") => el.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const anims = () => document.getAnimations().filter(a => a.effect?.target === evd).map(a => `${a.effect.pseudoElement || "panel"}:${a.animationName}`).sort();
+        let bad = "";
+        try { CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr", tooltip: { title: " ", text: "x" } }); } catch (e) { bad = e.message; }
+        const markup = { cls: node.getAttribute("class"), role: node.getAttribute("role"), tab: node.getAttribute("tabindex"), label: node.getAttribute("aria-label"),
+          popup: node.getAttribute("aria-haspopup"), expanded: node.hasAttribute("aria-expanded"), plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("data-aw-tooltip") };
+        const before = at();
+        uiSounds.length = 0;
+        node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        const clicked = { open: evd.open, tip: evd.classList.contains("cr-evd-tip"), kicker: !!evd.querySelector(".cr-evd-k"), inBar: !!evd.querySelector(".cr-evd-bar > #evd-t"),
+          title: evd.querySelector("#evd-t").textContent, text: evd.querySelector("#evd-d").textContent, described: evd.getAttribute("aria-describedby"),
+          excerpt: !!evd.querySelector(".cr-evd-code"), lit: node.classList.contains("awi-on"), hold: document.body.classList.contains("evd-hold"),
+          state: at(), anims: anims(), popover: !!document.querySelector(".cr-awd-pop") };
+        const glyph = evd.querySelector("#evd-t > svg.cr-evd-node");
+        const head = { glyph: !!glyph, hidden: glyph?.getAttribute("aria-hidden"), box: glyph?.getAttribute("viewBox"), text: evd.querySelector("#evd-t > span")?.textContent,
+          bare: !glyph?.querySelector("[id], [data-aw-tooltip], [tabindex], .fm-halo, .fm-tooltip") };
+        evd.querySelector(".cr-fz-x").click();
+        const closing = { open: evd.open, out: evd.classList.contains("cr-evd-out"), anims: anims() };
+        await wait(500);
+        const closed = { open: evd.open, focus: document.activeElement === node, lit: node.classList.contains("awi-on"), hold: document.body.classList.contains("evd-hold"), state: at() };
+        key(node, "Enter");
+        const entered = { open: evd.open, state: at() };
+        evd.dispatchEvent(new Event("cancel", { cancelable: true }));
+        await wait(500);
+        const escaped = { open: evd.open, focus: document.activeElement === node };
+        key(node, " ");
+        const spaceDown = evd.open;
+        key(node, " ", "keyup");
+        const spaceUp = { open: evd.open, state: at() };
+        evd.close();
+        await wait(50);
+        // a node whose label is the title: the copy alone heads the panel, named by the title
+        node.closest("svg").insertAdjacentHTML("beforeend", CracktroDeck.aw.person({ id: "tipPerson", x: 60, y: 75, w: 160, tooltip: { title: "developer", text: "Writes the workflow" } }));
+        document.getElementById("tipPerson").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        const own = evd.querySelector("#evd-t");
+        const labelled = { kids: [...own.children].map(c => c.tagName.toLowerCase()), role: own.firstElementChild?.getAttribute("role"), name: own.firstElementChild?.getAttribute("aria-label") };
+        evd.close();
+        await wait(50);
+        return { bad, markup, before, clicked, head, closing, closed, entered, escaped, spaceDown, spaceUp, labelled, sounds: [...uiSounds], errors: window.errors };
+      });
+      assert.deepEqual(result.errors, []);
+      assert.match(result.bad, /tooltip needs a non-empty title and text/);
+      assert.match(result.markup.cls, /\bfm-out fm-tooltip\b/);
+      assert.deepEqual({ ...result.markup, cls: undefined }, { cls: undefined, role: "button", tab: "0", label: "About Pull request <draft>", popup: "dialog", expanded: false, plain: false });
+      assert.deepEqual(result.clicked, { open: true, tip: true, kicker: false, inBar: true, title: "Pull request <draft>", text: "Line one\nLine two", described: "evd-d",
+        excerpt: false, lit: true, hold: true, state: result.before, anims: ["::backdrop:evd-fade", "panel:evd-up"], popover: false });
+      assert.deepEqual(result.head, { glyph: true, hidden: "true", box: "272 29 96 92", text: "Pull request <draft>", bare: true }, "the panel is headed by a copy of the node, fitted without its halo, then the title");
+      assert.deepEqual(result.labelled, { kids: ["svg"], role: "img", name: "developer" }, "a node labelled with the title heads the panel alone");
+      assert.deepEqual(result.closing, { open: true, out: true, anims: ["::backdrop:evd-fade", "panel:evd-down"] }, "Close slides the panel down and fades the backdrop before closing");
+      assert.deepEqual(result.closed, { open: false, focus: true, lit: false, hold: false, state: result.before });
+      assert.deepEqual(result.entered, { open: true, state: result.before }, "Enter on the node opens it instead of stepping the slide");
+      assert.deepEqual(result.escaped, { open: false, focus: true }, "Esc slides it down and returns focus to the node");
+      assert.equal(result.spaceDown, false, "Space opens on keyup, like a native button");
+      assert.deepEqual(result.spaceUp, { open: true, state: result.before });
+      assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on", "off", "on", "off"]);
+    });
+    await t.test("flow node evidence opens the Show evidence panel from the node, and interactive nodes get a halo", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const node = document.getElementById("evBox"), tip = document.getElementById("tipBox"), evd = document.querySelector("dialog.cr-evd");
+        const ev = { kind: "issue", title: "E", href: "https://github.com/acme/demo/issues/3", first: 1, lines: ["x"] };
+        const fails = [{ tooltip: { title: "T", text: "x" }, evidence: ev }, { evidence: { ...ev, href: "https://example.com/x" } }].map(o => {
+          try { CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr", ...o }); } catch (e) { return e.message; }
+          return "";
+        });
+        const halo = n => n.firstElementChild?.classList.contains("fm-halo") ? getComputedStyle(n.firstElementChild).opacity : null;
+        const markup = { cls: node.getAttribute("class"), label: node.getAttribute("aria-label"), expanded: node.hasAttribute("aria-expanded"),
+          halos: [halo(node), halo(tip)], plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("fm-halo") };
+        uiSounds.length = 0;
+        node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await new Promise(r => setTimeout(r, 300));
+        const clicked = { open: evd.open, title: evd.querySelector("#evd-t")?.textContent, lit: node.classList.contains("awi-on"), halo: halo(node),
+          popover: !!document.querySelector(".cr-awd-pop.on") };
+        evd.close();
+        await new Promise(r => setTimeout(r, 50)); // the dialog's close event fires on a later task
+        const closed = { focus: document.activeElement === node, lit: node.classList.contains("awi-on") };
+        node.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+        const entered = evd.open;
+        evd.close();
+        await new Promise(r => setTimeout(r, 50));
+        return { fails, markup, clicked, closed, entered, sounds: [...uiSounds], errors: window.errors,
+          deprecated: { warns: warns.filter(w => /deprecated/.test(w)), slots: document.querySelectorAll(".cr-evb-slot").length } };
+      });
+      assert.deepEqual(result.errors, []);
+      assert.equal(result.deprecated.slots, 1, "a deprecated slide evidence field still renders its button");
+      assert.equal(result.deprecated.warns.length, 1);
+      assert.match(result.deprecated.warns[0], /^CracktroDeck: the slide `evidence` field is deprecated \(#red\); pass `evidence` to the aw\.agent, person or aw\.box node/);
+      assert.match(result.fails[0], /tooltip or evidence, not both/);
+      assert.match(result.fails[1], /^CracktroDeck\.aw: evidence: href must link the generated issue itself/);
+      assert.match(result.markup.cls, /\bfm-out fm-tooltip fm-evidence\b/);
+      assert.equal(result.markup.label, "Show evidence: Node evidence");
+      assert.equal(result.markup.expanded, false);
+      assert.deepEqual(result.markup.halos, ["0", "0"], "both interactive nodes draw a hidden halo first");
+      assert.equal(result.markup.plain, false, "a plain node has no halo");
+      assert.deepEqual(result.clicked, { open: true, title: "Node evidence", lit: true, halo: "1", popover: false });
+      assert.deepEqual(result.closed, { focus: true, lit: false });
+      assert.equal(result.entered, true, "Enter on an evidence node opens the panel");
+      assert.deepEqual(result.sounds, ["on", "off", "on", "off"]);
     });
     await t.test("screenshot URL normalization avoids the kiosk lobby and special window modes", async () => {
       const clean = new URL(screenshotURL("http://fixture.test/?kiosk=1&voice=1&presenter=peer#light&embed=1&kiosk=1&motion=1"));
