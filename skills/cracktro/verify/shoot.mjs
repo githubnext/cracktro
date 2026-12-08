@@ -81,7 +81,7 @@ export function screenshotURL(url) {
   return target.href;
 }
 
-export async function captureSlides(page, slides, { outDir, timeout = 10000, maxSteps = 1000, log = console.log }) {
+export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 1000, visit }) {
   let count = 0;
   for (const slide of slides) {
     await page.evaluate(async ({ index, timeout }) => {
@@ -93,10 +93,8 @@ export async function captureSlides(page, slides, { outDir, timeout = 10000, max
     for (;;) {
       const state = await page.evaluate(() => window.CracktroDeck.deck().state());
       if (state.index !== slide.index || !state.settled) throw new Error(`Slide "${slide.id}" changed before capture.`);
-      const name = `${String(slide.index + 1).padStart(3, "0")}-${slide.id.replace(/[^a-zA-Z0-9_-]+/g, "-") || "slide"}-step-${String(step).padStart(2, "0")}.png`;
-      await page.screenshot({ path: join(outDir, name), animations: "disabled" });
+      await visit({ slide, step, state });
       count++;
-      log(`${slide.id} step ${step}${state.steps ? ` [${state.steps.join("/")}]` : ""}: ${name}`);
       const consumed = await page.evaluate(() => window.CracktroDeck.deck().step(1));
       if (!consumed) {
         await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
@@ -109,7 +107,15 @@ export async function captureSlides(page, slides, { outDir, timeout = 10000, max
   return count;
 }
 
-export async function shoot({ url, ids = [], outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, chromium, log = console.log }) {
+export async function captureSlides(page, slides, { outDir, timeout = 10000, maxSteps = 1000, log = console.log }) {
+  return walkSlides(page, slides, { timeout, maxSteps, async visit({ slide, step, state }) {
+    const name = `${String(slide.index + 1).padStart(3, "0")}-${slide.id.replace(/[^a-zA-Z0-9_-]+/g, "-") || "slide"}-step-${String(step).padStart(2, "0")}.png`;
+    await page.screenshot({ path: join(outDir, name), animations: "disabled" });
+    log(`${slide.id} step ${step}${state.steps ? ` [${state.steps.join("/")}]` : ""}: ${name}`);
+  } });
+}
+
+export async function withDeckPage({ url, ids = [], timeout = 10000, chromium }, visit) {
   chromium ||= await loadPlaywright();
   let browser;
   try {
@@ -135,17 +141,25 @@ export async function shoot({ url, ids = [], outDir = resolve("screenshots"), ti
       deck.kiosk(false);
       deck.tour(null);
       deck.motion(false);
+      deck.setView?.("stage");
       return deck.list();
     });
     const selected = selectSlides(slides, ids);
-    await mkdir(outDir, { recursive: true });
-    const count = await captureSlides(page, selected, { outDir, timeout, maxSteps, log });
+    const result = await visit(page, selected);
     if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
-    log(`Captured ${count} frames from ${selected.length} slides at 1280x720 in ${outDir}`);
-    return { slides: selected.length, frames: count };
+    return result;
   } finally {
     await browser.close();
   }
+}
+
+export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, log = console.log, ...options }) {
+  return withDeckPage({ ...options, timeout }, async (page, selected) => {
+    await mkdir(outDir, { recursive: true });
+    const count = await captureSlides(page, selected, { outDir, timeout, maxSteps, log });
+    log(`Captured ${count} frames from ${selected.length} slides at 1280x720 in ${outDir}`);
+    return { slides: selected.length, frames: count };
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

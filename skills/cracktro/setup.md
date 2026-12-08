@@ -86,8 +86,10 @@ Vite copies public files unchanged. `/cracktro/runtime.js` ignores `base: "/proj
 script, font, image and voice URLs. Check both integrated `/project/cracktro/` and static preview.
 The static server adds no Vite base, metadata or build output.
 
-Add `<deck>/**` to host ESLint flat-config global ignores (or equivalent); exclude it from Vitest discovery
-when host patterns collect deck or installed-skill files. Preserve Vitest defaults in `test.exclude`.
+Exclude `<deck>/**` and installed skills from host-wide lint, formatting, type-checking and test discovery,
+not just ESLint: these are standalone browser code and skill tools, not application modules.
+Use each tool's ignore/discovery configuration; Git ignores alone do not stop scans.
+For ESLint use flat-config global ignores; preserve Vitest defaults when extending `test.exclude`.
 Do not suppress the reusable skill's own tests.
 
 ## 4. Check integrations
@@ -95,16 +97,19 @@ Do not suppress the reusable skill's own tests.
 Optional; mark available only with evidence.
 
 - Captions, reading metadata, JSON-LD, agent-guide index: wire Astro, Vite or build API/CLI into the docs
-  build; see [Build integration](#build-integration). Static preview uses scaffolded `captions.js`
-  (or `reading.js` on older pages that load it). After slide-list edits, run `scaffold.mjs --reading`
-  to refresh the script without changing talk files.
+  build; see [Build integration](#build-integration). It refreshes served/build-output metadata, not
+  source-side `captions.js`. For static preview after slide-list edits, run
+  `node <skill-dir>/scaffold.mjs --reading` to regenerate the loaded source metadata script
+  (`captions.js`, or `reading.js` on older pages) without changing authored talk files.
 - Voice track: needs `voice.md` and its parser import.
 - Deck tests: optional `tests` points to an existing host browser spec. Record runner and prerequisites;
   never assume `docs/tests/talk.spec.ts` exists.
 - Story dossiers: optional `stories` points to the host's file or directory. A file such as
   `research/sample.json` can use sibling `deck.json`; without it, dossier-only validation works and reports
-  skipped band/deck checks. Without `stories`, use `<deck>/stories` only if present. Bundled examples are not
-  host stories.
+  skipped band/deck checks. Discovery tries configured `stories`, `<deck>/stories`, then
+  `<root>/.cracktro-work/stories`, skipping empty directories; a configured missing source still errors.
+  `story/check.mjs --deck <deck>` also works without a host layout. Check its printed resolved sources;
+  bundled examples are not host stories.
 - Evidence and data refresh: need `refresh/` helpers and the repository from `refresh/repo.sh`.
 
 ## 5. Write `.github/cracktro.md`
@@ -196,8 +201,9 @@ Template paths are examples; set actual `release`. Remove unavailable optional
 at `deck` without replacing talk content. `--minimal` creates a title, generated band header, one content
 slide and finale instead; by default both follow the viewer's colour preference (`--scheme auto`);
 `--scheme dark` keeps them dark and `--scheme light` creates the skeleton as a light deck (see `theme.md` Light
-decks and colour schemes). All modes seed missing captions once; host build refreshes them after slide-list edits.
-For static-only decks, run `scaffold.mjs --reading` after edits.
+decks and colour schemes). All modes seed missing captions once; host builds refresh served/emitted metadata,
+not that source file. For static preview after edits, run `node <skill-dir>/scaffold.mjs --reading`
+(see [slide metadata](slides.md#format)).
 
 ## 6. Wire Pages publishing
 
@@ -463,6 +469,13 @@ node .agents/skills/cracktro/build/cli.mjs --root . --out-dir website/output --b
 `--root` (nearest layout above cwd, otherwise cwd, when omitted). `--site https://example.com` plus
 `--base /project/` can derive an absolute URL without layout `url`.
 
+CLI `--check`, normal builds and the build API automatically warn about stale source `captions.js`
+and unknown `TOURS`/`BANDS` references. Checks read static literals without evaluating deck code;
+dynamic declarations are reported as uncheckable, not proven valid. The CLI also prints canonical
+band → stable-ID order; confirm runtime order in preview when groups are dynamic.
+These warnings do not fail a valid build. Source captions stay unchanged: use
+`node <skill-dir>/scaffold.mjs --reading` to refresh them. API results expose `warnings` and `order`.
+
 ```js
 import { createBuild, buildDeck } from "./.agents/skills/cracktro/build/index.js";
 
@@ -573,5 +586,28 @@ Exclude browser tests from Vitest unit discovery (e.g. `**/*.spec.ts` only if ex
 When extending `test.exclude`, keep `configDefaults.exclude` from `vitest/config`; append that pattern and
 the configured deck directory. Exclude installed copies (`.agents/**`, `.github/skills/**`) from host
 lint/unit discovery: they contain skill Node tests, and Git ignores do not stop working-tree scans.
-Add those paths and `<deck>/**` as global ESLint ignores; do not apply app-only rules to installed/generated
-code. Host excludes must not disable the reusable skill's own tests.
+Add those paths and `<deck>/**` to each host linter, formatter, type checker and test runner's exclusions
+(global ignores for ESLint); do not apply app-only rules to installed/generated code.
+Host excludes must not disable the reusable skill's own tests.
+
+### Optional screenshot verification
+
+`node <skill-dir>/verify/shoot.mjs <deck-url> <slide-ids> --out screenshots` captures initial and consumed-step
+frames; see [mechanics](mechanics.md#settled-state-and-screenshot-automation). It needs an existing optional
+`playwright`, `@playwright/test` or `playwright-core` installation (project, skill or global, including
+`@playwright/cli`) and Chromium. Set `CHROME_PATH` to an existing executable when needed
+(`playwright-core` requires it); `CHROME_PATH` alone does not provide the Playwright module.
+The CLI installs nothing, and `--help` needs neither prerequisite. If unavailable, report screenshot
+verification as not run; do not add dependencies merely for this optional check.
+
+### Optional overflow verification
+
+`node <skill-dir>/verify/overflow.mjs <deck-url> [ids] [--json <file>] [--tolerance <stage-px>]`
+checks the initial frame and every consumed step for text/geometry outside the scaled stage.
+Omit comma-separated stable `ids` to check all slides; tolerance defaults to 1 unscaled stage pixel.
+It uses the [same optional browser prerequisites](#optional-screenshot-verification) as `shoot.mjs`.
+Exit codes: **0** fits, **1** overflow, **2** tool/browser/runtime failure.
+
+Only intentional decoration may opt out with `data-cracktro-overflow="ignore"` on the element/group;
+never apply it to text or a group containing meaningful content. The checker does not inspect canvas
+pixels, filters, shadows, pseudo-elements or arbitrary clipping shapes, and does not replace visual review.

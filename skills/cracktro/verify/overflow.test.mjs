@@ -1,0 +1,239 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { findChrome, launch } from "../perf/perf.mjs";
+import { checkOverflow, inspectOverflow, parseCLI, run, verifyOverflow } from "./overflow.mjs";
+
+test("overflow help and argument errors need no browser package", async () => {
+  const script = new URL("./overflow.mjs", import.meta.url);
+  const help = spawnSync(process.execPath, [script.pathname, "--help"], { encoding: "utf8" });
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /1920x1080/);
+  assert.match(help.stdout, /data-cracktro-overflow="ignore"/);
+  assert.match(help.stdout, /no dependency is installed/);
+  const invalid = spawnSync(process.execPath, [script.pathname, "javascript:alert(1)"], { encoding: "utf8" });
+  assert.equal(invalid.status, 2);
+  assert.match(invalid.stderr, /must use http/);
+  assert.equal(await run(["--help"], () => {}), 0);
+  const options = parseCLI(["http://localhost:4321/deck/", "intro,table", "outro", "--tolerance", ".5", "--max-steps", "12", "--json", "fit.json"]);
+  assert.deepEqual(options.ids, ["intro", "table", "outro"]);
+  assert.equal(options.tolerance, .5);
+  assert.equal(options.maxSteps, 12);
+  for (const tolerance of ["-1", "NaN", "Infinity", ""]) assert.throws(() => parseCLI(["https://example.test/", `--tolerance=${tolerance}`]), /nonnegative/);
+  assert.throws(() => parseCLI([]), /URL is required/);
+  assert.throws(() => parseCLI(["https://example.test/", "--timeout", "0"]), /positive integers/);
+  await assert.rejects(checkOverflow({}, [], { tolerance: NaN }), /nonnegative/);
+});
+
+const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url), "utf8");
+const fixture = `<!doctype html><meta charset="utf-8"><body>
+<script>window.errors=[];addEventListener("error",event=>errors.push(event.message));</script>
+<script src="/runtime.js"></script><script>
+const {h}=CracktroDeck;
+const fit=h("section",{class:"slide"});
+fit.innerHTML=\`
+  <div id="fit" style="position:absolute;left:1860px;top:80px;width:60px;height:40px;background:black">Fits</div>
+  <div style="width:4000px;height:4000px"></div>
+  <div style="display:none;position:absolute;left:2400px">Display none</div>
+  <img src="/missing-hidden.png" style="display:none">
+  <img src="/missing-decoration.png" data-cracktro-overflow="ignore">
+  <div style="opacity:0"><b style="position:absolute;left:2400px;opacity:1">Inherited opacity</b></div>
+  <div style="visibility:hidden;position:absolute;left:2400px">Invisible</div>
+  <div style="content-visibility:hidden;position:absolute;left:2400px"><b>Hidden content</b></div>
+  <div style="position:absolute;left:0;top:0;width:100px;height:100px;overflow:hidden"><b style="position:absolute;left:2400px">Clipped decoration</b></div>
+  <div style="transform:translateZ(0);width:100px;height:100px;overflow:hidden">
+    <b style="position:absolute;left:2400px">Clipped absolute decoration</b>
+    <b style="position:fixed;left:2400px">Clipped fixed decoration</b>
+  </div>
+  <div data-cracktro-overflow="ignore" style="position:absolute;left:-900px;top:-900px;width:4000px;height:4000px;background:red"><b>Intentional backdrop</b></div>
+  <div style="position:absolute;left:2400px;width:1px;height:1px;clip-path:inset(50%);background:black">Screen reader only</div>
+  <div style="position:absolute;left:2400px;clip:rect(0px,0px,0px,0px);background:black">Legacy screen reader only</div>
+  <svg style="position:absolute;left:1600px;top:200px;width:100px;height:100px">
+    <defs><rect id="definition" x="3000" width="100" height="100"/></defs>
+    <text x="400" y="50">Clipped SVG decoration</text>
+    <text x="400" y="90" fill="none" stroke="none">Unpainted SVG</text>
+  </svg>
+  <svg style="position:absolute;left:1600px;top:400px;width:100px;height:100px;overflow:visible;color:black">
+    <text x="400" y="40" fill="none" stroke="none">Unpainted, unclipped SVG text</text>
+    <text x="400" y="80" fill="black" fill-opacity="0" stroke="black" stroke-opacity="0">Transparent SVG text paint</text>
+  </svg>\`;
+const bad=h("section",{class:"slide"});
+bad.innerHTML=\`
+  <div id="long-text" style="position:absolute;left:1840px;top:200px;width:20px;white-space:nowrap;color:black">A long text line overflowing its small box</div>
+  <table id="dense-table" style="position:absolute;left:1700px;top:1000px;color:black"><tbody>\${Array.from({length:6},(_,i)=>'<tr><td style="height:48px">Dense row '+i+'</td></tr>').join('')}</tbody></table>
+  <div id="negative" style="position:absolute;left:-90px;top:-50px;background:black;width:100px;height:70px">Above and left</div>
+  <div id="aria-hidden" aria-hidden="true" style="position:absolute;left:2200px">Visible, not exempt</div>
+  <div style="width:100px;height:100px;overflow:hidden">
+    <b id="escaped-absolute" style="position:absolute;left:2000px;top:600px;white-space:nowrap">Escaped absolute label</b>
+    <div style="position:absolute;left:2000px;top:660px;white-space:nowrap"><b id="escaped-descendant">Escaped nested label</b></div>
+  </div>
+  <div style="position:relative;width:100px;height:100px;overflow:hidden">
+    <b id="escaped-fixed" style="position:fixed;left:2000px;top:720px;white-space:nowrap">Escaped fixed label</b>
+  </div>
+  <svg style="position:absolute;left:1700px;top:300px;width:220px;height:200px;overflow:visible" viewBox="0 0 220 200">
+    <text id="svg-text" x="200" y="50" style="font:40px sans-serif">Long SVG label</text>
+    <rect id="svg-shape" x="300" y="100" width="80" height="50" fill="black"/>
+    <path id="svg-stroke" d="M218 120L218 180" stroke="black" stroke-width="20" fill="none"/>
+    <g data-cracktro-overflow="ignore"><text x="200" y="190">Ignored SVG artwork</text></g>
+  </svg>\`;
+const build=h("section",{class:"slide"});
+build.innerHTML='<div id="late" style="position:absolute;left:100px;top:100px;white-space:nowrap">Appears out of bounds only on step one</div>';
+let step=0;
+const slides=[
+  {id:"fits",group:"dark",el:fit},
+  {id:"dense",group:"dark",el:bad},
+  {id:"build",group:"dark",el:build,enter(){step=0;build.firstChild.style.left="100px"},onNext(){if(step)return false;step++;build.firstChild.style.left="1900px";return true}},
+];
+CracktroDeck.create({slides,sound:{muted:true,cut(){},techno(){},slide(){},touch(){},step(){}},css:".slide{font:32px sans-serif}.slide table{border-collapse:collapse}"});
+</script>`;
+
+// Use the existing dependency-free CDP driver to exercise the exact evaluator and walker.
+const chrome = findChrome();
+test("rendered scaled stages detect dense text/table/SVG overflow and check actual build steps", {
+  skip: !chrome && "Chrome/Chromium is not installed (set CHROME_PATH)",
+  timeout: 60000,
+}, async t => {
+  const browser = launch(chrome, (process.env.CRACKTRO_TEST_CHROME_ARGS || "").split(/\s+/).filter(Boolean));
+  t.after(() => browser.close());
+  const server = createServer((req, res) => {
+    res.setHeader("Content-Type", req.url === "/runtime.js" ? "text/javascript" : "text/html");
+    res.end(req.url === "/runtime.js" ? runtime : fixture);
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  t.after(() => new Promise(done => server.close(done)));
+  const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+  const send = (method, params) => browser.send(method, params, sessionId);
+  const evaluate = async (fn, arg) => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", {
+      expression: `(${fn})(${JSON.stringify(arg) ?? ""})`, awaitPromise: true, returnByValue: true,
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+    return result.value;
+  };
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` });
+  for (let attempt = 0; attempt < 200; attempt++) {
+    if (await evaluate(() => !!window.CracktroDeck?.deck())) break;
+    await new Promise(done => setTimeout(done, 20));
+  }
+  assert.equal(await evaluate(() => !!window.CracktroDeck?.deck()), true, await evaluate(() => JSON.stringify(window.errors)));
+  await evaluate(() => { CracktroDeck.deck().motion(false); CracktroDeck.deck().kiosk(false); });
+  const slides = await evaluate(() => CracktroDeck.deck().list()), page = { evaluate };
+  const fits = await checkOverflow(page, [slides[0]], { log() {} });
+  assert.deepEqual(fits.findings, []);
+  assert.equal(fits.frames, 1);
+  const messages = [];
+  const dense = await checkOverflow(page, [slides[1]], { log: message => messages.push(message) });
+  const bySelector = selector => dense.findings.find(f => f.selector === selector);
+  assert.ok(bySelector("#long-text").overflow.right > 100, "DOM ranges, not just element boxes, expose overflowing black text");
+  assert.ok(dense.findings.some(f => f.selector.includes("#dense-table") && f.overflow.bottom > 100), "dense rows extend below stage");
+  assert.ok(bySelector("#svg-text").overflow.right > 100, "SVG text extent extends beyond its viewport");
+  assert.ok(bySelector("#svg-shape").overflow.right > 100, "SVG geometry extends beyond stage");
+  assert.ok(bySelector("#svg-stroke").overflow.right >= 8, "visible SVG strokes count even when the path itself fits");
+  assert.deepEqual(bySelector("#negative").overflow, { left: 90, top: 50, right: 0, bottom: 0 });
+  assert.ok(bySelector("#aria-hidden"), "ARIA semantics do not hide visibly rendered content");
+  for (const id of ["escaped-absolute", "escaped-descendant", "escaped-fixed"]) {
+    assert.ok(bySelector(`#${id}`)?.overflow.right > 80, `${id} escapes clips outside its containing block`);
+  }
+  assert.ok(dense.findings.every(f => f.slide === "dense" && f.step === 0 && f.stage.width === 1920 && f.stage.height === 1080));
+  assert.ok(messages.some(line => /OVERFLOW dense step 0: #long-text.*right/.test(line)));
+  assert.match(messages.at(-1), /^FAIL:/);
+  const builds = await checkOverflow(page, [slides[2]], { log() {} });
+  assert.equal(builds.frames, 2, "onNext steps are traversed without a steps indicator");
+  assert.ok(builds.findings.length > 0);
+  assert.ok(builds.findings.every(f => f.step === 1 && f.selector === "#late"));
+  await evaluate(async () => {
+    const deck = CracktroDeck.deck();
+    deck.go(1, { restart: true });
+    await deck.whenSettled();
+  });
+  const original = await evaluate(inspectOverflow, { tolerance: 1 });
+  await evaluate(() => {
+    const stage = document.querySelector(".stage");
+    stage.style.setProperty("transition", "none", "important");
+    stage.style.transform = "translate(-50%, -50%) scale(.5)";
+  });
+  const rescaled = await evaluate(inspectOverflow, { tolerance: 1 });
+  for (const selector of ["#negative", "#svg-shape"]) {
+    assert.deepEqual(rescaled.findings.find(f => f.selector === selector).overflow, original.findings.find(f => f.selector === selector).overflow, "reports use stage pixels, independent of browser scaling");
+  }
+  const visibleEscapes = await evaluate(() => {
+    const stage = document.querySelector(".stage");
+    stage.style.left = "0";
+    stage.style.top = "0";
+    stage.style.transform = "scale(.5)";
+    return ["escaped-absolute", "escaped-descendant", "escaped-fixed"].map(id => {
+      const el = document.getElementById(id), rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + 5, rect.top + 5);
+      return { id, visible: el.contains(hit), hit: hit?.outerHTML.slice(0, 100) };
+    });
+  });
+  assert.ok(visibleEscapes.every(result => result.visible), `browser hit testing confirms escaped labels are painted: ${JSON.stringify(visibleEscapes)}`);
+  await evaluate(() => {
+    const stage = document.querySelector(".stage");
+    stage.style.transform = "";
+    stage.style.left = "";
+    stage.style.top = "";
+    document.querySelector("#fit").style.left = "1860.5px";
+  });
+  assert.deepEqual((await checkOverflow(page, [slides[0]], { log() {} })).findings, []);
+  assert.ok((await checkOverflow(page, [slides[0]], { tolerance: .1, log() {} })).findings.some(f => f.selector === "#fit"));
+  await evaluate(() => {
+    document.querySelector("#fit").style.left = "1860px";
+    const stage = document.querySelector(".stage");
+    stage.style.display = "none";
+  });
+  await assert.rejects(evaluate(inspectOverflow), /no rendered size/);
+});
+
+test("verification reuses browser loading, closes on errors and persists JSON reports", async () => {
+  const workspace = mkdtempSync(join(tmpdir(), "cracktro-overflow-api-"));
+  let closed = 0, walked = false, listener;
+  const findings = [{ selector: "#long", kinds: ["text"], text: "too long", bounds: { left: 1800, top: 10, right: 2000, bottom: 50 }, overflow: { left: 0, top: 0, right: 80, bottom: 0 } }];
+  const deck = {
+    index: 0, go(index) { this.index = index; walked = true; }, async whenSettled() {},
+    state() { return { index: this.index, settled: true }; }, step() { return false; },
+    kiosk() {}, tour() {}, motion() {}, setView() {}, list() { return [{ id: "fixture", index: 0 }]; },
+  };
+  const page = {
+    on(name, callback) { if (name === "pageerror") listener = callback; },
+    setDefaultTimeout() {}, async goto() { return { ok: () => true }; }, async waitForFunction() {},
+    async evaluate(fn, arg) {
+      if (fn === inspectOverflow) return { stage: { width: 1920, height: 1080 }, findings };
+      if (fn.toString().includes("document.fonts.ready")) return;
+      const previous = globalThis.window;
+      globalThis.window = { CracktroDeck: { deck: () => deck } };
+      try { return await fn(arg); } finally { globalThis.window = previous; }
+    },
+  };
+  const chromium = { async launch() { return { async newPage(options) {
+    assert.deepEqual(options.viewport, { width: 1280, height: 720 });
+    assert.equal(options.reducedMotion, "reduce");
+    return page;
+  }, async close() { closed++; } }; } };
+  try {
+    const json = join(workspace, "reports", "fit.json");
+    const report = await verifyOverflow({ url: "https://example.test/", chromium, json, log() {} });
+    assert.equal(report.frames, 1);
+    assert.equal(report.findings[0].slide, "fixture");
+    assert.deepEqual(JSON.parse(readFileSync(json, "utf8")), report);
+    assert.ok(walked);
+    assert.equal(closed, 1);
+    await assert.rejects(verifyOverflow({ url: "https://example.test/", ids: ["typo"], chromium, log() {} }), /Unknown slide/);
+    assert.equal(closed, 2);
+    page.goto = async () => { listener(new Error("Broken deck script")); return { ok: () => true }; };
+    await assert.rejects(verifyOverflow({ url: "https://example.test/", chromium, log() {} }), /Browser errors:\nBroken deck script/);
+    assert.equal(closed, 3);
+    page.goto = async () => ({ ok: () => true });
+    assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 1, "CLI runner fails on overflow");
+    findings.length = 0;
+    assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 0, "CLI runner succeeds when every frame fits");
+  } finally { rmSync(workspace, { recursive: true, force: true }); }
+});

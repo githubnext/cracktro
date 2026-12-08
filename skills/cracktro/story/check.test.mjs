@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSlides } from "../build/slides.js";
-import { checkDossier, checkStories, checkVisualConsistency, defaultPaths, extractStories, load } from "./check.mjs";
+import { checkBandSlides, checkDossier, checkStories, checkVisualConsistency, defaultPaths, extractStories, load } from "./check.mjs";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 
@@ -320,6 +320,49 @@ test("deck bands warn outside 3 to 7 slides unless solo", () => {
   assert.deepEqual(sizeWarnings(["sample-slide", "a", "b", "c", "d", "e", "f"]), []);
 });
 
+test("canonical slides require solo title/finale bands and expose stale band ids", () => {
+  const slides = [{ id: "opening" }, { id: "sample-slide" }, { id: "finale" }];
+  const deck = {
+    bands: [
+      { id: "title", solo: true, slides: ["opening"] },
+      { id: "docs", slides: ["sample-slide", "removed-slide"] },
+      { id: "finale", solo: true, slides: ["finale"] },
+    ],
+  };
+  assert.deepEqual(checkBandSlides(deck, slides), {
+    errors: [],
+    warnings: ["deck.json: band docs names unknown slide id: removed-slide"],
+  });
+  for (const id of ["opening", "finale"]) {
+    const band = deck.bands.find(b => b.slides.includes(id));
+    band.solo = false;
+    assert.match(checkBandSlides(deck, slides).errors.join("\n"), new RegExp(`${id} must be the only slide`));
+    band.solo = true;
+    band.slides.push("sample-slide");
+    assert.match(checkBandSlides(deck, slides).errors.join("\n"), new RegExp(`${id} must be the only slide`));
+    band.slides.pop();
+    const omitted = { bands: deck.bands.filter(b => b !== band) };
+    assert.match(checkBandSlides(omitted, slides).errors.join("\n"), new RegExp(`${id} must be the only slide`));
+  }
+  const duplicate = { bands: [...deck.bands, { id: "extra", solo: true, slides: ["opening"] }] };
+  assert.match(checkBandSlides(duplicate, slides).errors.join("\n"), /opening must be the only slide/);
+  assert.match(checkBandSlides(deck, [...slides.slice(0, -1), { id: "make-it-yours" }]).errors.join("\n"), /make-it-yours must be the only slide/);
+  assert.deepEqual(checkBandSlides({ bands: [{ slides: null }] }, []), { errors: [], warnings: [] });
+});
+
+test("named title and finale bands enforce solo membership in dossier-only checks", () => {
+  for (const id of ["title", "finale"]) {
+    const band = { id, arc: "Bookend.", slides: [id] };
+    const deck = { thesis: "t", bands: [band] };
+    const check = () => checkStories([{ story: valid(), where: "sample" }], deck).errors.join("\n");
+    assert.match(check(), new RegExp(`band ${id} must contain exactly one slide and set solo: true`));
+    band.solo = true;
+    assert.doesNotMatch(check(), /must contain exactly one slide/);
+    band.slides.push("sample-slide");
+    assert.match(check(), /must contain exactly one slide/);
+  }
+});
+
 test("inventory tolerates malformed narrative patterns", () => {
   const malformed = valid();
   malformed.narrative.patterns = "not-an-array";
@@ -342,6 +385,8 @@ test("default story targets belong to the host layout, never the installed skill
   assert.equal(result.stderr, "");
   const stories = join(root, "public", "talk", "stories");
   mkdirSync(stories, { recursive: true });
+  assert.deepEqual(defaultPaths(root), []);
+  writeFileSync(join(stories, "sample.json"), JSON.stringify(valid()));
   assert.deepEqual(defaultPaths(root), [stories]);
   writeFileSync(layout, "---\ndeck: public/talk\nserve: public\nstories: research\n---\n");
   assert.deepEqual(defaultPaths(root), [join(root, "research")]);
@@ -372,9 +417,85 @@ test("default story targets belong to the host layout, never the installed skill
   assert.equal(invalid.status, 1, invalid.stderr);
 });
 
+test("empty default dossier directories fall through to populated scratch stories", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-scratch-stories-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  const layout = join(root, ".github", "cracktro.md");
+  writeFileSync(layout, "---\ndeck: deck\nstories: stories\n---\n");
+  for (const dir of ["stories", "deck/stories", ".cracktro-work/stories"]) mkdirSync(join(root, dir), { recursive: true });
+  writeFileSync(join(root, "deck/stories/README.md"), "# Dossiers go here\n");
+  const scratch = join(root, ".cracktro-work/stories");
+  writeFileSync(join(scratch, "sample.json"), JSON.stringify(valid()));
+  assert.deepEqual(defaultPaths(root), [scratch]);
+  const result = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes(`story sources: ${realpathSync(scratch)}`), result.stdout);
+  writeFileSync(join(root, "deck/stories/sample.json"), JSON.stringify(valid()));
+  assert.deepEqual(defaultPaths(root), [join(root, "deck/stories")]);
+  writeFileSync(join(root, "stories/sample.json"), "{bad json");
+  assert.deepEqual(defaultPaths(root), [join(root, "stories")], "invalid dossiers must not be silently skipped");
+});
+
+test("--deck selects standalone dossiers and validates bookend bands without a layout", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-selected-deck-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const deck = join(root, "talk");
+  const stories = join(deck, "stories");
+  mkdirSync(stories, { recursive: true });
+  writeFileSync(join(stories, "sample.json"), JSON.stringify(valid()));
+  writeFileSync(join(deck, "slides.md"), [
+    "### Opening {#opening}", "", "#### Summary", "", "Open the story.", "", "#### Keywords", "", "opening", "",
+    "#### Captions", "", "- Open.", "- Welcome.", "",
+    "### Sample {#sample-slide}", "", "#### Summary", "", "Small fixes.", "", "#### Keywords", "", "docs", "",
+    "#### Captions", "", "- Small fixes.", "- Keep them small.", "",
+    "### Finale {#finale}", "", "#### Summary", "", "The closing thought.", "", "#### Keywords", "", "closing", "",
+    "#### Captions", "", "- Thank you.", "- The closing thought.", "",
+  ].join("\n"));
+  const inventory = {
+    thesis: "Small fixes.",
+    bands: [
+      { id: "title", arc: "Open.", solo: true, slides: ["opening"] },
+      { id: "docs", arc: "The fix.", slides: ["sample-slide", "deleted"] },
+      { id: "finale", arc: "Close.", solo: true, slides: ["finale"] },
+    ],
+  };
+  const inventoryFile = join(stories, "deck.json");
+  writeFileSync(inventoryFile, JSON.stringify(inventory));
+  const run = (...args) => spawnSync(process.execPath, [here("./check.mjs"), "--deck", deck, ...args], { cwd: root, encoding: "utf8" });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes(`story sources: ${stories}`), result.stdout);
+  assert.match(result.stderr, /band docs names unknown slide id: deleted/);
+  inventory.bands.shift();
+  writeFileSync(inventoryFile, JSON.stringify(inventory));
+  const invalid = run();
+  assert.equal(invalid.status, 1, invalid.stderr);
+  assert.match(invalid.stderr, /opening must be the only slide in its own solo: true band/);
+  const json = run("--visuals", "--json");
+  assert.equal(json.status, 0, json.stderr);
+  assert.equal(JSON.parse(json.stdout).total, 3);
+  assert.equal(spawnSync(process.execPath, [here("./check.mjs"), "--deck"], { cwd: root, encoding: "utf8" }).status, 1);
+  writeFileSync(join(stories, "sample.json"), "");
+  const empty = run();
+  assert.equal(empty.status, 1);
+  assert.ok(empty.stderr.includes(stories), empty.stderr);
+});
+
 test("persisted Markdown story blocks are extracted", () => {
   const md = '# Refresh\n\n## Story\n\n```json story\n{"id":"x"}\n```\n\n```json\n{"id":"ignored"}\n```\n';
   assert.deepEqual(extractStories(md), ['{"id":"x"}\n']);
+});
+
+test("explicit dossier-only examples are independent of an unrelated host's canonical slides", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-independent-stories-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github", "cracktro.md"), `---\ndeck: talk\nslides: ${here("../build/fixtures/visual-slides.md")}\n---\n`);
+  const result = spawnSync(process.execPath, [here("./check.mjs"), here("./examples/")], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /5 dossier\(s\), 0 error\(s\)/);
+  assert.doesNotMatch(result.stderr, /must be the only slide|names unknown slide id/);
 });
 
 test("shipped examples and persisted refresh stories pass", () => {
@@ -513,7 +634,7 @@ test("--visuals prints only the visualization inventory; --json is parseable", (
   assert.equal(inv.mode, "experimental");
   assert.deepEqual(Object.keys(inv), ["mode", "total", "coverage", "frequency", "diversity", "unseen", "repetition", "tours", "warnings"]);
   assert.equal(run("--visuals", "--slides", slides, "--mode", "loud").status, 1);
-  const both = run("--inventory", "--json", "--slides", slides, "--tours", tours, here("../refresh/"));
+  const both = run("--inventory", "--json", "--slides", slides, "--tours", tours, here("../refresh/daily-improvers.md"));
   assert.equal(both.status, 0, both.stderr);
   assert.deepEqual(Object.keys(JSON.parse(both.stdout)), Object.keys(inv), "--inventory --json keeps stdout a single JSON document");
   assert.match(both.stderr, /^\| slide \| band \|/m);

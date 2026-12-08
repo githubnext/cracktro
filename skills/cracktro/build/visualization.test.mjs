@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseSlides, renderSlideIndex, slideParts } from "./slides.js";
-import { KEYS, TECHNIQUES, THRESHOLDS, renderVisualInventory, visualInventory, visualTag } from "./visualization.js";
+import { KEYS, TECHNIQUES, THRESHOLDS, renderVisualInventory, visualInventory, visualTag, visualizationMode, vocabularyError } from "./visualization.js";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const FIXTURE = readFileSync(here("./fixtures/visual-slides.md"), "utf8");
@@ -68,6 +68,18 @@ test("rejects malformed Visualization metadata with the offending line", () => {
   for (const [viz, error] of cases) assert.throws(() => parse(...viz), error, String(error));
   assert.throws(() => parseSlides(slide("slide-type: data").replace("#### Captions", "#### Visualization\n\nslide-type: data\n\n#### Captions"), "s.md"), /duplicate field "Visualization"|must come before "Visualization"/);
   assert.throws(() => parseSlides(slide("slide-type: data").replace(/#### Visualization\n[^]*$/, "#### Extra\n\nx"), "s.md"), /s\.md:15: unknown field "Extra" for "A"/);
+});
+
+test("unknown visualization enums retain allowed values and suggest only close unambiguous spellings", () => {
+  assert.throws(() => parse("techniques: bar-chrat"), /s\.md:16: unknown techniques "bar-chrat".*expected one of bar-chart, .*custom:<kebab-name>\); did you mean "bar-chart"\?/);
+  assert.throws(() => parse("narrative-pattern: overview_to_detail"), /did you mean "overview-to-detail"\?/);
+  assert.throws(() => parse("compositon: single"), /unknown Visualization key "compositon".*did you mean "composition"\?/);
+  assert.throws(() => parse("slide-type: Data"), /did you mean "data"\?/);
+  assert.throws(() => visualizationMode("editroial"), /is not one of analytical, editorial, experimental; did you mean "editorial"\?/);
+  assert.throws(() => visualInventory([], { mode: "analytcal" }), /did you mean "analytical"\?/);
+  assert.doesNotMatch(vocabularyError("techniques", "setup"), /did you mean/, "do not invent semantic equivalences");
+  assert.doesNotMatch(vocabularyError("techniques", "bot-plot"), /did you mean/, "dot-plot and box-plot are equally close");
+  assert.equal(vocabularyError("techniques", "custom:file-tree"), "");
 });
 
 test("slides without Visualization parse and index exactly as before", () => {

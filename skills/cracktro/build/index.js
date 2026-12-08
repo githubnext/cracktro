@@ -4,9 +4,11 @@ import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
 import { injectSlideMetadata, loadSlides, renderCaptions } from "./slides.js";
+import { inspectDeck } from "./deck.js";
 
 export { findLayoutRoot, loadLayout, readLayout } from "./layout.js";
 export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptions, renderSlideIndex, serializeJsonLd, slideParts } from "./slides.js";
+export { inspectDeck, parseDeckMetadata } from "./deck.js";
 
 /**
  * @typedef {object} BuildOptions
@@ -19,6 +21,7 @@ export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptio
  * @property {string} [outDir] Static build output, relative to root; defaults to "dist".
  * @property {string} [site] HTTP(S) site origin used with base and page when pageUrl/layout.url is absent.
  * @property {string} [pageUrl] Exact canonical deck URL; defaults to layout.url.
+ * @property {(message: string) => void} [warn] Diagnostic sink; defaults to console.warn.
  */
 
 const inside = path => path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
@@ -94,9 +97,13 @@ export function resolveBuildOptions(options = {}) {
  */
 export function createBuild(options = {}) {
   const config = resolveBuildOptions(options);
+  let reported = new Set();
   const render = html => {
     const slides = loadSlides(config.slidesFile);
-    return { html: injectSlideMetadata(html, slides, config.pageUrl), captions: renderCaptions(slides), slides };
+    const diagnostics = inspectDeck(config.deck, slides, config.slidesFile);
+    for (const warning of diagnostics.warnings) if (!reported.has(warning)) (options.warn ?? console.warn)(`cracktro: ${warning}`);
+    reported = new Set(diagnostics.warnings);
+    return { html: injectSlideMetadata(html, slides, config.pageUrl), captions: renderCaptions(slides), slides, ...diagnostics };
   };
   const validate = async () => render(await readFile(config.indexFile, "utf8"));
   const write = async (outDir = config.outDir) => {

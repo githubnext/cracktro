@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Validates cracktro story dossiers (storytelling.md) and the deck-wide story inventory.
-// Usage: node <skill-dir>/story/check.mjs [--inventory] [--slides FILE] [--tours FILE] [--mode MODE] [--json] [dir-or-file ...];
-// include deck.json for deck-wide checks. Defaults to layout `stories`, else <deck>/stories if present.
+// Usage: node <skill-dir>/story/check.mjs [--deck DIR] [--inventory] [--slides FILE] [--tours FILE] [--mode MODE] [--json] [dir-or-file ...];
+// include deck.json for deck-wide checks. Empty default directories fall through to scratch dossiers.
+//   --deck DIR       deck directory (default: the host layout's `deck`)
 //   --inventory      print the dossier inventory table, then the visualization inventory of the slides file
 //   --visuals        print only the visualization inventory (no dossiers are loaded)
 //   --slides FILE    slides file for the visualization inventory (default: the layout's `slides`)
@@ -276,6 +277,9 @@ export function checkStories(dossiers, deck = null) {
         errors.push(`deck.json: band ${b?.id ?? "?"} slides[] is required`);
         continue;
       }
+      if (["title", "finale"].includes(b.id) && (b.solo !== true || b.slides.length !== 1)) {
+        errors.push(`deck.json: band ${b.id} must contain exactly one slide and set solo: true`);
+      }
       const order = [];
       for (const id of b.slides) {
         if (!str(id)) {
@@ -351,17 +355,48 @@ export function load(paths) {
   return { dossiers, deck, errors };
 }
 
-export function defaultPaths(root = findLayoutRoot(process.cwd())) {
-  if (!root) return [];
-  const layout = loadLayout(root);
-  const options = readLayout(readFileSync(join(root, LAYOUT), "utf8"));
-  if (options.stories) {
-    const target = resolve(root, options.stories);
-    const inventory = join(dirname(target), "deck.json");
-    return existsSync(target) && statSync(target).isFile() && basename(target) !== "deck.json" && existsSync(inventory) ? [target, inventory] : [target];
+export function defaultPaths(root = findLayoutRoot(process.cwd()), deck = "") {
+  if (!root && !deck) return [];
+  const layout = root ? loadLayout(root) : null;
+  const options = root ? readLayout(readFileSync(join(root, LAYOUT), "utf8")) : {};
+  const deckDir = deck ? resolve(deck) : layout.deck;
+  const configured = options.stories && (!deck || deckDir === layout.deck) ? resolve(root, options.stories) : "";
+  const candidates = [configured, join(deckDir, "stories"), join(root || dirname(deckDir), ".cracktro-work", "stories")].filter(Boolean);
+  for (const target of new Set(candidates)) {
+    if (!existsSync(target)) {
+      if (target === configured) return [target];
+      continue;
+    }
+    if (statSync(target).isFile()) {
+      const inventory = join(dirname(target), "deck.json");
+      return basename(target) !== "deck.json" && existsSync(inventory) ? [target, inventory] : [target];
+    }
+    const populated = readdirSync(target).some(f =>
+      statSync(join(target, f)).isFile() &&
+      ((f.endsWith(".json") && f !== "deck.json") || (f.endsWith(".md") && extractStories(readFileSync(join(target, f), "utf8")).length))
+    );
+    if (populated) return [target];
   }
-  const stories = join(layout.deck, "stories");
-  return existsSync(stories) ? [stories] : [];
+  return configured ? [configured] : [];
+}
+
+export function checkBandSlides(deck, slides) {
+  const errors = [], warnings = [];
+  const bands = Array.isArray(deck?.bands) ? deck.bands : [];
+  const ids = new Set(slides.map(s => s.id));
+  for (const band of bands) {
+    for (const id of Array.isArray(band?.slides) ? band.slides : []) {
+      if (!ids.has(id)) warnings.push(`deck.json: band ${band.id} names unknown slide id: ${id}`);
+    }
+  }
+  const bookends = slides.filter((s, i) => i === 0 || i === slides.length - 1 || /^finale(?:-|$)/.test(s.id));
+  for (const slide of bookends) {
+    const membership = bands.filter(b => Array.isArray(b?.slides) && b.slides.includes(slide.id));
+    if (membership.length !== 1 || membership[0].solo !== true || membership[0].slides.length !== 1) {
+      errors.push(`deck.json: ${slide.id} must be the only slide in its own solo: true band`);
+    }
+  }
+  return { errors, warnings };
 }
 
 const AUTHORITATIVE = "slides.md Visualization is authoritative for the implemented slide; update it or the dossier";
@@ -395,10 +430,10 @@ export function checkVisualConsistency(dossiers, slides) {
   return warnings;
 }
 
-const VALUE_FLAGS = ["--slides", "--tours", "--mode"];
+const VALUE_FLAGS = ["--deck", "--slides", "--tours", "--mode"];
 
 function parseArgs(argv) {
-  const opts = { inventory: false, visuals: false, json: false, slides: "", tours: "", mode: "", paths: [] };
+  const opts = { inventory: false, visuals: false, json: false, deck: "", slides: "", tours: "", mode: "", paths: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--inventory" || a === "--visuals" || a === "--json") opts[a.slice(2)] = true;
@@ -425,14 +460,14 @@ function visualSource(opts) {
   let layout = null;
   let missing = "";
   try {
-    const root = findLayoutRoot(process.cwd());
+    const root = findLayoutRoot(opts.deck || process.cwd());
     if (root) layout = loadLayout(root);
     else missing = "no .github/cracktro.md above the working directory";
   } catch (e) {
     missing = e.message;
   }
-  if (!opts.slides && !layout) return { skip: missing };
-  const file = opts.slides ? resolve(opts.slides) : layout.slides;
+  if (!opts.slides && !opts.deck && !layout) return { skip: missing };
+  const file = opts.slides ? resolve(opts.slides) : opts.deck ? join(resolve(opts.deck), "slides.md") : layout.slides;
   return { file, slides: loadSlides(file), mode: opts.mode || layout?.visualization || "editorial" };
 }
 
@@ -466,17 +501,23 @@ function main(argv) {
   }
   let paths, loaded;
   try {
-    paths = opts.paths.length ? opts.paths : defaultPaths();
-    loaded = load(paths.map(p => resolve(p)));
+    paths = (opts.paths.length ? opts.paths : defaultPaths(findLayoutRoot(opts.deck || process.cwd()), opts.deck)).map(p => resolve(p));
+    if (paths.length) (opts.json ? console.error : console.log)(`story sources: ${paths.join(", ")}`);
+    loaded = load(paths);
   } catch (e) {
     console.error(`error: ${e.message}`);
     return 1;
   }
   const res = paths.length ? checkStories(loaded.dossiers, loaded.deck) : { errors: [], warnings: [], inventory: [] };
   const errors = [...loaded.errors, ...res.errors];
-  // Slides are read only for --inventory, an explicit --slides, or dossiers that record a visualization exploration.
+  const checkBands = loaded.deck && (!opts.paths.length || opts.deck || opts.slides);
+  if (paths.length && !loaded.dossiers.length) {
+    const index = errors.indexOf("no story dossiers loaded");
+    if (index >= 0) errors[index] += ` (sources: ${paths.join(", ")})`;
+  }
+  // A deck inventory also checks band membership and the title/finale against the canonical slides.
   let source = null;
-  if (opts.inventory || opts.slides || loaded.dossiers.some(d => d.story?.visualization !== undefined)) {
+  if (opts.inventory || opts.slides || opts.deck || checkBands || loaded.dossiers.some(d => d.story?.visualization !== undefined)) {
     try {
       source = visualSource(opts);
       if (source.skip) {
@@ -484,12 +525,19 @@ function main(argv) {
         source = null;
       }
     } catch (e) {
-      if (opts.slides || opts.inventory) errors.push(e.message);
+      if (opts.slides || opts.inventory || opts.deck) errors.push(e.message);
       else console.warn(`note: visualization consistency skipped: ${e.message}`);
       source = null;
     }
   }
-  if (source) res.warnings.push(...checkVisualConsistency(loaded.dossiers, source.slides));
+  if (source) {
+    res.warnings.push(...checkVisualConsistency(loaded.dossiers, source.slides));
+    if (checkBands) {
+      const bands = checkBandSlides(loaded.deck, source.slides);
+      errors.push(...bands.errors);
+      res.warnings.push(...bands.warnings);
+    }
+  }
   // With --json, stdout holds only the visualization inventory JSON; everything else goes to stderr.
   const info = opts.json ? console.error : console.log;
   if (!paths.length) info("note: no host story dossiers configured; set layout `stories` or pass dossier paths (bundled examples are not checked)");

@@ -13,6 +13,7 @@
     "cli.mjs",
     "integration.js",
     "layout.js",
+    "deck.js",
     "slides.js",
     "visualization.js",
     "rank.js",
