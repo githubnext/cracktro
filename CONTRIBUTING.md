@@ -34,6 +34,17 @@ separate Performance workflow runs the performance suite only on pushes to
 node --test skills/cracktro/build/visualization.test.mjs
 ```
 
+CI also runs a focused portability job on `windows-latest` with Node 22, without
+Bash, a browser, or an npm install. It exercises scaffolding and the build CLI in
+an isolated Git repository with spaces in paths and CRLF layout/slide sources,
+plus the dependency-free build API and adapter tests. This is a core-tooling
+smoke check, not full Windows coverage for browser, voice, or shell tooling.
+Run the same selection locally with:
+
+```bash
+node --test skills/cracktro/portability.test.mjs skills/cracktro/build/build.test.mjs
+```
+
 Run all discoverable Node tests directly (including performance tests and without
 the CI runner's consumer-only skips) with:
 

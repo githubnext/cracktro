@@ -360,7 +360,7 @@ test("vendored Node CLI discovers .agents host layout from cwd and runs after an
   assert.match(result.stdout, /enhanced .*generated .*captions.js \(2 slides\)/);
   assert.match(readFileSync(f.output, "utf8"), /#ending/);
   assert.equal(readFileSync(f.deck, "utf8"), HTML);
-  assert.equal(relative(f.root, f.output), `web/output/${PAGE}index.html`);
+  assert.equal(relative(f.root, f.output), join("web", "output", PAGE, "index.html"));
 });
 
 test("CLI exposes help, rejects bad flags, and fails on invalid canonical slides", t => {
