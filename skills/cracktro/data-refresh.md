@@ -5,6 +5,24 @@ Load when adding, changing or refreshing a slide that shows measured data.
 Every slide that shows measured data has a refresh mini skill. Load only the one for the slide you are refreshing.
 For a slide with a `## Story` section, read that section for its thesis and reconsider conditions; keep it after the refresh procedure so long dossiers cannot push queries, update steps or validation beyond the 8,000-byte prompt-file prefix.
 
+## Log downloads and scratch
+
+`gh aw logs --json` still downloads artifacts and writes local files (default
+`.github/aw/logs`); JSON only changes the report format. Check `gh aw logs --help`
+for the installed version's flags. Use an ignored project-local scratch directory:
+
+```bash
+mkdir -p .cracktro-work/logs
+gh aw logs <workflow> --repo "$REPO" -c 10 --json \
+  -o .cracktro-work/logs > .cracktro-work/runs.json
+```
+
+Bound the workflow, count and dates to the refresh window. Request only needed
+artifact sets with `--artifacts` when supported; do not assume a `--no-download`
+flag exists. After recording the reproducible query and validated aggregate,
+delete only disposable downloaded run folders/reports, preserving other research.
+Never commit raw logs or expose private content on a public slide.
+
 ## Convention (required for any new or changed data slide)
 
 - **Files:**

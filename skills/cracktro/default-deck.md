@@ -26,7 +26,9 @@ its reference deck, not mandatory paths or content policies for other hosts.
 - Scratch goes to an ignored project-local `.cracktro-work/` (never committed): `context.md`, `inventory.json`,
   `clusters.json`, `raw/` (cached API output shared by child sessions), `brand/` (downloaded social preview,
   README images and brand files), `stories/<slide-id>.json` (dossiers)
-  and `stories/deck.json` (deck and band arcs).
+  and `stories/deck.json` (deck and band arcs). `gh aw logs --json` downloads files:
+  use `-o` scratch, bound collection, and clean logs
+  ([data refresh](data-refresh.md#log-downloads-and-scratch)).
 - Gate after phase 4: show the context brief, the product band's features, cluster table, band plan (each
   band's theme, question and 3 to 7 slides), deck arc and each AW's thesis. Interactive: confirm with the
   user. Autopilot: state the assumptions and continue.
@@ -75,6 +77,8 @@ Structure (mandatory, reviewed in phase 7):
 
 - Hero: the title slide is the only slide in its own band; it never shares a row with the product band or a header,
   and it opens like a demo (`slide-patterns.md` "Title slide: a demo opening").
+  Keep kicker, title, wrapped subtitle and cue/legend clear of decoration and the toolbar;
+  resize or wrap long names and move ornaments.
 - Product: the first band after the title always describes the product the repository builds: what it is,
   for whom, and its headline features shown in action, one feature per slide (deck skeleton step 2). The
   starter deck's Features band is the model. Never skip it, even for a single-AW repository or a deck about
@@ -455,9 +459,13 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - Editorial review (`story-review.md`) per slide in a fresh Editor session, then the deck pass; apply its
   change requests. `node <skill-dir>/story/check.mjs ".cracktro-work/stories"`
   and `node <skill-dir>/story/check.mjs` (host dossiers and persisted `refresh/`
-  blocks) exit 0. Optional layout `stories` selects host dossiers; otherwise
-  `<deck>/stories` is used only if present. Bundled skill examples are not
-  treated as the host's story inventory.
+  blocks) exit 0. Automatic dossier discovery tries configured layout `stories`,
+  `<deck>/stories`, then `<root>/.cracktro-work/stories`, skipping empty directories;
+  an explicitly configured missing source is an error. For a deck without a host layout,
+  use `node <skill-dir>/story/check.mjs --deck <deck>`. Check the printed absolute source paths.
+  With slide metadata and `deck.json`, the checker also warns about unknown band slide IDs and checks
+  title (first slide)/finale (last slide, plus `finale`/`finale-*` IDs) solo bands.
+  Bundled skill examples are not the host's story inventory.
 - `node --check` each edited JS file; `node <skill-dir>/refresh/evidence.mjs` exits 0.
 - Structure check in preview (fail and fix, do not report):
   - `CracktroDeck.deck().slides[0].group` is used by no other slide, and its row has no band header.
@@ -474,6 +482,11 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - Preview loop (`SKILL.md`): open every slide, step to its last step, capture `.stage`; on each
   evidence-backed slide, click each evidence node (or button) and verify its highlighted excerpt and source link. Check
   the skin cycle (T) and sound toggle; no console warnings from `create` (tours, ids, deprecated slide `evidence`).
+- With browser prerequisites, run `node <skill-dir>/verify/overflow.mjs <deck-url>` across all initial
+  and consumed steps; require exit 0. Fix overflow (exit 1), investigate tool/runtime failures (exit 2),
+  and report missing prerequisites as not run. Opt out only intentional decoration, never text.
+  See [setup](setup.md#optional-overflow-verification) for JSON/tolerance options and limitations;
+  this does not replace the preview loop.
 - Tests (the layout's optional `tests` path and documented runner) and the
   performance guard (`perf.md`) when available; otherwise report them as not
   run. Do not assume a `docs/` application or gh-aw's browser spec.
