@@ -2,7 +2,6 @@
 import { createServer } from "node:http";
 import { open, readFile, realpath, stat } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
@@ -47,10 +46,13 @@ export async function startPreview({ cwd = process.cwd(), dir, port = 4329 } = {
   const index = await realpath(join(deck, "index.html"));
   if (!inside(root, index) || !(await stat(index)).isFile()) throw new Error(`deck index must be a regular file inside preview root: ${index}`);
 
+  let hosts = new Set();
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     let file;
     try {
+      // DNS rebinding defense: a page on another hostname resolved to 127.0.0.1 still sends its own Host.
+      if (!hosts.has((req.headers.host || "").toLowerCase())) throw failure(403, "Host must be a loopback address");
       if (req.method !== "GET" && req.method !== "HEAD") {
         res.setHeader("Allow", "GET, HEAD");
         throw failure(405, "Only GET and HEAD are supported");
@@ -86,12 +88,13 @@ export async function startPreview({ cwd = process.cwd(), dir, port = 4329 } = {
       file = await open(path, "r");
       info = await file.stat();
       if (!info.isFile()) throw failure(404, "Not a regular file");
+      // One snapshot keeps Content-Length and body consistent while an editor rewrites the file.
+      const body = await file.readFile();
       res.writeHead(200, {
         "Content-Type": TYPES[extname(path).toLowerCase()] || "application/octet-stream",
-        "Content-Length": info.size,
+        "Content-Length": body.length,
       });
-      if (req.method === "HEAD") res.end();
-      else await pipeline(file.createReadStream({ autoClose: false }), res);
+      res.end(req.method === "HEAD" ? undefined : body);
     } catch (error) {
       const status = error.status || ({ ENOENT: 404, ENOTDIR: 404, EACCES: 403, EPERM: 403, ELOOP: 403 }[error.code]) || 500;
       if (status === 500) console.error(`serve: ${req.method} ${req.url}: ${error.message}`);
@@ -110,7 +113,9 @@ export async function startPreview({ cwd = process.cwd(), dir, port = 4329 } = {
       resolve();
     });
   });
-  const url = `http://127.0.0.1:${server.address().port}/${page ? `${page}/` : ""}`;
+  const bound = server.address().port;
+  hosts = new Set(["127.0.0.1", "localhost"].map(host => `${host}:${bound}`));
+  const url = `http://127.0.0.1:${bound}/${page ? `${page}/` : ""}`;
   return { server, url, root };
 }
 

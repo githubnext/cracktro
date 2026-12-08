@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -570,7 +570,7 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   mkdirSync(join(dir, ".github"));
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nslides: .github/talk/slides.md\nserve: site/static\n---\n");
   const out = run();
-  assert.ok(out.includes(`preview: node ${JSON.stringify(fileURLToPath(new URL("./serve.mjs", import.meta.url)))}`));
+  assert.ok(out.includes(`preview: node ${shellQuote(fileURLToPath(new URL("./serve.mjs", import.meta.url)))}  (no-store`));
   assert.doesNotMatch(out, /http\.server|--dir /);
   assert.ok(existsSync(join(dir, "site/static/talk/runtime.js")));
   assert.ok(existsSync(join(dir, ".github/talk/slides.md")));

@@ -76,7 +76,8 @@ GitHub Pages. Respect a choice not to publish.
   Use `--port 4330` if the port is occupied; `--dir DIR` previews a deck without a layout
   (serving its parent). A deck equal to `serve` opens at `/`; nested decks retain their path.
   The server serves only files inside the resolved `serve` root, including symlink targets,
-  and does not list directories. Choose a root without private files: everything under it
+  and does not list directories. It refuses requests whose `Host` is not `127.0.0.1:PORT` or
+  `localhost:PORT`, so DNS-rebinding pages cannot read it. Choose a root without private files: everything under it
   is available to local clients. This is a trusted-local-files preview, not a production server
   or a defense against concurrent malicious filesystem changes.
   Stop any older preview first and hard-reload once if a previous server cached assets;

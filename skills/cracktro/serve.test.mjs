@@ -2,11 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { request } from "node:http";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { Agent, request } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { shellQuote } from "./scaffold.mjs";
 import { startPreview } from "./serve.mjs";
 
 const CLI = fileURLToPath(new URL("./serve.mjs", import.meta.url));
@@ -171,21 +172,70 @@ test("startup reports invalid layouts, missing files, bad ports and occupied por
   assert.match(result.stderr, /no .github\/cracktro.md/);
 });
 
+test("a file growing during a response cannot corrupt the next keep-alive response", async t => {
+  const cwd = fixture(t);
+  const big = join(cwd, "public/talk/big.bin");
+  writeFileSync(big, Buffer.alloc(8 * 1024 * 1024, 97));
+  const { url } = await preview(t, { cwd });
+  const agent = new Agent({ keepAlive: true, maxSockets: 1 });
+  t.after(() => agent.destroy());
+  const fetch = (path, onResponse) => new Promise((resolve, reject) => {
+    const req = request(new URL(url), { path, agent }, res => {
+      onResponse?.();
+      const chunks = [];
+      res.on("data", chunk => chunks.push(chunk));
+      res.on("end", () => resolve({ status: res.statusCode, length: Number(res.headers["content-length"]), body: Buffer.concat(chunks) }));
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+    req.end();
+  });
+  const grown = await fetch("/talk/big.bin", () => appendFileSync(big, Buffer.alloc(64 * 1024, 98)));
+  assert.equal(grown.status, 200);
+  assert.equal(grown.body.length, grown.length);
+  const next = await fetch("/talk/deck.js");
+  assert.equal(next.status, 200);
+  assert.equal(next.body.toString(), "// first");
+});
+
+test("requests with a non-loopback Host are refused (DNS rebinding)", async t => {
+  const cwd = fixture(t);
+  const { url } = await preview(t, { cwd });
+  const port = new URL(url).port;
+  for (const host of [`evil.example:${port}`, "127.0.0.1", `127.0.0.1:${Number(port) + 1}`, `localhost.evil.example:${port}`]) {
+    const res = await get(url, "/talk/deck.js", { headers: { Host: host } });
+    assert.equal(res.status, 403, host);
+    assert.equal(res.headers["cache-control"], "no-store");
+    assert.doesNotMatch(res.body, /first/);
+  }
+  for (const host of [`127.0.0.1:${port}`, `localhost:${port}`, `LOCALHOST:${port}`]) {
+    assert.equal((await get(url, "/talk/deck.js", { headers: { Host: host } })).body, "// first", host);
+  }
+});
+
 test("scaffold prints a runnable no-cache preview command for a layout-free deck", async t => {
   const cwd = fixture(t);
   rmSync(join(cwd, ".github/cracktro.md"));
   const init = spawnSync("git", ["init", "--quiet"], { cwd, encoding: "utf8" });
   assert.equal(init.status, 0, init.stderr);
-  const generated = spawnSync(process.execPath, [scaffold, "--dir", "new deck", "--minimal"], { cwd, encoding: "utf8" });
+  const posix = process.platform !== "win32";
+  // Spaces everywhere; on POSIX also every character double quotes would expand or end ($, backticks, ', ").
+  const name = posix ? `new deck $HOME \`touch pwned\` $(touch pwned) 'q' "d"` : "new deck";
+  const generated = spawnSync(process.execPath, [scaffold, "--dir", name, "--minimal"], { cwd, encoding: "utf8" });
   assert.equal(generated.status, 0, generated.stderr);
-  assert.ok(generated.stdout.includes(`preview: node ${JSON.stringify(CLI)} --dir ${JSON.stringify(join(cwd, "new deck"))}`));
-  const child = spawn(process.execPath, [CLI, "--dir", join(cwd, "new deck"), "--port", "0"], { cwd, stdio: ["ignore", "pipe", "pipe"] });
+  const command = generated.stdout.match(/^preview: (.*?) {2}\(no-store/m)?.[1];
+  assert.ok(command, generated.stdout);
+  const child = posix
+    ? spawn("sh", ["-c", `exec ${command} --port 0`], { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH}` } })
+    : spawn(process.execPath, [CLI, "--dir", join(cwd, name), "--port", "0"], { cwd, stdio: ["ignore", "pipe", "pipe"] });
   const exited = once(child, "exit");
   t.after(async () => {
     child.kill();
     await exited;
   });
   let output = "";
+  let stderr = "";
+  child.stderr.on("data", chunk => { stderr += chunk; });
   const url = await new Promise((resolve, reject) => {
     child.stdout.on("data", chunk => {
       output += chunk;
@@ -193,9 +243,19 @@ test("scaffold prints a runnable no-cache preview command for a layout-free deck
       if (url) resolve(url);
     });
     child.on("error", reject);
-    child.on("exit", code => reject(new Error(`serve exited before readiness: ${code}`)));
+    child.on("exit", code => reject(new Error(`serve exited before readiness: ${code} ${stderr}`)));
   });
+  assert.equal(new URL(url).pathname, `/${encodeURIComponent(name)}/`);
+  assert.ok(!existsSync(join(cwd, "pwned")), "printed command must not run substitutions");
   const res = await get(url, new URL(url).pathname);
   assert.equal(res.status, 200);
   assert.equal(res.headers["cache-control"], "no-store");
+});
+
+test("shellQuote keeps metacharacters literal for POSIX shells and PowerShell", () => {
+  assert.equal(shellQuote("/a/b-c_d.mjs", "linux"), "/a/b-c_d.mjs");
+  assert.equal(shellQuote("a b", "linux"), "'a b'");
+  assert.equal(shellQuote("it's $x `y`", "linux"), `'it'\\''s $x \`y\`'`);
+  assert.equal(shellQuote("C:\\skills\\serve.mjs", "win32"), "C:\\skills\\serve.mjs");
+  assert.equal(shellQuote("C:\\my deck's $x", "win32"), "'C:\\my deck''s $x'");
 });

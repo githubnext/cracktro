@@ -110,6 +110,14 @@ export const ENGINE = [
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// One argument for a copy-paste command line: bare when it has no shell metacharacters, otherwise single-quoted so
+// $, backticks and backslashes stay literal (POSIX shells: ' becomes '\''; PowerShell on Windows: ' becomes '').
+export const shellQuote = (arg, platform = process.platform) => {
+  const s = String(arg);
+  if (/^[\w@%+=:,./-]+$/.test(s) || (platform === "win32" && /^[\w@+=:,./\\-]+$/.test(s))) return s;
+  return platform === "win32" ? `'${s.replaceAll("'", "''")}'` : `'${s.replaceAll("'", `'\\''`)}'`;
+};
+
 // First-paint loader (#cracktro-loader): inline HTML and CSS painted before any script runs; runtime.js fades it out.
 // gh-aw's index.html embeds the same block (test-enforced); a deck's own index.html may restyle it freely.
 export const loaderHead = String.raw`    <!-- Loader: painted from this inline HTML and CSS before any script runs (system fonts, no requests, transform-only
@@ -479,5 +487,5 @@ if (isMain) {
   if (synced !== html) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
-  console.log(`preview: node ${JSON.stringify(join(HERE, "serve.mjs"))}${o.dir ? ` --dir ${JSON.stringify(dir)}` : ""}  (no-store; prints the deck URL)`);
+  console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
 }
