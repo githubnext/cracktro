@@ -3,7 +3,7 @@
 Load when a user launches cracktro in a repository that has no talk yet (only the scaffold starter, or an
 empty `slides` list), or asks for "the default deck" / "a deck about our workflows". Output: a complete deck
 that tells the story of this repository's agentic workflows (AWs) and GitHub Actions: researched context,
-clustered bands, one distinctive, evidence-backed story per AW (`storytelling.md`) with Show evidence, and a
+a product band that shows what the repository is and what it does, clustered bands, one distinctive, evidence-backed story per AW (`storytelling.md`) with Show evidence, and a
 skin and synth designed from the context.
 
 `<skill-dir>` is the active installed skill directory; `<deck>`, `<slides>`
@@ -26,8 +26,8 @@ its reference deck, not mandatory paths or content policies for other hosts.
 - Scratch goes to an ignored project-local `.cracktro-work/` (never committed): `context.md`, `inventory.json`,
   `clusters.json`, `raw/` (cached API output shared by child sessions), `stories/<slide-id>.json` (dossiers)
   and `stories/deck.json` (deck and band arcs).
-- Gate after phase 4: show the context brief, cluster table, band plan (each band's theme, question and 3 to 7
-  slides), deck arc and each AW's thesis. Interactive: confirm with the
+- Gate after phase 4: show the context brief, the product band's features, cluster table, band plan (each
+  band's theme, question and 3 to 7 slides), deck arc and each AW's thesis. Interactive: confirm with the
   user. Autopilot: state the assumptions and continue.
 
 ## Phases
@@ -59,7 +59,7 @@ record where required; never append a new host's claims to gh-aw's historical
 exception list. Label synthetic parts illustrative.
 
 Keep the title slide first and alone in a header-less group, separate from
-`intro`; omit that group from `BANDS`, optionally label it in `SOLO`, give it
+the product band and `intro`; omit that group from `BANDS`, optionally label it in `SOLO`, give it
 its own `THEME` entry and include it in the full tour. `SOLO` names a row; it
 does not suppress a header present in `BANDS`. Every workflow story slide must attach an `evidence`
 config to the flow node that represents its source (`aw.agent`, a person or `aw.box`), so clicking the node
@@ -72,8 +72,12 @@ and performance guard. Report unavailable validation; never invent evidence or d
 
 Structure (mandatory, reviewed in phase 7):
 
-- Hero: the title slide is the only slide in its own band; it never shares a row with `intro` or a header,
+- Hero: the title slide is the only slide in its own band; it never shares a row with the product band or a header,
   and it opens like a demo (`slide-patterns.md` "Title slide: a demo opening").
+- Product: the first band after the title always describes the product the repository builds: what it is,
+  for whom, and its headline features shown in action, one feature per slide (deck skeleton step 2). The
+  starter deck's Features band is the model. Never skip it, even for a single-AW repository or a deck about
+  another repository; the workflow bands only make sense once the audience knows what they keep running.
 - Flow: at least one animated flow explainer shows how an AW runs end to end (trigger → activation gates →
   read-only agent → threat detection → write-scoped safe outputs → human gate → outcome) with `aw.lanes`,
   `aw.process` and `aw.cues`, stepped beat by beat. Add one per band whose mechanics differ (`workflow_run`
@@ -107,6 +111,8 @@ Read only what the brief needs: `README.md` (first screen), `CONTRIBUTING.md`, `
 Write `context.md`, at most 15 lines:
 
 - Product: one sentence; Audience; Domain; Maturity (age, release cadence); Team shape (counts).
+- Features: 3 to 5 headline, user-facing capabilities, each with its source (README section, docs page,
+  release note) and how to show it in action; they become the product band.
 - Pain points the automation answers (from labels, issue titles, CONTRIBUTING).
 - Tone: three words (for example calm, precise, playful).
 - Visual motifs: three concrete images from the domain (for example circuit traces, tide charts, ledger
@@ -197,7 +203,7 @@ scratch. Any number that does not reproduce on a second run is dropped, not roun
   (`since` matches update time).
 - Label and comment events: attribute by actor (`github-actions[bot]` for safe outputs) from
   `issues/<n>/events`; assignments made through another token are not the agent's.
-- Single-AW repository: one story, not a fleet. Spend the bands (3 to 7 slides each) on its front door (input
+- Single-AW repository: one story, not a fleet. After the product band, spend the bands (3 to 7 slides each) on its front door (input
   volume), its steps and guardrails (prompt and safe outputs), then measured outcomes; skip clustering.
 
 ## 4. Cluster, discover stories and compose the arc
@@ -244,33 +250,43 @@ holds 3 to 7 main-line slides; the title, inspiration and finale are `solo: true
 1. Title (its own `solo: true` band, e.g. `group: "title"`, absent from `BANDS`,
    with its own `THEME` and optional `SOLO` label): repository name and thesis,
    designed as a demo opening (`slide-patterns.md` "Title slide: a demo opening").
-   Nothing else shares its row; `intro` starts the next band.
-2. Opening band (`intro`, 3 to 5 slides; theme "the setting", question "what does this repository need
+   Nothing else shares its row; the product band starts next.
+2. Product band (`product`, 3 to 5 slides; header named after the product or its promise, e.g. "Features";
+   theme "the product", question "what is <product> and what can it do?"), modelled on the starter deck's
+   Features band:
+   - What it is: the product in one picture, for whom and the job it does, from the README's first screen.
+   - One slide per headline feature from the context brief, shown in action (a live demo, an animated
+     illustration or a moving diagram of the feature working), each a different archetype; label synthetic
+     data illustrative.
+   - The payoff: where the product fits (a typical user journey or the ecosystem around it), ending on why it
+     needs care that the automation provides.
+   No workflow names or AW metrics here; this band is about the product, not its automation.
+3. Opening band (`intro`, 3 to 5 slides; theme "the setting", question "what does this repository need
    automated?"):
-   - Context: what the repository builds and for whom; measured activity strip.
+   - Context: the work the repository handles; measured activity strip.
    - Pain points: the problems the automation answers (labels, issue titles, CONTRIBUTING), measured where the
      window allows.
    - Project history and team, when they support the thesis (below).
    - Inventory, the payoff: every AW as a tile coloured by cluster, triggers on a 24 h clock (event vs
      schedule), counts.
-3. Inspiration (`solo: true` header-less interlude, `concept-style.md`): the thesis as a problem/answer statement
+4. Inspiration (`solo: true` header-less interlude, `concept-style.md`): the thesis as a problem/answer statement
    with one live metaphor drawn from the repository's own context (e.g. "every red build is an unopened
    letter"). No numbers, no workflow names; it is the breath before the bands.
-4. How an AW runs (flow explainer), opening the first workflow band as its Establisher: one AW, ideally the
+5. How an AW runs (flow explainer), opening the first workflow band as its Establisher: one AW, ideally the
    most representative, traced end to end through
    swimlanes for the activation, agent (read-only tools) and safe-output (write-scoped) jobs, with a
    travelling token and one stepped beat per stage, ending at the human gate and the merged/closed outcome.
    Pin its `on:` + `safe-outputs:` excerpt as evidence.
-5. One band per cluster: header (problem and question), then 3 to 7 main-line slides, one per AW, each a different archetype from
+6. One band per cluster: header (problem and question), then 3 to 7 main-line slides, one per AW, each a different archetype from
    `slide-patterns.md` (see phase 6). A band whose AWs work differently (a `workflow_run` repair loop, a
    cross-repo hand-off, a slash-command dialogue) gets its own flow slide for that mechanism.
-6. Closing band (theme "the fleet", question "does it hold together?"; 3 slides):
+7. Closing band (theme "the fleet", question "does it hold together?"; 3 slides):
    - Hand-offs: where one AW's output is another's input (an issue filed by A, assigned by B, fixed by the
      coding agent, reviewed by C), from shared labels, footers and triggers; draw it as a flow, not a table.
    - Guardrails: aggregate permissions, safe outputs, network and threat detection across the fleet, with
      evidence.
    - Results: window totals that the per-AW refresh skills already measure (no new queries).
-7. Finale (header-less coda): gaps (clusters without AWs, top pain points left), next workflows to add, the
+8. Finale (header-less coda): gaps (clusters without AWs, top pain points left), next workflows to add, the
    docs link the content rules allow.
 
 Record each slide's archetype in its dossier `layout` and list the bands in `deck.json`: `story/check.mjs`
@@ -393,7 +409,8 @@ For every slide, in the same change:
   gh-aw-only historical exceptions for a new deck.
 - Evidence permalinks pinned with `refresh/evidence.mjs`; the test allowlist when tests exist.
 - Voice clip when the layout marks voice available (`voice.md`).
-- `TOURS`: `short` (title, context, inventory, inspiration, the flow explainer, one AW per band, finale) and
+- `TOURS`: `short` (title, the product band's what-it-is slide and one feature, context, inventory,
+  inspiration, the flow explainer, one AW per band, finale) and
   `full`; include the solo title and inspiration groups explicitly in `full`.
 
 Replace the scaffold's starter slides; keep `index.html` meta pointing at the layout's `url`.
@@ -409,6 +426,8 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - `node --check` each edited JS file; `node <skill-dir>/refresh/evidence.mjs` exits 0.
 - Structure check in preview (fail and fix, do not report):
   - `CracktroDeck.deck().slides[0].group` is used by no other slide, and its row has no band header.
+  - The next band is the product band: a header and 3 to 5 slides on what the product is and its headline
+    features, with no workflow names.
   - One header-less inspiration interlude sits before the first workflow band.
   - At least one flow explainer steps through activation → agent → detection → safe outputs → human gate;
     each band with a distinct mechanism has its own.
