@@ -12,7 +12,7 @@ test("chrome namespace leaves deck helper classes and public modes alone", () =>
     assert.equal(helpers.chromeClass(name), `cr-${name}`);
     assert.equal(helpers.chromeClass(`cr-${name}`), `cr-${name}`);
   }
-  for (const name of ["slide", "stage", "active", "on", "line", "ch", "kicker", "bh-row", "fm-pill", "fm-info", "awi-on", "awi-hold", "cn-vis", "hs-card", "ac", "cw-b", "light", "kiosk", "cc-on", "evd-hold", "tmr-vt", "tour-ret"]) {
+  for (const name of ["slide", "stage", "active", "on", "line", "ch", "kicker", "bh-row", "fm-pill", "fm-tooltip", "awi-on", "awi-hold", "cn-vis", "hs-card", "ac", "cw-b", "light", "kiosk", "cc-on", "evd-hold", "tmr-vt", "tour-ret"]) {
     assert.equal(helpers.chromeClass(name), name);
   }
   assert.equal(helpers.chromeClasses("dots on"), "cr-dots on");

@@ -520,11 +520,11 @@ declare namespace CracktroDeck {
     /** Extra classes on the node group. */
     cls?: string;
     /** Makes the node a button: click, Enter or Space opens a popover beside it explaining the concept. */
-    info?: AwInfo;
+    tooltip?: AwTooltip;
   }
 
-  /** Author-written explanation shown in a flow node's concept popover. Both fields are plain text. */
-  interface AwInfo {
+  /** Author-written explanation shown in a flow node's tooltip popover. Both fields are plain text. */
+  interface AwTooltip {
     /** Popover heading and the node's accessible name (`About <title>`). */
     title: string;
     /** Body text; newlines are kept. */

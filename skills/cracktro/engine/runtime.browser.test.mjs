@@ -21,7 +21,7 @@ const first={
     h("h1",{},"Fixture"),h("div",{class:"dots"},"Deck dots"),
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
     h("div",{class:"viewport-probe"},"Viewport"),
-    aw.svg("0 0 400 150",aw.pill({x:100,y:75,w:160,label:"Helper"})+aw.box({id:"infoBox",x:320,y:75,icon:"pr",info:{title:"Pull request <draft>",text:"Line one\\nLine two"}})),
+    aw.svg("0 0 400 150",aw.pill({x:100,y:75,w:160,label:"Helper"})+aw.box({id:"tipBox",x:320,y:75,icon:"pr",tooltip:{title:"Pull request <draft>",text:"Line one\\nLine two"}})),
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
   enter(dir){step=dir<0?2:0;until=0},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;until=performance.now()+80;return true},
   onPrev(){if(!step)return false;step--;return true},steps:()=>[step,2],
@@ -367,18 +367,18 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.stillParked, false);
       assert.equal(result.consumed, true);
     });
-    await t.test("flow node info opens a concept popover that pauses the slide and closes on Esc or navigation", async () => {
+    await t.test("flow node tooltip opens a popover that pauses the slide and closes on Esc or navigation", async () => {
       const p = await page("?motion=0", 1280, 720);
       const result = await p.evaluate(async () => {
-        const deck = CracktroDeck.deck(), node = document.getElementById("infoBox");
+        const deck = CracktroDeck.deck(), node = document.getElementById("tipBox");
         const pop = () => document.querySelector(".cr-awd-pop");
         const open = () => !!pop()?.classList.contains("on");
         const at = () => { const { index, id, steps } = deck.state(); return { index, id, steps }; };
         const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
         let bad = "";
-        try { CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr", info: { title: " ", text: "x" } }); } catch (e) { bad = e.message; }
+        try { CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr", tooltip: { title: " ", text: "x" } }); } catch (e) { bad = e.message; }
         const markup = { cls: node.getAttribute("class"), role: node.getAttribute("role"), tab: node.getAttribute("tabindex"), label: node.getAttribute("aria-label"),
-          plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("data-aw-info") };
+          plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("data-aw-tooltip") };
         const before = at();
         node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         const clicked = { open: open(), title: pop().querySelector("h2").textContent, text: pop().querySelector("p").textContent,
@@ -396,8 +396,8 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         return { bad, markup, before, clicked, escaped, entered, toggled, navigated: { open: open(), node: node.classList.contains("awi-on") }, errors: window.errors };
       });
       assert.deepEqual(result.errors, []);
-      assert.match(result.bad, /info needs a non-empty title and text/);
-      assert.match(result.markup.cls, /\bfm-out fm-info\b/);
+      assert.match(result.bad, /tooltip needs a non-empty title and text/);
+      assert.match(result.markup.cls, /\bfm-out fm-tooltip\b/);
       assert.equal(result.markup.role, "button");
       assert.equal(result.markup.tab, "0");
       assert.equal(result.markup.label, "About Pull request <draft>");

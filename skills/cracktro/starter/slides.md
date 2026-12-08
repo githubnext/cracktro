@@ -187,6 +187,31 @@ crew, teams, aw.crew, people, mascots, maintainers, community, contributors, age
 - Maintainers and community contributors work side by side with agents.
 - A maintainer directs the agents and reviews their work.
 
+### Click a node to explain it {#feature-tooltips}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+An illustrative flow from a developer to a coding agent, a pull request and a maintainer, where clicking any node opens a tooltip explaining that concept.
+
+#### Keywords
+
+tooltip, popover, explain, click, node, aw.agent, aw.box, developer, coding agent, pull request, maintainer
+
+#### Captions
+
+- What does each part of this flow mean?
+- Click any node to open a short explanation of that concept.
+
+#### Reading
+
+[
+  {"type":"text","text":"A developer asks a coding agent for an outcome. The agent works on a branch and opens a pull request. A maintainer reviews the diff and decides whether to merge. Each node opens a card explaining its role."}
+]
+
 ### Build with the skill {#build-with-the-skill}
 
 #### Summary

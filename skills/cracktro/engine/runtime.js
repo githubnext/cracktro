@@ -509,49 +509,49 @@
   const awIconSvg = (n, fill) => `<svg viewBox="0 0 ${awGrid(n)} ${awGrid(n)}"${fill ? ` fill="${fill}"` : ""}>${awPaths(n)}</svg>`;
   /** @param {{ x: number, y: number, w: number, label: string, cls?: string }} o */
   const awPill = ({ x, y, w, label, cls = "" }) => `<g class="fm-pill${cls ? " " + cls : ""}"><rect x="${x}" y="${y - 25}" width="${w}" height="50" rx="25"/><text x="${x + 18 + w / 2}" y="${y + 8}">${label}</text></g>`;
-  // A node with `info` becomes a focusable button that opens its concept popover; the copy stays in AW_INFO (keyed by
-  // data-aw-info), out of the markup, so it survives cloning without attribute escaping.
-  /** @type {Map<string, CracktroDeck.AwInfo>} */
-  const AW_INFO = new Map();
-  let awInfoN = 0;
-  /** @param {CracktroDeck.AwInfo | undefined} info */
-  const awInfoAttrs = info => {
-    if (info == null) return "";
-    const { title, text } = /** @type {any} */ (info);
-    if (typeof title !== "string" || !title.trim() || typeof text !== "string" || !text.trim()) throw new Error("CracktroDeck.aw: info needs a non-empty title and text");
-    const key = `i${++awInfoN}`;
-    AW_INFO.set(key, Object.freeze({ title, text }));
-    return ` data-aw-info="${key}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-label="About ${awEsc(title)}"`;
+  // A node with `tooltip` becomes a focusable button that opens its tooltip popover; the copy stays in AW_TOOLTIP (keyed by
+  // data-aw-tooltip), out of the markup, so it survives cloning without attribute escaping.
+  /** @type {Map<string, CracktroDeck.AwTooltip>} */
+  const AW_TOOLTIP = new Map();
+  let awTipN = 0;
+  /** @param {CracktroDeck.AwTooltip | undefined} tooltip */
+  const awTooltipAttrs = tooltip => {
+    if (tooltip == null) return "";
+    const { title, text } = /** @type {any} */ (tooltip);
+    if (typeof title !== "string" || !title.trim() || typeof text !== "string" || !text.trim()) throw new Error("CracktroDeck.aw: tooltip needs a non-empty title and text");
+    const key = `i${++awTipN}`;
+    AW_TOOLTIP.set(key, Object.freeze({ title, text }));
+    return ` data-aw-tooltip="${key}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-label="About ${awEsc(title)}"`;
   };
-  /** @param {string} base @param {{ id?: string, cls?: string, info?: CracktroDeck.AwInfo }} o */
-  const awNode = (base, { id, cls, info }) => {
-    const ia = awInfoAttrs(info);
-    return `<g class="${base}${ia ? " fm-info" : ""}${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""}${ia}>`;
+  /** @param {string} base @param {{ id?: string, cls?: string, tooltip?: CracktroDeck.AwTooltip }} o */
+  const awNode = (base, { id, cls, tooltip }) => {
+    const ia = awTooltipAttrs(tooltip);
+    return `<g class="${base}${ia ? " fm-tooltip" : ""}${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""}${ia}>`;
   };
   // An engine disc with a centred mark: the engine's own mark (nudged 1 down) or any Octicon (centred, white).
   /** @param {CracktroDeck.AwBadge} o */
   const awBadge = ({ x, y, r = 34, engine = "copilot", icon = engine, size = r + 4, dy = icon === engine ? 1 : 0, fill = icon === engine ? awFg(engine) : "#f0f6fc" }) =>
     `<circle cx="${x}" cy="${y}" r="${r}" ${awDisc(engine)}/>${awIcon(icon, x, y + dy, size, fill)}`;
   /** @param {CracktroDeck.AwAgent} o */
-  const awAgent = ({ id, x, y, w, label, engine = "copilot", cls, info }) => awNode("fm-task", { id, cls, info }) + (w ? awPill({ x, y, w, label: label ?? AW_NAMES[engine] ?? engine }) : "") + awBadge({ x, y, engine }) + "</g>";
+  const awAgent = ({ id, x, y, w, label, engine = "copilot", cls, tooltip }) => awNode("fm-task", { id, cls, tooltip }) + (w ? awPill({ x, y, w, label: label ?? AW_NAMES[engine] ?? engine }) : "") + awBadge({ x, y, engine }) + "</g>";
   let awClipN = 0;
   const awAvatarClip = id => `<clipPath id="${id}" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>`;
   /** @param {CracktroDeck.AwPerson} o */
-  const awPerson = ({ id, x, y, w = 200, label, role = "developer", avatar, clip, cls, info }) => {
+  const awPerson = ({ id, x, y, w = 200, label, role = "developer", avatar, clip, cls, tooltip }) => {
     const r = AW_ROLES[role];
     if (!r) throw new Error(`CracktroDeck.aw: unknown role "${role}"; known: ${Object.keys(AW_ROLES).join(", ")}`);
     const href = AW_AVATARS[avatar || r.avatar];
     if (!href) throw new Error(`CracktroDeck.aw: unknown avatar "${avatar}"; people are only the mascots ${Object.keys(AW_AVATARS).join(", ")}`);
     const own = clip ? "" : awAvatarClip((clip = `awAvatar${++awClipN}`));
     return (
-      awNode("fm-task", { id, cls, info }) +
+      awNode("fm-task", { id, cls, tooltip }) +
       own +
       (w ? awPill({ x, y, w, label: label ?? r.label, cls: r.pill }) : "") +
       `<circle cx="${x}" cy="${y}" r="34" fill="#0d1117" stroke="${r.ring}" stroke-width="3"/><image href="${href}" x="${x - 31}" y="${y - 31}" width="62" height="62" clip-path="url(#${clip})"/></g>`
     );
   };
   /** @param {CracktroDeck.AwNode & { icon: string, fill?: string }} o */
-  const awBox = ({ id, x, y, icon, fill, cls, info }) => awNode("fm-out", { id, cls, info }) + `<rect x="${x - 36}" y="${y - 34}" width="72" height="68" rx="14"/>${awIcon(icon, x, y, 34, fill)}</g>`;
+  const awBox = ({ id, x, y, icon, fill, cls, tooltip }) => awNode("fm-out", { id, cls, tooltip }) + `<rect x="${x - 36}" y="${y - 34}" width="72" height="68" rx="14"/>${awIcon(icon, x, y, 34, fill)}</g>`;
   /** @param {{ cx: number, y: number, w: number, icon: string, label: string }} o */
   const awChip = ({ cx, y, w, icon, label }) => `<rect x="${cx - w / 2}" y="${y - 26}" width="${w}" height="52" rx="14"/>${awIcon(icon, cx - w / 2 + 26, y, 24)}<text x="${cx - w / 2 + 46}" y="${y + 7}">${label}</text>`;
   // Arrowhead <marker> for marker-end="url(#<id>)"; arrows(prefix) gives url(#<prefix>P) purple (agent work) and
@@ -2941,12 +2941,12 @@
   .fm-wire.hot + .mra-l { opacity: 1; }
   .mra-lane { transition: fill .4s; } .mra-lane.on { fill: #f0f6fc; }
   @keyframes fm-pop { from { transform: scale(.4); } }
-  /* a node with info (aw.agent/person/box { info }) is a button that opens its concept popover (.awd-pop) */
-  .slide.active .fm-info { pointer-events: auto; cursor: pointer; }
-  .fm-info:is(:hover, :focus-visible, .awi-on) { opacity: 1; }
-  .fm-info:is(:hover, :focus-visible, .awi-on) :is(rect, circle) { filter: drop-shadow(0 0 14px #79c0ff); }
-  .fm-info:focus { outline: none; }
-  .fm-info:focus-visible { outline: 3px solid #ab7df8; outline-offset: 6px; border-radius: 12px; }
+  /* a node with a tooltip (aw.agent/person/box { tooltip }) is a button that opens its tooltip popover (.awd-pop) */
+  .slide.active .fm-tooltip { pointer-events: auto; cursor: pointer; }
+  .fm-tooltip:is(:hover, :focus-visible, .awi-on) { opacity: 1; }
+  .fm-tooltip:is(:hover, :focus-visible, .awi-on) :is(rect, circle) { filter: drop-shadow(0 0 14px #79c0ff); }
+  .fm-tooltip:focus { outline: none; }
+  .fm-tooltip:focus-visible { outline: 3px solid #ab7df8; outline-offset: 6px; border-radius: 12px; }
   .awd-pop { position: fixed; left: 0; top: 0; z-index: 900; box-sizing: border-box; width: max-content; max-width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto;
     padding: 16px 18px 18px; border: 1px solid #3d444d; border-radius: 14px; background: #161b22f7; color: #f0f6fc; box-shadow: 0 16px 48px #010409cc, 0 0 0 1px #4493f833, 0 0 32px #1f6feb33;
     font: 400 16px/1.5 var(--sans); opacity: 0; visibility: hidden; transform: translateY(4px) scale(.98); transition: opacity .16s ease, transform .16s ease, visibility 0s .16s; }
@@ -4470,8 +4470,8 @@
     // an embed keeps its skin in the hash so a reload shows the same look without touching the viewer's saved pick
     const hashFor = n => `#${slides[n].id}${view ? "&" + view.key : ""}${EMBED ? `${skin ? `&skin=${encodeURIComponent(skin)}` : ""}&embed=1` : ""}${PRESENTER ? `&presenter=${encodeURIComponent(PRESENTER_SID)}` : ""}`;
 
-    // ---------- concept popovers ----------
-    // A flow node drawn with `info` (aw.agent/person/box) is a button: a click, Enter or Space opens a small non-modal
+    // ---------- tooltip popovers ----------
+    // A flow node drawn with `tooltip` (aw.agent/person/box) is a button: a click, Enter or Space opens a small non-modal
     // card beside it with the node's title and explanation. While it is open the slide holds like the evidence panel
     // (no tick, CSS animations paused, its clock stopped), kiosk rotation and the voice pause, and both resume on close.
     // Esc, the close button, a click or focus outside, the same node again, a slide change or another dialog close it.
@@ -4526,14 +4526,14 @@
     }
     /** @param {Element} node */
     function awiShow(node) {
-      const info = AW_INFO.get(node.getAttribute("data-aw-info") || "");
-      if (!info || awiBlocked()) return;
+      const tip = AW_TOOLTIP.get(node.getAttribute("data-aw-tooltip") || "");
+      if (!tip || awiBlocked()) return;
       if (awiNode === node) return awiClose({ focus: true });
       awiClose();
       for (const d of [fz, smp, shr, accessibility]) if (d.open) d.close();
       if (phone.isOpen()) phone.close();
       const close = h("button", { class: "awd-pop-x", type: "button", "aria-label": "Close", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => awiClose({ focus: true }) }, "×");
-      awiPop.replaceChildren(h("div", { class: "awd-pop-bar" }, h("h2", { class: "awd-pop-t", id: "awd-pop-t" }, info.title), close), h("p", { class: "awd-pop-d", id: "awd-pop-d" }, info.text));
+      awiPop.replaceChildren(h("div", { class: "awd-pop-bar" }, h("h2", { class: "awd-pop-t", id: "awd-pop-t" }, tip.title), close), h("p", { class: "awd-pop-d", id: "awd-pop-d" }, tip.text));
       if (!awiPop.isConnected) document.body.append(awiPop);
       awiNode = node;
       awiSlide = cur;
@@ -4555,7 +4555,7 @@
     for (const t of ["touchstart", "touchend"]) awiPop.addEventListener(t, e => e.stopPropagation(), { passive: true });
     awiPop.addEventListener("click", e => e.stopPropagation());
     stage.addEventListener("click", e => {
-      const node = e.target instanceof Element ? e.target.closest("[data-aw-info]") : null;
+      const node = e.target instanceof Element ? e.target.closest("[data-aw-tooltip]") : null;
       if (node && stage.contains(node)) awiShow(node);
     });
     // Enter or Space on a focused node opens it (before the deck reads Space as "next"); Esc closes an open popover
@@ -4568,7 +4568,7 @@
           e.stopImmediatePropagation();
           return awiClose({ focus: true });
         }
-        const node = t?.closest("[data-aw-info]");
+        const node = t?.closest("[data-aw-tooltip]");
         if (node && stage.contains(node) && (e.key === "Enter" || e.key === " ") && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -4582,7 +4582,7 @@
       "pointerdown",
       e => {
         if (!awiNode || !(e.target instanceof Node) || awiPop.contains(e.target)) return;
-        if (e.target instanceof Element && e.target.closest("[data-aw-info]")) return;
+        if (e.target instanceof Element && e.target.closest("[data-aw-tooltip]")) return;
         awiClose();
       },
       true

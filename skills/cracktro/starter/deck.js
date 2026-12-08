@@ -628,6 +628,39 @@
       });
     }
 
+    {
+      // tooltip: { title, text } turns an aw node into a button that opens a popover explaining the concept.
+      const { aw } = window.CracktroDeck;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ct-flow-svg");
+      svg.setAttribute("viewBox", "0 0 1400 470");
+      // a group, not an image, so screen readers still reach the node buttons inside
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", "Illustrative flow: a developer asks an agent, the agent opens a pull request, a maintainer reviews it. Each node opens an explanation.");
+      svg.innerHTML = `
+        <rect class="lane" x="0" y="0" width="1400" height="470" rx="18"/>
+        <text class="label" x="28" y="42">CLICK OR TAB TO A NODE</text>
+        <path class="wire" d="M340 235 H460 M760 235 H880 M980 235 H1100"/>
+        ${aw.developer({ x: 110, y: 235, w: 220, cls: "on", tooltip: { title: "Developer", text: "The person with the problem. They describe the outcome they want in an issue or a prompt, not the steps to get there." } })}
+        ${aw.agent({ x: 500, y: 235, w: 250, engine: "copilot", cls: "on", tooltip: { title: "Coding agent", text: "Reads the request and the repository, plans a change, runs tools and tests in a sandbox, and iterates until the checks pass.\nIt works on a branch and never merges on its own." } })}
+        ${aw.box({ x: 930, y: 235, icon: "pr", cls: "on", tooltip: { title: "Pull request", text: "The agent's output: a reviewable diff with a description of what changed and why. CI runs on it like any other contribution." } })}
+        ${aw.maintainer({ x: 1140, y: 235, w: 220, cls: "on", tooltip: { title: "Maintainer", text: "The human decision. They review the diff, ask the agent for changes in comments, and choose whether to merge." } })}
+        <text class="sub" x="76" y="330">WHO ASKS</text><text class="sub" x="466" y="330">WHO WORKS</text><text class="sub" x="874" y="330">WHAT SHIPS</text><text class="sub" x="1106" y="330">WHO DECIDES</text>
+      `;
+      out.push({
+        id: "feature-tooltips",
+        group: "features",
+        notes:
+          "What: Each node in this illustrative flow carries tooltip: { title, text } on aw.agent, aw.developer, aw.box or aw.maintainer, so a click, Enter or Space opens a tooltip explaining that concept.\nWhy: Viewers browsing on their own can ask what a node means without the speaker; the slide's animation, kiosk rotation and voice pause while the card is open.\nWhen: Click the agent, then press Esc to close the card and return focus to the node.",
+        el: h(
+          "section",
+          { class: "slide ct features" },
+          head("Features · tooltips", ["Click a node to ", em("explain"), " it"], "Every node in this flow opens a short explanation."),
+          h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Illustrative · click any node"), svg)
+        ),
+      });
+    }
+
     // Prompt the skill: the skill's layered structure
     {
       const el = h(
