@@ -374,13 +374,13 @@
     .ct-smt-svg .back-h { fill: var(--ac); stroke: none; }
     .ct-smt-svg .ring { fill: none; stroke: var(--ac); stroke-width: 4; }
     .ct-smt[data-step="2"] .ct-smt-svg .out { opacity: 1; }
-    .ct-smt:is([data-step="3"], [data-step="4"]) .ct-smt-svg :is(.back, .ring) { opacity: 1; }
+    .ct-smt[data-step="3"] .ct-smt-svg :is(.back, .ring) { opacity: 1; }
     .ct-smt-svg .tag rect { fill: #0d1117; stroke: #6e7681; stroke-width: 1.5; }
     .ct-smt-svg .tag text { font: 600 20px var(--mono); fill: #f0f6fc; dominant-baseline: central; }
     .ct-smt-svg .tag path { stroke: #6e7681; stroke-width: 1.5; }
     .ct-smt-svg .tag.peak rect, .ct-smt-svg .tag.peak path { stroke: var(--ac); }
     .ct-smt-svg .tag.peak text { fill: var(--ac); }
-    .ct-smt:is([data-step="0"], [data-step="2"]) .ct-smt-svg .tag.here, .ct-smt[data-step="1"] .ct-smt-svg .tag.stop3, .ct-smt:is([data-step="3"], [data-step="4"]) .ct-smt-svg .tag.peak { opacity: 1; }
+    .ct-smt:is([data-step="0"], [data-step="2"]) .ct-smt-svg .tag.here, .ct-smt[data-step="1"] .ct-smt-svg .tag.stop3, .ct-smt[data-step="3"] .ct-smt-svg .tag.peak { opacity: 1; }
     .ct-smt[data-step="4"] .ct-smt-svg { opacity: .18; }
     .ct-smt-pill { position: absolute; top: 18px; right: 22px; display: flex; font: 600 20px/1 var(--mono); opacity: 0; transition: opacity .45s; }
     .ct-smt-pill > span { display: flex; gap: 12px; align-items: center; padding: 11px 16px; border: 1.5px solid #3d444d; border-radius: 10px 0 0 10px; background: #151b23; color: #f0f6fc; }
@@ -392,10 +392,11 @@
     .ct-smt[data-step="2"] .ct-smt-pill > :is(span, b) { border-style: dashed; }
     .ct-smt[data-step="2"] .ct-smt-pill .ret { display: inline; }
     .ct-smt[data-step="2"] .ct-smt-pill .on-tour { display: none; }
-    .ct-smt-tmr { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; opacity: 0; transition: opacity .5s; }
-    .ct-smt-ring { display: grid; place-items: center; width: 340px; height: 340px; border: 10px solid var(--ac); border-radius: 50%; background: #0d1117d0; }
-    .ct-smt-ring b { font: 700 92px/1 var(--mono); color: #f0f6fc; }
-    .ct-smt-tmr > span { font: 500 22px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #c9d1d9; }
+    .ct-smt-tmr { position: absolute; inset: 0; display: grid; place-content: center; opacity: 0; transition: opacity .5s; }
+    .ct-smt-ring { display: grid; place-content: center; justify-items: center; gap: 14px; width: 360px; height: 360px; border: 10px solid var(--ac); border-radius: 50%; background: #0d1117f2; }
+    .ct-smt-ring b { font: 700 88px/1 var(--mono); color: #f0f6fc; }
+    .ct-smt-ring i { font: 600 20px/1 var(--mono); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: var(--ac); }
+    .ct-smt-ring > span { font: 500 20px/1 var(--mono); color: #c9d1d9; }
     .ct-smt[data-step="4"] .ct-smt-tmr { opacity: 1; }
     .ct-smt-keys { display: grid; align-content: space-between; gap: 10px; }
     .ct-smt-k { display: grid; gap: 6px; padding: 8px 0 8px 22px; border-left: 4px solid #30363d; transition: border-color .4s, opacity .45s, transform .45s; }
@@ -1521,8 +1522,7 @@
             h(
               "div",
               { class: "ct-smt-tmr" },
-              h("div", { class: "ct-smt-ring" }, h("b", {}, "10:00")),
-              h("span", {}, "Break · Esc returns to ", backTo)
+              h("div", { class: "ct-smt-ring" }, h("i", {}, "Break"), h("b", {}, "10:00"), h("span", {}, "Esc → ", backTo))
             )
           ),
           h(
