@@ -592,20 +592,35 @@ presenting, booth, live talk, speaker tools
 - Next, presenting.
 - Kiosk mode, captions and voice, then drawing, zoom and the spotlight.
 
-### Kiosk, captions and voice {#kiosk-captions-and-voice}
+### A booth screen runs this talk without you {#kiosk-captions-and-voice}
 
 #### Summary
 
-Kiosk mode advances the main line on its own, with captions and a voice that falls back to local browser speech.
+K turns the deck into an unattended screen that shows the next main-line slide every 15 seconds; captions (C) and voice (V) stretch each stay until the last line is read, and P hands control to a presenter window.
 
 #### Keywords
 
-kiosk, K key, auto-advance, closed captions, CC, voice, text to speech, presenter view
+kiosk, K key, booth, lobby screen, auto-advance, kioskInterval, closed captions, CC, C key, voice, V key, text to speech, presenter window, P key, share link
 
 #### Captions
 
-- Can the deck run a booth screen without me?
-- Yes: K starts kiosk mode, C adds captions and V reads them aloud.
+- Picture a conference lobby screen: nobody is standing next to it to press the arrow.
+- One key and the talk plays itself, captioned like a muted TV over a busy hall.
+- The part people miss: it never cuts a sentence off. The screen waits for the last caption, and for the last spoken word.
+- And when you walk up, a presenter window takes the wheel without stopping the show.
+
+#### Reading
+
+[{"type":"text","text":"A mock booth monitor sits above a bar labelled How long the screen stays on one slide. At first the deck waits in a browser window for the arrow key. K makes it fullscreen and rotates this deck's real next main-line slides, one every 15 seconds. C adds roll-up closed captions in black boxes, and a slide stays until its captions finish. V reads the same lines aloud, from a recorded voice track or a local browser voice, and holds the slide until the last word, at most 60 seconds more. P links a presenter window with notes, the next slide and a timer; the screen then holds while the presenter drives."},{"type":"text","text":"The bar grows one segment per key: 0 to 15 seconds for K, then extra time for captions and for the last spoken word, then a dashed hold for the presenter. Lengths past 15 seconds are illustrative. A line under the bar reports what this copy of the deck has: authored or fallback captions, and a recorded or browser voice."}]
+
+#### Visualization
+
+slide-type: guide
+narrative-pattern: rhythm
+techniques: timeline, illustration
+composition: juxtaposed
+animation: staged-transition, progressive-reveal
+devices: annotation, highlight, direct-labels
 
 ### Point, zoom and spotlight without leaving the slide {#draw-zoom-and-spotlight}
 
