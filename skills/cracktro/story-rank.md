@@ -63,7 +63,7 @@ why: One-line reason for the weakest criterion.
 fix: Recipe, archetype or technique to apply, plus a new action title.
 ```
 
-`scores` lists every criterion (`evidence -` when null); `total` is informational (`rank` recomputes it); `rubric` is the rubric version the scores were judged under; `why` and `fix` are optional. `build/slides.js` rejects unknown keys or criteria, scores outside 0–3, a malformed fingerprint, rubric or date, and a Rank that is not the section's last field.
+`scores` lists every criterion (`evidence -` when null); `total` is informational (`rank` recomputes it); `rubric` is the rubric version the scores were judged under; `why` and `fix` are optional. `build/slides.js` rejects unknown keys or criteria, scores outside 0–3, a malformed fingerprint, rubric or date, and a Rank that is not the section's last field. The optional `#### Evidence` field (`staleness.md`) precedes Rank and is independent of it: staleness never changes ranks, and the Rank fingerprint ignores Evidence.
 
 ## Rubric (0–3 each)
 

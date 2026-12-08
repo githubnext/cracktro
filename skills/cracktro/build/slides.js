@@ -6,9 +6,11 @@ import { readFileSync } from "node:fs";
 import { loadLayout } from "./layout.js";
 import { parseVisualization, visualTag } from "./visualization.js";
 import { parseRank } from "./rank.js";
+import { parseEvidence } from "./staleness.js";
 
 // A slide: `### <Heading> {#<id>}`, then `#### <Field>` sections in FIELDS order.
 // Frozen is the slide's front matter: a reason it is locked, so automatic passes (ranking, remakes, arc reorders) never select, edit or move it.
+// Evidence is the agent-only staleness manifest (staleness.js): the files backing the slide's claims and the revision it was last verified at.
 // Rank is the agent-only stored story rank (rank.js), written by story/rank.mjs store and never published.
 // `### <Heading> {#<id>}` -> [heading, id]; string scanning instead of a regex keeps it linear on long lines.
 const parseSlide = (/** @type {string} */ line) => {
@@ -22,7 +24,7 @@ const parseSlide = (/** @type {string} */ line) => {
 };
 // `#### <Field>` -> field name.
 const parseField = (/** @type {string} */ line) => (line.startsWith("#### ") ? line.slice(5).trimEnd() : undefined);
-const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Reading", "Visualization", "Rank"];
+const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Reading", "Visualization", "Evidence", "Rank"];
 const REQUIRED = ["Summary", "Keywords", "Captions"];
 const NOTES = new Set(["illustrative"]);
 // A stable `#id` link anchor: lowercase kebab-case.
@@ -32,9 +34,10 @@ const FENCE = /^\s*(```|~~~)/;
 /**
  * @typedef {import("./visualization.js").Visualization} Visualization
  * @typedef {import("./rank.js").Rank} Rank
+ * @typedef {import("./staleness.js").Evidence} Evidence
  * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
- * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, reading?: ReadingBlock[] | "deck", visualization?: Visualization, rank?: Rank }} Slide
- * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `rank` only with a `#### Rank` field.
+ * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, reading?: ReadingBlock[] | "deck", visualization?: Visualization, evidence?: Evidence, rank?: Rank }} Slide
+ * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `evidence` only with a `#### Evidence` field; `rank` only with a `#### Rank` field.
  */
 
 /**
@@ -161,6 +164,8 @@ export function parseSlides(text, source = "slides.md") {
     }
     const visual = fields.get("Visualization");
     if (visual) slide.visualization = parseVisualization(visual.lines, { fail, heading, index: visual.index });
+    const manifest = fields.get("Evidence");
+    if (manifest) slide.evidence = parseEvidence(manifest.lines, { fail, heading, index: manifest.index });
     const stored = fields.get("Rank");
     if (stored) slide.rank = parseRank(stored.lines, { fail, heading, index: stored.index });
     slides.push(slide);
