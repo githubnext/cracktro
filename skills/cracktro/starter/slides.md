@@ -231,20 +231,38 @@ authoring, agent skill, editing, workflow
 - Now let's build a deck.
 - Prompts, slide anatomy, the voice, themes, sound and publishing.
 
-### /cracktro skill {#prompt-the-skill}
+### One prompt loads only the guides it needs {#prompt-the-skill}
 
 #### Summary
 
-The /cracktro skill keeps core rules always loaded, pulls slide-pattern and data-story guides on demand and loads its theme, voice and speaker-notes guides only when a task needs them.
+The /cracktro skill keeps its SKILL.md core always loaded and lets each prompt pull only the guides its task needs; name the skill, the outcome and the slide id.
 
 #### Keywords
 
-/cracktro, slash command, SKILL.md, reference guides, slide patterns, data stories, lazy loading, theme.md, voice.md, speaker-notes.md
+/cracktro, slash command, prompt, SKILL.md, router, reference guides, on demand, lazy loading, brand.md, theme.md, a11y.md, speaker-notes.md, slide id
 
 #### Captions
 
-- What should I say to the agent?
-- Name the skill, the outcome and the slide id; it loads only the guide the task needs.
+- What should you actually say to the agent?
+- Its core rules ride along on every task; the rest of the skill stays on disk until a prompt asks for it.
+- Ask for a skin and the colour guides load. Ask about notes and they swap out for one notes guide. That swap is the whole trick.
+- So say the skill, the outcome and the slide id, and let the core do the routing.
+
+#### Reading
+
+[
+  {"type": "text", "text": "The /cracktro skill's core file, SKILL.md, is always loaded. Its reference-file table and rules route each task to the guides it needs; the other guides stay on disk. A prompt such as \"Use /cracktro to add a high-contrast skin for a bright projector\" matches colour, contrast, skins and themes, so brand.md, theme.md and a11y.md load. \"Use /cracktro to tighten the speaker notes on #kiosk-captions-and-voice\" swaps them for speaker-notes.md alone. A good prompt names the skill, the outcome and the slide id."},
+  {"type": "table", "caption": "Two example prompts and the guides they load", "columns": ["Prompt", "Guides loaded besides SKILL.md"], "rows": [["Use /cracktro to add a high-contrast skin for a bright projector", "brand.md, theme.md, a11y.md"], ["Use /cracktro to tighten the speaker notes on #kiosk-captions-and-voice", "speaker-notes.md"]]}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: contrast, journey
+techniques: flow-diagram
+composition: single
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation
 
 ### Every slide is two halves, changed together {#anatomy-of-a-slide}
 
