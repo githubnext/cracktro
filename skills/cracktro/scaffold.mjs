@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --scheme light|auto | --reading | --validate-sources]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --scheme auto|dark|light | --reading | --validate-sources]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
 // starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
-// authoring skeleton with --minimal. --scheme light (default dark) writes a light skeleton instead: deck.js sets
-// create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto. --scheme auto writes
-// the dark starter with create({ scheme: "auto" }), whose light mode follows the viewer's prefers-color-scheme.
+// authoring skeleton with --minimal. --scheme auto (the default) writes the dark starter with
+// create({ scheme: "auto" }), whose light mode follows the viewer's prefers-color-scheme or the slide map's switch.
+// --scheme dark keeps it dark for every viewer; --scheme light writes a light skeleton instead: deck.js sets
+// create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto.
 // A new index.html loads every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
@@ -202,7 +203,7 @@ export const loaderAuto = String.raw`    <style>
       })();
     </script>`;
 
-export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "dark") => {
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto") => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   const description = `An interactive presentation: ${title}.`;
   const document = {
@@ -281,8 +282,8 @@ export const syncMeta = (html, name, value) => {
 export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people);
 
 // Tutorial by default; starter/minimal/ supplies a title, one band and content slide, and a finale; starter/light/ is
-// the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Scheme "auto" reuses
-// the dark starters with create({ scheme: "auto" }).
+// the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
+// "dark" reuse the dark-authored starters, naming the scheme in create({ scheme }).
 const STARTER = join(HERE, "starter");
 const variant = (minimal, scheme) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
@@ -293,14 +294,14 @@ const fill = (file, value, minimal, scheme) => {
   const text = readFileSync(join(STARTER, variant(minimal, scheme), file), "utf8")
     .split(file.endsWith(".js") ? '"%TITLE%"' : "%TITLE%")
     .join(value);
-  if (scheme !== "auto" || file !== "deck.js") return text;
+  if (scheme === "light" || file !== "deck.js") return text;
   if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter ${file} must call ${CREATE}`);
-  return text.replace(CREATE, `${CREATE}\n  scheme: "auto",`);
+  return text.replace(CREATE, `${CREATE}\n  scheme: "${scheme}",`);
 };
 
-export const starterDeck = (title, minimal = false, scheme = "dark") => fill("deck.js", JSON.stringify(String(title)), minimal, scheme);
+export const starterDeck = (title, minimal = false, scheme = "auto") => fill("deck.js", JSON.stringify(String(title)), minimal, scheme);
 
-export const starterSlides = (title, minimal = false, scheme = "dark") => fill("slides.md", String(title).replace(/\s+/g, " ").trim(), minimal, scheme);
+export const starterSlides = (title, minimal = false, scheme = "auto") => fill("slides.md", String(title).replace(/\s+/g, " ").trim(), minimal, scheme);
 
 // Slide file ids (deck/<id>.js) in slide-list order; files the list does not name follow alphabetically.
 export const orderSlideFiles = (ids, markdown = "") => {
@@ -325,7 +326,7 @@ export const unloadedSlides = (html, ids) => {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "dark" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false } } });
+  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false } } });
   if (!SCHEMES.includes(o.scheme)) {
     console.error(`scaffold: --scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(o.scheme)}`);
     process.exit(1);

@@ -178,9 +178,9 @@ when there is no corresponding host path>
 Template paths are examples; set actual `release`. Remove unavailable optional
 `tests` and `stories`. From repository root, run `node <skill-dir>/scaffold.mjs`: it creates a tutorial
 at `deck` without replacing talk content. `--minimal` creates a title, generated band header, one content
-slide and finale instead; `--scheme light` creates that skeleton as a light deck, and `--scheme auto` a
-tutorial (or `--minimal` skeleton) that follows the viewer's colour preference (see `theme.md` Light decks and
-colour schemes). All modes seed missing captions once; host build refreshes them after slide-list edits.
+slide and finale instead; by default both follow the viewer's colour preference (`--scheme auto`);
+`--scheme dark` keeps them dark and `--scheme light` creates the skeleton as a light deck (see `theme.md` Light
+decks and colour schemes). All modes seed missing captions once; host build refreshes them after slide-list edits.
 For static-only decks, run `scaffold.mjs --reading` after edits.
 
 ## 6. Wire Pages publishing

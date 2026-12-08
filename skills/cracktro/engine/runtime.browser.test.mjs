@@ -51,9 +51,9 @@ const light={
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
 window.uiSounds=[];
-const scheme=new URLSearchParams(location.search).get("scheme")||undefined;
+const scheme=new URLSearchParams(location.search).get("scheme")||"dark",picked=new URLSearchParams(location.search).has("scheme");
 CracktroDeck.create({
-  scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:scheme?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
+  scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
@@ -497,7 +497,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       const again = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
       assert.equal(await again.evaluate(() => document.documentElement.dataset.scheme), "dark");
       assert.deepEqual(await again.evaluate(() => [CracktroDeck.deck().scheme(null), localStorage.getItem("aw-scheme")]), ["light", null]);
-      const fixed = await page("?motion=0", 1280, 720);
+      const fixed = await page("?motion=0&scheme=dark", 1280, 720);
       assert.deepEqual(await fixed.evaluate(() => [!!document.querySelector(".cr-smp-scheme"), CracktroDeck.deck().scheme("light")]), [false, "dark"], "only auto decks switch");
     });
     await t.test("the break timer is a dock button beside share, in kiosk mode too, and no dock buttons overlap", async () => {
