@@ -5,10 +5,11 @@ intent: Remove reproducible accessibility barriers from generated Cracktro decks
 on:
   schedule: daily
   workflow_dispatch:
-if: github.ref_name == github.event.repository.default_branch
+if: github.ref_name == github.event.repository.default_branch && needs.factory_prefilter.outputs.ready == 'true'
 concurrency:
-  group: daily-cracktro-accessibility
+  group: cracktro-factory-coding
   cancel-in-progress: false
+  queue: max
 permissions:
   contents: read
   pull-requests: read
@@ -36,6 +37,52 @@ tools:
     branch-name: repo-memory
     allowed-extensions: [".json"]
     max-file-size: 16384
+jobs:
+  factory_prefilter:
+    needs: [activation]
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      ready: ${{ steps.admission.outputs.ready }}
+      base_sha: ${{ steps.admission.outputs.base_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Check factory capacity and CI
+        id: admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/factory-admission.mjs accessibility start "" "$GITHUB_SHA"
+  factory_recheck:
+    needs: [agent, factory_prefilter]
+    runs-on: ubuntu-latest
+    outputs:
+      run_attempt: ${{ steps.admission.outputs.run_attempt }}
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Recheck before publishing
+        id: admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ needs.factory_prefilter.outputs.base_sha }}
+        run: node .github/scripts/factory-admission.mjs accessibility publish "" "$BASE_SHA"
+  safe_outputs:
+    if: needs.factory_recheck.result == 'success' && needs.factory_recheck.outputs.run_attempt == github.run_attempt
 steps:
   - name: Prepare the accessibility scan and select today's focus
     run: |
@@ -44,6 +91,7 @@ steps:
       mkdir -p /tmp/gh-aw/cracktro-a11y
       node --input-type=module -e 'console.log(Math.floor(Date.now() / 86_400_000) % 14 + 1)' > /tmp/gh-aw/cracktro-a11y/focus
 safe-outputs:
+  needs: [factory_recheck]
   create-pull-request:
     max: 1
     draft: true
