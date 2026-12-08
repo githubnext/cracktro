@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +28,15 @@ test("Pages preparation installs the pinned skill before using it", () => {
   assert.match(install, /GH_TOKEN: \$\{\{ github\.token \}\}/);
   assert.match(install, /gh skill install githubnext\/cracktro cracktro/);
   assert.match(install, /--agent universal --scope project --pin (?:v\d+\.\d+\.\d+|[a-f0-9]{40}) --force/);
+});
+
+test("Pages preparation delegates source validation to scaffold before creating files", () => {
+  assert.ok(preparation);
+  const validation = preparation.indexOf("scaffold.mjs --validate-sources");
+  const scaffold = preparation.indexOf("scaffold.mjs\n", validation);
+  assert.ok(validation >= 0, "preflight source validation uses scaffold.mjs");
+  assert.ok(scaffold > validation, "validate existing sources before scaffold can create missing files");
+  assert.doesNotMatch(preparation, /for file in|find website\/static\/cracktro -type l/);
 });
 
 test("Pages publishing transfers the prepared artifact and limits deployment permissions", () => {
@@ -59,69 +68,6 @@ test("Pages publishing runs for relevant default-branch changes", () => {
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(workflow, /pull_request_target:/);
-});
-
-test("Pages preparation fails instead of creating a tutorial when source files are missing", t => {
-  assert.ok(preparation);
-  const dir = mkdtempSync(join(ROOT, ".cracktro-pages-missing-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const deck = join(dir, "website/static/cracktro");
-  mkdirSync(deck, { recursive: true });
-  const files = ["index.html", "deck.js", "slides.md"];
-  for (const missing of files) {
-    for (const file of files) {
-      if (file === missing) rmSync(join(deck, file), { force: true });
-      else writeFileSync(join(deck, file), "source");
-    }
-    const result = spawnSync("sh", ["-eu", "-c", preparation], { cwd: dir, encoding: "utf8" });
-    assert.notEqual(result.status, 0, `missing ${missing} must fail`);
-    assert.match(result.stdout + result.stderr, new RegExp(`Missing required cracktro source: .*${missing.replace(".", "\\.")}`));
-    assert.equal(existsSync(join(deck, missing)), false, "scaffold did not recreate missing source");
-    assert.equal(existsSync(join(dir, "_cracktro-site")), false, "no site was staged");
-  }
-});
-
-test("Pages preparation rejects symlinks before uploading files outside the deck", t => {
-  assert.ok(preparation);
-  const dir = mkdtempSync(join(ROOT, ".cracktro-pages-links-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const deck = join(dir, "website/static/cracktro");
-  mkdirSync(deck, { recursive: true });
-  for (const file of ["index.html", "deck.js", "slides.md"]) writeFileSync(join(deck, file), "source");
-  const other = join(dir, "other.txt");
-  writeFileSync(other, "not part of the deck");
-  symlinkSync(other, join(deck, "linked.txt"));
-  const result = spawnSync("sh", ["-eu", "-c", preparation], { cwd: dir, encoding: "utf8" });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stdout + result.stderr, /Cracktro source contains symbolic links/);
-  assert.equal(existsSync(join(dir, "_cracktro-site")), false);
-});
-
-test("Pages preparation rejects symlinked parents of the deck or external slides", t => {
-  assert.ok(preparation);
-  for (const externalSlides of [false, true]) {
-    const dir = mkdtempSync(join(ROOT, ".cracktro-pages-parent-links-"));
-    t.after(() => rmSync(dir, { recursive: true, force: true }));
-    const deck = join(dir, "website/static/cracktro");
-    if (externalSlides) {
-      mkdirSync(deck, { recursive: true });
-      mkdirSync(join(dir, "external/cracktro"), { recursive: true });
-      symlinkSync(join(dir, "external"), join(dir, ".github"));
-      writeFileSync(join(dir, "external/cracktro/slides.md"), "slides");
-    } else {
-      mkdirSync(join(dir, "website"), { recursive: true });
-      mkdirSync(join(dir, "external/cracktro"), { recursive: true });
-      symlinkSync(join(dir, "external"), join(dir, "website/static"));
-    }
-    for (const file of ["index.html", "deck.js", "slides.md"]) writeFileSync(join(deck, file), "source");
-    const commands = externalSlides
-      ? preparation.replaceAll("website/static/cracktro/slides.md", ".github/cracktro/slides.md")
-      : preparation;
-    const result = spawnSync("sh", ["-eu", "-c", commands], { cwd: dir, encoding: "utf8" });
-    assert.notEqual(result.status, 0);
-    assert.match(result.stdout + result.stderr, /Cracktro source contains symbolic links/);
-    assert.equal(existsSync(join(dir, "_cracktro-site")), false);
-  }
 });
 
 test("Pages preparation refuses a pre-existing staging directory", t => {

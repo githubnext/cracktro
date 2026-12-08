@@ -271,29 +271,12 @@ jobs:
             --agent universal --scope project --pin v0.1.0 --force
       - name: Prepare cracktro
         run: |
-          for file in website/static/cracktro/index.html website/static/cracktro/deck.js website/static/cracktro/slides.md; do
-            if [ ! -f "$file" ]; then
-              echo "::error::Missing required cracktro source: $file"
-              exit 1
-            fi
-            source_path="$file"
-            while [ "$source_path" != "." ] && [ "$source_path" != "/" ]; do
-              if [ -L "$source_path" ]; then
-                echo "::error::Cracktro source contains symbolic links; use regular files for published assets."
-                exit 1
-              fi
-              source_path="$(dirname "$source_path")"
-            done
-          done
-          links="$(find website/static/cracktro -type l -print -quit)"
-          if [ -n "$links" ]; then
-            echo "::error::Cracktro source contains symbolic links; use regular files for published assets."
-            exit 1
-          fi
           if [ -e _cracktro-site ] || [ -L _cracktro-site ]; then
             echo "::error::Cracktro staging path already exists; choose an empty path."
             exit 1
           fi
+          node .agents/skills/cracktro/scaffold.mjs --validate-sources
+          # This creates only missing starter assets; existing talk content stays intact.
           node .agents/skills/cracktro/scaffold.mjs
           node .agents/skills/cracktro/scaffold.mjs --reading
           mkdir -p _cracktro-site/cracktro
@@ -335,7 +318,10 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 ```
 
-For a new artifact publisher, set Pages source to **GitHub Actions** or report that an administrator must
+For existing publishers, use the same `--validate-sources` check before scaffold; it checks required
+deck files and rejects source symlinks. The layout's `slides` path may be outside the deck.
+
+Set Pages source to **GitHub Actions** for a new artifact publisher, or report that an administrator must
 enable it. Never switch an existing branch-based source without consent. Preserve custom-domain `CNAME`
 in staging when needed. The example uploads only the deck; hidden files remain excluded unless reviewed
 and enabled above. Only deploy gets `pages: write` and `id-token: write`; branch publishers retain their
