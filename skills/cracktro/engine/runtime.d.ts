@@ -298,10 +298,22 @@ declare namespace CracktroDeck {
     schedule(events: SynthEvent[], t: number): void;
   }
 
+  /** Opt-in per-step emphasis; no timers or navigation listeners. */
+  interface Reveal {
+    /** Reset to step 0 (default), or to the end for a negative direction. */
+    reset(dir?: number): void;
+    /** Same as reset; wire to the slide's enter hook. */
+    enter(dir?: number): void;
+    steps(): [number, number];
+    onNext(): boolean;
+    onPrev(): boolean;
+  }
+
   interface Services {
     h: API["h"];
     letters: API["letters"];
     resetIndex: API["resetIndex"];
+    reveal: API["reveal"];
     font: API["font"];
     sound: Sound;
     current(): Slide | undefined;
@@ -1017,6 +1029,8 @@ declare namespace CracktroDeck {
     h(tag: string, attrs?: Record<string, any>, ...children: Child[]): HTMLElement;
     letters(text: string, className?: string): HTMLElement;
     resetIndex(): number;
+    /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts or markers. */
+    reveal(el: HTMLElement, n?: number): Reveal;
     /** A Show evidence button for a slide: it opens `cfg` in a modal panel and holds the slide (clock, tick, CSS animations) until Esc or Close returns focus to it; a linked presenter or audience window opens and closes the same panel. Throws on an invalid config. */
     evidence(cfg: Evidence): HTMLButtonElement;
     /** Opens `cfg` in a modal phone dialog over the deck (replacing an open one) and returns its close function. While open the page is inert and deck keys, clicks and swipes are swallowed; Esc, Done or a backdrop click closes it and returns focus. */

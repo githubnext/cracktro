@@ -7,6 +7,82 @@ const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const helpers = new Function("h", `${source.slice(source.indexOf("  const chromeClass"), source.indexOf("  // Split text"))}
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
 
+const reveal = new Function(`${source.slice(source.indexOf("  const reveal ="), source.indexOf("  // Show evidence:"))} return reveal;`)();
+function revealFixture(markers) {
+  const nodes = markers.map(marker => {
+    const classes = new Set(["deck-card", "on"]);
+    return {
+      getAttribute: () => marker,
+      classList: {
+        add: name => classes.add(name),
+        toggle(name, on) { on ? classes.add(name) : classes.delete(name); },
+      },
+      classes,
+    };
+  });
+  return {
+    nodes,
+    querySelectorAll(selector) { assert.equal(selector, "[data-step]"); return nodes; },
+  };
+}
+const revealStates = el => el.nodes.map(node =>
+  ["future", "current", "previous"].filter(state => node.classes.has(`cr-reveal-${state}`)));
+
+test("reveal walks forward/back, resets both directions and preserves author classes", () => {
+  const el = revealFixture(["0", "1", "1", "2"]);
+  const r = reveal(el, 2);
+  assert.deepEqual(r.steps(), [0, 2]);
+  assert.deepEqual(revealStates(el), [["current"], ["future"], ["future"], ["future"]]);
+  assert.equal(r.onPrev(), false);
+  assert.equal(r.onNext(), true);
+  assert.deepEqual(r.steps(), [1, 2]);
+  assert.deepEqual(revealStates(el), [["previous"], ["current"], ["current"], ["future"]]);
+  assert.equal(r.onNext(), true);
+  assert.equal(r.onNext(), false);
+  assert.deepEqual(r.steps(), [2, 2]);
+  assert.deepEqual(revealStates(el), [["previous"], ["previous"], ["previous"], ["current"]]);
+  assert.equal(r.onPrev(), true);
+  assert.deepEqual(revealStates(el), [["previous"], ["current"], ["current"], ["future"]]);
+  r.reset();
+  assert.deepEqual(r.steps(), [0, 2]);
+  r.enter(-1);
+  assert.deepEqual(r.steps(), [2, 2]);
+  r.enter(1);
+  assert.deepEqual(r.steps(), [0, 2]);
+  r.reset(-1);
+  assert.deepEqual(r.steps(), [2, 2]);
+  for (const node of el.nodes) {
+    assert.ok(node.classes.has("deck-card"));
+    assert.ok(node.classes.has("on"));
+    assert.ok(node.classes.has("cr-reveal-item"));
+  }
+});
+
+test("reveal without consumable steps keeps all marked items current, including after resets", () => {
+  for (const count of [undefined, 0]) {
+    const el = revealFixture(["0", "1", "99"]), r = reveal(el, count);
+    for (const reset of [() => {}, () => r.reset(), () => r.enter(-1)]) {
+      reset();
+      assert.deepEqual(revealStates(el), [["current"], ["current"], ["current"]]);
+      assert.deepEqual(r.steps(), [0, 0]);
+      assert.equal(r.onNext(), false);
+      assert.equal(r.onPrev(), false);
+    }
+  }
+  assert.deepEqual(reveal(revealFixture([])).steps(), [0, 0]);
+});
+
+test("reveal rejects invalid step counts and markers before changing classes", () => {
+  for (const n of [-1, 1.5, NaN, Infinity, "2", null]) {
+    assert.throws(() => reveal(revealFixture(["1"]), n), /step count/);
+  }
+  for (const marker of ["", " ", "-1", "1.5", "NaN", "Infinity", "3"]) {
+    const el = revealFixture(["1", marker]);
+    assert.throws(() => reveal(el, 2), /invalid data-step/);
+    assert.deepEqual([...el.nodes[0].classes], ["deck-card", "on"]);
+  }
+});
+
 test("HTML and SVG builders append recursively nested children in order", () => {
   const document = {
     createElement: tag => ({ tag, append(...children) { this.children = children; } }),

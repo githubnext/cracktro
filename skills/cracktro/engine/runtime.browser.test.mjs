@@ -53,12 +53,23 @@ const light={
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
 window.uiSounds=[];
+const revealSlides = ({h,reveal}) => {
+  if(reveal!==CracktroDeck.reveal)throw Error("Missing reveal service");
+  const el=h("section",{class:"slide"},
+    h("h1",{},"Reveal"),...[0,1,2].map(n=>h("div",{"data-step":n,class:"reveal-card"},"Idea "+n)),
+    h("div",{"data-at":1,class:"legacy on"},"Unchanged"));
+  const controller=reveal(el,2);
+  const zeroEl=h("section",{class:"slide"},h("h1",{},"No steps"),h("div",{"data-step":9},"Always visible"));
+  window.revealFixture={controller,el,zeroEl};
+  return [{id:"reveal",group:"dark",el,...controller},
+    {id:"zero",group:"dark",el:zeroEl,...reveal(zeroEl)}];
+};
 const scheme=new URLSearchParams(location.search).get("scheme")||"dark",picked=new URLSearchParams(location.search).has("scheme");
 CracktroDeck.create({
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
+  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
   css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
@@ -169,6 +180,61 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     };
   }
   try {
+    await t.test("opt-in reveal states follow deck steps, resets and reduced motion", async () => {
+      for (const reduced of [false, true]) {
+        const p = await page("?reveal=1&motion=on", 1600, 900,
+          [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }]);
+        const snapshot = () => p.evaluate(async () => {
+          await CracktroDeck.deck().whenSettled();
+          return {
+            steps: CracktroDeck.deck().state().steps,
+            items: [...revealFixture.el.querySelectorAll("[data-step]")].map(el => {
+              const css = getComputedStyle(el);
+              return {
+                states: ["future", "current", "previous"].filter(s => el.classList.contains("cr-reveal-"+s)),
+                opacity: css.opacity, transform: css.transform, transition: css.transitionDuration,
+              };
+            }),
+            legacy: revealFixture.el.querySelector(".legacy").className,
+          };
+        });
+        let state = await snapshot();
+        assert.deepEqual(state.steps, [0, 2]);
+        assert.deepEqual(state.items.map(x => x.states), [["current"], ["future"], ["future"]]);
+        assert.equal(state.items[0].opacity, "1");
+        assert.equal(state.items[1].opacity, "0.16");
+        assert.equal(state.legacy, "legacy on");
+        if (reduced) {
+          assert.ok(state.items.every(x => x.transform === "none" && x.transition === "0s"));
+        } else assert.notEqual(state.items[0].transform, "none");
+        assert.equal(await p.evaluate(() => CracktroDeck.deck().step()), true);
+        state = await snapshot();
+        assert.deepEqual(state.steps, [1, 2]);
+        assert.deepEqual(state.items.map(x => x.states), [["previous"], ["current"], ["future"]]);
+        assert.equal(state.items[0].opacity, "1", "previous items remain readable");
+        assert.equal(state.items[0].transform, "none");
+        assert.equal(await p.evaluate(() => CracktroDeck.deck().step(-1)), true);
+        assert.deepEqual((await snapshot()).steps, [0, 2]);
+        await p.evaluate(() => revealFixture.controller.reset(-1));
+        assert.deepEqual((await snapshot()).items.map(x => x.states), [["previous"], ["previous"], ["current"]]);
+        await p.evaluate(() => revealFixture.controller.reset());
+        assert.deepEqual((await snapshot()).steps, [0, 2]);
+        await p.evaluate(() => CracktroDeck.deck().motion(false));
+        state = await snapshot();
+        assert.ok(state.items.every(x => x.transform === "none" && x.transition === "0s"), "Q disables lift/transitions too");
+        await p.evaluate(() => CracktroDeck.deck().go(1));
+        assert.deepEqual(await p.evaluate(async () => {
+          await CracktroDeck.deck().whenSettled();
+          const el = revealFixture.zeroEl.querySelector("[data-step]");
+          return [getComputedStyle(el).opacity, el.classList.contains("cr-reveal-current"), CracktroDeck.deck().step()];
+        }), ["1", true, false]);
+        await p.evaluate(() => CracktroDeck.deck().go(0));
+        assert.deepEqual((await snapshot()).steps, [2, 2], "backward slide entry starts at the end");
+        await p.evaluate(() => CracktroDeck.deck().go(0, { restart: true }));
+        assert.deepEqual((await snapshot()).steps, [0, 2], "navigation restart resets forward");
+        assert.deepEqual(await p.evaluate(() => window.errors), []);
+      }
+    });
     await t.test("WebMCP drives deck playback and presentation controls", async () => {
       const p = await page("?webmcp=mock&motion=off");
       const call = (name, input = {}) => p.evaluate(async ({ name, input }) => {

@@ -128,6 +128,41 @@ When spreading or wrapping a stepped slide, preserve its `steps` hook alongside
 `onNext`/`onPrev`; overriding navigation also requires updating the reported count.
 Helpers with differently named methods need explicit wiring, as below.
 
+### Opt-in per-step emphasis
+
+`CracktroDeck.reveal(el, n = 0)` is also available as `reveal` in the slide
+builder/shared kit services. It captures descendants marked `data-step="k"`
+(nonnegative integers; `0..n` when `n > 0`). `n` is the number of consumable
+presses, not the number of elements; multiple items may share a step.
+
+```js
+build: ({ h, reveal }) => {
+  const el = h("section", { class: "slide" },
+    h("h2", {}, "A readable build"),
+    h("div", { "data-step": 1 }, "First idea"),
+    h("div", { "data-step": 2 }, "Second idea"));
+  return { group: "story", el, ...reveal(el, 2) };
+}
+```
+
+Spread the helper before any custom hooks, and delegate to its corresponding
+method when overriding one. It returns `enter(dir)`, `onNext()`, `onPrev()`,
+`steps(): [done, n]`, and `reset(dir = 1)`. Initial/forward entry and reset start
+at 0; negative entry/reset starts at `n`. Next/previous return false at the
+bounds, leaving normal slide navigation intact. It installs no listeners and
+does not infer steps from the active slide or change existing `steps()` helpers.
+
+Each item receives `cr-reveal-item` and exactly one state class:
+`cr-reveal-future` (dimmed), `cr-reveal-current` (outlined/lifted), or
+`cr-reveal-previous` (full opacity, no lift). Earlier items stay readable.
+Omitting `n`, or passing 0, makes **all items current and visible**, regardless
+of their marker numbers, and consumes no presses. Unmarked content is untouched.
+The helper changes only these classes, not focusability or ARIA visibility;
+future content is dimmed, not hidden. Markup must exist before construction;
+invalid counts/markers throw. Deck CSS can override the prefixed styles.
+Reduced motion (OS or Q) removes transitions and lift without changing states.
+Existing generated decks are not migrated and retain their original styling.
+
 Helper contracts differ:
 
 - `aw.history` has one stop per event **plus a final end stop**, so N events

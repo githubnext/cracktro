@@ -97,6 +97,34 @@
     );
   const resetIndex = () => (charIndex = 0);
 
+  /** @param {HTMLElement} el @param {number} [n] @returns {CracktroDeck.Reveal} */
+  const reveal = (el, n = 0) => {
+    if (!Number.isInteger(n) || n < 0) throw new Error("CracktroDeck.reveal: step count must be a nonnegative integer");
+    const items = [...el.querySelectorAll("[data-step]")].map(node => {
+      const raw = node.getAttribute("data-step"), at = Number(raw);
+      if (!raw?.trim() || !Number.isInteger(at) || at < 0 || (n > 0 && at > n))
+        throw new Error(`CracktroDeck.reveal: invalid data-step "${raw}" for ${n} steps`);
+      return { node, at };
+    });
+    let i = 0;
+    const paint = () => {
+      for (const { node, at } of items) {
+        const state = n === 0 || at === i ? "current" : at < i ? "previous" : "future";
+        node.classList.add("cr-reveal-item");
+        for (const name of ["future", "current", "previous"]) node.classList.toggle(`cr-reveal-${name}`, name === state);
+      }
+    };
+    const reset = (dir = 1) => { i = dir < 0 ? n : 0; paint(); };
+    reset();
+    return {
+      reset,
+      enter: reset,
+      steps: () => [i, n],
+      onNext() { if (i >= n) return false; i++; paint(); return true; },
+      onPrev() { if (i <= 0) return false; i--; paint(); return true; },
+    };
+  };
+
   // Show evidence: evidence(cfg) returns a button a slide places where its demo makes a claim. It opens a modal panel
   // with an excerpt bundled in the deck (no network request) while the slide's clock and CSS animations hold still;
   // Esc or Close returns focus to the button and the demo resumes from the same point. A file excerpt (YAML or Markdown)
@@ -2158,6 +2186,11 @@
 
   // ---------- runtime styles ----------
   const runtimeCss = (W, H) => chromeSelector(`
+    .cr-reveal-item { transition: opacity .3s ease, transform .3s ease, outline-color .3s ease; }
+    .cr-reveal-item.cr-reveal-future { opacity: .16; transform: translateY(8px); }
+    .cr-reveal-item.cr-reveal-previous { opacity: 1; transform: none; }
+    .cr-reveal-item.cr-reveal-current { opacity: 1; transform: translateY(-4px); outline: 2px solid var(--ac, #79c0ff); outline-offset: 4px; }
+    @media (prefers-reduced-motion: reduce) { html .cr-reveal-item.cr-reveal-item { transition: none !important; transform: none; } }
   /* safe-area insets (notch, home indicator) are 0 unless the page is drawn edge to edge (viewport-fit=cover) */
   :root { --mono: ui-monospace, Menlo, monospace; --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
   /* chrome tokens for dark bands (body.light keeps its own greys); a skin's tokens override them inline on <html> */
@@ -3423,7 +3456,7 @@
     }
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
-    const services = { h: deckElement, letters, resetIndex, font, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, letters, resetIndex, reveal, font, sound: sfx, current: () => slides[cur] };
     if (config.slides && MODULES.length) throw new Error("CracktroDeck.create: pass config.slides or register slides with CracktroDeck.slide, not both");
     // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
@@ -9213,5 +9246,5 @@
     }
   }
 
-  window.CracktroDeck = { h, letters, resetIndex, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw };
+  window.CracktroDeck = { h, letters, resetIndex, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw };
 })();
