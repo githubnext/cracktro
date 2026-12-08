@@ -16,13 +16,18 @@ const html = `<!doctype html><meta name="viewport" content="width=device-width, 
 <script src="/runtime.js"></script><script>
 const {h,aw,evidence}=CracktroDeck;
 let step=0,until=0;
+const manualEvidence=evidence({kind:"issue",title:"Manual fixture evidence",href:"https://github.com/acme/demo/issues/2",first:1,lines:["A manually placed excerpt"]});
+manualEvidence.setAttribute("data-cracktro-evidence-slot","");
 const first={
   id:"first",group:"dark",el:h("section",{class:"slide fixture"},
     h("h1",{},"Fixture"),h("div",{class:"dots"},"Deck dots"),
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
+    h("div",{class:"evb-slot legacy-slot"},"Legacy evidence slot"),
+    h("div",{class:"evb-slot evb-low legacy-low-slot"},"Legacy low evidence slot"),
+    manualEvidence,
     h("div",{class:"viewport-probe"},"Viewport"),
-    aw.svg("0 0 400 150",aw.pill({x:100,y:75,w:160,label:"Helper"})),
-    evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
+    aw.svg("0 0 400 150",aw.pill({x:100,y:75,w:160,label:"Helper"}))),
+  evidence:{kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]},
   enter(dir){step=dir<0?2:0;until=0},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;until=performance.now()+80;return true},
   onPrev(){if(!step)return false;step--;return true},steps:()=>[step,2],
   remaining:()=>Math.max(0,until-performance.now()),
@@ -185,6 +190,41 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(steps.next.steps, [1, 2]);
       assert.equal(steps.next.index, 0);
       assert.ok(steps.elapsed >= 75, `timed remaining() completed too early: ${steps.elapsed}ms`);
+    });
+    await t.test("legacy manual evidence slots keep placement and are excluded with automatic slots", async () => {
+      const p = await page("?motion=0");
+      await p.evaluate(async () => {
+        await new Promise((done, reject) => {
+          const script = document.createElement("script");
+          script.src = "/pdf.js";
+          script.onload = done;
+          script.onerror = reject;
+          document.head.append(script);
+        });
+      });
+      const result = await p.evaluate(() => {
+        const slide = CracktroDeck.deck().slides[0];
+        const regular = slide.el.querySelector(".legacy-slot");
+        const low = slide.el.querySelector(".legacy-low-slot");
+        const manual = slide.el.querySelector('[data-cracktro-evidence-slot]');
+        const automatic = slide.el.querySelector(".cr-evb-slot");
+        const style = el => {
+          const cs = getComputedStyle(el);
+          return { position: cs.position, right: cs.right, top: cs.top, zIndex: cs.zIndex };
+        };
+        return {
+          regular: style(regular),
+          low: style(low),
+          automatic: style(automatic),
+          excluded: [regular, low, manual, automatic].map(CracktroPdf.isEvidenceSlot),
+          manualKeepsCustomPlacement: getComputedStyle(manual).position !== "absolute",
+        };
+      });
+      assert.deepEqual(result.regular, { position: "absolute", right: "110px", top: "76px", zIndex: "5" });
+      assert.deepEqual(result.low, { position: "absolute", right: "110px", top: "150px", zIndex: "5" });
+      assert.equal(result.automatic.top, "76px");
+      assert.deepEqual(result.excluded, [true, true, true, true]);
+      assert.equal(result.manualKeepsCustomPlacement, true);
     });
     await t.test("query and config force desktop CSS in narrow desktop panes without changing design size", async () => {
       for (const query of ["?motion=0&viewport=1920x1080", "?motion=0&force=1"]) {

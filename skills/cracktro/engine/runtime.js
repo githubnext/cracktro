@@ -3093,6 +3093,11 @@
   @keyframes cw-spin { to { rotate: 360deg; } }
   @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span { animation: none; } .cw-face { transition: none; } }
   `);
+  const legacyEvidenceSlotCss = `
+  .evb-slot { position: absolute; right: 110px; top: 76px; z-index: 5; }
+  .evb-slot.evb-low { top: 150px; }
+  body.rec [class~="evb-slot"], body.rec [data-cracktro-evidence-slot] { display: none !important; }
+  `;
 
   // ---------- create ----------
   // config: { slides (array, or factory receiving services), themes, bands, solo, prototypes, tours, last, sound, css, width, height }.
@@ -3145,7 +3150,7 @@
     buildThemes();
     // A row's display name: its band title, its solo label, or the raw group id.
     const rowName = g => BANDS[g]?.[0] || SOLO[g] || g;
-    document.head.append(Object.assign(document.createElement("style"), { textContent: runtimeCss(W, H) }));
+    document.head.append(Object.assign(document.createElement("style"), { textContent: `${runtimeCss(W, H)}${legacyEvidenceSlotCss}` }));
     if (css) document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
     // Typography: config.type overlaid by the skin's type, rendered after the deck CSS so it wins. The @font-face rules
     // sit in their own element, rewritten only when they change: rewriting them reloads every face, and text would be
@@ -7243,7 +7248,7 @@
         img.src = "";
       }
       crop(gridc, gridc.width / innerWidth);
-      const skip = el => el.classList?.contains("cr-evb-slot");
+      const skip = lib.isEvidenceSlot;
       paint(await lib.picture(s.el, { width: W, height: H, skip }));
       return { jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) };
     }

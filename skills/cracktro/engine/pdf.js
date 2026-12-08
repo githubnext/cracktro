@@ -14,6 +14,10 @@
   // are always written, even when they match the defaults
   const ALWAYS = new Set(["font-size", "font-weight", "line-height", ...["top", "right", "bottom", "left"].flatMap(s => [`margin-${s}`, `padding-${s}`])]);
   const DROP = new Set(["script", "style", "noscript", "template", "dialog", "iframe", "video", "audio", "object", "embed"]);
+  const isEvidenceSlot = el =>
+    el.hasAttribute?.("data-cracktro-evidence-slot") ||
+    el.classList?.contains("cr-evb-slot") ||
+    el.classList?.contains("evb-slot");
 
   // Default computed styles per element type, read in a hidden same-origin frame without the deck's CSS.
   /** @type {HTMLIFrameElement | null} */
@@ -360,5 +364,5 @@
     return new Blob(parts, { type: "application/pdf" });
   }
 
-  window.CracktroPdf = { picture, jpeg, build };
+  window.CracktroPdf = { picture, jpeg, build, isEvidenceSlot };
 })();

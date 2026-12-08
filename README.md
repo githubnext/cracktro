@@ -30,4 +30,26 @@ For debugging or contributing to Cracktro's implementation, see
 
 ## Releases
 
-Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, then creates a `vMAJOR.MINOR.PATCH` tag and GitHub release with generated release notes. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
+Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, then creates a `vMAJOR.MINOR.PATCH` tag and GitHub release with generated release notes and a checksummed runtime bundle. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
+
+Each release attaches `cracktro-runtime-vMAJOR.MINOR.PATCH.tar.gz` and its
+`.sha256` sidecar. Verify it with `sha256sum --check
+cracktro-runtime-vMAJOR.MINOR.PATCH.tar.gz.sha256` before extracting. The archive
+has a stable `cracktro-runtime-vMAJOR.MINOR.PATCH/` root containing `engine/`
+(`runtime.js`, `runtime.d.ts`, `pdf.js`, `brand-grid.js`, fonts and avatars) and
+`LICENSES/` (the repository and skill licenses); the font licenses remain beside
+their files under `engine/fonts/`. It contains runtime assets only, not the
+authoring skill, build integration, or starter deck.
+
+To unpack the engine directly into a deck's static directory:
+
+```bash
+mkdir -p public/talk
+tar -xzf cracktro-runtime-v1.2.3.tar.gz --strip-components=2 -C public/talk
+```
+
+Replace the example version with the downloaded release. This extracts
+`runtime.js` and `pdf.js` side by side, along with `fonts/` and
+`assets/avatars/`; those font and avatar URLs are page-relative. It also extracts
+the repository and skill license texts as `repository.txt` and `cracktro.txt`
+in `public/talk/`, while font licenses stay in `public/talk/fonts/`.

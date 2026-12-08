@@ -34,7 +34,15 @@ regenerable by `evidence.mjs`, never hand-maintained.
 - Excerpt: 3 to 10 **verbatim** contiguous lines (a generated item may quote 1 or 2 long paragraph lines) (no edits, elisions or reindenting) so `evidence.mjs` can find it again.
 - `href`: `https://github.com/<owner>/<repo>/blob/<40-hex>/<path>?plain=1#L<first>-L<last>`. `?plain=1` opens code view; the runtime rejects anything else.
 - `mark`: 1 to 4 absolute line numbers carrying the slide's point; `note`: one sentence on what they do.
-- Prefer the slide field `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) (top-right `.evb-slot` button). Use `CracktroDeck.evidence(cfg)` only when the demo needs the button elsewhere (Patch to PR).
+- Prefer the slide field `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) for the automatically placed top-right button. Use `CracktroDeck.evidence(cfg)` when the demo needs the button elsewhere (Patch to PR). To keep a manually placed evidence button out of PDF and story captures, mark it with the stable `data-cracktro-evidence-slot` attribute:
+
+  ```js
+  const button = CracktroDeck.evidence(cfg);
+  button.setAttribute("data-cracktro-evidence-slot", "");
+  demo.append(button);
+  ```
+
+  The runtime-generated `.cr-evb-slot` and legacy `.evb-slot` classes are also recognized as slot markers for compatibility. Legacy `.evb-slot` keeps its old top-right positioning (`right: 110px; top: 76px`); adding `.evb-low` moves it to `top: 150px`. The stable attribute is preferred for manual placement because it marks export exclusion without applying that legacy positioning.
 - Captions don't change, so no voice rebuild; add `show evidence` to the slide's Keywords in `slides.md`.
 
 ## 2. Add a panel

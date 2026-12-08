@@ -1313,6 +1313,8 @@ interface Window {
   CracktroDeck: CracktroDeck.API;
   /** The PDF engine (pdf.js beside runtime.js), loaded by the share dialog's PDF tab on first use. */
   CracktroPdf?: {
+    /** Identifies automatic, stable manual and legacy evidence-slot markers omitted from static captures. */
+    isEvidenceSlot(el: Element): boolean;
     /** Draws an element as one frame at width x height: computed styles inlined into an SVG foreignObject, canvases, fonts and images as data URLs; `skip` drops elements. */
     picture(el: Element, opts: { width: number; height: number; skip?: (el: Element) => boolean }): Promise<HTMLImageElement>;
     /** JPEG bytes of a canvas; rejects with a SecurityError where the browser taints foreignObject pictures. */

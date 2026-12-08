@@ -577,7 +577,12 @@ these historical figures into a new deck as current evidence.
   `href` must be a code-view `blob/<40-hex>/<path>?plain=1#L<first>-L<last>`
   permalink matching the excerpt (validated by the runtime; `?plain=1` makes
   Markdown files show numbered lines instead of rendering). Prefer the slide
-  `evidence` field (top-right `.evb-slot` button). Excerpts must stay easy to
+  `evidence` field (top-right automatic button). Manually placed evidence
+  buttons that should be omitted from static PDF/story captures use the stable
+  `data-cracktro-evidence-slot` attribute; `.cr-evb-slot` and legacy
+  `.evb-slot` remain recognized. Legacy `.evb-slot` retains top-right placement,
+  with `.evb-low` moving it down to `top: 150px`; prefer the data attribute for
+  custom placement. Excerpts must stay easy to
   regenerate: add and re-pin them only with `refresh/evidence.md`
   (`refresh/evidence.mjs` checks every excerpt against its pin and
   `repin <ref>` rewrites `deck.js` and the tests). A panel may instead quote

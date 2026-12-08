@@ -1,8 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 
 const source = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
+const pdfWindow = {};
+runInNewContext(source, { window: pdfWindow });
+const isEvidenceSlot = pdfWindow.CracktroPdf.isEvidenceSlot;
+
+test("PDF evidence-slot contract recognizes automatic, manual and legacy markers", () => {
+  const marker = (classes = [], attributes = []) => ({
+    classList: { contains: name => classes.includes(name) },
+    hasAttribute: name => attributes.includes(name),
+  });
+  assert.equal(isEvidenceSlot(marker(["cr-evb-slot"])), true);
+  assert.equal(isEvidenceSlot(marker([], ["data-cracktro-evidence-slot"])), true);
+  assert.equal(isEvidenceSlot(marker(["evb-slot"])), true);
+  assert.equal(isEvidenceSlot(marker(["cr-evb"])), false);
+  assert.equal(isEvidenceSlot(marker()), false);
+});
 const settleSource = source.slice(source.indexOf("  async function settle("), source.indexOf("  /** @param {HTMLCanvasElement}"));
 
 function fixture({ missing = -1, fail, changing = false } = {}) {
