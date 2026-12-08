@@ -98,6 +98,33 @@ intent (Labov's coda). Captions (`slides.md`) speak the beats, not the metaphor'
 
 ## 6. Band and deck composition
 
+A band is a sequence in the screenwriting sense: a run of scenes that culminates with more impact than any
+before it (McKee), a mini-story with its own dramatic question that its last slide answers, at least in part,
+while the deck's larger question stays open (Gulino). Bands are the deck's sections; slides are its scenes.
+
+- **Band theme** (`deck.json` `bands[].arc`): one band, one section, one theme. The header title names the theme
+  in two or three words; the arc states the band's dramatic question and how its last slide answers it, for
+  example "Review: can a bot's review be trusted? Only the findings that survive a second check reach the PR."
+  A band whose slides share a cluster but no question is a list; find the question or regroup the slides.
+- **Band size**: plan 3 to 7 main-line slides per band, not counting the generated header or examples hung
+  `under` a column head. Three is the smallest whole arc (a beginning, a middle and an end, Aristotle); four or
+  five fits what an audience holds at once (about four chunks, Cowan; Minto's groups of three to five); past
+  seven (Miller) the thread is lost. Never ship a one- or two-slide band: merge it into the neighbouring band
+  whose question it answers, or grow it with a slide the evidence supports (a flow for its mechanism, a
+  roster, a measured result). Split a band past seven into two bands with separate questions, or hang
+  elaborations under a column head. Header-less solo slides (title, inspiration interlude, a standalone finale)
+  are punctuation between bands, not bands; mark them `solo: true` in `deck.json`. `story/check.mjs` warns
+  on any other band outside 3 to 7 slides, so list every main-line slide in `bands[].slides`, dossier or not.
+- **Band shape**: choose the shape from the band's size and record each slide's role in its dossier
+  `band.role` (roles as in `story-rank.md` Band arc pass):
+
+  | Slides | Shape | Roles in order |
+  |---|---|---|
+  | 3 | Setup, turn, payoff (Aristotle's whole; rule of three) | Establisher, Peak, Release |
+  | 4 | Kishōtenketsu: introduction, development, twist, reconciliation (no conflict needed) | Establisher, build, Peak (the twist), Release |
+  | 5 | Freytag: exposition, rising action, climax, falling action, resolution | Establisher, build, Peak, build, Release |
+  | 6–7 | Escalation: each build adds one new idea; a midpoint reversal raises the stakes before the Peak | Establisher, builds, reversal, Peak, Release |
+
 - **Band arc** (`deck.json` `bands[].arc`): relate workflows as a pipeline, contrast, pair or escalation.
   End each slide with a question the next slide in the band answers; record `bands[].transitions`. Vary
   neighbouring stories within the band. Bands are separate (`storytelling.md` "Deck inventory"): the first
@@ -125,6 +152,20 @@ intent (Labov's coda). Captions (`slides.md`) speak the beats, not the metaphor'
   Informs genre choice and the author-driven/reader-driven balance (martini glass) behind `interaction`.
 - Alley, M. (2013). *The Craft of Scientific Presentations*. https://doi.org/10.1007/978-1-4419-8279-7
   Informs assertion-evidence beats and the ban on topic headings and bullet walls.
+- McKee, R. (1997). *Story: Substance, Structure, Style and the Principles of Screenwriting*. ReganBooks.
+  Informs the band as a sequence: a series of scenes, generally two to five, that culminates with greater
+  impact than any previous scene; acts are series of sequences.
+- Gulino, P. J. (2004). *Screenwriting: The Sequence Approach*. Continuum. After Frank Daniel's eight-sequence
+  method. Informs the band theme: each sequence is a mini-movie with its own dramatic question, partially
+  resolved at its end so the next sequence takes over.
+- Freytag, G. (1863). *Die Technik des Dramas*. Informs the five-slide shape: exposition, rising action, climax,
+  falling action, resolution.
+- Miller, G. A. (1956). The Magical Number Seven, Plus or Minus Two. *Psychological Review* 63(2).
+  https://doi.org/10.1037/h0043158 Informs the upper bound of seven slides per band.
+- Cowan, N. (2001). The magical number 4 in short-term memory. *Behavioral and Brain Sciences* 24(1).
+  https://doi.org/10.1017/S0140525X01003922 Informs the four-or-five sweet spot: about four chunks at once.
+- Minto, B. (2009). *The Pyramid Principle: Logic in Writing and Thinking* (3rd ed.). Pearson. Informs
+  grouping: ideas in a group are of one kind under one governing thought, best three to five.
 - Chesky, B. (2017). Do Things That Don't Scale. *Masters of Scale*. https://mastersofscale.com/brian-chesky/
   Informs the eleven-star exercise in `story-delight.md`.
 

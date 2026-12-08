@@ -106,7 +106,7 @@
   },
   "layout": "Physical metaphor on canvas: four kiln shelves as small multiples, one pot per drafted entry",
   "interaction": "click a cracked pot to read why its entry was removed",
-  "band": { "id": "craft", "role": "shows a visualization exploration end to end" },
+  "band": { "id": "honest-craft", "role": "Establisher of the honest-craft band: shows a visualization exploration end to end" },
   "visualization": {
     "takeaway": "Three in four drafted entries ship; removed ones are internal refactors.",
     "audience": "Maintainers who know release notes but not this workflow.",

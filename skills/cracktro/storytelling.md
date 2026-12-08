@@ -101,7 +101,8 @@ The checker prints the inventory (slide, band, patterns, structure, metaphor wor
 with `--inventory`. Read it before stage 5 and at review: it fails on a reused metaphor world, on a missing
 band in `refresh/deck.json` and on two slides in a planned band sharing a layout archetype or `custom: <name>`
 (unless the band's `layoutRepeats` maps it to a reason), and warns when a structure + layout pair repeats more than
-twice or adjacent slides in a band share a primary pattern. Repetition is allowed only as a deliberate motif,
+twice, adjacent slides in a band share a primary pattern, or a band that is not `solo: true` lists fewer than 3 or
+more than 7 slides. Repetition is allowed only as a deliberate motif,
 callback or justified layout repeat named in `refresh/deck.json`.
 
 The same command appends the visualization inventory read from the layout's `slides` file (`--visuals` prints
@@ -118,7 +119,8 @@ checker warns when the selected concept and the slide disagree.
 ## Three levels
 
 - Workflow: one distinctive narrative identity from its own intent and history.
-- Band: an arc over related workflows (`deck.json` `bands[].arc`): thematic relation, contrast, complementary
+- Band: an arc over related workflows (`deck.json` `bands[].arc`): one theme and dramatic question told in 3 to
+  7 main-line slides (`story-craft.md` §6), thematic relation, contrast, complementary
   capability, and a transition line from each slide to the next. Never concatenate independent stories.
 - Deck: the repository's adoption of agentic engineering (`deck.json` `thesis`): pacing, escalating complexity,
   recurring `motifs`, callbacks, surprise, and alternating intensity (`story-craft.md` §6).
