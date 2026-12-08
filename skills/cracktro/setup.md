@@ -74,10 +74,13 @@ reason to suppress tests for the reusable skill itself.
 
 Each is optional; mark it available only with evidence.
 
-- Captions, JSON-LD, agent-guide slide index: wire the skill's Astro integration,
+- Captions, reading view metadata, JSON-LD and agent-guide slide index: wire the skill's Astro integration,
   Vite plugin or framework-neutral build API/CLI into the docs build. See
-  [Build integration](#build-integration) for exact calls and options. Plain static preview works
-  without these integrations.
+  [Build integration](#build-integration) for exact calls and options. Plain
+  static preview uses the scaffold's `captions.js` (or `reading.js` on older
+  pages that already load it). After editing the slide list, run
+  `scaffold.mjs --reading` to refresh the generated script without changing
+  talk files.
 - Voice track: needs `voice.md` and its parser import.
 - Deck tests: record an existing host browser spec in optional `tests`; do not
   assume `docs/tests/talk.spec.ts` exists. Record its runner and prerequisites.
@@ -154,7 +157,8 @@ The paths in the template are a worked example, not defaults to copy blindly.
 at `deck` without replacing existing talk content. Add `--minimal` for a title,
 one generated band header, one content slide and a finale instead. Missing
 captions are seeded once in either mode; a host build refreshes them after
-slide-list edits.
+slide-list edits. For a static-only deck, run `scaffold.mjs --reading` after
+edits to regenerate the script.
 
 ## Build integration
 

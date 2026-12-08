@@ -47,6 +47,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "data-driven-augmentation",
     "show-evidence",
     "slide-map-and-timer",
+    "accessibility-reading-and-voice",
     "how-the-voice-works",
     "design-a-theme",
     "sound-is-data",
@@ -157,6 +158,23 @@ test("minimal option cannot replace an existing tutorial or its captions", t => 
   assert.match(run(["--minimal"]), /new: none/);
   files.forEach((file, i) => assert.equal(readFileSync(join(dir, "talk", file), "utf8"), before[i], file));
   assert.match(before[1], /feature-stage/);
+});
+
+test("--reading refreshes static captions and reading metadata without replacing the deck", t => {
+  const dir = fixture(t);
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "deck", ...args], { cwd: dir, encoding: "utf8" });
+  run("--title", "Test");
+  const deckPath = join(dir, "deck/deck.js");
+  const captionsPath = join(dir, "deck/captions.js");
+  const slidesPath = join(dir, "deck/slides.md");
+  const original = readFileSync(captionsPath, "utf8");
+  writeFileSync(deckPath, "// keep this deck\n");
+  writeFileSync(slidesPath, readFileSync(slidesPath, "utf8").replace("Welcome to Cracktro.", "Welcome to the updated talk."));
+  run();
+  assert.equal(readFileSync(captionsPath, "utf8"), original);
+  run("--reading");
+  assert.match(readFileSync(captionsPath, "utf8"), /Welcome to the updated talk/);
+  assert.equal(readFileSync(deckPath, "utf8"), "// keep this deck\n");
 });
 
 test("scaffold defaults the starter title to the repository name", t => {

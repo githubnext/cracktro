@@ -70,7 +70,8 @@ talk content. To install, see [Install in another repository](#install-in-anothe
   `#cracktro-loader`, canonical/Open Graph/Twitter meta and `AGENT GUIDE`
   markers. Source HTML stays hand-written; build metadata changes the served
   or emitted copy. Use deck-relative asset URLs.
-- `<deck>/captions.js`: seeded from the canonical slide list only when missing.
+- `<deck>/captions.js`: generated captions and low-vision reading metadata from
+  the canonical slide list, seeded by the scaffold only when missing.
   A build integration refreshes it after edits; rerunning the scaffold does
   not overwrite it.
 - `<deck>/runtime.js` and `runtime.d.ts`: copies of canonical

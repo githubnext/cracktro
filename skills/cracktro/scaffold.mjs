@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --reading]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
 // deck.js, slides.md) are written only when missing; deck.js and slides.md start as the self-teaching tutorial in
@@ -17,7 +17,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
-import { parseSlides, renderCaptions, serializeJsonLd } from "./build/slides.js";
+import { loadSlides, missingReading, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 
 export { LAYOUT, readLayout };
@@ -191,7 +191,7 @@ export const starterSlides = (title, minimal = false) => fill("slides.md", Strin
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false } } });
+  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false }, reading: { type: "boolean" } } });
   const root = repoRoot();
   const layoutFile = join(root, LAYOUT);
   const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
@@ -202,6 +202,19 @@ if (isMain) {
   const dir = join(root, o.dir || layout.deck);
   const slidesFile = o.dir || !layout.slides ? join(dir, "slides.md") : join(root, layout.slides);
   const serve = layout.serve && !o.dir ? join(root, layout.serve) : dirname(dir);
+  const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
+  const loadReadingSlides = () => {
+    const slides = loadSlides(slidesFile);
+    for (const { id, line } of missingReading(slides)) console.warn(`${relative(root, slidesFile)}:${line}: #${id} needs a Reading equivalent for its visualization`);
+    return slides;
+  };
+  if (o.reading) {
+    const legacy = existsSync(index) && readFileSync(index, "utf8").includes('src="./reading.js"');
+    const file = legacy ? join(dir, "reading.js") : captionsFile;
+    writeFileSync(file, (legacy ? renderReading : renderCaptions)(loadReadingSlides()));
+    console.log(`cracktro: generated ${relative(root, file)}`);
+    process.exit(0);
+  }
   const people = peopleMode(layout.people);
   const engines = enginesMode(layout.engines);
   let title = o.title;
@@ -229,10 +242,10 @@ if (isMain) {
     writeFileSync(file, text);
     wrote.push(relative(root, file));
   }
-  const captionsFile = join(dir, "captions.js");
-  if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(parseSlides(readFileSync(slidesFile, "utf8"), slidesFile)));
-  const index = join(dir, "index.html");
+  const slides = loadReadingSlides();
+  if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(slides));
   const html = readFileSync(index, "utf8");
+  if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
   if (synced !== html) writeFileSync(index, synced);
   console.log(`cracktro: engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);

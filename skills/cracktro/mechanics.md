@@ -169,6 +169,27 @@ it. Check `CracktroDeck.reducedMotion()` in slide code and use
 `@media (prefers-reduced-motion: reduce)` so Q and OS preferences both work.
 `tick` still runs with motion off: draw a final frame once instead of looping.
 
+## Accessibility settings and reading view
+
+The first Tab reveals **Accessibility settings**; Enter opens the dialog and
+focuses **Low vision reading view**. The slide map (G or the dock grid button)
+also has an **Accessibility** entry. The grid icon sits between Notes and
+Search and stays visible when the dark dock dims. The Examples button hugs
+the last visible control in its row, moving left on desktop only when Clear
+drawings is visible.
+
+**Disable animations** in the dialog and Q update the same saved viewer
+preference as `controller.motion(false)`. A `motion=0` link applies without
+saving the preference.
+
+Open reading view with `controller.setView("reading")` or
+`?view=reading#slide-id`. `setView()` reads the mode; pass `"stage"` or use
+**Back to stage** to return. The reflowing reader offers light and dark
+palettes, authored captions, and labeled navigation. It keeps the current
+slide and tour and pauses stage animation, audio and kiosk rotation without
+changing the motion preference. Presenter windows and embeds stay in stage
+mode. See `slides.md` for authoring equivalent reading content.
+
 ## CSS namespace and layout pitfalls
 
 Runtime-owned **chrome uses `cr-*`**. Do not use that prefix for authored slide
