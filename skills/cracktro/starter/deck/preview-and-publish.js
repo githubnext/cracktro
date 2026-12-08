@@ -1,90 +1,141 @@
-// Preview and publish: one layout file wires the same static files through scaffold, preview and publish
+// Preview and publish: the deck folder's path stays put while only the address in front of it changes
 window.CracktroDeck.slide({
   id: "preview-and-publish",
   css: `
-    /* Preview and publish: layout keys wired down into scaffold → preview → publish, then the loop back */
-    .ct-pp { display: grid; gap: 34px; align-content: start; }
-    .ct-pp-file, .ct-pp-run { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 64px; }
-    .ct-pp-file { gap: 12px 64px; padding: 18px 0 20px; border: 1px solid #3d444d; border-radius: 18px; background: #0d1117e8; }
-    .ct-pp-name { grid-column: 1 / -1; display: flex; gap: 22px; align-items: baseline; padding: 0 26px; }
-    .ct-pp-keys { padding: 0 10px; }
+    /* Preview and publish: layout keys → scaffolded folder → preview address that morphs into the live one */
+    .ct-pp { display: grid; grid-template-columns: 660px minmax(0, 1fr); gap: 0 56px; align-items: start; }
+    .ct-pp [data-at] { transition: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.2,1), visibility 0s linear 0s; }
+    .ct-pp [data-at]:not(.on) { opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s; }
+    .ct-pp-col { display: grid; gap: 26px; align-content: start; }
+    .ct-pp-box { padding: 20px 26px 22px; border: 1px solid #3d444d; border-radius: 18px; background: #0d1117e8; display: grid; gap: 6px; }
+    .ct-pp-name { display: flex; gap: 18px; align-items: baseline; margin-bottom: 6px; }
     .ct-pp-name code { font: 500 24px/1.2 var(--mono); color: #f0f6fc; }
-    .ct-pp-name span { font: 500 18px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
-    .ct-pp-keys { display: grid; gap: 6px; align-content: start; }
-    .ct-pp-key { padding: 4px 12px; border-radius: 8px; font: 400 17px/1.5 var(--mono); color: #9198a1; white-space: nowrap; transition: background .4s, color .4s; }
-    .ct-pp-key b { font-weight: 600; color: #c9d1d9; }
-    :is([data-step="1"] .ct-pp-key[data-k~="1"], [data-step="2"] .ct-pp-key[data-k~="2"], [data-step="3"] .ct-pp-key[data-k~="3"], [data-step="4"] .ct-pp-key[data-k~="4"]) {
-      background: color-mix(in srgb, var(--ac) 22%, transparent); color: #f0f6fc; }
-    :is([data-step="1"] .ct-pp-key[data-k~="1"], [data-step="2"] .ct-pp-key[data-k~="2"], [data-step="3"] .ct-pp-key[data-k~="3"], [data-step="4"] .ct-pp-key[data-k~="4"]) b { color: var(--ac); }
-    .ct-pp-st { position: relative; gap: 10px; padding: 20px 26px 22px; }
-    .ct-pp-st::before { content: ""; position: absolute; left: 50%; top: -35px; height: 34px; border-left: 3px dashed #3d444d; }
-    .ct-pp-st.on::before { border-color: var(--ac); }
-    .ct-pp-st:not(:last-child)::after { content: "→"; position: absolute; right: -50px; top: 50%; transform: translateY(-50%); font: 700 36px/1 var(--mono); color: var(--ac); }
-    .ct-pp-st h3 { font-size: 36px; }
-    .ct-pp-st p { font-size: 24px; line-height: 1.3; }
-    .ct-pp-st p b { font-weight: 600; color: var(--ac); }
-    .ct-pp-cmd { margin: 0; padding: 10px 16px; border-radius: 10px; background: #010409; border: 1px solid #30363d; font: 400 20px/1.45 var(--mono); color: #c9d1d9; white-space: pre; }
+    .ct-pp-name span { font: 500 16px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
+    .ct-pp-key, .ct-pp-ln { padding: 2px 12px; border-radius: 8px; font: 400 21px/1.55 var(--mono); color: #9198a1; white-space: nowrap; transition: background .4s, color .4s; }
+    .ct-pp-ln { font-size: 19px; }
+    .ct-pp-key b, .ct-pp-ln b { font-weight: 600; color: #c9d1d9; transition: color .4s; }
+    .ct-pp-seg { transition: color .4s; }
+    :is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pp-seg { color: var(--ac); }
+    :is([data-step="1"] [data-k~="1"], [data-step="2"] [data-k~="2"], [data-step="3"] [data-k~="3"], [data-step="4"] [data-k~="4"]) {
+      background: color-mix(in srgb, var(--ac) 20%, transparent); color: #f0f6fc; }
+    :is([data-step="1"] [data-k~="1"], [data-step="2"] [data-k~="2"], [data-step="3"] [data-k~="3"], [data-step="4"] [data-k~="4"]) b { color: var(--ac); }
+    .ct-pp-run { padding: 0 12px 6px; font: 400 20px/1.4 var(--mono); color: #9198a1; }
+    .ct-pp-ln { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: baseline; }
+    .ct-pp-ln i { font: 500 15px/1.4 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
+    .ct-pp-ln s { text-decoration: none; display: none; }
+    [data-step="4"] .ct-pp-ln s { display: inline; }
+    [data-step="4"] .ct-pp-ln i.ct-pp-tag { display: none; }
+    .ct-pp-ln s.keep { color: #c9d1d9; }
+    .ct-pp-ln s.new { color: var(--ac); }
+    .ct-pp-win { padding: 26px 28px 28px; border: 1px solid #3d444d; border-radius: 22px; background: #151b23e0; display: grid; gap: 0; }
+    .ct-pp-bar { display: flex; align-items: center; padding: 14px 18px 14px 28px; border-radius: 999px; background: #010409; border: 1px solid #3d444d;
+      font: 400 36px/1.2 var(--mono); color: #e6edf3; white-space: nowrap; }
+    .ct-pp-o, .ct-pp-p { position: relative; display: inline-flex; }
+    .ct-pp-mo > span { display: inline-block; overflow: hidden; vertical-align: bottom; transition: max-width .8s cubic-bezier(.6,0,.2,1), opacity .5s ease; }
+    .ct-pp-mo > .pre { max-width: 15ch; color: #9198a1; }
+    .ct-pp-mo > .live { max-width: 0; opacity: 0; color: #9198a1; }
+    :is([data-step="3"], [data-step="4"]) .ct-pp-mo > .pre { max-width: 0; opacity: 0; }
+    :is([data-step="3"], [data-step="4"]) .ct-pp-mo > .live { max-width: 21ch; opacity: 1; }
+    .ct-pp-p { color: var(--ac); font-weight: 600; }
+    .ct-pp-lab { position: absolute; left: 0; right: 0; top: calc(100% + 18px); padding-top: 10px; border: 2px solid #3d444d; border-bottom: 0; height: 0;
+      font: 500 17px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #9198a1; white-space: nowrap; }
+    .ct-pp-lab > span { position: absolute; left: 0; top: 12px; transition: opacity .5s ease; }
+    .ct-pp-p .ct-pp-lab { border-color: var(--ac); color: var(--ac); }
+    .ct-pp-o .ct-pp-lab .live, [data-step="2"] .ct-pp-o .ct-pp-lab .live { opacity: 0; }
+    :is([data-step="3"], [data-step="4"]) .ct-pp-o .ct-pp-lab .pre { opacity: 0; }
+    :is([data-step="3"], [data-step="4"]) .ct-pp-o .ct-pp-lab .live { opacity: 1; }
+    .ct-pp-bar em { display: grid; justify-items: center; margin-left: auto; padding: 4px 14px; border-radius: 999px; background: color-mix(in srgb, var(--ac) 22%, transparent);
+      color: var(--ac); font: 600 18px/1.4 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
+    .ct-pp-bar em span, .ct-pp-body > div { grid-area: 1 / 1; transition: opacity .5s ease; }
+    .ct-pp-bar em .live, .ct-pp-body .live { opacity: 0; }
+    :is([data-step="3"], [data-step="4"]) :is(.ct-pp-bar em, .ct-pp-body) .pre { opacity: 0; }
+    :is([data-step="3"], [data-step="4"]) :is(.ct-pp-bar em, .ct-pp-body) .live { opacity: 1; }
+    [data-step="3"] .ct-pp-win { border-color: var(--ac); box-shadow: 0 0 0 2px var(--ac), 0 18px 60px #000a; }
+    .ct-pp-body { display: grid; margin-top: 92px; }
+    .ct-pp-body > div { display: grid; gap: 14px; align-content: start; }
+    .ct-pp-cmd { margin: 0; padding: 12px 18px; border-radius: 12px; background: #010409; border: 1px solid #30363d; font: 400 21px/1.45 var(--mono); color: #c9d1d9; white-space: pre; }
     .ct-pp-cmd b { font-weight: 500; color: var(--ac); }
-    .ct-pp-bar { display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 18px; border-radius: 999px; background: #010409; border: 1px solid #3d444d; font: 400 18px/1.3 var(--mono); color: #e6edf3; white-space: nowrap; }
-    .ct-pp-bar em { margin-left: auto; padding: 2px 10px; white-space: nowrap; border-radius: 999px; background: color-mix(in srgb, var(--ac) 22%, transparent); color: var(--ac); font: 600 16px/1.4 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
-    [data-step="3"] .ct-pp-st.peak { background: color-mix(in srgb, var(--ac) 12%, #151b23); box-shadow: 0 0 0 3px var(--ac), 0 18px 60px #000a; }
-    .ct-pp-loop { position: relative; height: 62px; margin: -34px calc((100% - 128px) / 6) 0; border: 3px dashed var(--ac); border-top: 0; border-radius: 0 0 26px 26px; }
-    .ct-pp-loop::before { content: "▲"; position: absolute; left: -14px; top: -4px; font: 700 22px/1 var(--mono); color: var(--ac); }
-    .ct-pp-loop span { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 26px; line-height: 1.2; color: #e6edf3; }
-    .ct-pp-loop span b { color: var(--ac); font-weight: 600; }
+    .ct-pp-body p { margin: 0; font-size: 26px; line-height: 1.35; color: #c9d1d9; }
+    .ct-pp-body p b, .ct-pp-loop b { font-weight: 600; color: #f0f6fc; }
+    .ct-pp-loop { margin: 0; padding: 0 6px; font-size: 26px; line-height: 1.35; color: #c9d1d9; }
+    .ct-pp-loop::before { content: "↻ "; color: var(--ac); font-weight: 700; }
+    @media (prefers-reduced-motion: reduce) {
+      .ct-pp [data-at], .ct-pp [data-at]:not(.on), .ct-pp-mo > span, .ct-pp-lab > span, .ct-pp-bar em span, .ct-pp-body > div { transition: none; transform: none; }
+    }
   `,
   build: ({ h, head, em, at, steps }) => {
-    // data-k lists the steps at which a layout key lights: the stage that reads it, and the loop back (4).
-    const key = (k, value, on) => h("div", { class: "ct-pp-key", "data-k": on }, h("b", {}, `${k}:`), " ", value);
-    const bar = (url, tag) => h("div", { class: "ct-pp-bar" }, h("span", {}, url), h("em", {}, tag));
-    const stage = (n, cls, label, title, ...body) => at(n, h("div", { class: `ct-card ct-pp-st${cls}` }, h("div", { class: "ct-lbl" }, label), h("h3", {}, title), ...body));
+    // data-k lists the steps at which a line lights: 1 scaffold, 2 preview, 3 publish, 4 engine update.
+    const seg = t => h("span", { class: "ct-pp-seg" }, t);
+    const key = (k, on, ...value) => h("div", { class: "ct-pp-key", "data-k": on }, h("b", {}, `${k}:`), " ", ...value);
+    const ln = (on, file, tag, after) =>
+      h("div", { class: "ct-pp-ln", "data-k": on }, h("span", {}, ...[].concat(file)), h("span", {}, h("i", { class: "ct-pp-tag" }, tag), after || null));
+    const two = (cls, pre, live) => h("span", { class: cls }, h("span", { class: "pre" }, pre), h("span", { class: "live" }, live));
     const el = h(
       "section",
       { class: "slide ct build" },
-      head("Build · ship", ["One ", em("layout file"), " ships the deck"], "Static files, no build step: every stage reads its paths from this one file."),
+      head("Build · ship", ["You preview ", em("the folder"), " that goes live"], "No build step: one layout file names the folder, and only the address changes."),
       h(
         "div",
         { class: "ct-pp" },
         h(
           "div",
-          { class: "ct-pp-file" },
-          h("div", { class: "ct-pp-name" }, h("code", {}, ".github/cracktro.md"), h("span", {}, "written once by setup.md · example paths")),
-          h("div", { class: "ct-pp-keys" }, key("deck", "docs/public/cracktro", "1 4"), key("slides", "docs/public/cracktro/slides.md", "1 4")),
-          h("div", { class: "ct-pp-keys" }, key("serve", "docs/public", "2")),
-          h("div", { class: "ct-pp-keys" }, key("url", "https://OWNER.github.io/REPO/cracktro/", "3"))
+          { class: "ct-pp-col" },
+          h(
+            "div",
+            { class: "ct-pp-box" },
+            h("div", { class: "ct-pp-name" }, h("code", {}, ".github/cracktro.md"), h("span", {}, "excerpt · example paths")),
+            key("deck", "1", "docs/public/", seg("cracktro")),
+            key("serve", "2", "docs/public"),
+            key("url", "3", "https://OWNER.github.io/REPO/", seg("cracktro/"))
+          ),
+          at(
+            1,
+            h(
+              "div",
+              { class: "ct-pp-box" },
+              h("div", { class: "ct-pp-run" }, "$ node scaffold.mjs"),
+              ln("2", h("b", {}, "docs/public/"), "serve"),
+              ln("1", ["└ ", h("b", {}, seg("cracktro/"))], "deck"),
+              ln("", "  ├ index.html · deck.js · deck/ · slides.md", "talk", h("s", { class: "keep" }, "✓ kept")),
+              ln("4", "  └ runtime.js · pdf.js · fonts/", "engine", h("s", { class: "new" }, "↻ recopied"))
+            )
+          )
         ),
         h(
           "div",
-          { class: "ct-pp-run" },
-          stage(
-            1,
-            "",
-            "1 · Scaffold",
-            "Engine in, talk kept",
-            h("pre", { class: "ct-pp-cmd" }, "node scaffold.mjs"),
-            h("p", {}, h("b", {}, "↻ "), "runtime.js · fonts/"),
-            h("p", {}, h("b", {}, "✓ "), "index.html · deck.js · slides.md")
-          ),
-          stage(
+          { class: "ct-pp-col" },
+          at(
             2,
-            "",
-            "2 · Preview",
-            "Serve the folder",
-            bar("127.0.0.1:4329/cracktro/", "no build"),
-            h("pre", { class: "ct-pp-cmd" }, "python3 -m http.server 4329\n  --directory ", h("b", {}, "docs/public"))
+            h(
+              "div",
+              { class: "ct-pp-win" },
+              h(
+                "div",
+                { class: "ct-pp-bar" },
+                h("span", { class: "ct-pp-o" }, two("ct-pp-mo", "127.0.0.1:4329/", "OWNER.github.io/REPO/"), h("span", { class: "ct-pp-lab" }, h("span", { class: "pre" }, "serve root"), h("span", { class: "live" }, "published base"))),
+                h("span", { class: "ct-pp-p" }, "cracktro/", h("span", { class: "ct-pp-lab" }, h("span", {}, "same folder"))),
+                h("em", {}, h("span", { class: "pre" }, "no build"), h("span", { class: "live" }, "live"))
+              ),
+              h(
+                "div",
+                { class: "ct-pp-body" },
+                h(
+                  "div",
+                  { class: "pre" },
+                  h("pre", { class: "ct-pp-cmd" }, "$ python3 -m http.server 4329 \\\n    --directory ", h("b", {}, "docs/public")),
+                  h("p", {}, "Any static server works: the deck is plain files.")
+                ),
+                h(
+                  "div",
+                  { class: "live" },
+                  h("p", {}, "Your docs deploy publishes ", h("b", {}, "docs/public"), ", deck inside: the same files, no deck build."),
+                  h("p", {}, "The layout's ", h("b", {}, "Before publishing"), " steps check trigger paths, canonical and Open Graph links.")
+                )
+              )
+            )
           ),
-          stage(
-            3,
-            " peak",
-            "3 · Publish",
-            "Same files, live",
-            bar("OWNER.github.io/REPO/cracktro/", "live"),
-            h("p", {}, "The layout's ", h("b", {}, "Before publishing"), " steps"),
-            h("p", {}, "Canonical + Open Graph → ", h("b", {}, "url")),
-            h("p", {}, "PR: a 16:9 capture per changed slide")
-          )
-        ),
-        at(4, h("div", { class: "ct-pp-loop" }, h("span", {}, h("b", {}, "Engine update?"), " Rerun the scaffold: runtime.js refreshes, your talk stays.")))
+          at(4, h("p", { class: "ct-pp-loop" }, h("b", {}, "Engine update?"), " Rerun the scaffold: it recopies the engine and never overwrites a talk file."))
+        )
       )
     );
     const st = steps(el, 4);
@@ -92,7 +143,7 @@ window.CracktroDeck.slide({
       id: "preview-and-publish",
       group: "build",
       notes:
-        "What: One layout file, .github/cracktro.md, wired into each stage of shipping: deck and slides tell the scaffold where to write, serve is the local preview root, url is the published address. The paths are example values.\nWhy: Every repository hosts docs differently, so the skill records the layout once instead of guessing; the deck is static files, so the preview needs no build, and the scaffold refreshes the engine without overwriting your talk.\nWhen: Rerun the scaffold to update the engine; follow the layout's Before publishing steps for each change, with a 16:9 capture of each changed slide in the pull request.",
+        "What: The layout file .github/cracktro.md names the deck folder (deck) and the folder a static server serves (serve); scaffold.mjs writes the deck there, a static server previews it at /cracktro/ with no build, and the published url keeps the same /cracktro/ path behind a different origin. The paths are example values.\nWhy: The deck is static files inside a folder your docs site already publishes, so what you preview is what ships; the layout records the paths once instead of guessing them per repository.\nWhen: Follow the layout's Before publishing steps for each change; for an engine update, rerun the scaffold: it recopies runtime.js, pdf.js and fonts/ and writes talk files (index.html, deck.js, deck/, slides.md) only when they are missing.",
       el,
       enter: st.enter,
       steps: st.steps,
