@@ -186,12 +186,12 @@ For static-only decks, run `scaffold.mjs --reading` after edits.
 
 After confirming layout and publishing, refresh the installed engine and captions/metadata from committed
 talk sources. No AI, live data, voice generation or commits. Each runner uses
-[`gh skill install`](https://cli.github.com/manual/gh_skill_install). Pin the reviewed immutable release
-or commit used to author the deck, replacing the example version. `metadata.github-ref` or
-`metadata.github-pinned` can record it; resolve moving branches or mutable tags to commit SHAs.
-`metadata.github-tree-sha` is a tree SHA, not a commit. Never silently replace local skill changes.
-The pinned version must support `--validate-sources`; `v0.1.0` does not. Upgrade the authoring skill
-and pin the same supporting revision in CI. The example uses a commit until a supporting release exists.
+[`gh skill install`](https://cli.github.com/manual/gh_skill_install). Pin the layout `release`: the
+reviewed immutable Cracktro release tag used to author the deck, replacing example `vX.Y.Z`. Cracktro
+releases are immutable, so tags are safe pins. Use a full commit SHA only for an unreleased revision; resolve
+moving branches or mutable tags to commit SHAs. `metadata.github-tree-sha` is a tree SHA, not a commit.
+Never silently replace local skill changes. The release must support `--validate-sources`; `v0.1.0` does
+not, so upgrade the authoring skill and layout `release` first.
 
 Runner needs GitHub CLI with preview `gh skill install` and public skill-repository access. `GH_TOKEN`
 supplies the job's read-only `GITHUB_TOKEN`. `--force` replaces the runner's local install. If the deck
@@ -292,8 +292,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh skill install githubnext/cracktro cracktro \
-            --agent universal --scope project --pin c5ec288bc5d426f069ba394e8186c01ca0c28ee0 --force
+          # Layout release: immutable tag that supports --validate-sources.
+          gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z \
+            --agent universal --scope project --force
       - name: Prepare cracktro
         run: |
           if [ -e _cracktro-site ] || [ -L _cracktro-site ]; then
@@ -354,7 +355,7 @@ Every build environment installs the layout's `release` first. In CI, install be
 
 ```yaml
 - name: Install Cracktro skill
-  run: gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --agent universal --force
+  run: gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force
   env:
     GH_TOKEN: ${{ github.token }}
 ```
@@ -363,7 +364,7 @@ For the framework-neutral CLI, install outside the checkout with `--dir`:
 
 ```yaml
 - name: Install Cracktro build tooling
-  run: gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --dir "$RUNNER_TEMP/skills" --force
+  run: gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --dir "$RUNNER_TEMP/skills" --force
   env:
     GH_TOKEN: ${{ github.token }}
 - run: npm run build
