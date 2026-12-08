@@ -3151,6 +3151,8 @@
   // ---------- create ----------
   // config: { slides (array, or factory receiving services), themes, bands, solo, prototypes, tours, last, sound, css, width, height }.
   // Returns a controller: { slides, rows, go, next, prev, band, current }.
+  /** @type {AbortController | undefined} */
+  let webMcpRegistration;
   /** @param {CracktroDeck.Config} config */
   /** @type {CracktroDeck.Controller | null} the deck the last create() built, for scripts and tests */
   let DECK = null;
@@ -7247,7 +7249,8 @@
     // ---------- pdf ----------
     // The share dialog's PDF tab renders the chosen slides (all, the current view or a tour, optionally narrowed to
     // the slides ticked in its picker) into one PDF in the
-    // browser: pdf.js (window.CracktroPdf, beside runtime.js) loads on first use. Each slide is shown, stepped to its
+    // browser: pdf.js (window.CracktroPdf, beside runtime.js) also renders WebMCP snapshots and loads on first use.
+    // Each PDF slide is shown, stepped to its
     // last step (onNext until it declines, then its still() frame, or else its clock run ahead for timed steps, finite
     // animations finished), then drawn over its background, wash and grid into a 1920x1080 JPEG page with the slide's
     // title as a bookmark.
@@ -7256,7 +7259,7 @@
     let pdfRun = null;
     /** @type {Promise<NonNullable<Window["CracktroPdf"]>> | null} */
     let pdfLib = null;
-    const loadPdf = () =>
+    const loadSlideRenderer = () =>
       (pdfLib ??= new Promise((ok, no) => {
         if (window.CracktroPdf) return ok(window.CracktroPdf);
         const s = h("script", { src: new URL("pdf.js", RUNTIME_SRC || location.href).href, async: true });
@@ -7379,8 +7382,7 @@
       await pdfFrame();
     };
     async function pdfPage(lib, n, out) {
-      const s = slides[n],
-        th = THEME[s.group];
+      const s = slides[n];
       pdfStill = false;
       show(n, true);
       await pdfFrame();
@@ -7397,9 +7399,19 @@
       await pdfSettle(s.el);
       await pdfSettle(wash);
       await pdfFrame(); // the background repaints with the slide's theme
+      await paintSlideFrame(lib, s, out);
+      return { jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) };
+    }
+    /**
+     * @param {NonNullable<Window["CracktroPdf"]>} lib
+     * @param {CracktroDeck.Slide} s
+     * @param {HTMLCanvasElement} out
+     */
+    async function paintSlideFrame(lib, s, out) {
       const g = out.getContext("2d");
-      if (!g) throw new Error("this browser has no canvas memory left for the page");
-      g.setTransform(1, 0, 0, 1, 0, 0);
+      if (!g) throw new Error("this browser has no canvas memory left for the slide image");
+      g.setTransform(out.width / W, 0, 0, out.height / H, 0, 0);
+      const th = THEME[s.group];
       const [r, gr, b] = th.base || [13, 17, 23];
       g.fillStyle = `rgb(${r},${gr},${b})`;
       g.fillRect(0, 0, W, H);
@@ -7422,7 +7434,6 @@
       crop(gridc, gridc.width / innerWidth);
       const skip = el => el.classList?.contains("cr-evb-slot");
       paint(await lib.picture(s.el, { width: W, height: H, skip }));
-      return { jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) };
     }
     // LinkedIn document posts take one page size (every page here is 1920x1080), at most 300 pages and 100 MB
     const LINKEDIN = { pages: 300, bytes: 100 * 1048576 };
@@ -7461,7 +7472,7 @@
       bar(0);
       say("Loading the PDF generator…");
       try {
-        const lib = await loadPdf();
+        const lib = await loadSlideRenderer();
         if (kiosk) setKiosk(false);
         setInk(null);
         setZoom(false);
@@ -8632,7 +8643,180 @@
       motion: on => setMotion(on ?? motionOff),
     };
     DECK = controller;
+    if (!EMBED && !PRESENTER) registerWebMcp();
     return controller;
+
+    function registerWebMcp() {
+      /** @typedef {{
+       * name: string,
+       * description: string,
+       * inputSchema: Record<string, unknown>,
+       * annotations?: { readOnlyHint?: boolean, untrustedContentHint?: boolean },
+       * execute(input: Record<string, unknown>, context?: { signal: AbortSignal }): unknown
+       * }} WebMcpTool */
+      const modelContext = /** @type {Document & { modelContext?: {
+       * registerTool(tool: WebMcpTool, options: { signal: AbortSignal }): Promise<void>,
+       * waitForToolsUntil?(ready: Promise<unknown>): void
+       * } }} */ (document).modelContext;
+      if (typeof modelContext?.registerTool !== "function") return;
+      webMcpRegistration?.abort();
+      const registration = webMcpRegistration = new AbortController();
+      const schema = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
+      const state = () => ({
+        ...controller.state(),
+        mode: controller.setView(),
+        tour: view?.tour ?? null,
+        customView: !!view && !view.tour,
+        captions: capOn,
+        kiosk: !!kiosk,
+      });
+      /** @param {AbortSignal} [signal] */
+      const checkDeck = signal => {
+        signal?.throwIfAborted();
+        if (registration.signal.aborted) throw new Error("This Cracktro deck is no longer active.");
+        if (pdfRun || vidRun) throw new Error("Wait for the Cracktro export to finish.");
+      };
+      let changing = false;
+      /** @param {() => { stepConsumed: boolean } | void} action @param {AbortSignal} [signal] */
+      const change = async (action, signal) => {
+        checkDeck(signal);
+        if (lobby || wizOpen() || phone.isOpen() || document.querySelector("dialog[open]"))
+          throw new Error("Close the open Cracktro dialog before changing the deck.");
+        if (changing || redT) throw new Error("Wait for the current Cracktro transition to finish.");
+        changing = true;
+        try {
+          const details = action();
+          await controller.whenSettled();
+          signal?.throwIfAborted();
+          return { ...state(), ...details };
+        } finally {
+          changing = false;
+        }
+      };
+      /** @type {WebMcpTool[]} */
+      const tools = [
+        {
+          name: "cracktro_list_slides",
+          description: "List all Cracktro slides with stable IDs, headings, and whether they belong to the current view. Also list the available named tours and their slide IDs.",
+          inputSchema: schema(),
+          annotations: { readOnlyHint: true },
+          execute: () => ({
+            slides: controller.list().map(({ index, id, heading, group, parent, header }) =>
+              ({ index, id, heading, group, parent, header, inView: vis(index) })),
+            tours: controller.tours().flatMap(name => {
+              const tour = viewFrom({ tour: name });
+              return tour ? [{ name, title: tour.title, slideIds: controller.tourSlides(name) }] : [];
+            }),
+          }),
+        },
+        {
+          name: "cracktro_get_state",
+          description: "Read the current Cracktro slide ID, index, step progress, transition status, display mode, tour, captions, and kiosk mode.",
+          inputSchema: schema(),
+          annotations: { readOnlyHint: true },
+          execute: state,
+        },
+        {
+          name: "cracktro_snap_slide",
+          description: "Return a PNG image of the current stage slide at its settled reveal step, without navigating, finishing its build, or capturing browser chrome or speaker notes.",
+          inputSchema: schema(),
+          annotations: { readOnlyHint: true },
+          execute: async (_, context) => {
+            const checkSnapshot = () => {
+              checkDeck(context?.signal);
+              if (readingMode) throw new Error("Switch to stage mode to capture a slide image.");
+            };
+            checkSnapshot();
+            const lib = await loadSlideRenderer();
+            const { index, id, revision } = await controller.whenSettled();
+            checkSnapshot();
+            const scale = Math.min(1, 1280 / Math.max(W, H));
+            const out = /** @type {HTMLCanvasElement} */ (h("canvas", {
+              width: Math.max(1, Math.round(W * scale)), height: Math.max(1, Math.round(H * scale)),
+            }));
+            try {
+              await paintSlideFrame(lib, slides[index], out);
+              checkSnapshot();
+              const after = controller.state();
+              if (after.revision !== revision || !after.settled)
+                throw new Error("The Cracktro slide changed during capture. Try again when it is settled.");
+              const png = out.toDataURL("image/png");
+              if (png === "data:,") throw new Error("Could not encode the Cracktro slide as PNG.");
+              return { content: [
+                { type: "text", text: `Cracktro slide #${id} (${out.width}x${out.height})` },
+                { type: "image", mimeType: "image/png", data: png.slice("data:image/png;base64,".length) },
+              ] };
+            } finally {
+              out.width = out.height = 0;
+            }
+          },
+        },
+        {
+          name: "cracktro_navigate",
+          description: "Control the current deck. Next and previous skip in-slide steps. Step forward/backward behaves like the stage arrow keys: it consumes a step or moves to the adjacent slide. Jump uses a stable slide ID and can leave the current tour.",
+          inputSchema: schema({
+            action: { type: "string", enum: ["next", "previous", "step_forward", "step_backward", "jump"] },
+            slideId: { type: "string", description: "Required for jump only. Use an ID from cracktro_list_slides, without the #." },
+          }, ["action"]),
+          execute: ({ action, slideId }, context) => change(() => {
+            if (action === "jump") {
+              if (typeof slideId !== "string" || !slideId) throw new Error("Jump requires a Cracktro slide ID.");
+              const index = slides.findIndex(slide => slide.id === slideId);
+              if (index < 0) throw new Error(`Unknown Cracktro slide ID: ${slideId}`);
+              if (readingMode) readGo(index);
+              else controller.go(index);
+            } else {
+              if (slideId !== undefined) throw new Error("Only jump accepts a slide ID.");
+              if (action === "step_forward" || action === "step_backward") {
+                if (readingMode) throw new Error("In-slide steps are only available in stage mode.");
+                return { stepConsumed: controller.step(action === "step_forward" ? 1 : -1) };
+              }
+              if (action !== "next" && action !== "previous") throw new Error("Choose a valid Cracktro navigation action.");
+              const forward = action === "next";
+              if (readingMode) readGo(readOrder[readAt + (forward ? 1 : -1)]);
+              else (forward ? controller.next : controller.prev)();
+            }
+          }, context?.signal),
+        },
+        {
+          name: "cracktro_set_tour",
+          description: "Start a named Cracktro tour at its first slide, or clear the filter with null to show the full deck.",
+          inputSchema: schema({ name: { type: ["string", "null"] } }, ["name"]),
+          execute: ({ name }, context) => change(() => {
+            if (name === null) controller.tour(null);
+            else if (typeof name === "string" && name) controller.tour(name);
+            else throw new Error("Supply a Cracktro tour name or null.");
+          }, context?.signal),
+        },
+        {
+          name: "cracktro_set_mode",
+          description: "Switch between the animated stage and the accessible reading view for this page without saving a preference.",
+          inputSchema: schema({ mode: { type: "string", enum: ["stage", "reading"] } }, ["mode"]),
+          execute: ({ mode }, context) => change(() => {
+            if (mode !== "stage" && mode !== "reading") throw new Error("Cracktro mode must be stage or reading.");
+            setDisplayMode(mode, false, true);
+          }, context?.signal),
+        },
+        {
+          name: "cracktro_set_captions",
+          description: "Enable or disable stage captions. Enabling captions starts auto-advancing kiosk playback; disabling captions leaves kiosk playback running. Reading view already includes any authored captions.",
+          inputSchema: schema({ enabled: { type: "boolean" } }, ["enabled"]),
+          execute: ({ enabled }, context) => change(() => {
+            if (typeof enabled !== "boolean") throw new Error("Caption enabled must be a boolean.");
+            if (enabled && readingMode) throw new Error("Switch to stage mode to enable stage captions.");
+            controller.captions(enabled);
+          }, context?.signal),
+        },
+      ];
+      const ready = Promise.all(tools.map(async tool => {
+        try {
+          await modelContext.registerTool({ ...tool, annotations: { ...tool.annotations, untrustedContentHint: true } }, { signal: registration.signal });
+        } catch (error) {
+          if (!registration.signal.aborted) console.warn(`CracktroDeck: could not register WebMCP tool "${tool.name}"`, error);
+        }
+      }));
+      modelContext.waitForToolsUntil?.(ready);
+    }
   }
 
   window.CracktroDeck = { h, letters, resetIndex, evidence, phone, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw };

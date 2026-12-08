@@ -350,6 +350,38 @@ unsupported media queries, cross-origin stylesheets and JavaScript
 `matchMedia` keep normal behavior. Mobile viewport metadata is set too.
 Without the option/link parameter, responsive behavior is unchanged.
 
+## Drive a deck with WebMCP
+
+Normal deck pages register these tools automatically through the browser's
+[WebMCP API](https://developer.chrome.com/docs/ai/webmcp/). Open the deck on
+HTTPS or localhost in a WebMCP-enabled browser, then use its agent to discover
+the tools on that tab. In Chrome, enable `chrome://flags/#enable-webmcp-testing`
+for local use, and inspect or try the tools in
+[DevTools → Application → WebMCP](https://developer.chrome.com/docs/devtools/application/webmcp/).
+For agents already using Chrome DevTools MCP, enable
+`--categoryExperimentalWebmcp` to discover and call the tools. Cracktro itself
+requires no separate MCP server, package, or deck configuration. Embeds,
+presenter windows, and browsers without the API do not register tools.
+
+| Tool | Behavior |
+| --- | --- |
+| `cracktro_list_slides` | List slide IDs, headings, current-view membership, and named tours with their slide IDs. |
+| `cracktro_get_state` | Read the current slide and steps, whether the deck has settled, and the active display mode, tour, captions, and kiosk state. |
+| `cracktro_snap_slide` | Return the current stage slide as an `image/png` content block (base64, up to 1280 px on the longest side). Keeps the current reveal step and leaves out browser chrome, dialogs, and speaker notes. |
+| `cracktro_navigate` | Use `next`, `previous`, `step_forward`, `step_backward`, or `jump` with a `slideId`. Steps behave like stage arrow keys; skipping steps uses normal stage or reading-view navigation. Jumping outside a tour leaves it. |
+| `cracktro_set_tour` | Start a tour by `name` or pass `null` to clear the filter. |
+| `cracktro_set_mode` | Switch `mode` to `stage` or `reading` without saving a preference. |
+| `cracktro_set_captions` | Set `enabled` to turn stage captions on or off. Turning them on starts auto-advancing kiosk mode; turning them off does not stop it. Reading view already includes any authored captions. |
+
+Mutation tools return the settled deck state. While a dialog, export, or
+staged transition is active, wait before changing the deck. WebMCP does not
+expose editing, PDF or video exports, or speaker notes.
+
+Snapshots use the same slide renderer as PDF export, not browser screen
+sharing. They require stage mode, do not download a file, and do not advance
+the deck. Clients that show only JSON can decode the image block's `data`
+field as base64 PNG. If a slide changes during capture, retry on the new slide.
+
 ## Settled state and screenshot automation
 
 Use the controller instead of fixed transition sleeps:

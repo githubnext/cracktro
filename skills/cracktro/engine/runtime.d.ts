@@ -1327,7 +1327,7 @@ interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
   CracktroBrandGrid?: CracktroDeck.BrandGrid.API;
   CracktroDeck: CracktroDeck.API;
-  /** The PDF engine (pdf.js beside runtime.js), loaded by the share dialog's PDF tab on first use. */
+  /** The slide renderer and PDF engine (pdf.js beside runtime.js), loaded on first export or WebMCP snapshot. */
   CracktroPdf?: {
     /** Draws an element as one frame at width x height: computed styles inlined into an SVG foreignObject, canvases, fonts and images as data URLs; `skip` drops elements. */
     picture(el: Element, opts: { width: number; height: number; skip?: (el: Element) => boolean }): Promise<HTMLImageElement>;

@@ -1,4 +1,4 @@
-// Cracktro PDF export: window.CracktroPdf, loaded by runtime.js only when the share dialog's PDF tab renders a file.
+// Cracktro slide rendering and PDF export: window.CracktroPdf, loaded by runtime.js on demand.
 // Dependency-free, no network beyond the deck's own fonts and images:
 // - picture(el) draws live DOM as one frame: every element's computed style is inlined into an SVG <foreignObject>
 //   (motion dropped, pseudo-elements kept), canvases become images, and fonts and images become data URLs, so the
