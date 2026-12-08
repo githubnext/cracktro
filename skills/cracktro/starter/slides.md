@@ -478,20 +478,38 @@ in-slide steps, reveal, onNext, onPrev, skip, space, enter, backspace
 - What happens when a slide reveals its point in pieces?
 - The right arrow plays each step first, and Command or Alt with an arrow always skips ahead.
 
-### Columns hold examples {#columns-hold-examples}
+### Hang examples below: the main line stays short {#columns-hold-examples}
 
 #### Summary
 
-A pattern slide can carry worked examples in a column below it, keeping the main line short.
+Give a pattern slide a key and its worked examples the same under value: they drop into a column below it, so → and kiosk mode step past them and the main line stays short.
 
 #### Keywords
 
-key, under, examples, column head, down arrow, depth
+key, under, column, examples, pattern slide, worked example, main line, down arrow, same group, authoring, depth
 
 #### Captions
 
-- Where do the worked examples go?
-- In a column under their pattern slide; press the down arrow to reach them.
+- Every slide on the main line is a stop the whole room has to make, even a worked example only some of them need.
+- Give the pattern a key and the example the same under value, and it drops into a column below.
+- That's the payoff: the line closes up, the right arrow goes straight past the column, and the down arrow waits for anyone who wants the detail.
+
+#### Reading
+
+[
+  {"type":"text","text":"The stage shows this band's main line, live: the slide before, this pattern slide, its real worked example and the slide after. The steps hang the example below and close the line up."},
+  {"type":"table","caption":"Hanging an example below its pattern","columns":["Step","What changes"],"rows":[["Before","The worked example sits on the main line, so → stops on it for everyone"],["key: \"examples\"","The pattern slide names a column"],["under: \"examples\"","The example, in the same group, drops into the column below the pattern"],["The line closes up","→ from the pattern goes straight to the next main-line slide; ↓ opens the column, and the dock's ↓ button shows how many examples wait below"]]},
+  {"type":"text","text":"Hang worked cases, variants and deep dives below; keep on the line anything the next slide builds on. An under value with no matching key stops the deck with an error."}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: transformation
+techniques: custom:live-band-strip, illustration
+composition: single
+animation: morph, progressive-reveal
+devices: highlight, direct-labels, annotation
 
 ### Examples are a detour: every arrow rejoins the main line {#column-example}
 
