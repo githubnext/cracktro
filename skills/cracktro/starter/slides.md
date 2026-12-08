@@ -13,11 +13,11 @@ existing talk files; it seeds captions.js once, and the docs build refreshes cap
 
 #### Summary
 
-A demoscene crack intro for the starter deck: copper bars, a bouncing chrome logo, a checkerboard floor and a sine scroller of first keys over the install and try-it commands. The deck then opens with a visual showcase and teaches the controls and skill.
+A demoscene crack intro for the starter deck: copper bars, a chrome logo, a checkerboard floor and a scroller of first keys over the install and try-it commands. The deck then opens with a visual showcase and teaches the controls and skill.
 
 #### Keywords
 
-cracktro, tutorial, starter, getting started, keyboard, demo scene, crack intro, copper bars, sine scroller
+cracktro, tutorial, starter, getting started, keyboard, demo scene, crack intro, copper bars, scroller
 
 #### Captions
 

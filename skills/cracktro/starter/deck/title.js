@@ -1,6 +1,6 @@
-// Title: a crack intro for the deck itself (starfield, copper bars, bouncing chrome logo, checkerboard floor and a
-// sine scroller), then the two commands that start a deck. CSS in .ct-hero-*; motion is transform/opacity only, so
-// the runtime pauses it off screen, and the scroller canvas draws only from tick (one still frame without motion).
+// Title: a crack intro for the deck itself (starfield, copper bars, chrome logo, checkerboard floor and a straight
+// scroller), then the two commands that start a deck. CSS in .ct-hero-*; motion is transform/opacity only, so the
+// runtime pauses it off screen, and the scroller canvas draws only from tick (one still frame without motion).
 window.CracktroDeck.slide({
   id: "title",
   css: `
@@ -45,16 +45,14 @@ window.CracktroDeck.slide({
     .ct-hero .kicker { color: #8cf2a6; letter-spacing: .42em; }
     .ct-hero .kicker b { color: #f0f6fc; font-weight: 600; }
 
-    /* the logo: chrome fill with a horizon line, extruded shadow, letters dropping in then riding a sine wave */
+    /* the logo: chrome fill with a horizon line, extruded shadow; letters drop in, then hold still (no wavy text, brand.md) */
     .ct-hero h1 { margin: 0; max-width: 1700px; font: 800 var(--fs, 210px)/1 var(--display); --wdth: 125; letter-spacing: .01em; text-transform: uppercase; color: #f0f6fc; }
     .ct-hero h1 .ch { color: transparent; -webkit-background-clip: text; background-clip: text; padding: 0 .02em .1em; margin: 0 -.02em -.1em;
       background-image: repeating-linear-gradient(180deg, transparent 0 .055em, #04150b2e .06em .07em),
         linear-gradient(180deg, #ffffff 0%, #e6fff0 22%, #8cf2a6 44%, #0a5c2a 49.5%, #03220f 50.5%, #1f9d4b 58%, #5fed83 76%, #f0fff5 100%);
       filter: drop-shadow(0 .045em 0 #062b14) drop-shadow(0 .09em 0 #03160a) drop-shadow(0 .16em .1em #000000b0); }
-    .active.ct-hero h1 .ch { animation: ct-hero-drop .9s cubic-bezier(.25,1.6,.5,1) both calc(.2s + var(--i) * 70ms),
-      ct-hero-bob 1.8s ease-in-out calc(var(--i) * -.16s) infinite alternate; }
+    .active.ct-hero h1 .ch { animation: ct-hero-drop .9s cubic-bezier(.25,1.6,.5,1) both calc(.2s + var(--i) * 70ms); }
     @keyframes ct-hero-drop { from { opacity: 0; transform: translateY(-1.1em) scaleY(1.3); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
-    @keyframes ct-hero-bob { from { translate: 0 -.04em; } to { translate: 0 .04em; } }
 
     .ct-hero-tag { margin: 6px 0 0; font: 600 44px/1.2 var(--display); font-variation-settings: "wght" 600, "wdth" 110; color: #f0f6fc; }
     .ct-hero-tag em { font-style: normal; color: transparent; -webkit-background-clip: text; background-clip: text;
@@ -78,8 +76,8 @@ window.CracktroDeck.slide({
     .ct-hero-go kbd { font: inherit; letter-spacing: 0; }
     .active.ct-hero .ct-hero-go { animation: ct-hero-blink 1.4s steps(1) 2s infinite; }
 
-    /* sine scroller: drawn on a canvas from tick */
-    .ct-hero-scroll { left: 0; top: 780px; width: 1920px; height: 220px; z-index: 2; }
+    /* scroller: one straight line drawn on a canvas from tick */
+    .ct-hero-scroll { left: 0; top: 800px; width: 1920px; height: 140px; z-index: 2; }
 
     @media (prefers-reduced-motion: reduce) {
       .ct-hero-sky i, .ct-hero-copper i, .ct-hero-plane i, .ct-hero-cmd:last-child code::after,
@@ -94,9 +92,8 @@ window.CracktroDeck.slide({
     const SCROLL =
       "\u2726  CRACKTRO  \u2726  TALK DECKS THAT PLAY LIKE DEMOS  \u2726  YOUR AGENT WRITES THE SLIDES FROM YOUR REPO  \u2726  PRESS \u2192 TO START  \u2726  G OPENS THE MAP  \u2726  M FOR MUSIC  \u2726  T SWAPS THE SKIN  \u2726  K RUNS IT AS A KIOSK  \u2726  GREETINGS TO EVERY SPEAKER WHO EVER ASKED \u201CCAN EVERYONE SEE MY SCREEN?\u201D  ";
     const CW = 1920,
-      CH = 220,
-      SPEED = 0.2, // px per ms
-      AMP = 46;
+      CH = 140,
+      SPEED = 0.2; // px per ms
     // Shrink the logo for longer titles so a replaced TITLE still fits on one or two lines.
     const fs = Math.round(Math.max(96, Math.min(210, 1500 / (0.78 * Math.max(1, [...TITLE].length)))));
     const canvas = h("canvas", { class: "ct-hero-scroll", "aria-hidden": "true", width: CW, height: CH });
@@ -127,10 +124,9 @@ window.CracktroDeck.slide({
       let x = CW - ((t * SPEED) % (total + CW));
       for (let i = 0; i < widths.length && x < CW; x += widths[i++]) {
         if (x + widths[i] < 0 || SCROLL[i] === " ") continue;
-        const y = CH / 2 + AMP * Math.sin(x * 0.0055 + t * 0.0032);
-        ctx.strokeText(SCROLL[i], x, y);
+        ctx.strokeText(SCROLL[i], x, CH / 2);
         ctx.fillStyle = fill;
-        ctx.fillText(SCROLL[i], x, y);
+        ctx.fillText(SCROLL[i], x, CH / 2);
       }
     };
     // A still (reduced motion, PDF) parks the scroller with its first letters in view.
@@ -163,7 +159,7 @@ window.CracktroDeck.slide({
       id: "title",
       group: "intro",
       notes:
-        "What: A starter deck that explains itself, opening like a demoscene crack intro: copper bars, a bouncing chrome logo, a checkerboard floor and a sine scroller listing the first keys. Every slide after this teaches one part of the cracktro runtime or the skill that edits it.\nWhy: The fastest way to learn the keys is to use them while reading about them, and the intro shows the stage can move before a word is explained.\nWhen: Press → to step through, or G for the map; replace this deck with your own talk once you know your way around.",
+        "What: A starter deck that explains itself, opening like a demoscene crack intro: copper bars, a chrome logo, a checkerboard floor and a scroller listing the first keys. Every slide after this teaches one part of the cracktro runtime or the skill that edits it.\nWhy: The fastest way to learn the keys is to use them while reading about them, and the intro shows the stage can move before a word is explained.\nWhen: Press → to step through, or G for the map; replace this deck with your own talk once you know your way around.",
       el,
       enter() {
         frozen = false;

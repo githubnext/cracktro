@@ -135,6 +135,7 @@ accurate claim about a workflow's configuration.
 
 Keep a neutral canvas/text with one accent hue per slide (`brand.md`).
 Use resolved typography variables (`theme.md`), not hard-coded font families.
+Never make text wavy: no sine scrollers or per-letter bobbing (`brand.md`).
 Never distinguish opposing states by red/green alone: prefer blue/orange with
 a label, icon, dash or other non-colour cue.
 
