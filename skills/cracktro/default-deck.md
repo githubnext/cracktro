@@ -24,7 +24,8 @@ its reference deck, not mandatory paths or content policies for other hosts.
   (`data-refresh.md`); anything else is labelled `ILLUSTRATIVE` and its notes match
   `/illustrative|synthetic|simulated/i`.
 - Scratch goes to an ignored project-local `.cracktro-work/` (never committed): `context.md`, `inventory.json`,
-  `clusters.json`, `raw/` (cached API output shared by child sessions), `stories/<slide-id>.json` (dossiers)
+  `clusters.json`, `raw/` (cached API output shared by child sessions), `brand/` (downloaded social preview,
+  README images and brand files), `stories/<slide-id>.json` (dossiers)
   and `stories/deck.json` (deck and band arcs).
 - Gate after phase 4: show the context brief, the product band's features, cluster table, band plan (each
   band's theme, question and 3 to 7 slides), deck arc and each AW's thesis. Interactive: confirm with the
@@ -34,7 +35,7 @@ its reference deck, not mandatory paths or content policies for other hosts.
 
 | # | Phase | Output |
 |---|---|---|
-| 1 | Research the context and sniff the brand | `context.md` brief, `brand.json` |
+| 1 | Research the context and sniff the brand | `context.md` brief, `brand.json`, visual identity and guidelines |
 | 2 | Inventory AWs and Actions | `inventory.json` |
 | 3 | Recover intent and mine evidence (`storytelling.md` stages 1–2) | dossier `intent`, `evidence[]`; evidence ranges in `inventory.json` |
 | 4 | Cluster, discover stories, compose the arc (stages 3–4) | `clusters.json`, dossier `narrative`, `deck.json` (gate) |
@@ -119,7 +120,8 @@ Write `context.md`, at most 15 lines:
   lines); never logos or third-party marks.
 - Sound mood: tempo, mode, texture (for example 92 bpm, dorian, soft pads with plucks).
 - Thesis: one sentence the talk proves ("Agents keep <product> <promise> while the team <does what>").
-- Brand: the product landing page and what `brand.json` found (primary, ramps, fonts); see below.
+- Brand: the product landing page and what `brand.json` found (primary, ramps, fonts); the visual identity
+  (logos found, graphical style, branding-guidelines link and its usage rules); see below.
 
 Sniff the product brand from its landing page: `homepageUrl`, else the product site the README or docs link
 first (for an org of many repositories, the product's own site, for example `https://dotnet.microsoft.com/en-us/`).
@@ -134,6 +136,37 @@ It reads the page and up to four same-origin stylesheets, then reports `primary`
 seed: `base` and `pal` from the primary's darkest shades, `accents` and `uiAccent` from the lightest
 readable ramp tint (or primary); unreadable ramps are dropped and `uiAccent` falls back to a contrasting
 neutral. Each accent keeps 4.5:1 on the base. Keep `brand.json` with the deck data; rerun it when the site changes.
+
+Then read the repository's own visual identity, downloading into the ignored `.cracktro-work/brand/` and
+viewing each image (scratch only; never commit downloads):
+
+```bash
+mkdir -p .cracktro-work/brand
+gh repo view "$REPO" --json openGraphImageUrl,usesCustomOpenGraphImage
+curl -sL "<openGraphImageUrl>" -o .cracktro-work/brand/social-preview.png
+gh api "repos/$REPO/readme" -H "Accept: application/vnd.github.raw" > .cracktro-work/brand/README.md
+grep -oE '<img[^>]+src="[^"]+"|!\[[^]]*\]\([^)]+\)|<source[^>]+srcset="[^"]+"' .cracktro-work/brand/README.md
+gh api "repos/$REPO/git/trees/HEAD?recursive=1" --jq '.tree[].path' \
+  | grep -iE '(^|/)(brand|branding|logos?|press|media-?kit|style-?guide|trademarks?)([./_-]|$)'
+```
+
+- Social preview: when `usesCustomOpenGraphImage` is `true`, the maintainers' own card is the strongest brand
+  signal; download and view it. When `false`, GitHub generated it: skip it.
+- README images: download the logo and hero images (first screen, `<picture>` light/dark variants, banners;
+  resolve relative paths against the default branch; skip CI and shields badges) and view them.
+- Graphical style: from those images and the landing page, record the style in a few words (flat, isometric,
+  pixel art, hand-drawn, 3D, photographic, line icons), its shapes and line weight, its illustration palette
+  and any recurring character or motif. Let it steer the skin, pattern, concept metaphors and the product
+  band's illustrations; match the style, never trace or redraw the artwork.
+- Branding guidelines: look for brand, logo, press or media-kit, style-guide and trademark files or folders
+  in the tree (when `truncated` is `true`, check `docs/`, `.github/` and `assets/` directly), then the README,
+  docs and landing page for a brand, press or trademark page. Record the link and its rules (approved colours
+  and fonts, logo clear space, minimum size, do-nots, permitted uses). Guidelines override what `brand.json`
+  sniffed when they differ.
+- Logos: a product logo appears on a slide only when found guidelines permit that use and the repository is
+  the host's own (not a deck about another repository); use the approved file as published, unmodified,
+  within its clear space and minimum size, and cite the guidelines link in the notes. Otherwise logos are
+  style input only.
 
 When history or team composition can support the deck thesis, record dated public milestones and aggregate
 team roles with sources, windows and snapshot dates. For an activity grid, collect reproducible daily counts
@@ -311,7 +344,9 @@ after the product.
 - Brand: `skin.base` and `skin.pal` set the dark canvas and glows, `skin.uiAccent` the chrome `--ui-accent`
   and title gradient hue; band accents come from `skin.accents`, matched to the semantic hues (`brand.md`),
   and never red against green for opposing states. The brand tints the deck; it does not replace the rules:
-  neutral text, one accent hue per slide, no logos, marks or mascots of the product.
+  neutral text, one accent hue per slide, no product mascots, and no product logo or mark unless its
+  branding guidelines permit it (phase 1 Logos). Follow the graphical style and branding guidelines recorded
+  in `context.md`.
 - Fonts: use a sniffed family only when it is OFL or similarly licensed and you ship it with its licence
   under the deck's `fonts/`; otherwise keep Mona Sans and Monaspace.
 - Keep a neutral fallback skin (the starter's) second in `SKINS` for projectors and print.
