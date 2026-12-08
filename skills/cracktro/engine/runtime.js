@@ -287,8 +287,9 @@
   };
   // create({ scheme: "light" }) starts every band from this instead: a pale canvas, a dark pattern, glows that tint by
   // multiplying (additive glows cannot darken a light base) and Primer light accents. Glow and pattern stay faint so
-  // muted #59636e text keeps 4.5:1 where every glow and a major line overlap. The author picks the scheme; the
-  // runtime never follows prefers-color-scheme, and no skin turns a dark band light or a light band dark.
+  // muted #59636e text keeps 4.5:1 where every glow and a major line overlap. Light mode (scheme "light", scheme "auto"
+  // under prefers-color-scheme: light, or a skin with scheme "light") shows every band light: a band authored dark gets
+  // its config.lightThemes[group] variant over one derived by autoLight below.
   const LIGHT_THEME = {
     ...DEFAULT_THEME,
     base: [246, 248, 250],
@@ -300,6 +301,66 @@
     blend: "multiply",
   };
   const SCHEMES = { dark: DEFAULT_THEME, light: LIGHT_THEME };
+  // Colour math for derived light bands and the deck colours they adjust: [r, g, b] in 0..255.
+  const hexRgb = hex => {
+    let s = String(hex).replace("#", "");
+    if (s.length < 6) s = [...s].map(c => c + c).join("");
+    return [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
+  };
+  const rgbHex = rgb => "#" + rgb.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("");
+  const luminance = rgb =>
+    rgb.reduce((y, v, i) => {
+      const c = v / 255;
+      return y + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  const rgbHsl = ([r, g, b]) => {
+    [r, g, b] = [r / 255, g / 255, b / 255];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (!d) return [0, 0, l];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, s, l];
+  };
+  const hslRgb = (h, s, l) => {
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return [r, g, b].map(v => Math.round((v + m) * 255));
+  };
+  // The colour of the same hue and saturation whose luminance is nearest y (HSL lightness, searched by bisection).
+  const withLuminance = (rgb, y) => {
+    const [h, s] = rgbHsl(rgb);
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (luminance(hslRgb(h, s, mid)) < y) lo = mid;
+      else hi = mid;
+    }
+    return hslRgb(h, s, hi);
+  };
+  // Mirror a colour between a dark and a light canvas: same hue and saturation, with its contrast against black carried
+  // over to white ((Y + 0.05) / 0.05 = 1.05 / (Y' + 0.05)), so text that read on a dark band reads as well on a light one.
+  const mirrorRgb = rgb => withLuminance(rgb, 0.0525 / (luminance(rgb) + 0.05) - 0.05);
+  const atLeast = (rgb, y) => (luminance(rgb) >= y ? rgb : withLuminance(rgb, y));
+  const atMost = (rgb, y) => (luminance(rgb) <= y ? rgb : withLuminance(rgb, y));
+  // The light variant of a dark band theme: mirrored colours on a canvas at least as pale as LIGHT_THEME's, pastel glows
+  // that multiply, a dark pattern no stronger than LIGHT_THEME's (dots and cross marks are larger, so fainter), and
+  // accents dark enough for 4.5:1 on white (accent[3], a dark theme's deep tone, becomes a pale one like LIGHT_THEME's).
+  const autoLight = th => {
+    const t = { ...DEFAULT_THEME, ...th };
+    const big = t.pattern === "dots" || t.pattern === "cross";
+    const hex = (c, f) => (/^#(?:[0-9a-f]{3}){1,2}$/i.test(c) ? rgbHex(f(mirrorRgb(hexRgb(c)))) : c);
+    const accent = t.accent.map((c, i) => hex(c, rgb => (i < 3 ? atMost(rgb, 1.05 / 4.5 - 0.05) : atLeast(rgb, 0.6))));
+    return {
+      ...t,
+      base: atLeast(mirrorRgb(t.base), luminance(LIGHT_THEME.base)),
+      pal: t.pal.map(c => hex(c, rgb => atLeast(rgb, 0.5))),
+      grid: [31, 35, 40, Math.min(t.grid[3], LIGHT_THEME.grid[3]), Math.min(t.grid[4], big ? 0.02 : LIGHT_THEME.grid[4])],
+      glow: (t.glow ?? 1) * 0.5,
+      accent,
+      light: true,
+      blend: "multiply",
+    };
+  };
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = "aw-skin";
   // A skin is a data-only overlay on the band themes (see resolveTheme in create); a deck lists them in config.skins.
@@ -2104,9 +2165,12 @@
   *, *::before, *::after, *::backdrop { cursor: default !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d1117; color: #f0f6fc;
     font-family: var(--sans); -webkit-font-smoothing: antialiased; }
-  /* create({ scheme: "light" }): the author's choice, never prefers-color-scheme */
+  /* light mode (data-scheme: scheme "light", scheme "auto" under prefers-color-scheme: light, or a skin's scheme "light") */
   html[data-scheme="light"], html[data-scheme="light"] body { background: #f6f8fa; color-scheme: light; }
   html[data-scheme="light"] body.light { color: #1f2328; }
+  /* slides resolve light-dark(light, dark) by their band */
+  .stage { color-scheme: dark; }
+  body.light .stage { color-scheme: light; }
   html.cracktro-reading, body.cracktro-reading { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; }
   body.cracktro-reading > .cracktro-stage-only, .cracktro-reader[hidden] { display: none !important; }
   .cracktro-reader {
@@ -3202,6 +3266,114 @@
       return s;
     });
 
+  // ---------- derived light colours ----------
+  // In light mode a band authored dark is shown light (autoLight), and its deck colours follow automatically: each colour
+  // literal in the deck's CSS (colour properties and custom properties) and in its slides' inline styles and SVG colour
+  // attributes is mirrored (mirrorRgb keeps its hue and its contrast with the canvas). CSS rules are restated under
+  // :where(body.cr-auto-light) :is(<selector>), which keeps each selector's specificity, so rules the author already
+  // wrote for light bands (selectors naming .light) still win; those rules, light-dark() values and prefers-color-scheme
+  // blocks are left alone. Inline colours become light-dark(mirrored, dark): the stage's color-scheme follows the band.
+  // Canvas drawing, images and styles slide code sets later are not adjusted; they use light-dark() or check
+  // document.body.classList.contains("light").
+  const COLOR_PROP = /^(?:color|caret-color|accent-color|fill|stroke|stop-color|flood-color|lighting-color|outline-color|column-rule-color|text-decoration-color|text-emphasis-color|-webkit-text-fill-color|-webkit-text-stroke-color|background-color|background-image|border-image-source|border(?:-(?:top|right|bottom|left|block-start|block-end|inline-start|inline-end))?-color|box-shadow|text-shadow|filter|--.+)$/;
+  const COLOR_TOKEN = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|\b[a-z]+\b/gi;
+  const NOT_COLOR = new Set(["currentcolor", "transparent", "inherit", "initial", "unset", "revert", "none"]);
+  /** @type {CanvasRenderingContext2D | null | undefined} */
+  let colorCtx;
+  const mirrored = new Map();
+  /** @param {string} token @returns {string | null} */
+  const mirrorColor = token => {
+    if (mirrored.has(token)) return mirrored.get(token);
+    let out = null;
+    if (!NOT_COLOR.has(token.toLowerCase()) && CSS.supports("color", token) && (colorCtx ??= document.createElement("canvas").getContext("2d"))) {
+      // the canvas normalises any sRGB colour to #rrggbb or rgba(r, g, b, a)
+      colorCtx.fillStyle = "#000";
+      colorCtx.fillStyle = token;
+      const v = String(colorCtx.fillStyle);
+      const m = /^#[0-9a-f]{6}$/i.exec(v) || /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(v);
+      if (m) {
+        const x = mirrorRgb(m.length === 1 ? hexRgb(v) : m.slice(1, 4).map(Number));
+        out = m.length === 1 || +m[4] === 1 ? rgbHex(x) : `rgb(${x.join(" ")} / ${m[4]})`;
+      }
+    }
+    mirrored.set(token, out);
+    return out;
+  };
+  /** @param {string} value */
+  const mirrorValue = value => (/light-dark\(|url\(|["']/i.test(value) ? value : value.replace(COLOR_TOKEN, t => mirrorColor(t) ?? t));
+  // Split a selector list at top-level commas.
+  /** @param {string} text */
+  const selectorList = text => {
+    const out = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === "(" || c === "[") depth++;
+      else if (c === ")" || c === "]") depth--;
+      else if (c === "," && !depth) {
+        out.push(text.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+    out.push(text.slice(start).trim());
+    return out.filter(Boolean);
+  };
+  const PSEUDO_ELEMENT = /::?(?:before|after|first-line|first-letter|marker|placeholder|selection|backdrop|file-selector-button|-webkit-[\w-]+)(?:\([^)]*\))?$/i;
+  // The selector scoped to derived light bands, with the same specificity.
+  /** @param {string} sel */
+  const lightSelector = sel => {
+    const pe = PSEUDO_ELEMENT.exec(sel)?.[0] || "";
+    const s = sel.slice(0, sel.length - pe.length);
+    if (/^(?::root|html)(?![\w-])[^\s>+~]*$/i.test(s)) return `${s}:where(:has(> body.cr-auto-light))${pe}`;
+    if (/^body(?![\w-])[^\s>+~]*$/i.test(s)) return `${s}:where(.cr-auto-light)${pe}`;
+    return `:where(body.cr-auto-light) :is(${s || "*"})${pe}`;
+  };
+  /** @param {CSSRuleList} rules @returns {string} */
+  const lightRules = rules => {
+    let css = "";
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) {
+        const decls = [];
+        for (const name of Array.from(rule.style)) {
+          if (!COLOR_PROP.test(name)) continue;
+          const v = rule.style.getPropertyValue(name), m = mirrorValue(v);
+          if (m !== v) decls.push(`${name}: ${m}${rule.style.getPropertyPriority(name) ? " !important" : ""}`);
+        }
+        const sels = decls.length ? selectorList(rule.selectorText).filter(sel => !/\.light(?![\w-])/.test(sel)) : [];
+        if (sels.length) css += `${sels.map(lightSelector).join(", ")} { ${decls.join("; ")} }\n`;
+      } else if ("cssRules" in rule && !(rule instanceof CSSKeyframesRule) && !/prefers-color-scheme/i.test(rule.cssText.slice(0, rule.cssText.indexOf("{")))) {
+        const inner = lightRules(/** @type {CSSGroupingRule} */ (rule).cssRules);
+        if (inner) css += `${rule.cssText.slice(0, rule.cssText.indexOf("{"))}{\n${inner}}\n`;
+      }
+    }
+    return css;
+  };
+  const SVG_COLORS = ["fill", "stroke", "stop-color", "flood-color", "lighting-color"];
+  // Light versions of the deck's colours for the slides that may be shown derived light: CSS rules for the deck's style
+  // sheets and SVG colour attributes (zero specificity, like the attributes), with the slides' inline styles rewritten.
+  /** @param {(CSSStyleSheet | null)[]} sheets @param {Element[]} roots */
+  const deriveLight = (sheets, roots) => {
+    let css = sheets.map(sheet => (sheet ? lightRules(sheet.cssRules) : "")).join("");
+    const attrs = new Set();
+    for (const root of roots)
+      for (const el of [root, ...root.querySelectorAll("*")]) {
+        const style = /** @type {HTMLElement} */ (el).style;
+        for (const name of Array.from(style || [])) {
+          if (!COLOR_PROP.test(name)) continue;
+          const v = style.getPropertyValue(name);
+          const m = mirrorValue(v) === v ? v : v.replace(COLOR_TOKEN, t => (mirrorColor(t) ? `light-dark(${mirrorColor(t)}, ${t})` : t));
+          if (m !== v) style.setProperty(name, m, style.getPropertyPriority(name));
+        }
+        for (const name of SVG_COLORS) {
+          const v = el.getAttribute(name);
+          if (v == null || !mirrorColor(v.trim())) continue;
+          el.setAttribute("data-cr-light", "");
+          attrs.add(`:where(body.cr-auto-light [data-cr-light][${name}="${CSS.escape(v)}"]) { ${name}: ${mirrorColor(v.trim())} }`);
+        }
+      }
+    return css + [...attrs].join("\n");
+  };
+
   // ---------- create ----------
   // config: { slides (array, or factory receiving services; omit to build CracktroDeck.slide modules), kit, themes, bands, solo, prototypes, tours, last, sound, css, width, height }.
   // Returns a controller: { slides, rows, go, next, prev, band, current }.
@@ -3213,9 +3385,12 @@
   function create(config = {}) {
     const h = chromeElement;
     const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "dark" } = config;
-    if (!Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark" or "light", not ${JSON.stringify(SCHEME)}`);
-    const SCHEME_THEME = SCHEMES[SCHEME];
-    document.documentElement.dataset.scheme = SCHEME;
+    if (SCHEME !== "auto" && !Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark", "light" or "auto", not ${JSON.stringify(SCHEME)}`);
+    for (const [name, sk] of Object.entries(config.skins || {}))
+      if (sk?.scheme !== undefined && sk.scheme !== "light") throw new Error(`CracktroDeck.create: skin ${JSON.stringify(name)} scheme must be "light", not ${JSON.stringify(sk.scheme)}`);
+    // Bands start from the authored scheme's theme ("auto" decks are authored dark).
+    const SCHEME_THEME = SCHEMES[SCHEME === "light" ? "light" : "dark"];
+    const prefersLight = matchMedia("(prefers-color-scheme: light)");
     const viewport = desktopViewport(config, location.search);
     if (viewport && Object.values(viewport).every(n => Number.isFinite(n) && n >= 320 && n <= 16384)) {
       DESKTOP_VIEWPORT = viewport;
@@ -3251,21 +3426,51 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
+    // Light mode: scheme "light", scheme "auto" while the viewer prefers light, or a skin with scheme "light".
+    /** @returns {"dark" | "light"} */
+    const modeFor = (sk, prefLight = prefersLight.matches) => (SCHEME === "light" || sk?.scheme === "light" || (SCHEME === "auto" && prefLight) ? "light" : "dark");
     // scheme default (DEFAULT_THEME, or LIGHT_THEME for scheme "light") < config.themes[g] < skin.band < skin.dark or
     // skin.light (by the band's own light flag) < skin.bands[g], except the keys a band theme lists in `fixed` (e.g.
-    // Brand Grid's pure white, gridless background), which no skin changes
-    const resolveTheme = (g, sk = SKINS[skin]) => {
+    // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
+    // `derived`: autoLight(that dark theme) < config.lightThemes[g] < skin.light, its fixed keys again winning.
+    const resolveTheme = (g, sk = SKINS[skin], mode = modeFor(sk)) => {
       const base = { ...SCHEME_THEME, ...config.themes?.[g] };
       const kept = Object.fromEntries((base.fixed || []).map(k => [k, base[k]]));
-      return { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: base.light };
+      const own = { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: !!base.light };
+      if (mode === "dark" || own.light) return own;
+      const lit = { ...autoLight(own), ...config.lightThemes?.[g] };
+      const keptLit = Object.fromEntries((base.fixed || []).map(k => [k, lit[k]]));
+      return { ...lit, ...sk?.light, ...keptLit, light: true, derived: true };
     };
-    const buildThemes = () => GROUPS.forEach(g => (THEME[g] = resolveTheme(g)));
+    /** @type {"dark" | "light"} */
+    let MODE = "dark";
+    const buildThemes = () => {
+      MODE = modeFor(SKINS[skin]);
+      document.documentElement.dataset.scheme = MODE;
+      GROUPS.forEach(g => (THEME[g] = resolveTheme(g)));
+    };
     buildThemes();
     // A row's display name: its band title, its solo label, or the raw group id.
     const rowName = g => BANDS[g]?.[0] || SOLO[g] || g;
     document.head.append(Object.assign(document.createElement("style"), { textContent: runtimeCss(W, H) }));
     const allCss = [css, ...modules.map(m => m.css || "")].filter(Boolean).join("\n");
-    if (allCss) document.head.append(Object.assign(document.createElement("style"), { textContent: allCss }));
+    const deckCssEl = allCss ? Object.assign(document.createElement("style"), { textContent: allCss }) : null;
+    if (deckCssEl) document.head.append(deckCssEl);
+    // Derived light bands' colours (deriveLight), built the first time one shows, right after the deck CSS so they win.
+    /** @type {HTMLStyleElement | null} */
+    let lightCssEl = null;
+    const paintLight = th => {
+      if (th.derived && !lightCssEl) {
+        const lit = new Set(GROUPS.filter(g => !{ ...SCHEME_THEME, ...config.themes?.[g] }.light));
+        lightCssEl = Object.assign(document.createElement("style"), { id: "cracktro-auto-light" });
+        // band headers are the runtime's, already painted from THEME
+        lightCssEl.textContent = deriveLight([deckCssEl?.sheet || null], slides.filter(s => lit.has(s.group) && !s.header).map(s => s.el));
+        if (deckCssEl) deckCssEl.after(lightCssEl);
+        else document.head.append(lightCssEl);
+      }
+      document.body.classList.toggle("light", !!th.light);
+      document.body.classList.toggle("cr-auto-light", !!th.derived);
+    };
     // Typography: config.type overlaid by the skin's type, rendered after the deck CSS so it wins. The @font-face rules
     // sit in their own element, rewritten only when they change: rewriting them reloads every face, and text would be
     // measured (band-header tiles fitted) with fallback metrics until the reload ends.
@@ -3273,6 +3478,13 @@
     const typeVarsEl = document.createElement("style");
     document.head.append(typeEl, typeVarsEl);
     let tokenKeys = [];
+    // Tokens are authored for the deck's scheme (a light-mode skin's own for light); in light mode a dark deck's are
+    // mirrored like its CSS, then config.lightTokens and the skin's lightTokens configure them explicitly.
+    const tokensFor = (sk, mode) => {
+      if (mode !== "light") return { ...config.tokens, ...sk.tokens };
+      const lightOf = t => (SCHEME === "light" ? t : Object.fromEntries(Object.entries(t || {}).map(([k, v]) => [k, mirrorValue(String(v))])));
+      return { ...lightOf(config.tokens), ...(sk.scheme === "light" ? sk.tokens : lightOf(sk.tokens)), ...config.lightTokens, ...sk.lightTokens };
+    };
     const paintSkin = () => {
       const sk = SKINS[skin] || {};
       const type = { ...config.type, ...sk.type, faces: [...(config.type?.faces || []), ...(sk.type?.faces || [])] };
@@ -3281,7 +3493,7 @@
       typeVarsEl.textContent = tc.rules;
       const root = document.documentElement;
       for (const k of tokenKeys) root.style.removeProperty(k);
-      const tokens = { ...config.tokens, ...sk.tokens };
+      const tokens = tokensFor(sk, MODE);
       tokenKeys = Object.keys(tokens).filter(k => k.startsWith("--"));
       for (const k of tokenKeys) root.style.setProperty(k, String(tokens[k]));
       if (skin) root.dataset.skin = skin;
@@ -3294,12 +3506,13 @@
     // --ld-* overrides. Each skin's --ld-* colours (its first band's base, its --ui-accent, then tokens and the
     // skin's loader field) are saved in localStorage aw-loader, so the next visit's first paint matches the skin.
     const LOADER = config.loader === false ? false : config.loader || {};
-    const loaderTokens = sk => {
-      const th = resolveTheme(slides[0].group, sk);
-      const accent = { ...config.tokens, ...sk.tokens }["--ui-accent"];
+    const loaderTokens = (sk, prefLight) => {
+      const mode = modeFor(sk, prefLight);
+      const th = resolveTheme(slides[0].group, sk, mode);
+      const accent = tokensFor(sk, mode)["--ui-accent"];
       return {
         "--ld-bg": `rgb(${(th.base || DEFAULT_THEME.base).join(",")})`,
-        ...(th.light ? { "--ld-fg": "#1f2328", "--ld-muted": "#59636e", "--ld-track": "#1f232826" } : {}),
+        ...(th.light ? { "--ld-fg": "#1f2328", "--ld-muted": "#59636e", "--ld-track": "#1f232826" } : { "--ld-fg": "#f0f6fc", "--ld-muted": "#9198a1", "--ld-track": "#ffffff1f" }),
         ...(accent ? { "--ld-accent": String(accent) } : {}),
         ...LOADER.tokens,
         ...sk.loader,
@@ -3310,9 +3523,15 @@
       if (!el) return;
       if (LOADER === false || readingMode) return el.remove();
       try {
-        const skins = Object.fromEntries((SKIN_NAMES.length ? SKIN_NAMES : [""]).map(n => [n, loaderTokens(SKINS[n] || {})]));
-        const map = JSON.stringify({ default: SKIN_DEFAULT, skins });
-        if (localStorage.getItem("aw-loader") !== map) localStorage.setItem("aw-loader", map);
+        // scheme "auto" saves both schemes' maps (aw-loader-dark, aw-loader-light): index.html's head script copies the
+        // viewer's into aw-loader before the loader reads it.
+        const save = (key, prefLight) => {
+          const skins = Object.fromEntries((SKIN_NAMES.length ? SKIN_NAMES : [""]).map(n => [n, loaderTokens(SKINS[n] || {}, prefLight)]));
+          const map = JSON.stringify({ default: SKIN_DEFAULT, skins });
+          if (localStorage.getItem(key) !== map) localStorage.setItem(key, map);
+        };
+        save("aw-loader", prefersLight.matches);
+        if (SCHEME === "auto") for (const m of ["dark", "light"]) save(`aw-loader-${m}`, m === "light");
       } catch {}
       const fade = reducedMotion() ? 0 : Math.max(0, LOADER.fade ?? 400);
       const hold = Math.max(0, (LOADER.hold ?? 0) - performance.now());
@@ -4247,14 +4466,9 @@
     const skt = h("div", { class: "skt cracktro-stage-only", role: "status", "aria-live": "polite" });
     document.body.append(skt);
     let sktT = 0;
-    function setSkin(name, persist = true) {
-      if (!skinOk(name)) return skin;
-      if (persist)
-        try {
-          localStorage.setItem(SKIN_KEY, name);
-        } catch {}
-      if (name === skin) return skin;
-      skin = name;
+    // Re-resolve every band theme after a skin or colour-scheme change; announces a new mode as cracktro:scheme.
+    function restyle() {
+      const was = MODE;
       buildThemes();
       paintSkin();
       for (const r of rows)
@@ -4263,13 +4477,27 @@
           r.header.el.style.setProperty("--bh", c[0]);
           r.header.el.style.setProperty("--bh2", c[2]);
         }
-      fitTiles();
-      document.fonts?.ready.then(fitTiles);
       for (const s of slides) s.red = !!THEME[s.group].red;
       if (cur >= 0 && !redT) {
         if (slides[cur].red) paintWash(THEME[slides[cur].group]);
         wash.classList.toggle("on", !!slides[cur].red);
+        paintLight(THEME[slides[cur].group]);
       }
+      if (MODE !== was) dispatchEvent(new CustomEvent("cracktro:scheme", { detail: { scheme: MODE } }));
+    }
+    // scheme "auto" follows the viewer's prefers-color-scheme as it changes
+    if (SCHEME === "auto") prefersLight.addEventListener("change", restyle);
+    function setSkin(name, persist = true) {
+      if (!skinOk(name)) return skin;
+      if (persist)
+        try {
+          localStorage.setItem(SKIN_KEY, name);
+        } catch {}
+      if (name === skin) return skin;
+      skin = name;
+      restyle();
+      fitTiles();
+      document.fonts?.ready.then(fitTiles);
       const sk = SKINS[skin];
       skt.replaceChildren(sk.title || skin, ...(sk.summary ? [h("small", {}, sk.summary)] : []));
       skt.classList.add("on");
@@ -4629,7 +4857,7 @@
         wash.classList.remove("on");
         redT = setTimeout(() => {
           bgN = n;
-          document.body.classList.toggle("light", !!THEME[slides[n].group].light);
+          paintLight(THEME[slides[n].group]);
           redT = setTimeout(() => {
             redT = null;
             show(n, true, restart ? 1 : undefined);
@@ -4649,7 +4877,7 @@
         sfx.techno(slides[n].techno || 0);
       }
       const th = THEME[slides[n].group];
-      document.body.classList.toggle("light", !!th.light);
+      paintLight(th);
       if (cur >= 0 && !readingMode) sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
       const vert = cur >= 0 && slides[n].group !== slides[cur].group ? (dir > 0 ? "up" : "down") : cur >= 0 && colOf(slides[n]) && colOf(slides[n]) === colOf(slides[cur]) ? (dir > 0 ? "up" : "down") : null;
       const TR = ["up-in", "up-out", "down-in", "down-out"];
@@ -8616,7 +8844,7 @@
           wash.classList.remove("cover");
           wash.classList.toggle("on", !!slides[cur].red);
           wash.style.transitionDuration = "";
-          document.body.classList.toggle("light", !!THEME[slides[cur].group].light);
+          paintLight(THEME[slides[cur].group]);
         }
         setInk(null);
         setZoom(false);
@@ -8700,6 +8928,7 @@
       },
       skin: skinApi,
       skins: () => [...SKIN_NAMES],
+      scheme: () => MODE,
       font,
       kiosk: on => setKiosk(on ?? !kiosk),
       captions: on => setCap((capPref = on ?? !capOn)),

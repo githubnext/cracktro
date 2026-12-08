@@ -66,7 +66,7 @@ declare namespace CracktroDeck {
     prog: number[];
     music?: string;
     red?: boolean;
-    /** A light band: dark text and chrome on a pale canvas. Defaults to the deck's `scheme`; skins never change it. */
+    /** A light band: dark text and chrome on a pale canvas. Defaults to the deck's `scheme`; skins never change it. In light mode a band authored dark is shown light anyway (see `Config.lightThemes`). */
     light?: boolean;
     /** How the glow blobs meet the canvas: "lighter" adds light (dark canvases), "multiply" tints (light canvases). Default "lighter", or "multiply" under scheme "light". */
     blend?: "lighter" | "multiply";
@@ -135,17 +135,21 @@ declare namespace CracktroDeck {
     ui?: number | false;
   }
 
-  /** A data-only look (T, ?skin=<name>): theme overlays in order band < dark or light (by the band's own flag) < bands[group]; `light` itself never changes. */
+  /** A data-only look (T, ?skin=<name>): theme overlays in order band < dark or light (by the band's own flag) < bands[group]; `light` itself never changes. In light mode a band authored dark takes its derived light theme, then `light`. A dual skin sets both `dark` and `light`; omit `light` to derive it. */
   interface Skin {
     title?: string;
+    /** "light" forces light mode while the skin is active, in any deck scheme (e.g. a projector or print look). */
+    scheme?: "light";
     /** One line shown in the switch toast and the share dialog. */
     summary?: string;
     band?: Partial<Theme>;
     dark?: Partial<Theme>;
     light?: Partial<Theme>;
     bands?: Record<string, Partial<Theme>>;
-    /** CSS custom properties set on <html>: chrome tokens --ui-accent, --ui-bg, --ui-line, --ui-fg, --ui-hi, --ui-dot, or any deck token. */
+    /** CSS custom properties set on <html>: chrome tokens --ui-accent, --ui-bg, --ui-line, --ui-fg, --ui-hi, --ui-dot, or any deck token. In light mode a dark deck's colours here are mirrored, unless the skin forces light. */
     tokens?: Record<string, string | number>;
+    /** Tokens for light mode, over the (mirrored) `tokens`. */
+    lightTokens?: Record<string, string | number>;
     type?: Typography;
     sound?: SoundStyle;
     /** First-paint loader overrides for this skin: --ld-bg, --ld-fg, --ld-muted, --ld-accent, --ld-track, --ld-font, --ld-size. */
@@ -327,9 +331,17 @@ declare namespace CracktroDeck {
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
     /** Deck-wide helpers and data merged into the services passed to slide builders. */
     kit?: (services: Services) => Record<string, any>;
-    /** The author's colour scheme, never switched automatically (prefers-color-scheme is ignored): "dark" (default) or "light", whose bands start from a pale canvas, dark pattern, multiplied glows and Primer light accents. Any other value throws. */
-    scheme?: "dark" | "light";
+    /**
+     * The deck's colour scheme: "dark" (default, ignores prefers-color-scheme), "light" (forced light mode: bands start from a pale canvas, dark pattern,
+     * multiplied glows and Primer light accents) or "auto" (authored dark; light mode while the viewer prefers light, following changes live). Any other
+     * value throws. In light mode every band is light: one authored dark takes `lightThemes[group]` over a derived light theme, and the deck's CSS colours,
+     * inline colours and SVG colour attributes in its slides are mirrored automatically (rules the author scopes to `.light` and `light-dark()` values are
+     * kept). `<html data-scheme>`, `controller.scheme()` and the window event `cracktro:scheme` report the mode.
+     */
+    scheme?: "dark" | "light" | "auto";
     themes?: Record<string, Partial<Theme>>;
+    /** Light-mode overrides for bands authored dark, over the light theme derived from each band's dark one. */
+    lightThemes?: Record<string, Partial<Theme>>;
     /** Band title, subtitle and optional header slide id (defaults to the group). */
     bands?: Record<string, [title: string, subtitle: string, id?: string]>;
     solo?: Record<string, string>;
@@ -337,8 +349,10 @@ declare namespace CracktroDeck {
     tours?: Record<string, Tour>;
     /** Deck typography (see Typography); a skin's `type` overlays it. */
     type?: Typography;
-    /** CSS custom properties set on <html> for every skin; a skin's `tokens` overlay them. */
+    /** CSS custom properties set on <html> for every skin; a skin's `tokens` overlay them. Light mode mirrors a dark or auto deck's colours here. */
     tokens?: Record<string, string | number>;
+    /** Tokens for light mode, over the (mirrored) `tokens`; a skin's `lightTokens` overlay them. */
+    lightTokens?: Record<string, string | number>;
     /** Named looks cycled with T / Shift+T, linked with `skin=<name>` and remembered in localStorage (aw-skin). */
     skins?: Record<string, Skin>;
     /** Default skin name; defaults to the first in `skins`. */
@@ -434,6 +448,8 @@ declare namespace CracktroDeck {
     /** Read the active skin, or switch to one (throws on an unknown name) and return it. */
     skin(name?: string): string;
     skins(): string[];
+    /** The colour mode in effect: "light" under scheme "light", scheme "auto" while the viewer prefers light, or a skin with scheme "light"; else "dark". */
+    scheme(): "dark" | "light";
     font: API["font"];
     /** Start (`true`), stop (`false`) or toggle kiosk mode; returns whether it is on. Fullscreen needs a user gesture, so a scripted start rotates in the window. */
     kiosk(on?: boolean): boolean;

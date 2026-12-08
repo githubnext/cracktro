@@ -35,18 +35,43 @@ New tutorial decks include them automatically; rerunning the scaffold preserves
 an existing `deck.js`, so add the entries to that deck's `SKINS` to adopt them.
 The minimal starter leaves skins to the author.
 
-### Light decks
+### Light decks and colour schemes
 
-A deck is dark unless its author writes `create({ scheme: "light" })` (or scaffolds with `--scheme light`). The
-runtime never reads `prefers-color-scheme`, and no skin or link switches a deck between schemes: write a light
-deck's colours, slide CSS and captures for a pale canvas only. The scheme sets `<html data-scheme>`, the page
-background and the default band theme: `light: true`, base `#f6f8fa`, faint dark pattern ink, `glow: 0.5`,
-`blend: "multiply"` (glows tint the canvas; additive glows cannot darken it) and Primer light blue accents.
-A band theme may still set `light: false` explicitly. Skins cannot: the resolved `light` flag always comes from
-the band, so a light deck's skins use only the `light` layer (the light starter ships `paper`, `print` and
-`sky`). Keep `accent[2]` dark (at least 4.5:1 on the base and on white): band headers use it for card numbers and
-the key chip. Dots and crosses draw 2.5x the major grid alpha, which is too dark on a light canvas unless
-`grid[3]` and `grid[4]` drop to match.
+The author picks the deck's scheme in `create({ scheme })` (or `scaffold.mjs --scheme`):
+
+- `"dark"` (default): dark mode for every viewer; `prefers-color-scheme` is ignored.
+- `"light"`: forced light mode. Write the deck's colours, slide CSS and captures for a pale canvas. Bands start
+  from the light default theme: `light: true`, base `#f6f8fa`, faint dark pattern ink, `glow: 0.5`,
+  `blend: "multiply"` (glows tint the canvas; additive glows cannot darken it) and Primer light blue accents.
+- `"auto"`: a dark deck that switches to light mode while the viewer prefers light, live as the preference
+  changes. Author it dark; the light mode is derived (below) unless configured.
+
+A skin with `scheme: "light"` forces light mode while it is active, in any deck (a projector or print look).
+`<html data-scheme>`, `controller.scheme()` and the window event `cracktro:scheme` (`detail.scheme`) report the
+mode in effect.
+
+In light mode every band is light. A band authored light (its theme, or the light scheme, sets `light: true`)
+keeps its theme plus the skin's `light` layer. A band authored dark becomes a *derived* light band, so every colour
+is either configured for both modes or adjusted automatically:
+
+- Its theme is the dark one (with the skin's `band`, `dark` and `bands` layers) mirrored by `autoLight` in
+  `runtime.js`: same hues, each colour's contrast against black carried over to white, a canvas at least as pale
+  as `#f6f8fa`, pastel glows that multiply, faint dark pattern ink, and `accent[0..2]` dark enough for 4.5:1 on
+  white. Then `config.lightThemes[group]` and the skin's `light` layer override it, so a dual skin sets both
+  `dark` and `light`.
+- `config.tokens` and a skin's `tokens` are mirrored the same way (unless the deck scheme is light, or the skin
+  forces light), then `config.lightTokens` and a skin's `lightTokens` override them.
+- The deck CSS (`config.css` and slide modules' `css`), inline style colours and SVG colour attributes in its
+  slides are mirrored while the band shows (`body.cr-auto-light`). Rules you scope to `.light` (for example
+  `body.light .card { ... }`), values already written with `light-dark(light, dark)` and `prefers-color-scheme`
+  blocks are left alone and win; the stage's `color-scheme` follows the band, so `light-dark()` resolves per band.
+- Not adjusted: canvas drawing, images, keyframes, nested CSS rules and styles slide code sets after the deck
+  starts. Read `document.body.classList.contains("light")` in slide code, or use `light-dark()`.
+
+A band theme may still set `light: false` explicitly; it is a dark band in dark mode and derived in light mode.
+Skins never change the authored `light` flag. Keep `accent[2]` dark (at least 4.5:1 on the base and on white):
+band headers use it for card numbers and the key chip. Dots and crosses draw 2.5x the major grid alpha, which is
+too dark on a light canvas unless `grid[3]` and `grid[4]` drop to match.
 
 Never add skin logic to `runtime.js` or to slide code. If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 

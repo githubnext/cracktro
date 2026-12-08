@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --scheme light | --reading | --validate-sources]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --scheme light|auto | --reading | --validate-sources]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
 // starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
 // authoring skeleton with --minimal. --scheme light (default dark) writes a light skeleton instead: deck.js sets
-// create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark only. A new index.html loads every deck/<id>.js in slide-list order before deck.js;
+// create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto. --scheme auto writes
+// the dark starter with create({ scheme: "auto" }), whose light mode follows the viewer's prefers-color-scheme.
+// A new index.html loads every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
 // --validate-sources checks required existing talk files and rejects symlinks before a CI scaffold can fill gaps.
@@ -167,16 +169,32 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
 // One deferred tag per slide file (deck/<id>.js), in slide order; they register before deck.js calls create().
 export const slideScripts = ids => ids.map(id => `    <script defer src="./deck/${esc(id)}.js"></script>\n`).join("");
 
-// Starter schemes: the author picks one; nothing switches on the viewer's prefers-color-scheme.
-export const SCHEMES = ["dark", "light"];
+// Starter schemes: the author picks one. Only "auto" follows the viewer's prefers-color-scheme (a dark deck whose light
+// mode the runtime derives); "dark" and "light" never switch.
+export const SCHEMES = ["dark", "light", "auto"];
 // Light decks: a light first paint after loaderHead (kept byte-identical to gh-aw's); a saved skin's --ld-* still win.
 export const loaderLight = String.raw`    <style>
       html { background: #f6f8fa; color-scheme: light; }
       #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
     </style>`;
 
+// Auto decks: the light first paint under a light preference, and the viewer's saved loader map (aw-loader-<scheme>,
+// written by the runtime) copied into aw-loader before the loader script reads it.
+export const loaderAuto = String.raw`    <style>
+      @media (prefers-color-scheme: light) {
+        html { background: #f6f8fa; }
+        #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
+      }
+    </style>
+    <script>
+      try {
+        var m = localStorage.getItem("aw-loader-" + (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+        if (m) localStorage.setItem("aw-loader", m);
+      } catch (e) {}
+    </script>`;
+
 export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "dark") => {
-  if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(" or ")}, not ${JSON.stringify(scheme)}`);
+  if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   const description = `An interactive presentation: ${title}.`;
   const document = {
     "@context": "https://schema.org",
@@ -192,8 +210,8 @@ export const starterIndex = (title, people = "mascots", engines = "workflow", ur
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-${scheme === "light" ? `    <meta name="color-scheme" content="light">
-` : ""}    <meta name="cracktro-people" content="${esc(people)}">
+${scheme === "dark" ? "" : `    <meta name="color-scheme" content="${scheme === "light" ? "light" : "dark light"}">
+`}    <meta name="cracktro-people" content="${esc(people)}">
     <meta name="cracktro-engines" content="${esc(engines)}">
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}">
@@ -208,8 +226,8 @@ ${url ? `    <link rel="canonical" href="${esc(url)}">
     <meta name="twitter:url" content="${esc(url)}">
 ` : ""}    <script type="application/ld+json">${serializeJsonLd(document)}</script>
 ${loaderHead}
-${scheme === "light" ? `${loaderLight}
-` : ""}  </head>
+${scheme === "dark" ? "" : `${scheme === "light" ? loaderLight : loaderAuto}
+`}  </head>
   <body>
     <!-- AGENT GUIDE
       Talk content: deck.js (shared styles, themes, sound and the slide kit) and deck/<id>.js (one slide each, loaded
@@ -254,16 +272,22 @@ export const syncMeta = (html, name, value) => {
 export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people);
 
 // Tutorial by default; starter/minimal/ supplies a title, one band and content slide, and a finale; starter/light/ is
-// the same skeleton for scheme "light" (with or without minimal: the tutorial is dark only).
+// the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Scheme "auto" reuses
+// the dark starters with create({ scheme: "auto" }).
 const STARTER = join(HERE, "starter");
 const variant = (minimal, scheme) => {
-  if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(" or ")}, not ${JSON.stringify(scheme)}`);
+  if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   return scheme === "light" ? "light" : minimal ? "minimal" : "";
 };
-const fill = (file, value, minimal, scheme) =>
-  readFileSync(join(STARTER, variant(minimal, scheme), file), "utf8")
+const CREATE = "window.CracktroDeck.create({";
+const fill = (file, value, minimal, scheme) => {
+  const text = readFileSync(join(STARTER, variant(minimal, scheme), file), "utf8")
     .split(file.endsWith(".js") ? '"%TITLE%"' : "%TITLE%")
     .join(value);
+  if (scheme !== "auto" || file !== "deck.js") return text;
+  if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter ${file} must call ${CREATE}`);
+  return text.replace(CREATE, `${CREATE}\n  scheme: "auto",`);
+};
 
 export const starterDeck = (title, minimal = false, scheme = "dark") => fill("deck.js", JSON.stringify(String(title)), minimal, scheme);
 
@@ -294,7 +318,7 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv
 if (isMain) {
   const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "dark" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false } } });
   if (!SCHEMES.includes(o.scheme)) {
-    console.error(`scaffold: --scheme must be ${SCHEMES.join(" or ")}, not ${JSON.stringify(o.scheme)}`);
+    console.error(`scaffold: --scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(o.scheme)}`);
     process.exit(1);
   }
   const root = repoRoot();
@@ -355,7 +379,7 @@ if (isMain) {
   };
   const deckFile = join(dir, "deck.js");
   // The tutorial's slide files come only with a fresh tutorial deck.js; --minimal and --scheme light stay a single file.
-  const tutorial = !o.minimal && o.scheme === "dark";
+  const tutorial = !o.minimal && o.scheme !== "light";
   const slideCount = tutorial && !existsSync(deckFile) ? starterSlideFiles().filter(([id, text]) => write(join(dir, "deck", `${id}.js`), text)).length : 0;
   const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme);
   const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));

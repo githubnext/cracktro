@@ -5,12 +5,19 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
+
+// The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
+const deckConfig = source => {
+  let config;
+  runInNewContext(source, { window: { CracktroDeck: { create: value => (config = value), synth: () => ({}) } } });
+  return config;
+};
 
 function fixture(t) {
   const dir = mkdtempSync(join(ROOT, ".cracktro-scaffold-"));
@@ -280,14 +287,36 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved on a dark rerun`);
 });
 
+test("--scheme auto writes the dark starters following prefers-color-scheme", t => {
+  const dir = fixture(t);
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Dual", "--scheme", "auto"], { cwd: dir, encoding: "utf8" });
+  const read = file => readFileSync(join(dir, "talk", file), "utf8");
+  const deck = read("deck.js");
+  assert.equal(deck, starterDeck("Dual", false, "dark").replace("window.CracktroDeck.create({", 'window.CracktroDeck.create({\n  scheme: "auto",'));
+  assert.equal(deckConfig(deck).scheme, "auto");
+  assert.ok(existsSync(join(dir, "talk/deck/title.js")), "the tutorial's slide files");
+  assert.equal(deckConfig(starterDeck("Dual", true, "auto")).scheme, "auto");
+  const html = read("index.html");
+  assert.match(html, /<meta name="color-scheme" content="dark light">/);
+  assert.ok(html.includes(`${loaderHead}\n${loaderAuto}\n  </head>`), "auto loader overrides follow the shared loader block");
+  assert.match(loaderAuto, /@media \(prefers-color-scheme: light\)/);
+  // the viewer's saved loader map is copied before the loader script reads aw-loader
+  const storage = { "aw-loader-light": "L", "aw-loader-dark": "D" };
+  const localStorage = { getItem: k => storage[k] ?? null, setItem: (k, v) => (storage[k] = v) };
+  for (const [matches, want] of [[true, "L"], [false, "D"]]) {
+    runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { localStorage, matchMedia: () => ({ matches }) });
+    assert.equal(storage["aw-loader"], want);
+  }
+});
+
 test("an unknown --scheme fails before writing any file", t => {
   const dir = fixture(t);
-  const result = spawnSync("node", [SCAFFOLD, "--dir", "talk", "--scheme", "auto"], { cwd: dir, encoding: "utf8" });
+  const result = spawnSync("node", [SCAFFOLD, "--dir", "talk", "--scheme", "sepia"], { cwd: dir, encoding: "utf8" });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /--scheme must be dark or light, not "auto"/);
+  assert.match(result.stderr, /--scheme must be dark, light, auto, not "sepia"/);
   assert.equal(existsSync(join(dir, "talk")), false);
-  assert.throws(() => starterDeck("x", false, "auto"), /scheme must be dark or light/);
-  assert.throws(() => starterIndex("x", "mascots", "workflow", "", [], "auto"), /scheme must be dark or light/);
+  assert.throws(() => starterDeck("x", false, "sepia"), /scheme must be dark, light, auto/);
+  assert.throws(() => starterIndex("x", "mascots", "workflow", "", [], "sepia"), /scheme must be dark, light, auto/);
 });
 
 test("light starter skins stay light and keep text readable on the darkest tint", () => {
@@ -331,6 +360,50 @@ test("light starter skins stay light and keep text readable on the darkest tint"
       }
       assert.ok(contrast(rgb(th.accent[2].slice(1)), [255, 255, 255]) >= 4.5, `${name}: accent[2] on band header cards`);
       assert.ok(contrast([255, 255, 255], rgb(th.accent[2].slice(1))) >= 4.5, `${name}: white key on accent[2]`);
+    }
+  }
+});
+
+test("derived light bands of the dark starters keep text readable under every skin", () => {
+  const runtime = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
+  const { SCHEMES, autoLight } = new Function(`${runtime.slice(runtime.indexOf("  const DEFAULT_THEME"), runtime.indexOf("  const PATTERNS"))} return { SCHEMES, autoLight };`)();
+  const rgb = hex => {
+    const s = hex.replace("#", "");
+    return (s.length < 6 ? [...s].map(c => c + c).join("") : s).match(/\w\w/g).map(value => parseInt(value, 16));
+  };
+  const luminance = color =>
+    color.reduce((y, value, i) => {
+      const channel = value / 255;
+      return y + [0.2126, 0.7152, 0.0722][i] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  for (const minimal of [false, true]) {
+    const config = deckConfig(starterDeck("Dual", minimal, "auto"));
+    for (const [name, skin] of Object.entries({ none: {}, ...config.skins })) {
+      for (const [group, theme] of Object.entries({ "": {}, ...config.themes })) {
+        const own = { ...SCHEMES.dark, ...theme, ...skin.band, ...(theme.light ? skin.light : skin.dark), ...skin.bands?.[group] };
+        if (own.light) continue;
+        const th = { ...autoLight(own), ...config.lightThemes?.[group], ...skin.light };
+        const at = `${minimal ? "minimal" : "tutorial"} ${name} ${group || "default"}`;
+        assert.equal(th.light, true);
+        assert.equal(th.blend, "multiply", `${at}: glows tint rather than brighten`);
+        const ga = 0.1 * th.glow;
+        const alpha = th.pattern === "none" ? 0 : th.grid[4] * (th.pattern === "dots" || th.pattern === "cross" ? 2.5 : 1);
+        const darkest = th.base.map((value, i) => {
+          const tinted = th.pal.map(rgb).reduce((v, color) => v * (1 - ga + ga * color[i] / 255), value);
+          return tinted * (1 - alpha) + th.grid[i] * alpha;
+        });
+        for (const background of [th.base, darkest]) {
+          assert.ok(contrast(rgb("1f2328"), background) >= 7, `${at}: body text >= 7:1 on ${background}`);
+          assert.ok(contrast(rgb("59636e"), background) >= 4.5, `${at}: muted text >= 4.5:1 on ${background}`);
+          assert.ok(contrast(rgb(th.accent[2]), background) >= 4.5, `${at}: band header text accent[2] on ${background}`);
+          assert.ok(contrast(rgb(th.accent[0]), background) >= 3, `${at}: accent[0] >= 3:1 on ${background}`);
+        }
+        assert.ok(contrast(rgb(th.accent[2]), [255, 255, 255]) >= 4.5, `${at}: accent[2] on band header cards`);
+      }
     }
   }
 });

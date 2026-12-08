@@ -302,7 +302,8 @@ after the product.
 - One accent hue per band from the semantic hues; neutral canvas; titles `#f0f6fc` or a single-hue gradient.
 - A light deck only when the author chose `scheme: "light"`: put the brand in the skin's `light` layer (pale
   `base`, light `pal`, dark `accent[2]`), titles `#1f2328`, and the light palette (`brand.md`, `theme.md`
-  Light decks).
+  Light decks and colour schemes). For `scheme: "auto"`, keep the brand in `dark` and check the derived light
+  mode; add `light`, `lightThemes` or `lightTokens` where the derived colours miss the brand.
 - Check contrast with the `theme.md` command; never red against green for opposing states.
 
 Synth: the tutorial ships a declarative `CracktroDeck.synth` example; replace or

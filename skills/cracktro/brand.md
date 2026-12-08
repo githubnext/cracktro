@@ -36,8 +36,8 @@ Dark product tokens (Primer dark; the deck's UI vocabulary):
 | Danger (red) | `#f85149`, light `#ff7b72` |
 | Done / AI (purple) | `#ab7df8`, light `#d2a8ff` |
 
-Light product tokens (Primer light), for decks created with `scheme: "light"`. Light decks never follow the
-viewer's colour preference; the author chooses them:
+Light product tokens (Primer light), for decks created with `scheme: "light"` and for `lightThemes`,
+`lightTokens` and skin `light` layers of `scheme: "auto"` decks. The author chooses the scheme:
 
 | Role | Hex |
 |---|---|
