@@ -299,6 +299,41 @@ build adapter. Do not strip the marker comment with a minifier first.
 Malformed slides, duplicate ids, missing hooks and URL mismatches fail the
 build. The API refuses to use source deck files as output.
 
+## Runtime release bundle
+
+Hosts that want local runtime files without vendoring the skill can pin a
+release asset instead. Each release from `v0.0.4` onwards attaches:
+
+- `cracktro-runtime-vX.Y.Z.tar.gz`: runtime files only, reproducible, with a
+  GitHub build-provenance attestation.
+- `SHA256SUMS`: the archive's SHA-256 in `sha256sum -c` format.
+
+The archive has no top-level folder; its paths match a scaffolded deck
+directory, so unpack it straight into the deck folder (layout `deck`):
+
+| Path | Contents |
+|---|---|
+| `runtime.js`, `runtime.d.ts` | Browser runtime and TypeScript declarations |
+| `pdf.js` | PDF exporter, loaded by `runtime.js` from beside it |
+| `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
+| `fonts/` | Mona Sans and Monaspace Neon with their licences |
+| `assets/avatars/` | Mona and Ducky mascots |
+| `LICENSE` | Cracktro's MIT licence |
+| `manifest.json` | `version`, `tag` and each file's `path`, `size`, `sha256` |
+
+```bash
+TAG=v0.0.4
+gh release download "$TAG" --repo githubnext/cracktro --pattern 'cracktro-runtime-*' --pattern SHA256SUMS
+sha256sum -c SHA256SUMS   # macOS: shasum -a 256 -c SHA256SUMS
+gh attestation verify "cracktro-runtime-$TAG.tar.gz" --repo githubnext/cracktro
+tar -xzf "cracktro-runtime-$TAG.tar.gz" -C website/static/cracktro
+```
+
+Pin the archive's SHA-256 in the host rather than trusting a downloaded
+`SHA256SUMS` alone. The bundle carries no talk files (`index.html`, `deck.js`,
+slides, captions) and no build helpers; those still come from the scaffold
+and `build/`.
+
 ## Host browser smoke test
 
 If the host already uses Playwright, adapt this inline template to its

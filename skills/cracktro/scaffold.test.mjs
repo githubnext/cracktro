@@ -338,7 +338,7 @@ class TestElement {
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
-  const aw = { agent: () => "", maintainer: () => "", crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
+  const aw = { agent: () => "", developer: () => "", maintainer: () => "", box: () => "", crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
   runInNewContext(starterDeck("Test"), {
@@ -498,25 +498,6 @@ test("starter anatomy slide lights each half, then renames it in both while the 
   still.enter(1);
   assert.equal(still.el.dataset.step, "4");
   assert.deepEqual(still.el.descendants().filter(node => node.classList.contains("hl")), []);
-});
-
-test("starter evidence slide places a real pinned excerpt button and cues it on the click step", () => {
-  const slide = loadStarter().find(item => item.id === "show-evidence");
-  const button = slide.el.descendants().find(node => node.classList.contains("cr-evb"));
-  const { cfg } = button;
-  const pin = /\/blob\/[0-9a-f]{40}\/[^?]+\?plain=1#L(\d+)-L(\d+)$/.exec(cfg.href);
-  assert.deepEqual([+pin[1], +pin[2]], [cfg.first, cfg.first + cfg.lines.length - 1]);
-  assert.ok(cfg.mark.every(n => n >= cfg.first && n <= cfg.first + cfg.lines.length - 1));
-  const marked = slide.el.descendants().filter(node => node.classList.contains("mark"));
-  assert.equal(marked.map(node => node.textContent).join("\n"), [...cfg.mark].map(n => `${n}▶${cfg.lines[n - cfg.first]}`).join("\n"));
-  slide.enter(1);
-  assert.ok(!button.classList.contains("cue"));
-  slide.onNext();
-  assert.ok(button.classList.contains("cue"));
-  slide.onNext();
-  assert.ok(!button.classList.contains("cue"));
-  slide.onPrev();
-  assert.ok(button.classList.contains("cue"));
 });
 
 test("sound demo reopens its cue window before playing a reveal", () => {

@@ -7,12 +7,46 @@ const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const helpers = new Function("h", `${source.slice(source.indexOf("  const chromeClass"), source.indexOf("  // Split text"))}
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
 
+test("HTML and SVG builders append recursively nested children in order", () => {
+  const document = {
+    createElement: tag => ({ tag, append(...children) { this.children = children; } }),
+    createElementNS: (ns, tag) => ({ ns, tag, setAttribute() {}, append(...children) { this.children = children; } }),
+  };
+  const html = source.slice(source.indexOf("  const h ="), source.indexOf("  // Only runtime chrome"));
+  const svgBuilders = [...source.matchAll(/      const s = \(tag, attrs = \{\}, \.\.\.kids\) => \{[\s\S]*?\n      \};/g)];
+  assert.equal(svgBuilders.length, 2);
+  const builders = [
+    new Function("document", `${html} return h;`)(document),
+    ...svgBuilders.map(([builder]) => new Function("document", "chromeClasses", `const NS = "svg"; ${builder} return s;`)(document, x => x)),
+  ];
+  for (const build of builders) {
+    const first = { node: 1 }, second = { node: 2 };
+    const result = build("div", {}, first, [[null, [second, [0, "", undefined]]]], "end");
+    assert.deepEqual(result.children, [first, second, 0, "", "end"]);
+  }
+});
+
+test("tile labels use a nonempty kicker only when the normalized heading exceeds 32 characters", () => {
+  const section = source.slice(source.indexOf("    const headingText ="), source.indexOf("    {\n      const parts = rows.filter"));
+  const { label } = new Function(`${section} return { label };`)();
+  const slide = (heading, kicker) => ({
+    el: { querySelector: selector => selector === ".kicker"
+      ? kicker == null ? null : { textContent: kicker }
+      : { textContent: heading, querySelectorAll: () => [] } },
+  });
+  assert.equal(label(slide("x".repeat(32), "kicker")), "x".repeat(32));
+  assert.equal(label(slide("x".repeat(33), "  kicker  ")), "kicker");
+  assert.equal(label(slide("x".repeat(33), "   ")), "x".repeat(33));
+  assert.equal(label(slide("x".repeat(33), null)), "x".repeat(33));
+  assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
+});
+
 test("chrome namespace leaves deck helper classes and public modes alone", () => {
   for (const name of ["dots", "notes", "progress", "arrows", "snd", "evb", "evd-code", "fz-list", "smp-col", "tmr-arc", "awd-ph", "ph-body", "kb-k"]) {
     assert.equal(helpers.chromeClass(name), `cr-${name}`);
     assert.equal(helpers.chromeClass(`cr-${name}`), `cr-${name}`);
   }
-  for (const name of ["slide", "stage", "active", "on", "line", "ch", "kicker", "bh-row", "fm-pill", "cn-vis", "hs-card", "ac", "cw-b", "light", "kiosk", "cc-on", "evd-hold", "tmr-vt", "tour-ret"]) {
+  for (const name of ["slide", "stage", "active", "on", "line", "ch", "kicker", "bh-row", "fm-pill", "fm-tooltip", "awi-on", "cn-vis", "hs-card", "ac", "cw-b", "light", "kiosk", "cc-on", "evd-hold", "tmr-vt", "tour-ret"]) {
     assert.equal(helpers.chromeClass(name), name);
   }
   assert.equal(helpers.chromeClasses("dots on"), "cr-dots on");
@@ -116,6 +150,15 @@ test("AwIconName matches every runtime icon exactly and icon APIs use it", () =>
   const declared = [...union.matchAll(/"([^"]+)"/g)].map(m => m[1]).sort();
   assert.equal(names.length, 28);
   assert.deepEqual(declared, names);
+  const runtimeIcons = new Function(`${iconsSource}\nreturn AW_ICONS;`)();
+  const exportedIcons = new Function("AW_ICONS", `return ${source.match(/^    icons: (.*),$/m)[1]};`)(runtimeIcons);
+  assert.deepEqual(Object.keys(exportedIcons).sort(), declared);
+  assert.ok(Object.isFrozen(exportedIcons));
+  for (const name of names) {
+    assert.deepEqual(exportedIcons[name], runtimeIcons[name]);
+    assert.notEqual(exportedIcons[name], runtimeIcons[name]);
+    assert.ok(Object.isFrozen(exportedIcons[name]));
+  }
   assert.match(types, /icon\(name: AwIconName,/);
   assert.match(types, /iconSvg\(name: AwIconName,/);
   const paths = source.slice(source.indexOf("  const awPaths ="), source.indexOf("  const awIcon ="));

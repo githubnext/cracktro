@@ -239,6 +239,31 @@ animation: progressive-reveal, ambient
 devices: pictograms, direct-labels, annotation, highlight
 continuity: the maintainer who decides in #feature-sound-and-skins now directs the agents inside her crew
 
+### Click a node to explain it {#feature-tooltips}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+A flow from a developer to a workflow's agent, its pull request and a maintainer. The people open a tooltip explaining their role; the agent and the pull request carry their evidence on the node and open the Show evidence panel with the gh-aw workflow lines behind them.
+
+#### Keywords
+
+tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer
+
+#### Captions
+
+- What does each part of this flow mean?
+- Click a person for a short explanation, or the agent and its pull request for the workflow lines behind them.
+
+#### Reading
+
+[
+  {"type":"text","text":"A developer writes a workflow. Its agent, named by the workflow engine setting, works in a sandbox, and the workflow turns its output into a pull request. A maintainer reviews the diff and decides whether to merge. The people open a short explanation of their role; the agent and the pull request open the workflow source behind them."}
+]
+
 ### Build with the skill {#build-with-the-skill}
 
 #### Summary
@@ -340,35 +365,24 @@ data-driven, augmentation, arrays, map, code, generated cards, slide patterns, i
 - How does one array become a set of cards?
 - Each illustrative row becomes one card; measured figures also need a source and refresh guide.
 
-### One click shows the lines behind a claim {#show-evidence}
+### Show evidence {#show-evidence}
+
+#### Notes
+
+illustrative
 
 #### Summary
 
-A Show evidence button opens the exact source lines behind a slide's claim, bundled with the deck and pinned to a commit, and the slide holds still until Esc returns to the same step.
+A live demo: a schedule, an agent and a pull request flow node each carry a bundled excerpt of gh-aw's daily-doc-updater workflow, pinned to a commit. Clicking a node opens the Show evidence panel with its supporting lines highlighted and pauses the slide while it is open; a code card shows the node `evidence` config.
 
 #### Keywords
 
-show evidence, source excerpt, pinned permalink, modal, highlighted line, citation, Esc, refresh/evidence.md
+evidence, source excerpt, pinned permalink, modal, highlight, focus, bundle, flow node, aw.box, aw.agent, demo
 
 #### Captions
 
-- How does an audience check a claim without leaving the talk?
-- They click once, and the exact line behind it lights up, pinned to a commit and bundled with the deck.
-- And the talk waits while they read?
-- Everything on the slide freezes until Esc, then it carries on from the same step.
-
-#### Reading
-
-deck
-
-#### Visualization
-
-slide-type: diagram
-narrative-pattern: journey
-techniques: flow-diagram, code-listing
-composition: panels
-animation: progressive-reveal
-devices: evidence-drill, highlight, annotation
+- How can a reader check the source behind a slide's claim?
+- Add a bundled excerpt and a pinned link. This panel is illustrative, not a live citation.
 
 ### A changed caption mutes its old recording {#how-the-voice-works}
 

@@ -504,6 +504,7 @@
     ${[0, 1, 2, 3].map(k => `.ct-crw[data-step="${k}"] .ct-crw-note > [data-s="${k}"]`).join(", ")} { display: inline; }
     @media (prefers-reduced-motion: reduce) { .ct-crw [data-g], .ct-crw .cw-key { transition: none; } }
     .ct-flow-svg { display: block; width: 100%; height: 500px; }
+    .ct-flow-svg.ct-ev-flow { height: auto; aspect-ratio: 560 / 200; }
     .ct-flow-svg .lane { fill: #151b23; stroke: #30363d; stroke-width: 2; }
     .ct-flow-svg .node { fill: #0d2118; stroke: #3fb950; stroke-width: 2; }
     .ct-flow-svg .wire { fill: none; stroke: #3fb95099; stroke-width: 3; }
@@ -716,31 +717,6 @@
     .ct-smt-foot kbd { font-size: 18px; padding: 1px 8px; }
     @media (prefers-reduced-motion: reduce) { .ct-smt-svg, .ct-smt-svg :is(.t, .tile, .num, .route, .out, .back, .ring, .tag), .ct-smt-pill, .ct-smt-tmr, .ct-smt-k { transition: none; } }
     /* Show evidence: claim → panel → Esc trace around a real evidence button */
-    .ct-ev { display: grid; grid-template-columns: 470px 110px 1fr; grid-template-rows: auto auto; gap: 26px 0; align-items: center; }
-    .ct-ev-claim { gap: 22px; }
-    .ct-ev-say { margin: 0; font: 700 38px/1.2 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
-    .ct-ev-act { display: flex; align-items: center; gap: 16px; color: #9198a1; font: 400 21px/1.3 var(--mono); }
-    .ct-ev-act .cr-evb { margin-left: auto; width: 72px; height: 72px; border-radius: 14px; opacity: .8; }
-    .ct-ev-act .cr-evb svg { width: 38px; height: 38px; }
-    .ct-ev-ring { width: 54px; height: 54px; border-radius: 50%; border: 4px dashed var(--ac); animation: ct-orbit-spin 4s linear infinite; }
-    .ct-ev-arrow { display: grid; justify-items: center; color: var(--ac); font: 700 48px/1 var(--mono); }
-    .ct-ev-arrow span { font: 500 20px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-    .ct-ev-panel { display: grid; gap: 12px; padding: 22px 30px 24px; border: 2px solid #4493f8; border-radius: 16px; background: #0d1117; box-shadow: 0 24px 80px #000c; }
-    .ct-ev-bar { display: flex; justify-content: space-between; align-items: center; color: #79c0ff; font: 600 18px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-    .ct-ev-bar kbd { font-size: 18px; letter-spacing: 0; text-transform: none; }
-    .ct-ev-panel h3 { margin: 0; font: 700 34px/1.15 var(--sans); color: #f0f6fc; }
-    .ct-ev-file, .ct-ev-src { margin: 0; font: 500 19px/1.3 var(--mono); color: #9198a1; }
-    .ct-ev-src { color: #79c0ff; }
-    .ct-ev-code { margin: 0; padding: 12px 0; border: 1px solid #3d444d; border-radius: 10px; background: #010409; font: 400 19px/1.6 var(--mono); color: #c9d1d9; }
-    .ct-ev-l { display: grid; grid-template-columns: 4.2ch 2ch 1fr; padding-right: 12px; border-left: 6px solid transparent; }
-    .ct-ev-l b { padding-right: 1ch; text-align: right; color: #6e7681; font-weight: 400; }
-    .ct-ev-l i { color: #79c0ff; font-style: normal; }
-    .ct-ev-l.mark { background: #4493f829; border-left-color: #4493f8; color: #f0f6fc; font-weight: 700; }
-    .ct-ev-l.mark b { color: #79c0ff; }
-    .ct-ev-back { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center; padding: 14px 28px; border: 1px dashed color-mix(in srgb, var(--ac) 60%, #3d444d); border-radius: 18px; }
-    .ct-ev-back p { margin: 0; font-size: 28px; color: #e6edf3; }
-    .ct-ev-esc { display: flex; gap: 12px; align-items: center; color: var(--ac); font: 700 40px/1 var(--mono); }
-    .ct-ev-back .ct-code { padding: 12px 20px; font-size: 21px; }
     /* Design a theme: the Projector entry applied to a miniature of this slide key by key, then to every band */
     .ct-th { display: grid; grid-template-columns: minmax(0, 1fr) 700px; gap: 48px; align-items: start; min-height: 0; }
     .ct-th-left, .ct-th-right { display: grid; gap: 18px; align-content: start; }
@@ -831,7 +807,6 @@
     .ct-pp-loop span { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 26px; line-height: 1.2; color: #e6edf3; }
     .ct-pp-loop span b { color: var(--ac); font-weight: 600; }
     @media (prefers-reduced-motion: reduce) {
-      .ct-ev-ring { animation: none; }
       .ct-flow-svg .packet, .slide.active .ct-chart-bar i { animation: none; }
       .ct-vz-u, .ct-vz-l { transition: none; }
       .ct-flow-svg .packet { display: none; }
@@ -1403,6 +1378,40 @@
           paint();
           return moved;
         },
+      });
+    }
+
+    {
+      // tooltip: { title, text } turns an aw node into a button that opens the Show evidence panel explaining the concept;
+      // an `evidence` config attaches a bundled source excerpt to the node it backs and opens it in the same panel.
+      const { aw } = window.CracktroDeck;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ct-flow-svg");
+      svg.setAttribute("viewBox", "0 0 1400 470");
+      // a group, not an image, so screen readers still reach the node buttons inside
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", "Flow: a developer writes a workflow, its agent opens a pull request, a maintainer reviews it. The people open an explanation; the agent and the pull request open the workflow source behind them.");
+      svg.innerHTML = `
+        <rect class="lane" x="0" y="0" width="1400" height="470" rx="18"/>
+        <text class="label" x="28" y="42">CLICK OR TAB TO A NODE</text>
+        <path class="wire" d="M340 235 H460 M760 235 H880 M980 235 H1100"/>
+        ${aw.developer({ x: 110, y: 235, w: 220, cls: "on", tooltip: { title: "Developer", text: "The person with the problem. They write a workflow: a Markdown file that says when the agent runs, what it should do and what it may write." } })}
+        ${aw.agent({ x: 500, y: 235, w: 250, engine: "codex", cls: "on", evidence: { kind: "yaml", title: "The agent behind the workflow", file: ".github/workflows/daily-doc-updater.md", first: 41, lines: ["engine:", "  id: codex", "  model-provider: github"], mark: [42], note: "The workflow names its engine; the agent reads the repository and works in a sandbox.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L41-L43" } })}
+        ${aw.box({ x: 930, y: 235, icon: "pr", cls: "on", evidence: { kind: "yaml", title: "Its only write is a pull request", file: ".github/workflows/daily-doc-updater.md", first: 23, lines: ["safe-outputs:", "  create-pull-request:", "    auto-merge: true", "    expires: 1d", "    labels:", "    - documentation", "    - automation", "    protected-files: fallback-to-issue"], mark: [23, 24], note: "The agent has no write token; the workflow turns its output into a labelled pull request.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L23-L30" } })}
+        ${aw.maintainer({ x: 1140, y: 235, w: 220, cls: "on", tooltip: { title: "Maintainer", text: "The human decision. They review the diff, ask the agent for changes in comments, and choose whether to merge." } })}
+        <text class="sub" x="76" y="330">WHO ASKS</text><text class="sub" x="466" y="330">WHO WORKS</text><text class="sub" x="874" y="330">WHAT SHIPS</text><text class="sub" x="1106" y="330">WHO DECIDES</text>
+      `;
+      out.push({
+        id: "feature-tooltips",
+        group: "features",
+        notes:
+          "What: Each node in this flow is a button. The developer and maintainer carry tooltip: { title, text } and open a short explanation; the agent and the pull request carry an evidence config and open the Show evidence panel with the gh-aw workflow lines behind them. Hover or focus lights a halo around the node.\nWhy: Evidence sits on the node it backs instead of a slide-wide button, so viewers browsing on their own can check each claim in context; the same panel slides up for both, and the slide's animation holds while it is open.\nWhen: Click the pull request, then press Esc to close the panel and return focus to the node.",
+        el: h(
+          "section",
+          { class: "slide ct features" },
+          head("Features · tooltips", ["Click a node to ", em("explain"), " it"], "People open a short explanation; the agent and its pull request open the workflow source behind them."),
+          h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Click any node"), svg)
+        ),
       });
     }
 
@@ -2474,109 +2483,55 @@
       });
     }
 
-    // Show evidence: a real button beside a claim opens its bundled, pinned source lines; the trace previews that panel
+    // Evidence: a bundled excerpt, pinned to its public source, attached to the node it backs
     {
-      // Real, checkable evidence (refresh/evidence.mjs): the runtime guide line that backs this slide's claim.
-      const ev = {
-        evidence: {
-          kind: "markdown",
-          title: "Evidence holds the slide",
-          file: "skills/cracktro/mechanics.md",
-          first: 158,
-          lines: [
-            "`enter(dir)` resets a slide, `tick(t)` runs only for the current unparked",
-            "slide, and `still()` optionally paints its finished export frame. Use",
-            "`CracktroDeck.now()` or `tick`'s `t`, never wall time, for timed state: tour",
-            "jumps park the slide without re-entering it and stop its clock until return.",
-            "Evidence dialogs also hold its clock and animations.",
-          ],
-          mark: [162],
-          note: "While this panel is open, the slide's clock and animations wait.",
-          href: "https://github.com/githubnext/cracktro/blob/0ac49b092cbc6b5e67d1a8e4dc0a02bb6bed6973/skills/cracktro/mechanics.md?plain=1#L158-L162",
-        },
-      }.evidence;
-      const button = window.CracktroDeck.evidence(ev);
-      const last = ev.first + ev.lines.length - 1;
-      const excerpt = h(
-        "pre",
-        { class: "ct-ev-code", "aria-label": `${ev.file}, lines ${ev.first} to ${last}; highlighted: ${ev.mark.join(", ")}` },
-        ev.lines.map((text, i) => {
-          const n = ev.first + i;
-          const on = ev.mark.includes(n);
-          return h("span", { class: `ct-ev-l${on ? " mark" : ""}` }, h("b", {}, String(n)), h("i", { "aria-hidden": "true" }, on ? "▶" : ""), h("span", {}, text));
-        })
-      );
-      const el = h(
-        "section",
-        { class: "slide ct build" },
-        head("Build · evidence", ["One click shows the ", em("lines"), " behind a claim"], "Press → to trace it; click the icon to open the real panel."),
-        h(
-          "div",
-          { class: "ct-ev" },
-          h(
-            "div",
-            { class: "ct-card ct-ev-claim" },
-            h("div", { class: "ct-lbl" }, "A claim on this slide"),
-            h("p", { class: "ct-ev-say" }, "This slide holds still while its evidence is open."),
-            h("div", { class: "ct-ev-act" }, h("span", { class: "ct-ev-ring", "aria-hidden": "true" }), h("span", {}, "looping animation"), button)
-          ),
-          at(1, h("div", { class: "ct-ev-arrow", "aria-hidden": "true" }, h("span", {}, "click"), "→")),
-          at(
-            1,
-            h(
-              "div",
-              { class: "ct-ev-panel" },
-              h("div", { class: "ct-ev-bar" }, h("span", {}, "Evidence · Markdown excerpt"), h("kbd", {}, "Close · Esc")),
-              h("h3", {}, ev.title),
-              h("p", { class: "ct-ev-file" }, `${ev.file} · lines ${ev.first}–${last}`),
-              at(2, excerpt),
-              at(2, h("p", { class: "ct-ev-src" }, `Pinned · lines ${ev.first}–${last} at commit ${ev.href.split("/blob/")[1].slice(0, 7)} ↗`))
-            )
-          ),
-          at(
-            3,
-            h(
-              "div",
-              { class: "ct-ev-back" },
-              h("span", { class: "ct-ev-esc" }, "←", kbd("Esc")),
-              h("p", {}, "Back on the same step: focus returns to the icon and the loop resumes."),
-              h("pre", { class: "ct-code" }, "evidence: { kind, file, first,\n  lines, ", h("b", {}, "mark"), ", href }")
-            )
-          )
-        )
-      );
-      const st = steps(el, 3);
-      const paint = () => button.classList.toggle("cue", Number(el.dataset.step) === 1);
-      paint();
+      const { aw } = window.CracktroDeck;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ct-flow-svg ct-ev-flow");
+      svg.setAttribute("viewBox", "0 0 560 200");
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", "Flow: a schedule starts a read-only agent, which opens a pull request. Each node opens the workflow lines behind it.");
+      svg.innerHTML = `
+        <rect class="lane" x="0" y="0" width="560" height="200" rx="18"/>
+        <path class="wire" d="M130 88 H230 M330 88 H430"/>
+        ${aw.box({ x: 90, y: 88, icon: "calendar", cls: "on", evidence: { kind: "yaml", title: "It runs on a schedule", file: ".github/workflows/daily-doc-updater.md", first: 3, lines: ["on:", "  schedule:", "  - cron: daily around 10:00", "  workflow_dispatch: null"], mark: [4, 5], note: "A daily schedule starts each run; workflow_dispatch also allows a manual one.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L3-L6" } })}
+        ${aw.agent({ x: 280, y: 88, engine: "codex", cls: "on", evidence: { kind: "yaml", title: "The agent can only read", file: ".github/workflows/daily-doc-updater.md", first: 8, lines: ["permissions:", "  contents: read", "  issues: read", "  pull-requests: read"], mark: [9, 10, 11], note: "Every permission is read: the agent cannot push, comment or merge on its own.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L8-L11" } })}
+        ${aw.box({ x: 470, y: 88, icon: "pr", cls: "on", evidence: { kind: "yaml", title: "Its pull request asks for review", file: ".github/workflows/daily-doc-updater.md", first: 31, lines: ["    excluded-files:", "    - README.md", "    - docs/src/content/docs/index.mdx", "    reviewers:", "    - copilot", '    title-prefix: "[docs] "'], mark: [34, 35, 36], note: "Each pull request is titled [docs], requests a Copilot review and leaves excluded files alone.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L31-L36" } })}
+        <text class="sub" x="90" y="170" text-anchor="middle">WHEN</text><text class="sub" x="280" y="170" text-anchor="middle">WHO</text><text class="sub" x="470" y="170" text-anchor="middle">WHAT SHIPS</text>
+      `;
       out.push({
         id: "show-evidence",
         group: "build",
-        reading: {
-          blocks: [
-            { type: "text", text: `The claim "This slide holds still while its evidence is open" has a Show evidence button. One click opens a panel with ${ev.file}, lines ${ev.first} to ${last}, bundled in the deck and pinned to a commit; line ${ev.mark[0]} is highlighted. Esc closes it and returns to the same step.` },
-            { type: "code", text: ev.lines.map((text, i) => `${ev.first + i}  ${text}`).join("\n") },
-          ],
-        },
         notes:
-          "What: A claim with a real Show evidence button; the steps trace the click, the panel's highlighted line and the Esc return. The panel preview is drawn from the same bundled excerpt the button opens.\nWhy: The audience can check the exact source line behind a claim without leaving the talk; the panel is bundled (no network request) and pinned to a commit. Open it live and the looping ring stops until Esc.\nWhen: Give a slide an evidence config when it makes a verifiable claim; Markdown and YAML excerpts need a pinned code-view link to their exact lines (refresh/evidence.md).",
-        el,
-        enter(dir) {
-          st.enter(dir);
-          paint();
-        },
-        steps: st.steps,
-        onNext() {
-          const moved = st.onNext();
-          paint();
-          return moved;
-        },
-        onPrev() {
-          const moved = st.onPrev();
-          paint();
-          return moved;
-        },
+          "What: A live demo. Each node in the flow carries an evidence config: a few lines of gh-aw's daily-doc-updater.md bundled in the deck and pinned to a commit. Click a node, or tab to it and press Enter, to open the Show evidence panel.\nWhy: Readers can inspect the exact lines behind each claim, in context, without a network request, and the deck pauses while the panel is open.\nWhen: Attach an evidence config to the flow node that represents the source when a slide makes a verifiable claim; YAML and Markdown excerpts need a pinned code-view permalink to their exact source lines.",
+        el: h(
+          "section",
+          { class: "slide ct build" },
+          head("Build · evidence", ["Show ", em("evidence")], "Attach the source excerpt to the node it backs, so a reader can inspect the exact lines behind a claim."),
+          h(
+            "div",
+            { class: "ct-cols" },
+            h(
+              "div",
+              { class: "ct-card" },
+              h("div", { class: "ct-lbl" }, "LIVE · CLICK A NODE"),
+              svg,
+              h("p", { class: "ct-note" }, "Real excerpts from gh-aw daily-doc-updater.md, pinned to a commit.")
+            ),
+            h(
+              "div",
+              { class: "ct-card" },
+              h("div", { class: "ct-lbl" }, "ATTACH TO A FLOW NODE"),
+              h("pre", { class: "ct-code" }, "aw.box({ x, y, icon, evidence: {\n  kind: ", h("b", {}, '"yaml"'), ",\n  file, title, first, lines,\n  mark, note, href: ", h("b", {}, "pinnedPermalink"), ",\n} })"),
+              row(["Click"], "The node opens a modal with the bundled lines"),
+              row(["Esc"], "Close and return focus to the same node"),
+              h("p", { class: "ct-note" }, "Opening it holds the slide clock and animations. YAML/Markdown links point to exact lines at a pinned commit.")
+            )
+          )
+        ),
       });
     }
+
 
     // A changed caption mutes its old recording: this slide's captions are recorded, played, then one word changes
     {
