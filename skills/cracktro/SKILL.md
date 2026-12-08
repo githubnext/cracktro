@@ -1,6 +1,6 @@
 ---
 name: cracktro
-description: Edit, preview, and verify a standalone interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); on first use in a repository, discover its docs layout and can generate a default deck of its agentic workflows.
+description: Create, edit, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first use, discover the repository's docs layout and generate a default deck of its agentic workflows.
 license: MIT
 ---
 
@@ -67,6 +67,8 @@ talk content.
   in `index.html`. Invalid metadata must fail the integrated build.
 - Speaker notes follow `speaker-notes.md`: concise What/Why/When cues for
   technical newcomers, with evidence caveats.
+- For a PDF or LinkedIn carousel, follow `pdf.md` for authoring, export,
+  accessibility limitations and verification.
 - Before public content, read `content-rules.md` and the host's policy.
   Verify through the preview loop and available tests.
 
@@ -125,6 +127,7 @@ talk content.
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan and manual WCAG checks. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
+| `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
 | `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |
 
 ## People, content and colour
