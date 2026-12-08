@@ -19,7 +19,10 @@ for (const layout of [
     const root = realpathSync(mkdtempSync(join(tmpdir(), "cracktro-refresh-paths-")));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const skill = join(root, "active skill's $files", "cracktro");
-    cpSync(new URL("../build/", import.meta.url), join(skill, "build"), { recursive: true });
+    mkdirSync(join(skill, "build"), { recursive: true });
+    for (const file of ["layout.js", "visualization.js"]) {
+      cpSync(new URL(`../build/${file}`, import.meta.url), join(skill, "build", file));
+    }
     mkdirSync(join(skill, ".github"));
     writeFileSync(join(skill, ".github/cracktro.md"), "---\ndeck: wrong-deck\nserve: .\n---\n");
     const host = join(root, "host checkout");
