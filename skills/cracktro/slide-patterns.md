@@ -176,6 +176,17 @@ onNext() { if (!t0 || done) return false; t0 = Math.min(t0, now - (START + DUR) 
 - **Layout:** SVG figure one side, kicker, heading, tag, 3–5 staggered fact rows (`--i`) and one operator note; several slides share the frame and a data object (`window.AW_OPS_VISUALS` from `ops-visuals.js`, also used on the docs landing page).
 - **Why:** comparable facets read as a set; no animation needed when the diagram already explains.
 
+## Title slide: a demo opening
+
+The title slide opens the talk like a demoscene intro: the name lands with a bang and the stage moves before a word is explained. Design it per talk from the repository's own material; never reuse a stock effect or copy another deck's title.
+
+- **Concept:** sketch three effects that come from the subject (`story-delight.md`) and keep the one that says the most about this repository. For example, its commits as a starfield streaming toward the viewer, workflow runs as particles that converge into the title, a perspective floor rolling its files past, or a terminal typing the install command.
+- **Title:** the repository name or thesis, large (about 160–240 px, scaled down for long titles), in sentence case, Mona Sans `wdth 100`, built with `letters(TITLE, "l-grad")` and `--lg` set to the accent (`brand.md` Title gradient hook). The letters land once (runtime `settle` or `rise`) and then hold still.
+- **Demo vocabulary, on brand:** one accent ramp (`brand.md` Brand hero ramp), a kicker such as "<org> presents", a short tagline with one accent phrase, a mono "Press → to start" cue and, optionally, one straight ticker of greetings or first keys.
+- **Never:** wavy or sine text, horizontal bands or rules (copper or raster bars, horizon lines, scanlines), chrome, extruded or uppercase display type, extra tracking on Mona Sans, or more than one hue.
+- **Motion and legibility:** animate `transform` and `opacity` only and draw canvases from `tick` (`perf.md`). Under reduced motion, render one finished still frame (`still()`). Dim or mask the effect behind text so the title and tagline keep their contrast.
+- **Check:** preview `#title` a few seconds in and again with Q (reduced motion), and run the performance guard on `title`.
+
 ## Technique cookbook
 
 - **Build DOM** with `h(tag, attrs, ...kids)`; set CSS variables through attrs (`{ "--i": 3 }`) for staggers.

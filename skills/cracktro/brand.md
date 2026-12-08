@@ -55,6 +55,7 @@ Keep meanings stable across the deck so colour carries information, not decorati
 - Width stays `"wdth" 100`; other widths are reserved for events such as Universe.
 - No ligatures in headlines and body copy; no extra `letter-spacing` on Mona Sans (its optical sizing handles tracking). Tracking is allowed only on single-line mono uppercase labels.
 - No multiline uppercase mono.
+- No wavy text: never move letters along a sine or wave path. That rules out sine scrollers, per-letter bobbing or wobbling with staggered phases, and text laid along a curve that ripples. Text moves as one rigid line (a straight scroll, slide or fade). A per-letter entrance (`letters()`) is fine as long as each letter lands and then stays still.
 
 ## Regularization pass
 

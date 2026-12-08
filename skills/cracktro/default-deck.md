@@ -72,7 +72,8 @@ and performance guard. Report unavailable validation; never invent evidence or d
 
 Structure (mandatory, reviewed in phase 7):
 
-- Hero: the title slide is the only slide in its own band; it never shares a row with `intro` or a header.
+- Hero: the title slide is the only slide in its own band; it never shares a row with `intro` or a header,
+  and it opens like a demo (`slide-patterns.md` "Title slide: a demo opening").
 - Flow: at least one animated flow explainer shows how an AW runs end to end (trigger → activation gates →
   read-only agent → threat detection → write-scoped safe outputs → human gate → outcome) with `aw.lanes`,
   `aw.process` and `aw.cues`, stepped beat by beat. Add one per band whose mechanics differ (`workflow_run`
@@ -238,7 +239,8 @@ Deck skeleton (`deck.json` bands and slide ids; non-AW slides need no dossier). 
 holds 3 to 7 main-line slides; the title, inspiration and finale are `solo: true` punctuation:
 
 1. Title (its own `solo: true` band, e.g. `group: "title"`, absent from `BANDS`,
-   with its own `THEME` and optional `SOLO` label): repository name and thesis.
+   with its own `THEME` and optional `SOLO` label): repository name and thesis,
+   designed as a demo opening (`slide-patterns.md` "Title slide: a demo opening").
    Nothing else shares its row; `intro` starts the next band.
 2. Opening band (`intro`, 3 to 5 slides; theme "the setting", question "what does this repository need
    automated?"):
