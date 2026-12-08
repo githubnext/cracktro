@@ -4355,7 +4355,7 @@
             if (!kiosk.hold) kiosk.hold = performance.now();
             if (performance.now() - kiosk.hold < VOICE_HOLD_MS) return kioskArm(500);
           }
-          // hold the slide while any dialog (search, map, a deck's own modal, a concept popover) is open
+          // hold the slide while any dialog (search, map, a deck's own modal) is open
           if (!document.querySelector("dialog[open], [aria-modal='true']")) go(kioskNext());
           kioskArm();
         },
