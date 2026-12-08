@@ -59,6 +59,13 @@ can reinstall it on demand; see [installation](setup.md#install).
    Reruns preserve existing deck, slide-list, HTML and captions content while
    refreshing engine assets; `--minimal` does not replace an existing tutorial.
 
+   Decks are dark by default. For a light deck, choose it explicitly with
+   `--scheme light`, which writes the same skeleton with `scheme: "light"`,
+   light skins and a light first-paint loader; it stays light for every viewer.
+   `--scheme auto` writes the dark starter with `scheme: "auto"`: it switches to
+   a derived light mode while the viewer's system prefers light. Pass the flag
+   on the first run: reruns keep the existing deck files.
+
 3. Run the preview command printed by the scaffold and open its URL. Use the
    arrow keys for slide steps and Command or Alt with the arrow keys to move
    between slides. Static preview plays the seeded captions; it does not

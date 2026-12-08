@@ -6,7 +6,7 @@ import vm from "node:vm";
 const RUNTIME = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
 
 // Load runtime.js in a bare context with a WebAudio mock that logs every node call in creation order.
-const load = (stored = {}) => {
+const load = (stored = {}, pathname = "/") => {
   const log = [];
   let clock = 0;
   const param = (id, name) => {
@@ -50,7 +50,7 @@ const load = (stored = {}) => {
   const any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : any), apply: () => any, construct: () => any });
   const ctx = {
     AudioContext,
-    location: { hash: "", search: "", pathname: "/" },
+    location: { hash: "", search: "", pathname },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
     document: any,
@@ -166,6 +166,20 @@ test("gap throttles, the cue window closes, always plays past it", () => {
   s.touch();
   s.pop();
   assert.equal(starts(), 4, "a step reopens the window");
+});
+
+// GitHub Pages serves an owner's project sites from one origin, so each repo path keeps its own saved choice.
+test("saved choices are keyed with the repo path", () => {
+  const a = load({ "aw-mute": "1", "aw-mute@/repo-b/": "1" }, "/repo-a/talk/");
+  const s = a.synth({});
+  assert.equal(s.muted, false, "another repo's or the site root's choice is not read back");
+  s.toggle();
+  assert.equal(a.store.get("aw-mute@/repo-a/"), "1");
+  assert.equal(a.store.get("aw-mute"), "1");
+  assert.equal(load({ "aw-mute@/repo-a/": "1" }, "/repo-a/").synth({}).muted, true);
+  assert.equal(load({ "aw-mute@/repo-a/": "1" }, "/repo-b/").synth({}).muted, false);
+  assert.equal(load({ "k@/repo-a/": "1" }, "/repo-a/index.html").synth({ storage: "k" }).muted, true, "a custom key is scoped too");
+  assert.equal(load({ "aw-mute": "1" }, "/index.html").synth({}).muted, true, "a site-root deck keeps the bare key");
 });
 
 test("mute default, saved choice, extend and unknown voices", () => {

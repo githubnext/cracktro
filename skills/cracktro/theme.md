@@ -8,7 +8,8 @@ Viewers choose skins in three ways:
 
 - T cycles forward and Shift+T back.
 - A link chooses one with `?skin=<name>` or `#<id>&skin=<name>`.
-- The last pick persists in `localStorage["aw-skin"]`.
+- The last pick persists in `localStorage["aw-skin"]`, keyed with the repo path
+  like every saved viewer preference (see `mechanics.md`).
 
 The starter ships nine built-in skins, in this cycle order:
 
@@ -35,6 +36,46 @@ New tutorial decks include them automatically; rerunning the scaffold preserves
 an existing `deck.js`, so add the entries to that deck's `SKINS` to adopt them.
 The minimal starter leaves skins to the author.
 
+### Light decks and colour schemes
+
+The author picks the deck's scheme in `create({ scheme })` (or `scaffold.mjs --scheme`):
+
+- `"dark"` (default): dark mode for every viewer; `prefers-color-scheme` is ignored.
+- `"light"`: forced light mode. Write the deck's colours, slide CSS and captures for a pale canvas. Bands start
+  from the light default theme: `light: true`, base `#f6f8fa`, faint dark pattern ink, `glow: 0.5`,
+  `blend: "multiply"` (glows tint the canvas; additive glows cannot darken it) and Primer light blue accents.
+- `"auto"`: a dark deck that switches to light mode while the viewer prefers light, live as the preference
+  changes. Author it dark; the light mode is derived (below) unless configured. The slide map's Light mode / Dark mode
+  switch (or `controller.scheme("light" | "dark" | null)`) overrides the preference; the pick is saved
+  (`aw-scheme`) until the viewer's preference changes, and the scaffold's first-paint loader honours it.
+
+A skin with `scheme: "light"` forces light mode while it is active, in any deck (a projector or print look).
+`<html data-scheme>`, `controller.scheme()` and the window event `cracktro:scheme` (`detail.scheme`) report the
+mode in effect.
+
+In light mode every band is light. A band authored light (its theme, or the light scheme, sets `light: true`)
+keeps its theme plus the skin's `light` layer. A band authored dark becomes a *derived* light band, so every colour
+is either configured for both modes or adjusted automatically:
+
+- Its theme is the dark one (with the skin's `band`, `dark` and `bands` layers) mirrored by `autoLight` in
+  `runtime.js`: same hues, each colour's contrast against black carried over to white, a canvas at least as pale
+  as `#f6f8fa`, pastel glows that multiply, faint dark pattern ink, and `accent[0..2]` dark enough for 4.5:1 on
+  white. Then `config.lightThemes[group]` and the skin's `light` layer override it, so a dual skin sets both
+  `dark` and `light`.
+- `config.tokens` and a skin's `tokens` are mirrored the same way (unless the deck scheme is light, or the skin
+  forces light), then `config.lightTokens` and a skin's `lightTokens` override them.
+- The deck CSS (`config.css` and slide modules' `css`), inline style colours and SVG colour attributes in its
+  slides are mirrored while the band shows (`body.cr-auto-light`). Rules you scope to `.light` (for example
+  `body.light .card { ... }`), values already written with `light-dark(light, dark)` and `prefers-color-scheme`
+  blocks are left alone and win; the stage's `color-scheme` follows the band, so `light-dark()` resolves per band.
+- Not adjusted: canvas drawing, images, keyframes, nested CSS rules and styles slide code sets after the deck
+  starts. Read `document.body.classList.contains("light")` in slide code, or use `light-dark()`.
+
+A band theme may still set `light: false` explicitly; it is a dark band in dark mode and derived in light mode.
+Skins never change the authored `light` flag. Keep `accent[2]` dark (at least 4.5:1 on the base and on white):
+band headers use it for card numbers and the key chip. Dots and crosses draw 2.5x the major grid alpha, which is
+too dark on a light canvas unless `grid[3]` and `grid[4]` drop to match.
+
 Never add skin logic to `runtime.js` or to slide code. If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 
 First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
@@ -59,7 +100,8 @@ First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s
    | `ang` | pattern angle in radians |
    | `cell` | grid cell in px (min 12); a major line every 5 cells |
    | `pattern` | `"grid"`, `"dots"`, `"cross"`, `"lines"` or `"none"` |
-   | `glow` | glow strength: 0 hides the glows, 1 is normal |
+   | `glow` | glow strength: 0 hides the glows, 1 is normal (0.5 for `scheme: "light"`) |
+   | `blend` | `"lighter"` (default) adds glows; `"multiply"` (the light scheme default) tints a light canvas |
    | `drift` | glow speed multiplier: 0 holds them still |
    | `wash` | `["#inner", "#mid", "#outer", shade?, edge?]` recolours the red security wash. Use `#rrggbb` for the first three (otherwise the default red wash is kept); `shade` and `edge` take `#rrggbb[aa]` and default to `mid` and `outer` with alpha. |
    | `accent` | 4 band header colours |
@@ -88,7 +130,7 @@ First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s
    | `music` | `false` plays only the transition whoosh; a `music` key of the synth declaration (such as `title`, `process`, `finale`) plays that theme for every band |
 
    Grep `CracktroDeck.synth(` and read its `music` keys.
-6. **Brand check** (`brand.md`): neutral canvas, one accent hue, no rainbow; Mona Sans stays the default sans. Body text `#e6edf3` needs at least 7:1 contrast and muted `#8b949e` at least 4:1 against the brightest glow overlap (`base` plus each `pal` colour). Never use red and green alone for opposing states. To check contrast, pass background colours as arguments:
+6. **Brand check** (`brand.md`): neutral canvas, one accent hue, no rainbow; Mona Sans stays the default sans. Body text `#e6edf3` needs at least 7:1 contrast and muted `#8b949e` at least 4:1 against the brightest glow overlap (`base` plus each `pal` colour). On a light deck, check `#1f2328` (7:1) and `#59636e` (4.5:1) against the darkest overlap instead: `base` multiplied by every glow, then a major pattern mark. Never use red and green alone for opposing states. To check contrast, pass background colours as arguments:
    ```bash
    node -e 'const L=h=>{const c=h.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const r=(a,b)=>{const[x,y]=[L(a),L(b)].sort((p,q)=>q-p);return((x+.05)/(y+.05)).toFixed(2)};for(const bg of process.argv.slice(1))console.log(bg,"text",r("e6edf3",bg),"muted",r("8b949e",bg))' 030a18 06285e 0b3166
    ```

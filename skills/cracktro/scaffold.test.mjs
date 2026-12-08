@@ -5,12 +5,19 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
+
+// The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
+const deckConfig = source => {
+  let config;
+  runInNewContext(source, { window: { CracktroDeck: { create: value => (config = value), synth: () => ({}) } } });
+  return config;
+};
 
 function fixture(t) {
   const dir = mkdtempSync(join(ROOT, ".cracktro-scaffold-"));
@@ -271,6 +278,178 @@ test("minimal option cannot replace an existing tutorial or its captions", t => 
   files.forEach((file, i) => assert.equal(readFileSync(join(dir, "talk", file), "utf8"), before[i], file));
   assert.match(before[0], /src="\.\/deck\/feature-stage\.js"/);
   assert.ok(existsSync(join(dir, "talk/deck/feature-stage.js")));
+});
+
+test("--scheme light writes the light skeleton with a light first paint", t => {
+  const dir = fixture(t);
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Bright", ...args], { cwd: dir, encoding: "utf8" });
+  run("--scheme", "light");
+  const read = file => readFileSync(join(dir, "talk", file), "utf8");
+  let config;
+  runInNewContext(read("deck.js"), { window: { CracktroDeck: { create: value => (config = value) } } });
+  assert.equal(config.scheme, "light");
+  assert.ok(Object.values(config.themes).every(theme => theme.light === undefined), "bands inherit light from the scheme");
+  assert.deepEqual(parseSlides(read("slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
+  assert.equal(existsSync(join(dir, "talk/deck")), false, "no tutorial slide files");
+  const html = read("index.html");
+  assert.match(html, /<meta name="color-scheme" content="light">/);
+  assert.ok(html.includes(`${loaderHead}\n${loaderLight}\n  </head>`), "light loader overrides follow the shared loader block");
+  assert.equal(starterIndex("Bright", "mascots", "workflow", "", [], "dark").includes(loaderLight), false);
+  assert.equal(starterDeck("Bright", true, "light"), starterDeck("Bright", false, "light"));
+  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js"].map(file => [file, read(file)]));
+  run();
+  for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved on a dark rerun`);
+});
+
+test("--scheme auto writes the dark starters following prefers-color-scheme", t => {
+  const dir = fixture(t);
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Dual", "--scheme", "auto"], { cwd: dir, encoding: "utf8" });
+  const read = file => readFileSync(join(dir, "talk", file), "utf8");
+  const deck = read("deck.js");
+  assert.equal(deck, starterDeck("Dual", false, "dark").replace("window.CracktroDeck.create({", 'window.CracktroDeck.create({\n  scheme: "auto",'));
+  assert.equal(deckConfig(deck).scheme, "auto");
+  assert.ok(existsSync(join(dir, "talk/deck/title.js")), "the tutorial's slide files");
+  assert.equal(deckConfig(starterDeck("Dual", true, "auto")).scheme, "auto");
+  const html = read("index.html");
+  assert.match(html, /<meta name="color-scheme" content="dark light">/);
+  assert.ok(html.includes(`${loaderHead}\n${loaderAuto}\n  </head>`), "auto loader overrides follow the shared loader block");
+  assert.match(loaderAuto, /html\[data-scheme="light"\] #cracktro-loader \{ --ld-bg: #f6f8fa;/);
+  // the first paint follows the viewer's pick (aw-scheme), else prefers-color-scheme, and copies that scheme's
+  // saved loader map before the loader script reads aw-loader
+  const storage = { "aw-loader-light": "L", "aw-loader-dark": "D" };
+  const localStorage = { getItem: k => storage[k] ?? null, setItem: (k, v) => (storage[k] = v) };
+  for (const [pick, matches, want] of [[null, true, "light"], [null, false, "dark"], ["dark", true, "dark"], ["light", false, "light"], ["sepia", true, "light"]]) {
+    if (pick) storage["aw-scheme"] = pick;
+    else delete storage["aw-scheme"];
+    const documentElement = { dataset: {} };
+    runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location: { pathname: "/" }, localStorage, matchMedia: () => ({ matches }), document: { documentElement } });
+    assert.equal(documentElement.dataset.scheme, want, `pick ${pick}, prefers light ${matches}`);
+    assert.equal(storage["aw-loader"], want === "light" ? "L" : "D");
+  }
+  // storage that throws still paints the system preference
+  const documentElement = { dataset: {} };
+  runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location: { pathname: "/" }, localStorage: { getItem() { throw new Error("blocked"); } }, matchMedia: () => ({ matches: true }), document: { documentElement } });
+  assert.equal(documentElement.dataset.scheme, "light");
+});
+
+// GitHub Pages serves an owner's project sites from one origin: the inline scripts key storage with the repo path, as
+// runtime.js does, so another repo's (or the site root's) pick never reaches this deck's first paint.
+test("index.html's inline loader scripts key storage with the repo path", () => {
+  const storage = {
+    "aw-scheme": "light", "aw-scheme@/repo-b/": "light", "aw-loader-dark@/repo-a/": "A",
+    "aw-skin": "neon", "aw-motion": "off", "aw-skin@/repo-a/": "paper",
+  };
+  const localStorage = { getItem: k => storage[k] ?? null, setItem: (k, v) => (storage[k] = v) };
+  const documentElement = { dataset: {} };
+  const location = { pathname: "/repo-a/", hash: "", search: "" };
+  runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location, localStorage, matchMedia: () => ({ matches: false }), document: { documentElement } });
+  assert.equal(documentElement.dataset.scheme, "dark", "another repo's light pick is not read back");
+  assert.equal(storage["aw-loader@/repo-a/"], "A");
+  assert.equal(storage["aw-loader"], undefined, "the site root's map is untouched");
+  storage["aw-loader@/repo-a/"] = JSON.stringify({ skins: { neon: { "--ld-bg": "#f00" }, paper: { "--ld-bg": "#fff" } } });
+  const props = {}, l = { style: { setProperty: (k, v) => (props[k] = v) }, dataset: {} };
+  runInNewContext(loaderBody("T").match(/<script>([\s\S]*?)<\/script>/)[1], { location, localStorage, URLSearchParams, document: { getElementById: () => l }, addEventListener() {} });
+  assert.equal(props["--ld-bg"], "#fff", "this repo's skin, not the site root's");
+  assert.equal(l.dataset.motion, undefined, "the site root's motion choice is not read back");
+});
+
+test("an unknown --scheme fails before writing any file", t => {
+  const dir = fixture(t);
+  const result = spawnSync("node", [SCAFFOLD, "--dir", "talk", "--scheme", "sepia"], { cwd: dir, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--scheme must be dark, light, auto, not "sepia"/);
+  assert.equal(existsSync(join(dir, "talk")), false);
+  assert.throws(() => starterDeck("x", false, "sepia"), /scheme must be dark, light, auto/);
+  assert.throws(() => starterIndex("x", "mascots", "workflow", "", [], "sepia"), /scheme must be dark, light, auto/);
+});
+
+test("light starter skins stay light and keep text readable on the darkest tint", () => {
+  const runtime = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
+  const { SCHEMES } = new Function(`${runtime.slice(runtime.indexOf("  const DEFAULT_THEME"), runtime.indexOf("  const PATTERNS"))} return { SCHEMES };`)();
+  let config;
+  runInNewContext(starterDeck("Light", false, "light"), { window: { CracktroDeck: { create: value => (config = value) } } });
+  const rgb = hex => hex.match(/\w\w/g).map(value => parseInt(value, 16));
+  const luminance = color => {
+    const [r, g, b] = color.map(value => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  assert.ok(Object.keys(config.skins).length >= 2);
+  for (const [name, skin] of Object.entries({ none: {}, ...config.skins })) {
+    assert.equal(skin.dark, undefined, `${name}: a light deck has no dark bands to skin`);
+    assert.equal(skin.band, undefined, `${name}: overlay light bands only`);
+    // {} is a band that only inherits the runtime's light default
+    for (const theme of [{}, ...Object.values(config.themes)]) {
+      const th = { ...SCHEMES.light, ...theme, ...skin.light };
+      assert.equal(th.light, true);
+      assert.equal(th.blend, "multiply", `${name}: glows tint rather than brighten`);
+      const ga = 0.1 * th.glow;
+      // Worst case: every glow centre multiplied in, then a major pattern mark drawn over it.
+      const alpha = th.pattern === "none" ? 0 : th.grid[4] * (th.pattern === "dots" || th.pattern === "cross" ? 2.5 : 1);
+      const darkest = th.base.map((value, i) => {
+        const tinted = th.pal.map(rgb).reduce((v, color) => v * (1 - ga + ga * color[i] / 255), value);
+        return tinted * (1 - alpha) + th.grid[i] * alpha;
+      });
+      for (const background of [th.base, darkest]) {
+        assert.ok(contrast(rgb("1f2328"), background) >= 7, `${name}: body text >= 7:1 on ${background}`);
+        assert.ok(contrast(rgb("424a53"), background) >= 4.5, `${name}: secondary text >= 4.5:1 on ${background}`);
+        assert.ok(contrast(rgb("59636e"), background) >= 4.5, `${name}: muted text >= 4.5:1 on ${background}`);
+        assert.ok(contrast(rgb(th.accent[2].slice(1)), background) >= 4.5, `${name}: band header text accent[2] on ${background}`);
+      }
+      assert.ok(contrast(rgb(th.accent[2].slice(1)), [255, 255, 255]) >= 4.5, `${name}: accent[2] on band header cards`);
+      assert.ok(contrast([255, 255, 255], rgb(th.accent[2].slice(1))) >= 4.5, `${name}: white key on accent[2]`);
+    }
+  }
+});
+
+test("derived light bands of the dark starters keep text readable under every skin", () => {
+  const runtime = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
+  const { SCHEMES, autoLight } = new Function(`${runtime.slice(runtime.indexOf("  const DEFAULT_THEME"), runtime.indexOf("  const PATTERNS"))} return { SCHEMES, autoLight };`)();
+  const rgb = hex => {
+    const s = hex.replace("#", "");
+    return (s.length < 6 ? [...s].map(c => c + c).join("") : s).match(/\w\w/g).map(value => parseInt(value, 16));
+  };
+  const luminance = color =>
+    color.reduce((y, value, i) => {
+      const channel = value / 255;
+      return y + [0.2126, 0.7152, 0.0722][i] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  for (const minimal of [false, true]) {
+    const config = deckConfig(starterDeck("Dual", minimal, "auto"));
+    for (const [name, skin] of Object.entries({ none: {}, ...config.skins })) {
+      for (const [group, theme] of Object.entries({ "": {}, ...config.themes })) {
+        const own = { ...SCHEMES.dark, ...theme, ...skin.band, ...(theme.light ? skin.light : skin.dark), ...skin.bands?.[group] };
+        if (own.light) continue;
+        const th = { ...autoLight(own), ...config.lightThemes?.[group], ...skin.light };
+        const at = `${minimal ? "minimal" : "tutorial"} ${name} ${group || "default"}`;
+        assert.equal(th.light, true);
+        assert.equal(th.blend, "multiply", `${at}: glows tint rather than brighten`);
+        const ga = 0.1 * th.glow;
+        const alpha = th.pattern === "none" ? 0 : th.grid[4] * (th.pattern === "dots" || th.pattern === "cross" ? 2.5 : 1);
+        const darkest = th.base.map((value, i) => {
+          const tinted = th.pal.map(rgb).reduce((v, color) => v * (1 - ga + ga * color[i] / 255), value);
+          return tinted * (1 - alpha) + th.grid[i] * alpha;
+        });
+        for (const background of [th.base, darkest]) {
+          assert.ok(contrast(rgb("1f2328"), background) >= 7, `${at}: body text >= 7:1 on ${background}`);
+          assert.ok(contrast(rgb("59636e"), background) >= 4.5, `${at}: muted text >= 4.5:1 on ${background}`);
+          assert.ok(contrast(rgb(th.accent[2]), background) >= 4.5, `${at}: band header text accent[2] on ${background}`);
+          assert.ok(contrast(rgb(th.accent[0]), background) >= 3, `${at}: accent[0] >= 3:1 on ${background}`);
+        }
+        assert.ok(contrast(rgb(th.accent[2]), [255, 255, 255]) >= 4.5, `${at}: accent[2] on band header cards`);
+      }
+    }
+  }
 });
 
 test("--reading refreshes static captions and reading metadata without replacing the deck", t => {

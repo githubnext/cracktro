@@ -131,7 +131,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("document.activeElement.firstChild.textContent"), "Disable animations");
   assert.equal(await js("document.activeElement.getAttribute('aria-pressed')"), "false");
   await key(" ", "Space", 32);
-  assert.equal(await js("localStorage.getItem('aw-motion')"), "off");
+  assert.equal(await js("localStorage.getItem('aw-motion@/deck/')"), "off");
   assert.equal(await js("document.activeElement.getAttribute('aria-pressed')"), "true");
   await key("q", "KeyQ", 81);
   assert.equal(await js("document.activeElement.getAttribute('aria-pressed')"), "false");
@@ -225,7 +225,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("document.activeElement.classList.contains('cr-ct-a11y-launch')"), true);
   await navigate("?view=reading#feature-data-story");
   assert.equal(await js(readMode), "reading");
-  assert.equal(await js("localStorage.getItem('cracktro-display-mode')"), "stage");
+  assert.equal(await js("localStorage.getItem('cracktro-display-mode@/deck/')"), "stage");
   await navigate("?view=reading&slide=feature-interaction&kiosk=1");
   assert.equal(await js("location.search + location.hash"), "?view=reading#feature-interaction");
   assert.equal(await js("document.body.classList.contains('lobby')"), false);
@@ -265,12 +265,12 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("!!document.querySelector('.cr-ct-a11y-launch')"), false);
   await navigate("?view=stage#feature-data-story");
   assert.equal(await js("CracktroDeck.deck().setView('reading')"), "reading");
-  assert.equal(await js("localStorage.getItem('cracktro-display-mode')"), "reading");
+  assert.equal(await js("localStorage.getItem('cracktro-display-mode@/deck/')"), "reading");
   await navigate("?check=remembered#feature-data-story");
   assert.equal(await js(readMode), "reading");
   await navigate("?view=stage&check=forced-colors#feature-data-story");
   assert.equal(await js(readMode), "stage");
-  assert.equal(await js("localStorage.getItem('cracktro-display-mode')"), "reading");
+  assert.equal(await js("localStorage.getItem('cracktro-display-mode@/deck/')"), "reading");
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `
     if (location.search.includes('check=demo-voice')) {
       const voice = { name: 'Fixture', lang: 'en-US', localService: true };
@@ -294,7 +294,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
     await send("Emulation.setDeviceMetricsOverride", { width, height: 640, deviceScaleFactor: 1, mobile: false });
     await navigate(`?view=stage&width=${width}#columns-hold-examples`);
     assert.equal(await dockGap(".cr-smb", ".cr-fzb"), 6);
-    assert.equal(await dockGap(".cr-vnb", width <= 640 ? ".cr-ksb" : width <= 900 ? ".cr-shb" : ".cr-drb.zm"), 6);
+    assert.equal(await dockGap(".cr-vnb", width <= 640 ? ".cr-ksb" : width <= 900 ? ".cr-tmb" : ".cr-drb.zm"), 6);
     if (width > 900) {
       await js("document.querySelector('.cr-drb.cl').classList.add('on')");
       assert.equal(await dockGap(".cr-vnb", ".cr-drb.cl"), 6);

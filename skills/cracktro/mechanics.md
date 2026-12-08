@@ -313,15 +313,24 @@ follow its mascots/GitHub people policy (`content-rules.md`).
 ## Themes, sound and audio isolation
 
 `THEME[group]` controls a band's canvas, header and music:
-`{ base, pal, grid, ang, cell, accent, light?, red?, music, prog }`.
+`{ base, pal, grid, ang, cell, accent, light?, blend?, red?, music, prog }`.
+`create({ scheme: "light" })` starts every band from the light default
+instead of the dark one. `scheme: "auto"` follows `prefers-color-scheme`; in
+light mode (also forced by a skin with `scheme: "light"`) a dark-authored band
+takes a derived light theme and its deck CSS, inline and SVG colours are
+mirrored (`theme.md` Light decks and colour schemes).
 `ang` is in **radians** (the starter converts degrees).
 `prog[step % prog.length]` transposes music in semitones along the band.
-`light` changes text/chrome treatment; `red` enables security-wash staging.
+`light` changes text/chrome treatment; `blend: "multiply"` tints a light
+canvas with the glows; `red` enables security-wash staging.
 Keep contrast against the brightest glow overlap, not just the base.
 
 Skins overlay theme data in order: band theme, `skin.band`, `skin.dark` or
 `skin.light`, then `skin.bands[group]`; `fixed` theme keys resist overrides.
 T/Shift+T cycles skins; link `skin=...` and `aw-skin` storage select one.
+Saved viewer preferences (`aw-*`, `cracktro-*` in localStorage) are keyed with
+the first path segment, `aw-skin@/repo/`, because GitHub Pages serves every
+project site of an owner from one origin; a site-root deck keeps bare names.
 Skin typography/tokens/sound are overlays too (`theme.md`).
 
 Prefer `CracktroDeck.synth({ music, sounds, ... })` for the `sound` passed to
@@ -354,7 +363,10 @@ presenter window; its paired audience/presenter state synchronizes navigation,
 steps, ink and evidence panels. Embedded slides (`embed=1`) hide chrome and
 autoplay locally without modifying saved mute state.
 
-N opens speaker notes; Ctrl+1/2/3 provide zoom, drawing and timer.
+N opens speaker notes; Ctrl+1/2/3 provide zoom, drawing and timer. The break
+timer also has a dock button beside share, kept in kiosk mode. In a
+`scheme: "auto"` deck the slide map bar has a switch labelled with the mode it
+turns on (Light mode or Dark mode).
 Leaving zoom erases the arrows and boxes on the slide (and on any slide drawn
 on while zoomed), as in ZoomIt.
 Evidence opens from the flow node that represents its source (an `aw` node's

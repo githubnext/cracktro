@@ -36,6 +36,8 @@ const first={
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
     h("div",{class:"snapshot-patch",style:{position:"absolute",left:"1200px",top:"650px",width:"150px",height:"150px",background:"rgb(0, 0, 255)"}}),
     h("div",{class:"viewport-probe"},"Viewport"),
+    h("b",{class:"keep"},"Kept"),h("b",{class:"inl",style:{color:"#79c0ff",border:"1px solid rgba(240, 246, 252, 0.5)"}},"Inline"),
+    aw.svg("0 0 4 4",'<rect class="svgfill" width="4" height="4" fill="#f0f6fc"/>'),
     aw.svg("0 0 520 150",aw.pill({x:100,y:75,w:160,label:"Helper"})+aw.box({id:"tipBox",x:320,y:75,icon:"pr",tooltip:{title:"Pull request <draft>",text:"Line one\\nLine two"}})+aw.box({id:"evBox",x:450,y:75,icon:"issue",evidence:{kind:"issue",title:"Node evidence",href:"https://github.com/acme/demo/issues/2",first:1,lines:["Node excerpt"]}})),
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
   enter(dir){step=dir<0?2:0;until=0;this.el.querySelector(".snapshot-patch").style.background="blue"},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;this.el.querySelector(".snapshot-patch").style.background=step===1?"red":"lime";until=performance.now()+80;return true},
@@ -49,12 +51,14 @@ const light={
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
 window.uiSounds=[];
+const scheme=new URLSearchParams(location.search).get("scheme")||undefined;
 CracktroDeck.create({
+  scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:scheme?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
-  css:".fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
+  css:".fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
 </script>`;
 
@@ -124,13 +128,14 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const browser = launch(workspace);
-  async function page(query, width = 533, height = 861) {
+  async function page(query, width = 533, height = 861, media = []) {
     const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
     const send = (method, params) => browser.send(method, params, sessionId);
     await send("Page.enable");
     await send("Runtime.enable");
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    if (media.length) await send("Emulation.setEmulatedMedia", { features: media });
     const loaded = new Promise((done, reject) => {
       const timer = setTimeout(() => { browser.listeners.delete(listener); reject(new Error("Page did not load")); }, 10000);
       const listener = event => {
@@ -378,6 +383,147 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.zoomed, true);
       assert.equal(result.ctrl4, false);
       assert.equal(result.spot, false);
+    });
+    await t.test("the author's scheme picks light or dark bands; the viewer's preference and skins never switch it", async () => {
+      const probe = () => {
+        const bg = document.querySelector("canvas.cr-bg");
+        return {
+          scheme: document.documentElement.dataset.scheme, light: document.body.classList.contains("light"),
+          html: getComputedStyle(document.documentElement).backgroundColor,
+          pixel: [...bg.getContext("2d").getImageData(1, 1, 1, 1).data.slice(0, 3)],
+          errors: window.errors,
+        };
+      };
+      const dark = await (await page("?motion=0", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }])).evaluate(probe);
+      assert.deepEqual(dark.errors, []);
+      assert.equal(dark.scheme, "dark");
+      assert.equal(dark.light, false, "prefers-color-scheme: light does not lighten a dark deck");
+      assert.ok(dark.pixel.every(v => v < 40), `dark canvas ${dark.pixel}`);
+      const p = await page("?motion=0&scheme=light", 1280, 720, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const light = await p.evaluate(probe);
+      assert.deepEqual(light.errors, []);
+      assert.equal(light.scheme, "light");
+      assert.equal(light.light, true, "an untyped band is light under scheme light, whatever the viewer prefers");
+      assert.equal(light.html, "rgb(246, 248, 250)");
+      assert.deepEqual(light.pixel, [255, 255, 255], "the skin's light layer applies and its band.light: false is ignored");
+      const invalid = await p.evaluate(() => {
+        try {
+          CracktroDeck.create({ scheme: "sepia", slides: [] });
+        } catch (error) {
+          return { message: error.message, scheme: document.documentElement.dataset.scheme };
+        }
+      });
+      assert.deepEqual(invalid, { message: 'CracktroDeck.create: scheme must be "dark", "light" or "auto", not "sepia"', scheme: "light" });
+      assert.equal(await p.evaluate(() => document.getElementById("cracktro-auto-light")), null, "authored-light bands derive nothing");
+    });
+    await t.test("scheme auto follows the viewer's preference live, deriving light colours; a light skin forces light", async () => {
+      const probe = () => {
+        const q = sel => getComputedStyle(document.querySelector(sel));
+        return {
+          scheme: document.documentElement.dataset.scheme, api: CracktroDeck.deck().scheme(),
+          light: document.body.classList.contains("light"), derived: document.body.classList.contains("cr-auto-light"),
+          html: getComputedStyle(document.documentElement).backgroundColor,
+          h1: q(".fixture h1").color, shadow: q(".fixture h1").textShadow, keep: q(".fixture .keep").color,
+          inline: q(".fixture .inl").color, inlineStyle: document.querySelector(".fixture .inl").style.color,
+          border: q(".fixture .inl").borderTopColor, svg: q(".fixture .svgfill").fill,
+          events: window.schemeEvents, errors: window.errors,
+        };
+      };
+      const luminance = color => color.match(/[\d.]+/g).slice(0, 3).reduce((y, v, i) => {
+        const c = v / 255;
+        return y + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      }, 0);
+      const p = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
+      await p.evaluate(() => { window.schemeEvents = []; addEventListener("cracktro:scheme", e => schemeEvents.push(e.detail.scheme)); });
+      const light = await p.evaluate(probe);
+      assert.deepEqual(light.errors, []);
+      assert.equal(light.scheme, "light");
+      assert.equal(light.api, "light");
+      assert.ok(light.light && light.derived, "a dark-authored band is shown as a derived light band");
+      assert.ok(luminance(light.html) > 0.85, `pale canvas ${light.html}`);
+      assert.ok(luminance(light.h1) < 0.05, `deck CSS text mirrored dark: ${light.h1}`);
+      assert.match(light.shadow, /rgb\(/);
+      assert.ok(luminance(light.shadow) < 0.2, `deck CSS shadow colour mirrored: ${light.shadow}`);
+      assert.equal(light.keep, "rgb(1, 2, 3)", "the author's own .light rule wins over the derived one");
+      assert.match(light.inlineStyle, /light-dark\(/);
+      assert.ok(luminance(light.inline) < 0.2, `inline colour mirrored: ${light.inline}`);
+      assert.ok(luminance(light.border) < 0.2, `inline border keeps its alpha and mirrors: ${light.border}`);
+      assert.ok(luminance(light.svg) < 0.05, `SVG fill attribute mirrored: ${light.svg}`);
+      await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+      // colours ease even with motion off (a 1ms transition), so let a few frames run before reading them
+      const frames = () => p.evaluate(() => new Promise(done => {
+        getComputedStyle(document.body).color;
+        setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 100);
+      }));
+      await frames();
+      const dark = await p.evaluate(probe);
+      assert.equal(dark.scheme, "dark");
+      assert.equal(dark.api, "dark");
+      assert.ok(!dark.light && !dark.derived);
+      assert.equal(dark.h1, "rgb(240, 246, 252)");
+      assert.equal(dark.keep, "rgb(255, 255, 255)");
+      assert.equal(dark.inline, "rgb(121, 192, 255)");
+      assert.equal(dark.svg, "rgb(240, 246, 252)");
+      assert.deepEqual(dark.events, ["dark"]);
+      await p.evaluate(() => CracktroDeck.deck().skin("paper"));
+      await frames();
+      const paper = await p.evaluate(probe);
+      assert.equal(paper.scheme, "light", "a skin with scheme light forces light whatever the viewer prefers");
+      assert.ok(paper.derived);
+      assert.deepEqual(paper.events, ["dark", "light"]);
+      assert.ok(luminance(paper.h1) < 0.05, `deck CSS text mirrored again: ${paper.h1}`);
+      await p.evaluate(() => CracktroDeck.deck().skin("plain"));
+      assert.equal((await p.evaluate(probe)).scheme, "dark");
+      // the slide map's switch picks a mode over the system preference and remembers it until that preference changes
+      const sw = () => p.evaluate(() => {
+        const b = document.querySelector(".cr-smp .cr-smp-scheme");
+        return {
+          label: b.textContent, disabled: b.disabled, title: b.title, scheme: document.documentElement.dataset.scheme,
+          saved: localStorage.getItem("aw-scheme"), timer: [...document.querySelectorAll(".cr-smp-bar button")].some(x => /break timer/i.test(x.textContent)),
+        };
+      });
+      assert.deepEqual(await sw(), { label: "Light mode", disabled: false, title: "Switch to light mode", scheme: "dark", saved: null, timer: false });
+      await p.evaluate(() => document.querySelector(".cr-smp-scheme").click());
+      assert.deepEqual(await sw(), { label: "Dark mode", disabled: false, title: "Switch to dark mode", scheme: "light", saved: "light", timer: false });
+      await p.evaluate(() => CracktroDeck.deck().skin("paper"));
+      assert.deepEqual(await sw(), { label: "Dark mode", disabled: true, title: "This skin is always light", scheme: "light", saved: "light", timer: false });
+      await p.evaluate(() => CracktroDeck.deck().skin("plain"));
+      await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+      await frames();
+      assert.equal((await sw()).saved, null, "a system change drops the viewer's pick");
+      assert.equal(await p.evaluate(() => CracktroDeck.deck().scheme("dark")), "dark");
+      assert.equal((await sw()).saved, "dark");
+      // the pick survives a reload; scheme(null) follows the system again
+      const again = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
+      assert.equal(await again.evaluate(() => document.documentElement.dataset.scheme), "dark");
+      assert.deepEqual(await again.evaluate(() => [CracktroDeck.deck().scheme(null), localStorage.getItem("aw-scheme")]), ["light", null]);
+      const fixed = await page("?motion=0", 1280, 720);
+      assert.deepEqual(await fixed.evaluate(() => [!!document.querySelector(".cr-smp-scheme"), CracktroDeck.deck().scheme("light")]), [false, "dark"], "only auto decks switch");
+    });
+    await t.test("the break timer is a dock button beside share, in kiosk mode too, and no dock buttons overlap", async () => {
+      for (const [width, height] of [[1280, 720], [800, 700], [375, 700]]) {
+        const p = await page("?motion=0", width, height);
+        const probe = () => {
+          const shown = [...document.querySelectorAll(".cr-snd, .cr-fzb, .cr-smb, .cr-ntb, .cr-ksb, .cr-ccb, .cr-vcb, .cr-pwb, .cr-tmb, .cr-wzb, .cr-shb, .cr-drb, .cr-vnb, .cr-arrows")]
+            .filter(b => getComputedStyle(b).display !== "none" && getComputedStyle(b).visibility !== "hidden" && b.getBoundingClientRect().width)
+            .map(b => [b.className, b.getBoundingClientRect().toJSON()]);
+          const overlaps = [];
+          for (const [i, [a, r]] of shown.entries())
+            for (const [b, q] of shown.slice(i + 1)) if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) overlaps.push(`${a} / ${b}`);
+          return { tmb: shown.some(([c]) => /\bcr-tmb\b/.test(c)), overlaps };
+        };
+        const dock = await p.evaluate(probe);
+        assert.deepEqual(dock, { tmb: true, overlaps: [] }, `${width}px dock`);
+        await p.evaluate(() => CracktroDeck.deck().kiosk(true));
+        assert.deepEqual(await p.evaluate(probe), { tmb: true, overlaps: [] }, `${width}px kiosk dock`);
+        if (width === 1280) {
+          const opened = await p.evaluate(() => {
+            document.querySelector(".cr-tmb").click();
+            return !!document.querySelector(".cr-tmr")?.open;
+          });
+          assert.equal(opened, true, "the dock button opens the break timer");
+        }
+      }
     });
     await t.test("settlement waits through staged light/dark navigation and emits the final id", async () => {
       const p = await page("?motion=1", 1280, 720);

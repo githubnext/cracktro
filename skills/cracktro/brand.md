@@ -36,6 +36,22 @@ Dark product tokens (Primer dark; the deck's UI vocabulary):
 | Danger (red) | `#f85149`, light `#ff7b72` |
 | Done / AI (purple) | `#ab7df8`, light `#d2a8ff` |
 
+Light product tokens (Primer light), for decks created with `scheme: "light"` and for `lightThemes`,
+`lightTokens` and skin `light` layers of `scheme: "auto"` decks. The author chooses the scheme:
+
+| Role | Hex |
+|---|---|
+| Canvas | `#ffffff`, `#f6f8fa` |
+| Border | `#d1d9e0` |
+| Text | `#1f2328` (headings and body), `#424a53` (secondary) |
+| Muted | `#59636e` |
+| Accent (blue) | `#0969da` |
+| Success (green) | `#1a7f37` |
+| Attention (yellow) | `#9a6700` |
+| Severe (orange) | `#bc4c00` |
+| Danger (red) | `#d1242f` |
+| Done / AI (purple) | `#8250df` |
+
 Brand hero ramp (marketing moments: title, band headers, finale): Green 1–6 `#bfffd1 #8cf2a6 #5fed83 #0fbf3e #08872b #0a241b`; brand grays `#f2f5f3 #e4ebe6 #b6bfb8 #909692 #232925 #101411`. For other ramps use the Primer Brand scales (`blue.0–9`, `purple.0–9`, ...), staying within one scale.
 
 ## Semantic hues
