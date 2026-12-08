@@ -10,8 +10,18 @@ import { parseRank } from "./rank.js";
 // A slide: `### <Heading> {#<id>}`, then `#### <Field>` sections in FIELDS order.
 // Frozen is the slide's front matter: a reason it is locked, so automatic passes (ranking, remakes, arc reorders) never select, edit or move it.
 // Rank is the agent-only stored story rank (rank.js), written by story/rank.mjs store and never published.
-const SLIDE = /^### (.*?)\s*\{#([^}]*)\}\s*$/;
-const FIELD = /^#### (.*?)\s*$/;
+// `### <Heading> {#<id>}` -> [heading, id]; string scanning instead of a regex keeps it linear on long lines.
+const parseSlide = (/** @type {string} */ line) => {
+  if (!line.startsWith("### ")) return undefined;
+  const rest = line.slice(4).trimEnd();
+  const close = rest.length - 1;
+  if (rest[close] !== "}") return undefined;
+  const open = rest.indexOf("{#", rest.lastIndexOf("}", close - 1) + 1);
+  if (open < 0) return undefined;
+  return [rest.slice(0, open).trimEnd(), rest.slice(open + 2, close)];
+};
+// `#### <Field>` -> field name.
+const parseField = (/** @type {string} */ line) => (line.startsWith("#### ") ? line.slice(5).trimEnd() : undefined);
 const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Reading", "Visualization", "Rank"];
 const REQUIRED = ["Summary", "Keywords", "Captions"];
 const NOTES = new Set(["illustrative"]);
@@ -54,10 +64,10 @@ export function parseSlides(text, source = "slides.md") {
   for (let index = start; index < lines.length; index++) {
     const line = lines[index];
     if (line.startsWith("#")) {
-      const slide = SLIDE.exec(line);
-      const name = FIELD.exec(line)?.[1];
+      const slide = parseSlide(line);
+      const name = parseField(line);
       if (slide) {
-        blocks.push({ index, heading: slide[1], id: slide[2], fields: new Map() });
+        blocks.push({ index, heading: slide[0], id: slide[1], fields: new Map() });
         field = undefined;
         continue;
       }

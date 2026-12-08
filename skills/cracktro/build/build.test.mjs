@@ -202,6 +202,21 @@ test("normalizes long slash runs in linear time and preserves root base semantic
   assert.equal(result.status, 0, result.stderr);
 });
 
+test("parses whitespace-heavy slide headings and layout lines in linear time", () => {
+  const result = spawnSync(process.execPath, ["--input-type=module", "--eval", `
+    import assert from "node:assert/strict";
+    import { parseSlides } from ${JSON.stringify(pathToFileURL(join(HERE, "slides.js")).href)};
+    import { readLayout } from ${JSON.stringify(pathToFileURL(join(HERE, "layout.js")).href)};
+    const pad = " \\t".repeat(100_000);
+    assert.throws(() => parseSlides("### Title" + pad + "{#t}" + pad + "\\n#### Notes" + pad + "\\nHello\\n"), /missing "#### Summary" for "Title"/);
+    assert.throws(() => parseSlides("### " + pad + "x\\n"), /expected "### <Heading> \\{#<id>\\}"/);
+    assert.throws(() => parseSlides("### A {#a{#b}\\n"), /invalid Id "a\\{#b" for "A"/);
+    assert.deepEqual(readLayout("---\\ndeck:" + pad + "x" + pad + "# note" + pad + "\\nurl:" + pad + "\\n---"), { deck: "x" });
+  `], { encoding: "utf8", timeout: 5000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test("source and emitted HTML validation fail without partial metadata writes", async t => {
   const f = fixture(t);
   const build = createBuild(f.options);

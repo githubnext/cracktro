@@ -15,9 +15,10 @@ export const readLayout = text => {
   return Object.fromEntries(
     fm
       .split(/\r?\n/)
-      .map(l => /^([\w-]+):\s*(.*?)\s*(?:#.*)?$/.exec(l))
-      .filter(m => m && m[2])
-      .map(m => [m[1], m[2].replace(/^["']|["']$/g, "")])
+      .map(l => /^([\w-]+):(.*)$/.exec(l))
+      .map(m => m && [m[1], m[2].split("#")[0].trim()])
+      .filter(m => m && m[1])
+      .map(m => [m[0], m[1].replace(/^["']|["']$/g, "")])
   );
 };
 
