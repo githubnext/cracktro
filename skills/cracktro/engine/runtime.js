@@ -6667,11 +6667,28 @@
       },
       "Try it"
     );
+    // Share… hands the link to the system share sheet (Web Share API) where the browser has one
+    const SHARE_OK = typeof navigator.share === "function";
+    const shrNative = h(
+      "button",
+      {
+        class: "shr-db",
+        type: "button",
+        hidden: !SHARE_OK,
+        onclick: () => {
+          const url = shrLink.value;
+          navigator
+            .share({ title: document.title, url })
+            .catch(e => e?.name !== "AbortError" && shrLink.select());
+        },
+      },
+      "Share…"
+    );
     // Preview opens the embedded slide in a new tab: trying it in place would leave this page without navigation
     const shrPreview = h("button", { class: "shr-db", type: "button", onclick: () => window.open(embedSrc(cur), "_blank", "noopener") }, "Preview");
     const shrHead = h("h2", { class: "shr-h", id: "shr-h" }, "Share a link"),
       shrSlides = h("label", { class: "shr-tl", for: "shr-tour" }, "Slides", shrTour),
-      shrLinkRow = h("div", { class: "shr-l" }, shrLink, shrCopy, shrTry),
+      shrLinkRow = h("div", { class: "shr-l" }, shrLink, shrCopy, shrNative, shrTry),
       shrSlide = h("b", {}),
       shrLinkOpts = h("div", { class: "shr-g" }, shrHere.el, shrKiosk.el, ...(config.sound ? [shrSound.el] : []), shrCc.el, shrVoice.el, ...(SKIN_NAMES.length > 1 ? [shrSkin.el] : [])),
       shrEmbedNote = h("p", { class: "shr-tl shr-note" }, shrSlide, h("span", {}, "plays its steps on its own: silent, no navigation")),
