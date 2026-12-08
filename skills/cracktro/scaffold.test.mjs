@@ -107,7 +107,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(shared, /const TITLE = "My <talk>";/);
   let titleModule;
   runInNewContext(readFileSync(join(dir, "deck/deck/title.js"), "utf8"), {
-    window: { CracktroDeck: { slide: slide => (titleModule = slide) } },
+    window: { CracktroDeck: { slide: slide => (titleModule = slide), aw: { icons: { github: ["M0 0Z"] } } } },
   });
   const title = titleModule.build({
     h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
@@ -115,10 +115,11 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     resetIndex: () => {},
     TITLE: "My <talk>",
   });
-  assert.deepEqual(title.el.descendants().filter(element => element.tag === "code").map(element => element.textContent), [
-    "gh skill install githubnext/cracktro skills/cracktro --agent universal --force",
-    "/cracktro create deck",
-  ]);
+  assert.equal(title.el.descendants().some(element => element.tag === "code"), false);
+  assert.equal(title.el.descendants().find(element => element.tag === "p").textContent, "A skill to generate an interactive tour of your Agentic Workflows factory rooted in data.");
+  const repo = title.el.descendants().find(element => element.tag === "a");
+  assert.equal(repo.attrs.href, "https://github.com/githubnext/cracktro");
+  assert.match(repo.attrs.innerHTML, /<svg[^>]*><path d="M0 0Z"\/><\/svg>/);
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
   // Every slide list section matches a slide object id, or a band header's pinned id in BANDS.
   for (const s of slides) assert.match(deck, new RegExp(`id: "${s.id}"|\\[[^\\]]*"${s.id}"\\],`), s.id);
@@ -695,80 +696,12 @@ class TestElement {
   }
 }
 
-test("starter title copies each command and reports clipboard failures", async () => {
-  let titleModule;
-  let denied = false;
-  let reducedMotion = false;
-  let animations = 0;
-  let nextTimer = 0;
-  const timers = new Map();
-  const copied = [];
-  const context = {
-    window: { CracktroDeck: { slide: slide => (titleModule = slide), reducedMotion: () => reducedMotion } },
-    navigator: { clipboard: { writeText: async text => {
-      if (denied) throw new Error("Clipboard denied");
-      copied.push(text);
-    } } },
-    setTimeout: fn => {
-      const id = ++nextTimer;
-      timers.set(id, fn);
-      return id;
-    },
-    clearTimeout: id => timers.delete(id),
-  };
-  runInNewContext(starterSlideFiles().find(([id]) => id === "title")[1], context);
-  const slide = titleModule.build({
-    h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
-    letters: text => text,
-    resetIndex: () => {},
-    TITLE: "Cracktro",
-  });
-  const buttons = slide.el.descendants().filter(element => element.tag === "button");
-  const statuses = slide.el.descendants().filter(element => element.getAttribute("role") === "status");
-  assert.deepEqual(buttons.map(button => button.getAttribute("aria-label")), ["Copy install command", "Copy agent prompt"]);
-  for (const button of buttons) button.animate = () => animations++;
-
-  await buttons[0].attrs.onclick();
-  await buttons[1].attrs.onclick();
-  assert.deepEqual(copied, [
-    "gh skill install githubnext/cracktro skills/cracktro --agent universal --force",
-    "/cracktro create deck",
-  ]);
-  assert.deepEqual(buttons.map(button => button.textContent), ["Copied!", "Copied!"]);
-  assert.deepEqual(statuses.map(status => status.textContent), ["Install command copied.", "Agent prompt copied."]);
-  assert.equal(animations, 2);
-
-  denied = true;
-  await buttons[0].attrs.onclick();
-  assert.equal(buttons[0].textContent, "Copy failed");
-  assert.match(statuses[0].textContent, /Select and copy/);
-  context.navigator.clipboard = undefined;
-  reducedMotion = true;
-  await buttons[1].attrs.onclick();
-  assert.equal(buttons[1].textContent, "Copy failed");
-  assert.equal(animations, 3, "reduced motion skips the click animation");
-
-  const pending = [];
-  context.navigator.clipboard = { writeText: () => new Promise((resolve, reject) => pending.push({ resolve, reject })) };
-  const earlier = buttons[0].attrs.onclick();
-  const later = buttons[0].attrs.onclick();
-  pending[1].reject(new Error("Clipboard denied"));
-  await later;
-  pending[0].resolve();
-  await earlier;
-  assert.equal(buttons[0].textContent, "Copy failed", "an older result does not replace newer feedback");
-
-  for (const fn of timers.values()) fn();
-  assert.deepEqual(buttons.map(button => button.textContent), ["Copy", "Copy"]);
-  assert.deepEqual(statuses.map(status => status.textContent), ["", ""]);
-});
-
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
   // flow nodes record their options and leave a marker, so a test can read the nodes a slide's svg drew
   const nodes = [];
   const node = o => (nodes.push(o), `<!--aw:${nodes.length - 1}-->`);
-  const aw = { agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
+  const aw = { icons: { github: ["M0 0Z"] }, agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
   const modules = [];
