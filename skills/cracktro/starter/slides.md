@@ -1090,38 +1090,38 @@ rubric: 1
 ranked: 2026-12-08
 fix: visual-language.md `journey` on the live map: add a visible 'slide numbers' label to clear the unlabelled-numbers flag and drop the D/manual footer line to tighten focus; title "Detour anywhere; B returns you to the same step"
 
-### Every slide is also a page {#accessibility-reading-and-voice}
+### At double size, the page simply rewraps {#accessibility-reading-and-voice}
 
 #### Summary
 
-Tab, Enter, Enter turns any slide into a low vision reading page: its heading, summary, drawing in words and captions, in Light or Dark, rewrapping at any browser zoom. Back on stage, Q turns animations off.
+Tab, Enter, Enter turns any slide into a low vision reading page: its heading, summary, drawing in words and captions, in Light or Dark. At double browser zoom the stage only refits while the page's text doubles and rewraps; back on stage, Q turns animations off.
 
 #### Keywords
 
-accessibility, low vision, reading view, Tab, color palette, browser zoom, contrast, reduced motion, Q, captions, kiosk voice
+accessibility, low vision, reading view, Tab, browser zoom, 200%, rewrap, color palette, contrast, reduced motion, Q, captions, kiosk voice
 
 #### Captions
 
-- Slides are made for the room, at the room's size. What about someone who needs the text twice as big, or still?
-- Behind every slide sits a plain page: the same words, and the drawing told in a sentence.
-- Push the zoom to double and nothing gets cut off; the lines just rewrap. That's the moment the slide stops being a picture.
-- Back on stage, Q stills every animation; and if you'd rather listen, kiosk voice reads these same captions aloud.
+- A projector picks one size for the whole room. Some people in it need the words larger, darker, or perfectly still.
+- Three keystrokes hand them their own copy of this talk, laid out as plain text they control.
+- Now the real test: double it. The picture only refits itself; the page grows and flows downward, every word still in view.
+- Prefer stillness? Q freezes the motion. Rather listen? Kiosk voice reads these same captions aloud.
 
 #### Reading
 
 [
-  {"type":"text","text":"On the left, a miniature of this slide sits on the fixed stage; on the right, the same slide as its reading page. Both are mock-ups. Tab reveals a hidden Accessibility settings button, Enter opens it with Low vision reading view already focused, and Enter again swaps the stage for a page: Back to stage and Color palette controls, then the heading, the summary, this text describing the drawing, and the closed captions. Accessibility is also in the slide map header, and a link with ?view=reading opens the page directly."},
-  {"type":"text","text":"At the peak the page switches to the Dark palette and the browser zoom doubles: the text grows to twice its size and the lines rewrap with nothing cut off. Back on stage, Q, or Disable animations in Accessibility settings, stills every animation, and the deck remembers both the palette and the motion choice. To listen instead, kiosk voice reads the same captions aloud."}
+  {"type":"text","text":"On the left, a mock-up of this slide on the stage; on the right, the same slide as its reading page, with the page text drawn as grey placeholder lines. Tab reveals a hidden Accessibility settings button, Enter opens it with Low vision reading view already focused, and Enter again swaps the stage for a page: Back to stage and Color palette controls, then the heading, the summary, this text describing the drawing, and the closed captions. Accessibility is also in the slide map header, and a link with ?view=reading opens the page directly."},
+  {"type":"text","text":"At the peak the page switches to the Dark palette and the browser zoom goes to 200%, an illustrative level: the stage only refits to the window, so its words stay the same size, while the page's text doubles and rewraps down the page with nothing cut off at the side. Back on stage, Q, or Disable animations in Accessibility settings, stills every animation, and the deck remembers both the palette and the motion choice. To listen instead, kiosk voice reads the same captions aloud."}
 ]
 
 #### Visualization
 
 slide-type: guide
-narrative-pattern: transformation
-techniques: illustration
+narrative-pattern: transformation, contrast
+techniques: illustration, custom:greeked-text
 composition: juxtaposed
-animation: staged-transition, progressive-reveal
-devices: annotation, highlight
+animation: morph, progressive-reveal
+devices: highlight, annotation, direct-labels
 
 #### Rank
 
