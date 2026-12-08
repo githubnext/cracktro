@@ -26,6 +26,21 @@ test("HTML and SVG builders append recursively nested children in order", () => 
   }
 });
 
+test("tile labels use a nonempty kicker only when the normalized heading exceeds 32 characters", () => {
+  const section = source.slice(source.indexOf("    const headingText ="), source.indexOf("    {\n      const parts = rows.filter"));
+  const { label } = new Function(`${section} return { label };`)();
+  const slide = (heading, kicker) => ({
+    el: { querySelector: selector => selector === ".kicker"
+      ? kicker == null ? null : { textContent: kicker }
+      : { textContent: heading, querySelectorAll: () => [] } },
+  });
+  assert.equal(label(slide("x".repeat(32), "kicker")), "x".repeat(32));
+  assert.equal(label(slide("x".repeat(33), "  kicker  ")), "kicker");
+  assert.equal(label(slide("x".repeat(33), "   ")), "x".repeat(33));
+  assert.equal(label(slide("x".repeat(33), null)), "x".repeat(33));
+  assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
+});
+
 test("chrome namespace leaves deck helper classes and public modes alone", () => {
   for (const name of ["dots", "notes", "progress", "arrows", "snd", "evb", "evd-code", "fz-list", "smp-col", "tmr-arc", "awd-ph", "ph-body", "kb-k"]) {
     assert.equal(helpers.chromeClass(name), `cr-${name}`);

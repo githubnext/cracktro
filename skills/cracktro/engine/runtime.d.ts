@@ -960,6 +960,7 @@ declare namespace CracktroDeck {
   }
 
   interface API {
+    /** Append children in order, recursively flattening arrays and omitting null and undefined. */
     h(tag: string, attrs?: Record<string, any>, ...children: Child[]): HTMLElement;
     letters(text: string, className?: string): HTMLElement;
     resetIndex(): number;

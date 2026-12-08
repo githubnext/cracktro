@@ -367,6 +367,9 @@ two quiet frames. `window` also receives
 `cracktro:settled`, whose `CustomEvent.detail` has the same state shape.
 Infinite animation and JavaScript slide clocks are **not frozen**; use Q,
 reduced motion or slide-specific still-state logic for a still image.
+Embedded preview panels can throttle animation frames enough to cause
+`whenSettled()` to time out even when a slide eventually settles. For reliable
+captures in that situation, prefer the headless screenshot CLI below.
 
 An optional screenshot CLI uses these contracts:
 
