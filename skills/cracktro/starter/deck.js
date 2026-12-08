@@ -291,6 +291,72 @@
       type: { display: "var(--mono)" },
       sound: { wave: "square", volume: 0.6, echo: 1.3 },
     },
+    blueprint: {
+      title: "Blueprint",
+      summary: "blue registration crosses and slow, quiet glows",
+      dark: {
+        base: [7, 15, 23], pal: ["#0b2133", "#102638", "#0b1c2b", "#142a3b"],
+        grid: [121, 192, 255, 0.025, 0.045], pattern: "cross", ang: 0, cell: 44, glow: 0.45, drift: 0.25,
+        accent: ["#79c0ff", "#4493f8", "#cae8ff", "#0d419d"],
+      },
+      tokens: { "--ui-accent": "#79c0ff" },
+      sound: { wave: "triangle", echo: 0.5, volume: 0.8 },
+    },
+    ember: {
+      title: "Ember",
+      summary: "warm amber dots on a dark, softly glowing canvas",
+      dark: {
+        base: [20, 13, 9], pal: ["#302014", "#2b1b12", "#362316", "#241a13"],
+        grid: [255, 166, 87, 0.025, 0.045], pattern: "dots", ang: 0, cell: 30, glow: 0.5, drift: 0.35,
+        accent: ["#ffa657", "#db6d28", "#ffdfb6", "#9b4215"],
+      },
+      tokens: { "--ui-accent": "#ffa657" },
+      sound: { wave: "sine", echo: 0.7, volume: 0.8 },
+    },
+    hatch: {
+      title: "Hatch",
+      summary: "diagonal graphite hatching with a still, neutral palette",
+      dark: {
+        base: [13, 16, 20], pal: ["#1d242c", "#202830", "#171e26", "#252d36"],
+        grid: [145, 152, 161, 0.035, 0.075], pattern: "lines", ang: -45 * RADIANS_PER_DEGREE, cell: 22, glow: 0.2, drift: 0,
+        accent: ["#c9d1d9", "#9198a1", "#f0f6fc", "#6e7681"],
+      },
+      tokens: { "--ui-accent": "#c9d1d9" },
+      sound: { wave: "triangle", echo: 0.3, volume: 0.7 },
+    },
+    terminal: {
+      title: "Terminal",
+      summary: "vertical green stripes, monospace titles and dry tones",
+      dark: {
+        base: [5, 15, 10], pal: ["#10291b", "#0e2418", "#132e20", "#0a1e13"],
+        grid: [140, 242, 166, 0.025, 0.065], pattern: "lines", ang: 90 * RADIANS_PER_DEGREE, cell: 52, glow: 0.35, drift: 0,
+        accent: ["#5fed83", "#0fbf3e", "#bfffd1", "#08872b"],
+      },
+      tokens: { "--ui-accent": "#5fed83" },
+      type: { display: "var(--mono)" },
+      sound: { wave: "triangle", echo: 0, volume: 0.7 },
+    },
+    studio: {
+      title: "Studio",
+      summary: "plain charcoal with no pattern, glow or background music",
+      dark: {
+        base: [13, 17, 23], pattern: "none", glow: 0, drift: 0,
+        accent: ["#79c0ff", "#4493f8", "#cae8ff", "#0d419d"],
+      },
+      tokens: { "--ui-accent": "#79c0ff" },
+      sound: { music: false, echo: 0, volume: 0.7 },
+    },
+    graphite: {
+      title: "Graphite",
+      summary: "soft grey canvas with subtle dark dots and quiet sound",
+      dark: {
+        base: [44, 44, 44], pal: ["#252525", "#252525", "#252525", "#252525"],
+        grid: [0, 0, 0, 0.04, 0.06], pattern: "dots", ang: 0, cell: 32, glow: 0, drift: 0,
+        accent: ["#c9d1d9", "#b1bac4", "#f0f6fc", "#8b949e"],
+      },
+      tokens: { "--ui-accent": "#c9d1d9" },
+      sound: { wave: "sine", echo: 0.3, volume: 0.7 },
+    },
   };
   window.CracktroDeck.create({
     width: W,

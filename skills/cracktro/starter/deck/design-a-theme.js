@@ -106,9 +106,7 @@ window.CracktroDeck.slide({
       ln(4, h("b", {}, "projector"), ": {"),
       ...Object.entries(P).map(([k, v]) => ln(STEP[k] ?? 4, "  ", h("b", {}, id(k)), `: ${fmt(v)},`)),
       ln(4, "},"),
-      ...Object.keys(SKINS)
-        .filter(n => n !== "night" && n !== "projector")
-        .map(n => ln(-1, `${id(n)}: { … },`)),
+      ln(-1, `// ${Object.keys(SKINS).length - 2} more skins (T to cycle)`),
     ];
 
     const mini = h(

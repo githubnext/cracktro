@@ -455,6 +455,61 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   return Object.assign(slides, { nodes });
 }
 
+test("new starter skins use non-grid patterns and keep text readable", () => {
+  let config;
+  runInNewContext(starterDeck("Themes"), {
+    window: { CracktroDeck: { synth: () => ({}), create: value => (config = value) } },
+  });
+  const rgb = hex => hex.match(/\w\w/g).map(value => parseInt(value, 16));
+  const luminance = color => {
+    const [r, g, b] = color.map(value => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (text, background) => (luminance(rgb(text)) + 0.05) / (luminance(background) + 0.05);
+  const patterns = new Set();
+  for (const name of ["blueprint", "ember", "hatch", "terminal", "studio", "graphite"]) {
+    const skin = config.skins[name];
+    assert.ok(skin?.title && skin.summary, `${name}: theme picker metadata`);
+    assert.ok(["cross", "dots", "lines", "none"].includes(skin.dark.pattern), `${name}: supported non-grid pattern`);
+    if (name !== "graphite") patterns.add(`${skin.dark.pattern}:${skin.dark.ang || 0}`);
+    assert.equal(skin.band, undefined, `${name}: do not override light bands`);
+    assert.equal(skin.light, undefined, `${name}: do not override light bands`);
+    for (const theme of Object.values(config.themes)) {
+      const dark = { ...theme, ...skin.dark };
+      const palette = dark.pal.map(rgb);
+      // Conservative upper bound: all four glow centres plus a major pattern mark.
+      const alpha = dark.pattern === "none" ? 0 : dark.grid[4] * (dark.pattern === "dots" || dark.pattern === "cross" ? 2.5 : 1);
+      const peak = dark.base.map((value, i) => Math.min(255,
+        value + palette.reduce((sum, color) => sum + color[i] * 0.1 * dark.glow, 0) + dark.grid[i] * alpha));
+      for (const background of [dark.base, ...(dark.glow ? palette : []), peak]) {
+        assert.ok(contrast("e6edf3", background) >= 7, `${name}: body text >= 7:1 on ${background}`);
+        assert.ok(contrast("8b949e", background) >= 4.5, `${name}: muted text >= 4.5:1 on ${background}`);
+      }
+    }
+  }
+  assert.equal(patterns.size, 5, "each new skin has a different pattern or orientation");
+  const graphite = config.skins.graphite.dark;
+  assert.ok(graphite.base.every(channel => channel === graphite.base[0]), "graphite uses a neutral grey canvas");
+  assert.ok(contrast("8b949e", graphite.base) >= 4.5 && contrast("8b949e", graphite.base) < 4.6,
+    "graphite stays close to the muted-text contrast threshold");
+  assert.equal(graphite.glow, 0, "glows must not brighten the near-limit canvas");
+  assert.ok(graphite.grid.slice(0, 3).every(channel => channel <= graphite.base[0]),
+    "the pattern must not brighten the near-limit canvas");
+});
+
+test("theme tutorial keeps the code sample compact as the skin catalogue grows", () => {
+  const slide = loadStarter().find(slide => slide.id === "design-a-theme");
+  const nodes = slide.el.descendants();
+  const code = nodes.find(node => node.classList.contains("ct-th-code"));
+  assert.ok(code.textContent.includes("projector"));
+  assert.ok(code.children.length <= 12, "leave room for the theme picker beneath the code sample");
+  const picker = nodes.find(node => node.classList.contains("ct-th-try"));
+  for (const title of ["Blueprint", "Ember", "Hatch", "Terminal", "Studio", "Graphite"]) assert.ok(picker.textContent.includes(title), title);
+});
+
 test("starter omits scrolling wavy text and moving bars", () => {
   const slides = loadStarter();
   for (const slide of slides) {
