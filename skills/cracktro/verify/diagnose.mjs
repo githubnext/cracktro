@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+// Agent-facing presentation diagnostics: drives engine/diagnose.js (CracktroDeck.deck().diagnose()) in headless
+// Chromium and prints compact JSON. See ../diagnose.md for the address format, finding kinds and limitations.
+import { readFile, mkdir } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { launchBrowser, loadPlaywright } from "./shoot.mjs";
+
+export const HELP = `Usage: node <skill-dir>/verify/diagnose.mjs <url> <command> [args] [options]
+
+Structured, deterministic rendering diagnostics at any slide, step or animation sub-step.
+Addresses: <slide> | <slide>@<step> | <slide>@<step>.<substep> | <slide>@<step>+<ms>
+  step 0 is the entrance; substep j is the j-th animation boundary (0 = trigger); +ms is time after the trigger.
+
+Commands:
+  list                          slides with ids, step counts and source files
+  timeline <slide>              every step and sub-step with the animations behind each boundary
+  snapshot <address>            salient elements (box, visibility, opacity, z, transform, animation) and findings
+  inspect <address> <element>   one element: styles, parents, animations, visibility reasons, source
+  explain <address> <element>   why an element is (in)visible, clipped or covered, with source references
+  diff <address> <address>      what appeared, disappeared, moved or broke between two positions
+  scan [slide...]               every step, sub-step and sample of each slide (default: all); each defect once,
+                                with the sub-step it first appears at and its cause
+  describe [slide...]           time-aware accessibility: per sub-step text changes, each step's live
+                                announcement, and changes with no textual equivalent
+  shoot <address>               PNG screenshot at exactly that diagnostic position (--out)
+
+<element> is an id from snapshot output, a CSS selector, or text=<visible words>.
+
+Options:
+  --filter <regex>   keep elements/findings whose id, text, kind or rule match
+  --limit <n>        maximum elements in snapshot (default 40)
+  --all              snapshot every element, not only salient ones
+  --samples <n>      extra samples between animation boundaries for scan/describe (default 1)
+  --errors           scan/describe: report errors only
+  --strict           exit 1 on warnings too
+  --axe <file>       inject axe-core from a local file for full accessibility rules at settled positions
+  --out <file>       shoot output (default: <address>.png)
+  --pretty           indent JSON
+  --timeout <ms>     page load and settle timeout (default 15000)
+  --help             show help
+
+Exit: 0 clean, 1 errors found (or warnings with --strict), 2 usage or browser failure.
+Uses an existing Playwright install and CHROME_PATH like shoot.mjs; no dependency is installed.
+`;
+
+const COMMANDS = { list: [0, 0], timeline: [1, 1], snapshot: [1, 1], inspect: [2, 2], explain: [2, 2], diff: [2, 2], scan: [0, Infinity], describe: [0, Infinity], shoot: [1, 1] };
+
+export function parseCLI(args) {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: {
+      help: { type: "boolean" }, filter: { type: "string" }, limit: { type: "string", default: "40" }, all: { type: "boolean" },
+      samples: { type: "string", default: "1" }, errors: { type: "boolean" }, strict: { type: "boolean" }, axe: { type: "string" },
+      out: { type: "string" }, pretty: { type: "boolean" }, timeout: { type: "string", default: "15000" },
+    },
+  });
+  if (values.help) return { help: true };
+  const [rawUrl, command, ...rest] = positionals;
+  if (!rawUrl || !command) throw new Error("A deck URL and a command are required. Use --help for usage.");
+  const url = new URL(rawUrl);
+  if (!["http:", "https:", "file:"].includes(url.protocol)) throw new Error("Deck URL must use http:, https: or file:.");
+  const arity = COMMANDS[command];
+  if (!arity) throw new Error(`Unknown command "${command}" (expected ${Object.keys(COMMANDS).join(", ")}).`);
+  if (rest.length < arity[0] || rest.length > arity[1]) throw new Error(`${command} takes ${arity[0] === arity[1] ? arity[0] : `${arity[0]}+`} argument(s).`);
+  const limit = Number(values.limit), samples = Number(values.samples), timeout = Number(values.timeout);
+  if (!Number.isSafeInteger(limit) || limit <= 0 || !Number.isSafeInteger(samples) || samples < 0 || !Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--limit and --timeout must be positive integers and --samples a non-negative integer.");
+  if (values.filter) new RegExp(values.filter, "i");
+  url.searchParams.set("diagnose", "");
+  return {
+    url: url.href.replace(/diagnose=(?=&|#|$)/, "diagnose"), command, args: rest, filter: values.filter, limit, all: !!values.all, samples,
+    errorsOnly: !!values.errors, strict: !!values.strict, axe: values.axe && resolve(values.axe), out: values.out && resolve(values.out), pretty: !!values.pretty, timeout,
+  };
+}
+
+/** JSON without null/undefined members: compact output for agents. */
+export function compact(value, pretty = false) {
+  return JSON.stringify(value, (_, v) => (v === null || v === undefined ? undefined : v), pretty ? 2 : 0);
+}
+
+const keep = (filter, item) => !filter || new RegExp(filter, "i").test([item.element, item.id, item.text, item.kind, item.rule, item.other, item.message].filter(Boolean).join(" "));
+const slim = (findings, o) => findings.filter(f => (!o.errorsOnly || f.severity === "error") && keep(o.filter, f));
+
+/** Opens the deck with ?diagnose, waits for it to settle and passes `call(method, ...args)` into diagnose.js. */
+export async function withDiagnostics({ url, timeout = 15000, axe, chromium, viewport = { width: 1280, height: 720 } }, visit) {
+  chromium ||= await loadPlaywright();
+  const browser = await launchBrowser(chromium);
+  try {
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+    page.setDefaultTimeout(timeout);
+    const response = await page.goto(url, { waitUntil: "load", timeout });
+    if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
+    if (axe) await page.addScriptTag({ content: await readFile(axe, "utf8") });
+    await page.waitForFunction(() => window.CracktroDeck?.deck?.(), null, { timeout });
+    await page.evaluate(async timeout => {
+      const deck = window.CracktroDeck.deck();
+      if (!deck.diagnose) throw new Error("Update the deck's Cracktro runtime: deck().diagnose() is required (copy engine/runtime.js and engine/diagnose.js).");
+      deck.kiosk?.(false);
+      deck.tour?.(null);
+      deck.setView?.("stage");
+      await deck.whenSettled({ timeout }).catch(() => {});
+      await deck.diagnose();
+    }, timeout);
+    const call = (method, ...args) => page.evaluate(async ([method, args]) => (await window.CracktroDeck.deck().diagnose())[method](...args), [method, args]);
+    return await visit({ page, call });
+  } finally {
+    await browser.close();
+  }
+}
+
+/** Runs one command; returns { output, exitCode }. */
+export async function run(o, { chromium } = {}) {
+  return withDiagnostics({ ...o, chromium }, async ({ page, call }) => {
+    const [a, b] = o.args;
+    let output, bad = 0, warn = 0;
+    switch (o.command) {
+      case "list": output = await call("list"); break;
+      case "timeline": output = await call("timeline", a, { maxSteps: 50 }); break;
+      case "snapshot": {
+        output = await call("snapshot", a, { all: o.all, limit: o.limit, filter: o.filter });
+        output.findings = slim(output.findings, { ...o, filter: undefined });
+        break;
+      }
+      case "inspect": output = await call("inspect", a, b); break;
+      case "explain": output = await call("explain", a, b); break;
+      case "diff": {
+        output = await call("diff", a, b);
+        if (o.filter) output.changes = output.changes.filter(c => keep(o.filter, c));
+        bad = output.newFindings.filter(f => f.severity === "error").length;
+        break;
+      }
+      case "scan":
+      case "describe": {
+        const ids = o.args.length ? o.args : (await call("list")).map(s => s.id);
+        const slides = [];
+        for (const id of ids) {
+          const r = await call(o.command, id, { samples: o.samples, maxSteps: 50 });
+          r.findings = slim(r.findings, o);
+          if (o.command === "describe" && o.filter) for (const s of r.timeline) for (const sub of s.substeps) sub.changes = sub.changes.filter(c => keep(o.filter, c));
+          bad += r.errors;
+          warn += r.warnings;
+          slides.push(r);
+        }
+        output = slides.length === 1 ? slides[0] : { errors: bad, warnings: warn, slides: slides.map(s => (o.command === "scan" ? s : { ...s, ...(!s.findings.length && { timeline: undefined }) })) };
+        break;
+      }
+      case "shoot": {
+        const at = await call("seek", a);
+        const out = o.out || resolve(`${a.replace(/[^\w.@+-]+/g, "-")}.png`);
+        await mkdir(dirname(out), { recursive: true });
+        await page.screenshot({ path: out });
+        output = { ...at, file: out };
+        break;
+      }
+    }
+    return { output, exitCode: bad || (o.strict && warn) ? 1 : 0 };
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  let options;
+  try {
+    options = parseCLI(process.argv.slice(2));
+  } catch (error) {
+    console.error(`cracktro diagnose: ${error.message}`);
+    process.exit(2);
+  }
+  if (options.help) console.log(HELP);
+  else {
+    try {
+      const { output, exitCode } = await run(options);
+      console.log(compact(output, options.pretty));
+      process.exitCode = exitCode;
+    } catch (error) {
+      console.error(`cracktro diagnose: ${error.message}`);
+      process.exitCode = 2;
+    }
+  }
+}

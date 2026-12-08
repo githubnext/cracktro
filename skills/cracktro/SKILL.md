@@ -153,6 +153,7 @@ talk content.
 | `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan, light/dark slide contrast lint and manual WCAG checks. |
+| `diagnose.md` | Finding, explaining and fixing rendering or step-accessibility defects at any step or animation sub-step; the `verify/diagnose.mjs` CLI. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 | `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
 | `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |
@@ -214,7 +215,12 @@ After each edit:
    `deck.state()` reports the settled slide/step.
    Ordinary pushes take 800 ms, with additional light/dark or security
    staging; see `mechanics.md`, not a fixed sleep.
-5. Capture the `.stage` element (fixed 1920×1080, scaled to the viewport) for a
+5. Prefer structured diagnostics over screenshots for defects:
+   `node <skill-dir>/verify/diagnose.mjs <url> scan <id> --errors`, then
+   `explain` the reported element at its `firstSeen` address, fix the
+   `source` it names, and re-run `scan`/`describe` (`diagnose.md`). It covers
+   every step and animation sub-step, with causes and source lines.
+6. Capture the `.stage` element (fixed 1920×1080, scaled to the viewport) for a
    16:9 slide image. Capture chrome separately when checking controls.
    Wait for two matching captures when necessary, and verify the hash has not
    advanced after the final step.

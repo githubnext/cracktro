@@ -48,3 +48,10 @@ building strings, and wrap costly values in a function or `log.enabled`.
 
 The [daily debug instrumentation workflow](../../.github/workflows/daily-cracktro-debug.md)
 adds logging to one area at a time and extends this table.
+
+## Rendering diagnostics
+
+Logging traces runtime control flow. To find why something renders wrongly at
+a step or mid-animation (clipping, overlap, flicker, missing assets, undescribed
+step changes), open the deck with `?diagnose` and use
+`CracktroDeck.deck().diagnose()` or `verify/diagnose.mjs`; see `diagnose.md`.

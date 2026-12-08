@@ -22,7 +22,7 @@ const parseSlide = (/** @type {string} */ line) => {
 };
 // `#### <Field>` -> field name.
 const parseField = (/** @type {string} */ line) => (line.startsWith("#### ") ? line.slice(5).trimEnd() : undefined);
-const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Reading", "Visualization", "Rank"];
+const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Steps", "Reading", "Visualization", "Rank"];
 const REQUIRED = ["Summary", "Keywords", "Captions"];
 const NOTES = new Set(["illustrative"]);
 // A stable `#id` link anchor: lowercase kebab-case.
@@ -33,8 +33,8 @@ const FENCE = /^\s*(```|~~~)/;
  * @typedef {import("./visualization.js").Visualization} Visualization
  * @typedef {import("./rank.js").Rank} Rank
  * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
- * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, reading?: ReadingBlock[] | "deck", visualization?: Visualization, rank?: Rank }} Slide
- * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `rank` only with a `#### Rank` field.
+ * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", visualization?: Visualization, rank?: Rank }} Slide
+ * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `rank` only with a `#### Rank` field; `steps` only with a `#### Steps` field.
  */
 
 /**
@@ -143,6 +143,19 @@ export function parseSlides(text, source = "slides.md") {
     /** @type {Slide} */
     const slide = { id, heading, illustrative: notes === "illustrative", summary, keywords, captions, line: index + 1 };
     if (frozen) slide.frozen = frozen;
+    // Steps: item k describes in-slide step k for the step announcer (time-aware accessibility); not voiced.
+    if (fields.has("Steps")) {
+      /** @type {string[]} */
+      const steps = [];
+      for (const line of /** @type {{ index: number, lines: { index: number, text: string }[] }} */ (fields.get("Steps")).lines) {
+        if (/^[-*](?:\s|$)/.test(line.text)) steps.push(line.text.slice(1).trim());
+        else if (steps.length && /^\s/.test(line.text)) steps[steps.length - 1] = `${steps[steps.length - 1]} ${line.text.trim()}`.trim();
+        else fail(line.index, `Steps for "${heading}" must be a "- " list, one item per in-slide step: ${line.text}`);
+        if (!steps[steps.length - 1]) fail(line.index, `empty step description for "${heading}"`);
+      }
+      if (!steps.length) fail(at("Steps"), `empty Steps for "${heading}" (omit the field, or list one "- " item per step)`);
+      slide.steps = steps;
+    }
     if (fields.has("Reading")) {
       const source = join("Reading");
       if (source === "deck") slide.reading = source;
@@ -287,7 +300,8 @@ export function injectSlideMetadata(html, slides, pageUrl) {
  */
 export function renderCaptions(slides) {
   const scripts = Object.fromEntries(slides.map(slide => [slide.id, slide.captions]));
-  return `// Generated from the deck layout's slides.md by the docs build; do not edit.\nwindow.CracktroCaptions = ${serializeJsonLd({ scripts, reading: readingData(slides) })};\n`;
+  const steps = Object.fromEntries(slides.filter(slide => slide.steps).map(slide => [slide.id, slide.steps]));
+  return `// Generated from the deck layout's slides.md by the docs build; do not edit.\nwindow.CracktroCaptions = ${serializeJsonLd({ scripts, ...(Object.keys(steps).length ? { steps } : {}), reading: readingData(slides) })};\n`;
 }
 
 /** @param {Slide[]} slides */
@@ -298,6 +312,7 @@ function readingData(slides, includeCaptions = false) {
     ...(Array.isArray(slide.reading) ? { blocks: slide.reading } : {}),
     ...(slide.reading === "deck" || needsReading(slide) ? { needsDetail: true } : {}),
     ...(includeCaptions ? { captions: slide.captions } : {}),
+    ...(includeCaptions && slide.steps ? { steps: slide.steps } : {}),
   }]));
 }
 

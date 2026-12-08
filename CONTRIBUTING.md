@@ -111,6 +111,19 @@ those namespaces on their runners so Chrome can run with its sandbox enabled.
 If a browser or layout prerequisite is unavailable, report the exact test and
 missing prerequisite rather than claiming the check passed.
 
+Structured rendering diagnostics (`skills/cracktro/diagnose.md`) are tested
+against the self-contained fixture deck in
+`skills/cracktro/verify/fixtures/diagnose/`, whose slides each plant one defect
+(or none). It needs no layout, only Chrome or Chromium (`CHROME_PATH`):
+
+```bash
+node --test skills/cracktro/verify/diagnose.test.mjs
+```
+
+To debug a rendering defect at a step or mid-animation, serve a deck and run
+`node skills/cracktro/verify/diagnose.mjs <url> scan` (then `explain`) before
+reaching for screenshots. It needs a Playwright install, like `verify/shoot.mjs`.
+
 ## Generated-deck accessibility
 
 The [daily accessibility workflow](.github/workflows/daily-cracktro-accessibility.md)

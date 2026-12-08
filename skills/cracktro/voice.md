@@ -153,6 +153,8 @@ A voice is defined by its persona's `description` in `tts/voice.json`, together 
 - `voicePlay` retries a `play()` rejected with `AbortError` (an interrupted load) once before falling back to speech synthesis, which sounds robotic.
 - To check sync in a running deck, call `CracktroDeck.deck().voiceSync()` (browser canvas or console). It reports `synced`, `stale`, `missing` and `unverified` slide ids plus `orphans` (table ids with no slide), and `ok` only when all are synced. A clip without an authored caption script is `unverified`. `CracktroDeck.deck().list()` gives each slide's `voice` status. gh-aw's Playwright spec asserts both in `docs/tests/talk.spec.ts`.
 
+- Step announcements (`a11y.md` "Time-aware step descriptions") are separate from captions and voice: they come from `describe()`, `slides.md` Steps or the visible text, are spoken only by the viewer's screen reader through a polite live region, are never synthesized or recorded, and are not part of `captionHash`. Editing Steps never makes a clip stale. Kiosk captions and the voice keep reading the Captions conversation; the announcer stays quiet in reading view.
+
 ## Rules
 
 - Published clips live in `<deck>/voice/` (the layout's optional `voice` folder is the source); never under `assets/` (avatars only).
