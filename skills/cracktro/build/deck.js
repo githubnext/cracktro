@@ -1,0 +1,217 @@
+// Static diagnostics only: never import or evaluate a consuming repository's deck code.
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { deckSource } from "./layout.js";
+import { renderCaptions } from "./slides.js";
+
+const UNKNOWN = Symbol("dynamic expression");
+const identifier = /^[A-Za-z_$][\w$]*$/;
+
+function quoted(source, start) {
+  const quote = source[start];
+  let i = start + 1, value = "", dynamic = false;
+  while (i < source.length && source[i] !== quote) {
+    if (quote === "`" && source.startsWith("${", i)) {
+      dynamic = true;
+      i += 2;
+      let depth = 1;
+      while (i < source.length && depth) {
+        if (['"', "'", "`"].includes(source[i])) i = quoted(source, i).end;
+        else if (source.startsWith("//", i)) {
+          const end = source.indexOf("\n", i + 2);
+          i = end < 0 ? source.length : end + 1;
+        } else if (source.startsWith("/*", i)) {
+          const end = source.indexOf("*/", i + 2);
+          i = end < 0 ? source.length : end + 2;
+        } else {
+          if (source[i] === "{") depth++;
+          if (source[i] === "}") depth--;
+          i++;
+        }
+      }
+    } else if (source[i] === "\\") {
+      const escape = source[++i];
+      if (escape === "u" || escape === "x") {
+        const length = escape === "u" ? 4 : 2;
+        const hex = source.slice(i + 1, i + 1 + length);
+        if (new RegExp(`^[0-9a-f]{${length}}$`, "i").test(hex)) {
+          value += String.fromCharCode(parseInt(hex, 16));
+          i += length + 1;
+          continue;
+        }
+      }
+      value += ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", "0": "\0", "\n": "" })[escape] ?? escape ?? "";
+      i++;
+    } else value += source[i++];
+  }
+  return { end: Math.min(i + 1, source.length), value: dynamic ? UNKNOWN : value };
+}
+
+// Keep strings as tokens, so comments, CSS and examples inside strings cannot declare metadata.
+function tokens(source) {
+  const out = [];
+  for (let i = 0; i < source.length;) {
+    const c = source[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (source.startsWith("//", i)) {
+      const end = source.indexOf("\n", i + 2);
+      i = end < 0 ? source.length : end + 1;
+    } else if (source.startsWith("/*", i)) {
+      const end = source.indexOf("*/", i + 2);
+      i = end < 0 ? source.length : end + 2;
+    } else if (c === '"' || c === "'" || c === "`") {
+      const { end, value } = quoted(source, i);
+      out.push({ text: source.slice(i, end), value, string: true });
+      i = end;
+    } else if (c === "/" && (!out.length || ["=", "(", "[", "{", ",", ":", "!", "?", ";", "return", "throw", "case", "=>"].includes(out.at(-1).text))) {
+      const start = i++;
+      let bracket = false;
+      while (i < source.length) {
+        const char = source[i++];
+        if (char === "\\") i++;
+        else if (char === "[") bracket = true;
+        else if (char === "]") bracket = false;
+        else if (char === "/" && !bracket) break;
+      }
+      while (/[a-z]/i.test(source[i] ?? "")) i++;
+      out.push({ text: source.slice(start, i) });
+    } else {
+      const word = /^[\w$]+/.exec(source.slice(i))?.[0] ?? c;
+      out.push({ text: word });
+      i += word.length;
+    }
+  }
+  return out;
+}
+
+// Read the JSON-like subset used by BANDS/TOURS; skip expressions without running them.
+function literal(list, start) {
+  const token = list[start];
+  if (!token) return [UNKNOWN, start];
+  if (token.string) return [token.value, start + 1];
+  const close = token.text === "{" ? "}" : token.text === "[" ? "]" : "";
+  if (!close) return [UNKNOWN, start + 1];
+  const entries = [];
+  let i = start + 1, complete = true;
+  while (i < list.length && list[i].text !== close) {
+    let key = String(entries.length);
+    if (close === "}") {
+      const property = list[i++];
+      if ((!property.string && !identifier.test(property.text)) || list[i]?.text !== ":") {
+        complete = false;
+        break;
+      }
+      key = property.string ? property.value : property.text;
+      i++;
+    }
+    let value;
+    [value, i] = literal(list, i);
+    // A literal followed by an operator/call is an expression, not a static value.
+    if (![",", close].includes(list[i]?.text)) {
+      value = UNKNOWN;
+      const stack = [];
+      while (i < list.length && (stack.length || ![",", close].includes(list[i].text))) {
+        const text = list[i++].text;
+        if (["{", "[", "("].includes(text)) stack.push(text);
+        else if (["}", "]", ")"].includes(text)) stack.pop();
+      }
+    }
+    entries.push([key, value]);
+    if (list[i]?.text === ",") i++;
+  }
+  return [complete && list[i]?.text === close ? (close === "}" ? Object.fromEntries(entries) : entries.map(([, value]) => value)) : UNKNOWN, i + 1];
+}
+
+/** Extract conventional const/let/var BANDS and TOURS literals and literal slide id/group pairs. */
+export function parseDeckMetadata(source) {
+  const list = tokens(source);
+  const metadata = { bands: {}, tours: {}, groups: {} };
+  const stack = [];
+  for (let i = 0; i < list.length; i++) {
+    const text = list[i].text;
+    if (["const", "let", "var"].includes(text) && ["BANDS", "TOURS"].includes(list[i + 1]?.text) && list[i + 2]?.text === "=") {
+      const [value, end] = literal(list, i + 3);
+      const expression = [".", "[", "(", "?", "+", "-", "*", "/", "&", "|", "=", "!", "%", "<", ">", "in", "instanceof"].includes(list[end]?.text);
+      metadata[list[i + 1].text === "BANDS" ? "bands" : "tours"] = expression ? UNKNOWN : value;
+    }
+    if (text === "{") {
+      let before = i - 1;
+      while (list[before]?.text === "(") before--;
+      const returned = list[before]?.text === "return" || (list[before]?.text === ">" && list[before - 1]?.text === "=");
+      stack.push({ ids: new Set(), groups: new Set(), returnedGroups: new Set(), returned });
+    } else if (text === "}" && stack.length) {
+      const entry = stack.pop();
+      const groups = entry.groups.size ? entry.groups : entry.returnedGroups;
+      if (entry.ids.size === 1 && groups.size === 1) metadata.groups[[...entry.ids][0]] = [...groups][0];
+      // Only a returned slide's group crosses scopes; nested DOM/data ids belong to their own objects.
+      if (stack.length && !entry.ids.size && (entry.returned || entry.returnedGroups.size)) {
+        for (const group of groups) stack.at(-1).returnedGroups.add(group);
+      }
+    } else if (["id", "group"].includes(list[i].string ? list[i].value : text) && list[i + 1]?.text === ":" && typeof list[i + 2]?.value === "string" && stack.length) {
+      stack.at(-1)[(list[i].value ?? text) === "id" ? "ids" : "groups"].add(list[i + 2].value);
+    }
+  }
+  return metadata;
+}
+
+const record = value => value && typeof value === "object" && !Array.isArray(value);
+const strings = value => Array.isArray(value) && value.every(id => typeof id === "string");
+
+/** Return warnings and canonical band -> slide order, without changing source files. */
+export function inspectDeck(deck, slides, slidesFile = "slides.md") {
+  const source = join(deck, "deck.js");
+  const metadata = existsSync(source) ? parseDeckMetadata(deckSource(deck)) : { bands: {}, tours: {}, groups: {} };
+  const warnings = [];
+  const ids = new Set(slides.map(slide => slide.id));
+  const groups = new Map(Object.entries(metadata.groups).filter(([id]) => ids.has(id)));
+  if (record(metadata.bands)) for (const [band, spec] of Object.entries(metadata.bands)) {
+    if (Array.isArray(spec) && typeof spec[2] === "string") {
+      if (!ids.has(spec[2])) warnings.push(`${source}: band "${band}" names unknown header slide id: ${spec[2]}`);
+      else groups.set(spec[2], band);
+    }
+  }
+  for (const slide of slides) {
+    const band = /^Band header \(([^)]*)\):/.exec(slide.summary)?.[1];
+    if (band && !groups.has(slide.id)) groups.set(slide.id, band);
+  }
+  const bandIds = new Set(groups.values());
+  if (record(metadata.bands) && bandIds.size) for (const band of Object.keys(metadata.bands)) {
+    if (!bandIds.has(band)) warnings.push(`${source}: band "${band}" matches no slide`);
+  }
+  if (record(metadata.tours)) for (const [name, spec] of Object.entries(metadata.tours)) {
+    if (!record(spec)) {
+      warnings.push(`${source}: tour "${name}" cannot be checked statically; use a literal object with slides/bands arrays`);
+      continue;
+    }
+    for (const [key, alias, known] of [["slides", "s", ids], ["bands", "b", bandIds]]) {
+      const values = spec[key] ?? spec[alias];
+      if (values === undefined) continue;
+      if (!strings(values)) warnings.push(`${source}: tour "${name}" ${key} cannot be checked statically; use a literal array of ids`);
+      else {
+        const missing = values.filter(id => !known.has(id));
+        if (missing.length && (key === "slides" || bandIds.size)) warnings.push(`${source}: tour "${name}" names unknown ${key === "slides" ? "slide" : "band"} ids: ${missing.join(", ")}`);
+        else if (key === "bands" && !bandIds.size && values.length) warnings.push(`${source}: tour "${name}" band ids cannot be checked statically; no literal slide groups found`);
+      }
+    }
+  }
+  for (const key of ["bands", "tours"]) if (!record(metadata[key])) warnings.push(`${source}: ${key.toUpperCase()} cannot be checked statically; use a literal object`);
+
+  const captionsFile = join(deck, "captions.js");
+  if (existsSync(captionsFile)) {
+    const payload = text => {
+      const match = /(?:^|\n)\s*window\.CracktroCaptions\s*=\s*([\s\S]*?);?\s*$/.exec(text);
+      try { return match ? JSON.stringify(JSON.parse(match[1])) : null; } catch { return null; }
+    };
+    if (payload(readFileSync(captionsFile, "utf8")) !== payload(renderCaptions(slides))) {
+      warnings.push(`${captionsFile}: stale source captions.js differs from ${slidesFile}; build/dev captions are regenerated without changing source. Run scaffold.mjs --reading to refresh the source copy`);
+    }
+  }
+  const order = [];
+  let current = "(unbanded)";
+  for (const slide of slides) {
+    current = groups.get(slide.id) ?? current;
+    if (order.at(-1)?.band !== current) order.push({ band: current, slides: [] });
+    order.at(-1).slides.push(slide.id);
+  }
+  return { metadata, order, warnings };
+}

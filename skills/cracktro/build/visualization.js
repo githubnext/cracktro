@@ -84,6 +84,24 @@ const LIST_KEYS = KEYS.filter(key => key !== "slide-type" && key !== "continuity
 const BASE = ["techniques", "composition", "animation"];
 const DATA = ["analytical-intent", "narrative-pattern", ...BASE];
 
+// Restrict hints to close spellings; an unrelated but valid visualization is not a useful correction.
+function suggestion(value, ids) {
+  const input = value.toLowerCase().replace(/[_ ]/g, "-");
+  if (input.length > Math.max(...ids.map(id => id.length)) + 2) return "";
+  const distance = target => {
+    let previous = Array.from({ length: target.length + 1 }, (_, i) => i);
+    for (let i = 0; i < input.length; i++) {
+      const row = [i + 1];
+      for (let j = 0; j < target.length; j++) row.push(Math.min(row[j] + 1, previous[j + 1] + 1, previous[j] + (input[i] === target[j] ? 0 : 1)));
+      previous = row;
+    }
+    return previous[target.length];
+  };
+  const ranked = ids.map(id => ({ id, distance: distance(id) })).sort((a, b) => a.distance - b.distance);
+  const best = ranked[0];
+  return best.distance <= Math.min(2, Math.floor(input.length / 3)) && best.distance < ranked[1]?.distance ? `; did you mean "${best.id}"?` : "";
+}
+
 /**
  * Why `value` is not a valid id for `key`, or "" when it is (`custom:<kebab-name>` where CUSTOM_KEYS allow it).
  * @param {string} key a KEYS entry other than continuity
@@ -96,7 +114,7 @@ export function vocabularyError(key, value, where = "") {
   if (ids.includes(value)) return "";
   const custom = CUSTOM_KEYS.includes(key);
   if (custom && value.startsWith("custom:")) return KEBAB.test(value.slice(7)) ? "" : `invalid custom name "${value}" in ${key}${where} (expected custom:<kebab-name>)`;
-  return `unknown ${key} "${value}"${where} (expected one of ${ids.join(", ")}${custom ? ", or custom:<kebab-name>" : ""})`;
+  return `unknown ${key} "${value}"${where} (expected one of ${ids.join(", ")}${custom ? ", or custom:<kebab-name>" : ""})${suggestion(value, ids)}`;
 }
 
 /** Required keys for a slide type; an unknown or absent type also needs slide-type. @param {string | undefined} type */
@@ -133,7 +151,7 @@ export function parseVisualization(lines, { fail, heading, index }) {
     const match = LINE.exec(line.text);
     if (!match || !match[1]) fail(line.index, `Visualization for ${label} must be "key: value" lines: ${line.text.trim()}`);
     const [, key, value] = /** @type {RegExpExecArray} */ (match);
-    if (!KEYS.includes(key)) fail(line.index, `unknown Visualization key "${key}" for ${label} (expected ${KEYS.join(", ")})`);
+    if (!KEYS.includes(key)) fail(line.index, `unknown Visualization key "${key}" for ${label} (expected ${KEYS.join(", ")})${suggestion(key, KEYS)}`);
     if (raw.has(key)) fail(line.index, `duplicate Visualization key "${key}" for ${label} (first on line ${/** @type {{ index: number }} */ (raw.get(key)).index + 1})`);
     if (!value) fail(line.index, `empty Visualization ${key} for ${label}`);
     raw.set(key, { index: line.index, value });
@@ -181,7 +199,7 @@ export function visualTag(v) {
 /** @param {string | undefined} mode */
 export function visualizationMode(mode) {
   if (!mode) return DEFAULT_MODE;
-  if (!VISUALIZATION_MODES.includes(mode)) throw new Error(`cracktro: layout visualization "${mode}" is not one of ${VISUALIZATION_MODES.join(", ")}`);
+  if (!VISUALIZATION_MODES.includes(mode)) throw new Error(`cracktro: layout visualization "${mode}" is not one of ${VISUALIZATION_MODES.join(", ")}${suggestion(mode, VISUALIZATION_MODES)}`);
   return /** @type {"analytical" | "editorial" | "experimental"} */ (mode);
 }
 
@@ -217,7 +235,7 @@ const pair = (/** @type {VisualSlide} */ a, /** @type {VisualSlide} */ b) => {
  * @param {{ tours?: Record<string, string[]>, mode?: string }} [options]
  */
 export function visualInventory(slides, { tours = {}, mode = DEFAULT_MODE } = {}) {
-  if (!VISUALIZATION_MODES.includes(mode)) throw new Error(`cracktro: visualization mode "${mode}" is not one of ${VISUALIZATION_MODES.join(", ")}`);
+  if (!VISUALIZATION_MODES.includes(mode)) throw new Error(`cracktro: visualization mode "${mode}" is not one of ${VISUALIZATION_MODES.join(", ")}${suggestion(mode, VISUALIZATION_MODES)}`);
   const limit = THRESHOLDS[/** @type {keyof typeof THRESHOLDS} */ (mode)];
   const meta = slides.filter(s => s.visualization);
   const coverage = {

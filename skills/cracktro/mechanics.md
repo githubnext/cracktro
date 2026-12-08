@@ -124,6 +124,9 @@ number of **consumable presses**, not the count of nodes, cards, edges or
 events. Keep `done < total` exactly while `onNext()` would return `true`;
 the next press after completion navigates. The toolbar pips (or `done/total`
 above 12) and presenter readout use this hook.
+When spreading or wrapping a stepped slide, preserve its `steps` hook alongside
+`onNext`/`onPrev`; overriding navigation also requires updating the reported count.
+Helpers with differently named methods need explicit wiring, as below.
 
 Helper contracts differ:
 
@@ -188,6 +191,9 @@ slide, and `still()` optionally paints its finished export frame. Use
 `CracktroDeck.now()` or `tick`'s `t`, never wall time, for timed state: tour
 jumps park the slide without re-entering it and stop its clock until return.
 Evidence dialogs also hold its clock and animations.
+`t` is an absolute monotonic timestamp in **milliseconds**, not time since entry
+or a frame delta. Capture `start = CracktroDeck.now()` in `enter` and use
+`t - start` for elapsed time; keep all timestamps on this same clock.
 
 PDF export advances `onNext()` to the last step, calls `still()`, then holds
 that frame without ticking. Looping and typewriter slides must provide a
@@ -252,6 +258,10 @@ classes and keyframes; do not treat these helper families as free names.
   A rule like `text:not(.lbl)` can accidentally style labels you meant to
   protect. Use explicit prefixed label/body selectors and inspect the
   computed style rather than broadening the selector.
+- SVG `text-anchor="start"` is a presentation attribute: a matching CSS
+  `text-anchor: middle` rule overrides it. Scope text rules and set the intended
+  anchor on a specific label class (or deliberately inline); inspect computed
+  `text-anchor` before moving coordinates to compensate.
 - Typography comes from `var(--sans)`, `var(--display)`, `var(--mono)` and
   `"wdth" var(--wdth)`; canvas text uses `CracktroDeck.font(role)`.
 
@@ -336,7 +346,18 @@ Skin typography/tokens/sound are overlays too (`theme.md`).
 Prefer `CracktroDeck.synth({ music, sounds, ... })` for the `sound` passed to
 `create`. Event lists use runtime voices (`tone`, `bell`, `pad`, `osc`,
 `click`, etc.), or kit functions schedule through `K.cue`, `K.play` and
-`K.later`; see `SynthDef`/`SynthKit` in the declaration file.
+`K.schedule`; see `SynthDef`/`SynthKit` in the declaration file.
+
+Here `K` is the kit received by `synth(K => ({ ... }))`, not the returned sound:
+
+| API | Contract |
+|---|---|
+| `sfx.<name>(...args)` | A named `sounds` entry: event list or callback `(t, ...args)`. Uses the 15-second cue window unless `{ always: true }`; optional `gap` throttles repeats in seconds. |
+| `K.play(fn)` | Unless muted, initializes/resumes audio and calls `fn(t)` at audio-context time + 0.01 seconds; no cue-window limit. |
+| `K.cue(fn)` | Like `play`, but drops calls more than 15 seconds after the last slide change or step. |
+| `K.schedule(events, t)` | Schedules events at absolute audio time `t` plus each event's `at`; it does not initialize audio or check mute. Call inside `play`/`cue`, not with a slide-clock timestamp. |
+
+Audio times, durations and event offsets are **seconds**, unlike slide `tick(t)`.
 
 The persistent `master` feeds compressor/delay; `out` is a replaceable
 per-slide bus. Every slide change calls `cut()`, fading and replacing `out`
@@ -369,12 +390,29 @@ timer also has a dock button beside share, kept in kiosk mode. In a
 turns on (Light mode or Dark mode).
 Leaving zoom erases the arrows and boxes on the slide (and on any slide drawn
 on while zoomed), as in ZoomIt.
-Evidence opens from the flow node that represents its source (an `aw` node's
-`evidence` option) or a `CracktroDeck.evidence` button; a slide's `evidence`
+Evidence opens from the flow node that represents its source (`evidence` on
+`aw.agent`, `aw.person`, `aw.developer`/`maintainer`/`contributor`, or `aw.box`)
+or a `CracktroDeck.evidence` button; a slide's `evidence`
 config is deprecated (still rendered, `create` warns);
 the phone dialog is `CracktroDeck.phone`. Both hold deck interaction while
 open. New controls need a title/shortcut, accessible name and keyboard
 behavior; runtime key changes also update its keyboard-map documentation.
+
+Evidence accepts only these `kind` values and link targets:
+
+| Kind | `href` |
+|---|---|
+| `yaml`, `markdown` | GitHub `/blob/<full-40-hex-SHA>/<path>?plain=1#L<first>-L<last>` matching the complete excerpt (single-line `#L<n>` allowed). |
+| `issue`, `pull` | GitHub `/issues/<n>` or `/pull/<n>`, respectively. |
+| `comment` | GitHub `/issues/<n>#issuecomment-<id>` or `/pull/<n>#issuecomment-<id>`. |
+| `review` | GitHub `/pull/<n>#discussion_r<id>` (a review comment, not a whole review). |
+| `discussion` | GitHub `/discussions/<n>`, optionally `#discussioncomment-<id>`. |
+| `diff`, `run` | An HTTPS source URL; the runtime does not enforce a particular path. Link the actual diff or recorded run. |
+
+All require `title`, nonempty string-array `lines`, 1-based `first`, and any
+`mark` entries within the excerpt. Only generated-item kinds (`issue`, `pull`,
+`comment`, `review`, `discussion`) accept `outcome` and nested pinned `source`.
+Use `pull`, not `pr`, and `markdown`, not `md`; see `Evidence` in `runtime.d.ts`.
 
 ## Desktop layout in narrow preview panes
 
