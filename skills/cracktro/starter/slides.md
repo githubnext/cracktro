@@ -234,28 +234,39 @@ The /cracktro skill keeps core rules always loaded, pulls slide-pattern and data
 - What should I say to the agent?
 - Name the skill, the outcome and the slide id; it loads only the guide the task needs.
 
-### Anatomy of a slide {#anatomy-of-a-slide}
+### Every slide is two halves, changed together {#anatomy-of-a-slide}
 
 #### Summary
 
-Every slide is one object in deck.js and one section in the slide list, changed together.
+Every slide is one object in deck.js that draws it and one section in slides.md that search, captions and voice read; reword both in one commit and keep the id so links still land.
 
 #### Keywords
 
-slide object, id, group, notes, summary, keywords, captions, slides.md
+slide object, out.push, stable id, share link, rename, heading, group, notes, keywords, captions, slide list
 
 #### Captions
 
-- What is a slide, really?
-- One object in deck.js that draws it and one section in the slide list that describes it.
+- So when the agent edits a slide, what does it actually touch?
+- Two halves: code that draws what you see, and words that search, captions and the voice read back.
+- And when the title changes?
+- Both halves move in one commit and the id stays put, so old links still land. That's how this slide lost its old name.
 
 #### Reading
 
 [
-  {"type":"text","text":"Keep the same stable ID in the slide object and the slide list so a share link still works after a title changes."},
-  {"type":"code","text":"out.push({\n  id: \"anatomy-of-a-slide\",\n  group: \"build\",\n  el: h(\"section\", { class: \"slide\" }, h(\"h2\", {}, \"Anatomy of a slide\")),\n});"},
-  {"type":"code","text":"### Anatomy of a slide {#anatomy-of-a-slide}\n\n#### Summary\n\nOne public sentence: the takeaway.\n\n#### Keywords\n\nslide object, id, group, notes\n\n#### Captions\n\n- The host asks the question.\n- The builder answers it."}
+  {"type": "text", "text": "Every slide has two halves that share one id. The deck.js object draws it: group picks its band, el renders the stage, notes feed the speaker notes (N) and onNext walks its steps. The slides.md section describes it: its Heading matches the rendered heading, Summary and Keywords feed search (/), and Captions feed closed captions (C) and the voice (V). This slide was renamed from \"Anatomy of a slide\": both halves changed in one commit and the id stayed, so #anatomy-of-a-slide still opens it."},
+  {"type": "code", "text": "out.push({\n  id: \"anatomy-of-a-slide\",\n  group: \"build\",\n  notes: \"What: … Why: … When: …\",\n  el: h(\"section\", …, h(\"h2\", {},\n    \"Every slide is two halves, changed together\")),\n  onNext() {…}, onPrev() {…},\n});"},
+  {"type": "code", "text": "### Every slide is two halves, changed together {#anatomy-of-a-slide}\n\n#### Summary\n\nOne sentence: the takeaway.\n\n#### Keywords\n\nslide object, stable id, rename\n\n#### Captions\n\n- What does it touch?"}
 ]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: transformation
+techniques: code-listing, illustration
+composition: juxtaposed
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation
 
 ### One array, many cards {#data-driven-augmentation}
 

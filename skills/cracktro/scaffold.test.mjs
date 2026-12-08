@@ -453,6 +453,31 @@ test("starter data example reveals matching source rows and cards", () => {
   assert.ok(!cards[2].classList.contains("on"));
 });
 
+test("starter anatomy slide lights each half, then renames it in both while the id stays lit", () => {
+  const slide = loadStarter().find(item => item.id === "anatomy-of-a-slide");
+  const nodes = slide.el.descendants();
+  const lit = () => nodes.filter(node => node.classList.contains("hl")).map(node => node.textContent);
+  slide.enter(1);
+  assert.deepEqual(lit(), []);
+  slide.onNext();
+  assert.ok(lit().some(text => text.includes('group: "build"')));
+  assert.ok(!lit().some(text => text.includes("#### Summary") || text.includes("One sentence")));
+  slide.onNext();
+  assert.ok(lit().some(text => text.includes("One sentence")));
+  assert.ok(!lit().some(text => text.includes("group:")));
+  slide.onNext();
+  assert.equal(slide.el.dataset.step, "3");
+  assert.ok(lit().some(text => text.includes('id: "anatomy-of-a-slide"')));
+  assert.ok(lit().some(text => text === "{#anatomy-of-a-slide}"));
+  assert.ok(lit().some(text => text.startsWith("talk/#anatomy-of-a-slide")));
+  slide.onPrev();
+  assert.ok(!lit().some(text => text.includes("id:")));
+  const still = loadStarter(true).find(item => item.id === "anatomy-of-a-slide");
+  still.enter(1);
+  assert.equal(still.el.dataset.step, "4");
+  assert.deepEqual(still.el.descendants().filter(node => node.classList.contains("hl")), []);
+});
+
 test("starter evidence slide places a real pinned excerpt button and cues it on the click step", () => {
   const slide = loadStarter().find(item => item.id === "show-evidence");
   const button = slide.el.descendants().find(node => node.classList.contains("cr-evb"));
