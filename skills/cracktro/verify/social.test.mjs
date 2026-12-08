@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { startPreview } from "../serve.mjs";
 import { parseCLI, renderSocial } from "./social.mjs";
 import { loadPlaywright, withDeckPage } from "./shoot.mjs";
 
@@ -117,6 +118,16 @@ test("browser renders scaffolded fonts and exact PNG dimensions without a deck r
   assert.match(html, /og:image" content="https:\/\/example.test\/custom-cover.png"/);
   assert.match(html, /twitter:image" content="https:\/\/example.test\/custom-cover.png"/);
   assert.match(html, /twitter:card" content="summary_large_image"/);
+  const { server, url: previewURL } = await startPreview({ cwd: dir, dir: "deck", port: 0 });
+  try {
+    const httpImage = join(dir, "http.png");
+    await renderSocial({ url: new URL("og.html", previewURL).href, outFile: httpImage, chromium, log() {} });
+    const rendered = readFileSync(httpImage);
+    assert.equal(rendered.readUInt32BE(16), 1200);
+    assert.equal(rendered.readUInt32BE(20), 630);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
   writeFileSync(join(dir, "deck/og.html"), '<style>body{width:2000px}</style>Too wide');
   await assert.rejects(renderSocial({ url, outFile: join(dir, "overflow.png"), chromium, log() {} }), /overflows 1200x630/);
   assert.equal(existsSync(join(dir, "overflow.png")), false);
