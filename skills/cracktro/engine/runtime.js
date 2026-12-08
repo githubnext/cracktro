@@ -2389,6 +2389,9 @@
   .bh-head { position: absolute; left: 140px; top: 170px; width: 960px; }
   .bh-head h2 { margin: 26px 0 0; font-size: 150px; line-height: .95; }
   .bh-head h2 .line { display: inline-block; white-space: nowrap; }
+  .bh-many .bh-head { top: 140px; }
+  .bh-many .bh-head h2 { font-size: 130px; }
+  .bh-many .bh-sub { margin-top: 24px; font-size: 36px; line-height: 1.2; }
   .bh .l-grad .ch { background-image: linear-gradient(90deg, var(--bh), var(--bh2), #f0f6fc, var(--bh2), var(--bh)); }
   .active.bh .ch { animation: settle .7s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 30ms + .15s); }
   .bh-sub { margin: 34px 0 0; font-size: 40px; line-height: 1.25; color: #c9d1d9; font-variation-settings: "wght" 500, "wdth" var(--wdth); }
@@ -3697,7 +3700,7 @@
           notes: `What: ${PROTO[r.group] ? `Research prototype: ${PROTO[r.group]}. ` : ""}The ${title} section map shows topic tiles; a down-arrow badge marks worked examples.\nWhy: ${sub}.\nWhen: Use this map to choose a topic, then open a tile or follow its examples.`,
           el: h(
             "section",
-            { class: "slide bh", "--bh": c[0], "--bh2": c[2] },
+            { class: `slide bh${tops.length > 8 ? " bh-many" : ""}`, "--bh": c[0], "--bh2": c[2] },
             h(
               "div",
               { class: "bh-head" },

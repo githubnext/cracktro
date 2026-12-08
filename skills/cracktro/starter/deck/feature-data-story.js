@@ -19,6 +19,7 @@ window.CracktroDeck.slide({
     .ct-chart-line.median { bottom: 34.375%; border-color: #9198a1; }
     .ct .ct-chart-line[data-at]:not(.on) { opacity: 0; }
     .ct-chart-line span { position: absolute; right: 0; bottom: 5px; padding: 2px 6px; background: #151b23; color: #e6edf3; font: 500 17px var(--mono); }
+    .ct-chart-line.target span { right: auto; left: 0; }
     .ct-chart-axis { display: flex; justify-content: space-between; color: #9198a1; font: 500 18px var(--mono); }
     .ct-data-details { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
     .ct-data-metric { padding: 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }

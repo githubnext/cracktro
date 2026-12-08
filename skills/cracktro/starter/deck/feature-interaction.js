@@ -58,7 +58,7 @@ window.CracktroDeck.slide({
         <text class="sub" x="467.2" y="420" text-anchor="middle">a tool runs</text>
         <circle class="stn" cx="172.8" cy="335" r="54"/><text class="stn-t" x="172.8" y="342" text-anchor="middle">OBSERVE</text>
         <text class="sub" x="172.8" y="420" text-anchor="middle">output returns</text>
-        <text class="k" x="320" y="222" text-anchor="middle">LAPS</text>
+        <text class="k" x="320" y="180" text-anchor="middle">LAPS</text>
         ${[0, 1, 2].map(n => `<text class="lapn${n === 2 ? " hot" : ""}" data-n="${n}" x="320" y="300" text-anchor="middle">${n}</text>`).join("")}
       `;
     const aria = [
