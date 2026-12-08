@@ -383,24 +383,38 @@ composition: single
 animation: progressive-reveal, staged-transition
 devices: highlight, annotation
 
-### Show evidence {#show-evidence}
-
-#### Notes
-
-illustrative
+### Each node carries the lines that prove it {#show-evidence}
 
 #### Summary
 
-A live demo: a schedule, an agent and a pull request flow node each carry a bundled excerpt of gh-aw's daily-doc-updater workflow, pinned to a commit. Clicking a node opens the Show evidence panel with its supporting lines highlighted and pauses the slide while it is open; a code card shows the node `evidence` config.
+Evidence belongs on the flow node it backs: an `aw.agent`, person or `aw.box` takes an `evidence` config that bundles verbatim source lines pinned to a commit, so each claim carries its own proof instead of one corner button for the slide. A click opens the Show evidence panel over a slide that holds still, and Esc returns focus to the same node and step.
 
 #### Keywords
 
-evidence, source excerpt, pinned permalink, modal, highlight, focus, bundle, flow node, aw.box, aw.agent, demo
+show evidence, evidence, node evidence, flow node, aw.agent, aw.box, source excerpt, pinned permalink, bundle, highlight, hold, Esc, focus, deprecated slide evidence, demo
 
 #### Captions
 
-- How can a reader check the source behind a slide's claim?
-- Add a bundled excerpt and a pinned link. This panel is illustrative, not a live citation.
+- Cards can render from data, but how does someone reading alone check the claim behind one?
+- A button in the corner can't say which of three claims it backs, so the proof rides on the node itself.
+- The peak: click the agent, and four lines from its workflow open over a slide that waits for you.
+- Close it and you're right where you left off, and the link still lands on the same lines next year.
+
+#### Reading
+
+[
+  {"type":"text","text":"A vertical flow shows gh-aw's daily-doc-updater workflow: a schedule node claims it runs daily, an agent node claims it can only read, and a pull request node claims it asks for review. First, a single evidence button in the slide corner cannot say which of the three claims it proves. Next, the evidence config moves onto the agent node itself: bundled lines that open with no network, pinned to a full commit SHA and line range. At the peak, the agent's panel shows lines 8 to 11 of the workflow, its read-only permissions, with lines 9 to 11 highlighted, while the flow behind it holds still. Finally, Esc closes the panel and focus returns to the agent at the same step. All three nodes open their own real, pinned excerpt when clicked."}
+]
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: contrast, journey
+techniques: flow-diagram, code-listing, custom:panel-replica
+composition: juxtaposed
+animation: staged-transition, progressive-reveal, ambient
+devices: evidence-drill, highlight, annotation
 
 ### A changed caption mutes its old recording {#how-the-voice-works}
 

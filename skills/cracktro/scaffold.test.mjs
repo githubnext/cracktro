@@ -338,7 +338,10 @@ class TestElement {
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
-  const aw = { agent: () => "", developer: () => "", maintainer: () => "", box: () => "", crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
+  // flow nodes record their options and leave a marker, so a test can read the nodes a slide's svg drew
+  const nodes = [];
+  const node = o => (nodes.push(o), `<!--aw:${nodes.length - 1}-->`);
+  const aw = { agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
   runInNewContext(starterDeck("Test"), {
@@ -346,11 +349,12 @@ function loadStarter(reducedMotion = false, testSound = {}) {
     CracktroDeck: api,
     document: { createElementNS: (_namespace, tag) => new TestElement(tag) },
   });
-  return config.slides({
+  const slides = config.slides({
     h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
     letters: text => text,
     resetIndex: () => {},
   });
+  return Object.assign(slides, { nodes });
 }
 
 test("starter omits scrolling wavy text and moving bars", () => {
@@ -360,6 +364,28 @@ test("starter omits scrolling wavy text and moving bars", () => {
     assert.ok(!slide.el.descendants().some(node => node.classList.contains("ct-bars")), slide.id);
   }
   assert.doesNotMatch(starterDeck("Test"), /ct-scroll|ct-marq|ct-wave|ct-bars/);
+});
+
+test("show-evidence pins each flow node's evidence and steps from corner button to node, panel and Esc", () => {
+  const slides = loadStarter();
+  const slide = slides.find(item => item.id === "show-evidence");
+  assert.equal(slide.evidence, undefined, "the slide-level evidence field is deprecated");
+  const svg = slide.el.descendants().find(child => child.tag === "svg");
+  const drawn = [...svg.innerHTML.matchAll(/<!--aw:(\d+)-->/g)].map(m => slides.nodes[Number(m[1])]);
+  assert.equal(drawn.length, 3);
+  const pin = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/blob\/[0-9a-f]{40}\/[^#?\s]+\?plain=1#L(\d+)-L(\d+)$/;
+  for (const { evidence: ev } of drawn) {
+    assert.ok(ev, "every node carries evidence");
+    const [, a, b] = pin.exec(ev.href) || [];
+    assert.deepEqual([Number(a), Number(b)], [ev.first, ev.first + ev.lines.length - 1], ev.title);
+    assert.ok(ev.lines.length >= 3 && ev.lines.length <= 10, ev.title);
+    assert.ok(ev.mark.length && ev.mark.every(n => n >= ev.first && n < ev.first + ev.lines.length), ev.title);
+  }
+  // the peak's panel replica shows the agent's own excerpt, marked lines included
+  const agent = drawn[1].evidence;
+  const marks = slide.el.descendants().filter(child => child.tag === "mark").map(child => child.textContent);
+  assert.deepEqual(marks, Array.from(agent.mark, n => `${n}▶${agent.lines[n - agent.first]}`));
+  assert.deepEqual(Array.from(slide.steps()), [0, 3]);
 });
 
 test("starter chart builds an honest, accessible data story and supports reduced motion", () => {
