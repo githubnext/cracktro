@@ -145,6 +145,15 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     };
   }
   try {
+    await t.test("public h renders deeply nested children as DOM nodes", async () => {
+      const p = await page("?motion=0");
+      const result = await p.evaluate(() => {
+        const { h } = window.CracktroDeck;
+        const grid = h("div", {}, [[h("div", {}, "name"), [h("div", {}, "value"), null, [0]]]]);
+        return { text: grid.textContent, children: [...grid.children].map(el => el.textContent) };
+      });
+      assert.deepEqual(result, { text: "namevalue0", children: ["name", "value"] });
+    });
     await t.test("narrow default keeps mobile media behavior and authored helper classes", async () => {
       const p = await page("?motion=0");
       const result = await p.evaluate(() => {

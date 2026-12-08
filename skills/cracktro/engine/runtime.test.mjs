@@ -7,6 +7,40 @@ const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const helpers = new Function("h", `${source.slice(source.indexOf("  const chromeClass"), source.indexOf("  // Split text"))}
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
 
+test("HTML and SVG builders append recursively nested children in order", () => {
+  const document = {
+    createElement: tag => ({ tag, append(...children) { this.children = children; } }),
+    createElementNS: (ns, tag) => ({ ns, tag, setAttribute() {}, append(...children) { this.children = children; } }),
+  };
+  const html = source.slice(source.indexOf("  const h ="), source.indexOf("  // Only runtime chrome"));
+  const svgBuilders = [...source.matchAll(/      const s = \(tag, attrs = \{\}, \.\.\.kids\) => \{[\s\S]*?\n      \};/g)];
+  assert.equal(svgBuilders.length, 2);
+  const builders = [
+    new Function("document", `${html} return h;`)(document),
+    ...svgBuilders.map(([builder]) => new Function("document", "chromeClasses", `const NS = "svg"; ${builder} return s;`)(document, x => x)),
+  ];
+  for (const build of builders) {
+    const first = { node: 1 }, second = { node: 2 };
+    const result = build("div", {}, first, [[null, [second, [0, "", undefined]]]], "end");
+    assert.deepEqual(result.children, [first, second, 0, "", "end"]);
+  }
+});
+
+test("tile labels use a nonempty kicker only when the normalized heading exceeds 32 characters", () => {
+  const section = source.slice(source.indexOf("    const headingText ="), source.indexOf("    {\n      const parts = rows.filter"));
+  const { label } = new Function(`${section} return { label };`)();
+  const slide = (heading, kicker) => ({
+    el: { querySelector: selector => selector === ".kicker"
+      ? kicker == null ? null : { textContent: kicker }
+      : { textContent: heading, querySelectorAll: () => [] } },
+  });
+  assert.equal(label(slide("x".repeat(32), "kicker")), "x".repeat(32));
+  assert.equal(label(slide("x".repeat(33), "  kicker  ")), "kicker");
+  assert.equal(label(slide("x".repeat(33), "   ")), "x".repeat(33));
+  assert.equal(label(slide("x".repeat(33), null)), "x".repeat(33));
+  assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
+});
+
 test("chrome namespace leaves deck helper classes and public modes alone", () => {
   for (const name of ["dots", "notes", "progress", "arrows", "snd", "evb", "evd-code", "fz-list", "smp-col", "tmr-arc", "awd-ph", "ph-body", "kb-k"]) {
     assert.equal(helpers.chromeClass(name), `cr-${name}`);

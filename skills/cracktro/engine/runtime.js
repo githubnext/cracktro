@@ -14,7 +14,7 @@
       else if (k in el && k !== "class") el[k] = v;
       else el.setAttribute(k, v);
     }
-    el.append(...kids.flat().filter(k => k != null));
+    el.append(...kids.flat(Infinity).filter(k => k != null));
     return el;
   };
   // Only runtime chrome uses this builder. Public h(), slide classes and author CSS stay verbatim.
@@ -6285,7 +6285,7 @@
       const s = (tag, attrs = {}, ...kids) => {
         const el = document.createElementNS(NS, tag);
         for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, k === "class" ? chromeClasses(v) : v);
-        el.append(...kids.flat().filter(k => k != null));
+        el.append(...kids.flat(Infinity).filter(k => k != null));
         return el;
       };
       const rows = KEYMAP.flatMap(([, r]) => r);
@@ -6404,7 +6404,7 @@
       const s = (tag, attrs = {}, ...kids) => {
         const el = document.createElementNS(NS, tag);
         for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, k === "class" ? chromeClasses(v) : v);
-        el.append(...kids.flat().filter(k => k != null));
+        el.append(...kids.flat(Infinity).filter(k => k != null));
         return el;
       };
       const groups = GESTURES.map(([, , label, anim, [[x, y]], trail], i) => {

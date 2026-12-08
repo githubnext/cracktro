@@ -222,6 +222,10 @@ Cluster by job-to-be-done, from safe outputs first, then trigger, then name and 
   answers it, and its slides follow the shape for its size (`story-craft.md` §6 Band shape). Header titles render at about 150 px in a 960 px column: keep them to two or three short words
   (about 12 characters per line), e.g. "The pipeline", not "How a command runs". Inside a band, order AWs as a pipeline (intake before review before improvement) and, for more than
   6, make the strongest AW the column head (`key`) and hang the rest `under` it (`mechanics.md`).
+  Band-header cards and the slide map use the normalized heading as their label, except that a heading longer
+  than 32 characters uses the slide's nonempty `.kicker` text instead. Keep headings at 32 characters or fewer
+  when the heading should appear there, or make the kicker a meaningful short label. Without a nonempty kicker,
+  the full heading is used. Search still indexes the full heading.
 - Over about 40 AWs: per-AW slides for the active ones with the most measured impact; the rest appear on the
   band's roster slide. Dormant and failing AWs appear on the inventory slide, honestly labelled.
 
