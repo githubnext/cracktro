@@ -3392,7 +3392,7 @@
   let DECK = null;
   function create(config = {}) {
     const h = chromeElement;
-    const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "dark" } = config;
+    const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "auto" } = config;
     if (SCHEME !== "auto" && !Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark", "light" or "auto", not ${JSON.stringify(SCHEME)}`);
     for (const [name, sk] of Object.entries(config.skins || {}))
       if (sk?.scheme !== undefined && sk.scheme !== "light") throw new Error(`CracktroDeck.create: skin ${JSON.stringify(name)} scheme must be "light", not ${JSON.stringify(sk.scheme)}`);

@@ -143,10 +143,10 @@ Default `engines: workflow` preserves each workflow's declared engine;
 accurate claim about a workflow's configuration.
 
 Keep a neutral canvas/text with one accent hue per slide (`brand.md`).
-Decks are dark unless `deck.js` sets `scheme`: `"light"` forces light mode (use
-the light palette throughout); `"auto"` follows the viewer's
-`prefers-color-scheme`, deriving light mode from the dark deck. Use either only
-when the author asks for it. Every colour is then configured for both modes or
+Decks default to `scheme: "auto"`: authored dark, they follow the viewer's
+`prefers-color-scheme` (or the slide map's switch), deriving light mode from the
+dark deck. `"light"` forces light mode (use the light palette throughout) and
+`"dark"` stays dark for every viewer; use either only when the author asks for it. Every colour is then configured for both modes or
 adjusted automatically; a skin with `scheme: "light"` forces light (`theme.md`
 Light decks and colour schemes).
 Use resolved typography variables (`theme.md`), not hard-coded font families.
