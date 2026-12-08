@@ -121,6 +121,40 @@ test("fingerprints hash the slide's deck block and slides-file fields, not its a
   assert.notEqual(fp({}, DECK, [{ ...slides[0], captions: ["c", "e"] }]), fp());
 });
 
+test("nested builder blocks resolve by id literal, including static slides without methods", () => {
+  const deck = [
+    "const slides = () => {",
+    "  const out = [];",
+    "    {",
+    "      const shared = () => 1;",
+    "      out.push({",
+    '        id: "lively",',
+    "        enter() { go(); },",
+    "      });",
+    "    }",
+    "    out.push({",
+    '      id: "still",',
+    '      html: "<p>plain</p>",',
+    "    });",
+    "  return out;",
+    "};",
+    "",
+  ].join("\n");
+  const blocks = deckBlocks(deck);
+  assert.equal(blocks.length, 2);
+  assert.match(sourceOf(blocks, { methods: ["enter() { go(); }"], kicker: null }, "lively"), /shared/);
+  assert.match(sourceOf(blocks, null, "still"), /plain/);
+  const slides = [{ id: "still", heading: "S", captions: [], summary: "y" }];
+  const fp = d => signals([rec({ id: "still", source: null })], slides, d).records[0].fingerprint;
+  assert.notEqual(fp(deck.replace("plain", "bolder")), fp(deck));
+});
+
+test("flags skip the title slide whatever its id", () => {
+  const r = rec({ id: "title", heading: "Cracktro", steps: 0 });
+  assert.deepEqual(flags(r, null, "title"), []);
+  assert.ok(flags(r, null).includes("static"));
+});
+
 test("signals cache a stored Rank only for a resolved block, the current rubric and without --fresh", () => {
   const source = { methods: ["enter() { a(); }"], kicker: null };
   const run = (over = {}, rubric = RUBRIC, opts) => {
