@@ -510,13 +510,14 @@ function main(argv) {
   }
   const res = paths.length ? checkStories(loaded.dossiers, loaded.deck) : { errors: [], warnings: [], inventory: [] };
   const errors = [...loaded.errors, ...res.errors];
+  const checkBands = loaded.deck && (!opts.paths.length || opts.deck || opts.slides);
   if (paths.length && !loaded.dossiers.length) {
     const index = errors.indexOf("no story dossiers loaded");
     if (index >= 0) errors[index] += ` (sources: ${paths.join(", ")})`;
   }
   // A deck inventory also checks band membership and the title/finale against the canonical slides.
   let source = null;
-  if (opts.inventory || opts.slides || opts.deck || loaded.deck || loaded.dossiers.some(d => d.story?.visualization !== undefined)) {
+  if (opts.inventory || opts.slides || opts.deck || checkBands || loaded.dossiers.some(d => d.story?.visualization !== undefined)) {
     try {
       source = visualSource(opts);
       if (source.skip) {
@@ -531,7 +532,7 @@ function main(argv) {
   }
   if (source) {
     res.warnings.push(...checkVisualConsistency(loaded.dossiers, source.slides));
-    if (loaded.deck) {
+    if (checkBands) {
       const bands = checkBandSlides(loaded.deck, source.slides);
       errors.push(...bands.errors);
       res.warnings.push(...bands.warnings);

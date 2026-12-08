@@ -115,6 +115,8 @@ With canonical slides available, the checker also warns about stale slide ids in
 requires the first (title) slide and any `finale`/`finale-*` slide each to be the sole member of its own
 `solo: true` band, including when that band was omitted from `deck.json`. Bands named `title` or `finale`
 must contain exactly one slide and set `solo: true` even in dossier-only checks.
+Explicit dossier-only paths stay independent of host band membership; add `--deck` or `--slides`
+to check those dossiers' deck inventory against canonical slides.
 
 The same command appends the visualization inventory read from the layout's `slides` file (`--visuals` prints
 it alone; `--tours FILE`, `--mode`, `--json`, which keeps stdout to the JSON and sends the rest to stderr;

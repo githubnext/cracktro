@@ -486,6 +486,17 @@ test("persisted Markdown story blocks are extracted", () => {
   assert.deepEqual(extractStories(md), ['{"id":"x"}\n']);
 });
 
+test("explicit dossier-only examples are independent of an unrelated host's canonical slides", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-independent-stories-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github", "cracktro.md"), `---\ndeck: talk\nslides: ${here("../build/fixtures/visual-slides.md")}\n---\n`);
+  const result = spawnSync(process.execPath, [here("./check.mjs"), here("./examples/")], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /5 dossier\(s\), 0 error\(s\)/);
+  assert.doesNotMatch(result.stderr, /must be the only slide|names unknown slide id/);
+});
+
 test("shipped examples and persisted refresh stories pass", () => {
   for (const dir of ["./examples/", "../refresh/"]) {
     const loaded = load([here(dir)]);
