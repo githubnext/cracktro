@@ -686,34 +686,34 @@ ranked: 2026-12-08
 why: Twenty-six numbers (axis ticks, Hz notes, code literals) compete with the pitch-over-time score.
 fix: visual-language.md direct-labels with muted context: drop axis ticks and per-entry Hz annotations, keep notes on the score and the grey runtime layer as the only contrast; title "You write three notes; the runtime writes the rest"
 
-### One layout file ships the deck {#preview-and-publish}
+### You preview the folder that goes live {#preview-and-publish}
 
 #### Summary
 
-A layout file written once tells the scaffold, a no-build static preview and the docs site where the deck lives, so the same static files go live and engine updates never overwrite the talk.
+The deck is static files in a folder the layout file names: the scaffold writes it, a static server previews it at its path under serve with no build, and publishing changes only the origin in front of that same path; rerunning the scaffold recopies the engine and never overwrites the talk.
 
 #### Keywords
 
-.github/cracktro.md, setup.md, scaffold.mjs, deck, slides, serve, url, static files, no build step, local preview, http.server, publishing, Before publishing, canonical URL, Open Graph, pull request, 16:9 capture, engine update
+.github/cracktro.md, setup.md, scaffold.mjs, deck, slides, serve, url, static files, no build step, local preview, http.server, publishing, docs deploy, Before publishing, canonical URL, Open Graph, engine update, talk files
 
 #### Captions
 
-- Does a deck need its own build pipeline to reach the web?
-- No, it is just static files: one layout file, written once, tells the scaffold, the preview server and your docs site where they live.
-- So the big moment is publishing?
-- Yes, the same files you previewed go live at the layout's address, and rerunning the scaffold later updates the engine without touching your talk.
+- Where should a deck live, so the thing you rehearse is the thing people open?
+- In a plain folder your docs site already publishes. The skill writes down where, once, so nothing has to guess.
+- And the jump from my laptop to the real site?
+- Only the address changes. The folder ships as it is, and a later engine update never touches your talk.
 
 #### Reading
 
-[{"type":"text","text":"Every stage reads one layout file, .github/cracktro.md. Its deck and slides keys tell scaffold.mjs where to write: it refreshes the engine (runtime.js, fonts) and keeps existing talk files (index.html, deck.js, slides.md). The serve key is the folder a static server previews with no build step, and the url key is the published address: follow the layout's Before publishing steps, point canonical and Open Graph links at it, and attach a 16:9 capture of each changed slide to the pull request. For an engine update, rerun the scaffold; the talk stays."},{"type":"code","text":"---\ndeck: docs/public/cracktro\nslides: docs/public/cracktro/slides.md\nserve: docs/public\nurl: https://OWNER.github.io/REPO/cracktro/\n---\n\npython3 -m http.server 4329 --directory docs/public\n# open http://127.0.0.1:4329/cracktro/"}]
+[{"type": "text", "text": "One layout file, .github/cracktro.md, names the deck folder (deck) and the folder a static server serves (serve). scaffold.mjs writes the deck there; any static server previews it with no build step at the deck's path under serve, here /cracktro/. Publishing changes only the origin in front of that path: your docs site's deploy publishes the same folder, and the url key (the published address) fills the canonical and Open Graph links of a new index.html. Follow the layout's Before publishing steps for each change. For an engine update, rerun the scaffold: it recopies runtime.js, pdf.js and fonts/ and never overwrites talk files (index.html, deck.js, deck/, slides.md)."}, {"type": "code", "text": "---\ndeck: docs/public/cracktro\nserve: docs/public\nurl: https://OWNER.github.io/REPO/cracktro/\n---\n\npython3 -m http.server 4329 --directory docs/public\n# preview: http://127.0.0.1:4329/cracktro/\n# live:    https://OWNER.github.io/REPO/cracktro/"}]
 
 #### Visualization
 
 slide-type: diagram
-narrative-pattern: journey
-techniques: flow-diagram, code-listing
+narrative-pattern: journey, transformation
+techniques: custom:address-bar, tree-diagram, code-listing
 composition: juxtaposed
-animation: progressive-reveal
+animation: progressive-reveal, morph
 devices: highlight, annotation
 
 #### Rank
