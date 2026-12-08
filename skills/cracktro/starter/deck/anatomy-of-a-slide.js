@@ -11,8 +11,8 @@ window.CracktroDeck.slide({
     .ct-an-code { margin: 0; padding: 12px 0 14px; font: 400 20px/1.5 var(--mono); color: #8b949e; }
     .ct-an-ln { display: block; padding: 0 16px 0 calc(16px + 2ch); text-indent: -2ch; white-space: pre-wrap; border-left: 4px solid transparent; transition: color .4s, background .4s, border-color .4s; }
     .ct-an-ln b { font-weight: 400; color: inherit; }
-    .ct-an-ln.hl { color: #f0f6fc; background: color-mix(in srgb, var(--ac) 16%, transparent); border-left-color: var(--ac); }
-    .ct-an-ln.hl b, .ct-an-ln b.hl { color: var(--ac); font-weight: 600; }
+    .ct-an-ln.cr-reveal-lit { color: #f0f6fc; background: color-mix(in srgb, var(--ac) 16%, transparent); border-left-color: var(--ac); }
+    .ct-an-ln.cr-reveal-lit b, .ct-an-ln b.cr-reveal-lit { color: var(--ac); font-weight: 600; }
     .ct-an[data-step="4"] .ct-an-ln { color: #c9d1d9; }
     .ct-an-t .n, .ct-an:is([data-step="3"], [data-step="4"]) .ct-an-t .o { display: none; }
     .ct-an:is([data-step="3"], [data-step="4"]) .ct-an-t .n { display: inline; }
@@ -20,11 +20,11 @@ window.CracktroDeck.slide({
     .ct-an-stage { display: grid; gap: 8px; }
     .ct-an-win { border: 1px solid #3d444d; border-radius: 14px; background: #0d1117; overflow: hidden; }
     .ct-an-p { border-radius: 8px; transition: box-shadow .4s, color .4s, opacity .4s; }
-    .ct-an-p.hl { box-shadow: 0 0 0 3px var(--ac); }
+    .ct-an-p.cr-reveal-lit { box-shadow: 0 0 0 3px var(--ac); }
     .ct-an-url { display: flex; justify-content: space-between; gap: 10px; margin: 6px; padding: 5px 10px; background: #151b23; font: 400 18px/1.3 var(--mono); color: #8b949e; }
     .ct-an-url em { font-style: normal; color: var(--ac); opacity: 0; }
-    .ct-an-url.hl { color: #f0f6fc; }
-    .ct-an-url.hl em, .ct-an[data-step="4"] .ct-an-url em { opacity: 1; }
+    .ct-an-url.cr-reveal-lit { color: #f0f6fc; }
+    .ct-an-url.cr-reveal-lit em, .ct-an[data-step="4"] .ct-an-url em { opacity: 1; }
     .ct-an-scr { aspect-ratio: 16 / 9; display: grid; align-content: start; gap: 10px; padding: 14px 20px; border-top: 1px solid #30363d;
       background: linear-gradient(160deg, color-mix(in srgb, var(--ac) 14%, #0d1117), #0d1117 70%); }
     .ct-an-kick { justify-self: start; padding: 2px 8px; font: 500 15px/1.3 var(--mono); color: #9198a1; }
@@ -37,7 +37,7 @@ window.CracktroDeck.slide({
     .ct-an-dots i.on { background: var(--ac); }
     .ct-an-strip { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 6px 12px; border: 1px solid #30363d; background: #151b23; font-size: 21px; color: #9198a1; }
     .ct-an-strip > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ct-an-strip.hl { color: #f0f6fc; }
+    .ct-an-strip.cr-reveal-lit { color: #f0f6fc; }
     .ct-an-strip kbd { font-size: 18px; padding: 1px 9px; }
     .ct-an-commit { grid-column: 1 / -1; display: flex; gap: 24px; align-items: center; padding: 14px 26px; border: 2px dashed var(--ac); border-radius: 16px; font-size: 28px; color: #c9d1d9; }
     .ct-an-commit code { padding: 2px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ac) 22%, transparent); font-size: 24px; }
@@ -46,11 +46,9 @@ window.CracktroDeck.slide({
   build: ({ h, kbd, keys, head, em, at, steps }) => {
     const ID = "anatomy-of-a-slide";
     const title = () => h("span", { class: "ct-an-t" }, h("span", { class: "o" }, "Anatomy of a slide"), h("span", { class: "n" }, "Every slide is two halves, changed together"));
-    // source lines and stage parts, each highlighted on the steps listed in its data-s
-    const parts = [];
-    const lit = node => (parts.push(node), node);
-    const ln = (s, ...kids) => lit(h("span", { class: "ct-an-ln", "data-s": s }, ...kids));
-    const part = (s, cls, ...kids) => lit(h("div", { class: `ct-an-p ${cls}`, "data-s": s }, ...kids));
+    // source lines and stage parts, each lit (cr-reveal-lit) on the steps listed in its data-lit
+    const ln = (s, ...kids) => h("span", { class: "ct-an-ln", "data-lit": s }, ...kids);
+    const part = (s, cls, ...kids) => h("div", { class: `ct-an-p ${cls}`, "data-lit": s }, ...kids);
     const file = (name, role, ...lines) => h("div", { class: "ct-an-file" }, h("div", { class: "ct-an-tab" }, h("b", {}, name), h("span", {}, role)), h("pre", { class: "ct-an-code" }, ...lines));
     const deckFile = at(
       1,
@@ -72,7 +70,7 @@ window.CracktroDeck.slide({
       file(
         "slides.md",
         "describes it",
-        ln("2 3", "### ", title(), " ", lit(h("b", { "data-s": "3", class: "ct-an-p" }, `{#${ID}}`))),
+        ln("2 3", "### ", title(), " ", h("b", { "data-lit": "3", class: "ct-an-p" }, `{#${ID}}`)),
         ln("", "#### Summary"),
         ln("2", "One sentence: the takeaway."),
         ln("", "#### Keywords"),
@@ -115,11 +113,6 @@ window.CracktroDeck.slide({
       )
     );
     const st = steps(el, 4);
-    const paint = () => {
-      const step = el.dataset.step;
-      parts.forEach(p => p.classList.toggle("hl", p.getAttribute("data-s").split(" ").includes(step)));
-    };
-    paint();
     return {
       id: "anatomy-of-a-slide",
       group: "build",
@@ -128,19 +121,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

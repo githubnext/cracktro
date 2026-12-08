@@ -94,7 +94,7 @@ test("setup skill installs the release for the universal agent", () => {
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(27 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(28 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -152,7 +152,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 27);
+  assert.equal(ids.length, 28);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");
@@ -727,8 +727,9 @@ class TestElement {
     return this.children.flatMap(child => (child instanceof TestElement ? [child, ...child.descendants()] : []));
   }
   querySelectorAll(selector) {
-    assert.equal(selector, "[data-step]");
-    return this.descendants().filter(child => child.getAttribute("data-step") !== undefined);
+    const attr = { "[data-step]": "data-step", "[data-lit]": "data-lit" }[selector];
+    assert.ok(attr, selector);
+    return this.descendants().filter(child => child.getAttribute(attr) !== undefined);
   }
   get textContent() {
     return this.children.map(child => (child instanceof TestElement ? child.textContent : String(child))).join("");
@@ -740,6 +741,7 @@ class TestElement {
 
 const runtimeSource = readFileSync(join(ENGINE_DIR, "runtime.js"), "utf8");
 const reveal = runInNewContext(`${runtimeSource.slice(runtimeSource.indexOf("  const reveal ="), runtimeSource.indexOf("  // Show evidence:"))}\nreveal`);
+const slideParts = new Function("h", `${runtimeSource.slice(runtimeSource.indexOf("  // Slide parts:"), runtimeSource.indexOf("  /** @param {HTMLElement} el @param {number} [n]"))} return { kbd, keys, head, card };`);
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
@@ -754,7 +756,8 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
-  const services = { h: (tag, attrs, ...children) => new TestElement(tag, attrs, children), letters: text => text, resetIndex: () => {}, reveal };
+  const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
+  const services = { h, letters: text => text, resetIndex: () => {}, reveal, ...slideParts(h) };
   const kit = { ...services, ...config.kit(services) };
   const slides = modules.map(mod => mod.build(kit));
   return Object.assign(slides, { nodes });
@@ -969,7 +972,7 @@ test("starter data slide redraws only the edited row's card and holds a measured
   const nodes = slide.el.descendants();
   const slots = nodes.filter(node => node.classList.contains("ct-dd-slot"));
   const drawn = () => slots.map(slot => slot.classList.contains("drawn"));
-  const shown = text => nodes.some(node => node.classList.contains("ct-dd-x") && node.classList.contains("cur") && node.textContent.includes(text));
+  const shown = text => nodes.some(node => node.classList.contains("ct-dd-x") && node.classList.contains("cr-reveal-lit") && node.textContent.includes(text));
   slide.enter(1);
   assert.deepEqual(drawn(), [false, false, false, false]);
   slide.onNext();
@@ -996,7 +999,7 @@ test("starter data slide redraws only the edited row's card and holds a measured
 test("starter anatomy slide lights each half, then renames it in both while the id stays lit", () => {
   const slide = loadStarter().find(item => item.id === "anatomy-of-a-slide");
   const nodes = slide.el.descendants();
-  const lit = () => nodes.filter(node => node.classList.contains("hl")).map(node => node.textContent);
+  const lit = () => nodes.filter(node => node.classList.contains("cr-reveal-lit")).map(node => node.textContent);
   slide.enter(1);
   assert.deepEqual(lit(), []);
   slide.onNext();
@@ -1015,7 +1018,7 @@ test("starter anatomy slide lights each half, then renames it in both while the 
   const still = loadStarter(true).find(item => item.id === "anatomy-of-a-slide");
   still.enter(1);
   assert.equal(still.el.dataset.step, "4");
-  assert.deepEqual(still.el.descendants().filter(node => node.classList.contains("hl")), []);
+  assert.deepEqual(still.el.descendants().filter(node => node.classList.contains("cr-reveal-lit")), []);
 });
 
 test("sound demo reopens its cue window before playing a reveal", () => {

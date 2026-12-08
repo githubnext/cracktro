@@ -148,9 +148,8 @@ window.CracktroDeck.slide({
       `Peak: clicking the agent opens the Show evidence panel over the slide. Lines ${ev.mark.join(", ")} are highlighted, the link lands on lines ${ev.first} to ${last} at commit ${sha}, and the slide behind it holds still.`,
       "Esc closes the panel; focus returns to the agent node and the flow resumes on the same step. Every node is live: click one to open its own excerpt.",
     ];
-    const st = steps(el, 3);
     const paint = () => board.setAttribute("aria-label", aria[Number(el.dataset.step)]);
-    paint();
+    const st = steps(el, 3, { onStep: paint });
     return {
       id: "show-evidence",
       group: "build",
@@ -159,19 +158,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

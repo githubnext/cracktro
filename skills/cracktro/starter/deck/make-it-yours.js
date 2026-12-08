@@ -112,9 +112,8 @@ window.CracktroDeck.slide({
       n = list.length;
       count.textContent = `${n} slides in deck/ + slides.md`;
     };
-    const st = steps(el, 3);
     const paint = () => talk.setAttribute("aria-label", aria());
-    paint();
+    const st = steps(el, 3, { onStep: paint });
     return {
       id: "make-it-yours",
       group: "finale",
@@ -125,21 +124,16 @@ window.CracktroDeck.slide({
         build();
         el.classList.toggle("snap", true);
         st.enter(dir);
-        paint();
       },
       tick: build,
       steps: st.steps,
       onNext() {
         el.classList.toggle("snap", false);
-        const moved = st.onNext();
-        paint();
-        return moved;
+        return st.onNext();
       },
       onPrev() {
         el.classList.toggle("snap", false);
-        const moved = st.onPrev();
-        paint();
-        return moved;
+        return st.onPrev();
       },
     };
   },

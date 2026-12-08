@@ -164,14 +164,13 @@ window.CracktroDeck.slide({
       "From the two kept facts the agent writes the thesis “New issues hear back sooner” before anything is drawn; the drawing column still waits.",
       "Peak: the question lane's drawing arrives, a slope chart of synthetic median first reply falling from 9 hours before to 3 hours after, titled with the thesis “New issues hear back sooner”. Side by side, the chart request ended on a topic, the question on a thesis.",
     ];
-    const st = steps(el, 4);
     const paint = () => {
       const s = el.dataset.step;
       for (const [x, at] of parts) x.classList.toggle("on", at.includes(s));
       for (const [b, at] of stations) b.classList.toggle("cur", at.split(" ").includes(s));
       board.setAttribute("aria-label", aria[Number(s)]);
     };
-    paint();
+    const st = steps(el, 4, { onStep: paint });
     return {
       id: "prompt-a-data-story",
       group: "build",
@@ -180,19 +179,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

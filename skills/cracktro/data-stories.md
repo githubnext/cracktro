@@ -71,7 +71,7 @@ Rules:
 
 ## 4. Step and animate
 
-- **One persistent chart, named states.** Model the slide as an ordered list of scenes over one chart spec, with annotations attached to scenes (Satyanarayan & Heer 2014; grammar of graphics: Wilkinson 2005, Wickham 2010). Each presenter step is a small spec change: add a layer, change a filter, a scale or the highlight. Engines in `slide-patterns.md` that fit this model are the `data-s` focus stepper, a phase table driven from `tick`, and one progress variable driving every mark.
+- **One persistent chart, named states.** Model the slide as an ordered list of scenes over one chart spec, with annotations attached to scenes (Satyanarayan & Heer 2014; grammar of graphics: Wilkinson 2005, Wickham 2010). Each presenter step is a small spec change: add a layer, change a filter, a scale or the highlight. Engines in `slide-patterns.md` that fit this model are the `data-lit` focus stepper (`reveal`), a phase table driven from `tick`, and one progress variable driving every mark.
 - **Keep consecutive states close.** Keep the same axes and chart type, and change one variable at a time (Hullman et al. 2013).
 - **Animate only when time or transformation is the message:** movement, process, sequence, cause (Tversky et al. 2002). Name each animation's role: keep context, direct attention, or encode data (Chevalier et al. 2016). If an animation has no role, cut it.
 - **Never hard-cut between chart states.** People miss large changes that coincide with a visual disruption (Simons & Rensink 2005). Tween instead, so the motion points at the change.

@@ -80,7 +80,6 @@ window.CracktroDeck.slide({
       head("Features · visualization", ["Same runs, ", em("three drawings")], "One synthetic dataset, three materially different concepts. Each answers a different question; press → to morph."),
       h("div", { class: "ct-demo ct-vz-board" }, view, side)
     );
-    const st = steps(el, 3);
     const aria = {
       bar: `Illustrative bar chart built from one square per minute: eight runs of ${values.join(", ")} minutes; run 8 is the tallest.`,
       dot: "Illustrative strip plot of the same eight runs on a zero to 16 minute axis: seven runs sit between 3 and 8 minutes around a 5.5 minute median; run 8 sits alone at 14, six minutes past the next.",
@@ -94,7 +93,7 @@ window.CracktroDeck.slide({
       cards.forEach((card, i) => card.classList.toggle("cur", i === Math.min(step, 2) || step === 3));
       side.classList.toggle("rec", step === 3);
     };
-    paint();
+    const st = steps(el, 3, { onStep: paint });
     return {
       id: "feature-visual-concepts",
       group: "features",
@@ -107,19 +106,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

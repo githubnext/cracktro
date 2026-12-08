@@ -8,8 +8,8 @@ const helpers = new Function("h", `${source.slice(source.indexOf("  const chrome
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
 
 const reveal = new Function(`${source.slice(source.indexOf("  const reveal ="), source.indexOf("  // Show evidence:"))} return reveal;`)();
-function revealFixture(markers) {
-  const nodes = markers.map(marker => {
+function revealFixture(markers, litMarkers = [], dataset) {
+  const node = marker => {
     const classes = new Set(["deck-card", "on"]);
     return {
       getAttribute: () => marker,
@@ -19,10 +19,16 @@ function revealFixture(markers) {
       },
       classes,
     };
-  });
+  };
+  const nodes = markers.map(node), lit = litMarkers.map(node);
   return {
     nodes,
-    querySelectorAll(selector) { assert.equal(selector, "[data-step]"); return nodes; },
+    lit,
+    dataset,
+    querySelectorAll(selector) {
+      assert.ok(["[data-step]", "[data-lit]"].includes(selector));
+      return selector === "[data-step]" ? nodes : lit;
+    },
   };
 }
 const revealStates = el => el.nodes.map(node =>
@@ -81,6 +87,33 @@ test("reveal rejects invalid step counts and markers before changing classes", (
     assert.throws(() => reveal(el, 2), /invalid data-step/);
     assert.deepEqual([...el.nodes[0].classes], ["deck-card", "on"]);
   }
+});
+
+test("reveal mirrors the step, lights data-lit lists and reports every change", () => {
+  const el = revealFixture(["1", "2"], ["1 2", "2", "", "0"], {}), seen = [];
+  const r = reveal(el, 2, { onStep: (step, total) => seen.push([step, total, el.dataset.step]) });
+  const lit = () => el.lit.map(node => node.classes.has("cr-reveal-lit"));
+  assert.deepEqual(seen, [[0, 2, "0"]]);
+  assert.deepEqual(lit(), [false, false, false, true]);
+  r.onNext();
+  assert.deepEqual(lit(), [true, false, false, false]);
+  r.onNext();
+  assert.equal(r.onNext(), false);
+  assert.deepEqual(lit(), [true, true, false, false]);
+  r.onPrev();
+  r.enter(-1);
+  assert.deepEqual(seen.map(([step]) => step), [0, 1, 2, 1, 2]);
+  assert.equal(el.dataset.step, "2");
+  assert.ok(el.lit.every(node => node.classes.has("deck-card")));
+});
+
+test("reveal rejects invalid data-lit lists and onStep before changing classes", () => {
+  for (const marker of ["3", "1 x", "-1", "1.5"]) {
+    const el = revealFixture(["1"], [marker]);
+    assert.throws(() => reveal(el, 2), /invalid data-lit/);
+    assert.deepEqual([...el.nodes[0].classes], ["deck-card", "on"]);
+  }
+  assert.throws(() => reveal(revealFixture(["1"]), 2, { onStep: "paint" }), /onStep must be a function/);
 });
 
 test("HTML and SVG builders append recursively nested children in order", () => {
@@ -285,4 +318,18 @@ test("runtime diagnostics stay a no-op until requested, then lazy-load debug.js 
   nav("go %d", 2);
   assert.deepEqual(seen, [["cracktro:nav", "go %d", 1], ["cracktro:pdf", "load"], ["cracktro:nav", "go %d", 2]]);
   assert.equal(boot("", { debug: "cracktro:*" }).debugLog("x").enabled, true);
+});
+
+test("slide parts build key caps, a heading and a card, omitting empty optional parts", () => {
+  const h = (tag, attrs, ...kids) => ({ tag, class: attrs.class, kids: kids.flat(Infinity).filter(k => k != null) });
+  const { kbd, keys, head, card } = new Function("h", `${source.slice(source.indexOf("  // Slide parts:"), source.indexOf("  /** @param {HTMLElement} el @param {number} [n]"))} return { kbd, keys, head, card };`)(h);
+  assert.deepEqual(kbd("G"), { tag: "kbd", class: "cr-kbd", kids: ["G"] });
+  assert.deepEqual(keys("Ctrl", ["Shift", "P"]).kids.map(k => k.kids[0]), ["Ctrl", "Shift", "P"]);
+  assert.deepEqual(head("Kicker", ["A ", "title"], "Lede").kids.map(k => [k.tag, k.class]), [["div", "kicker"], ["h2", undefined], ["p", "cr-lede"]]);
+  assert.deepEqual(head("", "Title").kids.map(k => k.tag), ["h2"]);
+  const c = card("Label", "Title", "body");
+  assert.equal(c.class, "cr-card");
+  assert.deepEqual(c.kids.map(k => k.class ?? k.tag ?? k), ["cr-card-label", "h3", "body"]);
+  assert.deepEqual(card(null, null, "only").kids, ["only"]);
+  assert.match(source, /:where\(\.cr-card\) \{/);
 });

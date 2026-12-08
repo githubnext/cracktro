@@ -21,7 +21,7 @@ window.CracktroDeck.slide({
     .ct-sml:is([data-step="3"], [data-step="4"]) .ct-sml-n s { text-decoration: line-through; opacity: .6; }
     .ct-sml:is([data-step="3"], [data-step="4"]) .ct-sml-n span { display: inline; }
     .ct-sml-steps { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 24px; align-items: stretch; }
-    .ct-sml-steps .ct-card { padding: 22px 28px; gap: 16px; }
+    .ct-sml-steps .cr-card { padding: 22px 28px; gap: 16px; }
     .ct-sml-q { display: flex; gap: 14px; align-items: center; padding: 10px 14px; border: 1px solid #3d444d; border-radius: 12px; background: #0d1117; font: 400 24px/1.3 var(--mono); color: #f0f6fc; min-width: 0; }
     .ct-sml-q > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ct-sml-q i { display: inline-block; width: 3px; height: 1.1em; margin-left: 2px; vertical-align: -3px; background: var(--ac); }

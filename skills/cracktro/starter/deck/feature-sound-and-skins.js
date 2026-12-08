@@ -59,9 +59,8 @@ window.CracktroDeck.slide({
       head("Features · animated flow", ["Agents propose, ", em("a person decides")], "An illustrative run; press → to follow the work."),
       h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Illustrative · one scheduled run"), svg)
     );
-    const st = steps(el, 4);
     const paint = () => svg.setAttribute("aria-label", aria[Number(el.dataset.step)]);
-    paint();
+    const st = steps(el, 4, { onStep: paint });
     return {
       id: "feature-sound-and-skins",
       group: "features",
@@ -70,19 +69,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

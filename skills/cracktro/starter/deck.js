@@ -19,23 +19,13 @@
     .ct.build { --ac: #d2a8ff; --ac2: #ab7df8; }
     .ct.features { --ac: #5fed83; --ac2: #0fbf3e; }
     .ct.home { --ac: #5fed83; --ac2: #0fbf3e; }
-    .ct-h { display: grid; gap: 18px; align-content: start; }
-    .ct-h .kicker { color: #9198a1; }
     .ct h2 { margin: 0; font: 700 84px/1.04 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
     .ct h2 em, .ct-acc { font-style: normal; color: var(--ac); }
-    .ct-lede { margin: 0; max-width: 1380px; font-size: 34px; color: #c9d1d9; }
     .ct-body { display: grid; gap: 28px; align-content: start; min-height: 0; }
     .ct-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
     .ct-cols.wide { grid-template-columns: 1.25fr 1fr; }
-    .ct-card { background: #151b23e0; border: 1px solid #30363d; border-radius: 22px; padding: 28px 34px; display: grid; gap: 14px; align-content: start; }
-    .ct-card h3 { margin: 0; font: 700 34px/1.2 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
-    .ct-card p { margin: 0; color: #c9d1d9; font-size: 28px; line-height: 1.4; }
-    .ct-card .ct-lbl { font: 500 20px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ac); }
     .ct-row { display: grid; grid-template-columns: 330px 1fr; gap: 24px; align-items: center; padding: 12px 0; border-top: 1px solid #30363d; font-size: 28px; color: #c9d1d9; }
     .ct-row:first-of-type { border-top: 0; }
-    .ct-keys { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .ct kbd { display: inline-block; min-width: 1.6em; padding: 3px 12px 2px; border: 1px solid #3d444d; border-bottom-width: 4px; border-radius: 10px;
-      background: #0d1117; color: #f0f6fc; font: 500 24px/1.3 var(--mono); text-align: center; }
     .ct code, .ct-code { font-family: var(--mono); color: var(--ac); }
     .ct-code { margin: 0; padding: 24px 28px; border-radius: 18px; background: #0d1117e8; border: 1px solid #30363d; color: #c9d1d9;
       font-size: 24px; line-height: 1.5; white-space: pre; overflow: hidden; }
@@ -118,9 +108,9 @@
 
   // ---------- slide kit ----------
   // Each slide lives in deck/<id>.js and calls CracktroDeck.slide({ id, css, build }); index.html loads those files
-  // before this one, in slide order. build() receives the runtime services ({ h, letters, resetIndex, ... }) plus
+  // before this one, in slide order. build() receives the runtime services ({ h, reveal, kbd, keys, head, card, ... }) plus
   // what kit() returns: the shared helpers below and this deck's data.
-  const kit = ({ h, reveal }) => {
+  const kit = ({ h, reveal, keys }) => {
     const runDurations = [3, 4, 5, 5, 6, 7, 8, 14];
     const runTable = {
       type: "table",
@@ -128,26 +118,12 @@
       columns: ["Run", "Minutes"],
       rows: runDurations.map((minutes, i) => [i + 1, minutes]),
     };
-    const kbd = k => h("kbd", {}, k);
-    const keys = (...ks) => h("span", { class: "ct-keys" }, ks.map(kbd));
     const row = (ks, text) => h("div", { class: "ct-row" }, keys(...ks), h("span", {}, text));
-    const head = (kicker, title, lede) => h("header", { class: "ct-h" }, h("div", { class: "kicker" }, kicker), h("h2", {}, ...[].concat(title)), lede ? h("p", { class: "ct-lede" }, ...[].concat(lede)) : null);
     const em = t => h("em", {}, t);
-    const card = (label, title, ...body) => h("div", { class: "ct-card" }, label ? h("div", { class: "ct-lbl" }, label) : null, title ? h("h3", {}, title) : null, ...body);
     const at = (n, el) => (el.setAttribute("data-step", String(n)), el);
-    // Keep the section's step in sync for slide-specific CSS and visualizations.
-    const steps = (el, n) => {
-      const st = reveal(el, n);
-      const sync = fn => (...args) => {
-        const result = fn(...args);
-        el.dataset.step = String(st.steps()[0]);
-        return result;
-      };
-      const enter = sync(st.enter);
-      enter();
-      return { enter, steps: st.steps, onNext: sync(st.onNext), onPrev: sync(st.onPrev) };
-    };
-    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, kbd, keys, row, head, em, card, at, steps };
+    // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
+    const steps = (el, n, options) => reveal(el, n, options);
+    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps };
   };
 
   // ---------- sound: the runtime synth (M to mute; starts muted) ----------

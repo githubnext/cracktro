@@ -147,7 +147,6 @@ window.CracktroDeck.slide({
       `Peak: "${FROM}" becomes "${TO}" in one caption. The live hash is now ${now}, the table still says ${was}, so the stale recording is muted and a local browser voice reads the new words.`,
       `voice.mjs check names this slide; voice.mjs build re-records it, the table says ${now}, and the recording plays again.`,
     ];
-    const st = steps(el, 4);
     const paint = () => {
       const s = Number(el.dataset.step);
       const edited = s >= 3,
@@ -160,7 +159,7 @@ window.CracktroDeck.slide({
       fig.classList.toggle("fresh", s >= 4);
       fig.setAttribute("aria-label", aria[s]);
     };
-    paint();
+    const st = steps(el, 4, { onStep: paint });
     return {
       id: "how-the-voice-works",
       group: "build",
@@ -178,19 +177,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

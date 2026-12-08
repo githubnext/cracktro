@@ -176,7 +176,6 @@ window.CracktroDeck.slide({
       `Peak: the same entry restyles every band at once: ${BAND_IDS.map(g => BANDS[g][0]).join(", ")}. No slide code changed.`,
       `Press T to cycle the real deck through ${Object.values(SKINS).map(s => s.title).join(", ")}; its toast shows each skin's title and summary.`,
     ];
-    const st = steps(el, 5);
     let shown = "";
     const live = () => {
       const skin = window.CracktroDeck.deck?.()?.skin?.();
@@ -198,7 +197,7 @@ window.CracktroDeck.slide({
       right.classList.toggle("all", s >= 4);
       mini.setAttribute("aria-label", aria[s]);
     };
-    paint();
+    const st = steps(el, 5, { onStep: paint });
     return {
       id: "design-a-theme",
       group: "build",
@@ -217,21 +216,12 @@ window.CracktroDeck.slide({
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
         shown = "";
-        paint();
         live();
       },
       tick: live,
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

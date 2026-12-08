@@ -76,9 +76,8 @@ window.CracktroDeck.slide({
       head("Features · tooltips", ["A person ", em("writes"), " the agent's limits first"], "Each node opens its workflow line: check the limit, don't trust the agent."),
       h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Illustrative flow · real gh-aw workflow lines"), svg)
     );
-    const st = steps(el, 4);
     const paint = () => svg.setAttribute("aria-label", aria[Number(el.dataset.step)]);
-    paint();
+    const st = steps(el, 4, { onStep: paint });
     return {
       id: "feature-tooltips",
       group: "features",
@@ -87,19 +86,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

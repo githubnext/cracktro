@@ -142,13 +142,29 @@
     );
   const resetIndex = () => (charIndex = 0);
 
-  /** @param {HTMLElement} el @param {number} [n] @returns {CracktroDeck.Reveal} */
-  const reveal = (el, n = 0) => {
+  // Slide parts: key caps, a slide heading and a labelled card. Runtime CSS styles them at zero specificity (:where).
+  const kbd = key => h("kbd", { class: "cr-kbd" }, key);
+  const keys = (...ks) => h("span", { class: "cr-keys" }, ks.flat(Infinity).map(kbd));
+  const head = (kicker, title, lede) =>
+    h("header", { class: "cr-head" }, kicker ? h("div", { class: "kicker" }, kicker) : null, h("h2", {}, title), lede ? h("p", { class: "cr-lede" }, lede) : null);
+  const card = (label, title, ...body) =>
+    h("div", { class: "cr-card" }, label ? h("div", { class: "cr-card-label" }, label) : null, title ? h("h3", {}, title) : null, ...body);
+
+  /** @param {HTMLElement} el @param {number} [n] @param {CracktroDeck.RevealOptions} [options] @returns {CracktroDeck.Reveal} */
+  const reveal = (el, n = 0, options = {}) => {
     if (!Number.isInteger(n) || n < 0) throw new Error("CracktroDeck.reveal: step count must be a nonnegative integer");
+    const { onStep } = options ?? {};
+    if (onStep != null && typeof onStep !== "function") throw new Error("CracktroDeck.reveal: onStep must be a function");
+    const valid = at => Number.isInteger(at) && at >= 0 && (n === 0 || at <= n);
     const items = [...el.querySelectorAll("[data-step]")].map(node => {
       const raw = node.getAttribute("data-step"), at = Number(raw);
-      if (!raw?.trim() || !Number.isInteger(at) || at < 0 || (n > 0 && at > n))
-        throw new Error(`CracktroDeck.reveal: invalid data-step "${raw}" for ${n} steps`);
+      if (!raw?.trim() || !valid(at)) throw new Error(`CracktroDeck.reveal: invalid data-step "${raw}" for ${n} steps`);
+      return { node, at };
+    });
+    // data-lit="1 3": lit (cr-reveal-lit) exactly at the listed steps, independent of the data-step reveal states.
+    const lit = [...el.querySelectorAll("[data-lit]")].map(node => {
+      const raw = node.getAttribute("data-lit") ?? "", at = raw.trim() ? raw.trim().split(/\s+/).map(Number) : [];
+      if (!at.every(valid)) throw new Error(`CracktroDeck.reveal: invalid data-lit "${raw}" for ${n} steps`);
       return { node, at };
     });
     let i = 0;
@@ -158,6 +174,9 @@
         node.classList.add("cr-reveal-item");
         for (const name of ["future", "current", "previous"]) node.classList.toggle(`cr-reveal-${name}`, name === state);
       }
+      for (const { node, at } of lit) node.classList.toggle("cr-reveal-lit", at.includes(i));
+      if (el.dataset) el.dataset.step = String(i);
+      onStep?.(i, n);
     };
     const reset = (dir = 1) => { i = dir < 0 ? n : 0; paint(); };
     reset();
@@ -2252,6 +2271,16 @@
     .cr-reveal-item.cr-reveal-previous { opacity: 1; transform: none; }
     .cr-reveal-item.cr-reveal-current { opacity: 1; transform: translateY(-4px); outline: 2px solid var(--ac, #79c0ff); outline-offset: 4px; }
     @media (prefers-reduced-motion: reduce) { html .cr-reveal-item.cr-reveal-item { transition: none !important; transform: none; } }
+    :where(.cr-head) { display: grid; gap: 18px; align-content: start; }
+    :where(.cr-head > h2) { margin: 0; }
+    :where(.cr-lede) { margin: 0; max-width: 1380px; font-size: 34px; color: #c9d1d9; }
+    :where(.cr-card) { background: #151b23e0; border: 1px solid #30363d; border-radius: 22px; padding: 28px 34px; display: grid; gap: 14px; align-content: start; }
+    :where(.cr-card > h3) { margin: 0; font: 700 34px/1.2 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
+    :where(.cr-card p) { margin: 0; color: #c9d1d9; font-size: 28px; line-height: 1.4; }
+    :where(.cr-card-label) { font: 500 20px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ac, #79c0ff); }
+    :where(.cr-keys) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    :where(.cr-kbd) { display: inline-block; min-width: 1.6em; padding: 3px 12px 2px; border: 1px solid #3d444d; border-bottom-width: 4px; border-radius: 10px;
+      background: #0d1117; color: #f0f6fc; font: 500 24px/1.3 var(--mono); text-align: center; }
   /* safe-area insets (notch, home indicator) are 0 unless the page is drawn edge to edge (viewport-fit=cover) */
   :root { --mono: ui-monospace, Menlo, monospace; --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
   /* chrome tokens for dark bands (body.light keeps its own greys); a skin's tokens override them inline on <html> */
@@ -3641,7 +3670,7 @@
     }
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
-    const services = { h: deckElement, letters, resetIndex, reveal, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, letters, resetIndex, reveal, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     if (config.slides && MODULES.length) throw new Error("CracktroDeck.create: pass config.slides or register slides with CracktroDeck.slide, not both");
     // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
@@ -9433,5 +9462,5 @@
     }
   }
 
-  window.CracktroDeck = { h, letters, resetIndex, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h, letters, resetIndex, kbd, keys, head, card, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

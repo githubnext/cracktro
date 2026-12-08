@@ -213,6 +213,26 @@ does not infer steps from the active slide or change existing `steps()` helpers.
 Each item receives `cr-reveal-item` and exactly one state class:
 `cr-reveal-future` (dimmed), `cr-reveal-current` (outlined/lifted), or
 `cr-reveal-previous` (full opacity, no lift). Earlier items stay readable.
+
+`reveal` also drives two step-synced patterns without wrapping every hook:
+
+- It mirrors the step on the container as `el.dataset.step`, so slide CSS can
+  key on `.my-slide[data-step="3"]`.
+- Descendants marked `data-lit="1 3"` (space-separated steps, `0..n`) get
+  `cr-reveal-lit` exactly at those steps: highlight a code line or the stage
+  part it powers. The runtime ships no style for it; the slide's CSS does.
+- `reveal(el, n, { onStep(step, total) {} })` runs after every change
+  (construction, `enter`/`reset`, next, prev). Update step-driven state such as
+  a figure's `aria-label` or a visualization there, and spread the helper
+  as-is instead of re-wrapping `enter`/`onNext`/`onPrev`.
+
+```js
+const el = h("section", { class: "slide fig" },
+  h("pre", {}, h("span", { "data-lit": "1" }, "id: …"), h("span", { "data-lit": "2 3" }, "group: …")),
+  figure);
+const aria = ["Empty board", "Id set", "Group set", "Both set"];
+return { group: "story", el, ...reveal(el, 3, { onStep: s => figure.setAttribute("aria-label", aria[s]) }) };
+```
 Omitting `n`, or passing 0, makes **all items current and visible**, regardless
 of their marker numbers, and consumes no presses. Unmarked content is untouched.
 The helper changes only these classes, not focusability or ARIA visibility;

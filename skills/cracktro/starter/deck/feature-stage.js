@@ -79,12 +79,11 @@ window.CracktroDeck.slide({
         at(5, h("p", { class: "ct-note ct-ly-note" }, keys("Q"), h("span", {}, "stops the motion; the labelled layers still tell the story.")))
       )
     );
-    const st = steps(el, 5);
     const paint = () => {
       const step = Number(el.dataset.step);
       svg.setAttribute("aria-label", step < 4 ? aria.slice(0, step + 1).join(" ") : `${aria.slice(0, 4).join(" ")} ${aria[step]}`);
     };
-    paint();
+    const st = steps(el, 5, { onStep: paint });
     return {
       id: "feature-stage",
       group: "features",
@@ -93,19 +92,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

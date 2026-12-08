@@ -61,13 +61,12 @@ window.CracktroDeck.slide({
       head("Features · teams", ["Agents join the crew; ", em("nobody leaves")]),
       h("div", { class: "ct-demo ct-crew-board" }, h("div", { class: "ct-demo-label" }, "Illustrative · who builds it"), crew.el, note)
     );
-    const st = steps(el, 3);
     const paint = () => {
       const step = Number(el.dataset.step);
       for (const b of bubbles) b.el.style.setProperty("--ring", step >= 3 ? b.work : `conic-gradient(${b.c}, transparent 70%, ${b.c})`);
       crew.el.setAttribute("aria-label", aria[step]);
     };
-    paint();
+    const st = steps(el, 3, { onStep: paint });
     return {
       id: "feature-crew",
       group: "features",
@@ -77,22 +76,13 @@ window.CracktroDeck.slide({
       enter(dir) {
         crew.reset?.();
         st.enter(dir);
-        paint();
       },
       tick(t) {
         crew.tick?.(t);
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

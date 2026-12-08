@@ -133,7 +133,6 @@ window.CracktroDeck.slide({
         svg
       )
     );
-    const st = steps(el, 4);
     const PLAY = [[], ["chime"], ["chord"], ["sweep"], ["chime", "chord", "sweep"]];
     const paint = () => {
       const s = Number(el.dataset.step);
@@ -144,7 +143,7 @@ window.CracktroDeck.slide({
       const s = sound.muted ? "muted, press M" : "on";
       if (state.textContent !== s) state.textContent = s;
     };
-    paint();
+    const st = steps(el, 4, { onStep: paint });
     return {
       id: "sound-is-data",
       group: "build",
@@ -162,23 +161,17 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
         mute();
       },
       tick: mute,
       steps: st.steps,
       onNext() {
         if (!st.onNext()) return false;
-        paint();
         sound.touch();
         PLAY[Number(el.dataset.step)].forEach(n => sound[n]?.());
         return true;
       },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onPrev: st.onPrev,
     };
   },
 });
