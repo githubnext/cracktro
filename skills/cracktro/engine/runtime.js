@@ -2086,6 +2086,7 @@
   // setting: every `prefers-reduced-motion: reduce` media rule applies, reducedMotion() is true for slide code, and
   // CSS animations and transitions finish at once. A link's motion param, then the viewer's last pick, set it at load.
   const MOTION_KEY = "aw-motion";
+  const SCHEME_KEY = "aw-scheme";
   const RM_TEST = /\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/i;
   const RM_ALL = new RegExp(RM_TEST.source, "gi");
   const osReduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -2167,6 +2168,7 @@
     font-family: var(--sans); -webkit-font-smoothing: antialiased; }
   /* light mode (data-scheme: scheme "light", scheme "auto" under prefers-color-scheme: light, or a skin's scheme "light") */
   html[data-scheme="light"], html[data-scheme="light"] body { background: #f6f8fa; color-scheme: light; }
+  html[data-scheme="dark"] { color-scheme: dark; }
   html[data-scheme="light"] body.light { color: #1f2328; }
   /* slides resolve light-dark(light, dark) by their band */
   .stage { color-scheme: dark; }
@@ -2271,8 +2273,8 @@
   body.light .dots button { background: #1f232833; }
   body.light .dots button.hd { background: transparent; box-shadow: inset 0 0 0 2px #1f232859; }
   body.light .dots button.on { background: #1f2328; box-shadow: none; }
-  body.light .snd, body.light .fzb, body.light .smb, body.light .ntb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
-  body.light .snd:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
+  body.light .snd, body.light .fzb, body.light .smb, body.light .ntb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .tmb, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
+  body.light .snd:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .tmb:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
   /* research prototype badge on every gh cao slide (top right, clear of the chrome) */
   .proto { position: absolute; right: 110px; top: 76px; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 2px dashed #e3b341; border-radius: 999px; background: #0d1117cc; font: 600 20px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #e3b341; z-index: 5; }
   .proto i { width: 12px; height: 12px; border-radius: 50%; background: #e3b341; box-shadow: 0 0 12px #e3b341; animation: proto-blink 1.6s ease-in-out infinite; }
@@ -2323,7 +2325,7 @@
   .prv-top .prv-stp:empty { display: none; }
   .prv-top .prv-stp.end { opacity: .55; }
   /* --- example column button (dock): only on a column's head and its examples --- */
-  .vnb { position: fixed; right: calc(384px + var(--wz, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
+  .vnb { position: fixed; right: calc(424px + var(--wz, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); font: 600 13px/1 var(--mono); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; touch-action: manipulation; }
   .vnb.on { display: flex; }
   .vnb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
@@ -2391,25 +2393,27 @@
   body.compact-nav .dots { display: none; }
   body.compact-nav .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it. */
-  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
+  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
-  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .drb, .tourp) { opacity: .4; }
+  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { opacity: .4; }
   body.compact-nav.nav-idle .stp { opacity: .3; }
   body.compact-nav.nav-idle .stp.end { opacity: .15; }
-  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .drb, .tourp) { transition: none; } }
-  .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
+  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .tmb:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { transition: none; } }
+  .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
-  .snd:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
-  .snd svg, .fzb svg, .smb svg, .ntb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg { width: 100%; height: 100%; display: block; }
+  .snd:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .tmb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
+  .snd svg, .fzb svg, .smb svg, .ntb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg, .tmb svg { width: 100%; height: 100%; display: block; }
   .fzb { right: calc(64px + var(--sr)); }
   .smb { right: calc(104px + var(--sr)); }
   .ntb { right: calc(144px + var(--sr)); }
   .ksb { right: calc(184px + var(--sr)); }
   /* share (S): a dialog that builds a deep link with kiosk, sound, tour, CC and voice options */
   .shb { right: calc(224px + var(--sr)); }
+  /* break timer (Ctrl+3): beside share, and kept in kiosk mode (left of the presenter button) */
+  .tmb { right: calc(264px + var(--sr)); }
   /* workflow wizard (W): only when create() receives config.wizard */
-  .wzb { right: calc(264px + var(--sr)); }
+  .wzb { right: calc(304px + var(--sr)); }
   .wzb:hover { color: #e3b341; border-color: #d29922; }
   /* ink (ZoomIt-style annotations, see ---------- ink ----------): arrow, box and zoom tools left of the
      wizard (--wz is its slot, 0 without one); the clear button shows only while the slide holds drawings */
@@ -2417,13 +2421,13 @@
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
   .drb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
   .drb svg { width: 100%; height: 100%; display: block; }
-  .drb.ar { right: calc(264px + var(--wz, 0px) + var(--sr)); }
-  .drb.bx { right: calc(304px + var(--wz, 0px) + var(--sr)); }
-  .drb.zm { right: calc(344px + var(--wz, 0px) + var(--sr)); }
-  .drb.cl { right: calc(384px + var(--wz, 0px) + var(--sr)); display: none; }
+  .drb.ar { right: calc(304px + var(--wz, 0px) + var(--sr)); }
+  .drb.bx { right: calc(344px + var(--wz, 0px) + var(--sr)); }
+  .drb.zm { right: calc(384px + var(--wz, 0px) + var(--sr)); }
+  .drb.cl { right: calc(424px + var(--wz, 0px) + var(--sr)); display: none; }
   .drb.cl.on { display: block; }
   @media (width > 900px) {
-    body:has(.drb.cl.on) .vnb { right: calc(424px + var(--wz, 0px) + var(--sr)); }
+    body:has(.drb.cl.on) .vnb { right: calc(464px + var(--wz, 0px) + var(--sr)); }
   }
   .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
   body.light .drb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
@@ -2467,13 +2471,10 @@
   body.kiosk.nav-idle .pwb:not(:focus-visible) { opacity: 0; }
   body.light.kiosk .pwb { color: #1f2328; border-color: #1f2328; background: #e6eaefcc; }
   .pwb[aria-pressed="true"] { box-shadow: inset 0 -3px currentColor; }
-  /* break timer in kiosk mode: its dock button shows only in kiosk mode, left of the presenter button; the rotation holds while it is open */
-  .tmb { display: none; position: fixed; right: calc(264px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid #f0f6fc; border-radius: 8px;
-    background: var(--ui-bg); color: #f0f6fc; cursor: pointer; z-index: 5; transition: opacity .4s, color .2s, border-color .2s; }
-  .tmb svg { width: 100%; height: 100%; display: block; }
-  body.kiosk .tmb { display: block; }
+  /* break timer in kiosk mode: left of the presenter button; the rotation holds while it is open */
+  body.kiosk .tmb { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
   body.kiosk.nav-idle .tmb:not(:focus-visible) { opacity: 0; }
-  body.light.kiosk .tmb { color: #1f2328; border-color: #1f2328; background: #e6eaefcc; }
+  body.light.kiosk .tmb { color: #1f2328; border-color: #1f2328; }
   /* the presenter window: the live slide on the left (the deck's own stage, synced with the audience window), and a
      side panel with the clock, elapsed time, next slide, speaker notes and controls */
   body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
@@ -2542,7 +2543,7 @@
     .drb.bx { right: calc(64px + var(--sr)); }
     .drb.zm { right: calc(104px + var(--sr)); }
     .drb.cl { right: calc(144px + var(--sr)); }
-    .vnb { right: calc(264px + var(--wz, 0px) + var(--sr)); }
+    .vnb { right: calc(304px + var(--wz, 0px) + var(--sr)); }
     .notes { bottom: calc(94px + var(--sb)); }
   }
   @media (max-width: 640px) {
@@ -2554,6 +2555,7 @@
     .vnb { right: calc(224px + var(--sr)); }
     .wzb { right: auto; left: calc(12px + var(--sl)); }
     .shb { right: auto; left: calc(52px + var(--sl)); }
+    body:not(.kiosk) .tmb { right: auto; left: calc(92px + var(--sl)); }
     /* The drawing tools take a third row above the tools row. */
     .drb { bottom: calc(94px + var(--sb)); }
     .drb.zm { right: calc(104px + var(--sr)); }
@@ -2606,6 +2608,8 @@
   .smp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 8px; }
   .smp-h { flex: 1; margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
   .smp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .smp-bar .smp-scheme[aria-pressed="true"] { box-shadow: inset 0 -3px currentColor; }
+  .smp-bar .smp-scheme:disabled { opacity: .5; cursor: not-allowed; }
   .smp-bar .smp-a11y {
     min-block-size: 44px; padding: 6px; border: 0; background: transparent; color: inherit;
     font: 600 .875rem/1.3 var(--sans); text-decoration: underline; text-underline-offset: .15em;
@@ -2812,10 +2816,10 @@
   /* --- kiosk lobby: a shared kiosk link waits for one click, the gesture that may start sound, fullscreen and the animations --- */
   .lby { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
     background: #0d1117e6; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f0f6fc; text-align: center; font-family: var(--sans); }
-  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
+  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
   body.lobby .stage * { animation-play-state: paused !important; }
   /* --- embed: one slide in an iframe, no chrome and no input (the stage is inert) --- */
-  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb, .tourp, .notes, .progress, .cc) { display: none !important; }
   /* a video recording (share dialog, Video tab) films the stage alone: no chrome, no pointer */
   body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .pwb, .tmb, .ink-pad, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
   body.rec, body.rec * { cursor: none !important; }
@@ -3391,6 +3395,16 @@
     // Bands start from the authored scheme's theme ("auto" decks are authored dark).
     const SCHEME_THEME = SCHEMES[SCHEME === "light" ? "light" : "dark"];
     const prefersLight = matchMedia("(prefers-color-scheme: light)");
+    // scheme "auto": the viewer's pick from the slide map's Light mode switch (aw-scheme) beats prefers-color-scheme
+    // until the system preference changes again; no pick follows the system.
+    /** @type {"dark" | "light" | null} */
+    let schemePick = null;
+    if (SCHEME === "auto")
+      try {
+        const v = localStorage.getItem(SCHEME_KEY);
+        if (v === "dark" || v === "light") schemePick = v;
+      } catch {}
+    const prefLightNow = () => (schemePick ? schemePick === "light" : prefersLight.matches);
     const viewport = desktopViewport(config, location.search);
     if (viewport && Object.values(viewport).every(n => Number.isFinite(n) && n >= 320 && n <= 16384)) {
       DESKTOP_VIEWPORT = viewport;
@@ -3426,9 +3440,9 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
-    // Light mode: scheme "light", scheme "auto" while the viewer prefers light, or a skin with scheme "light".
+    // Light mode: scheme "light", scheme "auto" while the viewer prefers (or picks) light, or a skin with scheme "light".
     /** @returns {"dark" | "light"} */
-    const modeFor = (sk, prefLight = prefersLight.matches) => (SCHEME === "light" || sk?.scheme === "light" || (SCHEME === "auto" && prefLight) ? "light" : "dark");
+    const modeFor = (sk, prefLight = prefLightNow()) => (SCHEME === "light" || sk?.scheme === "light" || (SCHEME === "auto" && prefLight) ? "light" : "dark");
     // scheme default (DEFAULT_THEME, or LIGHT_THEME for scheme "light") < config.themes[g] < skin.band < skin.dark or
     // skin.light (by the band's own light flag) < skin.bands[g], except the keys a band theme lists in `fixed` (e.g.
     // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
@@ -3530,7 +3544,7 @@
           const map = JSON.stringify({ default: SKIN_DEFAULT, skins });
           if (localStorage.getItem(key) !== map) localStorage.setItem(key, map);
         };
-        save("aw-loader", prefersLight.matches);
+        save("aw-loader", prefLightNow());
         if (SCHEME === "auto") for (const m of ["dark", "light"]) save(`aw-loader-${m}`, m === "light");
       } catch {}
       const fade = reducedMotion() ? 0 : Math.max(0, LOADER.fade ?? 400);
@@ -3999,7 +4013,7 @@
     pwb.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="1.5"/><path d="M6 18h5M8.5 14v4"/><rect x="17" y="4" width="5" height="14" rx="1"/><path d="M18.5 8h2M18.5 11h2"/></svg>';
     for (const t of ["touchstart", "touchend"]) pwb.addEventListener(t, e => e.stopPropagation(), { passive: true });
-    // break timer (Ctrl+3): its dock button shows only while kiosk mode runs, which keeps running under the timer
+    // break timer (Ctrl+3): a dock button beside share, kept in kiosk mode, which keeps running under the timer
     const tmb = h("button", {
       class: "tmb",
       type: "button",
@@ -4483,10 +4497,37 @@
         wash.classList.toggle("on", !!slides[cur].red);
         paintLight(THEME[slides[cur].group]);
       }
+      onRestyle();
       if (MODE !== was) dispatchEvent(new CustomEvent("cracktro:scheme", { detail: { scheme: MODE } }));
     }
-    // scheme "auto" follows the viewer's prefers-color-scheme as it changes
-    if (SCHEME === "auto") prefersLight.addEventListener("change", restyle);
+    let onRestyle = () => {};
+    // scheme "auto" follows the viewer's prefers-color-scheme as it changes: the newest signal wins, so a system
+    // change drops the viewer's pick.
+    const savePick = () => {
+      if (EMBED) return;
+      try {
+        if (schemePick) localStorage.setItem(SCHEME_KEY, schemePick);
+        else localStorage.removeItem(SCHEME_KEY);
+      } catch {}
+    };
+    if (SCHEME === "auto")
+      prefersLight.addEventListener("change", () => {
+        if (schemePick) {
+          schemePick = null;
+          savePick();
+        }
+        restyle();
+      });
+    // Light mode switch (slide map, controller.scheme(mode)): only scheme "auto" decks switch; a pick that matches the
+    // system preference is forgotten so the deck keeps following it.
+    /** @param {"dark" | "light" | null} mode */
+    function setScheme(mode) {
+      if (SCHEME !== "auto") return MODE;
+      schemePick = mode === "dark" || mode === "light" ? ((mode === "light") === prefersLight.matches ? null : mode) : null;
+      savePick();
+      restyle();
+      return MODE;
+    }
     function setSkin(name, persist = true) {
       if (!skinOk(name)) return skin;
       if (persist)
@@ -7051,6 +7092,18 @@
       smpLink.value = smpSel.size ? deepLink([`slide=${encodeURIComponent(slides[first].id)}`, `view=${b64e(spec)}`]) : "";
       smpApply.disabled = smpCopy.disabled = !smpSel.size;
     }
+    // Light mode switch for scheme "auto" decks (the break timer has its own dock button); a skin that forces light
+    // mode disables it.
+    const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }, "Light mode") : null;
+    const paintScheme = () => {
+      if (!smpScheme) return;
+      const forced = SKINS[skin]?.scheme === "light";
+      smpScheme.setAttribute("aria-pressed", String(MODE === "light"));
+      smpScheme.disabled = forced;
+      smpScheme.title = forced ? "This skin is always light" : MODE === "light" ? "Switch to dark mode" : "Switch to light mode";
+    };
+    paintScheme();
+    onRestyle = paintScheme;
     const smp = h(
       "dialog",
       { class: "smp", "aria-labelledby": smpHead.id },
@@ -7062,7 +7115,7 @@
           class: "smp-a11y", type: "button", "aria-haspopup": "dialog", "aria-controls": accessibility.id,
           title: "Open accessibility settings (Enter or Space)", onclick: () => accessibility.showModal(),
         }, "Accessibility") : null,
-        h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Control+3", title: "Start a break timer at the last length (Ctrl+3; B picks another length)", onclick: () => openTimer() }, "Break timer"),
+        smpScheme,
         h("button", { class: "fz-x", type: "button", "aria-label": "Close slide map (Esc)", "aria-keyshortcuts": "Escape G", title: "Close slide map (Esc or G)", onclick: () => smp.close() }, "Esc")
       ),
       smpBody,
@@ -8928,7 +8981,7 @@
       },
       skin: skinApi,
       skins: () => [...SKIN_NAMES],
-      scheme: () => MODE,
+      scheme: mode => (mode === undefined ? MODE : setScheme(mode)),
       font,
       kiosk: on => setKiosk(on ?? !kiosk),
       captions: on => setCap((capPref = on ?? !capOn)),

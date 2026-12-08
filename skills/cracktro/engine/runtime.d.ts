@@ -333,7 +333,7 @@ declare namespace CracktroDeck {
     kit?: (services: Services) => Record<string, any>;
     /**
      * The deck's colour scheme: "dark" (default, ignores prefers-color-scheme), "light" (forced light mode: bands start from a pale canvas, dark pattern,
-     * multiplied glows and Primer light accents) or "auto" (authored dark; light mode while the viewer prefers light, following changes live). Any other
+     * multiplied glows and Primer light accents) or "auto" (authored dark; light mode while the viewer prefers light, following changes live; the slide map's Light mode switch overrides it, remembered as aw-scheme until the system preference changes). Any other
      * value throws. In light mode every band is light: one authored dark takes `lightThemes[group]` over a derived light theme, and the deck's CSS colours,
      * inline colours and SVG colour attributes in its slides are mirrored automatically (rules the author scopes to `.light` and `light-dark()` values are
      * kept). `<html data-scheme>`, `controller.scheme()` and the window event `cracktro:scheme` report the mode.
@@ -448,8 +448,12 @@ declare namespace CracktroDeck {
     /** Read the active skin, or switch to one (throws on an unknown name) and return it. */
     skin(name?: string): string;
     skins(): string[];
-    /** The colour mode in effect: "light" under scheme "light", scheme "auto" while the viewer prefers light, or a skin with scheme "light"; else "dark". */
-    scheme(): "dark" | "light";
+    /**
+     * The colour mode in effect: "light" under scheme "light", scheme "auto" while the viewer prefers (or picks) light, or a skin with scheme "light"; else
+     * "dark". Under scheme "auto", `scheme("light")` or `scheme("dark")` picks a mode like the slide map's switch and `scheme(null)` follows the system again;
+     * other schemes ignore the argument. Returns the mode now in effect.
+     */
+    scheme(mode?: "dark" | "light" | null): "dark" | "light";
     font: API["font"];
     /** Start (`true`), stop (`false`) or toggle kiosk mode; returns whether it is on. Fullscreen needs a user gesture, so a scripted start rotates in the window. */
     kiosk(on?: boolean): boolean;

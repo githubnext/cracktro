@@ -474,6 +474,56 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.ok(luminance(paper.h1) < 0.05, `deck CSS text mirrored again: ${paper.h1}`);
       await p.evaluate(() => CracktroDeck.deck().skin("plain"));
       assert.equal((await p.evaluate(probe)).scheme, "dark");
+      // the slide map's switch picks a mode over the system preference and remembers it until that preference changes
+      const sw = () => p.evaluate(() => {
+        const b = document.querySelector(".cr-smp .cr-smp-scheme");
+        return {
+          pressed: b.getAttribute("aria-pressed"), disabled: b.disabled, title: b.title, scheme: document.documentElement.dataset.scheme,
+          saved: localStorage.getItem("aw-scheme"), timer: [...document.querySelectorAll(".cr-smp-bar button")].some(x => /break timer/i.test(x.textContent)),
+        };
+      });
+      assert.deepEqual(await sw(), { pressed: "false", disabled: false, title: "Switch to light mode", scheme: "dark", saved: null, timer: false });
+      await p.evaluate(() => document.querySelector(".cr-smp-scheme").click());
+      assert.deepEqual(await sw(), { pressed: "true", disabled: false, title: "Switch to dark mode", scheme: "light", saved: "light", timer: false });
+      await p.evaluate(() => CracktroDeck.deck().skin("paper"));
+      assert.deepEqual(await sw(), { pressed: "true", disabled: true, title: "This skin is always light", scheme: "light", saved: "light", timer: false });
+      await p.evaluate(() => CracktroDeck.deck().skin("plain"));
+      await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+      await frames();
+      assert.equal((await sw()).saved, null, "a system change drops the viewer's pick");
+      assert.equal(await p.evaluate(() => CracktroDeck.deck().scheme("dark")), "dark");
+      assert.equal((await sw()).saved, "dark");
+      // the pick survives a reload; scheme(null) follows the system again
+      const again = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
+      assert.equal(await again.evaluate(() => document.documentElement.dataset.scheme), "dark");
+      assert.deepEqual(await again.evaluate(() => [CracktroDeck.deck().scheme(null), localStorage.getItem("aw-scheme")]), ["light", null]);
+      const fixed = await page("?motion=0", 1280, 720);
+      assert.deepEqual(await fixed.evaluate(() => [!!document.querySelector(".cr-smp-scheme"), CracktroDeck.deck().scheme("light")]), [false, "dark"], "only auto decks switch");
+    });
+    await t.test("the break timer is a dock button beside share, in kiosk mode too, and no dock buttons overlap", async () => {
+      for (const [width, height] of [[1280, 720], [800, 700], [375, 700]]) {
+        const p = await page("?motion=0", width, height);
+        const probe = () => {
+          const shown = [...document.querySelectorAll(".cr-snd, .cr-fzb, .cr-smb, .cr-ntb, .cr-ksb, .cr-ccb, .cr-vcb, .cr-pwb, .cr-tmb, .cr-wzb, .cr-shb, .cr-drb, .cr-vnb, .cr-arrows")]
+            .filter(b => getComputedStyle(b).display !== "none" && getComputedStyle(b).visibility !== "hidden" && b.getBoundingClientRect().width)
+            .map(b => [b.className, b.getBoundingClientRect().toJSON()]);
+          const overlaps = [];
+          for (const [i, [a, r]] of shown.entries())
+            for (const [b, q] of shown.slice(i + 1)) if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) overlaps.push(`${a} / ${b}`);
+          return { tmb: shown.some(([c]) => /\bcr-tmb\b/.test(c)), overlaps };
+        };
+        const dock = await p.evaluate(probe);
+        assert.deepEqual(dock, { tmb: true, overlaps: [] }, `${width}px dock`);
+        await p.evaluate(() => CracktroDeck.deck().kiosk(true));
+        assert.deepEqual(await p.evaluate(probe), { tmb: true, overlaps: [] }, `${width}px kiosk dock`);
+        if (width === 1280) {
+          const opened = await p.evaluate(() => {
+            document.querySelector(".cr-tmb").click();
+            return !!document.querySelector(".cr-tmr")?.open;
+          });
+          assert.equal(opened, true, "the dock button opens the break timer");
+        }
+      }
     });
     await t.test("settlement waits through staged light/dark navigation and emits the final id", async () => {
       const p = await page("?motion=1", 1280, 720);

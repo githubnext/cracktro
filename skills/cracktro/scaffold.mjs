@@ -178,19 +178,25 @@ export const loaderLight = String.raw`    <style>
       #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
     </style>`;
 
-// Auto decks: the light first paint under a light preference, and the viewer's saved loader map (aw-loader-<scheme>,
-// written by the runtime) copied into aw-loader before the loader script reads it.
+// Auto decks: the light first paint while the viewer picks light (aw-scheme, from the slide map's switch) or, without a
+// pick, prefers it; then the viewer's saved loader map (aw-loader-<scheme>, written by the runtime) copied into
+// aw-loader before the loader script reads it.
 export const loaderAuto = String.raw`    <style>
-      @media (prefers-color-scheme: light) {
-        html { background: #f6f8fa; }
-        #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
-      }
+      html[data-scheme="light"] { background: #f6f8fa; color-scheme: light; }
+      html[data-scheme="dark"] { color-scheme: dark; }
+      html[data-scheme="light"] #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
     </style>
     <script>
-      try {
-        var m = localStorage.getItem("aw-loader-" + (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
-        if (m) localStorage.setItem("aw-loader", m);
-      } catch (e) {}
+      (function () {
+        var s = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        try {
+          var p = localStorage.getItem("aw-scheme");
+          if (p === "light" || p === "dark") s = p;
+          var m = localStorage.getItem("aw-loader-" + s);
+          if (m) localStorage.setItem("aw-loader", m);
+        } catch (e) {}
+        document.documentElement.dataset.scheme = s;
+      })();
     </script>`;
 
 export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "dark") => {

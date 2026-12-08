@@ -313,14 +313,23 @@ test("--scheme auto writes the dark starters following prefers-color-scheme", t 
   const html = read("index.html");
   assert.match(html, /<meta name="color-scheme" content="dark light">/);
   assert.ok(html.includes(`${loaderHead}\n${loaderAuto}\n  </head>`), "auto loader overrides follow the shared loader block");
-  assert.match(loaderAuto, /@media \(prefers-color-scheme: light\)/);
-  // the viewer's saved loader map is copied before the loader script reads aw-loader
+  assert.match(loaderAuto, /html\[data-scheme="light"\] #cracktro-loader \{ --ld-bg: #f6f8fa;/);
+  // the first paint follows the viewer's pick (aw-scheme), else prefers-color-scheme, and copies that scheme's
+  // saved loader map before the loader script reads aw-loader
   const storage = { "aw-loader-light": "L", "aw-loader-dark": "D" };
   const localStorage = { getItem: k => storage[k] ?? null, setItem: (k, v) => (storage[k] = v) };
-  for (const [matches, want] of [[true, "L"], [false, "D"]]) {
-    runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { localStorage, matchMedia: () => ({ matches }) });
-    assert.equal(storage["aw-loader"], want);
+  for (const [pick, matches, want] of [[null, true, "light"], [null, false, "dark"], ["dark", true, "dark"], ["light", false, "light"], ["sepia", true, "light"]]) {
+    if (pick) storage["aw-scheme"] = pick;
+    else delete storage["aw-scheme"];
+    const documentElement = { dataset: {} };
+    runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { localStorage, matchMedia: () => ({ matches }), document: { documentElement } });
+    assert.equal(documentElement.dataset.scheme, want, `pick ${pick}, prefers light ${matches}`);
+    assert.equal(storage["aw-loader"], want === "light" ? "L" : "D");
   }
+  // storage that throws still paints the system preference
+  const documentElement = { dataset: {} };
+  runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { localStorage: { getItem() { throw new Error("blocked"); } }, matchMedia: () => ({ matches: true }), document: { documentElement } });
+  assert.equal(documentElement.dataset.scheme, "light");
 });
 
 test("an unknown --scheme fails before writing any file", t => {
