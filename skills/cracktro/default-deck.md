@@ -579,7 +579,7 @@ these historical figures into a new deck as current evidence.
 - Exception: Show evidence panels (`CracktroDeck.evidence(cfg)`, `.evb` button,
   `dialog.evd`) are encouraged wherever a slide claims something a real public
   gh-aw file shows. Each bundles a short verbatim excerpt of that file in
-  `deck.js` (never fetched) and links its exact lines at a full commit SHA:
+  the slide's `deck/<id>.js` or `deck.js` (never fetched) and links its exact lines at a full commit SHA:
   `href` must be a code-view `blob/<40-hex>/<path>?plain=1#L<first>-L<last>`
   permalink matching the excerpt (validated by the runtime; `?plain=1` makes
   Markdown files show numbered lines instead of rendering). Attach each to
@@ -588,7 +588,7 @@ these historical figures into a new deck as current evidence.
   `.evb-slot` button) is deprecated. Excerpts must stay easy to
   regenerate: add and re-pin them only with `refresh/evidence.md`
   (`refresh/evidence.mjs` checks every excerpt against its pin and
-  `repin <ref>` rewrites `deck.js` and the tests). A panel may instead quote
+  `repin <ref>` rewrites the deck files holding them and the tests). A panel may instead quote
   a generated item a workflow posted that led to an outcome (`issue`, `pull`,
   `comment`, `review` or `discussion` kind, mined by `refresh/evidence.mjs mine`):
   it links that public gh-aw item itself (`issues/<n>`, `pull/<n>`,

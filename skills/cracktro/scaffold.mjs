@@ -4,20 +4,22 @@
 //   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--minimal | --reading]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
-// deck.js, slides.md) are written only when missing; deck.js and slides.md start as the self-teaching tutorial in
-// starter/ (a cracktro about cracktro), or a small authoring skeleton with --minimal.
+// deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
+// starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
+// authoring skeleton with --minimal. A new index.html loads every deck/<id>.js in slide-list order before deck.js;
+// each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
 // The layout's `people` (mascots|github) and `engines` (workflow|random) modes are mirrored into index.html's
 // cracktro-people and cracktro-engines metas on every run.
 // Paths come from the repository's deck layout, LAYOUT front matter (`deck`, `slides`, `serve`), written on first
 // run per setup.md; --dir overrides `deck` (slides.md then sits beside it). No layout and no --dir is an error:
 // the layout differs per repository, so it is discovered, never assumed.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
-import { loadSlides, missingReading, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
+import { loadSlides, missingReading, parseSlides, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 
 export { LAYOUT, readLayout };
@@ -104,7 +106,10 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
       })();
     </script>`;
 
-export const starterIndex = (title, people = "mascots", engines = "workflow", url = "") => {
+// One deferred tag per slide file (deck/<id>.js), in slide order; they register before deck.js calls create().
+export const slideScripts = ids => ids.map(id => `    <script defer src="./deck/${esc(id)}.js"></script>\n`).join("");
+
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = []) => {
   const description = `An interactive presentation: ${title}.`;
   const document = {
     "@context": "https://schema.org",
@@ -138,8 +143,9 @@ ${loaderHead}
   </head>
   <body>
     <!-- AGENT GUIDE
-      Talk content: deck.js. Canonical slide descriptions and caption turns: slides.md (or the layout's slides path).
-      Update both together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
+      Talk content: deck.js (shared styles, themes, sound and the slide kit) and deck/<id>.js (one slide each, loaded
+      by the tags below in slide order). Canonical slide descriptions and caption turns: slides.md (or the layout's
+      slides path). Update both together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
       The docs build fills the slide index below and JSON-LD hasPart from the canonical slide list.
 
       Keyboard (outside dialogs and text fields):
@@ -163,7 +169,7 @@ ${loaderHead}
 ${loaderBody(title)}
     <script defer src="./runtime.js"></script>
     <script defer src="./captions.js"></script>
-    <script defer src="./deck.js"></script>
+${slideScripts(slides)}    <script defer src="./deck.js"></script>
   </body>
 </html>
 `;
@@ -188,6 +194,27 @@ const fill = (file, value, minimal) =>
 export const starterDeck = (title, minimal = false) => fill("deck.js", JSON.stringify(String(title)), minimal);
 
 export const starterSlides = (title, minimal = false) => fill("slides.md", String(title).replace(/\s+/g, " ").trim(), minimal);
+
+// Slide file ids (deck/<id>.js) in slide-list order; files the list does not name follow alphabetically.
+export const orderSlideFiles = (ids, markdown = "") => {
+  const order = markdown.trim() ? parseSlides(markdown).map(slide => slide.id) : [];
+  const rank = id => (order.includes(id) ? order.indexOf(id) : order.length);
+  return [...ids].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+};
+export const slideFiles = (dir, markdown) =>
+  existsSync(join(dir, "deck")) ? orderSlideFiles(readdirSync(join(dir, "deck")).filter(file => file.endsWith(".js")).map(file => file.slice(0, -3)), markdown) : [];
+
+// The tutorial's slide modules, [id, source] in slide order.
+export const starterSlideFiles = () => slideFiles(STARTER, readFileSync(join(STARTER, "slides.md"), "utf8")).map(id => [id, readFileSync(join(STARTER, "deck", `${id}.js`), "utf8")]);
+
+// Slide files the page does not load, and slide tags without a file.
+export const unloadedSlides = (html, ids) => {
+  const tagged = [...html.matchAll(/<script\b[^>]*\bsrc="\.\/deck\/([^"]+)\.js"/g)].map(m => m[1]);
+  return [
+    ...ids.filter(id => !tagged.includes(id)).map(id => `deck/${id}.js is not loaded; add <script defer src="./deck/${id}.js"></script> before deck.js`),
+    ...tagged.filter(id => !ids.includes(id)).map(id => `loads deck/${id}.js, which does not exist`),
+  ];
+};
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
@@ -232,22 +259,29 @@ if (isMain) {
     copyFileSync(join(ENGINE_DIR, file), join(dir, file));
   }
   const wrote = [];
-  for (const [file, text] of [
-    [join(dir, "index.html"), starterIndex(title, people, engines, layout.url)],
-    [join(dir, "deck.js"), starterDeck(title, o.minimal)],
-    [slidesFile, starterSlides(title, o.minimal)],
-  ]) {
-    if (existsSync(file)) continue;
+  const write = (file, text) => {
+    if (existsSync(file)) return false;
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
-    wrote.push(relative(root, file));
-  }
+    return true;
+  };
+  const deckFile = join(dir, "deck.js");
+  // The tutorial's slide files come only with a fresh tutorial deck.js; --minimal stays a single file.
+  const slideCount = !o.minimal && !existsSync(deckFile) ? starterSlideFiles().filter(([id, text]) => write(join(dir, "deck", `${id}.js`), text)).length : 0;
+  const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""));
+  const deckWritten = write(deckFile, starterDeck(title, o.minimal));
+  const slidesWritten = write(slidesFile, starterSlides(title, o.minimal));
+  if (write(index, indexText())) wrote.push(relative(root, index));
+  if (deckWritten) wrote.push(relative(root, deckFile));
+  if (slideCount) wrote.push(`${relative(root, join(dir, "deck"))}/ (${slideCount} slides)`);
+  if (slidesWritten) wrote.push(relative(root, slidesFile));
   const slides = loadReadingSlides();
   if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(slides));
   const html = readFileSync(index, "utf8");
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
   if (synced !== html) writeFileSync(index, synced);
+  for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   console.log(`preview: python3 -m http.server 4329 --bind 127.0.0.1 --directory ${relative(root, serve) || "."}  then open http://127.0.0.1:4329/${relative(serve, dir)}/`);
 }

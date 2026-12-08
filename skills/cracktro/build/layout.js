@@ -2,7 +2,7 @@
 // the docs build (integration.js, slides.js), tts/voice.mjs and the tests. The layout is per repository and written
 // on first run per setup.md; paths resolve against the repository root, never against this skill's install location.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { VISUALIZATION_MODES, visualizationMode } from "./visualization.js";
@@ -53,6 +53,17 @@ export const VISUALIZATION = VISUALIZATION_MODES;
 export { visualizationMode };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * A deck's whole source: deck.js followed by its per-slide files (deck/<id>.js, sorted by name), each preceded by a
+ * `// file: <path>` line. Decks without a deck/ folder are deck.js alone.
+ * @param {string} dir the deck folder
+ */
+export function deckSource(dir) {
+  const slides = join(dir, "deck");
+  const files = existsSync(slides) ? readdirSync(slides).filter(file => file.endsWith(".js")).sort().map(file => `deck/${file}`) : [];
+  return [readFileSync(join(dir, "deck.js"), "utf8"), ...files.map(file => `// file: ${file}\n${readFileSync(join(dir, file), "utf8")}`)].join("\n");
+}
 
 /**
  * Absolute layout paths for the working repository, falling back to the repository holding this skill

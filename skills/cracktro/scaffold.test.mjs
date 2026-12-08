@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, readLayout, starterDeck, starterIndex, starterSlides, syncMeta, syncPeopleMeta } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -22,15 +22,17 @@ function fixture(t) {
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(26 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
     slides.slice(1, 6).map(slide => slide.id),
     ["features", "feature-stage", "feature-sound-and-skins", "feature-interaction", "feature-data-story"]
   );
-  const deck = readFileSync(join(dir, "deck/deck.js"), "utf8");
-  assert.match(deck, /const TITLE = "My <talk>";/);
+  const shared = readFileSync(join(dir, "deck/deck.js"), "utf8");
+  const ids = readdirSync(join(dir, "deck/deck")).map(file => file.replace(/\.js$/, ""));
+  const deck = [shared, ...slides.filter(s => ids.includes(s.id)).map(s => readFileSync(join(dir, "deck/deck", `${s.id}.js`), "utf8"))].join("\n");
+  assert.match(shared, /const TITLE = "My <talk>";/);
   assert.match(deck, /gh skills add githubnext\/cracktro cracktro/);
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
   // Every slide list section matches a slide object id, or a band header's pinned id in BANDS.
@@ -59,6 +61,19 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     );
   assert.match(deck, /CracktroDeck\.synth\(\{\s*muted: true/);
   execFileSync("node", ["--check", join(dir, "deck/deck.js")]);
+  for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
+  // index.html loads every slide file, in slide-list order, between captions.js and deck.js
+  const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
+  assert.deepEqual(tags, ["runtime.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
+  assert.equal(ids.length, 26);
+  // a deleted slide file stays deleted while deck.js exists; a stray one is reported
+  rmSync(join(dir, "deck/deck/title.js"));
+  writeFileSync(join(dir, "deck/deck/extra.js"), "");
+  const { stderr } = spawnSync("node", [SCAFFOLD, "--dir", "deck"], { cwd: dir, encoding: "utf8" });
+  assert.equal(existsSync(join(dir, "deck/deck/title.js")), false);
+  assert.match(stderr, /deck\/extra\.js is not loaded/);
+  assert.match(stderr, /loads deck\/title\.js, which does not exist/);
+  rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   for (const file of ENGINE) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -106,12 +121,28 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
     `<meta name="twitter:url" content="${escapedUrl}">`,
   ]) assert.ok(html.includes(tag), tag);
   const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(match => match[1]);
-  assert.deepEqual(scripts, ["./runtime.js", "./captions.js", "./deck.js"]);
+  assert.equal(scripts[0], "./runtime.js");
+  assert.equal(scripts[1], "./captions.js");
+  assert.equal(scripts.at(-1), "./deck.js");
+  assert.ok(scripts.slice(2, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
   assert.ok(enhanced.includes("#feature-stage"));
   assert.equal(readFileSync(join(dir, "deck/captions.js"), "utf8"), renderCaptions(slides));
+});
+
+test("slide files load in slide-list order and unloaded files are reported", () => {
+  const md = starterSlides("Order");
+  assert.deepEqual(orderSlideFiles(["zeta", "make-it-yours", "title", "alpha"], md), ["title", "make-it-yours", "alpha", "zeta"]);
+  assert.deepEqual(orderSlideFiles(["b", "a"]), ["a", "b"]);
+  const html = starterIndex("Order", undefined, undefined, "", ["title", "gone"]);
+  assert.match(html, /src="\.\/deck\/title\.js"><\/script>\n    <script defer src="\.\/deck\/gone\.js"><\/script>\n    <script defer src="\.\/deck\.js"/);
+  assert.deepEqual(unloadedSlides(html, ["title", "new-one"]), [
+    'deck/new-one.js is not loaded; add <script defer src="./deck/new-one.js"></script> before deck.js',
+    "loads deck/gone.js, which does not exist",
+  ]);
+  assert.deepEqual(unloadedSlides(starterIndex("Order"), []), []);
 });
 
 test("starter without a public URL does not invent canonical or social URLs", () => {
@@ -140,6 +171,8 @@ test("minimal starter has a title, one generated band, content and finale", t =>
   assert.ok(rendered.every(slide => /What:.*\nWhy:.*\nWhen:/.test(slide.notes)));
   execFileSync("node", ["--check", join(dir, "talk/deck.js")]);
   assert.doesNotMatch(deck, /feature-stage|gh skills add|const TOURS/);
+  assert.equal(existsSync(join(dir, "talk/deck")), false);
+  assert.doesNotMatch(read("index.html"), /src="\.\/deck\//);
   assert.deepEqual(parseSlides(starterSlides("Small talk", true)).map(slide => slide.id), slides.map(slide => slide.id));
   assert.equal(read("captions.js"), renderCaptions(slides));
   const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js"].map(file => [file, read(file)]));
@@ -157,7 +190,8 @@ test("minimal option cannot replace an existing tutorial or its captions", t => 
   const before = files.map(file => readFileSync(join(dir, "talk", file), "utf8"));
   assert.match(run(["--minimal"]), /new: none/);
   files.forEach((file, i) => assert.equal(readFileSync(join(dir, "talk", file), "utf8"), before[i], file));
-  assert.match(before[1], /feature-stage/);
+  assert.match(before[0], /src="\.\/deck\/feature-stage\.js"/);
+  assert.ok(existsSync(join(dir, "talk/deck/feature-stage.js")));
 });
 
 test("--reading refreshes static captions and reading metadata without replacing the deck", t => {
@@ -344,16 +378,14 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const aw = { agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
-  runInNewContext(starterDeck("Test"), {
-    window: { CracktroDeck: api },
-    CracktroDeck: api,
-    document: { createElementNS: (_namespace, tag) => new TestElement(tag) },
-  });
-  const slides = config.slides({
-    h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
-    letters: text => text,
-    resetIndex: () => {},
-  });
+  const modules = [];
+  api.slide = mod => modules.push(mod);
+  const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) } };
+  for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
+  runInNewContext(starterDeck("Test"), context);
+  const services = { h: (tag, attrs, ...children) => new TestElement(tag, attrs, children), letters: text => text, resetIndex: () => {} };
+  const kit = { ...services, ...config.kit(services) };
+  const slides = modules.map(mod => mod.build(kit));
   return Object.assign(slides, { nodes });
 }
 
@@ -363,7 +395,7 @@ test("starter omits scrolling wavy text and moving bars", () => {
     assert.ok(!slide.el.descendants().some(node => node.classList.contains("ct-scroll")), slide.id);
     assert.ok(!slide.el.descendants().some(node => node.classList.contains("ct-bars")), slide.id);
   }
-  assert.doesNotMatch(starterDeck("Test"), /ct-scroll|ct-marq|ct-wave|ct-bars/);
+  assert.doesNotMatch([starterDeck("Test"), ...starterSlideFiles().map(([, source]) => source)].join("\n"), /ct-scroll|ct-marq|ct-wave|ct-bars/);
 });
 
 test("show-evidence pins each flow node's evidence and steps from corner button to node, panel and Esc", () => {

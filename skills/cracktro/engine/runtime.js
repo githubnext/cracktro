@@ -3148,8 +3148,30 @@
   @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span { animation: none; } .cw-face { transition: none; } }
   `);
 
+  // ---------- slide modules ----------
+  // A deck may keep each slide in its own file (deck/<id>.js) that calls CracktroDeck.slide({ id, css, build });
+  // index.html loads those files before deck.js, and create() without `slides` builds them in load order.
+  /** @type {CracktroDeck.SlideModule[]} */
+  const MODULES = [];
+  /** @param {CracktroDeck.SlideModule} mod */
+  function slide(mod) {
+    if (!mod || typeof mod.id !== "string" || !mod.id) throw new Error("CracktroDeck.slide: id is required");
+    if (typeof mod.build !== "function") throw new Error(`CracktroDeck.slide: #${mod.id} needs build(services)`);
+    if (MODULES.some(m => m.id === mod.id)) throw new Error(`CracktroDeck.slide: #${mod.id} is registered twice`);
+    MODULES.push(mod);
+  }
+  /** @param {CracktroDeck.SlideModule[]} modules @param {CracktroDeck.Services & Record<string, any>} kit @returns {CracktroDeck.Slide[]} */
+  const buildModules = (modules, kit) =>
+    modules.map(m => {
+      const s = m.build(kit);
+      if (!s || typeof s !== "object" || !s.el) throw new Error(`CracktroDeck.slide: #${m.id} build() must return a slide with an el`);
+      if (s.id == null) s.id = m.id;
+      else if (s.id !== m.id) throw new Error(`CracktroDeck.slide: #${m.id} build() returned #${s.id}`);
+      return s;
+    });
+
   // ---------- create ----------
-  // config: { slides (array, or factory receiving services), themes, bands, solo, prototypes, tours, last, sound, css, width, height }.
+  // config: { slides (array, or factory receiving services; omit to build CracktroDeck.slide modules), kit, themes, bands, solo, prototypes, tours, last, sound, css, width, height }.
   // Returns a controller: { slides, rows, go, next, prev, band, current }.
   /** @param {CracktroDeck.Config} config */
   /** @type {CracktroDeck.Controller | null} the deck the last create() built, for scripts and tests */
@@ -3168,7 +3190,11 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     const services = { h: deckElement, letters, resetIndex, font, sound: sfx, current: () => slides[cur] };
-    const slides = typeof config.slides === "function" ? config.slides(services) : [...(config.slides || [])];
+    if (config.slides && MODULES.length) throw new Error("CracktroDeck.create: pass config.slides or register slides with CracktroDeck.slide, not both");
+    // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
+    const kit = config.kit ? { ...services, ...config.kit(services) } : services;
+    const modules = config.slides ? [] : [...MODULES];
+    const slides = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
     if (!slides.length) throw new Error("CracktroDeck.create: no slides");
     // Skins (data only): config.skins maps a name to an overlay of band themes, chrome tokens, typography and
     // sound style; config.skin names the default (else the first). A link's `skin` param, then the viewer's
@@ -3200,7 +3226,8 @@
     // A row's display name: its band title, its solo label, or the raw group id.
     const rowName = g => BANDS[g]?.[0] || SOLO[g] || g;
     document.head.append(Object.assign(document.createElement("style"), { textContent: runtimeCss(W, H) }));
-    if (css) document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
+    const allCss = [css, ...modules.map(m => m.css || "")].filter(Boolean).join("\n");
+    if (allCss) document.head.append(Object.assign(document.createElement("style"), { textContent: allCss }));
     // Typography: config.type overlaid by the skin's type, rendered after the deck CSS so it wins. The @font-face rules
     // sit in their own element, rewritten only when they change: rewriting them reloads every face, and text would be
     // measured (band-header tiles fitted) with fallback metrics until the reload ends.
@@ -8615,5 +8642,5 @@
     return controller;
   }
 
-  window.CracktroDeck = { h, letters, resetIndex, evidence, phone, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw };
+  window.CracktroDeck = { h, letters, resetIndex, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw };
 })();

@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { loadLayout } from "../build/layout.js";
+import { deckSource, loadLayout } from "../build/layout.js";
 import { parseSlides } from "../build/slides.js";
 import { CRITERIA, RUBRIC, formatRank, total } from "../build/rank.js";
 
@@ -53,10 +53,11 @@ export function flags(r, slide, kind = r.header ? "header" : "slide") {
   return f;
 }
 
-// Slide blocks of the deck source: the outermost `{` ... `}` sections (or bare `out.push({` ... `});` statements) at
-// any indent that build slides, whether top-level (gh-aw) or inside a slides builder (starter). Shared helpers outside
+// Slide blocks of the deck source: the outermost `{` ... `}` sections (or bare `out.push({` ... `});` statements and
+// per-slide `CracktroDeck.slide({` ... `});` files) at any indent that build slides, whether top-level (gh-aw), inside
+// a slides builder or one per deck/<id>.js file (starter). Shared helpers outside
 // these blocks (repoWidget, kpi) are not hashed (story-rank.md "Stored ranks").
-const OPEN = /^(\s*)(?:\{|[\w$.]+\.push\(\{)$/;
+const OPEN = /^(\s*)(?:\{|[\w$.]+\.(?:push|slide)\(\{)$/;
 export function deckBlocks(deck) {
   const blocks = [];
   let start = -1,
@@ -245,7 +246,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
   const load = () => parseSlides(readFileSync(file, "utf8"), String(file));
   if (cmd === "signals") {
     if (!o.extract) throw new Error("signals needs --extract FILE");
-    const deck = readFileSync(o.deck ?? join(loadLayout().deck, "deck.js"), "utf8");
+    const deck = o.deck ? readFileSync(o.deck, "utf8") : deckSource(loadLayout().deck);
     const { records, missing } = signals(read(o.extract), load(), deck, { fresh: !!o.fresh });
     const out = JSON.stringify(records, null, 2);
     o.out ? writeFileSync(o.out, out + "\n") : log(out);

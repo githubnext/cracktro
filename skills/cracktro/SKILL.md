@@ -41,7 +41,8 @@ talk content. To install, see [Install in another repository](#install-in-anothe
 ## Agent navigation and maintenance
 
 - Find slides in `<slides>` by Id and read their Summary before opening the
-  relevant section of `<deck>/deck.js`. Link as `#<id>`, never `#N`.
+  slide's `<deck>/deck/<id>.js` file (or, in a single-file deck, its section
+  of `<deck>/deck.js`). Link as `#<id>`, never `#N`.
 - `#### Frozen` locks a slide against automatic ranking/remakes/reordering;
   only an explicit request naming that slide unlocks work on it.
 - `#### Rank` is agent-only cached story scoring with a fingerprint.
@@ -77,9 +78,15 @@ talk content. To install, see [Install in another repository](#install-in-anothe
 - `<deck>/runtime.js` and `runtime.d.ts`: copies of canonical
   `<skill-dir>/engine/` files. Keep runtime defects in the reusable engine,
   then refresh the copy with the scaffold; never hide a fix only in a talk.
-- `<deck>/deck.js`: deck CSS, slide builders, band themes, tours, skins and
-  sound. It can be large: search `// ---------- <section> ----------` and
-  slide-title comments, then read a bounded range, not the whole file.
+- `<deck>/deck/<id>.js`: one slide per file, registered with
+  `CracktroDeck.slide({ id, css, build })` and loaded by a
+  `<script defer src="./deck/<id>.js">` tag in `index.html` before `deck.js`,
+  in slide-list order (`mechanics.md` "Slide files"). The scaffold warns when
+  a file is not loaded or a tag names a missing file.
+- `<deck>/deck.js`: shared deck CSS, the `kit` of helpers the slide files
+  use, band themes, tours, skins and sound. It can
+  be large: search `// ---------- <section> ----------` and slide-title
+  comments, then read a bounded range, not the whole file.
 - `<slides>`: the canonical ordered slide metadata, including generated band
   headers; optional agent-only Frozen, Visualization and Rank fields.
 - `<deck>/fonts/`, `assets/avatars/`, `pdf.js`: shipped engine assets and
@@ -144,7 +151,8 @@ Keep the server running using the host's supported process mechanism. Also
 check the host's integrated dev/build preview, including its deployment base.
 After each edit:
 
-1. `node --check <deck>/deck.js` and each other edited JavaScript file.
+1. `node --check <deck>/deck.js`, each edited `<deck>/deck/<id>.js` and each
+   other edited JavaScript file.
 2. Reload; check the browser console and network failures.
 3. Jump by stable hash or an accessible slide control. Right/Space runs
    in-slide steps; Cmd/Alt+Right changes slides without stepping.

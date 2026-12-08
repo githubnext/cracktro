@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { RUBRIC, deckBlocks, flags, merge, overlap, rank, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides } from "../build/slides.js";
+import { deckSource } from "../build/layout.js";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const rec = over => ({
   index: 1,
@@ -205,4 +209,20 @@ test("receiver keeps names inside its folder and decodes data URLs", async () =>
   assert.equal(fileName("/.."), null);
   assert.deepEqual(decode("data:image/jpeg;base64,AQID"), Buffer.from([1, 2, 3]));
   assert.equal(decode('[{"id":"s"}]'), '[{"id":"s"}]');
+});
+
+test("a split deck's source has one block per deck/<id>.js slide file", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "deck"));
+  writeFileSync(join(dir, "deck.js"), "window.CracktroDeck.create({ kit: () => ({}) });\n");
+  const file = id => `// ${id}\nwindow.CracktroDeck.slide({\n  id: "${id}",\n  build: ({ h }) => {\n    const el = h("section");\n    return { id: "${id}", el, enter() { ${id}(); } };\n  },\n});\n`;
+  writeFileSync(join(dir, "deck/b.js"), file("b"));
+  writeFileSync(join(dir, "deck/a.js"), file("a"));
+  const source = deckSource(dir);
+  assert.ok(source.indexOf("// file: deck/a.js") < source.indexOf("// file: deck/b.js"));
+  const blocks = deckBlocks(source);
+  assert.equal(blocks.length, 2);
+  assert.match(sourceOf(blocks, null, "b"), /b\(\);/);
+  assert.match(sourceOf(blocks, "enter() { a(); }"), /id: "a"/);
 });
