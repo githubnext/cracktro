@@ -121,7 +121,7 @@ test("HTML and SVG builders append recursively nested children in order", () => 
     createElement: tag => ({ tag, append(...children) { this.children = children; } }),
     createElementNS: (ns, tag) => ({ ns, tag, setAttribute() {}, append(...children) { this.children = children; } }),
   };
-  const html = source.slice(source.indexOf("  const h ="), source.indexOf("  // Only runtime chrome"));
+  const html = source.slice(source.indexOf("  // ---------- helpers ----------"), source.indexOf("  // Only runtime chrome"));
   const svgBuilders = [...source.matchAll(/      const s = \(tag, attrs = \{\}, \.\.\.kids\) => \{[\s\S]*?\n      \};/g)];
   assert.equal(svgBuilders.length, 2);
   const builders = [

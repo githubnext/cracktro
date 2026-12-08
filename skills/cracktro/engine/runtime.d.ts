@@ -1060,8 +1060,11 @@ declare namespace CracktroDeck {
   }
 
   interface API {
+    /** Create an SVG root. Use trusted markup or SVG DOM nodes for its children. */
+    h(tag: "svg", attrs?: Record<string, any>, ...children: Child[]): SVGSVGElement;
     /** Append children in order, recursively flattening arrays and omitting null and undefined. */
-    h(tag: string, attrs?: Record<string, any>, ...children: Child[]): HTMLElement;
+    h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, any>, ...children: Child[]): HTMLElementTagNameMap[K];
+    h(tag: string, attrs?: Record<string, any>, ...children: Child[]): HTMLElement | SVGSVGElement;
     letters(text: string, className?: string): HTMLElement;
     resetIndex(): number;
     /** A key cap: `<kbd class="cr-kbd">`. */

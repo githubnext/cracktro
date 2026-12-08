@@ -59,10 +59,18 @@ test("smoke exercises real static runtime hash links and detects browser failure
 ${mode === "console" ? 'console.error("startup console failure");' : ""}
 ${mode === "exception" ? 'setTimeout(() => { throw new Error("uncaught startup failure"); }, 0);' : ""}
 const { h } = CracktroDeck;
+const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+svg.innerHTML = '<rect width="10" height="10"/><foreignObject width="10" height="10"><div><custom-label>Label</custom-label><unknownhtml>HTML</unknownhtml></div></foreignObject>';
 CracktroDeck.create({
   slides: ["intro", "last slide"].map(id => ({
-    id, group: "main", el: h("section", { class: "slide" }, h("h1", {}, id)),
-    enter() { ${mode === "enter" ? 'if (id === "last slide") console.error("slide entry failure");' : ""} }
+    id, group: "main", el: h("section", { class: "slide" }, h("h1", {}, id), id === "last slide" ? svg : null),
+    enter() {
+      if (id !== "last slide") return;
+      ${mode === "enter" ? 'console.error("slide entry failure");' : ""}
+      ${mode === "svg-root" ? 'this.el.append(document.createElement("svg"));' : ""}
+      ${mode === "svg-child" ? 'svg.append(document.createElement("rect"));' : ""}
+      ${mode === "svg-nested" ? 'svg.querySelector("div").append(document.createElement("svg"));' : ""}
+    }
   })),
   themes: { main: { light: false } }
 });
@@ -79,6 +87,9 @@ ${mode === "broken" ? 'addEventListener("hashchange", () => { if (location.hash.
     ["exception", /uncaught startup failure/],
     ["enter", /slide entry failure/],
     ["broken", /Slide id "last slide" did not resolve/],
+    ["svg-root", /Slide id "last slide".*<svg>.*namespace/],
+    ["svg-child", /Slide id "last slide".*<rect>.*namespace/],
+    ["svg-nested", /Slide id "last slide".*<svg>.*namespace/],
   ]) {
     await assert.rejects(run(`?mode=${mode}`), message);
   }

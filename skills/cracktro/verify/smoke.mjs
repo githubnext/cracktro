@@ -7,7 +7,8 @@ import { withDeckPage } from "./shoot.mjs";
 export const HELP = `Usage: node <skill-dir>/verify/smoke.mjs <url> [--timeout <ms>]
 
 Load a static deck and resolve every runtime slide id through its hash link.
-Fail on empty/duplicate ids, unresolved slides, console errors or page errors.
+Fail on empty/duplicate ids, unresolved slides, malformed SVG namespaces,
+console errors or page errors.
 No layout file, docs build, screenshot output or recorded voice is required.
 
   --timeout <ms>  Load/navigation/settle timeout (default: 10000)
@@ -54,13 +55,28 @@ export async function checkSlides(page, slides, { timeout = 10000 } = {}) {
     } catch (error) {
       throw new Error(`Slide id "${id}" did not resolve and settle: ${error.message}`);
     }
+    const badTag = await page.evaluate(index => {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const slide = window.CracktroDeck.deck().slides[index].el;
+      if (slide.localName === "svg" && slide.namespaceURI !== svgNS) return slide.localName;
+      for (const el of slide.querySelectorAll("svg, svg *")) {
+        if (el.localName === "svg" && el.namespaceURI !== svgNS) return el.localName;
+        if (!(el instanceof HTMLUnknownElement)) continue;
+        let parent = el.parentElement;
+        while (parent && parent !== slide && parent.namespaceURI !== svgNS) parent = parent.parentElement;
+        // These SVG elements are HTML integration points.
+        if (!["foreignObject", "desc", "title"].includes(parent?.localName)) return el.localName;
+      }
+      return null;
+    }, index);
+    if (badTag) throw new Error(`Slide id "${id}" contains <${badTag}> in the wrong SVG namespace.`);
   }
   return { slides: slides.length };
 }
 
 export async function smoke({ log = console.log, timeout = 10000, ...options }) {
   const result = await withDeckPage({ ...options, timeout }, (page, slides) => checkSlides(page, slides, { timeout }));
-  log(`Smoke passed: ${result.slides} slide ids resolve; no console or page errors.`);
+  log(`Smoke passed: ${result.slides} slide ids resolve; no malformed SVG, console errors or page errors.`);
   return result;
 }
 

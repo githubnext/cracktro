@@ -23,9 +23,11 @@ See `node <skill-dir>/verify/smoke.mjs --help`.
 
 The check loads the page at 1280x720 with reduced motion, requires at least one
 slide, rejects empty/duplicate ids, follows every runtime slide's stable hash
-link, and awaits `whenSettled()`. Console errors and uncaught page errors from
-initial load through the last slide fail the command. Exit 0 means success;
-exit 1 means a failed check or missing prerequisite.
+link, and awaits `whenSettled()`. On each settled slide it rejects `svg` roots
+created outside the SVG namespace and unknown HTML elements where SVG children
+are expected. Embedded HTML in `foreignObject` is allowed. Console errors and
+uncaught page errors from initial load through the last slide also fail the
+command. Exit 0 means success; exit 1 means a failed check or missing prerequisite.
 
 This is a minimal navigation check, not an editorial, overflow, step-by-step,
 network-idle, audio playback or visual regression test. It checks the runtime
