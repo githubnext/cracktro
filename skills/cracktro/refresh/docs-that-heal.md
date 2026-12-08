@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Docs that heal" slide 
 
 # Refresh: Docs that heal
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `docs-that-heal.mjs`, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -19,7 +21,7 @@ Recompute with `docs-that-heal.mjs`, then patch `deck.js`. Read-only on GitHub; 
 ## 1. Slide
 
 - Heading: **Docs that heal** (`group: "process"`, `key: "docs"`, Human agent processes band).
-- Marker: `grep -n "// Docs that heal" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Docs that heal" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefixes: `dh-` (the illustrative loop, plus slide-only `.dh-m` and `.dh-tl` overrides of the strip) and `dhm-` (the measured strip: `.dhm`, `.dhm-k`, `.dhm-tl`, `.dhm-cap`, shared with other slides; never restyle them for this slide).
 - Data lives in the slide block:
   - `const RULES = [[day, "u"|"h"|"e"|"c"], ...]`: one entry per `[doc-healer]` issue. `day` is days since the first issue; `u` means a merged PR changed the updater prompt, `h` merged elsewhere, `e` closed NOT_PLANNED by the bot at the issue's 3-day expiry (drawn as a dashed orange bar below the axis), `c` any other unmerged issue (grey stub).
@@ -47,7 +49,7 @@ Recompute with `docs-that-heal.mjs`, then patch `deck.js`. Read-only on GitHub; 
 Run all of them at once:
 
 ```bash
-node .github/skills/cracktro/refresh/docs-that-heal.mjs 2026-12-05 > "$TMPDIR/dh.json"   # omit date = today; ~1–2 min
+node "$SKILL_DIR/refresh/docs-that-heal.mjs" 2026-12-05 > "$TMPDIR/dh.json"   # omit date = today; ~1–2 min
 ```
 
 Output shape:
@@ -97,17 +99,17 @@ If the new numbers are lower than the baseline, suspect the query, not the data:
 2. **Timeline:** replace `RULES` with `healer.RULES`, update the `250` axis span in `TX`, and recompute the month ticks as day offsets of the 1st of each month from `healer.window[0]` (keep about 5 labels). Update the title counts from `issues`, `merged` and `inUpdaterPrompt`.
 3. **Caption:** update the snapshot date, the PR window end and its day count, and the healer window and its day count. Keep "MEASURED ·" and "loop illustrative". Keep the caption ending left of the sound button (about x=1700 at 1920 wide); shorten it before you shrink the font.
 4. **Notes:** update the snapshot date, the windows and every number in the measured sentences, including the phase split and the not-merged breakdown, which you get from `detail` plus reading the issue titles. Never call expired issues "declined" or "rejected": the bot closed them at expiry. A later PR that mentions an expired issue is not proof of a fix. Keep "…illustrative, simplified example…" so the notes still match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Docs that heal slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Docs that heal slide" Exception bullet. Do not change other bullets.
 6. **Story:** recheck the `## Story` dossier below against its `reconsider` conditions; update evidence values and snapshots, and rework the thesis if one fires.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4339/cracktro/#docs-that-heal in the browser canvas
-node .github/skills/cracktro/story/check.mjs .github/skills/cracktro/refresh/docs-that-heal.md
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #docs-that-heal
+node "$SKILL_DIR/story/check.mjs" "$SKILL_DIR/refresh/docs-that-heal.md"
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - Link the slide by its stable id `#docs-that-heal`.

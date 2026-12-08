@@ -5,6 +5,8 @@ description: Add, check, re-pin or mine the cracktro Show evidence excerpts (bun
 
 # Show evidence excerpts
 
+Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Load `../SKILL.md` from this skill directory first. Read `.github/cracktro.md` in the
 host repository: `<deck>` below is its `deck` directory, and `<skill-dir>` is this
 installed skill's directory (for example `.agents/skills/cracktro`).
@@ -56,8 +58,8 @@ regenerable by `evidence.mjs`, never hand-maintained.
 ## 3. Check (read-only)
 
 ```bash
-node <skill-dir>/refresh/evidence.mjs          # per-panel status and pass/fail summary
-node <skill-dir>/refresh/evidence.mjs --json   # raw JSON on stdout; summary on stderr
+node "$SKILL_DIR/refresh/evidence.mjs"          # per-panel status and pass/fail summary
+node "$SKILL_DIR/refresh/evidence.mjs" --json   # raw JSON on stdout; summary on stderr
 ```
 
 Run from the host checkout. It finds every `evidence: {...}` and
@@ -65,7 +67,7 @@ Run from the host checkout. It finds every `evidence: {...}` and
 file (local git objects, else `gh api` raw) and compares each line. Drift, stale
 or missing evidence exits non-zero, including with `--json`; an empty deck
 reports zero checked. A missing layout is an error, never a fallback to
-`docs/public/cracktro`. It only sees inline object literals: an excerpt held in
+a framework-specific deck path. It only sees inline object literals: an excerpt held in
 a variable (`evidence: ev`) is not checked, so write
 `const ev = { evidence: {...} }.evidence;` when a slide reuses one.
 
@@ -73,8 +75,8 @@ a variable (`evidence: ev`) is not checked, so write
 
 ```bash
 git fetch origin
-node <skill-dir>/refresh/evidence.mjs repin origin/main   # or any ref / SHA
-node <skill-dir>/refresh/evidence.mjs                     # confirm all ok
+node "$SKILL_DIR/refresh/evidence.mjs" repin origin/main   # or any ref / SHA
+node "$SKILL_DIR/refresh/evidence.mjs"                     # confirm all ok
 ```
 
 `repin` finds each excerpt verbatim at the new commit, shifts `first` and `mark`
@@ -87,8 +89,8 @@ optional layout `tests` file.
 ## 5. Mine outcomes (generated items)
 
 ```bash
-node <skill-dir>/refresh/evidence.mjs mine [--slide TEXT] [--kinds issue,pull,comment,review,discussion] [--runs N]   # report
-node <skill-dir>/refresh/evidence.mjs mine --apply [--slide TEXT] [--skip HREF|ID,...]                               # rewrite
+node "$SKILL_DIR/refresh/evidence.mjs" mine [--slide TEXT] [--kinds issue,pull,comment,review,discussion] [--runs N]   # report
+node "$SKILL_DIR/refresh/evidence.mjs" mine --apply [--slide TEXT] [--skip HREF|ID,...]                               # rewrite
 ```
 
 For each file excerpt of a workflow (`.github/workflows/<id>.md`; not `shared/`, lock files, `smoke-*` or `CracktroDeck.evidence` placements), `refresh/outcomes.mjs` collects candidates from two sources (GraphQL and `gh aw` output cached in `$TMPDIR/cracktro-outcomes`, owner-only: a directory another user owns or can write, or a symlinked cache file, is refused; delete it to refresh):
@@ -110,10 +112,10 @@ It skips noise titles (`[WIP]`, `[aw]` failure reports, `: work in progress`, `:
 
 ## 6. Validation
 
-- `node --check <deck>/deck.js`; the check above exits 0.
+- `node --check "$DECK_DIR/deck.js"`; the check above exits 0.
 - Preview loop: open the slide, click each evidence node (or button), confirm highlighted lines and that the link lands on them in code view; the console shows no slide `evidence` deprecation warning.
 - Run the host's evidence browser tests, if configured, when the browser can run.
-- Story dossiers are separate: `node <skill-dir>/story/check.mjs` uses optional
+- Story dossiers are separate: `node "$SKILL_DIR/story/check.mjs"` uses optional
   layout `stories` (a repository-root-relative directory or file), otherwise
   `<deck>/stories` if present. It skips bundled gh-aw dossiers unless explicitly
   passed as targets. Include the host's `deck.json` in that directory for

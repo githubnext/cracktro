@@ -5,7 +5,9 @@ description: Recompute the measured fleet-wide delivery and adoption data on the
 
 # Refresh "Delivered is not adopted"
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n`, then `view_range`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `grep -n`, then `view_range`.
 
 ## Workflows mined
 
@@ -17,7 +19,7 @@ Every other gh-aw workflow that delivers safe outputs is counted, not mined indi
 
 ## 1. Slide
 
-- Marker: `// Delivered is not adopted:` (`grep -n "// Delivered is not adopted" docs/public/cracktro/deck.js`). CSS prefix `dna-`. Group `engineering`, main line, pinned `id: "delivered-is-not-adopted"`, between `#the-grader-catalog` and `#turn-intent-into-value`.
+- Marker: `// Delivered is not adopted:` (`grep -n "// Delivered is not adopted" "$DECK_DIR/deck.js"`). CSS prefix `dna-`. Group `engineering`, main line, pinned `id: "delivered-is-not-adopted"`, between `#the-grader-catalog` and `#turn-intent-into-value`.
 - Data lives in that block only:
   1. `DELIVERED` and `PR` (`[merged by a person, pull requests delivered]`).
   2. `ROWS`: `[key, count, kind, step, label, note]` for human, bot (automation + legacy lifecycle), delivery (fallback), na, pending, unknown, rejected. Callout totals and percentages derive from `ROWS`.
@@ -40,7 +42,7 @@ Every other gh-aw workflow that delivers safe outputs is counted, not mined indi
 ## 4. Queries
 
 ```bash
-node .github/skills/cracktro/refresh/delivered-is-not-adopted.mjs > "$TMPDIR/dna.json"; echo "exit=$?"
+node "$SKILL_DIR/refresh/delivered-is-not-adopted.mjs" > "$TMPDIR/dna.json"; echo "exit=$?"
 ```
 
 Read-only (`gh api` raw contents; needs `gh auth login`). Output: `snapshot`, `coverage`, `unavailable_runs`, `deferred`, `errors`, `window`, `totals`, `slide` (the `ROWS` buckets), `pull_requests`, `issues`. It warns on stderr when the per-item recount differs from the fleet totals.
@@ -72,9 +74,9 @@ Coverage `partial`, 841 unavailable runs, 3,749 deferred.
 ## 6. Validation
 
 - Helper prints no warning; buckets sum to `delivered`.
-- `node --check docs/public/cracktro/deck.js`.
+- `node --check "$DECK_DIR/deck.js"`.
 - Preview `#delivered-is-not-adopted` per SKILL.md Preview loop; check the labels do not overlap at every step and capture the last step (`.stage`).
-- `node .github/skills/cracktro/refresh/evidence.mjs` (Show evidence pin) and the content rules.
+- `node "$SKILL_DIR/refresh/evidence.mjs"` (Show evidence pin) and the content rules.
 
 ## 7. Pitfalls
 

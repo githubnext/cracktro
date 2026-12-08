@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Findings that land" sl
 
 # Refresh: Findings that land
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `findings-that-land.mjs`, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -25,7 +27,7 @@ For every issue: merged closing PRs (`closedByPullRequestsReferences`), their au
 ## 1. Slide
 
 - Heading: **Findings that land** (`group: "data"`), right after Multi-device tester.
-- Marker: `grep -n "// Findings that land" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Findings that land" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefix `ftl-` (table, bars, cards). The KPI strip reuses `.dhm`, `.dhm-k` and `.dhm-cap` from Docs that heal.
 - Data lives in the slide block:
   - `const AUD = [[name, fixed, filed, assignedPct], ...]`, ranked by fixed share. `name` drops the `daily-` prefix. A dashed line is drawn above the first row with `assignedPct` 0.
@@ -46,7 +48,7 @@ For every issue: merged closing PRs (`closedByPullRequestsReferences`), their au
 ## 4. Queries
 
 ```bash
-node .github/skills/cracktro/refresh/findings-that-land.mjs 2026-11-15 > /tmp/ftl.json   # omit date = today; ~1 min
+node "$SKILL_DIR/refresh/findings-that-land.mjs" 2026-11-15 > /tmp/ftl.json   # omit date = today; ~1 min
 jq -c '.rows[]|[.id,.fixed,.filed,.rate,.copilotAssigned]' /tmp/ftl.json
 ```
 
@@ -82,15 +84,15 @@ Multi-device (61/39/35) and doc-healer (13 fixed) must agree with `multi-device-
 2. **KPIs:** `filed`; `fixed` with `copilotFix`; `assignedFixed/copilotAssigned` as a %; `(fixed-assignedFixed)/(filed-copilotAssigned)` as a %. Keep the auditor count in "by N docs auditors".
 3. **Caption:** update the snapshot date, the window end and its day count. Keep "MEASURED ·" and "cards illustrative".
 4. **Notes:** update the snapshot date, the window and every number in the measured sentences. Keep "…illustrative, simplified example." so the notes still match `/illustrative|synthetic|simulated/i`, and keep the correlation caveat.
-5. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Findings that land slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Findings that land slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4339/cracktro/#findings-that-land
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #findings-that-land
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check that the table clears the left nav-dot minimap, the cards stay inside the stage, and the caption ends left of the sound button.

@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Instructions Janitor" 
 
 # Refresh: Instructions Janitor
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `instructions-janitor.sh` (gh and jq) plus the latest janitor pull request body, then patch `deck.js`. Read-only against GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute with `instructions-janitor.sh` (gh and jq) plus the latest janitor pul
 ## 1. Slide
 
 - Heading: **Instructions Janitor** (`group: "engineering"`, main line after the Skills column). Id `instructions-janitor`.
-- Marker: `grep -n "// Instructions Janitor:" docs/public/cracktro/deck.js`, then `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Instructions Janitor:" "$DECK_DIR/deck.js"`, then `view_range`. Never read deck.js whole.
 - CSS prefix `ij-`. The six `STEPS` of the "EVERY DAY" card are illustrative; everything else is measured.
 - Data lives in the slide block:
   - `const FILES = [[file, before, after]]`: bytes where each file's contract ended before and after the latest run. Keep the eight largest `before` values.
@@ -41,10 +43,10 @@ Recompute with `instructions-janitor.sh` (gh and jq) plus the latest janitor pul
 ## 4. Queries
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh   # sets $REPO from context
-.github/skills/cracktro/refresh/instructions-janitor.sh 2026-12-03 > "$TMPDIR/ij.json"
+. "$SKILL_DIR/refresh/repo.sh"   # sets $REPO from context
+"$SKILL_DIR/refresh/instructions-janitor.sh" 2026-12-03 > "$TMPDIR/ij.json"
 gh pr view "$(jq .latest.number "$TMPDIR/ij.json")" -R "$REPO" --json body --jq .body   # read the before → after table
-python3 scripts/check-instruction-prefixes.py .github/aw/*.md; ls .github/aw/*.md | wc -l     # exit 0 = all files pass
+# gh-aw-only example: python3 scripts/check-instruction-prefixes.py .github/aw/*.md; ls .github/aw/*.md | wc -l     # exit 0 = all files pass
 ```
 
 Output shape:
@@ -69,15 +71,15 @@ Baseline (end 2026-12-03, snapshot 3 Dec 2026):
 
 1. **Data:** set `FILES`, `RUN`, `MONTH`, `MS` and `TOT`. Format numbers with commas.
 2. **Caption and notes:** update the window, latest run date, snapshot and numbers. Keep "daily loop illustrative" in the caption and "illustrative" in the notes so they still match `/illustrative|synthetic|simulated/i`.
-3. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Instructions Janitor slide" Exception bullet. Do not change other bullets.
+3. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Instructions Janitor slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4329/cracktro/#instructions-janitor
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.[:alnum:]_])github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #instructions-janitor
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.[:alnum:]_])github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - Screenshot the stage after about 8 s, once the bars turn solid and the lower cards show.

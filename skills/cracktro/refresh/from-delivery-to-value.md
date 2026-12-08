@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "From Delivery to Value
 
 # Refresh "From Delivery to Value"
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n`, then `view_range`. The same helper output feeds Deliver · Accept · Attribute (`refresh/deliver-accept-attribute.md`); refresh both together.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `grep -n`, then `view_range`. The same helper output feeds Deliver · Accept · Attribute (`refresh/deliver-accept-attribute.md`); refresh both together.
 
 ## Workflows mined
 
@@ -42,7 +44,7 @@ Read-only, about 20 s (git plus about 20 gh API calls):
 
 ```bash
 git fetch origin main
-node .github/skills/cracktro/refresh/from-delivery-to-value.mjs 2026-11-17 origin/main 63949,72028,74061 2026-06-30 > "$TMPDIR/dtv.json"
+node "$SKILL_DIR/refresh/from-delivery-to-value.mjs" 2026-11-17 origin/main 63949,72028,74061 2026-06-30 > "$TMPDIR/dtv.json"
 jq -c '.window, .first, .last, .cohort, {delivered: .outputs.delivered, merged: .outputs.merged}' "$TMPDIR/dtv.json"
 jq -c '.windows[] | {label, prs: (.prs | length), gaps, removed, before, end}' "$TMPDIR/dtv.json"
 jq -c '.merges[] | select(.inspected | not) | {pr, merged, before, after, closed}' "$TMPDIR/dtv.json"
@@ -72,10 +74,10 @@ The baseline reproduces the original value audit exactly (weekly values, all 84 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async
-# browser canvas: http://127.0.0.1:4329/cracktro/#from-delivery-to-value, press → to finish, screenshot .stage
-cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL
+# browser canvas: the printed deck URL with #from-delivery-to-value, press → to finish, screenshot .stage
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
 ```
 
 - Check the four tiles and the caption each stay on one line, per-day counts do not collide, and the gold outline wraps the excerpt window. No PR numbers, logins or URLs on the slide or in notes.

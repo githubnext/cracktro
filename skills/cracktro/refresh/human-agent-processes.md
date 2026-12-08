@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Human Agent Processes"
 
 # Refresh: Human Agent Processes
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Plan for recomputing the MEASURED column. Run from the repository root. Read `../SKILL.md` (preview loop) and `../content-rules.md` first. Never read `deck.js` whole.
 
 ## Workflows mined
@@ -19,8 +21,8 @@ Plan for recomputing the MEASURED column. Run from the repository root. Read `..
 ## 1. Slide
 
 - Heading: `Human Agent Processes`. Kicker: `Patterns · measured on gh-aw`. Group: `process`.
-- Marker: `grep -n "// Human Agent Processes" docs/public/cracktro/deck.js`.
-- CSS prefix: `hap-` (styles block: `grep -n "\.hap-" docs/public/cracktro/deck.js`).
+- Marker: `grep -n "// Human Agent Processes" "$DECK_DIR/deck.js"`.
+- CSS prefix: `hap-` (styles block: `grep -n "\.hap-" "$DECK_DIR/deck.js"`).
 - Data lives in:
   - `const HAP = [...]`: the 5th element of each row is `[number, label, workflow, "1 of N …"]`, for example `["366", "triage runs", "auto-triage-issues", "1 of 3 issue workflows"]`.
   - The header `MEASURED<tspan class="hap-lw" dx="12">30 DAYS</tspan>`.
@@ -51,8 +53,8 @@ The helper runs every query and prints JSON (read-only, about 1 minute):
 
 ```bash
 git fetch -q origin main && git switch -C <branch> origin/main
-node .github/skills/cracktro/refresh/human-agent-processes.mjs            # END=today, 30 days
-node .github/skills/cracktro/refresh/human-agent-processes.mjs 2026-11-14 30
+node "$SKILL_DIR/refresh/human-agent-processes.mjs"            # END=today, 30 days
+node "$SKILL_DIR/refresh/human-agent-processes.mjs" 2026-11-14 30
 ```
 
 Output shape: `{window:{start,end,days}, issueops:{success_runs,distinct_branches}, dailyops:{issues,completed,not_planned,open}, reviewops:{…}, labelops:{…}, triggers:{issues_opened,schedule,ready_for_review,label}}`.
@@ -60,7 +62,7 @@ Output shape: `{window:{start,end,days}, issueops:{success_runs,distinct_branche
 Equivalent manual queries:
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh   # sets $REPO from context
+. "$SKILL_DIR/refresh/repo.sh"   # sets $REPO from context
 # Runs: query 5-day chunks, because each query returns at most 1000 runs.
 gh api --paginate --slurp "repos/$REPO/actions/workflows/auto-triage-issues.lock.yml/runs?created=2026-10-15..2026-10-19&per_page=100" \
   | jq '[.[].workflow_runs[] | select(.conclusion=="success" and .event=="issues")] | length'
@@ -96,17 +98,17 @@ Baseline (`END=2026-11-14`, 30 days), slide value vs helper:
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4391 --bind 127.0.0.1 --directory docs/public   # async; then stop it
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL
 ```
 
-- Open `http://127.0.0.1:4391/cracktro/#human-agent-processes`.
+- Open the printed deck URL with `#human-agent-processes` appended.
 - Screenshot `.slide.active .hap-svg` and check that the header and caption do not clip at the right or bottom edge.
 - Content rules:
   - Workflow and role names only, no people.
   - No `github/<repo>` strings in `deck.js` and no 40-hex SHAs.
   - The only URL is the allowed docs one.
-- Run `cd docs && npx playwright test tests/talk.spec.ts` (see `../SKILL.md` for local workarounds).
+- Run gh-aw-only: `cd docs && npx playwright test tests/talk.spec.ts` (see `../SKILL.md` for local workarounds).
 
 ## 7. Pitfalls
 

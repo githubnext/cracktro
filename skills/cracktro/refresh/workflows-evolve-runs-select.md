@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Workflows evolve. Runs
 
 # Refresh: Workflows evolve. Runs select.
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `workflows-evolve-runs-select.sh`, then patch `deck.js`. Read-only (git on `origin/main`); edit only the files listed in step 5.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute with `workflows-evolve-runs-select.sh`, then patch `deck.js`. Read-onl
 ## 1. Slide
 
 - Heading: **Workflows evolve. Runs select.** (`group: "platform"`, main line, no `under`; id `workflows-evolve`), after the Turn Intent to Workflows column, before Turn Workflows to Value.
-- Marker: `grep -n "// Workflows evolve. Runs select." docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Workflows evolve. Runs select." "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefix: `gde-` on top of the shared guide `gd-` parts.
 - Data lives in the slide block:
   - `const GENES = [[key, before, after], ...]`: eight genome lines, one per mutation, abridged from the first and current `go-fan.md`.
@@ -38,7 +40,7 @@ Recompute with `workflows-evolve-runs-select.sh`, then patch `deck.js`. Read-onl
 
 ```bash
 git fetch origin main
-bash .github/skills/cracktro/refresh/workflows-evolve-runs-select.sh 2026-12-02 > "$TMPDIR/gde.json"   # omit date = today UTC
+bash "$SKILL_DIR/refresh/workflows-evolve-runs-select.sh" 2026-12-02 > "$TMPDIR/gde.json"   # omit date = today UTC
 jq '{total, first, last}' "$TMPDIR/gde.json"
 jq -r '.commits[] | "\(.date)  \(.subject)"' "$TMPDIR/gde.json"
 ```
@@ -54,15 +56,15 @@ Sanity baseline at the 2026-12-02 snapshot: total 42, first 2025-11-29, last 202
 3. **Fitness list:** match the current `graders`, `evals` and `experiments` frontmatter.
 4. **Caption:** snapshot date and window. Keep "MEASURED ·" and "prompt and loop illustrative".
 5. **Notes:** every number and date; keep "illustrative" so they match `/illustrative|synthetic|simulated/i`.
-6. **`.github/skills/cracktro/content-rules.md`:** update the "Workflows evolve. Runs select. slide" Exception bullet. Do not change other bullets.
+6. **`"$SKILL_DIR/content-rules.md"`:** update the "Workflows evolve. Runs select. slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4339/cracktro/#workflows-evolve
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|\(#[0-9]+\)'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #workflows-evolve
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|\(#[0-9]+\)'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check lineage text stays inside its rows and the ring's centre label clears the nodes at the final "today" step.

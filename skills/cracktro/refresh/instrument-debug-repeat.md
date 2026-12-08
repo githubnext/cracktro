@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Instrument · Debug ·
 
 # Refresh: Instrument · Debug · Repeat
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `instrument-debug-repeat.mjs`, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -36,7 +38,7 @@ Recompute with `instrument-debug-repeat.mjs`, then patch `deck.js`. Read-only on
 ## 4. Queries
 
 ```bash
-node .github/skills/cracktro/refresh/instrument-debug-repeat.mjs 2026-10-20 2026-12-04 > "$TMPDIR/idr.json"
+node "$SKILL_DIR/refresh/instrument-debug-repeat.mjs" 2026-10-20 2026-12-04 > "$TMPDIR/idr.json"
 jq -c 'del(.grid.codes, .grid.dirs)' "$TMPDIR/idr.json"
 ```
 
@@ -48,7 +50,7 @@ Replace `D` in the slide with `grid.codes`, `grid.dirs`, `grid.sections`, `grid.
 
 ## 6. Validation
 
-`node --check docs/public/cracktro/deck.js`; `node .github/skills/cracktro/story/check.mjs`; `node .github/skills/cracktro/refresh/evidence.mjs`; `.stage` screenshots of each beat (arrow keys step them); content rules (no PR numbers, people or URLs on the slide).
+`node --check "$DECK_DIR/deck.js"`; `node "$SKILL_DIR/story/check.mjs"`; `node "$SKILL_DIR/refresh/evidence.mjs"`; `.stage` screenshots of each beat (arrow keys step them); content rules (no PR numbers, people or URLs on the slide).
 
 ## 7. Pitfalls
 
