@@ -1488,7 +1488,8 @@
     sound,
     type: TYPE,
     skins: SKINS,
-    // Optional integrations: a docs build may define these (captions.js, voice/index.js loaded before deck.js).
+    // The scaffold seeds captions.js; a docs build refreshes it. Recorded voice is optional (voice/index.js).
+    // Load both integrations before deck.js.
     captions: window.CracktroCaptions,
     voice: window.CracktroVoice,
   });
