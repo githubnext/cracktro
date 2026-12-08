@@ -254,7 +254,7 @@
   // group -> [header title, subtitle, pinned header id]; groups without an entry (intro, finale) get no header slide.
   const BANDS = {
     features: ["Features", "Animated worlds, moving diagrams and interactive stories", "features"],
-    build: ["Build with the skill", "Prompts, slides, voices, themes, sound and publishing", "build-with-the-skill"],
+    build: ["Build with the skill", "Prompts, data stories, slides, voices, themes, sound and publishing", "build-with-the-skill"],
     move: ["Navigate", "Bands, steps, columns, search and the map", "navigate"],
     show: ["Present", "Kiosk, captions, voice and pointing tools", "present"],
   };
