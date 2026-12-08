@@ -29,9 +29,9 @@ its reference deck, not mandatory paths or content policies for other hosts.
   and `stories/deck.json` (deck and band arcs). `gh aw logs --json` downloads files:
   use `-o` scratch, bound collection, and clean logs
   ([data refresh](data-refresh.md#log-downloads-and-scratch)).
-- Gate after phase 4: show the context brief, the product band's features, detected campaigns, cluster table, band plan (each
-  band's theme, question and 3 to 7 slides), deck arc and each AW's thesis. Interactive: confirm with the
-  user. Autopilot: state the assumptions and continue.
+- Phase 4 gate: show the context brief, product features, detected campaigns and experiments, clusters,
+  band plan (theme, question, 3 to 7 slides), deck arc and AW theses. Interactive: confirm with the user.
+  Autopilot: state assumptions and continue.
 
 ## Phases
 
@@ -47,11 +47,11 @@ its reference deck, not mandatory paths or content policies for other hosts.
 
 ## Execution contract
 
-Follow [phases 1–4](#1-research-the-context) for repository research, workflow inventory, intent, evidence
-and a coherent deck arc; use the phase 4 gate above before production. Then read [phase 5](#5-design-the-skin-and-synth)
+Follow [phases 1–4](#1-research-the-context) for research, inventory, evidence and the deck arc.
+Use the phase 4 gate before production. Then read [phase 5](#5-design-the-skin-and-synth)
 for the skin and isolated sound, [phase 6](#6-generate-slides) for production and
 [phase 7](#7-review-verify-and-publish) for editorial review, evidence, preview, tests and PR requirements.
-Follow all seven phases; do not treat the later phases as optional.
+Follow all seven phases. For active trials, use [gh-aw-experiments.md](gh-aw-experiments.md).
 
 When history or team composition supports the thesis, research public dated milestones and aggregate roles
 with sources, windows and snapshots. Daily activity needs reproducible counts including zero days. Consider
@@ -208,6 +208,13 @@ overview slide, not one slide each.
 No AWs at all: the deck becomes "Our automation today" (Actions clusters) plus a finale proposing where AWs
 fit, driven by the context's pain points; skip the per-AW mining and slides.
 
+### Experiments
+
+For each GitHub repository in scope, follow [the experiments playbook](gh-aw-experiments.md).
+Cross-check the deployed declarations and compiled locks against the live ledger; an empty ledger
+alone does not rule out an active trial. Record lifecycle, coverage and sources in `inventory.json`
+as `experiments[]` and keep the discovery status even when no entries qualify.
+
 ### Campaigns
 
 A campaign is one outcome rolled out across many target repositories by an orchestrator AW that selects and
@@ -237,6 +244,10 @@ The repository that hosts the campaigns is a control repository: its deck is a f
 single-AW story, even when it has one campaign.
 
 ## 3. Recover intent and mine evidence
+
+For in-flight experiments, mine variant assignments and observations using
+[the experiments playbook](gh-aw-experiments.md#2-mine-current-results). Keep this evidence
+separate from workflow-wide health or output totals.
 
 Per active AW, run `storytelling.md` stages 1–2 (Intent and Evidence researcher child sessions; batch several AWs
 per session, share `raw/`). Intent first (`story-intent.md`): it decides which signals below matter. Then, in
@@ -272,6 +283,12 @@ scratch. Any number that does not reproduce on a second run is dropped, not roun
   volume), its steps and guardrails (prompt and safe outputs), then measured outcomes; skip clustering.
 
 ## 4. Cluster, discover stories and compose the arc
+
+If at least one in-flight experiment is verified, add one `experiments` band after the
+workflow/campaign bands and before the closing band. Use [the experiments playbook](gh-aw-experiments.md#3-build-and-refresh-the-band)
+to tell the trial, evidence and decision story in 3 to 7 slides, even if results are pending.
+Leave participating workflows in their normal bands; do not pool unlike experiments.
+If none qualifies, omit the band and record whether discovery was complete or blocked.
 
 Campaigns first: every campaign in `inventory.json` `campaigns[]` gets a dedicated band (`group:
 "campaign-<slug>"`), and its orchestrator and workers leave the job-to-be-done clustering below. Never merge
