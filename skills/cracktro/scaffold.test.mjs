@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, STARTER_VOICE, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, starterVoiceFiles, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -94,7 +94,8 @@ test("setup skill installs the release for the universal agent", () => {
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(27 slides\), deck\/slides\.md/);
+  const voiceFiles = starterVoiceFiles();
+  assert.match(run(), new RegExp(`new: deck/index\\.html, deck/deck\\.js, deck/deck/ \\(27 slides\\), deck/slides\\.md, deck/voice/ \\(${voiceFiles.length} files\\)`));
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -150,8 +151,11 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(tags, ["runtime.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
+  assert.deepEqual(tags, ["runtime.js", "captions.js", "voice/index.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
   assert.equal(ids.length, 27);
+  // the tutorial's recorded voice track is copied beside it, one clip per slide
+  assert.deepEqual(voiceFiles, ["index.js", ...slides.map(s => `${s.id}.webm`).sort()].sort());
+  for (const file of voiceFiles) assert.deepEqual(readFileSync(join(dir, "deck/voice", file)), readFileSync(join(STARTER_VOICE, file)), file);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");
@@ -209,8 +213,9 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(match => match[1]);
   assert.equal(scripts[0], "./runtime.js");
   assert.equal(scripts[1], "./captions.js");
+  assert.equal(scripts[2], "./voice/index.js");
   assert.equal(scripts.at(-1), "./deck.js");
-  assert.ok(scripts.slice(2, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
+  assert.ok(scripts.slice(3, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
@@ -258,7 +263,8 @@ test("minimal starter has a title, one generated band, content and finale", t =>
   execFileSync("node", ["--check", join(dir, "talk/deck.js")]);
   assert.doesNotMatch(deck, /feature-stage|gh skill install|const TOURS/);
   assert.equal(existsSync(join(dir, "talk/deck")), false);
-  assert.doesNotMatch(read("index.html"), /src="\.\/deck\//);
+  assert.equal(existsSync(join(dir, "talk/voice")), false);
+  assert.doesNotMatch(read("index.html"), /src="\.\/deck\/|src="\.\/voice\//);
   assert.deepEqual(parseSlides(starterSlides("Small talk", true)).map(slide => slide.id), slides.map(slide => slide.id));
   assert.equal(read("captions.js"), renderCaptions(slides));
   const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js"].map(file => [file, read(file)]));

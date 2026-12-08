@@ -370,7 +370,8 @@
     sound,
     type: TYPE,
     skins: SKINS,
-    // The scaffold seeds captions.js; a docs build refreshes it. Recorded voice is optional (voice/index.js).
+    // The scaffold seeds captions.js; a docs build refreshes it. Recorded voice is optional (voice/index.js): the
+    // tutorial ships one for its own captions; rebuild or delete voice/ when you replace the slides.
     // Load both integrations before deck.js.
     captions: window.CracktroCaptions,
     voice: window.CracktroVoice,

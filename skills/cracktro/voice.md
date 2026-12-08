@@ -13,6 +13,23 @@ Any other slide falls back to browser `speechSynthesis`, so a stale file never s
 - Anchor identities and caption-writing rules are in `tts/personas.md`. Read it before writing captions.
 - Encoding choices and model licences are described in the separate [speech-audio-encoding skill](https://github.com/github/gh-aw/blob/main/.github/skills/speech-audio-encoding/SKILL.md).
 
+## Starter tutorial voice
+
+The tutorial in `starter/` ships a recorded track in `starter/voice/` (`index.js` plus one `.webm` per slide). A fresh
+tutorial scaffold copies it to `<deck>/voice/` and its new `index.html` loads `./voice/index.js` before the slide files;
+`--minimal` and `--scheme light` get neither. When replacing the tutorial with a talk, rebuild the track for the new
+slides or delete `voice/` and the script tag together.
+
+To regenerate the starter track after editing `starter/slides.md` Captions or `tts/voice.json`, from a checkout of this
+skill's repository whose layout deck is the generated demo:
+
+```bash
+rm -rf demo && node skills/cracktro/scaffold.mjs --title Cracktro
+HF_HOME="$TMPDIR/hf" node skills/cracktro/tts/voice.mjs build --python "${VOICE_VENV:?set VOICE_VENV to the existing trusted venv}/bin/python" --jobs 3
+rm -rf skills/cracktro/starter/voice && cp -R demo/voice skills/cracktro/starter/voice
+rm -rf demo && node skills/cracktro/scaffold.mjs --title Cracktro && node skills/cracktro/tts/voice.mjs check
+```
+
 ## When slides or captions change (mandatory)
 
 Adding a slide, or changing a slide's Captions, needs a new clip in the same change. Removing or renaming a slide leaves an orphan clip, which `check` reports. Run these from the repository root, then commit `voice/index.js` together with the changed `.webm` files:
