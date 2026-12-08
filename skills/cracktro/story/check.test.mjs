@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -430,7 +430,7 @@ test("empty default dossier directories fall through to populated scratch storie
   assert.deepEqual(defaultPaths(root), [scratch]);
   const result = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(result.stdout.includes(`story sources: ${scratch}`), result.stdout);
+  assert.ok(result.stdout.includes(`story sources: ${realpathSync(scratch)}`), result.stdout);
   writeFileSync(join(root, "deck/stories/sample.json"), JSON.stringify(valid()));
   assert.deepEqual(defaultPaths(root), [join(root, "deck/stories")]);
   writeFileSync(join(root, "stories/sample.json"), "{bad json");
