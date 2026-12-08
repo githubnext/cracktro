@@ -289,3 +289,19 @@ test("built-in techno bed: level drives layers and tempo, stops on 0, mute and a
   k.techno(1);
   assert.equal(lv.timers.size, 0, "extend replaces the built-in bed");
 });
+
+test("built-in break-timer clock: ticks ahead on the dry bus past the cue window, rings, opts out", () => {
+  const a = load();
+  const s = a.synth({});
+  a.at(30);
+  s.clock.tick(5, 0.2);
+  assert.ok(a.log.some(l => /^src\d+\.start\(30\.21,/.test(l)), "the tick lands `at` seconds ahead, past the 15 s cue window");
+  assert.ok(a.log.some(l => /^gain\d+->gain3$/.test(l)), "on the dry bus");
+  const n = a.log.length;
+  s.clock.ring();
+  assert.equal(a.log.slice(n).filter(l => /^osc\d+\.start/.test(l)).length, 16, "a four-note bell chime");
+  assert.equal(load().synth({ clock: false }).clock, undefined, "clock: false drops it");
+  const m = load();
+  m.synth({ muted: true }).clock.tick(1);
+  assert.equal(m.log.length, 0, "muted decks stay silent");
+});

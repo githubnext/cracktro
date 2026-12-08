@@ -422,6 +422,8 @@ adapt it to the context rather than assuming a silent starter. Prefer
 `create({ sound })`. A custom sound implementation must satisfy `Sound` in
 `runtime.d.ts` (required `muted`, `toggle`, `cut`, `techno`, `slide`, `touch`,
 `step`; optional `theme`, `unlock`, `clock`, `notify`, `ui`).
+`synth` ships the break timer's `clock` (a tick-tock each second and a chime at
+zero); pass `clock: false` to drop it.
 
 - One WebAudio context created on the first gesture; a persistent `master` gain into a compressor and delay;
   a per-slide `out` bus that `cut()` fades and replaces, so themes never leak (`mechanics.md`, Audio

@@ -809,25 +809,40 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         }
       }
     });
-    await t.test("the break timer slides like a slide: in from the right, and ←/→ slide the time", async () => {
+    await t.test("the break timer opens with the clock sliding up and its controls sliding down, and ←/→ slide the time", async () => {
       const slides = async query => {
         const p = await page(query, 1280, 720);
-        return p.evaluate(() => {
+        return p.evaluate(async () => {
           const tmr = document.querySelector(".cr-tmr"), time = document.querySelector(".cr-tmr-n");
           document.querySelector(".cr-tmb").click();
+          await new Promise(r => setTimeout(r, 150));
+          const running = document.getAnimations().map(a => `${a.effect.pseudoElement}:${a.animationName}`).filter(n => /tmr-/.test(n)).sort();
+          while (!tmr.open) await new Promise(r => setTimeout(r, 20));
           const shift = key => {
             for (const a of time.getAnimations()) a.cancel();
             tmr.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
             return time.getAnimations().map(a => a.effect.getKeyframes()[0].transform);
           };
           const frames = name => [...document.styleSheets].flatMap(s => [...s.cssRules]).find(r => r.type === CSSRule.KEYFRAMES_RULE && r.name === name)?.cssText;
-          return { right: shift("ArrowRight"), left: shift("ArrowLeft"), in: frames("tmr-in"), out: frames("tmr-out") };
+          const vt = sel => getComputedStyle(document.querySelector(sel)).viewTransitionName;
+          return {
+            right: shift("ArrowRight"), left: shift("ArrowLeft"), up: frames("tmr-up"), down: frames("tmr-down"),
+            names: [vt(".cr-tmr-dial"), vt(".cr-tmr > .cr-smp-bar"), vt(".cr-tmr-bar"), vt(".cr-tmr-hint")], running,
+          };
         });
       };
       const moving = await slides("?motion=1");
       assert.deepEqual([moving.right, moving.left], [["translateX(40%)"], ["translateX(-40%)"]]);
-      assert.match(moving.in, /translateX\(100%\)/);
-      assert.match(moving.out, /translateX\(100%\)/);
+      assert.match(moving.up, /translateY\(100vh\)/);
+      assert.match(moving.down, /translateY\(-80px\)/);
+      assert.deepEqual(moving.names, ["cracktro-timer-clock", "cracktro-timer-head", "cracktro-timer-controls", "cracktro-timer-hint"]);
+      assert.deepEqual(moving.running, [
+        "::view-transition-new(cracktro-timer):tmr-in",
+        "::view-transition-new(cracktro-timer-clock):tmr-up",
+        "::view-transition-new(cracktro-timer-controls):tmr-down",
+        "::view-transition-new(cracktro-timer-head):tmr-down",
+        "::view-transition-new(cracktro-timer-hint):tmr-down",
+      ]);
       const still = await slides("?motion=0");
       assert.deepEqual([still.right, still.left], [[], []], "no slide with animations off");
     });
