@@ -142,13 +142,21 @@
     );
   const resetIndex = () => (charIndex = 0);
 
-  /** @param {HTMLElement} el @param {number} [n] @returns {CracktroDeck.Reveal} */
-  const reveal = (el, n = 0) => {
+  /** @param {HTMLElement} el @param {number} [n] @param {CracktroDeck.RevealOptions} [options] @returns {CracktroDeck.Reveal} */
+  const reveal = (el, n = 0, options = {}) => {
     if (!Number.isInteger(n) || n < 0) throw new Error("CracktroDeck.reveal: step count must be a nonnegative integer");
+    const { onStep } = options ?? {};
+    if (onStep != null && typeof onStep !== "function") throw new Error("CracktroDeck.reveal: onStep must be a function");
+    const valid = at => Number.isInteger(at) && at >= 0 && (n === 0 || at <= n);
     const items = [...el.querySelectorAll("[data-step]")].map(node => {
       const raw = node.getAttribute("data-step"), at = Number(raw);
-      if (!raw?.trim() || !Number.isInteger(at) || at < 0 || (n > 0 && at > n))
-        throw new Error(`CracktroDeck.reveal: invalid data-step "${raw}" for ${n} steps`);
+      if (!raw?.trim() || !valid(at)) throw new Error(`CracktroDeck.reveal: invalid data-step "${raw}" for ${n} steps`);
+      return { node, at };
+    });
+    // data-lit="1 3": lit (cr-reveal-lit) exactly at the listed steps, independent of the data-step reveal states.
+    const lit = [...el.querySelectorAll("[data-lit]")].map(node => {
+      const raw = node.getAttribute("data-lit") ?? "", at = raw.trim() ? raw.trim().split(/\s+/).map(Number) : [];
+      if (!at.every(valid)) throw new Error(`CracktroDeck.reveal: invalid data-lit "${raw}" for ${n} steps`);
       return { node, at };
     });
     let i = 0;
@@ -158,6 +166,9 @@
         node.classList.add("cr-reveal-item");
         for (const name of ["future", "current", "previous"]) node.classList.toggle(`cr-reveal-${name}`, name === state);
       }
+      for (const { node, at } of lit) node.classList.toggle("cr-reveal-lit", at.includes(i));
+      if (el.dataset) el.dataset.step = String(i);
+      onStep?.(i, n);
     };
     const reset = (dir = 1) => { i = dir < 0 ? n : 0; paint(); };
     reset();

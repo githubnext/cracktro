@@ -65,7 +65,6 @@ window.CracktroDeck.slide({
         )
       )
     );
-    const st = steps(el, 3);
     const paint = () => {
       const step = Number(el.dataset.step);
       bars[bars.length - 1].classList.toggle("focus", step >= 3);
@@ -74,7 +73,7 @@ window.CracktroDeck.slide({
         `Illustrative bar chart of eight run durations in minutes, on a zero to 16 minute scale: ${values.join(", ")}.${step >= 1 ? " The fictional reference is 8 minutes." : ""}${step >= 2 ? " The median is 5.5 minutes." : ""}${step >= 3 ? " The longest run is 14 minutes, 6 above the reference." : ""}`
       );
     };
-    paint();
+    const st = steps(el, 3, { onStep: paint });
     return {
       id: "feature-data-story",
       group: "features",
@@ -87,19 +86,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

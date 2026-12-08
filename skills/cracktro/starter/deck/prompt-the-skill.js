@@ -95,9 +95,8 @@ window.CracktroDeck.slide({
       "A second prompt, “Use /cracktro to tighten the speaker notes on #kiosk-captions-and-voice”, swaps them out: only speaker-notes.md loads.",
       "The second prompt names three things: the skill (/cracktro), the outcome (tighten the speaker notes) and the slide id (#kiosk-captions-and-voice).",
     ];
-    const st = steps(el, 4);
     const paint = () => diagram.setAttribute("aria-label", aria[Number(el.dataset.step)]);
-    paint();
+    const st = steps(el, 4, { onStep: paint });
     return {
       id: "prompt-the-skill",
       group: "build",
@@ -106,19 +105,10 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
-        paint();
       },
       steps: st.steps,
-      onNext() {
-        const moved = st.onNext();
-        paint();
-        return moved;
-      },
-      onPrev() {
-        const moved = st.onPrev();
-        paint();
-        return moved;
-      },
+      onNext: st.onNext,
+      onPrev: st.onPrev,
     };
   },
 });

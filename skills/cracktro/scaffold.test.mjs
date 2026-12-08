@@ -727,8 +727,9 @@ class TestElement {
     return this.children.flatMap(child => (child instanceof TestElement ? [child, ...child.descendants()] : []));
   }
   querySelectorAll(selector) {
-    assert.equal(selector, "[data-step]");
-    return this.descendants().filter(child => child.getAttribute("data-step") !== undefined);
+    const attr = { "[data-step]": "data-step", "[data-lit]": "data-lit" }[selector];
+    assert.ok(attr, selector);
+    return this.descendants().filter(child => child.getAttribute(attr) !== undefined);
   }
   get textContent() {
     return this.children.map(child => (child instanceof TestElement ? child.textContent : String(child))).join("");
@@ -969,7 +970,7 @@ test("starter data slide redraws only the edited row's card and holds a measured
   const nodes = slide.el.descendants();
   const slots = nodes.filter(node => node.classList.contains("ct-dd-slot"));
   const drawn = () => slots.map(slot => slot.classList.contains("drawn"));
-  const shown = text => nodes.some(node => node.classList.contains("ct-dd-x") && node.classList.contains("cur") && node.textContent.includes(text));
+  const shown = text => nodes.some(node => node.classList.contains("ct-dd-x") && node.classList.contains("cr-reveal-lit") && node.textContent.includes(text));
   slide.enter(1);
   assert.deepEqual(drawn(), [false, false, false, false]);
   slide.onNext();
@@ -996,7 +997,7 @@ test("starter data slide redraws only the edited row's card and holds a measured
 test("starter anatomy slide lights each half, then renames it in both while the id stays lit", () => {
   const slide = loadStarter().find(item => item.id === "anatomy-of-a-slide");
   const nodes = slide.el.descendants();
-  const lit = () => nodes.filter(node => node.classList.contains("hl")).map(node => node.textContent);
+  const lit = () => nodes.filter(node => node.classList.contains("cr-reveal-lit")).map(node => node.textContent);
   slide.enter(1);
   assert.deepEqual(lit(), []);
   slide.onNext();
@@ -1015,7 +1016,7 @@ test("starter anatomy slide lights each half, then renames it in both while the 
   const still = loadStarter(true).find(item => item.id === "anatomy-of-a-slide");
   still.enter(1);
   assert.equal(still.el.dataset.step, "4");
-  assert.deepEqual(still.el.descendants().filter(node => node.classList.contains("hl")), []);
+  assert.deepEqual(still.el.descendants().filter(node => node.classList.contains("cr-reveal-lit")), []);
 });
 
 test("sound demo reopens its cue window before playing a reveal", () => {

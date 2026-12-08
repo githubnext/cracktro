@@ -135,18 +135,8 @@
     const em = t => h("em", {}, t);
     const card = (label, title, ...body) => h("div", { class: "ct-card" }, label ? h("div", { class: "ct-lbl" }, label) : null, title ? h("h3", {}, title) : null, ...body);
     const at = (n, el) => (el.setAttribute("data-step", String(n)), el);
-    // Keep the section's step in sync for slide-specific CSS and visualizations.
-    const steps = (el, n) => {
-      const st = reveal(el, n);
-      const sync = fn => (...args) => {
-        const result = fn(...args);
-        el.dataset.step = String(st.steps()[0]);
-        return result;
-      };
-      const enter = sync(st.enter);
-      enter();
-      return { enter, steps: st.steps, onNext: sync(st.onNext), onPrev: sync(st.onPrev) };
-    };
+    // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
+    const steps = (el, n, options) => reveal(el, n, options);
     return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, kbd, keys, row, head, em, card, at, steps };
   };
 

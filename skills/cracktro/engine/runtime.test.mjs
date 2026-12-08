@@ -8,8 +8,8 @@ const helpers = new Function("h", `${source.slice(source.indexOf("  const chrome
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
 
 const reveal = new Function(`${source.slice(source.indexOf("  const reveal ="), source.indexOf("  // Show evidence:"))} return reveal;`)();
-function revealFixture(markers) {
-  const nodes = markers.map(marker => {
+function revealFixture(markers, litMarkers = [], dataset) {
+  const node = marker => {
     const classes = new Set(["deck-card", "on"]);
     return {
       getAttribute: () => marker,
@@ -19,10 +19,16 @@ function revealFixture(markers) {
       },
       classes,
     };
-  });
+  };
+  const nodes = markers.map(node), lit = litMarkers.map(node);
   return {
     nodes,
-    querySelectorAll(selector) { assert.equal(selector, "[data-step]"); return nodes; },
+    lit,
+    dataset,
+    querySelectorAll(selector) {
+      assert.ok(["[data-step]", "[data-lit]"].includes(selector));
+      return selector === "[data-step]" ? nodes : lit;
+    },
   };
 }
 const revealStates = el => el.nodes.map(node =>
@@ -81,6 +87,33 @@ test("reveal rejects invalid step counts and markers before changing classes", (
     assert.throws(() => reveal(el, 2), /invalid data-step/);
     assert.deepEqual([...el.nodes[0].classes], ["deck-card", "on"]);
   }
+});
+
+test("reveal mirrors the step, lights data-lit lists and reports every change", () => {
+  const el = revealFixture(["1", "2"], ["1 2", "2", "", "0"], {}), seen = [];
+  const r = reveal(el, 2, { onStep: (step, total) => seen.push([step, total, el.dataset.step]) });
+  const lit = () => el.lit.map(node => node.classes.has("cr-reveal-lit"));
+  assert.deepEqual(seen, [[0, 2, "0"]]);
+  assert.deepEqual(lit(), [false, false, false, true]);
+  r.onNext();
+  assert.deepEqual(lit(), [true, false, false, false]);
+  r.onNext();
+  assert.equal(r.onNext(), false);
+  assert.deepEqual(lit(), [true, true, false, false]);
+  r.onPrev();
+  r.enter(-1);
+  assert.deepEqual(seen.map(([step]) => step), [0, 1, 2, 1, 2]);
+  assert.equal(el.dataset.step, "2");
+  assert.ok(el.lit.every(node => node.classes.has("deck-card")));
+});
+
+test("reveal rejects invalid data-lit lists and onStep before changing classes", () => {
+  for (const marker of ["3", "1 x", "-1", "1.5"]) {
+    const el = revealFixture(["1"], [marker]);
+    assert.throws(() => reveal(el, 2), /invalid data-lit/);
+    assert.deepEqual([...el.nodes[0].classes], ["deck-card", "on"]);
+  }
+  assert.throws(() => reveal(revealFixture(["1"]), 2, { onStep: "paint" }), /onStep must be a function/);
 });
 
 test("HTML and SVG builders append recursively nested children in order", () => {

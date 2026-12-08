@@ -53,17 +53,16 @@ materially different visualizations.
 ### Code ↔ consequence split
 
 - **Layout:** file panel left (tab with filename, numbered lines, syntax spans), resulting run/diagram right; optional footer strip (`gha-foot`) tying it to gh-aw.
-- **Mechanics:** tag each code line *and* each diagram part with `data-s="<stages>"` (space-separated, so one line can light several stages). One `show(s)` toggles `.focus` on the slide and `.hl` on matching parts; CSS dims everything else.
+- **Mechanics:** tag each code line *and* each diagram part with `data-lit="<stages>"` (space-separated, so one line can light several stages). `reveal(el, LAST)` toggles `cr-reveal-lit` on matching parts and mirrors the stage on `el.dataset.step`; CSS dims everything else. No `show(s)` or hook wrapping needed (`mechanics.md` "Opt-in per-step emphasis").
 - **Why:** the eye jumps between cause and effect with no narration needed.
 
 ```js
-const parts = [...el.querySelectorAll("[data-s]")];
-const show = s => { stage = s; el.classList.toggle("focus", s > 0);
-  for (const p of parts) p.classList.toggle("hl", p.dataset.s.split(" ").includes(String(s))); };
-// enter(dir) { show(dir < 0 ? LAST : 0); }  onNext: if (stage >= LAST) return false; show(stage + 1); return true;
+const ln = (s, ...kids) => h("span", { class: "x-ln", "data-lit": s }, ...kids);
+// …build el from ln("1 3", …) lines and h("div", { class: "x-box", "data-lit": "2" }, …) parts
+return { group: "story", el, ...reveal(el, LAST) };
 ```
 ```css
-.x.focus :is(.x-ln, .x-box) { opacity: .35; }  .x.focus :is(.x-ln.hl, .x-box.hl) { opacity: 1; }
+.x:not([data-step="0"]) :is(.x-ln, .x-box) { opacity: .35; }  .x :is(.x-ln, .x-box).cr-reveal-lit { opacity: 1; }
 ```
 
 ### Transform pipeline

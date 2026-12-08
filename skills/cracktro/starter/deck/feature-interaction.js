@@ -97,11 +97,10 @@ window.CracktroDeck.slide({
         at(5, h("p", { class: "ct-note ct-il-note" }, kbd("←"), h("span", {}, "retraces a beat;"), kbd("⌘/Alt"), kbd("→"), h("span", {}, "jumps to the next slide.")))
       )
     );
-    const st = steps(el, 5);
     const paint = () => svg.setAttribute("aria-label", aria[Number(el.dataset.step)]);
     // .snap stops the lap marker from spinning back when the slide is entered; stepping removes it so laps animate.
-    const move = moved => (svg.classList.toggle("snap", false), paint(), moved);
-    paint();
+    const move = moved => (svg.classList.toggle("snap", false), moved);
+    const st = steps(el, 5, { onStep: paint });
     return {
       id: "feature-interaction",
       group: "features",
@@ -111,7 +110,6 @@ window.CracktroDeck.slide({
       enter(dir) {
         svg.classList.toggle("snap", true);
         st.enter(dir);
-        paint();
       },
       steps: st.steps,
       onNext: () => move(st.onNext()),
