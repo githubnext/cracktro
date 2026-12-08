@@ -2613,7 +2613,6 @@
   .smp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 8px; }
   .smp-h { flex: 1; margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
   .smp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
-  .smp-bar .smp-scheme[aria-pressed="true"] { box-shadow: inset 0 -3px currentColor; }
   .smp-bar .smp-scheme:disabled { opacity: .5; cursor: not-allowed; }
   .smp-bar .smp-a11y {
     min-block-size: 44px; padding: 6px; border: 0; background: transparent; color: inherit;
@@ -7097,13 +7096,13 @@
       smpLink.value = smpSel.size ? deepLink([`slide=${encodeURIComponent(slides[first].id)}`, `view=${b64e(spec)}`]) : "";
       smpApply.disabled = smpCopy.disabled = !smpSel.size;
     }
-    // Light mode switch for scheme "auto" decks (the break timer has its own dock button); a skin that forces light
-    // mode disables it.
-    const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }, "Light mode") : null;
+    // Light/Dark mode switch for scheme "auto" decks (the break timer has its own dock button): it names the mode it
+    // switches to; a skin that forces light mode disables it.
+    const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }) : null;
     const paintScheme = () => {
       if (!smpScheme) return;
       const forced = SKINS[skin]?.scheme === "light";
-      smpScheme.setAttribute("aria-pressed", String(MODE === "light"));
+      smpScheme.textContent = MODE === "light" ? "Dark mode" : "Light mode";
       smpScheme.disabled = forced;
       smpScheme.title = forced ? "This skin is always light" : MODE === "light" ? "Switch to dark mode" : "Switch to light mode";
     };

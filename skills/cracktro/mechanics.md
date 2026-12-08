@@ -365,7 +365,8 @@ autoplay locally without modifying saved mute state.
 
 N opens speaker notes; Ctrl+1/2/3 provide zoom, drawing and timer. The break
 timer also has a dock button beside share, kept in kiosk mode. In a
-`scheme: "auto"` deck the slide map bar has a Light mode switch.
+`scheme: "auto"` deck the slide map bar has a switch labelled with the mode it
+turns on (Light mode or Dark mode).
 Leaving zoom erases the arrows and boxes on the slide (and on any slide drawn
 on while zoomed), as in ZoomIt.
 Evidence opens from the flow node that represents its source (an `aw` node's

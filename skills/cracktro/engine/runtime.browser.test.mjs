@@ -478,15 +478,15 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       const sw = () => p.evaluate(() => {
         const b = document.querySelector(".cr-smp .cr-smp-scheme");
         return {
-          pressed: b.getAttribute("aria-pressed"), disabled: b.disabled, title: b.title, scheme: document.documentElement.dataset.scheme,
+          label: b.textContent, disabled: b.disabled, title: b.title, scheme: document.documentElement.dataset.scheme,
           saved: localStorage.getItem("aw-scheme"), timer: [...document.querySelectorAll(".cr-smp-bar button")].some(x => /break timer/i.test(x.textContent)),
         };
       });
-      assert.deepEqual(await sw(), { pressed: "false", disabled: false, title: "Switch to light mode", scheme: "dark", saved: null, timer: false });
+      assert.deepEqual(await sw(), { label: "Light mode", disabled: false, title: "Switch to light mode", scheme: "dark", saved: null, timer: false });
       await p.evaluate(() => document.querySelector(".cr-smp-scheme").click());
-      assert.deepEqual(await sw(), { pressed: "true", disabled: false, title: "Switch to dark mode", scheme: "light", saved: "light", timer: false });
+      assert.deepEqual(await sw(), { label: "Dark mode", disabled: false, title: "Switch to dark mode", scheme: "light", saved: "light", timer: false });
       await p.evaluate(() => CracktroDeck.deck().skin("paper"));
-      assert.deepEqual(await sw(), { pressed: "true", disabled: true, title: "This skin is always light", scheme: "light", saved: "light", timer: false });
+      assert.deepEqual(await sw(), { label: "Dark mode", disabled: true, title: "This skin is always light", scheme: "light", saved: "light", timer: false });
       await p.evaluate(() => CracktroDeck.deck().skin("plain"));
       await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
       await frames();
