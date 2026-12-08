@@ -28,6 +28,7 @@ test("Pages preparation installs the pinned skill before using it", () => {
   assert.match(install, /GH_TOKEN: \$\{\{ github\.token \}\}/);
   assert.match(install, /gh skill install githubnext\/cracktro cracktro/);
   assert.match(install, /--agent universal --scope project --pin (?:v\d+\.\d+\.\d+|[a-f0-9]{40}) --force/);
+  assert.doesNotMatch(install, /--pin v0\.1\.0(?:\s|$)/, "v0.1.0 does not support --validate-sources");
 });
 
 test("Pages preparation delegates source validation to scaffold before creating files", () => {

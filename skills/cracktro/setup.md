@@ -167,6 +167,8 @@ talk sources. No AI, live data, voice generation or commits. Each runner uses
 or commit used to author the deck, replacing the example version. `metadata.github-ref` or
 `metadata.github-pinned` can record it; resolve moving branches or mutable tags to commit SHAs.
 `metadata.github-tree-sha` is a tree SHA, not a commit. Never silently replace local skill changes.
+The pinned version must support `--validate-sources`; `v0.1.0` does not. Upgrade the authoring skill
+and pin the same supporting revision in CI. The example uses a commit until a supporting release exists.
 
 Runner needs GitHub CLI with preview `gh skill install` and public skill-repository access. `GH_TOKEN`
 supplies the job's read-only `GITHUB_TOKEN`. `--force` replaces the runner's local install. If the deck
@@ -268,7 +270,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh skill install githubnext/cracktro cracktro \
-            --agent universal --scope project --pin v0.1.0 --force
+            --agent universal --scope project --pin c5ec288bc5d426f069ba394e8186c01ca0c28ee0 --force
       - name: Prepare cracktro
         run: |
           if [ -e _cracktro-site ] || [ -L _cracktro-site ]; then
