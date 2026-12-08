@@ -258,6 +258,8 @@ declare namespace CracktroDeck {
     whoosh?: boolean;
     /** Button-click feedback per kind (event lists or `(t, kind)` functions, played on the ui bus; a missing kind uses `press`), or false for none. Default: a soft tick, toggles blip up or down. */
     ui?: false | Partial<Record<SynthUiKind, SynthBody>>;
+    /** Set false to drop the built-in break-timer sounds (`clock.tick`, a tick-tock every second, and `clock.ring`, a chime at zero); `extend` may replace them. */
+    clock?: false;
     /** Extra or replacement methods (e.g. `clock`, or a custom `techno` bed) built from the voice kit. */
     extend?(kit: SynthKit, sound: Sound): Record<string, any>;
   }

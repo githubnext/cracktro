@@ -2117,6 +2117,22 @@
           }
         });
       },
+      // the break timer's sounds on the dry bus (no echo, outlives slide changes, past the in-slide cue window): a
+      // tick-tock `at` seconds ahead, brighter over the last ten seconds, and a rising bell chime at zero
+      clock:
+        spec.clock === false
+          ? undefined
+          : {
+              tick: (n = 0, at = 0) =>
+                play(t => {
+                  const s = t + Math.max(0, +at || 0),
+                    hi = n % 2 === 1,
+                    last = n > 0 && n <= 10;
+                  click(s, hi ? 3200 : 2400, last ? 0.11 : 0.08, 8, dry);
+                  osc("sine", (hi ? 1760 : 1320) * (last ? 1.5 : 1), s, 0.03, last ? 0.03 : 0.018, { dest: dry, a: 0.001 });
+                }),
+              ring: () => play(t => [84, 88, 91, 96].forEach((m, i) => bell(m, t + i * 0.16, 0.09, 1.8, dry))),
+            },
       // how many sounds were requested; create() compares it around a click to avoid doubling feedback
       get played() {
         return played;
@@ -2880,16 +2896,28 @@
   .tmr-hint { margin: 0; font: 500 12px/1.4 var(--mono); color: #9198a1; text-align: center; }
   @media (prefers-reduced-motion: reduce) { .tmr-arc { transition: none; } .tmr.over .tmr-n { animation: none; } }
   /* opening and closing ride a View Transition where the browser has one (skipped under reduced motion or animations
-     off): like a next slide, the timer pushes in from the right over the live deck (whose own snapshot does not
-     crossfade) and slides back out to the right on close, with the slides' duration and easing */
+     off): the clock slides up into place from below while the title bar, controls and hint slide down into place
+     over a fading backdrop, the live deck staying put (its own snapshot does not crossfade); closing reverses it */
   .tmr[open] { view-transition-name: cracktro-timer; }
-  @keyframes tmr-in { from { transform: translateX(100%); } }
-  @keyframes tmr-out { to { transform: translateX(100%); } }
-  ::view-transition-new(cracktro-timer):only-child { animation: tmr-in .8s cubic-bezier(.26,.86,.44,.985) both; }
-  ::view-transition-old(cracktro-timer):only-child { animation: tmr-out .8s cubic-bezier(.26,.86,.44,.985) both; }
+  .tmr[open] .tmr-dial { view-transition-name: cracktro-timer-clock; }
+  .tmr[open] > .smp-bar { view-transition-name: cracktro-timer-head; }
+  .tmr[open] .tmr-bar { view-transition-name: cracktro-timer-controls; }
+  .tmr[open] .tmr-hint { view-transition-name: cracktro-timer-hint; }
+  @keyframes tmr-in { from { opacity: 0; } }
+  @keyframes tmr-out { to { opacity: 0; } }
+  @keyframes tmr-up { from { transform: translateY(100vh); } }
+  @keyframes tmr-sink { to { transform: translateY(100vh); } }
+  @keyframes tmr-down { from { transform: translateY(-80px); opacity: 0; } }
+  @keyframes tmr-lift { to { transform: translateY(-80px); opacity: 0; } }
+  ::view-transition-new(cracktro-timer):only-child { animation: tmr-in .5s ease-out both; }
+  ::view-transition-old(cracktro-timer):only-child { animation: tmr-out .5s ease-in both; }
+  ::view-transition-new(cracktro-timer-clock):only-child { animation: tmr-up .8s cubic-bezier(.26,.86,.44,.985) both; }
+  ::view-transition-old(cracktro-timer-clock):only-child { animation: tmr-sink .8s cubic-bezier(.26,.86,.44,.985) both; }
+  ::view-transition-new(cracktro-timer-head):only-child, ::view-transition-new(cracktro-timer-controls):only-child, ::view-transition-new(cracktro-timer-hint):only-child { animation: tmr-down .8s cubic-bezier(.26,.86,.44,.985) both; }
+  ::view-transition-old(cracktro-timer-head):only-child, ::view-transition-old(cracktro-timer-controls):only-child, ::view-transition-old(cracktro-timer-hint):only-child { animation: tmr-lift .8s cubic-bezier(.26,.86,.44,.985) both; }
   html.tmr-vt::view-transition-old(root) { display: none; }
   html.tmr-vt::view-transition-new(root) { animation: none; }
-  @media (prefers-reduced-motion: reduce) { ::view-transition-group(cracktro-timer), ::view-transition-old(cracktro-timer), ::view-transition-new(cracktro-timer) { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { html.tmr-vt::view-transition-group(*), html.tmr-vt::view-transition-old(*), html.tmr-vt::view-transition-new(*) { animation: none; } }
   body.light .tmr { --c: #0969da; background: #f6f8faf0; color: #1f2328; }
   body.light .tmr.paused { --c: #59636e; }
   body.light .tmr.over { --c: #bc4c00; }
