@@ -457,22 +457,33 @@ test("starter visualization demo morphs one dataset through three recorded conce
   assert.equal(still.el.dataset.step, "3");
 });
 
-test("starter data example reveals matching source rows and cards", () => {
+test("starter data slide redraws only the edited row's card and holds a measured row until it has provenance", () => {
   const slide = loadStarter().find(item => item.id === "data-driven-augmentation");
   const nodes = slide.el.descendants();
-  const rows = nodes.filter(node => node.classList.contains("ct-code-line"));
-  const cards = nodes.filter(node => node.classList.contains("ct-data-items"))[0].children;
+  const slots = nodes.filter(node => node.classList.contains("ct-dd-slot"));
+  const drawn = () => slots.map(slot => slot.classList.contains("drawn"));
+  const shown = text => nodes.some(node => node.classList.contains("ct-dd-x") && node.classList.contains("cur") && node.textContent.includes(text));
   slide.enter(1);
-  for (let i = 0; i < cards.length; i++) {
-    assert.match(rows[i].textContent, new RegExp(cards[i].children[1].textContent));
-    slide.onNext();
-    assert.ok(rows[i].classList.contains("on"));
-    assert.ok(cards[i].classList.contains("on"));
-    if (i + 1 < cards.length) assert.ok(!cards[i + 1].classList.contains("on"));
-  }
+  assert.deepEqual(drawn(), [false, false, false, false]);
+  slide.onNext();
+  assert.deepEqual(drawn(), [true, true, true, false]);
+  slide.onNext();
+  assert.deepEqual(
+    slots.map(slot => slot.classList.contains("dim")),
+    [true, false, true, true]
+  );
+  assert.ok(shown("redrawn") && shown("auto-advance; Esc stops"));
+  slide.onNext();
+  assert.ok(!slots[3].classList.contains("gone") && !slots[3].classList.contains("drawn"));
+  assert.ok(shown("held by check") && shown("refresh guide"));
+  slide.onNext();
+  assert.deepEqual(drawn(), [true, true, true, true]);
+  assert.ok(shown("gh run list") && !shown("held by check"));
   slide.onPrev();
-  assert.ok(!rows[2].classList.contains("on"));
-  assert.ok(!cards[2].classList.contains("on"));
+  assert.ok(!slots[3].classList.contains("drawn"));
+  const still = loadStarter(true).find(item => item.id === "data-driven-augmentation");
+  still.enter(1);
+  assert.equal(still.el.dataset.step, "4");
 });
 
 test("starter anatomy slide lights each half, then renames it in both while the id stays lit", () => {

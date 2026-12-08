@@ -346,7 +346,7 @@ composition: juxtaposed
 animation: progressive-reveal, staged-transition
 devices: highlight, annotation
 
-### One array, many cards {#data-driven-augmentation}
+### Change the row, not the card {#data-driven-augmentation}
 
 #### Notes
 
@@ -354,16 +354,34 @@ illustrative
 
 #### Summary
 
-Step through an illustrative array and the cards rendered from each row; measured figures also need a refresh source.
+Keep repeated content in a few checked rows and let one template draw every card: edit a row and only its card redraws; a measured figure is held until it carries a source, window, snapshot and refresh guide.
 
 #### Keywords
 
-data-driven, augmentation, arrays, map, code, generated cards, slide patterns, illustrative, refresh
+data-driven, augmentation, rows, arrays, map, template, generated cards, check, measured figures, provenance, source, snapshot, refresh, illustrative
 
 #### Captions
 
-- How does one array become a set of cards?
-- Each illustrative row becomes one card; measured figures also need a source and refresh guide.
+- Three cards, three keys. When the kiosk text changes, do you edit the card?
+- No: fix the row and its card redraws; the other two never move.
+- Now a measured number tries to slip in without a source, and the check holds it back.
+- Give it a source, a window, a snapshot and a refresh guide, and it draws like the rest. Press G: Cracktro's own key list is drawn from rows the same way.
+
+#### Reading
+
+[
+  {"type": "text", "text": "Illustrative example. A rows array in deck.js holds three key rows: G, Slide map, find any slide; K, Kiosk; Ctrl+3, Break timer, count down a break. One line, rows.map(row => card(check(row))), draws a card for each row that passes the check. The Kiosk row's text changes from \"run a loop\" to \"auto-advance; Esc stops\": only card 2 redraws, cards 1 and 3 are untouched. A fourth row adds a measured figure, a median run of 5.5 minutes, with no source; the check holds it and card 4 stays empty, listing what it needs: source, window, snapshot and refresh guide. Once the row gains source gh run list, window 30 days, snapshot Dec 1 and refresh guide refresh/runs.md, card 4 draws with that provenance underneath. The keys are real; the measured row and its provenance are synthetic."},
+  {"type": "code", "text": "const rows = [\n  { key: \"G\", title: \"Slide map\", does: \"find any slide\" },\n  { key: \"K\", title: \"Kiosk\", does: \"auto-advance; Esc stops\" },\n  { key: \"Ctrl+3\", title: \"Break timer\", does: \"count down a break\" },\n  { title: \"Median run\", value: \"5.5 min\", measured: true,\n    source: \"gh run list\", window: \"30 days\", snapshot: \"Dec 1\", refresh: \"refresh/runs.md\" },\n];\nrows.map(row => card(check(row)));"}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: transformation, anomaly
+techniques: code-listing, illustration
+composition: single
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation
 
 ### Show evidence {#show-evidence}
 
