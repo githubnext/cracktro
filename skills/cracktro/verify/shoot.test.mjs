@@ -1,13 +1,67 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { captureSlides, parseCLI, selectSlides, screenshotURL } from "./shoot.mjs";
+import { fileURLToPath } from "node:url";
+import { captureSlides, launchBrowser, parseCLI, selectSlides, screenshotURL, withDeckPage } from "./shoot.mjs";
 
 test("CLI help works without optional browser packages", () => {
-  const result = spawnSync(process.execPath, [new URL("./shoot.mjs", import.meta.url).pathname, "--help"], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("./shoot.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
   assert.equal(result.status, 0);
   assert.match(result.stdout, /1280x720/);
   assert.match(result.stdout, /No dependency is installed/);
+});
+
+test("launch delegates temporary profile ownership to Playwright, including Chrome/Edge paths with spaces", async () => {
+  const calls = [];
+  const browser = {};
+  const chromium = { async launch(options) { calls.push(options); return browser; } };
+  assert.equal(await launchBrowser(chromium, {}), browser);
+  assert.deepEqual(calls[0], { headless: true, args: [] });
+  for (const executablePath of [
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  ]) {
+    assert.equal(await launchBrowser(chromium, { CHROME_PATH: executablePath, CRACKTRO_SHOOT_CHROME_ARGS: "  --disable-gpu   --mute-audio " }), browser);
+    assert.deepEqual(calls.at(-1), { headless: true, executablePath, args: ["--disable-gpu", "--mute-audio"] });
+  }
+});
+
+test("profile overrides fail before launch with temporary-profile guidance", async () => {
+  const chromium = { async launch() { assert.fail("must not launch with a profile override"); } };
+  for (const args of ["--user-data-dir=personal", "--disable-gpu --user-data-dir C:\\Users\\someone"]) {
+    await assert.rejects(launchBrowser(chromium, { CRACKTRO_SHOOT_CHROME_ARGS: args }), /Do not set --user-data-dir.*Playwright creates and cleans up.*temporary profile/);
+  }
+});
+
+test("launch errors keep the browser failure and installation guidance", async () => {
+  const chromium = { async launch() { throw new Error("executable missing"); } };
+  await assert.rejects(launchBrowser(chromium, {}), /Cannot launch Chromium: executable missing.*\n.*CHROME_PATH/);
+});
+
+test("verification closes its browser after page setup, navigation, selection and capture failures", async () => {
+  let closed = 0;
+  const page = {
+    on() {}, setDefaultTimeout() {},
+    async goto() { return { ok: () => true }; }, async waitForFunction() {},
+    async evaluate() { return [{ index: 0, id: "intro" }]; },
+  };
+  const browser = { async newPage() { return page; }, async close() { closed++; } };
+  const chromium = { async launch() { return browser; } };
+  const options = { url: "https://example.test/", chromium };
+  assert.equal(await withDeckPage(options, async () => "captured"), "captured");
+  assert.equal(closed, 1);
+  browser.newPage = async () => { throw new Error("page setup failed"); };
+  await assert.rejects(withDeckPage(options, assert.fail), /page setup failed/);
+  assert.equal(closed, 2);
+  browser.newPage = async () => page;
+  page.goto = async () => { throw new Error("navigation failed"); };
+  await assert.rejects(withDeckPage(options, assert.fail), /navigation failed/);
+  assert.equal(closed, 3);
+  page.goto = async () => ({ ok: () => true });
+  await assert.rejects(withDeckPage({ ...options, ids: ["missing"] }, assert.fail), /Unknown slide/);
+  assert.equal(closed, 4);
+  await assert.rejects(withDeckPage(options, async () => { throw new Error("capture failed"); }), /capture failed/);
+  assert.equal(closed, 5);
 });
 
 test("CLI validates URLs, ids and safety options", () => {

@@ -92,6 +92,18 @@ Use each tool's ignore/discovery configuration; Git ignores alone do not stop sc
 For ESLint use flat-config global ignores; preserve Vitest defaults when extending `test.exclude`.
 Do not suppress the reusable skill's own tests.
 
+In the host repository's root `.gitattributes`, add the confirmed repository-relative deck path
+(replace `<deck>`, for example `public/cracktro`):
+
+```gitattributes
+<deck>/** text eol=lf
+```
+
+This keeps deck text files LF on Windows even with `core.autocrlf`, avoiding repeated
+"LF will be replaced by CRLF" warnings. Preserve existing host rules; do not mark binary
+assets as text. For decks containing images, fonts or audio, add more-specific `-text`
+rules below the deck rule for their actual paths/extensions.
+
 ## 4. Check integrations
 
 Optional; mark available only with evidence.
@@ -599,6 +611,22 @@ frames; see [mechanics](mechanics.md#settled-state-and-screenshot-automation). I
 (`playwright-core` requires it); `CHROME_PATH` alone does not provide the Playwright module.
 The CLI installs nothing, and `--help` needs neither prerequisite. If unavailable, report screenshot
 verification as not run; do not add dependencies merely for this optional check.
+
+`shoot.mjs` (and the shared verification launch helper) uses Playwright's `chromium.launch()`,
+which creates a fresh temporary user-data directory for every launch and removes it on browser
+close or launch failure. This also applies when `CHROME_PATH` points to Chrome or Microsoft Edge:
+use the full executable path (not a shell command), e.g. in PowerShell:
+
+```powershell
+$env:CHROME_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+```
+
+An already-running personal browser does not share this profile. Verification closes its browser
+in a `finally` block even when page setup, navigation or capture fails. Do not add `--user-data-dir`
+to `CRACKTRO_SHOOT_CHROME_ARGS` or switch to a persistent personal profile; Playwright owns profile
+isolation and cleanup. Other flags in that variable are whitespace-separated (not shell-quoted paths).
+When invoking a browser directly instead of through these helpers, supply a unique temporary
+`--user-data-dir` and remove it only after the browser exits, including on failure.
 
 ### Optional overflow verification
 
