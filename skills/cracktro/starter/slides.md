@@ -373,20 +373,35 @@ voice track, text to speech, caption hash, stale clip, speechSynthesis, voice.md
 - What stops a recording from saying the wrong thing?
 - Each clip carries a hash of its captions, and a changed caption falls back to browser speech.
 
-### Design a theme {#design-a-theme}
+### One data entry restyles the whole deck {#design-a-theme}
 
 #### Summary
 
-Skins are pure data that restyle backgrounds, chrome, type and sound, cycled live with T.
+A skin is one data entry in SKINS; its background, chrome, type and sound keys restyle every band at once with no slide code changed, and T switches skins live.
 
 #### Keywords
 
-skin, theme, T key, palette, contrast, tokens, theme.md
+skin, theme, T key, palette, contrast, tokens, theme.md, SKINS, projector, dark, type, sound, every band, toast
 
 #### Captions
 
-- Can the deck match a different room or brand?
-- Add a skin with the theme skill, then press T to switch looks live.
+- A bright conference projector washes out a dark deck. Do I restyle every slide?
+- No. You add one entry to SKINS: background, chrome, type and sound, one key each.
+- And the big moment?
+- Every band flips at once while no slide's code changes. Press T and this deck does it for real.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: transformation, accumulation
+techniques: illustration, code-listing
+composition: juxtaposed
+animation: staged-transition, progressive-reveal
+devices: highlight, annotation
 
 ### Sound is data {#sound-is-data}
 

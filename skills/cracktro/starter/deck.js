@@ -418,7 +418,6 @@
     .ct-live { display: grid; grid-template-columns: 250px 1fr; gap: 10px 22px; font-size: 26px; }
     .ct-live dt { font: 500 21px/1.6 var(--mono); color: #8b949e; text-transform: uppercase; letter-spacing: .06em; }
     .ct-live dd { margin: 0; color: #e6edf3; }
-    .ct-skin { font: 700 64px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: var(--ac); }
     .ct-steps { display: grid; gap: 18px; counter-reset: ct; }
     .ct-steps > div { display: grid; grid-template-columns: 64px 1fr; gap: 22px; align-items: start; }
     .ct-steps > div::before { counter-increment: ct; content: counter(ct); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
@@ -685,6 +684,65 @@
     .ct-ev-back p { margin: 0; font-size: 28px; color: #e6edf3; }
     .ct-ev-esc { display: flex; gap: 12px; align-items: center; color: var(--ac); font: 700 40px/1 var(--mono); }
     .ct-ev-back .ct-code { padding: 12px 20px; font-size: 21px; }
+    /* Design a theme: the Projector entry applied to a miniature of this slide key by key, then to every band */
+    .ct-th { display: grid; grid-template-columns: minmax(0, 1fr) 700px; gap: 48px; align-items: start; min-height: 0; }
+    .ct-th-left, .ct-th-right { display: grid; gap: 18px; align-content: start; }
+    .ct-th-file { border: 1px solid #30363d; border-radius: 18px; background: #0d1117e8; overflow: hidden; }
+    .ct-th-tab { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 22px; border-bottom: 1px solid #30363d; font: 500 20px/1.2 var(--mono); }
+    .ct-th-tab b { color: #f0f6fc; font-weight: 600; }
+    .ct-th-tab span { color: var(--ac); letter-spacing: .08em; text-transform: uppercase; font-size: 17px; }
+    .ct-th-code { margin: 0; padding: 12px 0 14px; font: 400 21px/1.5 var(--mono); color: #6e7681; }
+    .ct-th-ln { display: block; padding: 0 18px 0 calc(18px + 4ch); text-indent: -4ch; white-space: pre-wrap; border-left: 4px solid transparent; transition: color .4s, background .4s, border-color .4s; }
+    .ct-th-ln b { font-weight: 500; color: inherit; }
+    .ct-th-ln.done { color: #c9d1d9; }
+    .ct-th-ln.hl { color: #f0f6fc; background: color-mix(in srgb, var(--ac) 16%, transparent); border-left-color: var(--ac); }
+    .ct-th-ln.hl b { color: var(--ac); font-weight: 600; }
+    .ct-th-try { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; align-items: center; padding: 14px 24px; border: 2px dashed var(--ac); border-radius: 16px; font-size: 26px; line-height: 1.3; color: #c9d1d9; }
+    .ct-th-try kbd { grid-row: span 2; font-size: 34px; padding: 6px 18px 4px; border-color: var(--ac); color: var(--ac); }
+    .ct-th-try b { color: #f0f6fc; font-weight: 600; }
+    .ct-th-try small { font-size: 21px; color: #9198a1; }
+    .ct-th-mini, .ct-th-tile { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #3d444d; background: var(--th-base); --th-ui: var(--th-ui-n); }
+    .ct-th-mini { border-radius: 14px; }
+    :is(.ct-th-mini, .ct-th-tile).ui { --th-ui: var(--th-ui-p); }
+    .ct-th-glow, .ct-th-pat { position: absolute; transition: opacity .7s; }
+    .ct-th-pat { inset: 0; background: var(--th-pat); }
+    .ct-th-pat.p, .bg > .ct-th-pat.n { opacity: 0; }
+    .bg > .ct-th-pat.p { opacity: 1; }
+    .ct-th-glow { inset: -18%; background: var(--th-glow); }
+    .slide.active .ct-th-glow { animation: ct-th-drift 7s ease-in-out infinite alternate; }
+    .bg > .ct-th-glow { opacity: var(--th-glow-p); animation-play-state: var(--th-drift-p) !important; }
+    @keyframes ct-th-drift { to { transform: translate(9%, -7%); } }
+    .ct-th-in { position: absolute; inset: 0; display: grid; align-content: start; gap: 12px; padding: 30px 36px; }
+    .ct-th-k { font: 500 13px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
+    .ct-th-t { max-width: 520px; font: 700 34px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
+    .ct-th-t em { font-style: normal; color: var(--th-ac); }
+    .ct-th-b { margin: 0; font: 400 19px/1.4 var(--sans); color: #e6edf3; transition: font-weight .5s; }
+    .ui .ct-th-b { font-weight: var(--th-wt-p); }
+    .ct-th-mini .tp, .ct-th-cap .tp, .ui .ct-th-b .tn, .snd .ct-th-snd .tn, .all .ct-th-cap .tn { display: none; }
+    .ui .ct-th-b .tp, .snd .ct-th-snd .tp, .all .ct-th-cap .tp { display: inline; }
+    .ct-th-nav { position: absolute; right: 22px; bottom: 18px; display: flex; gap: 8px; align-items: center; }
+    .ct-th-nav i { width: 9px; height: 9px; border-radius: 50%; background: #ffffff40; }
+    .ct-th-nav i.on { background: var(--th-ui); transition: background .5s; }
+    .ct-th-nav b { display: grid; place-items: center; width: 36px; height: 36px; margin-left: 8px; border-radius: 50%; border: 2px solid var(--th-ui); background: #151b23cc; color: var(--th-ui); font: 700 18px/1 var(--mono); transition: border-color .5s, color .5s; }
+    .ct-th-snd { position: absolute; left: 22px; bottom: 18px; display: flex; gap: 10px; align-items: center; padding: 5px 14px; border-radius: 999px; background: #010409b3; border: 1px solid #3d444d; font: 400 16px/1.2 var(--mono); color: #9198a1; }
+    .snd .ct-th-snd { color: #f0f6fc; border-color: var(--th-ui); }
+    .ct-th-tag { position: absolute; padding: 3px 10px; border-radius: 8px; background: var(--ac); color: #0d1117; font: 600 16px/1.3 var(--mono); opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s; }
+    .ct-th-tag.hl { opacity: 1; transform: none; }
+    .ct-th-cap { display: flex; justify-content: space-between; font: 500 18px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8b949e; }
+    .all .ct-th-cap { color: var(--ac); }
+    .ct-th-cap b { font-weight: 600; color: #f0f6fc; opacity: 0; transition: opacity .4s; }
+    .all .ct-th-cap b { opacity: 1; }
+    .ct-th-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .ct-th-tile { border-radius: 10px; transition: box-shadow .5s; }
+    .ct-th-tile span { position: absolute; left: 10px; bottom: 8px; font: 600 15px/1.1 var(--sans); color: #e6edf3; }
+    .ct-th-tile i { position: absolute; right: 10px; bottom: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--th-ui); transition: background .5s; }
+    .ct-th-tile.bg { box-shadow: 0 0 0 2px var(--ac); }
+    .ct-th-tile:nth-child(2) > *, .ct-th-tile:nth-child(2) i { transition-delay: .15s; }
+    .ct-th-tile:nth-child(3) > *, .ct-th-tile:nth-child(3) i { transition-delay: .3s; }
+    .ct-th-tile:nth-child(4) > *, .ct-th-tile:nth-child(4) i { transition-delay: .45s; }
+    @media (prefers-reduced-motion: reduce) {
+      .slide.active .ct-th-glow { animation: none; }
+    }
     /* Preview and publish: layout keys wired down into scaffold → preview → publish, then the loop back */
     .ct-pp { display: grid; gap: 34px; align-content: start; }
     .ct-pp-file, .ct-pp-run { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 64px; }
@@ -2465,69 +2523,178 @@
       });
     }
 
-    // Design a theme: skins are data, cycled live with T
+    // Design a theme: the real Projector entry from SKINS, applied to a miniature of this slide one key per step, then to every band
     {
-      const name = h("div", { class: "ct-skin" }),
-        about = h("p", { class: "ct-note" });
-      let shown = "";
-      const paint = () => {
-        const deck = window.CracktroDeck.deck();
-        const skin = deck?.skin() || "";
-        if (skin === shown) return;
-        shown = skin;
-        const s = SKINS[skin] || {};
-        name.textContent = s.title || skin || "default";
-        about.textContent = s.summary || "";
+      const P = SKINS.projector;
+      // Runtime defaults a band theme here leaves unset (runtime.js DEFAULT_THEME and the :root --ui-accent)
+      const BASE = { pattern: "grid", glow: 1, drift: 1 };
+      const UI = "#3fb950";
+      const rgb = (c, a = 1) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+      const look = over => g => ({ ...BASE, ...THEME[g], ...over });
+      const night = look({}),
+        proj = look({ ...P.band, ...P.dark });
+      // Drawn at scale k; pattern alpha is boosted so it reads at miniature size (an illustration, not a measurement)
+      const pat = (t, k) => {
+        const cell = Math.max(12, t.cell) * k,
+          c = rgb(t.grid, 0.2);
+        if (t.pattern === "dots") return `radial-gradient(circle, ${rgb(t.grid, 0.5)} 0 ${Math.max(1.4, 2.4 * k)}px, transparent ${Math.max(1.9, 3 * k)}px) 0 0 / ${cell}px ${cell}px`;
+        const deg = (t.ang * 180) / Math.PI;
+        return [deg, deg + 90].map(d => `repeating-linear-gradient(${d}deg, ${c} 0 1px, transparent 1px ${cell}px)`).join(", ");
       };
+      const glow = t => `radial-gradient(45% 55% at 25% 30%, ${t.pal[0]}, transparent 70%), radial-gradient(45% 55% at 78% 72%, ${t.pal[1]}, transparent 70%)`;
+      const vars = (g, k) => ({
+        "--th-base": rgb(THEME[g].base),
+        "--th-glow": glow(night(g)),
+        "--th-glow-p": String(proj(g).glow),
+        "--th-drift-p": proj(g).drift ? "running" : "paused",
+        "--th-ui-n": UI,
+        "--th-ui-p": P.tokens?.["--ui-accent"] || UI,
+        "--th-ac": THEME[g].accent[0],
+        "--th-wt-p": String(P.type?.weight || 400),
+      });
+      const layers = (g, k) => [h("div", { class: "ct-th-glow" }), h("div", { class: "ct-th-pat n", "--th-pat": pat(night(g), k) }), h("div", { class: "ct-th-pat p", "--th-pat": pat(proj(g), k) })];
+      const parts = [];
+      const mark = (s, node) => (parts.push([s, node]), node);
+      const tag = (s, text, pos) => mark(s, h("span", { class: "ct-th-tag", style: pos }, text));
+
+      // The entry as code, from the same data the deck runs; each line names the step that applies it
+      const id = k => (/^[a-z_$][\w$]*$/i.test(k) ? k : JSON.stringify(k));
+      const fmt = v => (Array.isArray(v) ? `[${v.map(fmt).join(", ")}]` : v && typeof v === "object" ? `{ ${Object.entries(v).map(([k, x]) => `${id(k)}: ${fmt(x)}`).join(", ")} }` : JSON.stringify(v));
+      const STEP = { title: 5, summary: 5, band: 1, dark: 1, light: 1, bands: 1, tokens: 2, type: 2, sound: 3 };
+      const ln = (s, ...kids) => mark(s, h("span", { class: "ct-th-ln" }, ...kids));
+      const lines = [
+        ln(0, h("b", {}, "night"), `: { title: ${JSON.stringify(SKINS.night.title)}, summary: "…" },`),
+        ln(4, h("b", {}, "projector"), ": {"),
+        ...Object.entries(P).map(([k, v]) => ln(STEP[k] ?? 4, "  ", h("b", {}, id(k)), `: ${fmt(v)},`)),
+        ln(4, "},"),
+        ...Object.keys(SKINS)
+          .filter(n => n !== "night" && n !== "projector")
+          .map(n => ln(-1, `${id(n)}: { … },`)),
+      ];
+
+      const mini = h(
+        "div",
+        { class: "ct-th-mini", role: "img", ...vars("build", 700 / 1920) },
+        ...layers("build", 700 / 1920),
+        h(
+          "div",
+          { class: "ct-th-in" },
+          h("div", { class: "ct-th-k" }, "Build · themes"),
+          h("div", { class: "ct-th-t" }, "One data entry ", em("restyles"), " the whole deck"),
+          h("p", { class: "ct-th-b" }, "Body text at weight ", h("span", { class: "tn" }, "400"), h("span", { class: "tp" }, String(P.type?.weight)))
+        ),
+        h(
+          "div",
+          { class: "ct-th-snd" },
+          "♪ ",
+          h("span", { class: "tn" }, "waves as declared · echo ×1"),
+          h("span", { class: "tp" }, `∿ ${P.sound.wave} · echo ×${P.sound.echo}`)
+        ),
+        h("div", { class: "ct-th-nav" }, h("i", {}), h("i", {}), h("i", { class: "on" }), h("i", {}), h("i", {}), h("b", {}, "→")),
+        tag(1, "dark", "top: 14px; right: 16px"),
+        tag(2, "type", "top: 150px; left: 300px"),
+        tag(2, "tokens", "right: 22px; bottom: 62px"),
+        tag(3, "sound", "left: 22px; bottom: 66px")
+      );
+      const BAND_IDS = ["features", "build", "move", "show"].filter(g => THEME[g] && BANDS[g]);
+      const tiles = BAND_IDS.map(g => h("div", { class: "ct-th-tile", ...vars(g, 0.25) }, ...layers(g, 0.25), h("span", {}, BANDS[g][0]), h("i", {})));
+      const now = h("b", {});
+      const right = h(
+        "div",
+        { class: "ct-th-right" },
+        mini,
+        h("div", { class: "ct-th-cap" }, h("span", {}, h("span", { class: "tn" }, `Other bands: still ${SKINS.night.title}`), h("span", { class: "tp" }, "Every band, same entry")), h("b", {}, "slide code changed: 0 lines")),
+        h("div", { class: "ct-th-strip" }, tiles)
+      );
+      const el = h(
+        "section",
+        { class: "slide ct build" },
+        head("Build · themes", ["One data entry ", em("restyles"), " the whole deck"], `Press → to apply the ${P.title} entry to this slide, one key at a time.`),
+        h(
+          "div",
+          { class: "ct-th" },
+          h(
+            "div",
+            { class: "ct-th-left" },
+            h("div", { class: "ct-th-file" }, h("div", { class: "ct-th-tab" }, h("b", {}, "deck.js"), h("span", {}, "const SKINS")), h("pre", { class: "ct-th-code" }, lines)),
+            at(
+              5,
+              h(
+                "div",
+                { class: "ct-th-try" },
+                kbd("T"),
+                h("span", {}, "Cycle this real deck: ", h("b", {}, Object.values(SKINS).map(s => s.title).join(" → "))),
+                h("small", {}, "Showing now: ", now, ". Its toast shows the title and summary.")
+              )
+            )
+          ),
+          right
+        )
+      );
+      const aria = [
+        `A miniature of this slide in the ${SKINS.night.title} skin, which overrides nothing: build band grid, drifting glows, the default green chrome, body text at weight 400. Below it, the ${BAND_IDS.length} bands in ${SKINS.night.title}.`,
+        `The dark key applies: the grid becomes ${P.dark.pattern}, the glows drop to ${P.dark.glow} and hold still.`,
+        `The tokens and type keys apply: the navigation chrome turns ${P.tokens["--ui-accent"]} and body text moves to weight ${P.type.weight}.`,
+        `The sound key applies: the synth plays ${P.sound.wave} waves with echo ×${P.sound.echo}.`,
+        `Peak: the same entry restyles every band at once: ${BAND_IDS.map(g => BANDS[g][0]).join(", ")}. No slide code changed.`,
+        `Press T to cycle the real deck through ${Object.values(SKINS).map(s => s.title).join(", ")}; its toast shows each skin's title and summary.`,
+      ];
+      const st = steps(el, 5);
+      let shown = "";
+      const live = () => {
+        const skin = window.CracktroDeck.deck?.()?.skin?.();
+        if (skin == null || skin === shown) return;
+        shown = skin;
+        now.textContent = SKINS[skin]?.title || skin || "default";
+      };
+      const paint = () => {
+        const s = Number(el.dataset.step);
+        parts.forEach(([n, p]) => {
+          const key = n >= 1 && n <= 4;
+          p.classList.toggle("hl", n === s || (s === 4 && key));
+          p.classList.toggle("done", n === s || (key && s >= n));
+        });
+        mini.classList.toggle("bg", s >= 1);
+        mini.classList.toggle("ui", s >= 2);
+        mini.classList.toggle("snd", s >= 3);
+        tiles.forEach(t => (t.classList.toggle("bg", s >= 4), t.classList.toggle("ui", s >= 4)));
+        right.classList.toggle("all", s >= 4);
+        mini.setAttribute("aria-label", aria[s]);
+      };
+      paint();
       out.push({
         id: "design-a-theme",
         group: "build",
+        reading: {
+          blocks: [
+            {
+              type: "text",
+              text: `A skin is one data entry in SKINS. Applied to this slide one key at a time, the ${P.title} entry's dark key turns the grid into ${P.dark.pattern} and halves and stills the glows; tokens recolour the chrome (--ui-accent ${P.tokens["--ui-accent"]}); type sets body weight ${P.type.weight}; sound switches the synth to ${P.sound.wave} waves with echo ×${P.sound.echo}. The same entry restyles every band at once without changing any slide code. T cycles ${Object.values(SKINS).map(s => s.title).join(", ")}; its toast shows the skin's title and summary.`,
+            },
+            { type: "code", text: `projector: {\n${Object.entries(P).map(([k, v]) => `  ${id(k)}: ${fmt(v)},`).join("\n")}\n},` },
+          ],
+        },
         notes:
-          "What: A skin is one data entry: background layers, chrome colours, type and sound. The panel shows the active skin and follows T as you press it.\nWhy: Rooms differ, from bright projectors to calm kiosks, and data-only skins restyle the whole deck without touching slide code or the runtime.\nWhen: Ask the /cracktro skill (its theme guide) for a new skin with a one-line brief, then check contrast and every band.",
-        el: h(
-          "section",
-          { class: "slide ct build" },
-          head("Build · themes", ["Design a ", em("theme")], "Press T now. Skins are pure data in deck.js: no slide or runtime code changes."),
-          h(
-            "div",
-            { class: "ct-cols" },
-            h(
-              "div",
-              { class: "ct-body" },
-              card("Active skin · T / Shift+T", null, name, about),
-              h(
-                "pre",
-                { class: "ct-code" },
-                "const SKINS = {\n  ",
-                h("b", {}, "projector"),
-                ": {\n    title: ",
-                h("b", {}, '"Projector"'),
-                ",\n    dark: { pattern: ",
-                h("b", {}, '"dots"'),
-                ", glow: ",
-                h("b", {}, "0.5"),
-                " },\n    tokens: { ",
-                h("b", {}, '"--ui-accent"'),
-                ": … },\n    type: { weight: ",
-                h("b", {}, "500"),
-                " },\n    sound: { wave: ",
-                h("b", {}, '"sine"'),
-                " },\n  },\n};"
-              )
-            ),
-            h(
-              "div",
-              { class: "ct-card" },
-              row(["band"], "Background for every band; dark or light by band; bands for one"),
-              row(["tokens"], "Dock, dots, map and dialog colours (--ui-*)"),
-              row(["type"], "Families, width and faces for text and canvas"),
-              row(["sound"], "Wave, echo, transpose and band music"),
-              h("p", { class: "ct-note" }, "Prompt: ", h("b", {}, "Use the /cracktro skill"), " with a one-line brief. It checks one accent hue and text contrast of 7:1, muted 4:1.")
-            )
-          )
-        ),
-        enter: () => ((shown = ""), paint()),
-        tick: paint,
+          "What: The real Projector entry from SKINS, applied to a miniature of this slide one key at a time: dark changes the background, tokens and type the chrome and text, sound the synth. At the peak the same entry flips every band while no slide code changes; the last step invites T, which cycles the real deck.\nWhy: Rooms differ, from bright projectors to calm kiosks, and data-only skins restyle the whole deck without touching slide code or the runtime.\nWhen: Ask the /cracktro skill (its theme guide) for a new skin with a one-line brief; it checks text contrast of 7:1, muted 4:1, on every band.",
+        el,
+        enter(dir) {
+          st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+          shown = "";
+          paint();
+          live();
+        },
+        tick: live,
+        steps: st.steps,
+        onNext() {
+          const moved = st.onNext();
+          paint();
+          return moved;
+        },
+        onPrev() {
+          const moved = st.onPrev();
+          paint();
+          return moved;
+        },
       });
     }
 
