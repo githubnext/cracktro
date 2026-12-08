@@ -2925,6 +2925,7 @@
   .evd-node > g { opacity: 1; animation: none; transform: none; transition: none; }
   .evd-b { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); padding: clamp(16px, 2.4vh, 28px) clamp(18px, 2.4vw, 36px); }
   .evd-bar { display: flex; align-items: center; gap: 12px; }
+  .evd-bar > .evd-t { flex: 1; min-width: 0; }
   .evd-k { flex: 1; margin: 0; font: 600 clamp(13px, 1.1vw, 17px)/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #79c0ff; }
   .evd-t { margin: 0; font: 700 clamp(24px, 2.6vw, 40px)/1.15 var(--sans); }
   .evd-f { margin: 0; font: 500 clamp(14px, 1.2vw, 19px)/1.3 var(--mono); color: #9198a1; overflow-wrap: anywhere; }
@@ -6036,7 +6037,8 @@
     // no tick, its CSS animations paused, and on close its clock skips the time held, so tick(t) continues from the
     // exact step. Native modal dialog: the rest of the page is inert; Tab wraps inside; Esc or Close dismisses it.
     // A linked presenter or audience window opens and closes the same panel (evd message, see ---------- presenter ----------).
-    // A flow node's tooltip ({ title, text }) opens the same panel with just its title and explanation (.evd-tip);
+    // A flow node's tooltip ({ title, text }) opens the same panel with just its title (in the bar, beside Close) and
+    // explanation (.evd-tip);
     // either kind is headed by a copy of the node (evdNode).
     // It slides up over a fading backdrop and, closed by Esc, Close, the backdrop or a peer, slides back down (evdHide).
     const evd = h("dialog", { class: "evd", "aria-labelledby": "evd-t" });
@@ -6084,8 +6086,7 @@
           h(
             "div",
             { class: "evd-b" },
-            h("div", { class: "evd-bar" }, h("p", { class: "evd-k" }, "About"), close),
-            h("h2", { class: "evd-t", id: "evd-t" }, cfg.title),
+            h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.title), close),
             h("p", { class: "evd-note", id: "evd-d" }, cfg.text)
           )
         );

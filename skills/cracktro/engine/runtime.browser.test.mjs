@@ -384,7 +384,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         const before = at();
         uiSounds.length = 0;
         node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-        const clicked = { open: evd.open, tip: evd.classList.contains("cr-evd-tip"), kicker: evd.querySelector(".cr-evd-k").textContent,
+        const clicked = { open: evd.open, tip: evd.classList.contains("cr-evd-tip"), kicker: !!evd.querySelector(".cr-evd-k"), inBar: !!evd.querySelector(".cr-evd-bar > #evd-t"),
           title: evd.querySelector("#evd-t").textContent, text: evd.querySelector("#evd-d").textContent, described: evd.getAttribute("aria-describedby"),
           excerpt: !!evd.querySelector(".cr-evd-code"), lit: node.classList.contains("awi-on"), hold: document.body.classList.contains("evd-hold"),
           state: at(), anims: anims(), popover: !!document.querySelector(".cr-awd-pop") };
@@ -419,7 +419,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.match(result.bad, /tooltip needs a non-empty title and text/);
       assert.match(result.markup.cls, /\bfm-out fm-tooltip\b/);
       assert.deepEqual({ ...result.markup, cls: undefined }, { cls: undefined, role: "button", tab: "0", label: "About Pull request <draft>", popup: "dialog", expanded: false, plain: false });
-      assert.deepEqual(result.clicked, { open: true, tip: true, kicker: "About", title: "Pull request <draft>", text: "Line one\nLine two", described: "evd-d",
+      assert.deepEqual(result.clicked, { open: true, tip: true, kicker: false, inBar: true, title: "Pull request <draft>", text: "Line one\nLine two", described: "evd-d",
         excerpt: false, lit: true, hold: true, state: result.before, anims: ["::backdrop:evd-fade", "panel:evd-up"], popover: false });
       assert.deepEqual(result.head, { glyph: true, hidden: "true", box: "272 29 96 92", text: "Pull request <draft>", bare: true }, "the panel is headed by a copy of the node, fitted without its halo, then the title");
       assert.deepEqual(result.labelled, { kids: ["svg"], role: "img", name: "developer" }, "a node labelled with the title heads the panel alone");
