@@ -444,20 +444,35 @@ composition: juxtaposed
 animation: staged-transition, progressive-reveal
 devices: highlight, annotation
 
-### Sound is data {#sound-is-data}
+### Sounds are notes, not audio code {#sound-is-data}
 
 #### Summary
 
-Band music and named in-slide sounds are lists of voice events that the runtime synth plays, muted until M.
+A named sound is a short list of voice events in CracktroDeck.synth's sounds; each step draws one real entry on a pitch-over-time score and plays it, then the runtime's overtones, filter and echo appear in grey.
 
 #### Keywords
 
-sound, synth, CracktroDeck.synth, voice events, bell, pad, osc, music, mute, M key, techno, techno bed, beat
+sound, synth, CracktroDeck.synth, sounds, voice events, bell, pad, osc, overtones, filter, echo, music, mute, M key, cue window, techno, techno bed, beat
 
 #### Captions
 
 - Do I have to write audio code to give a slide a sound?
-- No: name a sound as a short list of notes, and the runtime synth plays it when the slide calls it.
+- No. A sound is a line of data: a bell on note eighty-four, a pad chord, a sliding oscillator.
+- So who makes it sound good?
+- The runtime. Everything in grey, the overtones, the filter sweep, the echo, is work you never wrote.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: accumulation, reveal
+techniques: illustration, code-listing
+composition: superposed
+animation: progressive-reveal
+devices: annotation, highlight, direct-labels
 
 ### One layout file ships the deck {#preview-and-publish}
 
