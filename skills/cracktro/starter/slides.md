@@ -14,6 +14,7 @@ existing talk files; it seeds captions.js once, and the docs build refreshes cap
 #### Summary
 
 The title and install prompt for a starter deck that opens with a visual showcase, then teaches the controls and skill.
+Each command has a copy button.
 
 #### Keywords
 
@@ -22,7 +23,7 @@ cracktro, tutorial, starter, getting started, keyboard, demo scene
 #### Captions
 
 - Welcome to Cracktro.
-- Install the skill, then ask it to build a deck for this repo.
+- Install the skill, then invoke Cracktro in your agent.
 
 ### Features {#features}
 
