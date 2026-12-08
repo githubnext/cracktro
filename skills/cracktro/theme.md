@@ -71,6 +71,9 @@ is either configured for both modes or adjusted automatically:
 - Not adjusted: canvas drawing, images, keyframes, nested CSS rules and styles slide code sets after the deck
   starts. Read `document.body.classList.contains("light")` in slide code, or use `light-dark()`.
 
+Use the [slide contrast lint](a11y.md#lint-slide-contrast) to check each slide and reveal in light and dark mode after changing
+these colours. Inspect any canvas or image backgrounds that the lint cannot measure.
+
 A band theme may still set `light: false` explicitly; it is a dark band in dark mode and derived in light mode.
 Skins never change the authored `light` flag. Keep `accent[2]` dark (at least 4.5:1 on the base and on white):
 band headers use it for card numbers and the key chip. Dots and crosses draw 2.5x the major grid alpha, which is

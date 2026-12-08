@@ -5,9 +5,9 @@ window.CracktroDeck.slide({
   css: `
     /* A chart request gets a topic; a question gets a thesis (#prompt-a-data-story): two lanes over shared stations.
        Parts list the steps they show (data-s → .on); paint() also sets .cur on the station the question lane is in */
-    .ct-pds-board { position: relative; width: 1640px; height: 470px; }
+    .ct-pds-board { position: relative; width: 1640px; height: 470px; --ct-pds-muted: light-dark(#484f58, #8b949e); }
     .ct-pds-col { position: absolute; top: 0; font: 500 17px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; white-space: nowrap; }
-    .ct-pds-col i { font-style: normal; color: #6e7681; }
+    .ct-pds-col i { font-style: normal; color: var(--ct-pds-muted); }
     .ct-pds-ill { position: absolute; right: 0; top: -6px; padding: 5px 12px; border: 1px dashed #6e7681; border-radius: 999px; font: 600 14px/1 var(--mono); letter-spacing: .1em; color: #9198a1; white-space: nowrap; }
     .ct-pds-box { position: absolute; padding: 16px 20px; border-radius: 16px; border: 1px solid #30363d; background: #151b23e0; transition: border-color .4s, background .4s, opacity .4s; }
     .ct-pds-box.cur { border: 2px solid var(--ac); background: color-mix(in srgb, var(--ac) 10%, #151b23); }
@@ -15,13 +15,13 @@ window.CracktroDeck.slide({
     .ct-pds-say { margin-top: 12px; font: 400 21px/1.45 var(--mono); color: #e6edf3; }
     .ct-pds-say b { font-weight: 400; transition: color .4s; }
     .ct-pds[data-step="2"] .ct-pds-say b { color: var(--ac); }
-    .ct-pds-wait { position: absolute; left: 20px; right: 20px; top: 50%; transform: translateY(-50%); text-align: center; font: 400 18px/1.3 var(--mono); color: #6e7681; transition: opacity .4s; }
+    .ct-pds-wait { position: absolute; left: 20px; right: 20px; top: 50%; transform: translateY(-50%); text-align: center; font: 400 18px/1.3 var(--mono); color: var(--ct-pds-muted); transition: opacity .4s; }
     .ct-pds-wait.on { opacity: 0; }
     [data-s].ct-pds-in { opacity: 0; transition: opacity .45s; }
     [data-s].ct-pds-in.on { opacity: 1; }
     .ct-pds-jump { position: absolute; left: 360px; top: 128px; width: 800px; border-top: 3px dashed #6e7681; }
     .ct-pds-jump::after { content: ""; position: absolute; right: -2px; top: -9px; border: 8px solid transparent; border-left: 12px solid #6e7681; border-right: 0; }
-    .ct-pds-none { position: absolute; top: 96px; height: 64px; display: grid; place-items: center; border: 2px dashed #3d444d; border-radius: 14px; background: #0d1117; font: 400 19px/1 var(--mono); color: #6e7681; }
+    .ct-pds-none { position: absolute; top: 96px; height: 64px; display: grid; place-items: center; border: 2px dashed #3d444d; border-radius: 14px; background: #0d1117; font: 400 19px/1 var(--mono); color: var(--ct-pds-muted); }
     .ct-pds-arrow { position: absolute; top: 334px; width: 40px; text-align: center; font: 400 30px/1 var(--mono); color: #3d444d; transition: color .4s; }
     .ct-pds-arrow.on { color: var(--ac); }
     .ct-pds-ev { display: grid; gap: 8px; margin-top: 12px; }
@@ -29,13 +29,13 @@ window.CracktroDeck.slide({
     .ct-pds-ev i { font: 700 20px/1 var(--mono); font-style: normal; color: var(--ac); opacity: 0; transition: opacity .4s; }
     .ct-pds-ev b { font: 500 23px/1.15 var(--sans); color: #e6edf3; transition: color .4s; }
     .ct-pds-stamp { margin-left: 12px; padding: 2px 8px; border: 2px solid var(--ac); border-radius: 6px; font: 700 14px/1 var(--mono); font-style: normal; letter-spacing: .12em; color: var(--ac); opacity: 0; transition: opacity .4s; }
-    .ct-pds-ev small { grid-column: 2; font: 400 15px/1.2 var(--mono); color: #6e7681; }
+    .ct-pds-ev small { grid-column: 2; font: 400 15px/1.2 var(--mono); color: var(--ct-pds-muted); }
     .ct-pds-ev small span { opacity: 0; transition: opacity .4s; }
     .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-ev i,
     .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-ev small span,
     .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-stamp { opacity: 1; }
     .ct-pds-ev s { text-decoration: none; transition: color .4s; }
-    .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-ev .drop b s { color: #6e7681; text-decoration: line-through 3px #c9d1d9; }
+    .ct-pds:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-pds-ev .drop b s { color: var(--ct-pds-muted); text-decoration: line-through 3px #c9d1d9; }
     .ct-pds-ev .drop i { color: #9198a1; }
     .ct-pds-ev .drop small span { color: #c9d1d9; }
     .ct-pds-thesis { margin: 14px 0 0; font: 700 32px/1.15 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }

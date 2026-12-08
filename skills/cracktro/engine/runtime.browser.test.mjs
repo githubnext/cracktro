@@ -37,6 +37,8 @@ const first={
     h("div",{class:"snapshot-patch",style:{position:"absolute",left:"1200px",top:"650px",width:"150px",height:"150px",background:"rgb(0, 0, 255)"}}),
     h("div",{class:"viewport-probe"},"Viewport"),
     h("b",{class:"keep"},"Kept"),h("b",{class:"inl",style:{color:"#79c0ff",border:"1px solid rgba(240, 246, 252, 0.5)"}},"Inline"),
+    h("div",{class:"mix-bg",style:{background:"color-mix(in srgb, var(--tan), #0d1117)"}}),
+    h("div",{class:"gradient-bg"}),
     aw.svg("0 0 4 4",'<rect class="svgfill" width="4" height="4" fill="#f0f6fc"/>'),
     aw.svg("0 0 520 150",aw.pill({x:100,y:75,w:160,label:"Helper"})+aw.box({id:"tipBox",x:320,y:75,icon:"pr",tooltip:{title:"Pull request <draft>",text:"Line one\\nLine two"}})+aw.box({id:"evBox",x:450,y:75,icon:"issue",evidence:{kind:"issue",title:"Node evidence",href:"https://github.com/acme/demo/issues/2",first:1,lines:["Node excerpt"]}})),
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
@@ -58,7 +60,7 @@ CracktroDeck.create({
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
-  css:".fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
+  css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
 </script>`;
 
@@ -419,6 +421,9 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     await t.test("scheme auto follows the viewer's preference live, deriving light colours; a light skin forces light", async () => {
       const probe = () => {
         const q = sel => getComputedStyle(document.querySelector(sel));
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.fillStyle = q(".mix-bg").backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
         return {
           scheme: document.documentElement.dataset.scheme, api: CracktroDeck.deck().scheme(),
           light: document.body.classList.contains("light"), derived: document.body.classList.contains("cr-auto-light"),
@@ -426,6 +431,8 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
           h1: q(".fixture h1").color, shadow: q(".fixture h1").textShadow, keep: q(".fixture .keep").color,
           inline: q(".fixture .inl").color, inlineStyle: document.querySelector(".fixture .inl").style.color,
           border: q(".fixture .inl").borderTopColor, svg: q(".fixture .svgfill").fill,
+          mix: [...ctx.getImageData(0, 0, 1, 1).data], gradient: q(".gradient-bg").backgroundImage,
+          repeat: q(".gradient-bg").backgroundRepeat,
           events: window.schemeEvents, errors: window.errors,
         };
       };
@@ -449,6 +456,11 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.ok(luminance(light.inline) < 0.2, `inline colour mirrored: ${light.inline}`);
       assert.ok(luminance(light.border) < 0.2, `inline border keeps its alpha and mirrors: ${light.border}`);
       assert.ok(luminance(light.svg) < 0.05, `SVG fill attribute mirrored: ${light.svg}`);
+      assert.ok(light.mix.slice(0, 3).every(v => v > 200) && light.mix[3] === 255, `inline variable mix: ${light.mix}`);
+      const stops = light.gradient.match(/rgb\([^)]*\)/g);
+      assert.equal(stops?.length, 2, `variable gradient: ${light.gradient}`);
+      assert.ok(stops.every(stop => luminance(stop) > 0.8), `both gradient stops are light: ${light.gradient}`);
+      assert.equal(light.repeat, "no-repeat");
       await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
       // colours ease even with motion off (a 1ms transition), so let a few frames run before reading them
       const frames = () => p.evaluate(() => new Promise(done => {
@@ -464,6 +476,8 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(dark.keep, "rgb(255, 255, 255)");
       assert.equal(dark.inline, "rgb(121, 192, 255)");
       assert.equal(dark.svg, "rgb(240, 246, 252)");
+      assert.deepEqual(dark.mix, [17, 22, 29, 255]);
+      assert.equal(dark.gradient, "linear-gradient(rgb(21, 27, 35), rgb(13, 17, 23))");
       assert.deepEqual(dark.events, ["dark"]);
       await p.evaluate(() => CracktroDeck.deck().skin("paper"));
       await frames();

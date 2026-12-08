@@ -2351,14 +2351,12 @@
   .bh-sub { margin: 34px 0 0; font-size: 40px; line-height: 1.25; color: #c9d1d9; font-variation-settings: "wght" 500, "wdth" var(--wdth); }
   .active .bh-sub { animation: rise .9s cubic-bezier(.2,.9,.2,1) both .45s; }
   .bh-map { position: absolute; right: 140px; top: 182px; display: flex; flex-direction: column; gap: 9px; }
-  .bh-mrow { display: flex; align-items: center; gap: 5px; opacity: .4; }
-  .bh-mrow.on { opacity: 1; }
+  .bh-mrow { display: flex; align-items: center; gap: 5px; }
   .active .bh-mrow { animation: rise .7s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 45ms + .2s); }
-  .active .bh-mrow:not(.on) { animation-name: dimrise; }
-  @keyframes dimrise { from { opacity: 0; transform: translateY(.3em); } to { opacity: .4; transform: none; } }
   .bh-ml { width: 230px; font: 500 15px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; text-align: right; margin-right: 14px; }
   .bh-mrow.on .bh-ml { color: #f0f6fc; }
   .bh-mrow i { width: 16px; height: 12px; border-radius: 3px; background: #ffffff30; }
+  .bh-mrow:not(.on) i { opacity: .4; }
   .bh-mrow i.hd { background: transparent; box-shadow: inset 0 0 0 2px #ffffff60; }
   .bh-mrow.on i { background: var(--bh); box-shadow: 0 0 14px var(--bh); }
   .bh-mrow.on i.hd { background: transparent; box-shadow: inset 0 0 0 2px var(--bh2); }
@@ -3285,7 +3283,7 @@
   // Canvas drawing, images and styles slide code sets later are not adjusted; they use light-dark() or check
   // document.body.classList.contains("light").
   const COLOR_PROP = /^(?:color|caret-color|accent-color|fill|stroke|stop-color|flood-color|lighting-color|outline-color|column-rule-color|text-decoration-color|text-emphasis-color|-webkit-text-fill-color|-webkit-text-stroke-color|background-color|background-image|border-image-source|border(?:-(?:top|right|bottom|left|block-start|block-end|inline-start|inline-end))?-color|box-shadow|text-shadow|filter|--.+)$/;
-  const COLOR_TOKEN = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|\b[a-z]+\b/gi;
+  const COLOR_TOKEN = /--[\w-]+|#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|\b[a-z]+\b/gi;
   const NOT_COLOR = new Set(["currentcolor", "transparent", "inherit", "initial", "unset", "revert", "none"]);
   /** @type {CanvasRenderingContext2D | null | undefined} */
   let colorCtx;
@@ -3310,6 +3308,13 @@
   };
   /** @param {string} value */
   const mirrorValue = value => (/light-dark\(|url\(|["']/i.test(value) ? value : value.replace(COLOR_TOKEN, t => mirrorColor(t) ?? t));
+  /** @param {CSSStyleDeclaration} style */
+  const colorProperties = style => {
+    const names = Array.from(style).filter(name => COLOR_PROP.test(name) && style.getPropertyValue(name));
+    // With a var(), CSSOM can expose the background only as a shorthand until substitution.
+    if (!style.backgroundColor && style.background) names.push("background");
+    return names;
+  };
   // Split a selector list at top-level commas.
   /** @param {string} text */
   const selectorList = text => {
@@ -3343,8 +3348,7 @@
     for (const rule of rules) {
       if (rule instanceof CSSStyleRule) {
         const decls = [];
-        for (const name of Array.from(rule.style)) {
-          if (!COLOR_PROP.test(name)) continue;
+        for (const name of colorProperties(rule.style)) {
           const v = rule.style.getPropertyValue(name), m = mirrorValue(v);
           if (m !== v) decls.push(`${name}: ${m}${rule.style.getPropertyPriority(name) ? " !important" : ""}`);
         }
@@ -3367,8 +3371,7 @@
     for (const root of roots)
       for (const el of [root, ...root.querySelectorAll("*")]) {
         const style = /** @type {HTMLElement} */ (el).style;
-        for (const name of Array.from(style || [])) {
-          if (!COLOR_PROP.test(name)) continue;
+        for (const name of style ? colorProperties(style) : []) {
           const v = style.getPropertyValue(name);
           const m = mirrorValue(v) === v ? v : v.replace(COLOR_TOKEN, t => (mirrorColor(t) ? `light-dark(${mirrorColor(t)}, ${t})` : t));
           if (m !== v) style.setProperty(name, m, style.getPropertyPriority(name));

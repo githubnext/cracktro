@@ -126,7 +126,7 @@ talk content.
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
 | `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
-| `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan and manual WCAG checks. |
+| `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan, light/dark slide contrast lint and manual WCAG checks. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 | `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
 | `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |
