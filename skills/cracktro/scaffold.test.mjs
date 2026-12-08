@@ -410,6 +410,28 @@ test("starter layered checks add one layer per step before the packet and still 
   assert.equal(still.el.dataset.step, "5");
 });
 
+test("starter agent loop takes two laps before the answer and keeps its beats under reduced motion", () => {
+  const slide = loadStarter().find(item => item.id === "feature-interaction");
+  const svg = slide.el.descendants().find(node => node.getAttribute("class")?.startsWith("ct-il-svg"));
+  slide.enter(1);
+  assert.ok(svg.classList.contains("snap"), "entering does not replay the lap marker");
+  const seen = [svg.getAttribute("aria-label")];
+  while (slide.onNext()) seen.push(svg.getAttribute("aria-label"));
+  assert.equal(seen.length, 6);
+  assert.ok(!svg.classList.contains("snap"), "stepping animates the lap marker");
+  assert.match(seen[0], /Laps: 0/);
+  assert.match(seen[1], /Lap 1/);
+  assert.match(seen[2], /goes round the loop again instead of answering/);
+  assert.match(seen[3], /Lap 2/);
+  assert.match(seen[4], /after two laps the agent leaves the loop/);
+  assert.ok(slide.onPrev());
+  assert.equal(svg.getAttribute("aria-label"), seen[4]);
+  assert.equal(parseSlides(starterSlides("Talk")).find(item => item.id === "feature-interaction").visualization.status, "classified");
+  const still = loadStarter(true).find(item => item.id === "feature-interaction");
+  still.enter(1);
+  assert.equal(still.el.dataset.step, "0");
+});
+
 test("starter visualization demo morphs one dataset through three recorded concepts", () => {
   const slide = loadStarter().find(item => item.id === "feature-visual-concepts");
   const nodes = slide.el.descendants();

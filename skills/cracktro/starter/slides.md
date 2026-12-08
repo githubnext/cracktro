@@ -113,7 +113,7 @@ composition: single
 animation: progressive-reveal, custom:travelling-packet
 devices: direct-labels, highlight, annotation
 
-### An agent is a loop {#feature-interaction}
+### An agent loops until the evidence answers {#feature-interaction}
 
 #### Notes
 
@@ -121,22 +121,34 @@ illustrative
 
 #### Summary
 
-Three presenter-controlled reveals show an illustrative agent loop.
+An agent's loop has no fixed length: in a simulated run the first tool output says what failed but not why, so the agent goes round again and answers only when the second lap's evidence explains the bug; presenter-controlled beats let the room follow each lap.
 
 #### Keywords
 
-reveal, steps, interaction, ArrowRight, pacing, loop, simulation
+reveal, steps, interaction, ArrowRight, Backspace, pacing, loop, agent loop, tool call, observation, laps, simulation
 
 #### Captions
 
-- What happens inside an agent loop?
-- Step through this illustrative run: ask, run a tool, and respond.
+- An agent is not one question and one answer; it keeps choosing a tool, running it and reading what comes back.
+- The first lap finds what failed, and that is the trap: it looks like an answer, but it does not say why.
+- So it goes round again, and the second lap's evidence is what lets it stop: two laps here, but the evidence sets the count, not a script.
+- Every press is one beat, so you can hold on a lap, or step back when someone missed it.
 
 #### Reading
 
 [
-  {"type":"text","text":"The simulated agent receives a request, selects and calls a tool, then reads the result before responding. The three reveals show ask, run, and respond in that order. Nothing was executed against a live system."}
+  {"type":"text","text":"In this simulated run, a user asks why a test failed. On the first lap the agent runs the tests and learns that 3 items were expected but 2 came back: what failed, not why. It goes round the loop again, reads the code, finds that items.slice(0, -1) drops the last item, and only then leaves the loop with an answer. Each beat is one press of the right arrow; the left arrow retraces it. Nothing was executed against a live system."}
 ]
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: rhythm
+techniques: custom:loop-ring, illustration
+composition: juxtaposed
+animation: progressive-reveal, custom:lap-marker
+devices: direct-labels, annotation, highlight
 
 ### One slow run stands out {#feature-data-story}
 
