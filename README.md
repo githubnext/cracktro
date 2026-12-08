@@ -24,7 +24,7 @@ latest release, then run it in your coding agent.
 
 ```bash
 gh skill install githubnext/cracktro skills/cracktro --agent universal --force
-/cracktro
+/cracktro create deck
 ```
 
 The explicit skill path installs without a selection prompt. In non-interactive
