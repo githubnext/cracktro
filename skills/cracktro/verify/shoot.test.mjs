@@ -144,6 +144,31 @@ test("walking fails on unbounded onNext instead of looping forever", async () =>
   assert.equal(page.shots.length, 3);
 });
 
+test("the shared harness catches console and page errors from initial navigation through the visit", async () => {
+  for (const phase of ["load", "visit"]) for (const type of ["console", "pageerror", "warning"]) {
+    const listeners = new Map(), page = fakePage([0]);
+    let closed = false;
+    const emit = () => listeners.get(type === "pageerror" ? type : "console")({
+      message: "page failed", type: () => type === "warning" ? "warning" : "error", text: () => "console failed",
+    });
+    Object.assign(page.deck, { kiosk() {}, tour() {}, motion() {}, list: () => [{ id: "s0", index: 0 }] });
+    Object.assign(page, {
+      on: (event, handler) => listeners.set(event, handler),
+      setDefaultTimeout() {},
+      async goto() { if (phase === "load") emit(); return { ok: () => true }; },
+      async waitForFunction() {},
+    });
+    const chromium = { async launch() { return { newPage: async () => page, async close() { closed = true; } }; } };
+    const run = () => withDeckPage({ chromium, url: "https://example.test/" }, async () => {
+      if (phase === "visit") emit();
+      return "visited";
+    });
+    if (type === "warning") assert.equal(await run(), "visited");
+    else await assert.rejects(run(), type === "console" ? /Browser errors:\nconsole failed/ : /Browser errors:\npage failed/);
+    assert.ok(closed, "Browser must close even after an error");
+  }
+});
+
 test("loadPlaywright falls back to the global npm root, including @playwright/cli's bundled copy", async () => {
   const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");

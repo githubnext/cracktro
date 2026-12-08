@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { checkSlides, parseCLI, smoke } from "./smoke.mjs";
+import { loadPlaywright } from "./shoot.mjs";
+import { findChrome } from "../perf/perf.mjs";
+
+test("smoke CLI requires one static host URL and validates timeout without a browser", () => {
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("./smoke.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /No packages are installed/);
+  assert.equal(parseCLI(["https://example.test/talk/", "--timeout", "123"]).timeout, 123);
+  for (const args of [[], ["https://example.test", "intro"], ["file:///deck/index.html"], ["https://example.test", "--timeout", "0"]]) {
+    assert.throws(() => parseCLI(args));
+  }
+});
+
+test("smoke rejects empty decks and invalid ids before browser navigation", async () => {
+  const page = { evaluate() { assert.fail("Should validate ids first"); } };
+  await assert.rejects(checkSlides(page, []), /no slides/);
+  await assert.rejects(checkSlides(page, [{ id: " " }]), /nonempty stable id/);
+  await assert.rejects(checkSlides(page, [{ id: "intro" }, { id: "intro" }]), /Duplicate slide id/);
+});
+
+test("smoke exercises real static runtime hash links and detects browser failures", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); } catch (error) {
+    t.skip(`Browser prerequisite unavailable: ${error.message}`);
+    return;
+  }
+  const chrome = findChrome() || chromium.executablePath();
+  if (!existsSync(chrome)) {
+    t.skip(`Browser prerequisite unavailable: no Chromium at ${chrome}; set CHROME_PATH.`);
+    return;
+  }
+  const driver = chromium;
+  chromium = { launch: options => driver.launch({ ...options, executablePath: chrome }) };
+  const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url));
+  const server = createServer((req, res) => {
+    if (req.url === "/runtime.js") {
+      res.setHeader("Content-Type", "text/javascript");
+      return res.end(runtime);
+    }
+    if (req.url === "/favicon.ico") {
+      res.writeHead(204);
+      return res.end();
+    }
+    if (new URL(req.url, "http://localhost").pathname === "/not-found/") {
+      res.writeHead(404);
+      return res.end("missing");
+    }
+    const mode = new URL(req.url, "http://localhost").searchParams.get("mode");
+    res.setHeader("Content-Type", "text/html");
+    res.end(`<!doctype html><link rel="icon" href="data:,"><body><script src="/runtime.js"></script>
+<script>
+${mode === "console" ? 'console.error("startup console failure");' : ""}
+${mode === "exception" ? 'setTimeout(() => { throw new Error("uncaught startup failure"); }, 0);' : ""}
+const { h } = CracktroDeck;
+CracktroDeck.create({
+  slides: ["intro", "last slide"].map(id => ({
+    id, group: "main", el: h("section", { class: "slide" }, h("h1", {}, id)),
+    enter() { ${mode === "enter" ? 'if (id === "last slide") console.error("slide entry failure");' : ""} }
+  })),
+  themes: { main: { light: false } }
+});
+${mode === "broken" ? 'addEventListener("hashchange", () => { if (location.hash.includes("last")) CracktroDeck.deck().go(0); });' : ""}
+</script>`);
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const url = `http://127.0.0.1:${server.address().port}/talk/`;
+  const run = suffix => smoke({ url: url + suffix, timeout: 5000, chromium, log() {} });
+  assert.deepEqual(await run(""), { slides: 2 });
+  for (const [mode, message] of [
+    ["console", /startup console failure/],
+    ["exception", /uncaught startup failure/],
+    ["enter", /slide entry failure/],
+    ["broken", /Slide id "last slide" did not resolve/],
+  ]) {
+    await assert.rejects(run(`?mode=${mode}`), message);
+  }
+  await assert.rejects(smoke({ url: new URL("/not-found/", url).href, chromium, log() {} }), /HTTP 404/);
+});

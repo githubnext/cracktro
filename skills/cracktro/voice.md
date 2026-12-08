@@ -54,7 +54,22 @@ HF_HOME="$TMPDIR/hf" node skills/cracktro/tts/voice.mjs build --python "${VOICE_
 node skills/cracktro/scaffold.mjs && node skills/cracktro/tts/voice.mjs check
 ```
 
-## When slides or captions change (mandatory)
+## Intentionally unrecorded decks
+
+A static host needs no docs build, Python or recorded track to read captions:
+the runtime can use browser `speechSynthesis`. Keep the deck intentionally
+unrecorded (no voice table), load authored captions via `captions.js` or
+`reading.js`, and enable voice with V/the voice control. Only locally installed
+browser voices are used; availability and quality vary, and a browser without
+local voices stays silent. The [static smoke check](verify/smoke.md) does not
+require recordings or claim to test audible speech.
+
+This is not a bypass for an existing recorded-voice integration. When recorded
+voice is configured, keep the strict sync requirements below. Never install
+dependencies, bootstrap a venv or regenerate voice automatically during a
+preview, smoke check or caption edit; generation is an explicit author action.
+
+## When slides or captions change (mandatory for recorded decks)
 
 Adding a slide, or changing a slide's Captions, needs a new clip in the same change. Removing or renaming a slide leaves an orphan clip, which `check` reports. Run these from the repository root, then commit `voice/index.js` together with the changed `.webm` files:
 
@@ -69,20 +84,30 @@ files, or when it exceeds the size budget. Other hosts use their configured test
 If you can't run the build, say so in the PR. The deck still speaks the
 changed slides through the fallback.
 
-## Setup (once per machine)
+## Setup (once per environment)
+
+The default bootstrap for the existing trusted-venv recipe is one explicit
+command (macOS/Linux/WSL, with Python 3.12 and npm already installed):
 
 ```bash
-: "${TMPDIR:?Set TMPDIR to a writable temporary directory}"
-VOICE_VENV="$(mktemp -d "$TMPDIR/qwen-tts-venv.XXXXXX")" || { echo "Failed to create the private voice venv directory." >&2; exit 1; }
-export VOICE_VENV
-python3.12 -m venv "$VOICE_VENV" || exit 1  # or: uv venv -p 3.12 "$VOICE_VENV"
-"$VOICE_VENV/bin/pip" install qwen-tts==0.1.1 soundfile || exit 1
-npm install --prefix "$TMPDIR/voicegen" ffmpeg-static@5.3.0 || exit 1
-printf 'export VOICE_VENV=%q\n' "$VOICE_VENV"
+node <skill-dir>/tts/bootstrap.mjs
 ```
 
+Use `--python /absolute/path/to/python3.12` when needed. Bootstrap creates a fresh
+private temporary venv, installs the configured pinned Qwen runtime and
+`soundfile`, and installs `ffmpeg-static@5.3.0` inside that private directory.
+It prints the trusted interpreter, dependency directory and an explicit
+`build --python ... --deps ...` command. It does not generate recordings,
+redesign voices or download model weights. Save the printed paths; reuse them
+only while that trusted environment exists. Failed installs stop and report
+the partial environment; they do not proceed to generation.
+
+If using the examples' `VOICE_VENV` variable, set it to the printed venv path
+and add `--deps "$VOICE_VENV/ffmpeg"` to build commands. An existing trusted
+venv remains supported; no bootstrap or install is needed for `check`.
+
 The first build downloads Qwen3-TTS 1.7B Base (Apache-2.0, about 4.2 GB) into the Hugging Face cache. VoiceDesign, another 4.2 GB, downloads only the first time a voice is redesigned. Set
-`HF_HOME="$TMPDIR/hf"` to keep it in scratch. Save the printed `export VOICE_VENV=...` line for later shells, and use it only while that trusted venv still exists.
+`HF_HOME="$TMPDIR/hf"` to keep it in scratch.
 
 `tts/voice.py` refuses to run unless the installed `qwen-tts` matches `engine.runtime`, and loads each model from the commit in
 `engine.revisions`. To adopt new weights, set the new commit sha there, then rerun `voices` (for VoiceDesign) and `build`:
@@ -96,6 +121,7 @@ both are part of the fingerprint, so `check` reports the affected clips stale.
 - `--device mps` (Apple GPU) or `--device cuda` is much faster where the GPU is reachable; the command sandbox blocks Metal, so the default is `cpu`.
 - `--python PATH` is required for `build` and `voices`: pass the absolute path of a trusted venv interpreter. There is no default or PATH lookup. Setup creates a private venv; keep `VOICE_VENV` in the same shell or set it to an existing trusted venv. `check` needs no interpreter.
 - `--deps DIR` (default `$TMPDIR/voicegen`) holds ffmpeg-static, or pass `--ffmpeg PATH`.
+  Bootstrap keeps it private at `<printed venv>/ffmpeg`; use its printed `--deps` argument.
 - `--cache DIR` (default `$TMPDIR/cracktro-voice-cache`) caches one clip per caption turn by engine, persona, reference clip and text.
   Changing only timing or encoding still changes the fingerprint, but re-encodes from the cache without resynthesizing.
   A clip whose takes all miss the `engine.secondsPerWord` pace is not cached and fails the build; rerun to retry only those clips, or raise `engine.attempts` or reword the caption.

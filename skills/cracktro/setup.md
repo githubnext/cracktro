@@ -126,6 +126,9 @@ Optional; mark available only with evidence.
 - Voice track: needs `voice.md` and its parser import.
 - Deck tests: optional `tests` points to an existing host browser spec. Record runner and prerequisites;
   never assume `docs/tests/talk.spec.ts` exists.
+  Without a host suite or docs build, use the generic [static smoke check](verify/smoke.md):
+  `node <skill-dir>/verify/smoke.mjs <preview-or-published-deck-url>`.
+  It requires an existing browser harness, never installs dependencies, and does not replace recorded-voice sync.
 - Story dossiers: optional `stories` points to the host's file or directory. A file such as
   `research/sample.json` can use sibling `deck.json`; without it, dossier-only validation works and reports
   skipped band/deck checks. Discovery tries configured `stories`, `<deck>/stories`, then
