@@ -80,6 +80,7 @@ Optional tail: `## More files` (fonts, tests, parser, README), `## Layout` (`dec
 | `asset-generator.md` | Setting up or using the `asset-generator` MCP (og/social cards, wallpapers, charts, `create_slide_deck`); where outputs may live. |
 | `voice.md` | Adding, removing or renaming a slide, changing Captions or voices (mandatory); rebuild the voice track. |
 | `theme.md` | Adding or changing a skin (T looks) or fonts (`TYPE`). |
+| `a11y.md` | Reviewing accessibility or changing deck content, controls, themes, media or motion in ways that affect it. Run the bundled axe scan and verify the affected WCAG criteria. |
 | `perf.md` | Changing `runtime.js` rendering or adding slide animations, timers, `tick` work or runtime DOM; run the performance guard before and after. |
 
 ## People and mascots

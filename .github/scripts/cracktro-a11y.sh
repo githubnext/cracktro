@@ -30,7 +30,7 @@ case "${1:-}" in
     }
     trap 'playwright close >/dev/null' EXIT
     playwright open --browser=chromium "$base/$deck/"
-    playwright --raw run-code --filename=.github/scripts/cracktro-a11y.js > "$state/$deck.json"
+    playwright --raw run-code --filename=skills/cracktro/a11y/scan.js > "$state/$deck.json"
     jq -e '{axe, states: (.states | length), rules: ([.states[].violations[].id] | unique)} |
       select(.states > 0)' "$state/$deck.json"
     ;;

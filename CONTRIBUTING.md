@@ -56,6 +56,7 @@ Use the test file closest to the change as the first check, for example
 | Scaffold and starter deck | `skills/cracktro/scaffold.mjs` and `skills/cracktro/starter/` | Generated starter files, layout paths, files preserved on rerun |
 | Build integration | `skills/cracktro/build/` | Layout parsing, slide metadata, generated captions and slide index |
 | Voice generation and checking | `skills/cracktro/tts/` and `skills/cracktro/voice.md` | Python interpreter selection, generated audio, caption synchronization |
+| Accessibility scan | `skills/cracktro/a11y/` and `skills/cracktro/a11y.md` | Rendered slide and dialog checks and manual WCAG review |
 | Performance guard | `skills/cracktro/perf/` and `skills/cracktro/perf.md` | Browser startup, measurements, and performance budgets |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
 
@@ -93,7 +94,9 @@ It runs on the default branch and uses Pi with Copilot inference via the
 repository's Actions token (`copilot-requests: write`); the organization must
 enable Actions token access for Copilot inference.
 
-To repeat the browser lint locally, use Python 3, `jq`, and Playwright CLI:
+For an installed skill, follow the [accessibility guide](skills/cracktro/a11y.md).
+To reproduce the daily workflow on a fresh starter deck in this checkout, use
+Python 3, `jq`, and Playwright CLI:
 
 ```bash
 npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund axe-core@4.11.1 @playwright/cli@0.1.25
@@ -108,11 +111,9 @@ sh .github/scripts/cracktro-a11y.sh stop
 
 The scan saves details in `$CRACKTRO_A11Y_STATE/before.json`. Stop the local server
 even if the scan fails. Use a fresh scaffold directory after editing the starter:
-the scaffold preserves existing talk files. The scan reports violations and
-items needing manual review on the generated slides and the
-search, slide map and share dialogs. It does not cover every interaction,
-assistive technology or WCAG criterion; use the workflow's focused checks for
-those. Recompile workflow edits with `gh aw compile daily-cracktro-accessibility`.
+the scaffold preserves existing talk files. The workflow calls the same scanner
+and WCAG checklist shipped with the skill. Recompile workflow edits with
+`gh aw compile daily-cracktro-accessibility`.
 
 ## Changes
 

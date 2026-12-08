@@ -1,4 +1,4 @@
-// Playwright CLI run-code function. The page must already be on the generated demo.
+// Playwright CLI run-code function. Open the deck's regular presentation page first.
 async (page) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });

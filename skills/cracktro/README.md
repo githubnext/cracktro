@@ -44,6 +44,9 @@ This installs the skill for GitHub Copilot under `.agents/skills/cracktro/`. For
 
 Keep the slide list described in `.github/cracktro.md` in sync with the deck. When recorded voice is available, follow [voice.md](voice.md) when adding, removing, or renaming slides or changing captions. Follow the layout's integration and publishing instructions to verify and deploy the finished deck.
 
+To check the preview for issues such as low contrast or undersized controls, run
+the [bundled accessibility scan and review checklist](a11y.md).
+
 ## Update
 
 Run `gh skill update cracktro`, then rerun the scaffold. The update overwrites local edits to the installed skill; the scaffold replaces engine files but preserves existing talk files. Skills installed with `--pin` are skipped unless unpinned.
