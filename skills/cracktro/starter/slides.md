@@ -333,13 +333,13 @@ continuity: the person who decides in #feature-sound-and-skins now writes the ag
 
 #### Rank
 
-total: 56.1
-scores: thesis 1, arc 1, focus 2, encoding 2, evidence 3, voice 1, memorability 2
-fingerprint: 4ef952bcb87a
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 11bac01781d3
 rubric: 1
 ranked: 2026-12-08
-why: Heading is an instruction not a finding, the slide is static with no Visualization field, and captions recite the on-slide instructions
-fix: slide-patterns.md 'Clickable explorer' plus visual-language.md progressive-reveal: step developer → agent → PR → maintainer, then open the evidence on the PR as the Peak; title "Every agent change traces to a workflow line a person approves"
+why: Clear 4-step arc (empty file → engine → read-only → safe-outputs PR as Peak → maintainer), backed by real pinned workflow lines. But the boundary never visibly stops anything, so the limit is asserted, not shown. At the last step nothing is dimmed and green covers the labels, wires, file edge and note. Its 'a person decides' theme and boundary look echo #feature-sound-and-skins and #feature-stage.
+fix: slide-patterns.md 'Boundary map with travelling packets' + 'Code ↔ consequence split' (visual-language.md highlight): at the Peak, bounce a direct-push packet off the file edge while the PR passes the single door, and dim the earlier line chips; title "The agent can't push; its only way out is a pull request"
 
 ### Build with the skill {#build-with-the-skill}
 
@@ -436,6 +436,16 @@ techniques: custom:prompt-race, slope-chart, bar-chart
 composition: juxtaposed
 animation: progressive-reveal, staged-transition
 devices: highlight, annotation, direct-labels
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 544cb2d1225a
+rubric: 1
+ranked: 2026-12-08
+why: The two lanes chart different data (run times vs reply time), so the topic-vs-thesis contrast is confounded, and the 'race' never moves: the chart lane sits complete from step 0 while ~159 mostly mono annotation words crowd the final frame.
+fix: slide-patterns.md Side-by-side race / strike-out with visual-language.md highlight: make both prompts ask about reply time ("add a bar chart of our reply times") so only the question differs, let the chart lane land first as the race's opening beat, and mute the per-row mono glosses; title "Same data, two prompts: only the question earns a thesis"
 
 ### Every slide is two halves, changed together {#anatomy-of-a-slide}
 
@@ -719,13 +729,13 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 70.2
-scores: thesis 3, arc 2, focus 2, encoding 2, evidence -, voice 2, memorability 1
-fingerprint: 32706fe05f2d
+total: 86
+scores: thesis 3, arc 3, focus 1, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 430f972ed961
 rubric: 1
 ranked: 2026-12-08
-why: A three-box scaffold/preview/publish flow is interchangeable with other build-band flows and shows everything from step one.
-fix: slide-patterns.md journey archetype with visual-language.md progressive-reveal: reveal one stage per step and travel a single layout key (url) from file to live address as the Peak; title "The files you preview are the files that go live"
+why: By the last step the slide prints its narration as prose (docs deploy, Before publishing checks, engine-update rerun), about 126 words, and adds a second message (engine recopy vs kept talk files) beside the preview-equals-live thesis.
+fix: visual-language.md direct-labels on the address-bar morph: replace the right panel's sentences with short labels under the bar (serve root → published base, same folder), and leave Before publishing and the engine update to the captions and Reading; title "Only the origin changes; the folder you previewed ships"
 
 ### Navigate {#navigate}
 
@@ -820,13 +830,13 @@ devices: highlight, direct-labels, annotation
 
 #### Rank
 
-total: 78.9
-scores: thesis 3, arc 3, focus 1, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: f9c42c528d91
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 587ff346de41
 rubric: 1
 ranked: 2026-12-08
-why: Focus: 141 words with a filmstrip, a code listing, a printed true/false explanation and two key legends compete; the narration is printed on the slide.
-fix: slide-patterns.md Code ↔ consequence split: keep only the filmstrip and onNext() with one accent tracking the press, move the true/false prose to captions; "Every → asks the slide first; ⌘/Alt never asks"
+why: Focus: the heading carries two claims and the onNext() panel duplicates the filmstrip's true/false labels, so at the last step the room reads both; memorability: the skip arc is clear but expected, with no surprise beyond the 'never called' stamp.
+fix: slide-patterns.md Side-by-side race / strike-out: at the Peak, set the three-press → route against the one-press ⌘/Alt jump with the skipped step struck out, and dim the code to one highlighted line per press; "Three presses by the slide's rules, one press around them"
 
 ### Hang examples below: the main line stays short {#columns-hold-examples}
 
@@ -1046,12 +1056,13 @@ devices: direct-labels, highlight, annotation
 
 #### Rank
 
-total: 75.4
-scores: thesis 2, arc 2, focus 3, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: d3085347a446
+total: 84.2
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 142574cd6165
 rubric: 1
 ranked: 2026-12-08
-fix: slide-patterns.md 'Code ↔ consequence split' (each key on the rail lights its effect on the sample chart) with visual-language.md `overview-to-detail` zoom as the peak; title "Ink and zoom land on one bar; the slide never changes"
+why: Encoding: the thesis ('only borrow the slide') is proven at the Release, but the last frame looks the same as the first, with only an 'Esc the slide as it was' tag, so the unchanged slide depends on memory, not on the picture. The subtitle already spells out the full draw→zoom→Esc sequence, and the rail repeats the stage tags with extra detail (Ctrl+drag, RGB, +/-, second Esc).
+fix: slide-patterns.md 'Side-by-side race / strike-out' with visual-language.md `contrast` (before/after): at Esc, slide a faint ghost of the inked, zoomed frame off beside the restored slide so the audience sees nothing remained, cut the rail to key + one verb and drop the spoiler subtitle; title "Ink and zoom vanish on Esc; the slide never changed"
 
 ### Jump anywhere; B brings you back {#slide-map-and-timer}
 
