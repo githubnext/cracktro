@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--minimal | --scheme auto|dark|light | --reading | --validate-sources]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
-// installed skill version is the engine version; rerun after `gh skill update` to update them. Talk files (index.html,
+// installed skill version is the engine version; rerun after `gh skill update` to update them. runtime.js is stamped
+// with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
 // starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
 // authoring skeleton with --minimal. --scheme auto (the default) writes the dark starter with
@@ -27,6 +28,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
+import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { loadSlides, missingReading, parseSlides, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 
@@ -361,7 +363,11 @@ export const unloadedSlides = (html, ids) => {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false } } });
+  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false }, version: { type: "boolean", default: false } } });
+  if (o.version) {
+    console.log(describeRelease(installedRelease()));
+    process.exit(0);
+  }
   if (!SCHEMES.includes(o.scheme)) {
     console.error(`scaffold: --scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(o.scheme)}`);
     process.exit(1);
@@ -414,9 +420,12 @@ if (isMain) {
     validatePreviewUrl(layout["social-image"], "social-image");
   }
 
+  // The installed skill's release tag (gh skill install metadata) is stamped into the deck's runtime.js.
+  const release = installedRelease();
   for (const file of ENGINE) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
-    copyFileSync(join(ENGINE_DIR, file), join(dir, file));
+    if (file === "runtime.js" && release.tag) writeFileSync(join(dir, file), stampRuntime(readFileSync(join(ENGINE_DIR, file), "utf8"), release.tag));
+    else copyFileSync(join(ENGINE_DIR, file), join(dir, file));
   }
   const wrote = [];
   const write = (file, text) => {
@@ -469,6 +478,6 @@ if (isMain) {
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
   if (synced !== html) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
-  console.log(`cracktro: engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
+  console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   console.log(`preview: node ${JSON.stringify(join(HERE, "serve.mjs"))}${o.dir ? ` --dir ${JSON.stringify(dir)}` : ""}  (no-store; prints the deck URL)`);
 }

@@ -1054,6 +1054,14 @@ declare namespace CracktroDeck {
     readonly presenter: boolean;
     /** Helpers for drawing agentic workflows: engines, Octicons and flow nodes (agents, people, outputs, wires). */
     readonly aw: AW;
+    /** The Cracktro release this runtime shipped in, stamped by the runtime bundle or by the scaffold from `gh skill install` metadata; `null` for an unversioned source checkout or copy. */
+    readonly release: Release | null;
+  }
+
+  /** A canonical Cracktro release: `repo` is always `githubnext/cracktro`, `tag` an immutable `vMAJOR.MINOR.PATCH` tag. */
+  interface Release {
+    readonly repo: string;
+    readonly tag: string;
   }
 }
 

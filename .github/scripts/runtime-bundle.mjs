@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { stampRuntime } from "../../skills/cracktro/release.mjs";
 import { ENGINE, ENGINE_DIR } from "../../skills/cracktro/scaffold.mjs";
 
 const SKILL_DIR = fileURLToPath(new URL("../../skills/cracktro/", import.meta.url));
@@ -56,7 +57,8 @@ export function tar(entries, mtime = 0) {
 
 export function buildRuntimeBundle(tag, { mtime = 0 } = {}) {
   if (!VERSION_TAG.test(tag)) throw new Error(`Expected a vMAJOR.MINOR.PATCH tag, got "${tag}"`);
-  const files = RUNTIME_FILES.map(([path, source]) => [path, readFileSync(source)]);
+  // runtime.js carries its release tag (CracktroDeck.release), so a runtime-only install can report its version.
+  const files = RUNTIME_FILES.map(([path, source]) => [path, path === "runtime.js" ? Buffer.from(stampRuntime(readFileSync(source, "utf8"), tag)) : readFileSync(source)]);
   const manifest = {
     name: "cracktro-runtime",
     version: tag.slice(1),

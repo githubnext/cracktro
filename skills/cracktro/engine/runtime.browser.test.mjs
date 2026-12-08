@@ -940,6 +940,10 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         embed: CracktroDeck.embed, presenter: CracktroDeck.presenter,
       })), { lobby: false, embed: false, presenter: false });
     });
+    await t.test("an unversioned source runtime exposes a null release", async () => {
+      const p = await page("#first");
+      assert.equal(await p.evaluate(() => CracktroDeck.release), null);
+    });
   } finally {
     await browser.close();
     await new Promise(done => server.close(done));

@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { test } from "node:test";
+import { runtimeRelease, stampRuntime } from "../../skills/cracktro/release.mjs";
 import { buildRuntimeBundle, MANIFEST, RUNTIME_FILES } from "./runtime-bundle.mjs";
 
 const sha256 = data => createHash("sha256").update(data).digest("hex");
@@ -26,12 +27,16 @@ test("unpacks with system tar into the deck layout, matching sources and the man
     assert.ok(expected.includes(path), path);
   }
 
+  assert.equal(runtimeRelease(readFileSync(RUNTIME_FILES.find(([path]) => path === "runtime.js")[1], "utf8")), null);
+  assert.deepEqual(runtimeRelease(readFileSync(join(dir, "runtime.js"), "utf8")), { repo: "githubnext/cracktro", tag: "v1.2.3" });
+
   const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf8"));
   assert.equal(manifest.version, "1.2.3");
   assert.deepEqual(manifest.files.map(file => file.path), RUNTIME_FILES.map(([path]) => path));
   for (const [path, source] of RUNTIME_FILES) {
     const data = readFileSync(join(dir, path));
-    assert.deepEqual(data, readFileSync(source), path);
+    const expected = path === "runtime.js" ? Buffer.from(stampRuntime(readFileSync(source, "utf8"), "v1.2.3")) : readFileSync(source);
+    assert.deepEqual(data, expected, path);
     assert.deepEqual(manifest.files.find(file => file.path === path), { path, size: data.length, sha256: sha256(data) });
   }
 });

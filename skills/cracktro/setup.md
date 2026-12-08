@@ -597,7 +597,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 
 | Path | Contents |
 |---|---|
-| `runtime.js`, `runtime.d.ts` | Browser runtime and TypeScript declarations |
+| `runtime.js`, `runtime.d.ts` | Browser runtime, stamped with the release tag (`CracktroDeck.release`), and TypeScript declarations |
 | `pdf.js` | PDF exporter, loaded by `runtime.js` from beside it |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |

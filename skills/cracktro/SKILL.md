@@ -43,6 +43,23 @@ talk content.
 - Published URLs come from layout `url` and the host's deployment settings.
   A reference-deck example is not evidence for the current host's layout.
 
+## Version and source
+
+- [githubnext/cracktro](https://github.com/githubnext/cracktro) is the
+  canonical source; [its releases](https://github.com/githubnext/cracktro/releases)
+  are the only versions. Copies elsewhere (vendored or mirrored skill trees)
+  may lag: reinstall from upstream rather than trusting their age.
+- An installed skill's version is the `metadata.github-ref` release tag that
+  `gh skill install` writes into this file's front matter, with
+  `metadata.github-repo` naming githubnext/cracktro.
+  `node <skill-dir>/scaffold.mjs --version` prints it, or `unversioned` for a
+  source checkout, a copy without that metadata, a branch, a SHA or another
+  repository. Never infer a version from HEAD or the latest release.
+- The scaffold stamps that tag into the deck's `runtime.js`; the runtime-only
+  release bundle stamps its own tag. Pages read it as `CracktroDeck.release`
+  (`{ repo, tag }`, `null` when unversioned); `grep cracktro-release
+  <deck>/runtime.js` shows it without a browser.
+
 ## Agent navigation and maintenance
 
 - Find slides in `<slides>` by Id and read their Summary before opening the
@@ -256,7 +273,8 @@ state that limitation at handoff.
 
 Before changing the runtime, record installed upstream provenance from active
 skill metadata (`metadata.github-repo`, `metadata.github-ref`,
-`metadata.github-tree-sha`) or the matching installed-skill entry. A tree SHA
+`metadata.github-tree-sha`; see [Version and source](#version-and-source)) or
+the matching installed-skill entry. A tree SHA
 is not a commit SHA; absent or non-upstream provenance is unknown, never the
 consumer's HEAD or the latest upstream release. Compare vendored and canonical
 engine files where possible and record divergence.
