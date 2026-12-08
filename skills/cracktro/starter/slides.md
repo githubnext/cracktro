@@ -76,7 +76,7 @@ composition: single
 animation: progressive-reveal, custom:travelling-packet
 devices: direct-labels, highlight
 
-### A hand-off in motion {#feature-sound-and-skins}
+### Agents propose, a person decides {#feature-sound-and-skins}
 
 #### Notes
 
@@ -84,22 +84,34 @@ illustrative
 
 #### Summary
 
-An illustrative hand-off branches a scheduled run into agent tasks before a maintainer reviews the results.
+Agents can fan one scheduled run out into parallel work, but every result rejoins at a maintainer who accepts, merges or sends it back; the stepped, moving flow lands on that human decision.
 
 #### Keywords
 
-flow, swimlane, hand-off, agent, trigger, review, branching, animated signal
+flow, swimlane, hand-off, fan-out, fan-in, agents, trigger, maintainer, review, decision, ask for changes, travelling packet, motion
 
 #### Captions
 
-- What happens after a scheduled run starts?
-- This illustrative flow branches into agent tasks, then returns to a maintainer for review.
+- One schedule can wake three agents at once; drawn all at once, that looks like chaos.
+- Step by step, the work fans out, then every result travels back to the same place.
+- The peak is the person at the end: each result gets a yes or a not yet, and nothing ships before that.
+- Motion only shows where the work goes; the decision stays human.
 
 #### Reading
 
 [
-  {"type":"text","text":"A scheduled trigger starts three agent tasks in parallel. The research path produces findings, the proposal path drafts a patch, and the documentation path updates the docs. The paths rejoin at review: a maintainer decides what to accept."}
+  {"type":"text","text":"In this illustrative run, a schedule starts three agents in parallel: one investigates the issue, one drafts a fix and one updates the docs. Their findings, pull request and docs draft travel back to one maintainer. The maintainer accepts the findings, merges the fix and asks for changes on the docs, which go back to the agent for another pass. Moving packets show where the work goes; with motion off, the labelled paths carry the same story."}
 ]
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: journey
+techniques: swimlane, flow-diagram, illustration
+composition: single
+animation: progressive-reveal, custom:travelling-packet
+devices: direct-labels, highlight, annotation
 
 ### An agent is a loop {#feature-interaction}
 

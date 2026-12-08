@@ -221,25 +221,36 @@
     }
     .ct-flow-board { padding: 26px 36px 30px; }
     .ct-crew-board { display: grid; grid-template-rows: auto 1fr; gap: 30px; padding: 24px 34px 0; }
-    .ct-flow-svg { display: block; width: 100%; height: 510px; }
+    .ct-flow-svg { display: block; width: 100%; height: 500px; }
     .ct-flow-svg .lane { fill: #151b23; stroke: #30363d; stroke-width: 2; }
     .ct-flow-svg .node { fill: #0d2118; stroke: #3fb950; stroke-width: 2; }
     .ct-flow-svg .wire { fill: none; stroke: #3fb95099; stroke-width: 3; }
-    .ct-flow-svg text { fill: #e6edf3; font: 600 24px var(--sans); }
-    .ct-flow-svg .label { fill: #8cf2a6; font: 500 16px var(--mono); letter-spacing: 1px; }
-    .ct-flow-svg .sub { fill: #9198a1; font: 400 17px var(--mono); }
-    .ct-flow-svg .packet { fill: #bfffd1; opacity: 0; animation: ct-packet 5s ease-in-out infinite; }
-    .ct-flow-svg .packet.upper { --branch: -120px; }
-    .ct-flow-svg .packet.lower { --branch: 120px; animation-delay: -1.7s; }
-    .ct-flow-svg .packet.middle { --branch: 0px; animation-delay: -3.4s; }
-    @keyframes ct-packet {
-      0% { transform: translate(0, 0); opacity: 0; }
-      8% { opacity: 1; } 24% { transform: translate(0, var(--branch)); }
-      34% { transform: translate(60px, var(--branch)); }
-      70% { transform: translate(560px, var(--branch)); }
-      84% { transform: translate(680px, var(--branch)); }
-      96% { transform: translate(680px, 0); opacity: 1; }
-      100% { transform: translate(710px, 0); opacity: 0; }
+    .ct-flow-svg .wire.peak { stroke: var(--ac); }
+    .ct-flow-svg text { fill: #e6edf3; font: 600 26px var(--sans); }
+    .ct-flow-svg .label { fill: #8cf2a6; font: 500 18px var(--mono); letter-spacing: 1px; }
+    .ct-flow-svg .sub { fill: #9198a1; font: 400 19px var(--mono); }
+    .ct-flow-svg .chip { fill: #0d1117; stroke: #3fb95099; stroke-width: 2; }
+    .ct-flow-svg .chip-t { fill: #8cf2a6; font: 500 18px var(--mono); letter-spacing: 1px; }
+    .ct-flow-svg .halo { fill: #5fed8322; stroke: var(--ac); stroke-width: 3; }
+    .ct-flow-svg .who { fill: var(--ac); font: 600 18px var(--mono); letter-spacing: 1px; }
+    .ct-flow-svg .decide { fill: #0f2f1c; stroke: var(--ac); stroke-width: 3; }
+    .ct-flow-svg .decide.back { fill: #2a2110; stroke: #e3b341; }
+    .ct-flow-svg .return { fill: none; stroke: #e3b341; stroke-width: 3; stroke-dasharray: 10 8; }
+    .ct-flow-svg .return-t { fill: #e3b341; font: 500 19px var(--mono); }
+    .ct-flow-svg .packet { fill: #bfffd1; opacity: 0; }
+    .ct[data-step="1"] .ct-flow-svg .packet.out { animation: ct-packet-out 2.8s ease-in-out infinite; }
+    .ct[data-step="2"] .ct-flow-svg .packet.in { animation: ct-packet-in 2.8s ease-in-out infinite; }
+    .ct-flow-svg .packet:nth-child(3n+2) { animation-delay: -.9s; }
+    .ct-flow-svg .packet:nth-child(3n) { animation-delay: -1.8s; }
+    @keyframes ct-packet-out {
+      0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; }
+      25% { transform: translate(50px, 0); } 55% { transform: translate(50px, var(--dy)); }
+      90% { transform: translate(110px, var(--dy)); opacity: 1; } 100% { transform: translate(110px, var(--dy)); opacity: 0; }
+    }
+    @keyframes ct-packet-in {
+      0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; }
+      25% { transform: translate(60px, 0); } 55% { transform: translate(60px, var(--dy)); }
+      90% { transform: translate(196px, var(--dy)); opacity: 1; } 100% { transform: translate(196px, var(--dy)); opacity: 0; }
     }
     .ct-loop-board { display: grid; grid-template-columns: 1fr 1.1fr; gap: 28px; padding: 34px; }
     .ct-terminal { padding: 28px; border: 1px solid #30363d; border-radius: 16px; background: #090e0c; }
@@ -603,47 +614,89 @@
       });
     }
 
+    // Agents propose, a person decides: work fans out to three agents, rejoins at a maintainer and ends with a decision (CSS in .ct-flow-*).
     {
       // CracktroDeck.aw draws agentic workflow nodes: engine discs (aw.agent) and mascot people (aw.maintainer).
       const { aw } = window.CracktroDeck;
+      const rows = [
+        { y: 122, engine: "copilot", task: "Investigate the issue", result: "FINDINGS", decision: "✓ Accept findings" },
+        { y: 272, engine: "claude", task: "Draft a fix", result: "PULL REQUEST", decision: "✓ Merge the fix" },
+        { y: 422, engine: "codex", task: "Update the docs", result: "DOCS DRAFT", decision: "↩ Ask for changes", back: true },
+      ];
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("class", "ct-flow-svg");
-      svg.setAttribute("viewBox", "0 0 1400 470");
+      svg.setAttribute("viewBox", "0 0 1640 520");
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "Illustrative hand-off: a scheduled trigger starts three agent tasks, then a maintainer reviews the results.");
+      // Columns: trigger (x 0-300), agents (340-1100), review (1140-1640); rows share y with the packets' --dy offsets.
       svg.innerHTML = `
-        <rect class="lane" x="0" y="0" width="300" height="470" rx="18"/>
-        <rect class="lane" x="365" y="0" width="610" height="470" rx="18"/>
-        <rect class="lane" x="1040" y="0" width="360" height="470" rx="18"/>
-        <text class="label" x="28" y="42">01 / TRIGGER</text><text class="label" x="393" y="42">02 / AGENT WORK</text><text class="label" x="1068" y="42">03 / REVIEW</text>
-        <path class="wire" d="M265 235 H330 M330 115 V355 M330 115 H390 M330 235 H390 M330 355 H390"/>
-        <path class="wire" d="M890 115 H1010 M890 235 H1040 M890 355 H1010 M1010 115 V355"/>
-        <rect class="node" x="35" y="188" width="230" height="94" rx="16"/>
-        <text x="60" y="226">Schedule</text><text class="sub" x="60" y="255">start a run</text>
-        <rect class="node" x="390" y="74" width="500" height="82" rx="16"/>
-        <rect class="node" x="390" y="194" width="500" height="82" rx="16"/>
-        <rect class="node" x="390" y="314" width="500" height="82" rx="16"/>
-        <text x="420" y="123">Investigate an issue</text><text x="420" y="243">Propose a fix</text><text x="420" y="363">Update the docs</text>
-        <text class="sub" x="700" y="123">RESEARCH</text><text class="sub" x="700" y="243">PATCH</text><text class="sub" x="700" y="363">DOCS</text>
-        ${aw.agent({ x: 848, y: 115, engine: "copilot", cls: "on" })}${aw.agent({ x: 848, y: 235, engine: "claude", cls: "on" })}${aw.agent({ x: 848, y: 355, engine: "codex", cls: "on" })}
-        <rect class="node" x="1065" y="180" width="290" height="110" rx="16"/>
-        <text x="1092" y="226">Maintainer</text><text class="sub" x="1092" y="258">reviews the results</text>
-        ${aw.maintainer({ x: 1210, y: 120, w: 0, cls: "on" })}
-        <circle class="packet upper" cx="330" cy="235" r="8" aria-hidden="true"/>
-        <circle class="packet middle" cx="330" cy="235" r="8" aria-hidden="true"/>
-        <circle class="packet lower" cx="330" cy="235" r="8" aria-hidden="true"/>
+        <defs><marker id="ctFlowArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e3b341"/></marker></defs>
+        <rect class="lane" x="0" y="0" width="300" height="520" rx="18"/>
+        <rect class="lane" x="340" y="0" width="760" height="520" rx="18"/>
+        <rect class="lane" x="1140" y="0" width="500" height="520" rx="18"/>
+        <text class="label" x="28" y="38">01 / TRIGGER</text><text class="label" x="368" y="38">02 / AGENTS</text><text class="label" x="1168" y="38">03 / REVIEW</text>
+        <rect class="node" x="30" y="224" width="240" height="96" rx="16"/>
+        <text x="56" y="264">Schedule</text><text class="sub" x="56" y="296">starts one run</text>
+        <g data-at="1">
+          <path class="wire" d="M270 272 H320 M320 122 V422 M320 122 H380 M320 272 H380 M320 422 H380"/>
+          ${rows.map(r => `<rect class="node" x="380" y="${r.y - 40}" width="620" height="80" rx="16"/>${aw.agent({ x: 428, y: r.y, engine: r.engine, cls: "on" })}<text x="480" y="${r.y + 9}">${r.task}</text>`).join("")}
+        </g>
+        <g data-at="2">
+          <path class="wire" d="M1000 122 H1060 V422 H1000 M1000 272 H1196"/>
+          ${rows.map(r => `<rect class="chip" x="790" y="${r.y - 24}" width="190" height="48" rx="12"/><text class="chip-t" x="885" y="${r.y + 6}" text-anchor="middle">${r.result}</text>`).join("")}
+        </g>
+        <g data-at="3">
+          <circle class="halo" cx="1230" cy="272" r="46"/>
+          ${aw.maintainer({ x: 1230, y: 272, w: 0, cls: "on" })}
+          <text class="who" x="1226" y="212" text-anchor="middle">MAINTAINER</text>
+          <path class="wire peak" d="M1264 272 H1340 M1312 122 V422 M1312 122 H1340 M1312 422 H1340"/>
+          ${rows.map(r => `<rect class="decide${r.back ? " back" : ""}" x="1340" y="${r.y - 30}" width="270" height="60" rx="14"/><text x="1362" y="${r.y + 9}">${r.decision}</text>`).join("")}
+        </g>
+        <g data-at="4">
+          <path class="return" d="M1475 452 V500 H690 V468" marker-end="url(#ctFlowArrow)"/>
+          <text class="return-t" x="960" y="490" text-anchor="middle">back for another pass</text>
+        </g>
+        <g aria-hidden="true">
+          ${rows.map(r => `<circle class="packet out" cx="270" cy="272" r="11" style="--dy: ${r.y - 272}px"/>`).join("")}
+          ${rows.map(r => `<circle class="packet in" cx="1000" cy="${r.y}" r="11" style="--dy: ${272 - r.y}px"/>`).join("")}
+        </g>
       `;
+      const aria = [
+        "Illustrative swimlane: a schedule starts one run; three agent lanes and a maintainer wait to the right.",
+        "The run fans out to three agents: one investigates the issue, one drafts a fix, one updates the docs.",
+        "Each agent returns a result (findings, a pull request, a docs draft) and all three paths rejoin at one maintainer.",
+        "The maintainer decides each result: accept the findings, merge the fix, ask for changes on the docs.",
+        "The docs draft goes back to its agent for another pass; nothing ships without the maintainer's decision.",
+      ];
+      const el = h(
+        "section",
+        { class: "slide ct features" },
+        head("Features · animated flow", ["Agents propose, ", em("a person decides")], "An illustrative run; press → to follow the work."),
+        h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Illustrative · one scheduled run"), svg)
+      );
+      const st = steps(el, 4);
+      const paint = () => svg.setAttribute("aria-label", aria[Number(el.dataset.step)]);
+      paint();
       out.push({
         id: "feature-sound-and-skins",
         group: "features",
         notes:
-          "What: An illustrative scheduled run branches into research, a proposed patch and documentation, then a maintainer reviews the results. The paths borrow the swimlane style of the gh-aw deck's event-driven hand-offs.\nWhy: A moving signal draws the eye across a complex flow while preserving the human decision at the end.\nWhen: Follow the paths from left to right, then continue to the interactive scene.",
-        el: h(
-          "section",
-          { class: "slide ct features" },
-          head("Features · animated flow", ["A hand-off in ", em("motion")], "Follow work from a trigger to a human decision."),
-          h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Illustrative hand-off"), svg)
-        ),
+          "What: An illustrative scheduled run fans out to three agents (research, a fix, the docs), their results rejoin at one maintainer, and the maintainer decides each one: accept, merge or ask for changes. Packets move only on the step that introduces their path. The lanes borrow the swimlane style of the gh-aw deck's event-driven hand-offs.\nWhy: A moving signal draws the eye across a branching flow one hand-off at a time, so the build lands on the human decision instead of showing every path at once.\nWhen: Press → for the fan-out, the return and the decision; with reduced motion the packets stay hidden and the labelled paths carry the flow. Then continue to the interactive scene.",
+        el,
+        enter(dir) {
+          st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+          paint();
+        },
+        steps: st.steps,
+        onNext() {
+          const moved = st.onNext();
+          paint();
+          return moved;
+        },
+        onPrev() {
+          const moved = st.onPrev();
+          paint();
+          return moved;
+        },
       });
     }
 
