@@ -161,6 +161,16 @@ slide, and `still()` optionally paints its finished export frame. Use
 jumps park the slide without re-entering it and stop its clock until return.
 Evidence dialogs also hold its clock and animations.
 
+PDF export advances `onNext()` to the last step, calls `still()`, then holds
+that frame without ticking. Looping and typewriter slides must provide a
+synchronous, deterministic `still()` that populates the complete code, map
+and cards; fast-forwarding their clock can land in an erase/retype phase.
+Reuse an entry/reset helper only if it paints the fully populated frame.
+Prefer batched SVG paths for dense static maps instead of large duplicate
+canvas backing stores. If PDF picture settlement cannot allocate either
+scratch context, export reports an error rather than saving a partial picture;
+both scratch canvases are released on success or failure.
+
 Hidden slides retain DOM. Their CSS animations (including pseudo-elements)
 pause, but JavaScript timers, independent rAF loops and Web Animations need
 their own lifecycle discipline (`perf.md`). Entry CSS usually belongs under

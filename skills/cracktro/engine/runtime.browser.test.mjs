@@ -4,10 +4,12 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
+import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
 
 const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
+const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
 const html = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
 <div id="cracktro-loader">Loading</div>
 <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));</script>
@@ -23,11 +25,17 @@ const first={
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
   enter(dir){step=dir<0?2:0;until=0},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;until=performance.now()+80;return true},
   onPrev(){if(!step)return false;step--;return true},steps:()=>[step,2],
-  remaining:()=>Math.max(0,until-performance.now())
+  remaining:()=>Math.max(0,until-performance.now()),
+  still(){step=2;until=0}
+};
+const code=h("pre",{class:"loop-code"}),example="imports:\\n  - connectors/linear.md\\ntools: [get-issue, list-comments]\\nsafe-outputs: [add-comment]";
+const light={
+  id:"light",group:"light",el:h("section",{class:"slide"},h("h1",{},"Light"),code),
+  enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
 CracktroDeck.create({
   width:1600,height:900,forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:[first,{id:"light",group:"light",el:h("section",{class:"slide"},"Light")},{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red")}],
+  slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red")}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
   css:".fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
@@ -90,11 +98,12 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   skip: !process.env.CHROME_PATH && "Set CHROME_PATH to run the optional real-browser checks",
   timeout: 90000,
 }, async t => {
-  const workspace = resolve(`.crb-${randomBytes(4).toString("hex")}`);
+  const workspace = resolve(tmpdir(), `.crb-${randomBytes(4).toString("hex")}`);
   mkdirSync(workspace);
   const server = createServer((req, res) => {
-    res.setHeader("Content-Type", req.url === "/runtime.js" ? "text/javascript" : "text/html");
-    res.end(req.url === "/runtime.js" ? runtime : html);
+    const script = req.url === "/runtime.js" ? runtime : req.url === "/pdf.js" ? pdf : null;
+    res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
+    res.end(script || html);
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const browser = launch(workspace);
@@ -223,6 +232,121 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       await p.evaluate(async () => { const d = CracktroDeck.deck(); d.go(2); await d.whenSettled(); });
       assert.equal(await captureSlides(p, [slides[2], slides[0]], { outDir: workspace, log() {} }), 4,
         "reverse id order still replays the forward initial state and both steps");
+    });
+    await t.test("PDF picker exports only selected slides in deck order with populated still frames", async () => {
+      const p = await page("?motion=1", 1280, 720);
+      await browser.send("Browser.setDownloadBehavior", { behavior: "allowAndName", downloadPath: workspace, eventsEnabled: true });
+      const downloaded = new Promise((done, reject) => {
+        const timer = setTimeout(() => { browser.listeners.delete(listener); reject(new Error("PDF did not download")); }, 20000);
+        const listener = event => {
+          if (event.method === "Browser.downloadProgress" && event.params.state === "completed") {
+            clearTimeout(timer); browser.listeners.delete(listener); done(join(workspace, event.params.guid));
+          }
+        };
+        browser.listeners.add(listener);
+      });
+      const [path] = await Promise.all([downloaded, p.evaluate(async () => {
+        await new Promise((done, reject) => {
+          const script = document.createElement("script");
+          script.src = "/pdf.js"; script.onload = done; script.onerror = reject;
+          document.head.append(script);
+        });
+        window.pdfFrames = [];
+        const picture = CracktroPdf.picture;
+        CracktroPdf.picture = async (el, options) => {
+          if (el.classList.contains("slide")) {
+            const image = await picture(el, options);
+            const markup = decodeURIComponent(image.src.split(",")[1]);
+            window.pdfFrames.push({
+              title: el.querySelector("h1")?.textContent,
+              steps: CracktroDeck.deck().state().steps,
+              code: el.querySelector(".loop-code")?.textContent,
+              picturedCode: markup.includes("safe-outputs: [add-comment]"),
+              picturedSvg: markup.includes("fm-pill"),
+            });
+            return image;
+          }
+          return picture(el, options);
+        };
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+        const dialog = document.querySelector("dialog.cr-shr");
+        dialog.querySelector('input[value="pdf"]').click();
+        const pick = dialog.querySelector("#shr-pick");
+        pick.querySelector("summary").click();
+        [...pick.querySelectorAll("button")].find(b => b.textContent === "None").click();
+        for (const title of ["Light", "Fixture"]) {
+          [...pick.querySelectorAll("label")].find(l => l.textContent === title).querySelector("input").click();
+        }
+        [...dialog.querySelectorAll("button")].find(b => b.textContent === "Download PDF").click();
+      })]);
+      const file = readFileSync(path, "latin1");
+      assert.match(file, /\/Type \/Pages \/Kids \[[^\]]+\] \/Count 2\b/);
+      assert.equal(file.match(/\/MediaBox \[0 0 960 540\]/g)?.length, 2);
+      const result = await p.evaluate(() => ({
+        frames: window.pdfFrames, errors: window.errors, id: CracktroDeck.deck().state().id,
+        status: document.querySelector(".cr-shr-pdf-s").textContent,
+      }));
+      assert.deepEqual(result.errors, []);
+      assert.deepEqual(result.frames.map(f => f.title), ["Fixture", "Light"]);
+      assert.deepEqual(result.frames[0].steps, [2, 2]);
+      assert.equal(result.frames[0].picturedSvg, true);
+      assert.equal(result.frames[1].code, "imports:\n  - connectors/linear.md\ntools: [get-issue, list-comments]\nsafe-outputs: [add-comment]");
+      assert.equal(result.frames[1].picturedCode, true);
+      assert.match(result.status, /\(2 pages,/);
+      assert.equal(result.id, "first", "export restores the original slide");
+    });
+    await t.test("PDF export reports a missing settling context and releases all export canvases", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const result = await p.evaluate(async () => {
+        await new Promise((done, reject) => {
+          const script = document.createElement("script");
+          script.src = "/pdf.js"; script.onload = done; script.onerror = reject;
+          document.head.append(script);
+        });
+        const raster = document.createElement("canvas");
+        raster.width = raster.height = 10;
+        raster.getContext("2d").fillRect(0, 0, 10, 10);
+        document.querySelector(".fixture").append(raster);
+        const canvases = [], create = document.createElement, context = HTMLCanvasElement.prototype.getContext;
+        document.createElement = function(tag, ...args) {
+          const el = create.call(this, tag, ...args);
+          if (tag === "canvas") canvases.push(el);
+          return el;
+        };
+        HTMLCanvasElement.prototype.getContext = function(type, options) {
+          return options?.willReadFrequently ? null : context.call(this, type, options);
+        };
+        let built = false;
+        CracktroPdf.build = () => { built = true; throw new Error("Must not build an incomplete PDF"); };
+        try {
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+          const dialog = document.querySelector("dialog.cr-shr");
+          dialog.querySelector('input[value="pdf"]').click();
+          const buttons = [...dialog.querySelectorAll("button")], status = dialog.querySelector(".cr-shr-pdf-s");
+          buttons.find(b => b.textContent === "Current").click();
+          const failed = new Promise(done => {
+            const observer = new MutationObserver(() => {
+              if (status.classList.contains("err")) { observer.disconnect(); done(); }
+            });
+            observer.observe(status, { attributes: true, childList: true });
+          });
+          const download = buttons.find(b => b.textContent === "Download PDF");
+          download.click();
+          await failed;
+          return {
+            status: status.textContent, built, enabled: !download.disabled,
+            dimensions: canvases.map(c => [c.width, c.height]), id: CracktroDeck.deck().state().id,
+          };
+        } finally {
+          document.createElement = create;
+          HTMLCanvasElement.prototype.getContext = context;
+        }
+      });
+      assert.match(result.status, /PDF export failed: Fixture: this browser has no canvas memory left to settle the slide picture/);
+      assert.equal(result.built, false);
+      assert.equal(result.enabled, true);
+      assert.equal(result.id, "first");
+      assert.deepEqual(result.dimensions, [[0, 0], [0, 0], [0, 0]], "page and both settlement canvases are released");
     });
     await t.test("tour return remains visible and explicit restart un-parks its slide", async () => {
       const p = await page("?motion=0");
