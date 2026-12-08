@@ -2942,15 +2942,19 @@
   .mra-lane { transition: fill .4s; } .mra-lane.on { fill: #f0f6fc; }
   @keyframes fm-pop { from { transform: scale(.4); } }
   /* a node with a tooltip (aw.agent/person/box { tooltip }) is a button that opens its tooltip popover (.awd-pop) */
+  /* hover lifts and lights the node so it reads as clickable; the open node stays lifted */
+  .fm-tooltip { transform-box: fill-box; transform-origin: center; transition: opacity .3s, transform .18s ease-out; }
   .slide.active .fm-tooltip { pointer-events: auto; cursor: pointer; }
-  .fm-tooltip:is(:hover, :focus-visible, .awi-on) { opacity: 1; }
-  .fm-tooltip:is(:hover, :focus-visible, .awi-on) :is(rect, circle) { filter: drop-shadow(0 0 14px #79c0ff); }
+  .fm-tooltip:is(:hover, :focus-visible, .awi-on) { opacity: 1; transform: scale(1.08); }
+  .fm-tooltip:is(:hover, :focus-visible, .awi-on) :is(rect, circle) { filter: drop-shadow(0 0 16px #79c0ff) brightness(1.15); }
+  .fm-tooltip:active { transform: scale(1.02); transition-duration: .06s; }
   .fm-tooltip:focus { outline: none; }
   .fm-tooltip:focus-visible { outline: 3px solid #ab7df8; outline-offset: 6px; border-radius: 12px; }
   .awd-pop { position: fixed; left: 0; top: 0; z-index: 900; box-sizing: border-box; width: max-content; max-width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto;
     padding: 16px 18px 18px; border: 1px solid #3d444d; border-radius: 14px; background: #161b22f7; color: #f0f6fc; box-shadow: 0 16px 48px #010409cc, 0 0 0 1px #4493f833, 0 0 32px #1f6feb33;
-    font: 400 16px/1.5 var(--sans); opacity: 0; visibility: hidden; transform: translateY(4px) scale(.98); transition: opacity .16s ease, transform .16s ease, visibility 0s .16s; }
-  .awd-pop.on { opacity: 1; visibility: visible; transform: none; transition: opacity .16s ease, transform .16s ease; }
+    font: 400 16px/1.5 var(--sans); opacity: 0; visibility: hidden; transform: translateY(18px); transition: opacity .18s ease-in, transform .18s ease-in, visibility 0s .18s; }
+  /* slides up into place on open and back down on close */
+  .awd-pop.on { opacity: 1; visibility: visible; transform: none; transition: opacity .22s ease-out, transform .22s cubic-bezier(.2,.9,.3,1.15); }
   .awd-pop:focus { outline: none; }
   .awd-pop-bar { display: flex; align-items: flex-start; gap: 12px; }
   .awd-pop-t { flex: 1; margin: 0; font: 600 18px/1.3 var(--sans); letter-spacing: 0; }
@@ -2960,7 +2964,7 @@
   .awd-pop-x:focus-visible { outline: 2px solid #4493f8; outline-offset: 1px; }
   body.light .awd-pop { background: #fffffff7; color: #1f2328; border-color: #d1d9e0; box-shadow: 0 16px 48px #1f232833, 0 0 0 1px #0969da22; }
   body.light .awd-pop-d { color: #424a53; } body.light .awd-pop-x { color: #59636e; } body.light .awd-pop-x:hover { color: #1f2328; background: #1f23280f; }
-  @media (prefers-reduced-motion: reduce) { .awd-pop, .awd-pop.on { transform: none; transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .awd-pop, .awd-pop.on, .fm-tooltip:is(:hover, :focus-visible, .awi-on, :active) { transform: none; transition: none; } }
   body.awi-hold .slide.active, body.awi-hold .slide.active * { animation-play-state: paused !important; }
   /* concept slides (CracktroDeck.aw.concept): neutral problem line, green answer line(s), one live visual; light bands via body.light */
   .cn-copy h2 { margin: 0; letter-spacing: -.02em; }
@@ -4475,6 +4479,7 @@
     // card beside it with the node's title and explanation. While it is open the slide holds like the evidence panel
     // (no tick, CSS animations paused, its clock stopped), kiosk rotation and the voice pause, and both resume on close.
     // Esc, the close button, a click or focus outside, the same node again, a slide change or another dialog close it.
+    // Opening and a user's close play the deck's UI blip (sfx.ui "on"/"off"), so keyboard use sounds like a click.
     const awiPop = h("div", { class: "awd-pop", role: "dialog", "aria-modal": "false", "aria-labelledby": "awd-pop-t", "aria-describedby": "awd-pop-d", tabindex: "-1" });
     /** @type {Element | null} */
     let awiNode = null,
@@ -4504,11 +4509,12 @@
       awiPop.style.left = `${Math.round(Math.max(m, x))}px`;
       awiPop.style.top = `${Math.round(Math.max(m, y))}px`;
     };
-    /** @param {{ focus?: boolean }} [o] */
-    function awiClose({ focus = false } = {}) {
+    /** @param {{ focus?: boolean, sound?: boolean }} [o] */
+    function awiClose({ focus = false, sound = false } = {}) {
       const node = awiNode;
       if (!node) return;
       awiNode = null;
+      if (sound) sfx.ui?.("off");
       awiPop.classList.remove("on");
       node.classList.remove("awi-on");
       node.setAttribute("aria-expanded", "false");
@@ -4528,11 +4534,11 @@
     function awiShow(node) {
       const tip = AW_TOOLTIP.get(node.getAttribute("data-aw-tooltip") || "");
       if (!tip || awiBlocked()) return;
-      if (awiNode === node) return awiClose({ focus: true });
+      if (awiNode === node) return awiClose({ focus: true, sound: true });
       awiClose();
       for (const d of [fz, smp, shr, accessibility]) if (d.open) d.close();
       if (phone.isOpen()) phone.close();
-      const close = h("button", { class: "awd-pop-x", type: "button", "aria-label": "Close", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => awiClose({ focus: true }) }, "×");
+      const close = h("button", { class: "awd-pop-x", type: "button", "aria-label": "Close", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => awiClose({ focus: true, sound: true }) }, "×");
       awiPop.replaceChildren(h("div", { class: "awd-pop-bar" }, h("h2", { class: "awd-pop-t", id: "awd-pop-t" }, tip.title), close), h("p", { class: "awd-pop-d", id: "awd-pop-d" }, tip.text));
       if (!awiPop.isConnected) document.body.append(awiPop);
       awiNode = node;
@@ -4549,6 +4555,8 @@
       if (kiosk) clearTimeout(kiosk.t);
       awiPlace();
       awiPop.classList.add("on");
+      // the UI blip for a mouse click, Enter or Space alike; it counts as the click's sound, so no extra button tick
+      sfx.ui?.("on");
       // the card itself takes focus (Tab reaches its close button), so a Space keyup cannot click Close
       awiPop.focus({ preventScroll: true });
     }
@@ -4566,7 +4574,7 @@
         if (awiNode && e.key === "Escape") {
           e.preventDefault();
           e.stopImmediatePropagation();
-          return awiClose({ focus: true });
+          return awiClose({ focus: true, sound: true });
         }
         const node = t?.closest("[data-aw-tooltip]");
         if (node && stage.contains(node) && (e.key === "Enter" || e.key === " ") && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -4583,7 +4591,7 @@
       e => {
         if (!awiNode || !(e.target instanceof Node) || awiPop.contains(e.target)) return;
         if (e.target instanceof Element && e.target.closest("[data-aw-tooltip]")) return;
-        awiClose();
+        awiClose({ sound: true });
       },
       true
     );

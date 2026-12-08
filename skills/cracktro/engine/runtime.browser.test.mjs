@@ -33,8 +33,10 @@ const light={
   id:"light",group:"light",el:h("section",{class:"slide"},h("h1",{},"Light"),code),
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
+window.uiSounds=[];
 CracktroDeck.create({
-  width:1600,height:900,forceDesktop:new URLSearchParams(location.search).has("force"),
+  width:1600,height:900,
+  sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red")}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
   css:".fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
@@ -380,6 +382,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         const markup = { cls: node.getAttribute("class"), role: node.getAttribute("role"), tab: node.getAttribute("tabindex"), label: node.getAttribute("aria-label"),
           plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("data-aw-tooltip") };
         const before = at();
+        uiSounds.length = 0;
         node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         const clicked = { open: open(), title: pop().querySelector("h2").textContent, text: pop().querySelector("p").textContent,
           hold: document.body.classList.contains("awi-hold"), expanded: node.getAttribute("aria-expanded"), state: at(),
@@ -393,7 +396,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         key(node, " ");
         deck.go(1);
         await deck.whenSettled();
-        return { bad, markup, before, clicked, escaped, entered, toggled, navigated: { open: open(), node: node.classList.contains("awi-on") }, errors: window.errors };
+        return { bad, markup, before, clicked, escaped, entered, toggled, navigated: { open: open(), node: node.classList.contains("awi-on") }, sounds: [...uiSounds], errors: window.errors };
       });
       assert.deepEqual(result.errors, []);
       assert.match(result.bad, /tooltip needs a non-empty title and text/);
@@ -408,6 +411,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(result.entered, { open: true, state: result.before }, "Enter on the node opens it instead of stepping the slide");
       assert.equal(result.toggled, false, "clicking the open node closes it");
       assert.deepEqual(result.navigated, { open: false, node: false });
+      assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on"], "click and keyboard opens and closes play the UI blip; a slide change closes silently");
     });
     await t.test("screenshot URL normalization avoids the kiosk lobby and special window modes", async () => {
       const clean = new URL(screenshotURL("http://fixture.test/?kiosk=1&voice=1&presenter=peer#light&embed=1&kiosk=1&motion=1"));
