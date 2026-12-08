@@ -195,7 +195,7 @@ sources and commit their generated locks:
 
 ```bash
 node --test .github/scripts/factory-admission.test.mjs .github/scripts/factory-finisher.test.mjs
-gh aw compile cracktro-factory-implement cracktro-factory-finisher daily-cracktro-accessibility
+gh aw compile
 ```
 
 Compilation and local tests do not establish live Actions behavior. Before
