@@ -179,6 +179,7 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: '${url}'\nsocial-title: 'Share "<tag>"'\nsocial-description: '${description}' # public summary\nsocial-image: '${image}'\nsocial-image-alt: 'Cover "<tag>"'\n---\n`);
   execFileSync("node", [SCAFFOLD, "--title", title], { cwd: dir, encoding: "utf8" });
   const html = readFileSync(join(dir, "deck/index.html"), "utf8");
+  assert.equal(existsSync(join(dir, "deck/og.png")), false);
   assert.ok(html.includes('<title>Talk &quot; &amp; &lt;tag&gt; &lt;/script&gt;&lt;!--\u2028\u2029</title>'));
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(blocks.length, 1);
@@ -240,6 +241,45 @@ test("social metadata rejects unsafe URLs and falls back to a text card without 
   assert.match(html, /<meta name="twitter:card" content="summary">/);
   assert.match(html, /<meta property="og:title" content="Talk">/);
   assert.doesNotMatch(html, /og:image|twitter:image|rel="canonical"/);
+});
+
+test("new decks get editable publishing assets without inventing image metadata", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: https://example.test/talk/\nsocial-title: 'Share <this> & "that"'\nsocial-description: 'A </script> preview'\n---\n`);
+  const run = () => execFileSync("node", [SCAFFOLD, "--minimal", "--scheme", "light", "--title", "Talk"], { cwd: dir, encoding: "utf8" });
+  run();
+  const html = readFileSync(join(dir, "deck/index.html"), "utf8");
+  assert.match(html, /<link rel="icon" href="\.\/favicon\.svg" type="image\/svg\+xml">/);
+  assert.match(html, /twitter:card" content="summary"/);
+  assert.doesNotMatch(html, /og:image|twitter:image/);
+  assert.equal(readFileSync(join(dir, "deck/favicon.svg"), "utf8"), readFileSync(join(ROOT, "skills/cracktro/starter/favicon.svg"), "utf8"));
+  const social = readFileSync(join(dir, "deck/og.html"), "utf8");
+  assert.match(social, /<h1>Share &lt;this&gt; &amp; &quot;that&quot;<\/h1>/);
+  assert.match(social, /A &lt;\/script&gt; preview/);
+  assert.match(social, /--bg: #f6f8fa/);
+  assert.match(social, /url\("\.\/fonts\/MonaSansVF\.woff2"\)/);
+  assert.doesNotMatch(social, /%[A-Z]+%|<script\b/);
+  for (const file of ["favicon.svg", "og.html", "og.png"]) writeFileSync(join(dir, "deck", file), `custom ${file}`);
+  run();
+  assert.equal(readFileSync(join(dir, "deck/index.html"), "utf8"), html);
+  for (const file of ["favicon.svg", "og.html", "og.png"]) assert.equal(readFileSync(join(dir, "deck", file), "utf8"), `custom ${file}`);
+});
+
+test("publishing scaffold preserves preexisting assets and never retrofits existing talk HTML", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, "deck"));
+  for (const file of ["favicon.svg", "og.html", "og.png"]) writeFileSync(join(dir, "deck", file), `custom ${file}`);
+  execFileSync("node", [SCAFFOLD, "--dir", "deck", "--minimal"], { cwd: dir, encoding: "utf8" });
+  for (const file of ["favicon.svg", "og.html", "og.png"]) assert.equal(readFileSync(join(dir, "deck", file), "utf8"), `custom ${file}`);
+  const html = readFileSync(join(dir, "deck/index.html"), "utf8").replace(/    <link rel="icon"[^\n]+\n/, "");
+  writeFileSync(join(dir, "deck/index.html"), html);
+  rmSync(join(dir, "deck/favicon.svg"));
+  rmSync(join(dir, "deck/og.html"));
+  execFileSync("node", [SCAFFOLD, "--dir", "deck"], { cwd: dir, encoding: "utf8" });
+  assert.equal(readFileSync(join(dir, "deck/index.html"), "utf8"), html);
+  assert.equal(existsSync(join(dir, "deck/favicon.svg")), false);
+  assert.equal(existsSync(join(dir, "deck/og.html")), false);
 });
 
 test("invalid layout URLs fail before the scaffold writes a deck", t => {

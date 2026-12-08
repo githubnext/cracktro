@@ -237,6 +237,7 @@ ${scheme === "dark" ? "" : `    <meta name="color-scheme" content="${scheme === 
 `}    <meta name="cracktro-people" content="${esc(people)}">
     <meta name="cracktro-engines" content="${esc(engines)}">
     <title>${esc(title)}</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
     <meta name="description" content="${esc(description)}">
     <meta property="og:type" content="website">
     <meta property="og:title" content="${esc(socialTitle)}">
@@ -303,6 +304,19 @@ export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people)
 // the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
 // "dark" reuse the dark-authored starters, naming the scheme in create({ scheme }).
 const STARTER = join(HERE, "starter");
+export const starterSocial = (title, social = {}, scheme = "auto") => {
+  const light = scheme === "light";
+  const values = {
+    TITLE: esc(social["social-title"] || title),
+    DESCRIPTION: esc(social["social-description"] || `An interactive presentation: ${title}.`),
+    BG: light ? "#f6f8fa" : "#0d1117",
+    FG: light ? "#1f2328" : "#f0f6fc",
+    MUTED: light ? "#59636e" : "#9198a1",
+    ACCENT: light ? "#1a7f37" : "#3fb950",
+  };
+  return readFileSync(join(STARTER, "og.html"), "utf8").replace(/%(TITLE|DESCRIPTION|BG|FG|MUTED|ACCENT)%/g, (_, key) => values[key]);
+};
+
 const variant = (minimal, scheme) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   return scheme === "light" ? "light" : minimal ? "minimal" : "";
@@ -434,10 +448,19 @@ if (isMain) {
   const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme, existsSync(join(dir, "voice", "index.js")), layout);
   const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
   const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
-  if (write(index, indexText())) wrote.push(relative(root, index));
+  const indexWritten = write(index, indexText());
+  if (indexWritten) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));
   if (slideCount) wrote.push(`${relative(root, join(dir, "deck"))}/ (${slideCount} slides)`);
   if (slidesWritten) wrote.push(relative(root, slidesFile));
+  if (indexWritten) {
+    for (const [file, text] of [
+      ["favicon.svg", readFileSync(join(STARTER, "favicon.svg"), "utf8")],
+      ["og.html", starterSocial(title, layout, o.scheme)],
+    ]) {
+      if (write(join(dir, file), text)) wrote.push(relative(root, join(dir, file)));
+    }
+  }
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   const slides = loadReadingSlides();
   if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(slides));

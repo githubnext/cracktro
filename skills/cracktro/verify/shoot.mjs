@@ -134,16 +134,26 @@ export async function launchBrowser(chromium, env = process.env) {
   }
 }
 
-export async function withDeckPage({ url, ids = [], timeout = 10000, chromium }, visit) {
+export async function withBrowserPage({ url, timeout = 10000, chromium, viewport = { width: 1280, height: 720 } }, visit) {
   chromium ||= await loadPlaywright();
   const browser = await launchBrowser(chromium);
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(timeout);
-    const response = await page.goto(screenshotURL(url), { waitUntil: "domcontentloaded", timeout });
-    if (response && !response.ok()) throw new Error(`Deck returned HTTP ${response.status()}.`);
+    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
+    if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
+    const result = await visit(page);
+    if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
+    return result;
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function withDeckPage({ url, ids = [], timeout = 10000, chromium }, visit) {
+  return withBrowserPage({ url: screenshotURL(url), timeout, chromium }, async page => {
     await page.waitForFunction(() => window.CracktroDeck?.deck?.());
     const slides = await page.evaluate(() => {
       const deck = window.CracktroDeck.deck();
@@ -156,11 +166,8 @@ export async function withDeckPage({ url, ids = [], timeout = 10000, chromium },
     });
     const selected = selectSlides(slides, ids);
     const result = await visit(page, selected);
-    if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
     return result;
-  } finally {
-    await browser.close();
-  }
+  });
 }
 
 export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, log = console.log, ...options }) {

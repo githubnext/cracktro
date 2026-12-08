@@ -227,6 +227,43 @@ decks and colour schemes). All modes seed missing captions once; host builds ref
 not that source file. For static preview after edits, run `node <skill-dir>/scaffold.mjs --reading`
 (see [slide metadata](slides.md#format)).
 
+### Favicon and social card
+
+New decks include an editable `favicon.svg` and `og.html` beside `index.html`.
+The card starts with the deck title (or `social-title`), `social-description`,
+bundled Mona Sans/Monaspace fonts, and the starter palette (light for
+`--scheme light`, dark otherwise). Edit its text, CSS tokens and layout to match
+your deck; the template does not follow later deck theme or title edits.
+Scaffold never replaces these assets and does not add them or a favicon link
+to existing talk HTML.
+
+With the deck served by your recorded preview command, render the template:
+
+```bash
+node <skill-dir>/verify/social.mjs http://127.0.0.1:4329/cracktro/og.html --out <deck>/og.png
+```
+
+Use your actual deck URL path and repository-relative output path. The command
+reuses `verify/shoot.mjs`'s browser tooling at exactly **1200 × 630**, waits for
+fonts and images, and rejects overflowing content or failed assets. It requires
+an existing optional Playwright install (`playwright`, `@playwright/test` or
+`playwright-core`, also discovered globally including `@playwright/cli`) and its
+Chromium browser, or `CHROME_PATH` pointing at an existing Chromium executable.
+It installs nothing; see `node <skill-dir>/verify/shoot.mjs --help`.
+It refuses to overwrite an existing output, including custom images; choose a
+new `--out` path when iterating.
+
+Rendering never edits layout or talk HTML. No image metadata is invented:
+without a configured `social-image`, a new deck keeps a text-only Twitter card
+and omits OG/Twitter image tags, even after rendering. Publish the PNG, confirm
+its public absolute URL loads, then set `social-image` and `social-image-alt`
+in the layout for future scaffolds. For the deck you already created, explicitly
+update its `<head>` with that URL in `og:image` and `twitter:image`, matching
+`og:image:alt` and `twitter:image:alt`, and `twitter:card=summary_large_image`.
+An already configured `social-image` always wins; the generated template and
+render command do not replace it. Never link to an unrendered or unpublished PNG.
+Only the SVG favicon is scaffolded; raster touch icons are not generated.
+
 ## 6. Wire Pages publishing
 
 After confirming layout and publishing, refresh the installed engine and captions/metadata from committed
