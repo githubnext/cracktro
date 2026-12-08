@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildDeck, createBuild, resolveBuildOptions } from "./index.js";
+import { buildDeck, createBuild, renderCaptions, resolveBuildOptions } from "./index.js";
 import cracktro from "./vite.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -108,6 +108,60 @@ test("public API resolves host layout, enhances only output, and is idempotent",
   assert.equal((await buildDeck(f.options)).html, result.html);
   assert.equal(readFileSync(f.deck, "utf8"), HTML);
   await assert.rejects(() => build.write("web/static"), /must not overwrite the source deck/);
+});
+
+test("build/check warn on stale tour/band ids and source captions but still generate fresh output", async t => {
+  const f = fixture(t);
+  const deckSource = `
+    const BANDS = { retired: ["Retired", "", "deleted-header"] };
+    const TOURS = {
+      short: { slides: ["opening", "deleted-slide"], bands: ["intro", "deleted-band"] },
+      aliases: { s: ["ending"], b: ["finale"] },
+      computed: { slides: globalThis.mustNotRun() },
+    };
+    CracktroDeck.slide({ id: "opening", build: () => ({ group: "intro" }) });
+    CracktroDeck.slide({ id: "ending", build: () => ({ group: "finale" }) });
+  `;
+  const sourceDeck = f.put(`web/static/${PAGE}deck.js`, deckSource);
+  const sourceCaptions = f.put(`web/static/${PAGE}captions.js`, "window.CracktroCaptions = {};\n");
+  const warnings = [];
+  const build = createBuild({ ...f.options, warn: message => warnings.push(message) });
+  const result = await build.validate();
+  assert.match(warnings.join("\n"), /tour "short" names unknown slide ids: deleted-slide/);
+  assert.match(warnings.join("\n"), /tour "short" names unknown band ids: deleted-band/);
+  assert.match(warnings.join("\n"), /band "retired" names unknown header slide id: deleted-header/);
+  assert.match(warnings.join("\n"), /band "retired" matches no slide/);
+  assert.match(warnings.join("\n"), /tour "computed" slides cannot be checked statically/);
+  assert.match(warnings.join("\n"), /stale source captions\.js.*content\/talk\.md.*scaffold\.mjs --reading/);
+  assert.doesNotMatch(warnings.join("\n"), /tour "aliases"/);
+  assert.deepEqual(result.order, [{ band: "intro", slides: ["opening"] }, { band: "finale", slides: ["ending"] }]);
+  const warningCount = warnings.length;
+  const output = await build.write();
+  assert.equal(warnings.length, warningCount, "the same adapter does not repeat unchanged diagnostics");
+  assert.equal(readFileSync(output.captionsFile, "utf8"), renderCaptions(result.slides));
+  assert.equal(readFileSync(sourceCaptions, "utf8"), "window.CracktroCaptions = {};\n");
+  assert.equal(readFileSync(sourceDeck, "utf8"), deckSource);
+  const cli = spawnSync(process.execPath, [join(vendor(f), "cli.mjs"), "--check"], { cwd: f.root, encoding: "utf8" });
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.match(cli.stderr, /tour "short" names unknown slide ids/);
+  assert.match(cli.stderr, /stale source captions.js/);
+  assert.match(cli.stdout, /slide order.*\n  intro -> #opening\n  finale -> #ending/);
+});
+
+test("source-caption staleness compares generated data, not comments, formatting or timestamps", async t => {
+  const f = fixture(t);
+  const warnings = [];
+  const build = createBuild({ ...f.options, warn: message => warnings.push(message) });
+  const { captions } = await build.validate();
+  const data = JSON.parse(/window.CracktroCaptions = ([\s\S]*);\n/.exec(captions)[1]);
+  const source = f.put(`web/static/${PAGE}captions.js`, `// Different generator comment\r\nwindow.CracktroCaptions = ${JSON.stringify(data, null, 2)};\r\n`);
+  await build.validate();
+  assert.deepEqual(warnings, []);
+  writeFileSync(f.slides, SLIDES.replace("The deck is a static page.", "The content changed."));
+  await build.validate();
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /stale source captions.js/);
+  assert.doesNotMatch(readFileSync(source, "utf8"), /The content changed/);
 });
 
 test("standalone API needs no layout or whole skill", async t => {

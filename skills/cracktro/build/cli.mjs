@@ -15,7 +15,7 @@ Run after your site's build, which must copy the deck into outDir/<page>/.
   --base PATH        Deployment base, e.g. /project/ (default: /)
   --page-url URL     Exact canonical deck URL (default: layout url)
   --site URL         Site origin, used with base and page if no canonical URL
-  --check            Validate source slides/index only; write nothing
+  --check            Validate source slides/index and report deck diagnostics; write nothing
   --help             Show this help
 `;
 
@@ -44,13 +44,14 @@ try {
       if (!value || value.startsWith("--")) throw new Error(`${flag} needs a value`);
       options[key] = value;
     }
+    const result = check ? await createBuild(options).validate() : await buildDeck(options);
     if (check) {
-      const result = await createBuild(options).validate();
       console.log(`cracktro: validated ${result.slides.length} slides`);
     } else {
-      const result = await buildDeck(options);
       console.log(`cracktro: enhanced ${result.indexFile}; generated ${result.captionsFile} (${result.slides.length} slides)`);
     }
+    console.log("cracktro: slide order (from canonical slides):");
+    for (const { band, slides } of result.order) console.log(`  ${band} -> ${slides.map(id => `#${id}`).join(" -> ")}`);
   }
 } catch (error) {
   console.error(`cracktro: ${error.message}`);

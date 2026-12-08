@@ -7,6 +7,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
+import { inspectDeck } from "./deck.js";
 import { injectSlideMetadata, loadSlides, missingReading, renderCaptions } from "./slides.js";
 
 /**
@@ -20,6 +21,12 @@ export default function cracktroMetadata({ page } = {}) {
   let publicDir;
   let base = "/";
   let pageUrl = "";
+  let reported = new Set();
+  const diagnose = (slides, warn = console.warn) => {
+    const warnings = inspectDeck(fileURLToPath(new URL(PAGE, publicDir)), slides, loadLayout().slides).warnings;
+    for (const warning of warnings) if (!reported.has(warning)) warn(warning);
+    reported = new Set(warnings);
+  };
 
   return {
     name: "cracktro-metadata",
@@ -29,7 +36,7 @@ export default function cracktroMetadata({ page } = {}) {
         publicDir = config.publicDir;
         base = config.base.endsWith("/") ? config.base : `${config.base}/`;
         pageUrl = new URL(`${base}${PAGE}`, config.site).href;
-        loadSlides(); // fail fast on an invalid slides.md
+        diagnose(loadSlides()); // fail fast on an invalid slides.md
         const paths = new Set([`${base}${PAGE}`, `${base}${PAGE}index.html`, `/${PAGE}`, `/${PAGE}index.html`]);
         const captionPaths = new Set([`${base}${CAPTIONS}`, `/${CAPTIONS}`]);
         updateConfig({
@@ -63,6 +70,7 @@ export default function cracktroMetadata({ page } = {}) {
       "astro:build:done": async ({ dir, logger }) => {
         const file = new URL(`${PAGE}index.html`, dir);
         const slides = loadSlides();
+        diagnose(slides, message => logger.warn(message));
         for (const { id, line } of missingReading(slides)) {
           logger.warn(`slides.md:${line}: #${id} needs a Reading equivalent for its visualization`);
         }
