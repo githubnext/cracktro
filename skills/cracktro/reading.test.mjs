@@ -48,7 +48,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   const dir = mkdtempSync(join(tmpdir(), "cracktro-reading-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", dir]);
-  execFileSync(process.execPath, [fileURLToPath(new URL("./scaffold.mjs", import.meta.url)), "--dir", "deck", "--title", "Reading fixture"], { cwd: dir });
+  execFileSync(process.execPath, [fileURLToPath(new URL("./scaffold.mjs", import.meta.url)), "--dir", "deck", "--title", "Reading fixture", "--scheme", "dark"], { cwd: dir });
   const server = await serve(dir);
   t.after(() => new Promise(resolve => server.close(resolve)));
   const browser = launch(chrome, []);
