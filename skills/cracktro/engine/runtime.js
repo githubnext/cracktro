@@ -4619,17 +4619,20 @@
 
     // ---------- kiosk ----------
     // Kiosk mode walks the visible main line (tour or view; column examples are skipped) in deck order, wrapping from
-    // the last slide to the first, without running slide steps (onNext). It asks for fullscreen from the K key or dock
+    // the last slide to the first. Like embed mode it plays each slide's in-slide steps (onNext) on its own: a step
+    // every quarter kiosk interval (each once a timed slide's remaining() autoplay is over), then the finished slide
+    // stays a full dwell before the next one. It asks for fullscreen from the K key or dock
     // button (a user gesture) and, while sound is on, unlocks audio from that same gesture so band music plays on the
     // timed moves; the sound toggle stays beside the stop button. If the browser lacks or refuses fullscreen, slides
     // still rotate in the window. Escape, K, the button or leaving fullscreen stop it; a manual move restarts the
     // countdown. One timer at a time, cleared on every re-arm and stop.
-    const KIOSK_MS = Math.max(1000, Number(config.kioskInterval) || 15000);
+    const KIOSK_MS = Math.max(1000, Number(config.kioskInterval) || 15000),
+      KIOSK_STEP_MS = Math.max(500, KIOSK_MS / 4);
     // presenter link state (see ---------- presenter ----------): while a presenter window drives this one, kiosk mode
     // holds the slide instead of rotating, and leaving fullscreen keeps it running
     let linked = false,
       pwOpening = false;
-    /** @type {{ t: ReturnType<typeof setTimeout> | null, hold: number, full: boolean, entered: boolean } | null} */
+    /** @type {{ t: ReturnType<typeof setTimeout> | null, hold: number, since: number, full: boolean, entered: boolean } | null} */
     let kiosk = null;
     /** @type {any} */
     const doc = document;
@@ -4646,26 +4649,54 @@
       }
       return cur;
     };
+    const kioskDwell = () => (capOn ? Math.max(KIOSK_MS, capDwell(cur)) : KIOSK_MS);
+    // whether the current slide still has in-slide steps to play: its steps() count when it has one, else any onNext
+    const kioskStepsLeft = () => {
+      const s = slides[cur];
+      if (!s?.onNext) return false;
+      const n = s.steps?.();
+      return Array.isArray(n) ? n[0] < n[1] : true;
+    };
     /** @param {number} [ms] */
     const kioskArm = ms => {
       if (!kiosk) return;
       clearTimeout(kiosk.t);
       if (linked) return;
-      // a fresh countdown (new slide, manual move, toggle) restarts the voice hold; only the 500 ms re-polls keep it
-      if (ms == null) kiosk.hold = 0;
+      // a fresh countdown (new slide, manual move, toggle) restarts the voice hold and the slide's dwell clock; only
+      // the timer's own re-arms keep them
+      if (ms == null) {
+        kiosk.hold = 0;
+        kiosk.since = performance.now();
+      }
       kiosk.t = setTimeout(
         () => {
           if (!kiosk) return;
+          // hold the slide while any dialog (search, map, a deck's own modal) is open
+          if (document.querySelector("dialog[open], [aria-modal='true']")) return kioskArm();
+          const s = slides[cur];
+          // play the slide's in-slide steps first, each once a timed slide's autoplay is over
+          if (kioskStepsLeft()) {
+            const r = s.remaining?.() || 0;
+            if (r > 0) return kioskArm(r);
+            settlement.invalidate();
+            if (s.onNext?.call(s)) {
+              sfx.step?.(1);
+              kiosk.since = performance.now();
+              return kioskArm(kioskStepsLeft() ? KIOSK_STEP_MS : kioskDwell());
+            }
+          }
+          // the finished slide stays a full dwell (a slide without steps() may only learn it is done here)
+          const left = kioskDwell() - (performance.now() - kiosk.since);
+          if (left > 50) return kioskArm(left);
           // hold the slide while its voice is still speaking, for at most VOICE_HOLD_MS past the dwell (see "voice" below)
           if (voiceBusy()) {
             if (!kiosk.hold) kiosk.hold = performance.now();
             if (performance.now() - kiosk.hold < VOICE_HOLD_MS) return kioskArm(500);
           }
-          // hold the slide while any dialog (search, map, a deck's own modal) is open
-          if (!document.querySelector("dialog[open], [aria-modal='true']")) go(kioskNext());
+          go(kioskNext());
           kioskArm();
         },
-        ms ?? (capOn ? Math.max(KIOSK_MS, capDwell(cur)) : KIOSK_MS)
+        ms ?? (kioskStepsLeft() ? KIOSK_STEP_MS : kioskDwell())
       );
     };
     const paintKiosk = () => {
@@ -4684,7 +4715,7 @@
       on = !!on && !PRESENTER && !readingMode;
       if (on === !!kiosk) return on;
       if (on) {
-        kiosk = { t: null, hold: 0, full: !!fsEl(), entered: false };
+        kiosk = { t: null, hold: 0, since: 0, full: !!fsEl(), entered: false };
         setInk(null);
         setZoom(false);
         const k = kiosk;

@@ -361,7 +361,7 @@ declare namespace CracktroDeck {
     loader?: false | Loader;
     last?: string | null;
     sound?: Sound;
-    /** Milliseconds each slide stays up in kiosk mode (K); default 15000, minimum 1000. */
+    /** Milliseconds each slide stays up in kiosk mode (K) after its in-slide steps, which kiosk plays one every quarter interval; default 15000, minimum 1000. */
     kioskInterval?: number;
     /** Closed captions (C, CC) in kiosk mode: `scripts` maps a slide id to two speakers' alternating lines, captioned as roll-up speech-to-text; slides without one read their heading and slides.md summary. */
     captions?: { scripts?: Record<string, string[]>; reading?: ReadingIndex };

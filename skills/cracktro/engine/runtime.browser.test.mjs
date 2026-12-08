@@ -56,7 +56,7 @@ window.uiSounds=[];
 const scheme=new URLSearchParams(location.search).get("scheme")||"dark",picked=new URLSearchParams(location.search).has("scheme");
 CracktroDeck.create({
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
-  width:1600,height:900,
+  width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
@@ -245,6 +245,23 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       });
       await assert.rejects(call("navigate", { action: "previous" }), /Close the open Cracktro dialog/);
       assert.equal((await call("get_state")).id, "light");
+    });
+    await t.test("kiosk mode plays a slide's in-slide steps before moving on", async () => {
+      const p = await page("?ki=1000&motion=off");
+      const at = () => p.evaluate(() => [CracktroDeck.deck().state().id, step]);
+      assert.deepEqual(await at(), ["first", 0]);
+      // captions off: their dwell would hold this slide past the 1 s kiosk interval
+      await p.evaluate(() => { const d = CracktroDeck.deck(); d.kiosk(true); d.captions(false); });
+      const seen = [];
+      for (let i = 0; i < 30; i++) {
+        const now = await at();
+        if (JSON.stringify(seen.at(-1)) !== JSON.stringify(now)) seen.push(now);
+        if (now[0] !== "first") break;
+        await new Promise(done => setTimeout(done, 100));
+      }
+      await p.evaluate(() => CracktroDeck.deck().kiosk(false));
+      assert.deepEqual(seen.slice(0, 3), [["first", 0], ["first", 1], ["first", 2]]);
+      assert.equal(seen.at(-1)[0], "light");
     });
     await t.test("WebMCP is optional and not registered in special windows", async () => {
       for (const flags of ["webmcp=mock&embed=1", "webmcp=mock&presenter=peer", "webmcp=unavailable"]) {
