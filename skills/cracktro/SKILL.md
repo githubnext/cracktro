@@ -70,6 +70,11 @@ talk content.
 - `#### Rank` is agent-only cached story scoring with a fingerprint.
   Only `story/rank.mjs store` writes it; changed content makes it stale.
   See `story-rank.md`.
+- `#### Evidence` is agent-only slide staleness: the files a slide's facts
+  rest on and the commit they were last verified at. It is independent of
+  Rank. `staleness/staleness.mjs score` ranks slides from 0 (fresh) to 1
+  (stale); after confirming a slide's claims against changed evidence, record
+  the baseline with `staleness.mjs verify --ids <id>`. See `staleness.md`.
 - Every new slide must earn a story rank of at least **80/100** before it
   ships. Review the rendered slide using [the story rank procedure](story-rank.md#procedure),
   revise and re-rank anything below 80, and store the passing score with
@@ -119,7 +124,7 @@ talk content.
   be large: search `// ---------- <section> ----------` and slide-title
   comments, then read a bounded range, not the whole file.
 - `<slides>`: the canonical ordered slide metadata, including generated band
-  headers; optional agent-only Frozen, Visualization and Rank fields.
+  headers; optional agent-only Frozen, Visualization, Evidence and Rank fields.
 - `<deck>/fonts/`, `assets/avatars/`, `pdf.js`: shipped engine assets and
   licences. Host-owned diagrams, social cards, voice clips or extensions
   follow its own content policy, not gh-aw's asset whitelist.
@@ -150,6 +155,7 @@ talk content.
 | `arrows.md` | Drawing or reviewing SVG arrows, wires and jump arcs; the `verify/arrows.mjs` broken-arrow linter. |
 | `data-stories.md`, `visual-language.md` | Honest encoding, accessibility, visualization preference and the Visualization field. |
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
+| `staleness.md` | Slide staleness: Evidence manifests, drift and decay scoring, the staleness CLI and the freshness workflow. |
 | `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan, light/dark slide contrast lint and manual WCAG checks. |

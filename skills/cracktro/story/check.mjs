@@ -3,7 +3,7 @@
 // Usage: node <skill-dir>/story/check.mjs [--deck DIR] [--inventory] [--slides FILE] [--tours FILE] [--mode MODE] [--json] [dir-or-file ...];
 // include deck.json for deck-wide checks. Empty default directories fall through to scratch dossiers.
 //   --deck DIR       deck directory (default: the host layout's `deck`)
-//   --inventory      print the dossier inventory table, then the visualization inventory of the slides file
+//   --inventory      print the dossier inventory table, the visualization inventory of the slides file, then the slide staleness inventory
 //   --visuals        print only the visualization inventory (no dossiers are loaded)
 //   --slides FILE    slides file for the visualization inventory (default: the layout's `slides`)
 //   --tours FILE     JSON { "<tour>": ["slide-id", ...] } (export: CracktroDeck.deck().tourSlides(name) per tours() entry)
@@ -16,6 +16,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
+import { inventory as staleInventory, loadConfig as loadStalenessConfig, table as stalenessTable } from "../staleness/staleness.mjs";
 import {
   ANALYTICAL_INTENTS,
   NARRATIVE_PATTERNS,
@@ -468,7 +469,20 @@ function visualSource(opts) {
   }
   if (!opts.slides && !opts.deck && !layout) return { skip: missing };
   const file = opts.slides ? resolve(opts.slides) : opts.deck ? join(resolve(opts.deck), "slides.md") : layout.slides;
-  return { file, slides: loadSlides(file), mode: opts.mode || layout?.visualization || "editorial" };
+  const deck = opts.deck ? resolve(opts.deck) : opts.slides ? undefined : layout?.deck;
+  return { file, slides: loadSlides(file), mode: opts.mode || layout?.visualization || "editorial", deck, staleness: layout?.staleness };
+}
+
+// Slide staleness inventory (../staleness.md): stalest first, independent of Story Rank. Never fails the run.
+function printStaleness(source, info) {
+  try {
+    const rows = staleInventory({ slides: source.slides, file: source.file, deck: source.deck, config: loadStalenessConfig(source.staleness) });
+    if (!rows) return info("note: staleness inventory skipped (slides file is not in a git work tree)");
+    info("");
+    info(`## Slide staleness\n\nScores run from 0 (fresh) to 1 (stale), stalest first; independent of Story Rank (staleness.md).\n\n${stalenessTable(rows)}`);
+  } catch (e) {
+    console.warn(`warning: staleness: ${e.message}`);
+  }
 }
 
 function printVisuals(source, opts) {
@@ -554,6 +568,7 @@ function main(argv) {
     } catch (e) {
       errors.push(e.message);
     }
+    printStaleness(source, info);
   }
   for (const w of res.warnings) console.warn(`warning: ${w}`);
   for (const e of errors) console.error(`error: ${e}`);

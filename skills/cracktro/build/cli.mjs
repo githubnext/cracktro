@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { buildDeck, createBuild } from "./index.js";
+import { formatSummary, verificationSummary } from "./staleness.js";
 
 const HELP = `Usage: node <build>/cli.mjs [options]
 
@@ -47,6 +48,7 @@ try {
     const result = check ? await createBuild(options).validate() : await buildDeck(options);
     if (check) {
       console.log(`cracktro: validated ${result.slides.length} slides`);
+      console.log(`cracktro: ${formatSummary(verificationSummary(result.slides))}`);
     } else {
       console.log(`cracktro: enhanced ${result.indexFile}; generated ${result.captionsFile} (${result.slides.length} slides)`);
     }

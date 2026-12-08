@@ -35,6 +35,12 @@ techniques: unit-chart, small-multiples
 composition: sequential
 animation: progressive-reveal
 
+#### Evidence
+
+verified: 0123456789abcdef0123456789abcdef01234567 2026-12-01
+code: src/safety/
+docs: docs/sandbox.md
+
 #### Rank
 
 total: 85.1
@@ -68,9 +74,10 @@ fix: Recipe or technique to apply, plus a new action title.
   use [visual-language.md](visual-language.md). Invalid enum errors list allowed values and offer
   a nearest-spelling hint when sufficiently close; synonyms are not accepted automatically.
 
+- **Evidence** (optional, agent-only, never published; before Rank): the slide's evidence manifest for staleness (`staleness.md`): an optional `verified: <full commit sha> <YYYY-MM-DD>` baseline, then `<code|docs|config|data>: <repository-relative path> [weight=N]` lines naming the files or directories its factual claims rest on. `staleness/staleness.mjs verify` writes the baseline after the claims are confirmed; `manifest` infers dependencies. Independent of Rank: neither reads the other, and the Rank fingerprint ignores Evidence.
 - **Rank** (optional, agent-only, never published): the slide's stored story rank (`story-rank.md` "Stored ranks"): `total`, `scores` (every rubric criterion 0–3, `-` for a null `evidence`), `fingerprint` (12 hex characters over the slide's `deck.js` or `deck/<id>.js` block and its fields above), `rubric` (the rubric version judged under), `ranked` (YYYY-MM-DD), optional `why` and `fix`. Only `story/rank.mjs store` writes it; a fingerprint that no longer matches, or an older rubric, marks the rank stale, so the next ranking judges that slide again.
 
-A field's lines join with spaces, so long text may wrap. The skill's `build/slides.js` parses this file and fails, with the line number, on a malformed slide title, an invalid Id, an unknown, repeated, missing or out-of-order field, an empty Heading, Summary, keyword or caption turn, fewer than two caption turns, an unknown Notes value, Visualization key or id or Rank key or criterion, an out-of-range Rank score, or a duplicate. The docs build injects every slide into the talk page's JSON-LD (`hasPart`: position, name, description, keywords, `#<id>` URL); the deck's fuzzy search (`/`) reads keywords from there, and `docs/tests/talk.spec.ts` checks the deck's ids, headings and that metadata against this list. The build and dev server also generate served/emitted `cracktro/captions.js` (`window.CracktroCaptions`) from the Captions fields; they do not refresh the source-side script used by a plain static server. Without generated metadata, kiosk CC uses the slide heading and available summary or notes.
+A field's lines join with spaces, so long text may wrap. The skill's `build/slides.js` parses this file and fails, with the line number, on a malformed slide title, an invalid Id, an unknown, repeated, missing or out-of-order field, an empty Heading, Summary, keyword or caption turn, fewer than two caption turns, an unknown Notes value, Visualization key or id, Evidence key, path, option or `verified` value, Rank key or criterion, an out-of-range Rank score, or a duplicate. The docs build injects every slide into the talk page's JSON-LD (`hasPart`: position, name, description, keywords, `#<id>` URL); the deck's fuzzy search (`/`) reads keywords from there, and `docs/tests/talk.spec.ts` checks the deck's ids, headings and that metadata against this list. The build and dev server also generate served/emitted `cracktro/captions.js` (`window.CracktroCaptions`) from the Captions fields; they do not refresh the source-side script used by a plain static server. Without generated metadata, kiosk CC uses the slide heading and available summary or notes.
 
 After editing this list, regenerate static-preview metadata from the consuming repository root with
 `node <skill-dir>/scaffold.mjs --reading` (add `--dir <deck>` for an explicit scaffold directory).

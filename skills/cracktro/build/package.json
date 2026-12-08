@@ -17,6 +17,7 @@
     "slides.js",
     "visualization.js",
     "rank.js",
+    "staleness.js",
     "LICENSE"
   ],
   "exports": {
