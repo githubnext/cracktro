@@ -24,17 +24,20 @@ slide-type: data
 test("reading metadata flags missing equivalents and publishes the same caption turns for static and integrated decks", () => {
   assert.deepEqual(missingReading(parseSlides(source(""))).map(s => s.id), ["example"]);
   assert.throws(() => parseSlides(source('[{"type":"table","caption":"Runs","columns":["A"],"rows":[[1,2]]}]')), /slides\.md:9: invalid Reading/);
-  const slides = parseSlides(source('[{"type":"code","text":"<script>\\ncommand"}]'));
+  const code = "<script>\n<SCRIPT>\ncommand";
+  const slides = parseSlides(source(JSON.stringify([{ type: "code", text: code }])));
   assert.deepEqual(missingReading(slides), []);
   const window = {};
-  const script = renderCaptions(slides);
-  assert.doesNotMatch(script, /<script>/);
-  runInNewContext(script, { window });
-  runInNewContext(renderReading(slides), { window });
+  const captionsScript = renderCaptions(slides);
+  const readingScript = renderReading(slides);
+  assert.ok(!captionsScript.includes("<"), "Integrated captions must escape every literal '<'");
+  assert.ok(!readingScript.includes("<"), "Standalone reading metadata must escape every literal '<'");
+  runInNewContext(captionsScript, { window });
+  runInNewContext(readingScript, { window });
   const { captions, ...reading } = window.CracktroReading.example;
   assert.equal(JSON.stringify(captions), '["First.","Second."]');
   assert.equal(JSON.stringify(captions), JSON.stringify(window.CracktroCaptions.scripts.example));
-  assert.equal(reading.blocks[0].text, "<script>\ncommand");
+  assert.equal(reading.blocks[0].text, code);
   assert.equal(JSON.stringify(reading), JSON.stringify(window.CracktroCaptions.reading.example));
 });
 
