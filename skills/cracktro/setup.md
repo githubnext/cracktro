@@ -96,13 +96,13 @@ In the host repository's root `.gitattributes`, add the confirmed repository-rel
 (replace `<deck>`, for example `public/cracktro`):
 
 ```gitattributes
-<deck>/** text eol=lf
+<deck>/** text=auto eol=lf
 ```
 
-This keeps deck text files LF on Windows even with `core.autocrlf`, avoiding repeated
-"LF will be replaced by CRLF" warnings. Preserve existing host rules; do not mark binary
-assets as text. For decks containing images, fonts or audio, add more-specific `-text`
-rules below the deck rule for their actual paths/extensions.
+This keeps detected deck text files LF on Windows even with `core.autocrlf`, avoiding
+repeated "LF will be replaced by CRLF" warnings. `text=auto` leaves binary images, fonts
+and audio unmodified; forcing `text` for the whole deck can corrupt them. Preserve
+existing host rules and any more-specific binary `-text` overrides.
 
 ## 4. Check integrations
 
