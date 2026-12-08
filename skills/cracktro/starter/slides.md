@@ -504,20 +504,38 @@ navigation, keys, arrows, shortcuts, movement
 - First up, how to get around.
 - Bands, in-slide steps, columns, search and the slide map.
 
-### Bands, lines and columns {#bands-lines-and-columns}
+### → reads a band, ↓ skips to the next {#bands-lines-and-columns}
 
 #### Summary
 
-The deck is a grid: each band starts with a generated header on its own themed background, followed by slides and example columns.
+The deck is a grid of bands: → reads every slide and wraps into the next band, ↓ skips to the next band's header and ↑ comes back to the same spot, so a few ↓ presses visit every band.
 
 #### Keywords
 
-grid, rows, band header, background theme, arrow keys, page down, slide map, structure
+grid, band, band header, main line, right arrow, down arrow, up arrow, page down, skip a band, skim, column, slide map, structure
 
 #### Captions
 
-- Why does this deck look like a table instead of a line?
-- Each band has a generated header with its own background; the right arrow walks it, the down arrow opens the next band, and some slides have examples below.
+- Every row on this map is a band and every square a slide; the bright one is where we are now.
+- The right arrow reads on, square by square, and wraps into the next band. The down arrow skips the rest of this band in one press, and up brings you straight back.
+- Here's the payoff: from the top, a handful of down presses visit every band, while the right arrow walks every single slide.
+
+#### Reading
+
+[
+  {"type":"text","text":"The stage shows a live map of this deck: one row per band, its themed header first, one square per slide, and small squares for examples hanging below their pattern. The steps trace each arrow from this slide."},
+  {"type":"table","caption":"Moving through the grid","columns":["Key","Goes to"],"rows":[["→","The next slide on this band's main line; after the last one, the next band's header"],["↓ or PgDn","The next band's header, skipping the rest of this band (inside a column, ↓ walks its examples first; PgDn always jumps)"],["↑ or PgUp","Back up to the same position in the band above"]]},
+  {"type":"text","text":"From the first slide, one ↓ per band visits every band, while → walks every slide on the way. Read across, skim down."}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: journey, contrast
+techniques: custom:live-slide-map, illustration
+composition: single
+animation: progressive-reveal
+devices: highlight, annotation, perspective
 
 ### Steps before slides {#steps-before-slides}
 
