@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Explore · Reuse · Li
 
 # Refresh: Explore · Reuse · Lint
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute → compare with the baseline → edit constants → validate. Never read `deck.js` whole.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute → compare with the baseline → edit constants → validate. Never r
 
 ## 1. Slide
 
-- Heading `Explore · Reuse · Lint` (AW factory band, `group: "data"`). Find it with `grep -n "// Explore → Reuse → Lint" docs/public/cracktro/deck.js`.
+- Heading `Explore · Reuse · Lint` (AW factory band, `group: "data"`). Find it with `grep -n "// Explore → Reuse → Lint" "$DECK_DIR/deck.js"`.
 - CSS prefixes: `exr-` for the illustrative grid (do not touch it) and `exm-` for the measured strip (the `.exm-svg` bottom panel).
 - The data lives in the slide block after `svg.innerHTML = g;`:
   - `FPR`: `[month, findingsPerRun]`. Bar height is `v * 12`, so 0 means no runs that month (shown as `·`).
@@ -57,7 +59,7 @@ Caption window = earliest start → snapshot date, with the day count (both ends
 The fastest route is the read-only helper, which needs git with `origin` and an authenticated `gh` (~25 s):
 
 ```bash
-node .github/skills/cracktro/refresh/explore-reuse-lint.mjs > /tmp/erl.json
+node "$SKILL_DIR/refresh/explore-reuse-lint.mjs" > /tmp/erl.json
 ```
 
 Its output keys:
@@ -74,7 +76,7 @@ Its output keys:
 The equivalent manual queries:
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh   # sets $REPO from context
+. "$SKILL_DIR/refresh/repo.sh"   # sets $REPO from context
 git fetch origin memory/sergo
 git show origin/memory/sergo:sergo-stats.json | jq '{total_runs,total_findings}'
 # union every revision of the strategy cache (runs rewrite/trim it)
@@ -105,14 +107,14 @@ Sanity baseline (2026-11-14):
 4. Caption: set the overall window, the day count and the snapshot date. Keep the `MEASURED ·` prefix and `· grid is illustrative`.
 5. `meas` `aria-label`: update the numbers and dates.
 6. Notes: update the numbers, the overall window and the per-stat windows. Keep the sentence saying the grid/loop is illustrative, so the notes still match `/illustrative|synthetic|simulated/i`.
-7. `.github/skills/cracktro/content-rules.md`: update the Explore · Reuse · Lint Exception bullet (numbers and window).
+7. `"$SKILL_DIR/content-rules.md"`: update the Explore · Reuse · Lint Exception bullet (numbers and window).
 
 ## 6. Validation
 
-- Run `node --check docs/public/cracktro/deck.js`.
-- Preview the slide: run `python3 -m http.server 4331 --bind 127.0.0.1 --directory docs/public` (async), open `http://127.0.0.1:4331/cracktro/#explore-reuse-lint` in the browser canvas, and take a screenshot. Check that nothing overlaps and that the bars fit in 0–150 px (`v*12`; rescale if any value is over 12).
+- Run `node --check "$DECK_DIR/deck.js"`.
+- Preview the slide: run `node "$SKILL_DIR/serve.mjs"` (async), open the printed deck URL with `#explore-reuse-lint` appended in the browser canvas, and take a screenshot. Check that nothing overlaps and that the bars fit in 0–150 px (`v*12`; rescale if any value is over 12).
 - Content rules: no 40-hex SHAs (branch suffixes are 16-hex, but do not render branches), no URLs, no `github/<repo>` strings in `deck.js`, and only agent names (Sergo, Copilot), never people.
-- Run `cd docs && npx playwright test tests/talk.spec.ts`. If the hardcoded chromium path or `AGENTICS_WORKFLOWS_DIR` blocks it, use a local config, or say the tests were not run.
+- Run gh-aw-only: `cd docs && npx playwright test tests/talk.spec.ts`. If the hardcoded chromium path or `AGENTICS_WORKFLOWS_DIR` blocks it, use a local config, or say the tests were not run.
 - Stop the preview server.
 
 ## 7. Pitfalls

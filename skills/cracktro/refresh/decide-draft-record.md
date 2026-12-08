@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Decide · Draft · Rec
 
 # Refresh: Decide · Draft · Record
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `decide-draft-record.sh`, then patch `deck.js`. Read-only (git on `origin/main`); edit only the files listed in step 5.
 
 ## Workflows mined
@@ -17,7 +19,7 @@ Recompute with `decide-draft-record.sh`, then patch `deck.js`. Read-only (git on
 ## 1. Slide
 
 - Heading: **Decide · Draft · Record** (`group: "data"`), right after Go Fan.
-- Marker: `grep -n "// Decide · Draft · Record" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Decide · Draft · Record" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefixes: `ddr-` (the illustrative flow: PR, ADR and review panels, docs/adr node) and `ddm-` (monthly bars). The strip reuses `.dhm`, `.dhm-k`, `.dhm-tl` and `.dhm-cap` from Docs that heal.
 - Data lives in the slide block:
   - `const MONTHS = [["Apr",101], ...]`: ADR files by month first added; the last bar (class `h`) is the partial snapshot month.
@@ -40,7 +42,7 @@ Recompute with `decide-draft-record.sh`, then patch `deck.js`. Read-only (git on
 ## 4. Queries
 
 ```bash
-bash .github/skills/cracktro/refresh/decide-draft-record.sh 2026-11-16 > /tmp/ddr.json   # omit date = today UTC; ~40 s
+bash "$SKILL_DIR/refresh/decide-draft-record.sh" 2026-11-16 > /tmp/ddr.json   # omit date = today UTC; ~40 s
 ```
 
 Every metric is read from `commit`: the last first-parent commit on `origin/main` on or before the snapshot day (UTC), so re-running an old date reproduces that snapshot.
@@ -65,15 +67,15 @@ The monthly sum must equal `total`. If it is lower, a file arrived by rename or 
 2. **Bars:** replace `MONTHS` with `monthly` (short month names; keep about 8 bars, dropping the oldest) and update the title count.
 3. **Caption:** snapshot date, window end and day count. Keep "MEASURED ·" and "flow illustrative".
 4. **Notes:** every number and date in the measured sentences. Keep "…illustrative, simplified example…" so the notes still match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the "Decide · Draft · Record slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the "Decide · Draft · Record slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4339/cracktro/#decide-draft-record
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #decide-draft-record
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check the strip clears the nav-dot minimap and the sound button, and that bar value labels do not touch the title.

@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Hunt · Falsify · Fix
 
 # Refresh: Hunt · Falsify · Fix
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `hunt-falsify-fix.sh`, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 
@@ -17,7 +19,7 @@ Recompute with `hunt-falsify-fix.sh`, then patch `deck.js`. Read-only on GitHub;
 ## 1. Slide
 
 - Heading: **Hunt · Falsify · Fix** (`group: "data"`, right after Research · Assign · Observe).
-- Marker: `grep -n "// Hunt · Falsify · Fix" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Hunt · Falsify · Fix" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefix `hff-` (funnel, file cells, gates, candidates, noop stamp, `.hff-ac` ledger grid, `.hff-88` dots, `.hff-lg` legend, `.hff-nobs` label). It reuses `.sdd-panel`/`.sdd-ln`, the `.dhm`, `.dhm-k` and `.dhm-cap` strip from Docs that heal, and the runtime `aw.activity` grid.
 - Data lives in the slide block:
   - `D0 = Date.UTC(2026,6,21)` (first run) and `DAYS = 137` (first run to the last day with a run, inclusive).
@@ -42,7 +44,7 @@ Recompute with `hunt-falsify-fix.sh`, then patch `deck.js`. Read-only on GitHub;
 ## 4. Queries
 
 ```bash
-.github/skills/cracktro/refresh/hunt-falsify-fix.sh 2026-12-05 > "$TMPDIR/hff.json"   # omit date = today; needs gh + jq; ~1 min
+"$SKILL_DIR/refresh/hunt-falsify-fix.sh" 2026-12-05 > "$TMPDIR/hff.json"   # omit date = today; needs gh + jq; ~1 min
 # FAIL days: UTC days whose runs all failed
 gh run list -R "$REPO" --workflow daily-vulnhunter-scan.lock.yml --limit 1000 --json conclusion,createdAt \
   | jq -c '[.[] | select(.createdAt < "2026-12-05")] | group_by(.createdAt[:10])
@@ -90,15 +92,15 @@ If the new numbers are lower than the baseline, suspect the query first: the tit
 2. **Grid:** set `DAYS`, rebuild `FIND` from `detail` (day offset from `D0`, kind, first CWE number; add a class for `n`) and `FAIL` from the FAIL-days query. Check the grid total equals `reports`.
 3. **Caption:** update the snapshot date, the window end and its day count. Keep "MEASURED ·" and "loop illustrative", and keep it left of the sound button.
 4. **Notes:** update the snapshot, window and every number in the measured sentences. Keep "…are illustrative and simplified." so the notes still match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Hunt · Falsify · Fix slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Hunt · Falsify · Fix slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4339/cracktro/#hunt-falsify-fix
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #hunt-falsify-fix
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check that the strip clears the nav-dot minimap and the sound button, that the four KPIs, the grid and the legend fit on one row, and that the grid clears the Maintainer pill.

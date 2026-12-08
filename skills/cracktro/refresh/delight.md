@@ -5,6 +5,8 @@ description: Recompute the measured issue-template generations on the cracktro "
 
 # Refresh: Delight
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Re-mine the Delight issues, discussions and closing PRs, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -18,7 +20,7 @@ Re-mine the Delight issues, discussions and closing PRs, then patch `deck.js`. R
 ## 1. Slide
 
 - Heading: **Delight** (`group: "process"`, `under: "improvers"`, id `#delight`); not illustrative (no Notes field in `slides.md`).
-- Markers: `grep -n "// Delight: a daily UX agent" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole. CSS: `dlt-` rules after `.pol-dot`.
+- Markers: `grep -n "// Delight: a daily UX agent" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole. CSS: `dlt-` rules after `.pol-dot`.
 - Data lives in the slide block:
   - `GEN`: one card per template generation: `tag` (generation and date range), `title` (a real issue title of that generation, shortened, two lines of ≤ 32 characters), `labels`, `body` (heading skeleton; lines starting `>` render as footer/meta lines), `scope`, `out` (outcome text) and `ck`: one character per real issue in filing order (`m` = closed by a merged Copilot PR, drawn as a cracked blue cookie; `x` = closed unfixed/expired, dashed orange; `o` = still open, grey outline). More than 7 cookies wrap to two rows.
   - `SLIP`: one entry per gen-3 cookie, same order: `[filed, [PR title line 1, line 2], hours to merge, additions, deletions, files]`; an open cookie has only `[filed, [two explanatory lines]]`; the last step cracks the first one and clicking any gen-3 cookie shows its slip. Open cookies show "expires after 2 days unless a PR merges".
@@ -49,13 +51,13 @@ Roll forward by counting new gen-3 issues to today's snapshot. A new generation 
 Gen 3 and the gap come from the shared helper (output shape in `refresh/terminal-stylist.md` step 4): `discussions` is the gap count, `reports`/`fixed`/`medianHoursToMerge` are gen 3.
 
 ```bash
-node .github/skills/cracktro/refresh/terminal-stylist.mjs 2026-12-05 "[delight] " 2026-11-29 > "$TMPDIR/dl.json"   # END defaults to today
+node "$SKILL_DIR/refresh/terminal-stylist.mjs" 2026-12-05 "[delight] " 2026-11-29 > "$TMPDIR/dl.json"   # END defaults to today
 ```
 
 Gens 1 and 2 are closed windows; re-check them only if a number looks wrong:
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh   # sets $REPO from context
+. "$SKILL_DIR/refresh/repo.sh"   # sets $REPO from context
 gh issue list --repo "$REPO" --label delight --state all --limit 500 \
   --json number,title,labels,createdAt,closedAt,stateReason,closedByPullRequestsReferences > "$TMPDIR/dl-issues.json"
 gh pr view N --repo "$REPO" --json author,headRefName,mergedAt   # per closing PR; only merged PRs count
@@ -70,8 +72,8 @@ Classify each issue by generation (step 2), filter discussions with `startsWith(
 1. **GEN and SLIP:** update the gen-3 `ck` string, `out` text and `SLIP` rows (`gh pr view N --json title,files,additions,deletions`); refresh a card's title only with a real issue of that generation.
 2. **STATS:** gen-2 merged/total, gap discussions, gen-3 merged/total with the open count (say "all" only when equal), gen-3 median.
 3. **Caption, notes and `aria-label`:** update windows, the snapshot date and every number.
-4. **`.github/skills/cracktro/slides.md`:** only if the story changes (a new generation); then rebuild the voice (`voice.md`).
-5. **`.github/skills/cracktro/content-rules.md`:** update the "Delight slide" Exception bullet only.
+4. **`"$SLIDES_FILE"`:** only if the story changes (a new generation); then rebuild the voice (`voice.md`).
+5. **`"$SKILL_DIR/content-rules.md"`:** update the "Delight slide" Exception bullet only.
 
 ## 6. Validation
 
@@ -99,8 +101,8 @@ As in `refresh/terminal-stylist.md` step 6, opening `#delight`; also step throug
     "provenance": [
       ".github/workflows/delight.md front matter: description, schedule, safe-outputs create-issue (title-prefix \"[delight] \", labels delight + cookie, max 1, expires 2d), evals",
       ".github/workflows/delight.md body: Mission (single-file improvements), Step 5 (1-2 one-file tasks), Step 6 (one issue with report and tasks)",
-      ".github/skills/cracktro/refresh/delight.md §2 generation table, including the commit subject \"Publish Delight reports as cookie issues\" (29 Nov 2026)",
-      ".github/skills/cracktro/slides.md #delight Summary and Captions",
+      "<skill-dir>/refresh/delight.md §2 generation table, including the commit subject \"Publish Delight reports as cookie issues\" (29 Nov 2026)",
+      "<slides> #delight Summary and Captions",
       "No intent: front matter; creating PR and original prompt not recovered (shallow clone, history query not permitted in this session)"
     ],
     "problem": "(inferred) User-facing text in gh-aw, from docs and CLI help to workflow messages and validation errors, drifts in clarity and tone with no routine review.",
@@ -185,7 +187,7 @@ As in `refresh/terminal-stylist.md` step 6, opening `#delight`; also step throug
       "level": "activity",
       "claim": "Between generations 2 and 3, Delight published discussion reports and filed no task issues.",
       "value": "21 discussions, 0 task issues",
-      "source": "node .github/skills/cracktro/refresh/terminal-stylist.mjs 2026-12-05 \"[delight] \" 2026-11-29 (.discussions, .discussionWindow); matches refresh/delight.md §2",
+      "source": "node <skill-dir>/refresh/terminal-stylist.mjs 2026-12-05 \"[delight] \" 2026-11-29 (.discussions, .discussionWindow); matches refresh/delight.md §2",
       "window": "2026-10-20..2026-11-29",
       "snapshot": "2026-12-05",
       "uncertainty": "discussion search capped at 100 results; title-prefix filter"
@@ -195,7 +197,7 @@ As in `refresh/terminal-stylist.md` step 6, opening `#delight`; also step throug
       "level": "outcome",
       "claim": "Generation 3 cookie issues: every closed one was closed by a merged Copilot pull request; one, filed on the window's last day, is still open.",
       "value": "4 of 5 merged, 0 not planned, 1 open",
-      "source": "node .github/skills/cracktro/refresh/terminal-stylist.mjs 2026-12-05 \"[delight] \" 2026-11-29 (.reports, .fixed, .notPlanned, .open; issues #82530, #82936, #83404, #83925 fixed, #84360 open)",
+      "source": "node <skill-dir>/refresh/terminal-stylist.mjs 2026-12-05 \"[delight] \" 2026-11-29 (.reports, .fixed, .notPlanned, .open; issues #82530, #82936, #83404, #83925 fixed, #84360 open)",
       "window": "2026-11-30..2026-12-04",
       "snapshot": "2026-12-05",
       "uncertainty": "small n over 5 days; the open issue can still expire unfixed"

@@ -5,7 +5,9 @@ description: Recompute the measured cards on the cracktro "Token efficiency is s
 
 # Refresh "Token efficiency is security"
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n`, then `view_range`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `grep -n`, then `view_range`.
 
 ## Workflows mined
 
@@ -17,7 +19,7 @@ The change: github/gh-aw#74199 replaced a pinned OpenAI model with cost-optimize
 
 ## 1. Slide
 
-- Marker: `// Token efficiency is security:` (`grep -n "// Token efficiency is security:" docs/public/cracktro/deck.js`). CSS prefix `tes-`. Group `cost`. `#token-efficiency-is-security` in `slides.md` (Notes `illustrative`: the curve and loop are illustrative).
+- Marker: `// Token efficiency is security:` (`grep -n "// Token efficiency is security:" "$DECK_DIR/deck.js"`). CSS prefix `tes-`. Group `cost`. `#token-efficiency-is-security` in `slides.md` (Notes `illustrative`: the curve and loop are illustrative).
 - Data lives inside that block only:
   1. `ex("tesE1", …)`: tag, `1,894 → 219`, window line (`7 days before vs 10–16 Nov 2026 · 44 vs 48 runs`); and the `tesE1N` counter in `paint` (`1894`, `1675` = before − after).
   2. `ex("tesE2", …)`: `16 → 0` and the three `cut(…)` chips; the `tesE2N` counter (`16`).
@@ -34,12 +36,12 @@ The change: github/gh-aw#74199 replaced a pinned OpenAI model with cost-optimize
 ## 3. Run
 
 ```bash
-GH_AW="gh aw" .github/skills/cracktro/refresh/token-efficiency-is-security.sh > "$TMPDIR/tes.json"
+GH_AW="gh aw" "$SKILL_DIR/refresh/token-efficiency-is-security.sh" > "$TMPDIR/tes.json"
 ```
 
 Runs that `gh aw logs` skips with "no artifacts found" never started the agent and cost nothing. Round to whole AIC on the slide.
 
 ## 4. Verify
 
-- `node .github/skills/cracktro/tts/voice.mjs check` (captions unchanged by a pure data refresh).
-- `cd docs && npx playwright test tests/talk.spec.ts`.
+- `node "$SKILL_DIR/tts/voice.mjs" check` (captions unchanged by a pure data refresh).
+- gh-aw-only: `cd docs && npx playwright test tests/talk.spec.ts`.

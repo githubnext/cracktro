@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Continuous Web Accessi
 
 # Refresh: Continuous Web Accessibility
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `continuous-web-accessibility.mjs`, curate the candidates by hand, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -17,7 +19,7 @@ Recompute with `continuous-web-accessibility.mjs`, curate the candidates by hand
 ## 1. Slide
 
 - Heading: **Continuous Web Accessibility** (`group: "process"`, `under: "improvers"`, after Go Fan).
-- Marker: `grep -n "// Continuous Web Accessibility" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Continuous Web Accessibility" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefix: `a11y-` (block headed `/* --- Continuous Web Accessibility (a11y-)`).
 - Data lives in the slide block:
   - `const FIX = [[merged, PR, lane, fix, before, after, criteria, re], ...]`: one row per curated PR, sorted by merge date. `lane` indexes `LANES`; `re` = 1 marks a re-fix after a regression.
@@ -43,7 +45,7 @@ Recompute with `continuous-web-accessibility.mjs`, curate the candidates by hand
 ## 4. Queries
 
 ```bash
-node .github/skills/cracktro/refresh/continuous-web-accessibility.mjs 2026-12-04 > "$TMPDIR/a11y.json"   # omit date = today; ~2 min
+node "$SKILL_DIR/refresh/continuous-web-accessibility.mjs" 2026-12-04 > "$TMPDIR/a11y.json"   # omit date = today; ~2 min
 jq '{reports, curatedFound, curatedMissing, candidates: [.candidates[] | [.merged, .pr, .term, .title]], latest: .latest | {issue, created, closedBy, overview}}' "$TMPDIR/a11y.json"
 ```
 
@@ -79,15 +81,15 @@ Baseline at the 2026-12-04 snapshot:
 2. **Counts:** recount lanes, distinct criteria and levels; update the tier text and the timeline title.
 3. **Latest card:** update the date, viewports, critical and warning counts, and the closing PR from `latest`.
 4. **Caption and notes:** update the window end and snapshot; keep "MEASURED ·", "loop illustrative" and the word "illustrative" in the notes.
-5. **`.github/skills/cracktro/content-rules.md`:** update the "Continuous Web Accessibility slide" Exception bullet. Do not change other bullets. Update this plan's baseline.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the "Continuous Web Accessibility slide" Exception bullet. Do not change other bullets. Update this plan's baseline.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4338 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4338/cracktro/#continuous-web-accessibility
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.])github/[a-z]|https://|who:'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #continuous-web-accessibility
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.])github/[a-z]|https://|who:'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - Step through all 9 steps (→); click and Tab to timeline dots; the detail card must update. Check the caption clears the dock.

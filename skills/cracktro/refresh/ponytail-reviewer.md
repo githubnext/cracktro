@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "Ponytail Reviewer" sli
 
 # Refresh "Ponytail Reviewer"
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n`, then `view_range`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `grep -n`, then `view_range`.
 
 ## Workflows mined
 
@@ -18,7 +20,7 @@ Never name the author of the external `ponytail-review` skill (a personal handle
 
 ## 1. Slide
 
-- Marker: `// Ponytail Reviewer (ready` (`grep -n "// Ponytail Reviewer (ready" docs/public/cracktro/deck.js`). CSS prefix `pnt-` (strip `pnt-m`, built on the shared `dhm` strip classes). Group `process`, `under: "prr"`. `#ponytail-reviewer` in `slides.md` (Notes `illustrative`: the diff, findings and verdict animation stay synthetic).
+- Marker: `// Ponytail Reviewer (ready` (`grep -n "// Ponytail Reviewer (ready" "$DECK_DIR/deck.js"`). CSS prefix `pnt-` (strip `pnt-m`, built on the shared `dhm` strip classes). Group `process`, `under: "prr"`. `#ponytail-reviewer` in `slides.md` (Notes `illustrative`: the diff, findings and verdict animation stay synthetic).
 - Data lives inside that block only:
   1. `KINDS`: `[label, class, count]` for tagged findings (`yagni`, `shrink`, `delete`, `stdlib/native` summed) plus `untagged`.
   2. `AICM`: `[month, median AIC per review]` from review footers.
@@ -49,8 +51,8 @@ Never name the author of the external `ponytail-review` skill (a personal handle
 Read-only; `gh auth status` must pass. ~10 min for PRs and runs; the sample adds ~10 min per 500 runs.
 
 ```bash
-node .github/skills/cracktro/refresh/ponytail-reviewer.mjs --self-test
-SAMPLE=5 node .github/skills/cracktro/refresh/ponytail-reviewer.mjs 2026-08-06 2026-11-16 > "$TMPDIR/pnt.json"   # END: last full day
+node "$SKILL_DIR/refresh/ponytail-reviewer.mjs" --self-test
+SAMPLE=5 node "$SKILL_DIR/refresh/ponytail-reviewer.mjs" 2026-08-06 2026-11-16 > "$TMPDIR/pnt.json"   # END: last full day
 ```
 
 | JSON | Baseline | Slide |
@@ -77,11 +79,11 @@ SAMPLE=5 node .github/skills/cracktro/refresh/ponytail-reviewer.mjs 2026-08-06 2
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4369 --bind 127.0.0.1 --directory docs/public   # async
-# browser canvas: http://127.0.0.1:4369/cracktro/#ponytail-reviewer, screenshot after ~3 s (findings) and ~10 s (end)
-grep -nE '\b[0-9a-f]{40}\b|https?://' docs/public/cracktro/deck.js | grep -v 'introduction/overview\|agentics-beyond-code\|api.github.com/repositories/\|www.w3.org/2000/svg'   # must be empty
-cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL
+# browser canvas: the printed deck URL with #ponytail-reviewer, screenshot after ~3 s (findings) and ~10 s (end)
+grep -nE '\b[0-9a-f]{40}\b|https?://' "$DECK_DIR/deck.js" | grep -v 'introduction/overview\|agentics-beyond-code\|api.github.com/repositories/\|www.w3.org/2000/svg'   # must be empty
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
 ```
 
 - The strip must stay between x 470 (nav dots) and the chrome buttons (x ≥ 1600 at y ≥ 1000); the diff, cards and verdict must not overlap it.

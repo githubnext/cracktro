@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Road to GA" slide and 
 
 # Refresh: Road to GA
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute the milestone dates and daily commit counts from git, then patch `deck.js`. Read-only; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute the milestone dates and daily commit counts from git, then patch `deck
 
 ## 1. Slide
 
-- Marker: `grep -n "// Road to GA:" docs/public/cracktro/deck.js`, then `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Road to GA:" "$DECK_DIR/deck.js"`, then `view_range`. Never read deck.js whole.
 - Id `road-to-ga`, `group: "data"`, CSS prefix `rtg-`; the timeline is the runtime `aw.history` (`hs-` classes).
 - Data: `events` passed to `aw.history` (`date`, `title`, optional `sub`, `big` for announcements).
 - Activity grid: `aw.activity({ start, counts, caption, unit })` (`ac-` classes), `counts` a comma-separated string of one count per day from `start`; `onProgress` passes the playhead date to `act.show`.
@@ -38,7 +40,7 @@ Recompute the milestone dates and daily commit counts from git, then patch `deck
 Run from a full clone (tags fetched: `git fetch --tags origin`).
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh
+. "$SKILL_DIR/refresh/repo.sh"
 git log --reverse --format=%ad --date=short | head -1                                    # first commit
 git log --diff-filter=A --format=%ad --date=short -- docs/astro.config.mjs | tail -1     # docs site
 for t in v0.0.21 v0.10.0 v0.20.0 v0.30.0 v0.40.0 v0.50.0 v1.0.0; do
@@ -64,7 +66,7 @@ Baseline (December 2026): first commit 2025-08-12; docs 2025-09-11; v0.0.21 2025
 
 ## 6. Validation
 
-- `node --check docs/public/cracktro/deck.js`.
+- `node --check "$DECK_DIR/deck.js"`.
 - Preview `#road-to-ga`, press End, screenshot `.stage`: cards must not overlap and the big month date must read Oct 2026.
 - Re-read `content-rules.md`: no SHAs, no people, no URLs.
 

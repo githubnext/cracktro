@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "Deliver · Accept · A
 
 # Refresh "Deliver · Accept · Attribute"
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n`, then `view_range`. This slide is the excerpt of From Delivery to Value: run that plan's helper first (`refresh/from-delivery-to-value.md`, section 4) and reuse `$TMPDIR/dtv.json`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `grep -n`, then `view_range`. This slide is the excerpt of From Delivery to Value: run that plan's helper first (`refresh/from-delivery-to-value.md`, section 4) and reuse `$TMPDIR/dtv.json`.
 
 ## Workflows mined
 
@@ -34,7 +36,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
 ## 4. Queries
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh   # sets $REPO from context
+. "$SKILL_DIR/refresh/repo.sh"   # sets $REPO from context
 jq -c '.windows[] | select(.label == "Sep 28") | {delivered: .delivered[0][0:16], accepted: .first[0:16], parent: .before, samples, end, survival}' "$TMPDIR/dtv.json"
 jq -r '.merges[].merged' "$TMPDIR/dtv.json"
 gh api repos/$REPO/pulls/63949 --jq '{title, labels: [.labels[].name], additions, deletions, changed_files, created_at, merged_at, by: .merged_by.type}'
@@ -64,10 +66,10 @@ jq -c '.adoption[0] | {kind: .adoption.acceptance_kind, human: .adoption.human_v
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async
-# browser canvas: http://127.0.0.1:4329/cracktro/#deliver-accept-attribute, press → to finish, screenshot .stage
-cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL
+# browser canvas: the printed deck URL with #deliver-accept-attribute, press → to finish, screenshot .stage
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
 ```
 
 - Check the header, the five events, the 14 squares and the caption fit, and the badge turns from Open to Merged. No PR numbers, real logins or URLs on the slide or in notes.

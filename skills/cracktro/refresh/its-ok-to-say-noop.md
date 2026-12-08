@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "It’s ok to say no(op
 
 # Refresh: It’s ok to say no(op)
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `its-ok-to-say-noop.sh` (wraps `gh aw audit`), then patch `deck.js`. Read-only against GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute with `its-ok-to-say-noop.sh` (wraps `gh aw audit`), then patch `deck.j
 ## 1. Slide
 
 - Heading: **It’s ok to say no(op)** (`group: "engineering"`, after Don’t Run the Agent, before Fuzzy schedules). Id `its-ok-to-noop`.
-- Marker: `grep -n "// It’s ok to say no(op):" docs/public/cracktro/deck.js`, then `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// It’s ok to say no(op):" "$DECK_DIR/deck.js"`, then `view_range`. Never read deck.js whole.
 - CSS prefix `nop-`. The four run scenarios (`RUNS`) are illustrative; only the side rows and caption are measured.
 - Data lives in the slide block:
   - `const ROWS = [[type, where it lands, runs]]`: `runs` is `runs_with.<type>` (rendered right-aligned as `.nop-row em`).
@@ -39,7 +41,7 @@ Recompute with `its-ok-to-say-noop.sh` (wraps `gh aw audit`), then patch `deck.j
 
 ```bash
 OUT="$(mktemp -d "$TMPDIR/nop-audit.XXXXXX")"
-GH_AW="gh aw" OUT="$OUT" .github/skills/cracktro/refresh/its-ok-to-say-noop.sh 2026-11-15 2026-11-21 12 > "$TMPDIR/nop.json"
+GH_AW="gh aw" OUT="$OUT" "$SKILL_DIR/refresh/its-ok-to-say-noop.sh" 2026-11-15 2026-11-21 12 > "$TMPDIR/nop.json"
 ```
 
 - `OUT`: audit cache. Unset, the helper creates a fresh private `mktemp -d` dir (printed on stderr), so pass `OUT` to reuse audits across reruns. A supplied `OUT` must be a directory you own (not a symlink); it is set to mode 700.
@@ -73,15 +75,15 @@ The published baseline audited the first 1,747 listed runs (109 workflows) befor
 
 1. **Data:** set `M` and the `runs` column of `ROWS` from `agent_runs` and `runs_with`. Format with `toLocaleString("en-US")`-style commas in the source strings.
 2. **Caption and notes:** update the window, snapshot and numbers. Keep "scenarios illustrative" in the caption and "illustrative" in the notes so they still match `/illustrative|synthetic|simulated/i`.
-3. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "It’s ok to say no(op) slide" Exception bullet. Do not change other bullets.
+3. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "It’s ok to say no(op) slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4329/cracktro/#its-ok-to-noop
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.[:alnum:]_])github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #its-ok-to-noop
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.[:alnum:]_])github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - Screenshot the stage after the last scenario (~25 s). Check the row counts do not collide with the row text and the caption clears the foot.

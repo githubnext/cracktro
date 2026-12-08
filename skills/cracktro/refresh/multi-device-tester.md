@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Multi-device tester" s
 
 # Refresh: Multi-device tester
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `multi-device-tester.mjs`, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute with `multi-device-tester.mjs`, then patch `deck.js`. Read-only on Git
 ## 1. Slide
 
 - Heading: **Multi-device tester** (`group: "data"`, AW factory band).
-- Marker: `grep -n "// Multi-device tester" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Multi-device tester" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefixes: `mdt-` (the illustrative loop: devices, badges, overflow, Developer review) and `mdm-` (bar colours of the measured timeline). The strip reuses `.dhm`, `.dhm-k`, `.dhm-tl` and `.dhm-cap` from Docs that heal.
 - Data lives in the slide block:
   - `const REPORTS = [[day, "s"|"t"|"o"|"x"], ...]`: one entry per report issue. `day` is days since the first report. `s` means a merged PR changed the docs site, `t` the tester workflow, `o` something else; `x` means no merged PR.
@@ -41,7 +43,7 @@ Recompute with `multi-device-tester.mjs`, then patch `deck.js`. Read-only on Git
 ## 4. Queries
 
 ```bash
-node .github/skills/cracktro/refresh/multi-device-tester.mjs 2026-11-15 > /tmp/mdt.json   # omit date = today; ~1 min
+node "$SKILL_DIR/refresh/multi-device-tester.mjs" 2026-11-15 > /tmp/mdt.json   # omit date = today; ~1 min
 ```
 
 Output shape:
@@ -79,15 +81,15 @@ If the new numbers are lower than the baseline, suspect the query, not the data:
 2. **Timeline:** replace `REPORTS`, update the `346` axis span in `TX`, and recompute the month ticks as day offsets of the 1st of each month from `window[0]` (keep about 6 labels). Update the title counts from `reports`, `site`, `tester` and `other`.
 3. **Caption:** update the snapshot date, the window end and its day count. Keep "MEASURED ·" and "loop illustrative", and keep the caption ending left of the sound button.
 4. **Notes:** update the snapshot date, the window and every number in the measured sentence, including the not-merged breakdown. Keep "…illustrative, simplified example…" so the notes still match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Multi-device tester slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Multi-device tester slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; pick a free port; open http://127.0.0.1:4339/cracktro/#multi-device-tester
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #multi-device-tester
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check that the strip clears the left nav-dot minimap and the sound button, that the Developer pill does not touch the strip, and that the bars stay inside `TW`.

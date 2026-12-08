@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "Spec-driven testing" s
 
 # Refresh: Spec-driven testing
 
-Plan only. Follow `.github/skills/cracktro/SKILL.md` (grep markers, never read deck.js whole).
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Plan only. Follow `"$SKILL_DIR/SKILL.md"` (grep markers, never read deck.js whole).
 
 ## Workflows mined
 
@@ -20,7 +22,7 @@ Plan only. Follow `.github/skills/cracktro/SKILL.md` (grep markers, never read d
 ## 1. Slide
 
 - Heading: "Spec-driven testing" (kicker: humans state intent, agents write the RFC spec…).
-- Marker in `docs/public/cracktro/deck.js`: `// Spec-driven testing:`.
+- Marker in `"$DECK_DIR/deck.js"`: `// Spec-driven testing:`.
 - CSS prefixes: `sdd-` (illustrative flow, do not touch), `sdm-` (measured strip + caption).
 - Data holders (grep each):
   - `const SDM_STATS = [` — 4 cards `[workflow, number-html, label]`:
@@ -53,13 +55,13 @@ Plan only. Follow `.github/skills/cracktro/SKILL.md` (grep markers, never read d
 One-shot (read-only, prints JSON):
 
 ```bash
-.github/skills/cracktro/refresh/spec-driven-testing.sh            # default SINCE=2026-04-01
+"$SKILL_DIR/refresh/spec-driven-testing.sh"            # default SINCE=2026-04-01
 ```
 
 Equivalent manual commands:
 
 ```bash
-. .github/skills/cracktro/refresh/repo.sh   # sets $REPO from context
+. "$SKILL_DIR/refresh/repo.sh"   # sets $REPO from context
 # PRs by exact title prefix (repeat for "[spec-enforcer]", "[spec-review]")
 gh pr list -R "$REPO" --state all --limit 1000 --search '"[spec-extractor]" in:title' \
   --json title,state,additions | jq '[.[]|select(.title|startswith("[spec-extractor]"))]
@@ -97,9 +99,9 @@ Output shape and baseline (14 Nov 2026):
 
 ## 6. Validation
 
-- `node --check docs/public/cracktro/deck.js`.
-- Preview: `python3 -m http.server 4341` in `docs/public` (background, record pid, `kill <pid>` after); open the browser canvas at `/cracktro/?v=<n>#spec-driven-testing`; wait ~22 s; screenshot. Check the strip and the one-line caption clear the dot minimap.
-- `cd docs && npx playwright test tests/talk.spec.ts`.
+- `node --check "$DECK_DIR/deck.js"`.
+- Preview: `node "$SKILL_DIR/serve.mjs"` from the host root (background, record pid, `kill <pid>` after); open the browser canvas at the printed deck URL with `#spec-driven-testing` appended; wait ~22 s; screenshot. Check the strip and the one-line caption clear the dot minimap.
+- gh-aw-only: `cd docs && npx playwright test tests/talk.spec.ts`.
 - Content rules: no 40-hex SHAs, no URLs, no `github/<repo>` strings, no `who:`, no people's names — agent/workflow names only.
 
 ## 7. Pitfalls

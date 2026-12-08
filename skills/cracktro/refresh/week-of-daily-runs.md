@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Week of daily runs" sl
 
 # Refresh: Week of daily runs
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `week-of-daily-runs.sh`, then patch `deck.js`. Reads the local checkout only; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute with `week-of-daily-runs.sh`, then patch `deck.js`. Reads the local ch
 ## 1. Slide
 
 - Heading: **Week of daily runs** (`group: "engineering"`, `under: "schedules"`: hangs below Fuzzy schedules). Kicker: "schedule: daily · 7 days × 24 UTC hours · measured".
-- Marker: `grep -n "// Week of daily runs:" docs/public/cracktro/deck.js`, then `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Week of daily runs:" "$DECK_DIR/deck.js"`, then `view_range`. Never read deck.js whole.
 - CSS prefix `fzw-`; reuses `.fm-svg`, `.aex-svg`, `.aex-foot`.
 - Data lives in the slide block:
   - `WD` (Mon–Fri row) and `WE` (Sat–Sun row): 24 runs per UTC hour each; `GRID` repeats them. If the helper ever returns different rows for days in the same group (a `dow` other than `*` or `1-5`), give each day its own array.
@@ -38,7 +40,7 @@ Recompute with `week-of-daily-runs.sh`, then patch `deck.js`. Reads the local ch
 ## 4. Queries
 
 ```bash
-git fetch origin main && .github/skills/cracktro/refresh/week-of-daily-runs.sh origin/main > "$TMPDIR/fzw.json"   # omit ref = HEAD; needs git + jq; seconds
+git fetch origin main && "$SKILL_DIR/refresh/week-of-daily-runs.sh" origin/main > "$TMPDIR/fzw.json"   # omit ref = HEAD; needs git + jq; seconds
 ```
 
 Output shape:
@@ -68,15 +70,15 @@ A non-zero `at_00_01` means a fixed cron slipped into the selection or the algor
 
 1. **Data:** replace `WD`, `WE`, `W` and `WKD`.
 2. **Caption and notes:** update the snapshot date in both; check the notes' wording ("busiest", "weekends drop") still matches the data.
-3. **`.github/skills/cracktro/content-rules.md`:** update the numbers and date in the "Week of daily runs" Exception bullet. Do not change other bullets.
+3. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and date in the "Week of daily runs" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4329/cracktro/#week-of-daily-runs
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.[:alnum:]_])github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #week-of-daily-runs
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|(^|[^.[:alnum:]_])github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - The slide animates in `tick`: a playhead steps one UTC hour every 110 ms, switching that column on and advancing every day's total bar and counter by the same hour; bands, busiest outline, key and caption then switch on one per 320 ms. Screenshot after ~5 s, once the caption is on. Check that two-digit counts fit their cells, the band labels clear the grid and the key lines clear the foot.

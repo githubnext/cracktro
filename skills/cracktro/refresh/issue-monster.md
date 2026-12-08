@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Issue Monster" slide a
 
 # Refresh: Issue Monster
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `issue-monster.sh`, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5.
 
 ## Workflows mined
@@ -16,7 +18,7 @@ Recompute with `issue-monster.sh`, then patch `deck.js`. Read-only on GitHub; ed
 ## 1. Slide
 
 - Heading: **Issue Monster** (`group: "data"`, right before Research · Assign · Observe). Kicker: "Issue Monster loves cookie issues".
-- Marker: `grep -n "// Issue Monster:" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Marker: `grep -n "// Issue Monster:" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS prefix `qga-` (source pills, queue fates, gates, skip stamp, score rows, strip, month bars, token bracket). It reuses `.hff-sl`, `.sdd-panel`/`.sdd-ln` and the `.dhm`, `.dhm-k`, `.dhm-tl` and `.dhm-cap` strip from Docs that heal.
 - Data lives in the slide block:
   - `const MONTHS = [["Apr", picked, copilotMerged], ...]`; `BH` scales by the largest `picked` (`755`).
@@ -41,7 +43,7 @@ Recompute with `issue-monster.sh`, then patch `deck.js`. Read-only on GitHub; ed
 ## 4. Queries
 
 ```bash
-.github/skills/cracktro/refresh/issue-monster.sh 2026-11-16 > /tmp/im.json   # omit date = today; needs gh + jq; ~6 min
+"$SKILL_DIR/refresh/issue-monster.sh" 2026-11-16 > /tmp/im.json   # omit date = today; needs gh + jq; ~6 min
 ```
 
 Output shape:
@@ -82,15 +84,15 @@ If the new numbers are lower than the baseline, suspect the query first: the com
 2. **Months:** replace `MONTHS` (short month names), rescale `BH` to the largest `picked`, and move or drop the token bracket.
 3. **Sources:** if the top prefixes change, update the five pill labels.
 4. **Caption and notes:** update the snapshot, both windows and every measured number. Keep "MEASURED ·", "loop illustrative", and "…are illustrative and simplified." so the notes still match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Issue Monster slide" Exception bullet. Do not change other bullets.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Issue Monster slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4339/cracktro/#issue-monster
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #issue-monster
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:' | grep -v 'w3.org/2000/svg'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check that the strip clears the nav-dot minimap and the sound button, that the five KPIs and the month bars fit on one row, and that the PR panel and queue fates do not overlap row text.

@@ -5,6 +5,8 @@ description: Recompute the measured data on the cracktro "Terminal Stylist" slid
 
 # Refresh: Terminal Stylist
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 Recompute with `terminal-stylist.mjs`, then patch `deck.js`. Read-only on GitHub; edit only the files listed in step 5. The helper takes a title prefix, so it can mine other daily-improver workflows too.
 
 ## Workflows mined
@@ -17,7 +19,7 @@ Recompute with `terminal-stylist.mjs`, then patch `deck.js`. Read-only on GitHub
 ## 1. Slide
 
 - Heading: **Terminal Stylist** (`group: "process"`, `under: "improvers"`, id `#terminal-stylist`).
-- Markers: `grep -n "// Polish loop\|// Terminal Stylist" docs/public/cracktro/deck.js`, then use `view_range`. Never read deck.js whole.
+- Markers: `grep -n "// Polish loop\|// Terminal Stylist" "$DECK_DIR/deck.js"`, then use `view_range`. Never read deck.js whole.
 - CSS: `pol-` (loop builder `polishLoop`, marker `// Polish loop:`) and the `tst` section class; the strip reuses `.ct-stats`, `.ct-stat`, `.ct-num`, `.ct-lab` and `.ct-src`.
 - Data lives in the slide block's `polishLoop({...})` call:
   - `term: 1` draws the card as a terminal (three dots, title `card`).
@@ -40,7 +42,7 @@ Recompute with `terminal-stylist.mjs`, then patch `deck.js`. Read-only on GitHub
 ## 4. Queries
 
 ```bash
-node .github/skills/cracktro/refresh/terminal-stylist.mjs 2026-12-04 > "$TMPDIR/ts.json"   # END defaults to today; PREFIX "[terminal-stylist] "; SINCE 2026-11-28
+node "$SKILL_DIR/refresh/terminal-stylist.mjs" 2026-12-04 > "$TMPDIR/ts.json"   # END defaults to today; PREFIX "[terminal-stylist] "; SINCE 2026-11-28
 ```
 
 Output shape:
@@ -74,15 +76,15 @@ Sanity baseline at the 2026-12-04 snapshot:
 2. **Stats:** discussions, `fixed` (say "all" only when `fixed == reports`), `additions + deletions` with the split in the label, and `medianHoursToMerge`.
 3. **Caption:** update the issue window end and the snapshot date. Keep "measured ·" and "loop illustrative".
 4. **Notes:** update the snapshot, windows and every number. Keep "The loop is illustrative" so the notes match `/illustrative|synthetic|simulated/i`.
-5. **`.github/skills/cracktro/content-rules.md`:** update the numbers and dates in the "Terminal Stylist slide" Exception bullet only.
+5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Terminal Stylist slide" Exception bullet only.
 
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4339 --bind 127.0.0.1 --directory docs/public   # async; open http://127.0.0.1:4339/cracktro/#terminal-stylist
-git diff -U0 docs/public/cracktro/deck.js | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
-cd docs && npx playwright test tests/talk.spec.ts
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL with #terminal-stylist
+git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-z]|https?://|who:'   # must print nothing
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts
 ```
 
 - On screen, check that card lines fit the card, the ship title ends inside the stage, and the caption clears the sound button.

@@ -5,7 +5,9 @@ description: Recompute the measured data on the cracktro "PR Review²" slide and
 
 # Refresh "PR Review²"
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n`, then `view_range`.
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
+Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `grep -n`, then `view_range`.
 
 ## Workflows mined
 
@@ -19,7 +21,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
 
 ## 1. Slide
 
-- Marker: `// PR Review²: the classic review gains a ready-for-review step` (`grep -n "// PR Review²" docs/public/cracktro/deck.js`).
+- Marker: `// PR Review²: the classic review gains a ready-for-review step` (`grep -n "// PR Review²" "$DECK_DIR/deck.js"`).
 - CSS prefix: `prq-` (strip: `prq-card`, `prq-cap`, `prq-stat`, `prq-v`, `prq-sl`). Group `process`.
 - Data lives in three places inside that slide block only:
   1. `const STATS = [ ... ]`: six `[edgeId, value, [label1, label2]]` rows. Keep edge ids and order (`p1, p1, p2, p3, p4, p6`).
@@ -29,7 +31,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
      - Comment above it: `// measured on gh-aw merged PRs, 15 Oct to 13 Nov 2026; ...`
   2. Caption `<text class="prq-cap" ...>MEASURED · only PRs merged 15 Oct – 13 Nov 2026 (30 days), snapshot 14 Nov · flow above is illustrative</text>`.
   3. `notes:` string starting `"Pull Request Review squared.`: repeats every number plus `660 of the 682 reviewed pull requests` (single round) and the window/snapshot dates.
-- Elsewhere: `.github/skills/cracktro/content-rules.md` Exception bullet "the Pull Request Review² slide (`prq-` classes)". `1,263` also appears on the "Merge fast, unslop daily" slide (`mfu-big`); keep both consistent if the windows match.
+- Elsewhere: `"$SKILL_DIR/content-rules.md"` Exception bullet "the Pull Request Review² slide (`prq-` classes)". `1,263` also appears on the "Merge fast, unslop daily" slide (`mfu-big`); keep both consistent if the windows match.
 - The open-thread counter in the flow is synthetic; do not touch it.
 
 ## 2. Window & snapshot
@@ -53,7 +55,7 @@ Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/
 Run the read-only helper (needs `gh auth status` OK; ~4 min, ~45 GraphQL calls):
 
 ```bash
-node .github/skills/cracktro/refresh/pr-review-squared.mjs START END > /tmp/prq.json
+node "$SKILL_DIR/refresh/pr-review-squared.mjs" START END > /tmp/prq.json
 # no args = rolling 30 days ending yesterday UTC; RAW=/tmp/prq-raw.json also dumps raw PR nodes
 ```
 
@@ -87,11 +89,11 @@ Output shape → slide field:
 ## 6. Validation
 
 ```bash
-node --check docs/public/cracktro/deck.js
-python3 -m http.server 4329 --bind 127.0.0.1 --directory docs/public   # async + detached
-# browser canvas: http://127.0.0.1:4329/cracktro/#pull-request-review-squared → step to the end, screenshot the strip
-grep -nE '\b[0-9a-f]{40}\b|https?://' docs/public/cracktro/deck.js | grep -v 'introduction/overview'   # must be empty
-cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
+node --check "$DECK_DIR/deck.js"
+node "$SKILL_DIR/serve.mjs"   # open the printed deck URL
+# browser canvas: the printed deck URL with #pull-request-review-squared → step to the end, screenshot the strip
+grep -nE '\b[0-9a-f]{40}\b|https?://' "$DECK_DIR/deck.js" | grep -v 'introduction/overview'   # must be empty
+# gh-aw-only example: cd docs && npx playwright test tests/talk.spec.ts                       # if node_modules exists
 ```
 
 - Strip: six values align on the 280 px grid; no overlap with the caption.

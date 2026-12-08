@@ -1,8 +1,10 @@
 # Refresh: wizard (W)
 
+**gh-aw-specific example.** Read [Refresh paths and preview](README.md) first for active skill and host paths.
+
 ## 1. Scope
 
-The cracktro wizard (`docs/public/cracktro/wizard.js`, `wz-` classes) replays the public githubnext/gh-aw-wizard flow as a choose-your-own-adventure. `wizard.js` is hand-written; its data and prompt generator live in the generated `docs/public/cracktro/wizard-data.js` (`window.CracktroWizardData`). Never edit the generated file by hand.
+The cracktro wizard (`"$DECK_DIR/wizard.js"`, `wz-` classes) replays the public githubnext/gh-aw-wizard flow as a choose-your-own-adventure. `wizard.js` is hand-written; its data and prompt generator live in the generated `"$DECK_DIR/wizard-data.js"` (`window.CracktroWizardData`). Never edit the generated file by hand.
 
 ## 2. Source
 
@@ -11,11 +13,15 @@ The cracktro wizard (`docs/public/cracktro/wizard.js`, `wz-` classes) replays th
 
 ## 3. Run
 
-From the repository root:
+**gh-aw-only helper:** run from gh-aw's repository root, with the configured
+deck at `docs/public/cracktro`. The helper still writes
+`docs/public/cracktro/wizard-data.js` and fetches `githubnext/gh-aw-wizard`;
+`DECK_DIR` does not redirect its output. Do not run it in another host layout.
+Only the skill installation path in this command is portable.
 
 ```bash
-node .github/skills/cracktro/refresh/wizard.mjs
-node --check docs/public/cracktro/wizard-data.js
+node "$SKILL_DIR/refresh/wizard.mjs"
+node --check "$DECK_DIR/wizard-data.js"
 ```
 
 The script drops the upstream assistant, footer links, `top_repos` and `anti_patterns`, strips ESM `import`/`export` and unused network loaders/icon helpers, keeps the MIT notice and fails on any 40-hex SHA.
@@ -30,7 +36,7 @@ The script drops the upstream assistant, footer links, `top_repos` and `anti_pat
 ## 5. Validation
 
 - Preview loop (SKILL.md): press W, walk every chapter, roll the die (R), open "More companions", copy (C) and restart (N); check the tale reads cleanly and `window.__errs` stays empty.
-- `npx playwright test tests/talk.spec.ts -g wizard` from `docs/`.
+- gh-aw-only: `npx playwright test tests/talk.spec.ts -g wizard` from `docs/`.
 
 ## 6. Pitfalls
 
