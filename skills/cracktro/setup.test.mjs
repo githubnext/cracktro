@@ -12,6 +12,13 @@ const workflow = setup.match(/```yaml\n(name: Publish cracktro to Pages[\s\S]*?)
 const preparation = setup.match(/- name: Prepare cracktro\n\s+run: \|\n((?: {10}.+\n)+)/)?.[1]
   .replace(/^ {10}/gm, "");
 
+test("layout release is shared by on-demand and CI installs", () => {
+  assert.match(setup, /^release: vMAJOR\.MINOR\.PATCH$/m);
+  assert.match(setup, /gh skill install githubnext\/cracktro skills\/cracktro@<release> --agent universal --force/);
+  assert.match(setup, /CI pins the same `release`/);
+  assert.match(setup, /cracktro-setup` skill; it installs `release`/);
+});
+
 test("Pages workflow uses slim runners for preparation, upload, and deployment", () => {
   assert.ok(workflow, "setup must provide a Pages workflow");
   for (const job of ["prepare-cracktro", "upload", "deploy"]) {
@@ -99,7 +106,10 @@ for (const layout of [
     mkdirSync(join(installed, "refresh"), { recursive: true });
     mkdirSync(join(root, ".github"), { recursive: true });
     for (const path of ["scaffold.mjs", "build", "engine", "starter", "refresh/repo.mjs"]) {
-      cpSync(join(SKILL, path), join(installed, path), { recursive: true });
+      cpSync(join(SKILL, path), join(installed, path), {
+        recursive: true,
+        filter: source => source !== join(SKILL, "build/fixtures"),
+      });
     }
     const url = "https://example.github.io/project/cracktro/";
     writeFileSync(join(root, ".github/cracktro.md"),

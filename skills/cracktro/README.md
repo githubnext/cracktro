@@ -13,7 +13,7 @@ reviewed immutable [release](https://github.com/githubnext/cracktro/releases)
 or commit SHA, and keep it out of Git. Replace the example version as needed:
 
 ```bash
-gh skill install githubnext/cracktro cracktro --agent universal --scope project --pin v0.1.0 --force
+gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --agent universal --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
@@ -23,7 +23,8 @@ The installed skill is local tooling: do not commit or vendor it. Rerun the
 same command (`--force` makes it idempotent) after a fresh clone, in a new
 worktree or in CI. Commit the generated deck and `.github/cracktro.md`, which
 records the pinned command; see [setup.md](setup.md) for the layout and
-[CI recipes](setup.md#build-integration).
+[CI recipes](setup.md#build-integration). The optional `cracktro-setup` skill
+can reinstall it on demand; see [installation](setup.md#install).
 
 ## Get started
 
@@ -109,10 +110,9 @@ are optional host integrations, not assumed repository paths.
 
 ## Update
 
-Change `<version>` in `.github/cracktro.md` and CI, rerun the install command,
-then rerun the scaffold and commit the refreshed deck engine files.
-(`gh skill update` skips pinned installs.) Reinstalling overwrites local edits
-to the installed skill; the scaffold replaces engine files but preserves
+Change `release` in `.github/cracktro.md`, rerun the install command, then rerun
+the scaffold and commit refreshed deck engine files. Reinstalling overwrites local
+edits to the installed skill; the scaffold replaces engine files but preserves
 existing talk files.
 
 For slide design, themes, speaker notes, and verification, see [SKILL.md](SKILL.md).

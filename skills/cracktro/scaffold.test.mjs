@@ -77,6 +77,13 @@ test("--validate-sources fails before scaffold can create missing talk files", t
   assert.equal(existsSync(join(dir, "deck/runtime.js")), false);
 });
 
+test("setup skill installs the release for the universal agent", () => {
+  const setup = readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8");
+  assert.match(setup, /Strip `refs\/tags\/` from its `metadata\.github-ref`/);
+  assert.match(setup, /ref or `metadata\.github-pinned` equals `release`/);
+  assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
+});
+
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
@@ -91,7 +98,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   const ids = readdirSync(join(dir, "deck/deck")).map(file => file.replace(/\.js$/, ""));
   const deck = [shared, ...slides.filter(s => ids.includes(s.id)).map(s => readFileSync(join(dir, "deck/deck", `${s.id}.js`), "utf8"))].join("\n");
   assert.match(shared, /const TITLE = "My <talk>";/);
-  assert.match(deck, /gh skills add githubnext\/cracktro cracktro/);
+  assert.match(deck, /gh skill install githubnext\/cracktro "skills\/cracktro@\$RELEASE" --agent universal/);
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
   // Every slide list section matches a slide object id, or a band header's pinned id in BANDS.
   for (const s of slides) assert.match(deck, new RegExp(`id: "${s.id}"|\\[[^\\]]*"${s.id}"\\],`), s.id);
@@ -228,7 +235,7 @@ test("minimal starter has a title, one generated band, content and finale", t =>
   assert.equal(rendered.at(-1).group, config.last);
   assert.ok(rendered.every(slide => /What:.*\nWhy:.*\nWhen:/.test(slide.notes)));
   execFileSync("node", ["--check", join(dir, "talk/deck.js")]);
-  assert.doesNotMatch(deck, /feature-stage|gh skills add|const TOURS/);
+  assert.doesNotMatch(deck, /feature-stage|gh skill install|const TOURS/);
   assert.equal(existsSync(join(dir, "talk/deck")), false);
   assert.doesNotMatch(read("index.html"), /src="\.\/deck\//);
   assert.deepEqual(parseSlides(starterSlides("Small talk", true)).map(slide => slide.id), slides.map(slide => slide.id));
@@ -302,10 +309,10 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   assert.equal(readFileSync(join(dir, "site/static/talk/captions.js"), "utf8"), renderCaptions(slides));
 });
 
-test("loadLayout resolves deck, slides, serve and page against the repository root", t => {
+test("loadLayout resolves deck paths and exposes the repository's skill release", t => {
   const dir = fixture(t);
   mkdirSync(join(dir, ".github"));
-  writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nurl: https://example.com/talk/\n---\n");
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nurl: https://example.com/talk/\nrelease: v1.2.3\n---\n");
   assert.deepEqual(loadLayout(dir), {
     root: dir,
     deck: join(dir, "site/static/talk"),
@@ -313,6 +320,7 @@ test("loadLayout resolves deck, slides, serve and page against the repository ro
     serve: join(dir, "site/static"),
     page: "talk/",
     url: "https://example.com/talk/",
+    release: "v1.2.3",
     people: "mascots",
     engines: "workflow",
     visualization: "editorial",
