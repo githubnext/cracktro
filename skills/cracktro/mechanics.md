@@ -234,18 +234,37 @@ slide and tour and pauses stage animation, audio and kiosk rotation without
 changing the motion preference. Presenter windows and embeds stay in stage
 mode. See `slides.md` for authoring equivalent reading content.
 
-## CSS namespace and layout pitfalls
+## Reserved runtime CSS classes
 
-Runtime-owned **chrome uses `cr-*`**. Do not use that prefix for authored slide
-classes or override it with broad selectors. Old unprefixed chrome selectors
-have no compatibility aliases. Public slide/helper contracts remain
-`.slide`, `.active`, `.leaving`, `.bh`, `.ch`, `.kicker`, `.line`, plus
-`fm-*` (flows), `cn-*` (concepts), `cw-*` (crew), `hs-*` (history) and
-`ac-*` (activity). Use an unused deck/slide-specific prefix for your own
-classes and keyframes; do not treat these helper families as free names.
+Cracktro uses `cr-*` for many internal classes, but some runtime chrome
+still uses unprefixed names. Do not reuse these names for authored elements
+or target them with broad overrides. The table lists common collision points,
+not an exhaustive list or a public styling API.
 
-- Scope selectors to your slide. Global `text`, `svg`, `button`, `.on`,
-  `.big`, `.head` or `.lbl` rules can damage helpers or chrome.
+| Runtime feature | Reserved classes |
+| --- | --- |
+| Slide badges | `.proto` (research prototype), `.xbadge` (experimental) |
+| Stage and overlays | `.stage`, `.wash`, `.notes`, `.cc` (captions), `.skt` (status toast), `.lby` (lobby), `.evd` (evidence dialog) |
+| Navigation and status | `.progress`, `.dots`, `.drow`, `.arrows`, `.stp` (step indicator), `.vnb` (examples button), `.tourp` |
+| Dock controls | `.snd` (sound), `.fzb`, `.smb`, `.ntb`, `.ksb`, `.ccb`, `.vcb`, `.pwb`, `.wzb`, `.shb`, `.tmb`, `.drb`, `.ink-pad` |
+| Viewer mode and state | `.light`, `.compact-nav`, `.nav-idle`, `.kiosk`, `.embed`, `.presenter`, `.motion-off`, `.inking`, `.zooming`, `.touring` |
+
+Keep intentional slide hooks such as `.slide`, `.active`, `.leaving`,
+`.bh`, `.ch`, `.kicker`, and `.line` in their documented roles. Leave
+the `fm-*` (flows), `cn-*` (concepts), `cw-*` (crew), `hs-*` (history),
+and `ac-*` (activity) class families to the helpers that generate them.
+
+Shared deck CSS and slide-module CSS both apply document-wide. Pick an unused
+deck- or slide-specific prefix for your classes and keyframes, and scope
+selectors to your own elements: use `.demo-status .demo-badge` rather than
+`.proto` or `.slide .proto`. The latter still matches runtime badges inside
+slides, and slide scoping alone cannot protect an authored element from
+runtime rules that already target its class. Avoid unscoped
+element rules such as `text`, `svg`, or `button` and state rules such as
+`.on`, `.off`, or `.head`; they can affect helpers and chrome.
+
+## CSS layout pitfalls
+
 - `grid-template-rows: none` clears explicit tracks; it does **not** disable
   Grid or prevent implicit `auto` rows stretching. Choose explicit tracks,
   set `align-content: start` when appropriate, or switch the layout to flex.
