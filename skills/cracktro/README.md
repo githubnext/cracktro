@@ -8,22 +8,10 @@ Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI versi
 
 ## Install
 
-Install the skill into the repository where you want the deck, pinned to a
-[release](https://github.com/githubnext/cracktro/releases) (or `--pin <sha>`),
-and keep it out of Git:
+See [setup.md](setup.md#install).
 
-```bash
-gh skills add githubnext/cracktro cracktro@<version> --agent universal --scope project --force
-echo ".agents/skills/cracktro/" >> .gitignore
-```
-
-This installs the skill in the agent-neutral `.agents/skills/cracktro/`.
-
-The installed skill is local tooling: do not commit or vendor it. Rerun the
-same command (`--force` makes it idempotent) after a fresh clone, in a new
-worktree or in CI. Commit the generated deck and `.github/cracktro.md`, which
-records the pinned command; see [setup.md](setup.md) for the layout and
-[CI recipes](setup.md#build-integration).
+Commit the generated deck and `.github/cracktro.md`; see [setup.md](setup.md)
+for the layout and [CI recipes](setup.md#build-integration).
 
 ## Get started
 
@@ -105,10 +93,9 @@ are optional host integrations, not assumed repository paths.
 
 ## Update
 
-Change `<version>` in `.github/cracktro.md` and CI, rerun the install command,
-then rerun the scaffold and commit the refreshed deck engine files.
-(`gh skill update` skips pinned installs.) Reinstalling overwrites local edits
-to the installed skill; the scaffold replaces engine files but preserves
+Change `release` in `.github/cracktro.md`, rerun the install command, then rerun
+the scaffold and commit refreshed deck engine files. Reinstalling overwrites local
+edits to the installed skill; the scaffold replaces engine files but preserves
 existing talk files.
 
 For slide design, themes, speaker notes, and verification, see [SKILL.md](SKILL.md).
