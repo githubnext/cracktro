@@ -9,8 +9,8 @@ Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI versi
 ## Install
 
 Install the skill into the repository where you want the deck, pinned to a
-reviewed immutable [release](https://github.com/githubnext/cracktro/releases)
-or commit SHA, and keep it out of Git. Replace the example version as needed:
+reviewed immutable [release](https://github.com/githubnext/cracktro/releases),
+and keep it out of Git. Replace the example version as needed:
 
 ```bash
 gh skill install githubnext/cracktro skills/cracktro@v0.1.0 --agent universal --force

@@ -7,7 +7,7 @@ an existing publisher.
 
 ## Install
 
-Install a reviewed immutable [release](https://github.com/githubnext/cracktro/releases) or commit;
+Install a reviewed immutable [release](https://github.com/githubnext/cracktro/releases);
 keep `.agents/skills/cracktro/` out of Git:
 
 ```bash
@@ -16,7 +16,7 @@ echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
 On demand instead: commit the `cracktro-setup` skill; it installs `release` from `.github/cracktro.md` when
-missing. Choose a release or commit containing `cracktro-setup`:
+missing. Choose a release containing `cracktro-setup`:
 
 ```bash
 gh skill install githubnext/cracktro skills/cracktro-setup@vX.Y.Z --agent universal --force
@@ -111,9 +111,8 @@ Optional; mark available only with evidence.
 
 Show `deck`, `url` and deployment; get confirmation before writing. Reinstall the skill on demand; never
 commit or vendor it. Gitignore `<skill-dir>` when inside the repository. For the `release` field, use the
-reviewed immutable release tag from `metadata.github-ref`, or the full commit SHA from
-`metadata.github-pinned`, in `<skill-dir>/SKILL.md`; strip `refs/tags/` from a release ref. Resolve a moving
-branch or mutable tag to its full commit SHA, using GitHub or Git when `metadata.github-pinned` is absent.
+reviewed immutable release tag from `<skill-dir>/SKILL.md` `metadata.github-ref`, without `refs/tags/`.
+If the skill was not installed from a release, reinstall a release first.
 Commit the scaffolded deck, including `runtime.js`, `pdf.js` and `fonts/`; the page loads them. Record:
 
 - People: `people: mascots` (default; Mona and Ducky), or `people: github` only with author opt-in and
@@ -188,14 +187,13 @@ After confirming layout and publishing, refresh the installed engine and caption
 talk sources. No AI, live data, voice generation or commits. Each runner uses
 [`gh skill install`](https://cli.github.com/manual/gh_skill_install). Pin the layout `release`: the
 reviewed immutable Cracktro release tag used to author the deck, replacing example `vX.Y.Z`. Cracktro
-releases are immutable, so tags are safe pins. Use a full commit SHA only for an unreleased revision; resolve
-moving branches or mutable tags to commit SHAs. `metadata.github-tree-sha` is a tree SHA, not a commit.
+releases are immutable, so tags are safe pins; for Cracktro, do not use `--pin`, branches or commit SHAs.
 Never silently replace local skill changes. The release must support `--validate-sources`; `v0.1.0` does
 not, so upgrade the authoring skill and layout `release` first.
 
 Runner needs GitHub CLI with preview `gh skill install` and public skill-repository access. `GH_TOKEN`
 supplies the job's read-only `GITHUB_TOKEN`. `--force` replaces the runner's local install. If the deck
-needs local skill modifications, publish and review them in the skill source; pin that revision instead.
+needs local skill modifications, publish and review them in a Cracktro release; pin that release instead.
 Examples use GitHub.com artifact actions; check runner/action compatibility on GitHub Enterprise Server.
 
 ### Existing publisher: extend it
@@ -361,7 +359,7 @@ vendored copy; this is not a published npm package. Host build copies static dec
 served/emitted HTML and captions, never source HTML.
 
 Every build environment installs the layout's `release` first. In CI, install before builds that import
-`<skill-dir>` (Vite/Astro). Replace the example pin with the reviewed layout release or commit:
+`<skill-dir>` (Vite/Astro). Replace the example version with the layout release:
 
 ```yaml
 - name: Install Cracktro skill

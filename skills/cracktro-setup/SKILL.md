@@ -8,8 +8,7 @@ description: Install and load the Cracktro skill before any Cracktro deck work.
 Before any Cracktro deck task:
 
 1. Read `release` from `.github/cracktro.md` front matter. Missing: stop; ask the user.
-2. Read `.agents/skills/cracktro/SKILL.md` if present. Strip `refs/tags/` from its `metadata.github-ref`.
-   Unless that ref or `metadata.github-pinned` equals `release`, run:
+2. Unless `.agents/skills/cracktro/SKILL.md` has `metadata.github-ref: refs/tags/$release`, run:
 
    ```sh
    gh skill install githubnext/cracktro "skills/cracktro@$release" --agent universal --force

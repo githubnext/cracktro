@@ -79,8 +79,8 @@ test("--validate-sources fails before scaffold can create missing talk files", t
 
 test("setup skill installs the release for the universal agent", () => {
   const setup = readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8");
-  assert.match(setup, /Strip `refs\/tags\/` from its `metadata\.github-ref`/);
-  assert.match(setup, /ref or `metadata\.github-pinned` equals `release`/);
+  assert.match(setup, /`metadata\.github-ref: refs\/tags\/\$release`/);
+  assert.doesNotMatch(setup, /github-pinned|--pin/);
   assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
 });
 
