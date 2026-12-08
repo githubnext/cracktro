@@ -822,17 +822,33 @@ composition: juxtaposed
 animation: staged-transition, progressive-reveal
 devices: annotation, highlight
 
-### Make it yours {#make-it-yours}
+### Your talk replaces this tutorial; the engine stays {#make-it-yours}
 
 #### Summary
 
-Replace the tutorial slides with your talk, keeping the engine and rerunning the scaffold to update it.
+This tutorial is scaffolding: delete its slides with their slide list sections and ask the skill for your talk. runtime.js, the skins and themes, and the skill stay, and rerunning the scaffold updates the engine without overwriting deck.js or slides.md.
 
 #### Keywords
 
-next steps, replace, your talk, customize, finale
+next steps, replace, your talk, customize, scaffold, engine update, prompt, finale
 
 #### Captions
 
-- So what do I do with this tutorial?
-- Replace it with your own talk, one slide and one section at a time.
+- Every band you just walked through, from the features to presenting, lives in two files you are about to empty.
+- What you keep is everything that made them move: the runtime, the skins, and the skill that wrote them.
+- And here's the turn: one sentence to the skill, and that blank slide has your topic on it.
+- Later, when the engine improves, rerun the scaffold; it refreshes the runtime and never touches your talk.
+
+#### Reading
+
+[{"type":"text","text":"A miniature of this tutorial, read live from the deck, shows one row per band and one tile per slide, with this closing slide outlined. Beside it, under Stays: runtime.js for the keys, map, kiosk and voice; the SKINS and THEME data in deck.js, beside the slides; and the cracktro skill, which writes your next slide."},{"type":"text","text":"The tiles collapse into one blank slide while the Stays side is unchanged: delete each slide with its slides.md section, keeping one as a reference if you like. At the peak the prompt types in, Use the cracktro skill to replace the tutorial with a talk about your topic, and the blank slide takes your topic as its title. Finally, rerunning the scaffold refreshes runtime.js and never overwrites deck.js or slides.md."}]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: transformation
+techniques: custom:live-slide-map, illustration
+composition: juxtaposed
+animation: morph, progressive-reveal
+devices: highlight, annotation, direct-labels
+continuity: reuses the live slide-map tiles from the slide map slide as a callback to the whole tutorial
