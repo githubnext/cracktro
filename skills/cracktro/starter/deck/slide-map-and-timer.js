@@ -58,8 +58,8 @@ window.CracktroDeck.slide({
     .ct-smt-k > div { display: flex; gap: 12px; align-items: center; }
     .ct-smt-k b { font: 700 28px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; transition: color .4s; }
     .ct-smt-k p { margin: 0; font-size: 22px; line-height: 1.3; color: #c9d1d9; }
-    :is([data-step="0"] [data-at="0"], [data-step="1"] [data-at="1"], [data-step="2"] [data-at="2"], [data-step="3"] [data-at="3"], [data-step="4"] [data-at="4"]).ct-smt-k { border-color: var(--ac); }
-    :is([data-step="0"] [data-at="0"], [data-step="1"] [data-at="1"], [data-step="2"] [data-at="2"], [data-step="3"] [data-at="3"], [data-step="4"] [data-at="4"]).ct-smt-k b { color: var(--ac); }
+    .ct-smt-k.cr-reveal-current { border-color: var(--ac); }
+    .ct-smt-k.cr-reveal-current b { color: var(--ac); }
     .ct-smt-foot { grid-column: 1 / -1; margin: 0; font-size: 22px; color: #9198a1; }
     .ct-smt-foot kbd { font-size: 18px; padding: 1px 8px; }
     @media (prefers-reduced-motion: reduce) { .ct-smt-svg, .ct-smt-svg :is(.t, .tile, .num, .route, .out, .back, .ring, .tag), .ct-smt-pill, .ct-smt-tmr, .ct-smt-k { transition: none; } }

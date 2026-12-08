@@ -22,22 +22,22 @@ window.CracktroDeck.slide({
         <text class="label" x="28" y="38">01 / TRIGGER</text><text class="label" x="368" y="38">02 / AGENTS</text><text class="label" x="1168" y="38">03 / REVIEW</text>
         <rect class="node" x="30" y="224" width="240" height="96" rx="16"/>
         <text x="56" y="264">Schedule</text><text class="sub" x="56" y="296">starts one run</text>
-        <g data-at="1">
+        <g data-step="1">
           <path class="wire" d="M270 272 H320 M320 122 V422 M320 122 H380 M320 272 H380 M320 422 H380"/>
           ${rows.map(r => `<rect class="node" x="380" y="${r.y - 40}" width="620" height="80" rx="16"/>${aw.agent({ x: 428, y: r.y, engine: r.engine, cls: "on" })}<text x="480" y="${r.y + 9}">${r.task}</text>`).join("")}
         </g>
-        <g data-at="2">
+        <g data-step="2">
           <path class="wire" d="M1000 122 H1060 V422 H1000 M1000 272 H1196"/>
           ${rows.map(r => `<rect class="chip" x="790" y="${r.y - 24}" width="190" height="48" rx="12"/><text class="chip-t" x="885" y="${r.y + 6}" text-anchor="middle">${r.result}</text>`).join("")}
         </g>
-        <g data-at="3">
+        <g data-step="3">
           <circle class="halo" cx="1230" cy="272" r="46"/>
           ${aw.maintainer({ x: 1230, y: 272, w: 0, cls: "on" })}
           <text class="who" x="1226" y="212" text-anchor="middle">MAINTAINER</text>
           <path class="wire peak" d="M1264 272 H1340 M1312 122 V422 M1312 122 H1340 M1312 422 H1340"/>
           ${rows.map(r => `<rect class="decide${r.back ? " back" : ""}" x="1340" y="${r.y - 30}" width="270" height="60" rx="14"/><text x="1362" y="${r.y + 9}">${r.decision}</text>`).join("")}
         </g>
-        <g data-at="4">
+        <g data-step="4">
           <path class="return" d="M1475 452 V500 H690 V468" marker-end="url(#ctFlowArrow)"/>
           <text class="return-t" x="960" y="490" text-anchor="middle">back for another pass</text>
         </g>

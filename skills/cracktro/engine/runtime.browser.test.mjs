@@ -7,6 +7,7 @@ import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
+import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
 
 const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
@@ -134,10 +135,19 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
 }, async t => {
   const workspace = resolve(tmpdir(), `.crb-${randomBytes(4).toString("hex")}`);
   mkdirSync(workspace);
+  const starter = new Map([
+    ["/starter.js", starterDeck("Reveal tutorial", false, "dark")],
+    ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
+  ]);
   const server = createServer((req, res) => {
-    const script = req.url === "/runtime.js" ? runtime : req.url === "/pdf.js" ? pdf : null;
+    const script = req.url === "/runtime.js" ? runtime : req.url === "/pdf.js" ? pdf : starter.get(req.url);
     res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
-    res.end(script || html);
+    res.end(script || (req.url.startsWith("/tutorial?") ? `<!doctype html><meta charset="utf-8">
+      <div id="cracktro-loader">Loading</div>
+      <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
+      <script defer src="/runtime.js"></script>
+      ${[...starter.keys()].slice(1).map(path => `<script defer src="${path}"></script>`).join("\n")}
+      <script defer src="/starter.js"></script>` : html));
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const browser = launch(workspace);
@@ -180,6 +190,42 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     };
   }
   try {
+    await t.test("default starter uses reveal while preserving its chart and live map steps", async () => {
+      const p = await page("tutorial?motion=off", 1600, 900);
+      const go = id => p.evaluate(async id => {
+        const deck = CracktroDeck.deck();
+        deck.go(deck.list().find(slide => slide.id === id).index, { restart: true });
+        await deck.whenSettled();
+      }, id);
+      const step = direction => p.evaluate(async direction => {
+        const deck = CracktroDeck.deck();
+        if (!deck.step(direction)) throw new Error("Expected the slide to consume a step");
+        return (await deck.whenSettled()).steps;
+      }, direction);
+      const metrics = () => p.evaluate(() => [...document.querySelectorAll(".ct-data-metric")].map(el => {
+        const css = getComputedStyle(el);
+        return [css.opacity, css.outlineStyle, css.transform];
+      }));
+      await go("feature-data-story");
+      // This slide starts at its still frame in reduced motion. Walk back to its first frame.
+      assert.deepEqual(await step(-1), [2, 3]);
+      assert.deepEqual(await step(-1), [1, 3]);
+      assert.deepEqual(await step(-1), [0, 3]);
+      assert.deepEqual((await metrics()).slice(0, 2), [["1", "solid", "none"], ["0.16", "none", "none"]]);
+      assert.deepEqual(await step(1), [1, 3]);
+      assert.deepEqual((await metrics()).slice(0, 2), [["1", "none", "none"], ["1", "solid", "none"]]);
+      await go("bands-lines-and-columns");
+      const arrow = () => p.evaluate(() => {
+        const group = document.querySelector(".ct-blc-svg .r");
+        return [getComputedStyle(group).opacity, getComputedStyle(group.querySelector(".ln")).strokeDashoffset];
+      });
+      assert.deepEqual(await arrow(), ["0", "1px"]);
+      assert.deepEqual(await step(1), [1, 4]);
+      assert.deepEqual(await arrow(), ["1", "0px"]);
+      assert.deepEqual(await step(-1), [0, 4]);
+      assert.deepEqual(await arrow(), ["0", "1px"]);
+      assert.deepEqual(await p.evaluate(() => window.errors), []);
+    });
     await t.test("opt-in reveal states follow deck steps, resets and reduced motion", async () => {
       for (const reduced of [false, true]) {
         const p = await page("?reveal=1&motion=on", 1600, 900,

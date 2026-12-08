@@ -41,22 +41,22 @@ window.CracktroDeck.slide({
         <text class="who" x="100" y="240" text-anchor="middle" aria-hidden="true">DEVELOPER</text>
         <text class="sub" x="100" y="372" text-anchor="middle" aria-hidden="true">writes the file</text>
         <path class="wire" d="M136 300 H296" marker-end="url(#ctTtArrow)"/>
-        <g data-at="1">
+        <g data-step="1">
           ${aw.agent({ x: 600, y: 300, engine: "codex", cls: "on", evidence: { kind: "yaml", title: "The file names the agent", file: FILE, first: 41, lines: ["engine:", "  id: codex", "  model-provider: github"], mark: [41, 42], note: "The developer picks the engine; the agent that runs is the one these lines name.", href: `${SRC}#L41-L43` } })}
           ${lines(520, 360, 41, ["engine:", "  id: codex"])}
         </g>
-        <g data-at="2">
+        <g data-step="2">
           ${aw.box({ x: 600, y: 170, icon: "lock", cls: "on", evidence: { kind: "yaml", title: "The agent can only read", file: FILE, first: 8, lines: ["permissions:", "  contents: read", "  issues: read", "  pull-requests: read"], mark: [9, 10, 11], note: "Every permission the agent's job gets is read; it cannot push, comment or merge by itself.", href: `${SRC}#L8-L11` } })}
           <path class="ct-tt-tie" d="M600 206 V264" aria-hidden="true"/>
           ${lines(668, 132, 8, ["permissions:", "  contents: read"])}
         </g>
-        <g data-at="3">
+        <g data-step="3">
           <path class="wire peak" d="M636 300 H1290" marker-end="url(#ctTtArrow)"/>
           ${aw.box({ x: 1330, y: 300, icon: "pr", cls: "on", evidence: { kind: "yaml", title: "Its writes leave as a pull request", file: FILE, first: 23, lines: ["safe-outputs:", "  create-pull-request:", "    auto-merge: true", "    expires: 1d", "    labels:", "    - documentation", "    - automation", "    protected-files: fallback-to-issue"], mark: [23, 24], note: "The agent holds no write token; a separate job turns its output into the labelled pull request these lines allow.", href: `${SRC}#L23-L30` } })}
           ${lines(930, 352, 23, ["safe-outputs:", "  create-pull-request:"], "peak")}
           <text class="ct-tt-note" x="1270" y="250" text-anchor="end" aria-hidden="true">every write goes through safe-outputs</text>
         </g>
-        <g data-at="4">
+        <g data-step="4">
           <path class="wire" d="M1370 300 H1490" marker-end="url(#ctTtArrow)"/>
           ${aw.maintainer({ x: 1530, y: 300, w: 0, cls: "on", tooltip: { title: "Maintainer", text: "The person outside the file. The repository and its merge rules are theirs: they can review the diff, ask the agent for changes or close the pull request." } })}
           <text class="who" x="1530" y="240" text-anchor="middle" aria-hidden="true">MAINTAINER</text>

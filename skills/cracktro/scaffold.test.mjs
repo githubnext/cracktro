@@ -712,6 +712,7 @@ class TestElement {
     this.children = children.flat(Infinity).filter(child => child != null);
     const classes = new Set((attrs.class || "").split(/\s+/).filter(Boolean));
     this.classList = {
+      add: name => classes.add(name),
       contains: name => classes.has(name),
       toggle: (name, enabled) => (enabled ? classes.add(name) : classes.delete(name)),
     };
@@ -726,8 +727,8 @@ class TestElement {
     return this.children.flatMap(child => (child instanceof TestElement ? [child, ...child.descendants()] : []));
   }
   querySelectorAll(selector) {
-    assert.equal(selector, "[data-at]");
-    return this.descendants().filter(child => child.getAttribute("data-at") !== undefined);
+    assert.equal(selector, "[data-step]");
+    return this.descendants().filter(child => child.getAttribute("data-step") !== undefined);
   }
   get textContent() {
     return this.children.map(child => (child instanceof TestElement ? child.textContent : String(child))).join("");
@@ -736,6 +737,9 @@ class TestElement {
     this.children = [String(value)];
   }
 }
+
+const runtimeSource = readFileSync(join(ENGINE_DIR, "runtime.js"), "utf8");
+const reveal = runInNewContext(`${runtimeSource.slice(runtimeSource.indexOf("  const reveal ="), runtimeSource.indexOf("  // Show evidence:"))}\nreveal`);
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
@@ -750,7 +754,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
-  const services = { h: (tag, attrs, ...children) => new TestElement(tag, attrs, children), letters: text => text, resetIndex: () => {} };
+  const services = { h: (tag, attrs, ...children) => new TestElement(tag, attrs, children), letters: text => text, resetIndex: () => {}, reveal };
   const kit = { ...services, ...config.kit(services) };
   const slides = modules.map(mod => mod.build(kit));
   return Object.assign(slides, { nodes });
@@ -863,16 +867,21 @@ test("starter chart builds an honest, accessible data story and supports reduced
   const chart = nodes.find(node => node.classList.contains("ct-chart"));
   const bars = nodes.filter(node => node.classList.contains("ct-chart-bar"));
   const lines = nodes.filter(node => node.classList.contains("ct-chart-line"));
+  const metrics = nodes.filter(node => node.classList.contains("ct-data-metric"));
+  const states = () => metrics.map(node =>
+    ["future", "current", "previous"].filter(state => node.classList.contains(`cr-reveal-${state}`)));
   assert.deepEqual(
     bars.map(bar => Number(bar.textContent)),
     [3, 4, 5, 5, 6, 7, 8, 14]
   );
   slide.enter(1);
   assert.match(chart.getAttribute("aria-label"), /Illustrative.*zero to 16/);
-  assert.ok(lines.every(line => !line.classList.contains("on")));
+  assert.ok(lines.every(line => line.classList.contains("cr-reveal-future")));
+  assert.deepEqual(states(), [["current"], ["future"], ["future"], ["future"]]);
   slide.onNext();
   assert.match(chart.getAttribute("aria-label"), /fictional reference is 8 minutes/);
-  assert.ok(lines[0].classList.contains("on"));
+  assert.ok(lines[0].classList.contains("cr-reveal-current"));
+  assert.deepEqual(states(), [["previous"], ["current"], ["future"], ["future"]]);
   slide.onNext();
   assert.match(chart.getAttribute("aria-label"), /median is 5\.5 minutes/);
   slide.onNext();
@@ -881,6 +890,9 @@ test("starter chart builds an honest, accessible data story and supports reduced
   assert.equal(slide.onNext(), false);
   slide.onPrev();
   assert.ok(!bars[7].classList.contains("focus"));
+  assert.deepEqual(states(), [["previous"], ["previous"], ["current"], ["future"]]);
+  slide.enter(1);
+  assert.deepEqual(states(), [["current"], ["future"], ["future"], ["future"]]);
 
   const still = loadStarter(true).find(item => item.id === "feature-data-story");
   still.enter(1);
@@ -898,7 +910,7 @@ test("starter layered checks add one layer per step before the packet and still 
     assert.doesNotMatch(seen[i], new RegExp(text));
     assert.match(seen[i + 1], new RegExp(text));
   });
-  assert.match(svg.innerHTML, /data-at="4"[^>]*><circle class="packet"/);
+  assert.match(svg.innerHTML, /data-step="4"[^>]*><circle class="packet"/);
   assert.equal(parseSlides(starterSlides("Talk")).find(item => item.id === "feature-stage").visualization.status, "classified");
   const still = loadStarter(true).find(item => item.id === "feature-stage");
   still.enter(1);

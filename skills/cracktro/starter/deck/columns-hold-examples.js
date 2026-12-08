@@ -25,7 +25,7 @@ window.CracktroDeck.slide({
     .ct-chx-out { position: absolute; left: 840px; top: 260px; width: 800px; display: grid; grid-template-columns: auto 1fr; gap: 10px 24px; align-items: baseline; padding: 22px 30px;
       border: 1px solid color-mix(in srgb, var(--ac) 55%, #30363d); border-radius: 18px; background: #151b23e0; font-size: 27px; color: #c9d1d9; }
     .ct-chx-out b { font: 500 20px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ac); }
-    .ct-chx :is(.ct-chx-chip, .ct-chx-n, .ct-chx-drop, .ct-chx-peak)[data-at]:not(.on) { opacity: 0; transform: none; }
+    .ct-chx :is(.ct-chx-chip, .ct-chx-n, .ct-chx-drop, .ct-chx-peak).cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
     .ct-chx:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-chx-slot { opacity: 1; }
     .ct-chx:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-chx-tile.ex { transform: translate(-420px, 240px); border-color: var(--ac); }
     .ct-chx:is([data-step="3"], [data-step="4"]) .ct-chx-tile.next { transform: translateX(-420px); }

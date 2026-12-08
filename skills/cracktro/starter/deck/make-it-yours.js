@@ -35,10 +35,10 @@ window.CracktroDeck.slide({
     .ct-miy-keep code { font: 500 24px/1.2 var(--mono); color: #e6edf3; }
     .ct-miy-keep span { font: 400 20px/1.3 var(--sans); color: #8b949e; }
     .ct-miy-stays .ct-miy-note { margin-top: 4px; font-size: 21px; }
-    .ct .ct-miy-prompt:not(.on) { opacity: 0; transform: none; }
+    .ct .ct-miy-prompt.cr-reveal-future { opacity: 0; transform: none; }
     .ct-miy-prompt { position: relative; width: 1544px; box-sizing: border-box; text-align: left; font-size: 27px; padding: 20px 28px; }
     .ct-miy-type { display: inline-block; }
-    .ct-miy-prompt.on .ct-miy-type { animation: ct-miy-type 1.3s steps(var(--n), end) .15s both; }
+    .ct-miy-prompt:is(.cr-reveal-current, .cr-reveal-previous) .ct-miy-type { animation: ct-miy-type 1.3s steps(var(--n), end) .15s both; }
     .ct-miy.snap .ct-miy-type, html.motion-off .ct-miy-type { animation: none !important; }
     .ct-miy.snap :is(.ct-miy-t, .ct-miy-blank, .ct-miy-blank strong, .ct-miy-row) { transition: none !important; }
     @keyframes ct-miy-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

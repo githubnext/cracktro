@@ -161,6 +161,8 @@ The helper changes only these classes, not focusability or ARIA visibility;
 future content is dimmed, not hidden. Markup must exist before construction;
 invalid counts/markers throw. Deck CSS can override the prefixed styles.
 Reduced motion (OS or Q) removes transitions and lift without changing states.
+The default tutorial starter uses `reveal` for its shared step helper, which
+also mirrors the current step onto the slide section for bespoke visuals.
 Existing generated decks are not migrated and retain their original styling.
 
 Helper contracts differ:

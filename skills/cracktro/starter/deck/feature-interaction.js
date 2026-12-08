@@ -33,7 +33,7 @@ window.CracktroDeck.slide({
     .ct-il-ln i { color: #9198a1; font-style: normal; }
     .ct-il-ln.hot span { color: var(--ac); font-weight: 600; }
     .ct-il-lap { display: grid; gap: 6px; margin-left: -21px; padding-left: 18px; border-left: 3px solid #3d444d; }
-    .ct .ct-il-term [data-at]:not(.on) { opacity: 0; }
+    .ct .ct-il-term .cr-reveal-item.cr-reveal-future { opacity: 0; }
     .ct-il-note { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; font-size: 24px; }
     .ct-il-note kbd { font-size: 20px; padding: 1px 9px; }
     @media (prefers-reduced-motion: reduce) { .ct-il-spin { transition: none; } }

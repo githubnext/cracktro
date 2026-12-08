@@ -23,8 +23,8 @@ window.CracktroDeck.slide({
     .ct-sbs-f.next b { font: 700 28px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; text-align: center; }
     .ct-sbs:is([data-step="0"]) .ct-sbs-f[data-k="0"], .ct-sbs[data-step="1"] .ct-sbs-f[data-k="1"], .ct-sbs[data-step="2"] .ct-sbs-f[data-k="2"],
       .ct-sbs:is([data-step="3"], [data-step="4"]) .ct-sbs-f[data-k="3"] { border-color: var(--ac); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ac) 30%, transparent); }
-    .ct-sbs [data-at]:not(.on) { opacity: 0; transform: none; }
-    .ct-sbs-film > [data-at] { transition: opacity .45s; }
+    .ct-sbs .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
+    .ct-sbs-film > [data-step] { transition: opacity .45s; }
     .ct-sbs[data-step="4"] .ct-sbs-f[data-k="2"] { border-style: dashed; background: transparent; opacity: .3; }
     .ct-sbs[data-step="4"] .ct-sbs-go:is([data-k="2"], [data-k="3"]) { opacity: .25; }
     .ct-sbs-arc { position: absolute; left: 0; top: -150px; width: 1078px; height: 150px; overflow: visible; pointer-events: none; }
@@ -35,7 +35,7 @@ window.CracktroDeck.slide({
     .ct-sbs[data-step="4"] .ct-sbs-arc .tip { opacity: 1; }
     .ct-sbs-jump { position: absolute; left: 686px; top: -168px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 4px 16px;
       border-radius: 14px; background: #0d1117; font: 500 26px/1.2 var(--mono); color: var(--ac); white-space: nowrap; }
-    .ct-sbs .ct-sbs-jump[data-at]:not(.on) { transform: translateX(-50%); }
+    .ct-sbs .ct-sbs-jump.cr-reveal-item { transform: translateX(-50%); }
     .ct-sbs-jump kbd { font-size: 24px; color: var(--ac); border-color: var(--ac); }
     .ct-sbs-code { position: relative; font-size: 26px; line-height: 1.6; }
     .ct-sbs-code > span:not(.ct-sbs-stamp) { display: block; margin: 0 -14px; padding: 0 14px; border-radius: 8px; transition: background .4s, color .4s, opacity .4s; }
@@ -44,7 +44,7 @@ window.CracktroDeck.slide({
     .ct-sbs-stamp { position: absolute; right: 22px; bottom: 18px; padding: 8px 16px; border: 3px solid var(--ac); border-radius: 10px; background: #0d1117; color: var(--ac);
       font: 700 28px/1.2 var(--mono); transform: rotate(-6deg); opacity: 0; transition: opacity .35s .5s; }
     .ct-sbs[data-step="4"] .ct-sbs-stamp { opacity: 1; }
-    @media (prefers-reduced-motion: reduce) { .ct-sbs-f, .ct-sbs-film > [data-at], .ct-sbs-go :is(kbd, b), .ct-sbs-code > span, .ct-sbs-stamp, .ct-sbs-arc :is(.ln, .tip) { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-sbs-f, .ct-sbs-film > [data-step], .ct-sbs-go :is(kbd, b), .ct-sbs-code > span, .ct-sbs-stamp, .ct-sbs-arc :is(.ln, .tip) { transition: none; } }
   `,
   build: ({ h, kbd, head, em, at, steps }) => {
     const mini = (k, done) =>

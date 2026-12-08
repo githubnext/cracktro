@@ -32,7 +32,7 @@ window.CracktroDeck.slide({
     .ct-sd-svg .rt-t { fill: #c9d1d9; font-style: italic; }
     .ct-sd-svg .sw-you { fill: var(--ac); }
     .ct-sd-svg .rt-lg { fill: #f0f6fc; }
-    .ct-sd-svg [data-at]:not(.on) { opacity: 0; transform: none; }
+    .ct-sd-svg .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
     @media (prefers-reduced-motion: reduce) { .ct-sd-svg * { transition: none; } }
   `,
   build: ({ h, SOUNDS, sound, head, em, steps }) => {
@@ -86,25 +86,25 @@ window.CracktroDeck.slide({
         <text class="hint" x="510" y="250" text-anchor="middle">→ adds one entry and plays it</text>
         <text class="code" x="950" y="128">sounds: {</text>
         <text class="code" x="950" y="404">},</text>
-        <g class="you s1" data-at="1">
+        <g class="you s1" data-step="1">
           <path class="mk" d="M120 ${cY - 9} Q${X(0.3)} ${cY - 3} ${cEnd} ${cY} Q${X(0.3)} ${cY + 3} 120 ${cY + 9} Z"/>
           <text class="lbl" x="150" y="${cY - 18}">${NOTE(chime.note)} · ${Math.round(HZ(chime.note))} Hz</text>
           <path class="lead" d="M${cEnd + 8} ${cY} L962 ${cY}"/>
           ${hl(cY + 7, 1)}${code("chime", cY + 7)}
         </g>
-        <g class="you s3" data-at="3">
+        <g class="you s3" data-step="3">
           ${sw(0, "ln")}
           <text class="lbl" x="${X(0.02)}" y="424">${sweep.hz} Hz · pan ${sweep.pan} →</text>
           <text class="lbl" x="${X(sweep.dur) + 12}" y="${Y(sweep.to) + 6}">${sweep.to} Hz</text>
           <path class="lead" d="M${X(sweep.dur) + 84} ${Y(sweep.to) + 2} L962 222"/>
           ${hl(226, 3)}${code("sweep", 226)}
         </g>
-        <g class="you s2" data-at="2">
+        <g class="you s2" data-step="2">
           ${[].concat(chord.note).map(m => `<path class="mk" d="M120 ${r(Y(HZ(m)))} L${X(pd * 0.4)} ${r(Y(HZ(m))) - 6} L${X(pd)} ${r(Y(HZ(m)))} L${X(pd * 0.4)} ${r(Y(HZ(m))) + 6} Z"/><text class="lbl sm" x="${X(pd) + 8}" y="${r(Y(HZ(m))) + 7}">${NOTE(m)}</text>`).join("")}
           <path class="lead" d="M${X(pd) + 58} 350 L962 334"/>
           ${hl(340, 2)}${code("chord", 340)}
         </g>
-        <g class="rt-g" data-at="4">
+        <g class="rt-g" data-step="4">
           <path class="rt" d="M132 ${cY - 14} V52"/><path class="rt-a" d="M123 64 L132 48 L141 64"/>
           <text class="rt-t" x="150" y="66">+3 overtones, up to ${r((HZ(chime.note) * 8.93) / 1000)} kHz</text>
           <path class="rt" d="${filter}"/>
@@ -112,8 +112,8 @@ window.CracktroDeck.slide({
           ${ECHO.map((dt, i) => sw(dt, `rt e${i}`)).join("")}
           <text class="rt-t" x="${X(ECHO[2]) + 6}" y="422">echo every 0.27 s</text>
         </g>
-        <g data-at="1"><rect class="sw-you" x="950" y="436" width="30" height="8" rx="4"/><text class="lg" x="994" y="448">the entries you wrote</text></g>
-        <g data-at="4"><path class="rt" d="M950 476 H980"/><text class="lg rt-lg" x="994" y="484">the runtime adds the rest, and mute (M)</text></g>
+        <g data-step="1"><rect class="sw-you" x="950" y="436" width="30" height="8" rx="4"/><text class="lg" x="994" y="448">the entries you wrote</text></g>
+        <g data-step="4"><path class="rt" d="M950 476 H980"/><text class="lg rt-lg" x="994" y="484">the runtime adds the rest, and mute (M)</text></g>
       `;
     const aria = [
       "An empty score: pitch on a log scale from 160 Hz to 2.5 kHz against seconds after a sound is called. The declaration's sounds object is empty.",

@@ -20,16 +20,19 @@ window.CracktroDeck.slide({
     .ct-blc[data-step="4"] .ct-blc-c.lad { box-shadow: inset 0 0 0 4px var(--ac); }
     .ct-blc-svg { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; pointer-events: none; }
     .ct-blc-svg path { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-    .ct-blc-svg .ln { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .9s cubic-bezier(.4,0,.2,1), opacity .4s; }
-    .ct-blc-svg .tip { opacity: 0; transition: opacity .25s .7s; }
-    .ct-blc-svg g.on .ln { stroke-dashoffset: 0; }
-    .ct-blc-svg g.on .tip { opacity: 1; }
+    .ct-blc-svg > g { opacity: var(--ct-blc-tip, 0); }
+    .ct-blc-svg .ln { stroke-dasharray: 1; stroke-dashoffset: var(--ct-blc-dash, 1); transition: stroke-dashoffset .9s cubic-bezier(.4,0,.2,1), opacity .4s; }
+    .ct-blc-svg .tip { opacity: var(--ct-blc-tip, 0); transition: opacity .25s .7s; }
+    .ct-blc:not([data-step="0"]) .ct-blc-svg .r,
+    .ct-blc:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-blc-svg .d,
+    .ct-blc:is([data-step="3"], [data-step="4"]) .ct-blc-svg .u,
+    .ct-blc[data-step="4"] .ct-blc-svg :is(.snake, .lad) { --ct-blc-dash: 0; --ct-blc-tip: 1; }
     .ct-blc-svg .r path { stroke: #e6edf3; }
     .ct-blc-svg :is(.d, .u, .lad) path { stroke: var(--ac); }
     .ct-blc-svg .snake path { stroke: #6e7681; stroke-width: 3; }
     .ct-blc[data-step="2"] .ct-blc-svg .r, .ct-blc[data-step="3"] .ct-blc-svg :is(.r, .d) { opacity: .3; }
     .ct-blc[data-step="4"] .ct-blc-svg :is(.r, .d, .u) { opacity: 0; }
-    .ct-blc :is(g, .ct-blc-k, .ct-blc-peak)[data-at]:not(.on) { opacity: 0; transform: none; }
+    .ct-blc .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
     .ct-blc-rail { display: grid; gap: 18px; align-content: start; }
     .ct-blc-legend { display: flex; flex-wrap: wrap; gap: 10px 22px; font: 400 21px/1 var(--mono); color: #8b949e; }
     .ct-blc-legend span { display: inline-flex; gap: 10px; align-items: center; }
@@ -88,7 +91,7 @@ window.CracktroDeck.slide({
         uy = dy / n;
       return `M${x - 16 * ux + 11 * uy} ${y - 16 * uy - 11 * ux}L${x} ${y}L${x - 16 * ux - 11 * uy} ${y - 16 * uy + 11 * ux}`;
     };
-    const arrow = (cls, at, d, end, dir) => `<g class="${cls}" data-at="${at}"><path class="ln" pathLength="1" d="${d}"/><path class="tip" d="${tip(end, dir)}"/></g>`;
+    const arrow = (cls, d, end, dir) => `<g class="${cls}"><path class="ln" pathLength="1" d="${d}"/><path class="tip" d="${tip(end, dir)}"/></g>`;
     // live: one row per band from the runtime's slide list, examples stacked under their pattern
     const build = () => {
       const deck = window.CracktroDeck.deck?.();
@@ -176,17 +179,16 @@ window.CracktroDeck.slide({
           mid = (meB + hdT) / 2,
           wrapEnd = [hd.x - hd.s - 8, hd.y];
         local =
-          arrow("r", 1, line([[me.x + me.s + 8, me.y], [xr, me.y], [xr, y], [xl, y], [xl, hd.y], wrapEnd]), wrapEnd, [1, 0]) +
-          arrow("d", 2, `M${me.x + 6} ${meB}C${me.x + 6} ${mid + 12} ${hd.x + 12} ${mid - 12} ${hd.x + 12} ${hdT}`, [hd.x + 12, hdT], [0, 1]) +
-          arrow("u", 3, `M${hd.x - 12} ${hdT}C${hd.x - 12} ${mid - 12} ${me.x - 6} ${mid + 12} ${me.x - 6} ${meB}`, [me.x - 6, meB], [0, -1]);
+          arrow("r", line([[me.x + me.s + 8, me.y], [xr, me.y], [xr, y], [xl, y], [xl, hd.y], wrapEnd]), wrapEnd, [1, 0]) +
+          arrow("d", `M${me.x + 6} ${meB}C${me.x + 6} ${mid + 12} ${hd.x + 12} ${mid - 12} ${hd.x + 12} ${hdT}`, [hd.x + 12, hdT], [0, 1]) +
+          arrow("u", `M${hd.x - 12} ${hdT}C${hd.x - 12} ${mid - 12} ${me.x - 6} ${mid + 12} ${me.x - 6} ${meB}`, [me.x - 6, meB], [0, -1]);
         // ↓ skips the rest of this band: its later main-line slides and every example hanging below this band
         const later = mains[r].slice(k + 1);
         later.forEach(s => cells.get(s.id).classList.add("skip"));
         list.filter(s => s.parent && s.group === mine && later.some(l => l.id === s.parent)).forEach(s => cells.get(s.id).classList.add("skip"));
         skipN.textContent = `${later.length} slide${later.length === 1 ? "" : "s"}`;
       }
-      svg.innerHTML = `<g class="snake" data-at="4"><path class="ln" pathLength="1" d="${line(snake, 14)}"/></g><g class="lad" data-at="4">${ladder}</g>${local}`;
-      svg.querySelectorAll("[data-at]").forEach(g => g.classList.toggle("on", Number(g.getAttribute("data-at")) <= Number(el.dataset.step)));
+      svg.innerHTML = `<g class="snake"><path class="ln" pathLength="1" d="${line(snake, 14)}"/></g><g class="lad">${ladder}</g>${local}`;
       downN.textContent = `↓ ×${groups.length - 1}`;
       bandN.textContent = `visits all ${groups.length} bands`;
       rightN.textContent = `→ ×${main.length - 1}`;
