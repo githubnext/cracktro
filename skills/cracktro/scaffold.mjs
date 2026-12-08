@@ -31,10 +31,12 @@ import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { loadSlides, missingReading, parseSlides, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
+import createDebug from "./debug.mjs";
 
 export { LAYOUT, readLayout };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const log = createDebug("cracktro:scaffold");
 export const ENGINE_DIR = join(HERE, "engine");
 
 export function validateDeckSources(root, deckDir, slidesFile) {
@@ -99,6 +101,8 @@ export const ENGINE = [
   "runtime.d.ts",
   // PDF export (share dialog, PDF tab): loaded by runtime.js from beside it on first use.
   "pdf.js",
+  // Diagnostic logging (window.CracktroDebug): loaded by runtime.js only when ?debug= or localStorage "debug" is set.
+  "debug.js",
   "fonts/MonaspaceNeonVF.woff",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",
@@ -428,6 +432,7 @@ if (isMain) {
     validatePreviewUrl(layout["social-image"], "social-image");
   }
 
+  log("engine -> %s", dir);
   // The installed skill's release tag (gh skill install metadata) is stamped into the deck's runtime.js.
   const release = installedRelease();
   for (const file of ENGINE) {
@@ -437,9 +442,10 @@ if (isMain) {
   }
   const wrote = [];
   const write = (file, text) => {
-    if (existsSync(file)) return false;
+    if (existsSync(file)) return (log("keep %s", file), false);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
+    log("write %s", file);
     return true;
   };
   const deckFile = join(dir, "deck.js");

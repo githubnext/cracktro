@@ -1090,6 +1090,28 @@ declare namespace CracktroDeck {
 }
 
 /** Brand Grid (engine/brand-grid.js, opt-in): a scale-adaptive, constraint-aware logo slide. Guide: brand-grid.md. */
+declare namespace CracktroDeck {
+  /** One namespaced logger: a no-op unless its namespace is enabled. A lone function argument is called lazily. */
+  interface DebugLogger {
+    (...args: any[]): void;
+    enabled: boolean;
+    readonly namespace: string;
+    extend(sub: string, sep?: string): DebugLogger;
+  }
+
+  /** debug.js's factory (window.CracktroDebug; Node: skills/cracktro/debug.mjs). */
+  interface DebugFactory {
+    (namespace: string): DebugLogger;
+    /** Replaces the enabled patterns: comma- or space-separated, `*` wildcards, `-` prefix excludes. */
+    enable(patterns: string): void;
+    /** Disables every namespace and returns the previous patterns. */
+    disable(): string;
+    enabled(namespace: string): boolean;
+    /** Output sink: console.debug in browsers, console.error (stderr) in Node. */
+    log(...args: any[]): void;
+  }
+}
+
 declare namespace CracktroDeck.BrandGrid {
   type Status = "verified" | "unknown" | "restricted" | "unresearched";
   type Rule = "scale" | "move" | "opacity" | "clip" | "rotate" | "recolor" | "effects";
@@ -1413,6 +1435,13 @@ interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
   CracktroBrandGrid?: CracktroDeck.BrandGrid.API;
   CracktroDeck: CracktroDeck.API;
+  /**
+   * Namespaced diagnostic logger (debug.js beside runtime.js). The runtime loads it only when debugging is requested
+   * with `?debug=<patterns>`, `localStorage.debug` or `window.DEBUG`, for example `?debug=cracktro:*,-cracktro:nav`.
+   */
+  CracktroDebug?: CracktroDeck.DebugFactory;
+  /** Debug namespace patterns read by debug.js when `?debug=` and `localStorage.debug` are absent. */
+  DEBUG?: string;
   /** The slide renderer and PDF engine (pdf.js beside runtime.js), loaded on first export or WebMCP snapshot. */
   CracktroPdf?: {
     /** Draws an element as one frame at width x height: computed styles inlined into an SVG foreignObject, canvases, fonts and images as data URLs; `skip` drops elements. */

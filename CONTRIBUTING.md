@@ -8,6 +8,8 @@ the skill belongs to the consuming repository and is not part of this checkout.
 
 1. Reproduce the problem with the smallest relevant input or action. Keep the
    failing command, browser console error, and expected versus actual behavior.
+   Turn on diagnostic logging with `DEBUG=cracktro:*` (Node) or `?debug=cracktro:*`
+   on the deck URL; see [debug.md](skills/cracktro/debug.md).
 2. Locate the owning layer in the map below. Read its implementation and nearby
    tests before changing code.
 3. Make the smallest fix, then run the nearest test. Expand to the full suite
@@ -81,6 +83,7 @@ Use the test file closest to the change as the first check, for example
 | Voice generation and checking | `skills/cracktro/tts/` and `skills/cracktro/voice.md` | Python interpreter selection, generated audio, caption synchronization |
 | Accessibility scan | `skills/cracktro/a11y/` and `skills/cracktro/a11y.md` | Rendered slide and dialog checks and manual WCAG review |
 | Performance guard | `skills/cracktro/perf/` and `skills/cracktro/perf.md` | Browser startup, measurements, and performance budgets |
+| Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
 
 When diagnosing a browser-only issue, separate the runtime from the deck:
@@ -140,6 +143,16 @@ even if the scan fails. Use a fresh scaffold directory after editing the starter
 the scaffold preserves existing talk files. The workflow calls the same scanner
 and WCAG checklist shipped with the skill. Recompile workflow edits with
 `gh aw compile daily-cracktro-accessibility`.
+
+## Debug instrumentation
+
+The [daily debug instrumentation workflow](.github/workflows/daily-cracktro-debug.md)
+adds `CracktroDebug` logging to one under-instrumented area per run and opens at
+most one `[debug]`-titled, `debug`-labeled draft PR. It skips while one is open,
+shares the `cracktro-factory-coding` concurrency group but not the factory's
+admission capacity check, records covered areas on the `memory/cracktro-debug`
+branch, and never edits `build/`, starter or generated decks, or workflow files.
+Recompile edits with `gh aw compile daily-cracktro-debug`.
 
 ## Cracktro repository factory
 

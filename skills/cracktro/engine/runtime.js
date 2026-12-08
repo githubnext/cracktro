@@ -12,6 +12,49 @@
   // index.html's inline loader scripts (scaffold.mjs loaderBody, loaderAuto) apply the same rule.
   const STORE_SCOPE = /^\/([^/]+)\//.exec(globalThis.location?.pathname ?? "")?.[1];
   const storeKey = (/** @type {string} */ name) => (STORE_SCOPE ? `${name}@/${STORE_SCOPE}/` : name);
+  // ---------- diagnostics ----------
+  // Namespaced logging through debug.js (window.CracktroDebug, beside runtime.js). Without ?debug=, localStorage
+  // "debug" or window.DEBUG every logger is one shared no-op; with one, debug.js loads and the messages logged
+  // meanwhile replay through it in order.
+  const DEBUG_WANTED = (() => {
+    try {
+      return new URLSearchParams(location.search).has("debug") || !!localStorage.getItem("debug") || !!window.DEBUG;
+    } catch {
+      return false;
+    }
+  })();
+  /** @type {CracktroDeck.DebugLogger} */
+  const debugOff = Object.assign(() => {}, { enabled: false, namespace: "", extend: () => debugOff });
+  /** @type {[string, any[]][] | null} */
+  let debugQueue = null;
+  const debugLoad = () => {
+    debugQueue = [];
+    const s = document.createElement("script");
+    s.src = new URL("debug.js", RUNTIME_SRC || location.href).href;
+    s.async = true;
+    s.onload = s.onerror = () => {
+      const queued = debugQueue ?? [];
+      debugQueue = null;
+      const lib = window.CracktroDebug;
+      if (lib) for (const [ns, args] of queued) lib(ns)(...args);
+    };
+    document.head.append(s);
+  };
+  /** @returns {CracktroDeck.DebugLogger} */
+  const debugLog = (/** @type {string} */ namespace) => {
+    if (window.CracktroDebug) return window.CracktroDebug(namespace);
+    if (!DEBUG_WANTED) return debugOff;
+    if (!debugQueue) debugLoad();
+    /** @type {CracktroDeck.DebugLogger | null} */
+    let real = null;
+    const log = Object.assign((/** @type {any[]} */ ...args) => {
+      if ((real ??= window.CracktroDebug?.(namespace) ?? null)) real(...args);
+      else debugQueue?.push([namespace, args]);
+    }, { enabled: true, namespace, extend: (/** @type {string} */ sub, sep = ":") => debugLog(`${namespace}${sep}${sub}`) });
+    return log;
+  };
+  const dbgNav = debugLog("cracktro:nav");
+  const dbgPdf = debugLog("cracktro:pdf");
   // ---------- helpers ----------
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -5062,6 +5105,7 @@
         setView(null, true);
       }
       if (n === cur && !restart) return;
+      dbgNav("go %d from %d%s", n, cur, restart ? " (restart)" : "");
       settlement.invalidate();
       navN++;
       if (cur >= 0 && n > cur && slides[n].red && !slides[cur].red && !readingMode && !reducedMotion()) {
@@ -7798,6 +7842,7 @@
     const loadSlideRenderer = () =>
       (pdfLib ??= new Promise((ok, no) => {
         if (window.CracktroPdf) return ok(window.CracktroPdf);
+        dbgPdf("loading pdf.js");
         const s = h("script", { src: new URL("pdf.js", RUNTIME_SRC || location.href).href, async: true });
         s.onload = () => (window.CracktroPdf ? ok(window.CracktroPdf) : no(new Error("pdf.js did not define CracktroPdf")));
         s.onerror = () => no(new Error("could not load pdf.js"));

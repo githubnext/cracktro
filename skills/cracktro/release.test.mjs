@@ -50,7 +50,7 @@ test("scaffolding from a tagged install stamps the deck runtime; a checkout copi
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", dir]);
   const skill = join(dir, ".agents/skills/cracktro");
-  for (const path of ["scaffold.mjs", "release.mjs", "build", "engine", "starter", "refresh/repo.mjs"]) {
+  for (const path of ["scaffold.mjs", "release.mjs", "debug.mjs", "build", "engine", "starter", "refresh/repo.mjs"]) {
     cpSync(join(SKILL, path), join(skill, path), { recursive: true, filter: source => source !== join(SKILL, "build/fixtures") });
   }
   writeFileSync(join(skill, "SKILL.md"), installed("refs/tags/v0.1.10"));
