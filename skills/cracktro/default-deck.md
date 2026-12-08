@@ -534,7 +534,7 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
   evidence-backed slide, click each evidence node (or button) and verify its highlighted excerpt and source link. Check
   the skin cycle (T) and sound toggle; no console warnings from `create` (tours, ids, deprecated slide `evidence`).
 - With browser prerequisites, run `node <skill-dir>/verify/overflow.mjs <deck-url>` across all initial
-  and consumed steps; require exit 0. Fix overflow (exit 1), investigate tool/runtime failures (exit 2),
+  and consumed steps; require exit 0. Fix overflow or obvious text overlap (exit 1), investigate tool/runtime failures (exit 2),
   and report missing prerequisites as not run. Opt out only intentional decoration, never text.
   See [setup](setup.md#optional-overflow-verification) for JSON/tolerance options and limitations;
   this does not replace the preview loop.

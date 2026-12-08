@@ -604,10 +604,16 @@ verification as not run; do not add dependencies merely for this optional check.
 ### Optional overflow verification
 
 `node <skill-dir>/verify/overflow.mjs <deck-url> [ids] [--json <file>] [--tolerance <stage-px>]`
-checks the initial frame and every consumed step for text/geometry outside the scaled stage.
-Omit comma-separated stable `ids` to check all slides; tolerance defaults to 1 unscaled stage pixel.
+checks the initial frame and every consumed step for text/geometry outside the scaled stage and
+obvious in-stage text collisions, including text covered by a higher-painted background box.
+Omit comma-separated stable `ids` to check all slides; overflow tolerance defaults to 1 unscaled stage pixel.
 It uses the [same optional browser prerequisites](#optional-screenshot-verification) as `shoot.mjs`.
-Exit codes: **0** fits, **1** overflow, **2** tool/browser/runtime failure.
+Exit codes: **0** fits, **1** overflow or text overlap, **2** tool/browser/runtime failure.
+Overlap reports name both elements and the build step; JSON lists them in `overlaps` separately
+from overflow `findings`. The overlap check uses text rectangles and sampled browser hit tests
+(which can miss `pointer-events: none` covers); it ignores small intersections and is not pixel-based.
+Use `data-cracktro-overlap="ignore"` on an element or group for intentional layering;
+it does not suppress stage overflow.
 
 Only intentional decoration may opt out with `data-cracktro-overflow="ignore"` on the element/group;
 never apply it to text or a group containing meaningful content. The checker does not inspect canvas

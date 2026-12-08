@@ -79,7 +79,7 @@ window.CracktroDeck.slide({
       { class: "ct-rv-scr st" },
       h("div", { class: "ct-rv-stg" }, h("i", { class: "k" }), title, fig, cc),
       h("span", { class: "ct-rv-launch" }, "Accessibility settings"),
-      h("div", { class: "ct-rv-dlg" }, h("div", {}, h("span", {}, "Low vision reading view"), h("i", {}), h("i", {})))
+      h("div", { class: "ct-rv-dlg", "data-cracktro-overlap": "ignore" }, h("div", {}, h("span", {}, "Low vision reading view"), h("i", {}), h("i", {})))
     );
     const page = h(
       "div",
