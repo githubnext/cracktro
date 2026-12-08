@@ -78,13 +78,12 @@ devices: direct-labels, highlight
 
 #### Rank
 
-total: 75.8
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: 7adc696b5523
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 47ebb6cfdfb8
 rubric: 1
 ranked: 2026-12-08
-why: Strong layered build and packet peak, but the travelling dot sits on the WORKFLOW label and the 'every workflow run' claim rests only on an illustrative label.
-fix: Boundary map with travelling packets: park the packet off the label and land the peak on a lit output ring — "Every agent run passes three checks before it ships".
+fix: slide-patterns.md 'Boundary map with travelling packets': let the packet visibly stop at a failing ring once so the Peak shows a check doing work; title "Nothing leaves a run without crossing three checks"
 
 ### Agents propose, a person decides {#feature-sound-and-skins}
 
@@ -125,13 +124,12 @@ devices: direct-labels, highlight, annotation
 
 #### Rank
 
-total: 87.9
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: 00d342bcb427
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 9c6a33ea1c2c
 rubric: 1
 ranked: 2026-12-08
-why: Clear fan-out → rejoin → human decision; dense three-lane board and a second (amber) accent compete a little, and it repeats the flow shape of its neighbours.
-fix: Swimlane hand-off loop: dim the agent lanes at the peak so only the maintainer and her three verdicts are lit — "Three agents propose; one maintainer decides what ships".
+fix: slide-patterns.md 'Router / hub fan-out' with a distinct return beat (one result sent back) so it differs from the packet in #feature-stage; title "Three agents fan out; one maintainer decides what ships"
 
 ### An agent loops until the evidence answers {#feature-interaction}
 
@@ -174,11 +172,10 @@ devices: direct-labels, annotation, highlight
 
 total: 95.5
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: 4253a0036fc5
+fingerprint: 8a1ff9199e79
 rubric: 1
 ranked: 2026-12-08
-why: Loop ring plus lap counter beside a transcript makes the second-lap answer an earned peak; ~98 words and key hints on the slide crowd focus slightly.
-fix: Scenario console: move the keyboard hint to notes and keep the lap counter as the single accent — "An agent loops until the evidence answers".
+fix: slide-patterns.md 'Scenario console': dim earlier transcript lines as each lap lands to keep about four new things per step; title "The first lap finds a symptom; the second finds the cause"
 
 ### One slow run stands out {#feature-data-story}
 
@@ -205,13 +202,12 @@ deck
 
 #### Rank
 
-total: 87.9
-scores: thesis 3, arc 2, focus 3, encoding 3, evidence 3, voice 2, memorability 2
-fingerprint: ebbc74c792e4
+total: 83.3
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: d06d6bee8db1
 rubric: 1
 ranked: 2026-12-08
-why: Exemplary labelled bar chart with guide and median, but only two captions for three steps and no #### Visualization field, so the build and voice are thinner than the chart.
-fix: Threshold story: add the Visualization field and a caption per step that names the 14-minute peak — "One slow run takes six minutes past the guide".
+fix: data-stories.md §8 'Threshold story' (values → labelled guide → outlier flagged with shape and label), add the missing #### Visualization field and a caption per step; title "Run 8 takes 14 minutes, six past the guide"
 
 ### Same runs, three drawings {#feature-visual-concepts}
 
@@ -252,11 +248,10 @@ continuity: redraws the eight runs of #feature-data-story to compare encodings
 
 total: 86.4
 scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 3
-fingerprint: d3951eee0c59
+fingerprint: 0ce6a5c68c51
 rubric: 1
 ranked: 2026-12-08
-why: Morph across bar, strip and unit chart is memorable, but the heading is a description not a finding and the printed Visualization code panel competes with the chart.
-fix: Drillable unit chart by question: shrink the code panel to a reveal on the last step — "The question you ask picks the drawing".
+fix: slide-patterns.md 'Drillable unit chart by question' with visual-language.md morph: put each question in the heading at its step and drop the printed field at the last step; title "One slow run costs a quarter of all run time"
 
 ### Agents join the crew; nobody leaves {#feature-crew}
 
@@ -291,13 +286,12 @@ continuity: the maintainer who decides in #feature-sound-and-skins now directs t
 
 #### Rank
 
-total: 84.8
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 3
-fingerprint: 9db28e15c8bd
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 22072d656ee5
 rubric: 1
 ranked: 2026-12-08
-why: Accumulating crew lands a clear point, but work is encoded as conic ring colours (angle/hue) needing a legend, and bubble sizes are synthetic without a visible note.
-fix: Stepped timeline and crew clusters: replace ring hues with a direct-labelled work × crew matrix at the last step — "Every kind of work keeps a person beside an agent".
+fix: slide-patterns.md 'Stepped timeline and crew clusters': make the work rings the Peak step, pairing each ring with one person and one agent by position; title "Every kind of work keeps a person beside an agent"
 
 ### Click a node to explain it {#feature-tooltips}
 
@@ -326,13 +320,13 @@ tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer,
 
 #### Rank
 
-total: 48.5
-scores: thesis 1, arc 1, focus 2, encoding 2, evidence 2, voice 1, memorability 1
-fingerprint: a703eda2eed4
+total: 56.1
+scores: thesis 1, arc 1, focus 2, encoding 2, evidence 3, voice 1, memorability 2
+fingerprint: 4ef952bcb87a
 rubric: 1
 ranked: 2026-12-08
-why: Heading is an instruction, not a finding; static with no steps, captions recite the subtitle, it repeats the developer→agent→PR→maintainer flow of its neighbours, and the PR evidence (auto-merge: true) undercuts the maintainer's 'choose whether to merge' tooltip.
-fix: Clickable explorer with evidence on the node: add steps that light each node and open its card, mark evidence-backed nodes visibly, drop the duplicate 'Click' label and reconcile auto-merge — "Every claim in the flow carries its own source".
+why: Heading is an instruction not a finding, the slide is static with no Visualization field, and captions recite the on-slide instructions
+fix: slide-patterns.md 'Clickable explorer' plus visual-language.md progressive-reveal: step developer → agent → PR → maintainer, then open the evidence on the PR as the Peak; title "Every agent change traces to a workflow line a person approves"
 
 ### Build with the skill {#build-with-the-skill}
 
@@ -384,13 +378,12 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 91.2
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: e5e56b5e8012
+total: 84.2
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 8c7905c4b25e
 rubric: 1
 ranked: 2026-12-08
-why: Clean router arc (empty → skin prompt loads three guides → notes prompt swaps them → prompt anatomy); the 14-tile shelf and the release's tagged prompt make the last steps busy.
-fix: Router / hub fan-out: fade the unlit shelf tiles further and move the skill/outcome/slide-id tags into the release only — "Name the outcome and the skill picks the guide".
+fix: visual-language.md direct-labels + highlight: mute the 14 unloaded guide names to a count so only the swapping LOADED pair carries colour; title "Each prompt swaps in only the guide it names"
 
 ### Every slide is two halves, changed together {#anatomy-of-a-slide}
 
@@ -430,11 +423,10 @@ devices: highlight, annotation
 
 total: 87.7
 scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 3
-fingerprint: 110c8e1247c4
+fingerprint: 4c5f65ac458f
 rubric: 1
 ranked: 2026-12-08
-why: Self-referential rename peak is memorable, but three dense code/stage panels compete at once and the wiring between fields and parts is mostly highlight, not drawn.
-fix: Code ↔ consequence split: draw explicit wires from each lit field to the stage part it powers and mute the other half — "Rename the slide, keep the id, and every link still lands".
+fix: slide-patterns.md before/after archetype with visual-language.md linking lines: trim both code panes to the lines that change and draw one connector per pair; title "Rename a slide in one commit and its links still land"
 
 ### Change the row, not the card {#data-driven-augmentation}
 
@@ -475,13 +467,12 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 86.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: a1a6d93dc729
+total: 80.3
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 79cab326e5cc
 rubric: 1
 ranked: 2026-12-08
-why: Clearly labelled illustrative and the held measured row is a good anomaly, but it carries two messages (templated cards and the provenance gate) under a heading that names only one.
-fix: Threshold story applied to a check: make the held fourth card the visual peak (empty slot with the four missing fields struck through) — "A number without a source never reaches the card".
+fix: data-stories.md §8 anomaly recipe: make the held-back measured row the single Peak, with the row-edit beat as setup and the redraw dimmed; title "A number without a source never reaches the card"
 
 ### Each node carries the lines that prove it {#show-evidence}
 
@@ -518,13 +509,12 @@ devices: evidence-drill, highlight, annotation
 
 #### Rank
 
-total: 95.5
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: f91c7ea651cd
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 2, memorability 3
+fingerprint: 223054a9be71
 rubric: 1
 ranked: 2026-12-08
-why: Strong contrast → journey arc (ambiguous corner button with ? ties → proof on the node → panel replica peak → Esc release) with real pinned lines; release step prints narration-like prose.
-fix: Event timeline with drill-in pattern: cut the release prose to the Esc key and a one-line focus cue so the live nodes carry the step — "Every claim opens its own proof".
+fix: Keep the contrast/journey pattern; drop the meta 'The peak:' from captions and let the narration say what the four lines prove; title "Each claim carries the lines that prove it"
 
 ### A changed caption mutes its old recording {#how-the-voice-works}
 
@@ -558,13 +548,13 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 92.4
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 3
-fingerprint: 121d3a5c6a23
+total: 84.8
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 1, memorability 3
+fingerprint: 63f43c18415f
 rubric: 1
 ranked: 2026-12-08
-why: Live hashes of its own captions make the mismatch peak vivid; captions-read-slide is by design (the slide prints its captions), so voice adds little beyond the panels; 150+ words.
-fix: Trace across panels: shrink the terminal strip to the release step and let the hash mismatch (red ≠) own the peak — "Change one word and the old recording falls silent".
+why: Captions are printed verbatim on the slide (95% overlap), so the voice recites rather than adds perspective.
+fix: visual-language.md highlight + annotation: show only the one changed caption line and its hash diff, and let the captions carry the why; title "Change one word and the old recording falls silent"
 
 ### One data entry restyles the whole deck {#design-a-theme}
 
@@ -598,13 +588,12 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 84.8
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
-fingerprint: e02d2b9affde
+total: 87.7
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 2, memorability 2
+fingerprint: 29a75bbee64e
 rubric: 1
 ranked: 2026-12-08
-why: One key per step onto a live miniature then every band is a good accumulation; config literals read as unlabelled numbers and the 'And the big moment?' caption is filler.
-fix: Lockstep dashboard: one entry drives the miniature and all band thumbnails in sync, with a 'real SKINS entry' label — "Add one skin entry and every band follows".
+fix: slide-patterns.md before/after archetype with visual-language.md small multiples: show the band strip flipping as the Peak and collapse the SKINS listing to the four keys; title "One SKINS entry restyles every band, zero slide lines changed"
 
 ### Sounds are notes, not audio code {#sound-is-data}
 
@@ -638,13 +627,13 @@ devices: annotation, highlight, direct-labels
 
 #### Rank
 
-total: 90.9
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 3
-fingerprint: a39f75daa75e
+total: 86
+scores: thesis 3, arc 3, focus 1, encoding 3, evidence -, voice 2, memorability 3
+fingerprint: 973e18ff31b0
 rubric: 1
 ranked: 2026-12-08
-why: Pitch-over-time score with grey runtime layer is a truthful, distinctive encoding; ~26 numeric annotations crowd the peak and are not marked as derived from the config.
-fix: Before / after slope idea as layers: keep only note names on the score and move Hz/overtone figures into the grey runtime peak — "You write three notes; the runtime writes the rest".
+why: Twenty-six numbers (axis ticks, Hz notes, code literals) compete with the pitch-over-time score.
+fix: visual-language.md direct-labels with muted context: drop axis ticks and per-entry Hz annotations, keep notes on the score and the grey runtime layer as the only contrast; title "You write three notes; the runtime writes the rest"
 
 ### One layout file ships the deck {#preview-and-publish}
 
@@ -678,13 +667,13 @@ devices: highlight, annotation
 
 #### Rank
 
-total: 63.2
-scores: thesis 2, arc 2, focus 2, encoding 2, evidence -, voice 2, memorability 1
-fingerprint: f70c6e60bf1e
+total: 70.2
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence -, voice 2, memorability 1
+fingerprint: 32706fe05f2d
 rubric: 1
 ranked: 2026-12-08
-why: Memorability: a generic three-box scaffold → preview → publish pipeline interchangeable with any deploy slide; publish is a weak peak and the 'ships' title overstates what the file does.
-fix: Transform pipeline with travelling packets: send the same deck.js file through all three stages unchanged, peaking on the rerun loop that leaves it untouched — "The files you preview are the files that go live".
+why: A three-box scaffold/preview/publish flow is interchangeable with other build-band flows and shows everything from step one.
+fix: slide-patterns.md journey archetype with visual-language.md progressive-reveal: reveal one stage per step and travel a single layout key (url) from file to live address as the Peak; title "The files you preview are the files that go live"
 
 ### Navigate {#navigate}
 
@@ -738,11 +727,11 @@ devices: highlight, annotation, perspective
 
 total: 95.5
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: 6e2dfe8e88c6
+fingerprint: cb31c8b521f5
 rubric: 1
 ranked: 2026-12-08
-why: Live map of the deck itself traces →, ↓, ↑ then lands the ↓×5 vs →×28 contrast; counts are read off the visible map; the small PgDn/column footnote crowds the ↓ row.
-fix: Predict, then reveal recipe: ask how many presses tour every band before the ↓×5 vs →×28 lands, and move the PgDn/column footnote to Reading — "Five ↓ presses tour the deck; → needs 28".
+why: Focus: map legend plus four key cards (≈100 words) all visible from the first step compete with the live map.
+fix: visual-language.md progressive-reveal: hold the key cards back so each arrives with its press, and land the ↓×5 vs →×28 contrast as the Peak (Side-by-side race / strike-out); "Five ↓ presses see every band; → takes 28"
 
 ### → finishes the steps, then turns the page {#steps-before-slides}
 
@@ -779,13 +768,13 @@ devices: highlight, direct-labels, annotation
 
 #### Rank
 
-total: 84.2
-scores: thesis 3, arc 2, focus 2, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: 46f81edbfa09
+total: 78.9
+scores: thesis 3, arc 3, focus 1, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: f9c42c528d91
 rubric: 1
 ranked: 2026-12-08
-why: Filmstrip plus lit onNext() lines encode the press protocol truthfully, but step 5 adds the ← keys after the ⌘/Alt peak instead of releasing, and two films, code, callout and back keys crowd the last step.
-fix: Code ↔ consequence split archetype: end on the ⌘/Alt escape as the peak, release with one line, and move the ← keys to Reading — "Every → asks the slide before it turns the page".
+why: Focus: 141 words with a filmstrip, a code listing, a printed true/false explanation and two key legends compete; the narration is printed on the slide.
+fix: slide-patterns.md Code ↔ consequence split: keep only the filmstrip and onNext() with one accent tracking the press, move the true/false prose to captions; "Every → asks the slide first; ⌘/Alt never asks"
 
 ### Hang examples below: the main line stays short {#columns-hold-examples}
 
@@ -824,11 +813,11 @@ devices: highlight, direct-labels, annotation
 
 total: 91.2
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: da791cd999f8
+fingerprint: b04662f272ed
 rubric: 1
 ranked: 2026-12-08
-why: Live band strip morphs the real example down into its column (key → under → line closes → rule), but the two-line title and long subtitle crowd the board, and its tiles look like the neighbouring example slide.
-fix: Side-by-side race / strike-out archetype: count the → stops on this band before and after the drop so the closed-up line is a visible saving — "A column takes a stop off everyone's walk".
+why: Memorability: the live strip echoes the grid map and strips of neighbouring slides, so the drop-below moment is less distinct.
+fix: slide-patterns.md Transform pipeline with visual-language.md morph: animate the main line visibly shrinking by one stop as the example drops, and trim the hang/keep lists into captions; "One key moves the example off everyone's path"
 
 ### Examples are a detour: every arrow rejoins the main line {#column-example}
 
@@ -865,13 +854,13 @@ devices: highlight, direct-labels, annotation
 
 #### Rank
 
-total: 87.7
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 2, memorability 2
-fingerprint: c2d66bd89958
+total: 80.7
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence -, voice 2, memorability 2
+fingerprint: beaabaf95378
 rubric: 1
 ranked: 2026-12-08
-why: Live grid crop draws each exit then kiosk's route past the example, but it reuses its pattern slide's tiles (memorability), its own heading is truncated, and the last caption echoes the printed closing line.
-fix: Boundary map with travelling packets archetype: run a kiosk packet along the main line past this example while the presenter's cursor detours down and back — "Kiosk never comes down here, so the main line must stand alone".
+why: Arc: the steps list the exits in turn (↑, ←, →, kiosk) without a clear build to a single Peak.
+fix: slide-patterns.md Router / hub fan-out: light all exits as one fan-out, then make kiosk skipping the column the Peak and give captions the 'why' instead of reciting arrows; "Kiosk never comes down here, so the main line must stand alone"
 
 ### Find any slide by name, never by number {#search-map-and-links}
 
@@ -909,12 +898,12 @@ devices: highlight, annotation, direct-labels
 #### Rank
 
 total: 84.8
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
-fingerprint: eca137d5cf0a
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 1, memorability 3
+fingerprint: e4aff03b8ef3
 rubric: 1
 ranked: 2026-12-08
-why: Live strip with real numbers shifts when a slide is inserted (strong peak), but the inserted slide is hypothetical with no visible illustrative label, and captions largely recite the three printed cards.
-fix: Hypothetical → measured morph recipe: label the inserted tile "illustrative", let the #24 and #id links race to their targets as it lands, and voice why links break in shared docs — "Insert one slide and every number link breaks; ids never do".
+why: Voice: captions mostly recite the slide's printed steps (search with slash, share with S, #24 opens the wrong slide) instead of adding perspective; the simulated insertion also lacks a visible illustrative label.
+fix: data-stories.md Predict, then reveal: ask 'where does #24 go after an insert?', reveal the renumbering with a visible SIMULATED INSERT label, and let captions say why ids matter for shared links; "A number link breaks on the next insert; an id link never does"
 
 ### Present {#present}
 
@@ -963,13 +952,13 @@ devices: annotation, highlight, direct-labels
 
 #### Rank
 
-total: 89.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 3
-fingerprint: 7302b45622b3
+total: 78.9
+scores: thesis 3, arc 3, focus 1, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 70293203f4d4
 rubric: 1
 ranked: 2026-12-08
-why: Clear K→C→V peak→P release arc with labelled illustrative lengths, but monitor, presenter notes and bar compete and the bar's segment widths are not proportional to time.
-fix: Stepped timeline and crew clusters: make the bar a true (illustrative) time axis and shrink the presenter mock to a cue — "The screen waits for the last word, not the clock".
+why: Focus: 341 visible words; monitor, reel, presenter mock with clamped notes paragraph, dock and stay-length bar all compete with the caption-hold peak.
+fix: slide-patterns.md 'Stepped timeline' with visual-language.md `rhythm` + progressive-reveal: greek the presenter-window notes to placeholder lines and let the stay-length bar (15 s → caption hold → voice +60 s cap) carry the peak; title "The screen waits for the last word, not the clock"
 
 ### Point and zoom without leaving the slide {#draw-and-zoom}
 
@@ -1003,13 +992,12 @@ devices: annotation, highlight
 
 #### Rank
 
-total: 82.5
-scores: thesis 2, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: c9fba6864390
+total: 75.4
+scores: thesis 2, arc 2, focus 3, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: d3085347a446
 rubric: 1
 ranked: 2026-12-08
-why: Heading names a capability (point and zoom) rather than the audience payoff the captions set up, and the key table carries most of the meaning while the mock only illustrates it.
-fix: Side-by-side race / strike-out (slide-patterns.md): an unmarked sample chart where the room hunts versus the same chart with ink and zoom landing on one bar — "Two keys end the room's hunt for your bar".
+fix: slide-patterns.md 'Code ↔ consequence split' (each key on the rail lights its effect on the sample chart) with visual-language.md `overview-to-detail` zoom as the peak; title "Ink and zoom land on one bar; the slide never changes"
 
 ### Jump anywhere; B brings you back {#slide-map-and-timer}
 
@@ -1043,13 +1031,12 @@ devices: highlight, annotation, direct-labels
 
 #### Rank
 
-total: 87.7
-scores: thesis 3, arc 2, focus 2, encoding 3, evidence -, voice 3, memorability 3
-fingerprint: dee7307153a9
+total: 94.7
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 3
+fingerprint: e65eae838cb6
 rubric: 1
 ranked: 2026-12-08
-why: The live map's out-and-back detour is a strong peak, but the Ctrl+3 break timer adds a second idea as the release and covers the route at the last step.
-fix: Boundary map with travelling packets: let the release be the tour resuming from stop 3 and move the break timer to a footnote — "A detour never costs you the tour".
+fix: visual-language.md `journey` on the live map: add a visible 'slide numbers' label to clear the unlabelled-numbers flag and drop the D/manual footer line to tighten focus; title "Detour anywhere; B returns you to the same step"
 
 ### Every slide is also a page {#accessibility-reading-and-voice}
 
@@ -1086,13 +1073,13 @@ devices: annotation, highlight
 
 #### Rank
 
-total: 78.9
-scores: thesis 3, arc 3, focus 1, encoding 2, evidence -, voice 2, memorability 3
-fingerprint: 6b96f81d8b72
+total: 68.4
+scores: thesis 3, arc 2, focus 1, encoding 2, evidence -, voice 2, memorability 2
+fingerprint: 0bf445994b3c
 rubric: 1
 ranked: 2026-12-08
-why: Focus: the reading-page mock prints the summary and captions verbatim (245 words, captions-read-slide), so the 200% rewrap peak drowns in text.
-fix: Side-by-side race / strike-out: placeholder lines in the page mock, then at 200% show the stage cropping while the page rewraps — "At double size the page rewraps; the slide would crop".
+why: Focus: ~245 words with the reading page reprinting the summary and captions verbatim, plus a five-key rail, so the 200% rewrap peak is buried (text-heavy, captions-read-slide).
+fix: visual-language.md `transformation` morph (stage tile → page) with slide-patterns.md 'Side-by-side race / strike-out': greek the page body to lines, make the 200% rewrap the single accented peak and step the Tab/Enter/Enter keys; title "At double size the slide rewraps instead of cutting off"
 
 ### Your talk replaces this tutorial; the engine stays {#make-it-yours}
 
@@ -1127,10 +1114,9 @@ continuity: reuses the live slide-map tiles from the slide map slide as a callba
 
 #### Rank
 
-total: 89.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 3
-fingerprint: 382852a5967e
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 51bcc5470ecc
 rubric: 1
 ranked: 2026-12-08
-why: Clean Establisher (live tutorial map) → collapse to one blank slide → peak prompt titles it → release rerun note; the collapse is a truthful metaphor, but the last step stacks the headline, two notes, three Stays cards and the prompt (~93 words), and the release step is a printed note rather than something drawn.
-fix: Code ↔ consequence split: at the release step, draw the ↻ rerun as a pulse that refreshes only the runtime.js card while the blank-slide side stays still, dim the Stays cards during the peak, and move the two printed notes into captions (no horizontal rules); title: "One prompt starts your talk; rerunning the scaffold only refreshes the engine".
+fix: slide-patterns.md 'Transform pipeline' with visual-language.md `transformation` object continuity: empty the tutorial tiles into one '<your topic>' tile while the STAYS column stays lit, so the callback reads as a distinct turn rather than a second slide map; title "Empty two files; the engine and the skill stay running"
