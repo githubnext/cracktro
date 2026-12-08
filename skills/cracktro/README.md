@@ -32,7 +32,7 @@ This installs the skill for GitHub Copilot under `.agents/skills/cracktro/`. For
    node .agents/skills/cracktro/scaffold.mjs
    ```
 
-   The scaffold uses `.github/cracktro.md` to choose the deck and slide-list paths. It copies the engine and creates a tutorial deck without overwriting existing talk files.
+   The scaffold uses `.github/cracktro.md` to choose the deck and slide-list paths. It copies the engine and creates a tutorial deck without overwriting existing talk files. The starter has no scrolling wavy text, and its title slide has no moving bars. Rerunning the scaffold leaves existing talk files unchanged.
 
 3. Run the preview command printed by the scaffold and open its URL. Use the arrow keys for slide steps and Command or Alt with the arrow keys to move between slides. The static preview does not include build-generated captions, JSON-LD, or the slide index.
 

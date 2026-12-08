@@ -234,6 +234,17 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   });
 }
 
+test("starter omits scrolling wavy text and moving bars on the title", () => {
+  const slides = loadStarter();
+  const title = slides.find(slide => slide.id === "title");
+  const finale = slides.find(slide => slide.id === "make-it-yours");
+  assert.ok(!title.el.descendants().some(node => node.classList.contains("ct-bars")));
+  assert.ok(finale.el.descendants().some(node => node.classList.contains("ct-bars")));
+  for (const slide of slides)
+    assert.ok(!slide.el.descendants().some(node => node.classList.contains("ct-scroll")), slide.id);
+  assert.doesNotMatch(starterDeck("Test"), /ct-scroll|ct-marq|ct-wave/);
+});
+
 test("starter chart builds an honest, accessible data story and supports reduced motion", () => {
   const slide = loadStarter().find(item => item.id === "feature-data-story");
   const nodes = slide.el.descendants();
