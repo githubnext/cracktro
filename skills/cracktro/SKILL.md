@@ -113,7 +113,7 @@ talk content. To install, see [Install in another repository](#install-in-anothe
 | `brand.md`, `theme.md` | Colour, contrast, skins, typography, glows and gradients. |
 | `concept-style.md`, `guide-style.md` | Header-less concept interludes or guide-slide examples. |
 | `brand-grid.md` | Optional product/customer logo grids and their brand constraints. |
-| `slide-patterns.md` | Archetypes and step engines; examples come from the [gh-aw deck](https://github.github.com/gh-aw/cracktro/). |
+| `slide-patterns.md` | Archetypes, step engines and the demo-style title slide; examples come from the [gh-aw deck](https://github.github.com/gh-aw/cracktro/). |
 | `data-stories.md`, `visual-language.md` | Honest encoding, accessibility, visualization preference and the Visualization field. |
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
 | `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
@@ -136,6 +136,8 @@ accurate claim about a workflow's configuration.
 Keep a neutral canvas/text with one accent hue per slide (`brand.md`).
 Use resolved typography variables (`theme.md`), not hard-coded font families.
 Never make text wavy: no sine scrollers or per-letter bobbing (`brand.md`).
+Open with a demo-style title slide designed for the talk (`slide-patterns.md`
+"Title slide: a demo opening").
 Never distinguish opposing states by red/green alone: prefer blue/orange with
 a label, icon, dash or other non-colour cue.
 
