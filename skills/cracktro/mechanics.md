@@ -1,29 +1,361 @@
 # Cracktro deck mechanics
 
-Bands, navigation, transitions, audio and animated SVG flows in `docs/public/cracktro/deck.js` (content) and `runtime.js` (engine). Load when changing slide order, groups, transitions, sound or a flow diagram.
+Talk content lives in `<deck>/deck.js`; the reusable engine is
+`<skill-dir>/engine/runtime.js`, copied into the deck by the scaffold.
+`<skill-dir>`, `<deck>` and `<slides>` come from `SKILL.md` and the host layout.
+The authoritative API is `engine/runtime.d.ts`.
 
-- **Safari pinch:** At normal page scale, WebKit's second touch is canceled before the distance threshold so the browser doesn't take over the pinch. Only pinching in opens the map. Notes, dialogs, form fields, and already-zoomed pages keep native gestures.
-- **Bands:** the deck is a table of rows. A slide's `group` is its band: `intro` (title), `platform`, `security`, `mindset` (header-less, like the title and finale), `process`, `trust` (header-less), `cost`, `engineering`, `enterprise`, `cao`, `data`, `adventure` (header-less: Choose your own workflow, the wizard cover), `finale`. Rows follow each group's first appearance in the source, except that the `finale` row (`last` in `create`) is always moved last, so changing a slide's `group` moves it to that band without moving its code. Generic human/agent process patterns (swimlane flows with `SEQ`/`LANE` that any team can adopt) belong in `process` ("Human agent processes"); named loops that gh-aw runs on itself are worked examples of those patterns and hang in a column below the pattern they instantiate (`under: "<key>"`; kids follow source order, wherever their code sits). Each column head is one documented pattern family, so check `docs/src/content/docs/patterns/` before adding a column or example: `prr` Pull Request Review² (ReviewOps; ↓ Ponytail Reviewer, Issue Monster, Decide · Draft · Record, PR Sous Chef), `improvers` Daily Improvers (DailyOps, ResearchPlanAssignOps; ↓ Repo Assist, Research · Assign · Observe, Hunt · Falsify · Fix, Query · Ask · Grow, Semantic clustering, Go Fan), `dreaming` Dreaming (mining human/agent activity to design and optimize workflows, prompts, skills and linters; ↓ Mine · Refine · Apply, Explore · Reuse · Lint, Scan · Fix · Learn), `specs` Spec-driven testing (SpecOps; ↓ Spec · Model · Test), `docs` Docs that heal (↓ Multi-device tester, Findings that land, Personas · Probe · Patch), `commands` Repo Commands (ChatOps, LabelOps: the synthetic `slash_command` and `label_command` triggers; ↓ LabelOps state machines, Issue statuses). Event-driven Hand-offs (IssueOps, DailyOps, ReviewOps, LabelOps) opens the main line, Repo Commands follows it, and Issues as intent (IssueOps) follows Pull Request Review² and Merge fast, unslop daily follows Daily Improvers, all without a column; standalone processes (Push SDLC, Speech To Agent, For PMs) close the band's main line; their code sits after the worked examples, before Patch to PR. Columns work in any band: in `platform`, Continuous AI (GitHub Next's definition of the category) hangs under CI/CD meets Continuous AI (`continuous-ai`); the `/agentic-workflows` guide slides (Ask once. The agent picks the guide., The compiler corrects the agent., Personas test the guide. Agent fixes it.; see `guide-style.md`) hang under Turn Intent to Workflows (`intent`), and the guide-style Workflows evolve. Runs select. follows that column on the main line (its code sits between Turn Intent to Workflows and Turn Workflows to Value); in `security`, Compiler normalization hangs under Supply chain hardening (`supply-chain`) and Extend safe outputs (built-in handlers, safe scripts, safe jobs) then Model-checked (TLA+/TLC) hang under Safe outputs (`safe-outputs`); in `engineering`, Skills in review (the Matt Pocock Skills Reviewer, measured) hangs under Skills (`skills`), Instructions Janitor (measured) follows that column on the main line, Week of daily runs (measured) hangs under Fuzzy schedules (`schedules`), and Deliver · Accept · Attribute (one measured pull request) and From Delivery to Value (its full record) hang under Turn Intent into Value (`value`), which closes the band's main line; just before it come A/B test the agent. Guardrails can veto the winner., then Grade the session, not just the answer, then Delivered is not adopted (measured: every retained delivery of gh-aw's own workflows by adoption state). `data` ("AW factory") keeps the measured history slides and Patch to PR (`patch-to-pr`), which heads a column with Chaos PR Bundle Fuzzer (measured) below it. The deck.js `// ---------- bands ----------` block holds `BANDS` (id → header title/subtitle and an optional pinned link id, e.g. FinOps keeps `#cost-optimization`), `SOLO` and `PROTO`; runtime.js `create` builds `rows`, moves each `under` slide right after its `key` parent (setting `s.kids` and `k.parent`; an orphan throws), and inserts a generated header slide (`header: true`, `bh-` classes, one tile per main-line slide (examples omitted; a column head shows a `.bh-k` "↓ N" badge) with `data-go` that wrap into a 7-column grid above 8 slides (10 columns above 14) and use the kicker when a heading exceeds 32 characters, plus a band map) at the start of every band except `intro` and `finale`. `PROTO` (group → product name) marks bands that are not shipped product: every slide of the band, header included, gets a dashed "Research prototype · <name>" badge (`.proto`, top right); `cao` (header "Central Agentic Ops", subtitle "CAO · gh cao", badge "gh cao") is one. Each slide then gets `s.band` and each row `r.start`. Each slide gets a stable `s.id` (explicit `id`, else the heading slug; a duplicate gets `-2`, `-3`) used in `#<id>` hashes; legacy `#N` hashes are rewritten to the id. Positions are absolute and include headers, so adding a slide shifts everything after it: link slides by id, never by number. Only `slides.md` lists slides: add, move or remove the slide's row (with its Id) there (the tests read it) and nothing else; pin an `id` in `deck.js` when a heading is long or likely to change. Headers and slides share their band's `THEME`.
-- **Navigation:** three levels: bands, the main line of a band, and columns. Cmd+Left/Right (macOS) or Alt+Left/Right (Windows, Linux), the dock ‹ › buttons and horizontal swipes call `next`/`prev`, which always change slide and never run in-slide steps; Right/Space/Enter and Left/Backspace call `stepNext`/`stepPrev`, which run the slide's `onNext`/`onPrev` first and fall back to `next`/`prev`. Both follow the main line (`nextTop`/`prevTop` skip examples; from an example they continue from its parent) and wrap between bands (Left on a header goes to the last main-line slide of the band above). PageUp/PageDown and Shift+Up/Down call `band(±1)`. Down (`band(1)`) always lands on the first main-line slide (`mainLine(b)[0]`, the header) of the band below. Up (`band(-1)`) moves like a text cursor: it lands on the same main-line position (header = 0) of the band above, clamped to its length. That position, `goal`, is set by every other move (Left/Right, jumps, from an example the position of its pattern) and kept across band moves, so Down then Up returns to where you started. Shift+Home and the compact dock's first button ("First slide of the band", `lineStart`) go to the band's first main-line slide. Clicks never change slides; on touch screens horizontal swipes call `next`/`prev` (no in-slide steps), a two-finger pinch in opens the slide map (`openMap`, skipped while the page is browser-zoomed), and taps on header tiles (`[data-go]`) jump on touchend. Up/Down and vertical swipes call `vstep(±1)`: inside a column (`colOf(s)`: the head or one of its examples) they walk `[head, ...kids]`, and past either end, or on a slide without a column, they fall back to `band(±1)`. Moves within a column use the vertical up/down transitions. The `.vnb` toolbar button (bottom-right dock, `paintColumn`; no overlay) appears only in a column: lit with a bouncing ↓ and the example count `N` on the head, `i/N` on examples (click steps down), and ↑ "Back to the pattern" on the last example (U jumps to the head from any example). The `.stp` step indicator (bottom centre, `paintSteps`, polled each frame after `tick`, DOM touched only on change) shows the current slide's `steps()` (`[done, total]`) as pips (`done/total` text above 12; hidden without the hook or with total 0), dims with `.end` once `done >= total` so → will change slide, and names the state in its `aria-label`/`title`; the presenter top bar repeats it as `· step X/Y`. Every slide with `onNext` must define `steps()` matching it (test-enforced); `aw.history` exposes `steps()`. Every button (dock, dialogs, map and header tiles, in-slide controls) has a `title` ending in its shortcut in parentheses, e.g. `(G)` or `(Space/Backspace switch process)`, and dock buttons also set `aria-keyshortcuts`; a new button needs both plus a key handler (runtime `keydown` or the slide's `onNext`/`onPrev`/`onKey`). Digits then Enter jump to slide N (the dots' shortcut; digits expire after 2 s); slides with a prompt open it with P (a wrapped `onKey`). The dots are a mini-map with one `.drow` per band; column heads get `.col`, examples a narrow `.sub` dot. In the slide map each band is a `section.smp-row` region: an `h3.smp-l` header (band title and `#first–last` range) above a `.smp-tiles` auto-fill grid (tiles at least 150px wide, 2 columns at 640px and below). A column is a `.smp-col` block on the same tracks (`subgrid`) spanning the head plus its examples, capped at the grid's track count (`smpFit`, on open and resize): the head tile (badge `↓N`), then its `.smp-t.sub` examples in a dotted, wrapping `.smp-kids` group labelled "<head> examples". On each open, tiles, headers and rules enter staggered by `--d`, rippling out from the current slide (`smpDelay`, capped at 600 ms); any key finishes the entrance first, and `prefers-reduced-motion` disables it.
-- **Tours:** `TOURS` in `deck.js` (after `PROTO`, passed as `tours`) maps a name to `{ title, summary, bands?, slides? }`: whole bands by group id plus individual slide ids. An example rides with its pattern: it stays in a tour only when its column head is in it, so list the head too. `create` warns (`CracktroDeck: tour "<name>" ...`) on unknown bands or ids and on examples without their pattern; a test opens every tour and expects no warning. `#<id>&tour=<name>` opens a tour; `#<id>&view=<payload>` opens a custom view whose payload is base64url JSON `{ t?, b?, s? }` (title, bands, slide ids). In a tour, Left/Right, Up/Down, Home/End and PageUp/PageDown skip hidden slides, dots of hidden slides get `.out`, and a `.tourp` pill shows the title, `i/N` (opens the map, G) and × (leave, X). A move to a hidden slide (digit jump, search, map tile) leaves the tour but keeps one return point (`ret`, the first; later jumps never overwrite it): the tour and its slide, parked live. From the jump on, the parked slide gets no `tick`, steps or `onKey` (also while its exit transition runs) and is never re-entered, and its clock stops: `CracktroDeck.now()` and `tick(t)` run on `performance.now()` minus the time parked (`clockOff`, reset to 0 by every `enter`). The pill stays as a dashed "Back to" (`body.tour-ret`); B, the pill, or reaching that slide by any other route shows it again without `enter`, so it resumes the exact step it showed, manual or timed, and its timed steps continue from where they stopped. X/× or starting any tour or view forgets it. Slides must therefore time steps with `CracktroDeck.now()` or `tick`'s `t` (never `performance.now()` or `Date.now()`), and keep their state in their own closure and DOM. The slide map lists tours at its bottom; "Design a view" turns tiles into checkboxes (band header checkboxes toggle a whole band; examples of an unpicked pattern are disabled with `.off`), with a title field, count and copyable `&view=` link. Map keys: T focuses the tours, D toggles design mode; in design mode A selects all, C clears, L copies the link, Ctrl+Enter applies and Esc cancels. Below the tours, the map ends with a `section.smp-keys` keyboard manual (`KEYMAP` in runtime.js, rendered by `smpBuild`): a full 102-key ISO keyboard (`KB` geometry, inline SVG; keys bound in `KEYMAP` light up with a `KEYTAG` tag, chords draw an arc between the nearest pair of their keys, `1…9+Enter` dashed, and pointing at a key or arc shows its actions) then a `.smp-ph` touch card (`GESTURES` in runtime.js: an SVG phone looping each gesture in a 2 s slot, pointing at a row solos it; keep it in sync with the touch handlers), then one card per group (Move, Jump, Show, Slide map, Design a view) of inert `kbd` keycaps; when you add, change or remove a runtime shortcut, update `KEYMAP` in the same change (deck-specific keys such as P stay out). Keep tours short, ordered by the deck, and update them when you rename or remove a listed slide.
-- **Share and kiosk lobby:** S (dock `.shb`) opens the `dialog.shr` link builder; its link row has Copy link, a Share… button that hands the link to `navigator.share` (shown only where the Web Share API exists) and Try it. Launch params `kiosk`, `sound`, `cc`, `voice` (`LAUNCH` in runtime.js; `0|off|false|no` is false) follow `#<id>&tour=|view=`; shared links put them in the query (`?slide=<id>&...`, `deepLink`) because LinkedIn and other social sites drop fragments, and `queryToHash` moves them into the hash when there is none. They apply once in `followHash` → `launch()`, then drop from the hash. `kiosk=1` opens the `.lby` lobby (`body.lobby` hides chrome, pauses stage animations and `tick`); Start applies sound, replays the slide entrance and calls `setKiosk(true)` inside the click gesture (fullscreen, audio unlock); Escape closes it. The lobby is only in the DOM while open, because an `[aria-modal]` element holds kiosk rotation.
-- **Presenter view:** P or the kiosk dock `.pwb` (shown only in `body.kiosk`) opens `#<id>&presenter=<sid>` in a pop-up named after `<sid>`, a random pairing id the audience window creates once and keeps in sessionStorage (`cracktro-presenter:<pathname>`), so either window can reload and re-pair. `PRESENTER` (read like `EMBED`, kept by `hashFor`, exported as `CracktroDeck.presenter`) sets `body.presenter`: the stage scales into the left pane under `.prv-top` (position, title, link status) beside the `.prv` panel (elapsed timer with Pause/Reset, presenter-only H/Shift+H, clock, a cloned still of the next main-line slide whose ids `pvIds` prefixes with `pv-`, rewriting its `url(#id)`/`href="#id"` references, notes via `renderNotes`, step/slide/ink controls); kiosk is off and `sfx` silent there. Only the pair joins its `BroadcastChannel` (`cracktro-presenter:<pathname>:<sid>`, created by `connect()`; tabs without a sid join none; messages carry `role`): `hello` on load (and when the lobby closes) is answered by `here {n, v, ink}`; `go`, `view {v}` (tour/view key or null from `setView` unless `keep`, applied by `applyView`; a peer's B resumes the receiver's own parked slide), `step`, `key` (consumed `onKey`), `ink {n, shapes}`, `inkd`, `evd {n, i}` (slide n's i-th `.evb` panel opened, `i` -1 closed; `evdDrop` closes it without echo on `hello`, `go` and `bye`, so both windows hold and resume the slide clock together) and `bye` (pagehide) follow. `peerN` stops echoes; `pendingGo` waits out a staged move and `syncShow` applies it before reporting, so the replaced slide is never sent. While `linked`, `kioskArm` holds the rotation and leaving fullscreen keeps kiosk running. Audience ink stays visible in kiosk (only `.ink-pad` hides).
-- **Embedded slide:** `embed=1` (`EMBED`, read once at load from hash or query; kept in the hash by `hashFor`, exported as `CracktroDeck.embed`) turns the page into one-slide illustration for an iframe: `body.embed` hides all chrome, `.stage` is `inert`, keys, touch, hash changes and launch params are ignored, runtime and deck `sfx` are silent (without touching `aw-mute`). `embedPlay` runs `onNext` every `kioskInterval/4`, holds after the last step (its frame stays one `kioskInterval`), replays the entrance, and pauses out of view (IntersectionObserver). The share dialog's Link | Embed switch (`shr-mode` radios; Embed hides the slide picker, options and link) shows `#shr-embed`, Copy embed code and Preview (new tab); `#shr-embed` holds the copy-paste `<iframe sandbox="allow-scripts allow-same-origin">` (16:9, lazy). No oEmbed: the static site cannot serve a per-slide provider endpoint.
-- **Band themes:** `THEME` (the `// ---------- band themes ----------` block, before bands) is the single source of each band's look and sound; slides never set `sound`, `palette` or `red`. An entry is `{ base, pal, grid: [r,g,b,minorA,majorA], ang, cell, accent, red?, light?, music, prog }`: background fill, four glow colours, grid colour and alphas, grid angle, minor cell size (major lines every 5 cells), header colours, the red security wash (`go()` covers entry with it), the synth `music` key played on entering every slide of the band, and per-step semitone shifts (`prog[step % length]`) so the band's music varies along it. Current bands: intro and platform share GitHub brand green 15°, security dark red wash 45°, mindset and trust are soft grey (#c8d1da) concept slides with no grid (`light: true` sets `body.light`, which darkens slide text and the nav chrome; `go()` stages any light/dark switch: the old slide fades out, the background swaps, then the new slide enters), process blueprint blue 0°, cost gold -45°, engineering purple 30°, enterprise metallic grey -30° (wide cells), cao (Central Agentic Ops, research prototype) deep teal 60°, data violet 0° (fine cells), adventure dark gold -10°, finale neutral. Other bands use a distinct hue and orientation; the background, grid angle and cell size ease between bands. The background canvas draws fill and glows at quarter resolution and repaints the grid only when it changes. Keep body text #e6edf3 ≥ 7:1 and muted #8b949e ≥ 4:1 against the brightest glow overlap.
-- **Skins and typography:** `SKINS` (after `TOURS`) are data-only overlays on `THEME` (`band` < `dark`/`light` < `bands[g]`; extra fields `pattern`, `glow`, `drift`, `wash`), chrome `tokens` (`--ui-*`), `type` and `sound` (`sfx.theme(style)`); T/Shift+T cycles them, `skin` in a link or `localStorage["aw-skin"]` picks one, `html[data-skin]` names it. `TYPE` renders `--sans`, `--display`, `--mono`, `--wdth` and `@font-face` rules (`style#cracktro-type`, rewritten only when the faces change so a skin switch never reloads fonts): deck CSS writes `var(--sans)`/`var(--display)`/`var(--mono)` and `"wdth" var(--wdth)`, canvas text `font(role)`; never hard-code a family. Design new skins with `theme.md`.
-- **Animations off:** Q, the dock's `.mob` button (slashed when off, `aria-pressed` while on), a link's `motion=0` (hash or query, read once at load, not saved) or `controller.motion(on)` turn animations off; Q and button picks are saved (`aw-motion`). Off rewrites every `@media (prefers-reduced-motion: reduce)` rule (style sheets added later too) to always match, adds `html.motion-off` (zero animation and transition delays, near-zero transitions) and stills the background. Write reduced-motion CSS as `@media (prefers-reduced-motion: reduce)` and check `CracktroDeck.reducedMotion()` in slide JS, never `matchMedia`, so both the OS setting and Q apply. `tick` loops keep running, so a looping slide checks it in `tick` and paints its final frame once (Go Fan, Workflows evolve), resuming when animations come back.
-- **Transitions:** derived from `group`. Siblings in a band use a reveal-style horizontal push (`slide-in`/`slide-out`); `show()` sets `--dx` to `100%` going forward, `-100%` going back, and `0%` on first load. Crossing into another band slides up (`up-in`/`up-out`) going forward and down (`down-in`/`down-out`) going back. All use the same 0.8 s curve. Every slide needs a `group`; never add per-slide transition overrides. The old slide keeps the `.leaving` class until a timeout clears it.
-- **Sound:** `CracktroDeck.synth(def)` (runtime.js; types `SynthDef`, `SynthEvent`, `SynthKit` in runtime.d.ts) builds the `sound` passed to `create`: shared voices (`tone`, `bell`, `pad`, `osc`, `click`, the slide whoosh), the buses below, mute (M; `muted` sets the default, `storage` the localStorage key, `aw-mute` by default; embeds and presenter windows stay silent) and the skin's `sound` style. Declare `music` (band themes named by `Theme.music`) and `sounds` (in-slide methods) as event lists such as `[{ voice: "bell", note: [60, 64, 67], every: 0.09, vol: 0.06 }]`; an entry may instead be `(t, ...args) => …` using the kit, and a sound may be `{ events | play, gap, always }` (`gap` drops repeats within that many seconds; `always` plays past the 15 s in-slide cue window that a slide change or step reopens). `def` may be `kit => def`; `extend(kit, sound)` adds or replaces methods (gh-aw: `clock`, `mr`, `omen`). Built-in techno bed: `sound.techno(level)` (4/4 kick, off-beat hats, acid line, claps and stabs; level 0..1 raises tempo from 128 to 146 BPM and adds layers; 0 fades it out), driven by each slide's `techno` field on every move; it plays on `dry` and `master`, so it rolls across slide changes, and stays silent while muted or under a skin with `music: false`. Button feedback: `create` listens for trusted clicks on controls (`button`, `summary`, checkbox/radio, `role` button/switch/tab/menuitem/option) and, after their handlers ran, calls `sfx.ui(kind)` (`press`, or `on`/`off` from the new `aria-pressed`/`aria-checked`/`checked`) unless the click already made a sound (`sfx.played` changed) or started a move (`go()`), so a dot, dock arrow or mute toggle never doubles its whoosh or step. The default is subtle (a soft tick; toggles blip up or down), plays on the echo-free `ui` bus (kit `K.ui`, into `dry`) and follows the skin's `ui` multiplier (0 silences) and `volume`; `def.ui` replaces kinds or, `false`, drops them. Nothing creates an `AudioContext` before the first unmuted sound.
-- **Audio isolation:** gh-aw `sfx` methods: `slide, step, cut, techno, pop, key, bug, compile, review, block, notify, clock, omen, route, mr, theme, toggle, unlock, ui`. `master` (kit `K.master`) is a persistent gain that feeds the compressor and delay. `out` (`K.out`, and every declared event unless `pan` or `dry`) is a per-slide bus. `show()` calls `sfx.cut()`, which fades the current bus and replaces it, so long themes cannot leak into the next slide. Any new sound must connect to `out`, or to `master` if it must persist across slides (as techno does). The break timer's `clock.tick(n, at)` and `clock.ring()` go to the echo-free `dry` bus (`dry: true` in an event) through `play`, not `cue`, so they sound long after the last slide change. Kiosk mode (K) rotates only main-line slides (examples skipped), keeps the `.snd` toggle (with `aria-pressed`) beside its stop button, and calls `unlock` from the starting gesture while sound is on, so band music plays on its timed moves. Ctrl+3 or the kiosk dock `.tmb` opens the break timer without stopping kiosk mode: `kioskArm` holds the rotation while `dialog.tmr` is open and re-arms a full dwell when it closes; the timer opens and closes through `tmrMotion` (View Transition `cracktro-timer`, instant under `reducedMotion()`, in a hidden tab or without `document.startViewTransition`).
-- **CSS animations restart** through `void el.offsetWidth` before `.active` is added. Prefer `.active .x { animation: ... }` for entry effects. Hidden slides keep their DOM (`visibility: hidden`); the runtime pauses their CSS animations (pseudo-elements included) until they are shown again, but not timers, rAF loops or `el.animate()` animations (`perf.md`).
-- **Animated SVG flow diagrams** (for example "Daily Improvers"):
-  - Built with slide-local helpers such as `agent()`, `dev()`, `box()`, `codeScan()` and `ico()`, thin wrappers over the runtime `CracktroDeck.aw` builders (`aw.agent`, `aw.developer`/`aw.maintainer`, `aw.box`, `aw.icon`); the base `fm-*` CSS (`.fm-task`/`.fm-out` lit by `.on` and `--c`, `.fm-wire.p`/`.b`, `.fm-pill.b`/`.g`, `.fm-dot`) lives in `runtimeCss`, deck CSS overrides it.
-  - Processes use the runtime helpers, never a hand-rolled engine:
-    - `aw.lanes(rows, { id, width, height })`: the swimlane header; rows are `[x0, x1, title]` and each title (`<id><i>`, `.mra-lane`) lights with `.on`.
-    - `aw.edges(rows, { prefix | marker, id })`: `.fm-wire` paths from `[id, svgPath, class, label, lx, ly, anchor, labelClass]`; a label (markup, or a list of lines; escape text with `aw.esc`) lights while its edge is `.hot`.
-    - `aw.process({ svg, seq, start, step, hold, first, lane, lanePrefix, clear, stages, ... })`: a looping token walk. `seq` entries are `[edgeId|null, nodeLitOnArrival, durationMs?]`; `lane` maps each node to its lane; a null edge or one named in `stages` is a stage that `stages[edge](f, k, cycle)` draws. Hooks (`onCycle`, `onFrame`, `onMove`, `onArrive`, `onRest`, `onLight`), `resolve(id, cycle)` and `still` (reduced motion) carry slide-specific drawing. Call `flow.reset()` in `enter` and `flow.tick(t)` in `tick`.
-    - `aw.cues({ svg, dot, pop })`: a scripted process for flows that branch or vary each cycle. A cycle script starts with `const { at, flight } = cues.clear()`, schedules `at(ms, fn)` cues and `flight(ms, edgeId, durMs, colour, k)` dot moves, and `tick` calls `cues.play(msIntoCycle)`; the slide owns its restart rule.
-  - The `aw.process` loop length is `start + steps * step + hold` (`flow.cycle`).
-  - On cycle reset, `aw.process` removes the `clear` classes (default `.on`, `.hot`) from the whole SVG, so keep any persistent state (such as counters) outside those classes.
-- **Repeated ids:** several slides reuse ids such as `nIssue`, `nDev1` and `nDev2`, and constants such as `HOLD`. When editing, make `old_str` unique by including nearby slide-specific context.
+## Bands, order and stable ids
 
+The runtime builds rows from each slide's `group`:
+
+1. A group's **first appearance in the slide source** determines row order.
+   The order of keys in `BANDS` or `THEME` does not reorder rows.
+2. `create({ last: "finale" })` moves that group to the end, wherever its
+   source appeared. `finale` is not otherwise a reserved last group.
+3. Within a group, main-line slides keep source order. A slide with
+   `under: "pattern"` moves immediately after its same-group
+   `key: "pattern"` head, with sibling examples in source order. An orphan
+   `under` throws. Columns work in any band.
+4. A `BANDS` entry inserts a generated header before that group's slides.
+   A group absent from `BANDS` has no header, even if named `intro` or
+   `finale`. `SOLO` supplies row labels; it neither orders rows nor suppresses
+   an entry in `BANDS`.
+
+```js
+const BANDS = {
+  // group -> [visible header title, subtitle, optional pinned HEADER id]
+  build: ["Build with the skill", "From a prompt to a published talk", "build-with-the-skill"],
+};
+```
+
+The object key `build` is the slide `group` and theme key; the third tuple
+element is the generated **header slide id**, hence `#build-with-the-skill`,
+not a second group. Without the third element, normal heading-slug id
+generation applies. Starter mappings are:
+
+| Group | Visible header | Pinned header id |
+|---|---|---|
+| `features` | Features | `features` |
+| `build` | Build with the skill | `build-with-the-skill` |
+| `move` | Navigate | `navigate` |
+| `show` | Present | `present` |
+
+This table maps names, not runtime ordering: inspect the starter's slide
+source for first appearances. The minimal starter uses a `story` group and
+pins its header to `your-story`. Its `intro`/`finale` groups have no `BANDS`
+entry.
+
+Each slide gets an explicit `id` or a heading slug; duplicate slugs gain
+`-2`, `-3`, etc. Pin important ids before changing headings. Generated headers
+participate in numbering and `<slides>` metadata, so positions shift after
+insertions; always link by stable `#id`. Keep `<slides>` in runtime order,
+including headers and column examples.
+
+Headers show tiles for main-line slides, not each example. A column head
+shows its example count; header titles should be short enough for the large
+display type. `prototypes: { group: "Product name" }` marks every slide in
+that band, including its header, as a research prototype.
+
+For a produced default talk, plan headed bands as 3–7 main-line slides around
+one theme and dramatic question (`story-craft.md` §6); title, inspiration and
+standalone finale are header-less `solo: true` entries in the **story
+inventory**. That editorial `solo` field is not a slide-runtime option or the
+runtime's `SOLO` label map. The tutorial/minimal starter illustrates APIs,
+not a finished default talk's editorial band-size requirement.
+
+### Worked examples from gh-aw, not host requirements
+
+The reference deck pins the `cost` header to `cost-optimization`; copying the
+group name alone would not preserve that link. In `process`, `prr` heads
+review examples, `improvers` heads improvement loops and `docs` heads docs
+auditors. In `platform`, Continuous AI hangs under `key: "continuous-ai"`;
+guide slides hang under `key: "intent"`. These show the same-group
+`key`/`under` mechanism, not mandatory bands, workflows or documentation paths.
+
+## Navigation and steps
+
+- Cmd+Left/Right on macOS, Alt+Left/Right on Windows/Linux, horizontal swipes
+  and dock previous/next change slides without running steps. Left/Right
+  follows the main line, skipping column examples.
+- Right/Space/Enter and Left/Backspace first call `onNext`/`onPrev`; returning
+  `true` consumes the key, otherwise navigation proceeds.
+- Up/Down walks a column's head and examples; outside a column or past its
+  ends it changes bands. PageUp/PageDown and Shift+Up/Down change bands.
+  Down lands at the next band's start; Up preserves the intended main-line
+  position, clamped to the shorter band. U returns from an example to its head.
+- Shift+Home goes to the first slide of the band. Digits then Enter jump by
+  position; search and stable hashes are safer for durable references.
+- G opens the map. Header tiles and map tiles jump explicitly; ordinary
+  canvas clicks do not advance. On touch, horizontal swipes skip steps and
+  a two-finger pinch in opens the map; browser-zoomed pages retain native
+  pinch behavior. Notes, dialogs and form fields keep their native gestures.
+
+Every slide with `onNext` must supply `steps(): [done, total]`. `total` is the
+number of **consumable presses**, not the count of nodes, cards, edges or
+events. Keep `done < total` exactly while `onNext()` would return `true`;
+the next press after completion navigates. The toolbar pips (or `done/total`
+above 12) and presenter readout use this hook.
+
+Helper contracts differ:
+
+- `aw.history` has one stop per event **plus a final end stop**, so N events
+  currently means N+1 stops. Use `history.steps()` directly rather than
+  guessing from `events.length`; while autoplay runs, stopping it still
+  consumes a press. `reset(1)` starts before the first event; `reset(-1)`
+  starts at the end. `next`, `prev`, `key`, `tick` and `steps` wire to the
+  corresponding slide hooks. A toggles autoplay and `.` jumps to the end.
+- `aw.process` and `aw.cues` animate a timeline/cue sheet; neither creates a
+  manual `onNext` contract or a universal press count. A stepped wrapper must
+  implement and report its own actual consumed steps.
+- `aw.tiles`, `aw.race` and `aw.crew` expose visual animation, not automatic
+  slide-step counts. `aw.activity.show(date)` paints a count grid up to a date;
+  it does not consume navigation presses. Synchronize it through the owning
+  slide or `history`'s `onProgress`.
+
+```js
+const history = aw.history({ events });
+slides.push({
+  id: "project-history",
+  group: "context",
+  el: h("section", { class: "slide demo-history" }, history.el),
+  enter: dir => history.reset(dir),
+  tick: t => history.tick(t),
+  onNext: () => history.next(),
+  onPrev: () => history.prev(),
+  onKey: e => history.key(e),
+  steps: () => history.steps(),
+});
+```
+
+`CracktroDeck.deck().step(direction = 1)` follows the same step-then-navigation
+path and returns `true` only when a hook consumed the step.
+`next()`/`prev()` intentionally skip in-slide steps.
+`go(index, { restart: true })` explicitly replays forward `enter(1)`, even on
+the current slide or when moving backwards. Ordinary `go(index)` retains
+direction-dependent entry behavior.
+
+## Transitions and slide lifecycle
+
+Same-band main-line moves use horizontal pushes; crossing bands and moving
+within a column use vertical up/down pushes. Direction follows destination
+position. Ordinary entry/exit is **800 ms** with
+`cubic-bezier(.26,.86,.44,.985)`; the old `.leaving` state is cleared after
+800 ms.
+
+Not every move finishes in 800 ms:
+
+| Move | Normal-motion staging |
+|---|---|
+| Ordinary push | 800 ms |
+| Forward entry into `red` from a non-red slide | 900 ms pre-cover, then 800 ms entry |
+| Light/dark change, unless red-entry staging takes priority | 600 ms fade, 900 ms background swap, then 800 ms entry |
+
+Concept helpers also have their own content choreography. Do not infer the
+final visual frame from a 200 ms transform sample or a fixed 1 s sleep.
+Reduced-motion behavior can bypass staging.
+
+`enter(dir)` resets a slide, `tick(t)` runs only for the current unparked
+slide, and `still()` optionally paints its finished export frame. Use
+`CracktroDeck.now()` or `tick`'s `t`, never wall time, for timed state: tour
+jumps park the slide without re-entering it and stop its clock until return.
+Evidence dialogs also hold its clock and animations.
+
+Hidden slides retain DOM. Their CSS animations (including pseudo-elements)
+pause, but JavaScript timers, independent rAF loops and Web Animations need
+their own lifecycle discipline (`perf.md`). Entry CSS usually belongs under
+`.active .demo-part`; the runtime forces layout before reactivation to restart
+it. Check `CracktroDeck.reducedMotion()` in slide code and use
+`@media (prefers-reduced-motion: reduce)` so Q and OS preferences both work.
+`tick` still runs with motion off: draw a final frame once instead of looping.
+
+## CSS namespace and layout pitfalls
+
+Runtime-owned **chrome uses `cr-*`**. Do not use that prefix for authored slide
+classes or override it with broad selectors. Old unprefixed chrome selectors
+have no compatibility aliases. Public slide/helper contracts remain
+`.slide`, `.active`, `.leaving`, `.bh`, `.ch`, `.kicker`, `.line`, plus
+`fm-*` (flows), `cn-*` (concepts), `cw-*` (crew), `hs-*` (history) and
+`ac-*` (activity). Use an unused deck/slide-specific prefix for your own
+classes and keyframes; do not treat these helper families as free names.
+
+- Scope selectors to your slide. Global `text`, `svg`, `button`, `.on`,
+  `.big`, `.head` or `.lbl` rules can damage helpers or chrome.
+- `grid-template-rows: none` clears explicit tracks; it does **not** disable
+  Grid or prevent implicit `auto` rows stretching. Choose explicit tracks,
+  set `align-content: start` when appropriate, or switch the layout to flex.
+- Lengths need units: `grid-auto-rows: 120px`, not `120`. The same applies
+  when passing CSS strings through `h(..., { style: ... })`. For a shrinkable
+  body track use `minmax(0, 1fr)` and `min-height: 0`; verify that fixed pixel
+  rows plus gaps/padding fit the 1920×1080 frame.
+- `:not(.lbl)` excludes only elements carrying the exact `lbl` class; it does
+  not exclude `.demo-lbl`, descendants with a label or every SVG text node.
+  A rule like `text:not(.lbl)` can accidentally style labels you meant to
+  protect. Use explicit prefixed label/body selectors and inspect the
+  computed style rather than broadening the selector.
+- Typography comes from `var(--sans)`, `var(--display)`, `var(--mono)` and
+  `"wdth" var(--wdth)`; canvas text uses `CracktroDeck.font(role)`.
+
+## SVG icons and workflow builders
+
+`aw.icon(name, x, y, size, fill?)` returns SVG markup centered at `(x, y)`;
+the default fill is `#f0f6fc`, while `null` or `""` inherits. `aw.iconSvg(name,
+fill?)` returns a standalone SVG. Accepted names are the `AwIconName` union:
+
+```text
+copilot claude codex pi agy
+tag comment pr issue repo discussion tasklist stopwatch merge person
+calendar key lock repoLocked github globe package xCircle shieldCheck
+file star branch check
+```
+
+These are Cracktro's exact keys, not arbitrary Octicon package names.
+For example, use `pr`, not `git-pull-request`, and `repoLocked`, not
+`repo-locked`. Both icon builders throw on unknown names. Inspect
+`Object.keys(CracktroDeck.aw.icons)` for the loaded runtime version.
+
+Builders return markup strings, not nodes. Use `innerHTML` or `aw.svg` to
+insert them; escape untrusted labels with `aw.esc`. `aw.svg` and `iconSvg`
+do not supply width/height: use a sized wrapper and size its inner SVG.
+`h()` sets DOM properties when they exist; pass CSS custom properties as
+`{ "--w": "40%" }` or inside `style`.
+
+Prefer the shared builders to hand-drawn engine discs or clip paths:
+`agent`, `badge`, `developer`/`maintainer`/`contributor`, `avatarClip`, `box`,
+`pill`, `chip`, `wire`, `arrow`/`arrows`, `svg`, `ease` and `esc`.
+`pickEngine()` follows the layout's workflow/random mode; `who` and `crew`
+follow its mascots/GitHub people policy (`content-rules.md`).
+
+### Animated processes
+
+- `aw.lanes(rows, { id, width, height })` draws swimlane headers from
+  `[x0, x1, title]`; lane ids are `<id><index>` and light with `.on`.
+- `aw.edges(rows, { prefix | marker, id })` draws `.fm-wire` paths from
+  `[id, svgPath, class, label, lx, ly, anchor, labelClass]`. Labels light while
+  their edge is `.hot`; escape text included in markup labels.
+- `aw.process({ svg, seq, ... })` loops `[edgeId|null, nodeOnArrival,
+  durationMs?]` entries. Default `start` is 900 ms, `step` 1000 ms, `hold`
+  1200 ms and arrival fraction `arrive` 0.8. The cycle is
+  `start + sum(entry duration || step) + hold`, not always
+  `start + seq.length * step + hold`. Read `flow.cycle` rather than duplicating
+  that calculation. Call `reset()` in `enter` and `tick(t)` in `tick`.
+- `lane` maps nodes to lane indices; `lanePrefix` resolves their ids.
+  A null edge or one named in `stages` is a custom stage. `resolve`, `still`
+  and hooks (`onCycle`, `onFrame`, `onMove`, `onArrive`, `onRest`, `onLight`)
+  carry slide-specific drawing.
+- A process clears its `clear` classes (default `.on`, `.hot`) across the SVG
+  each cycle. Keep persistent counters outside those classes. Scope DOM
+  queries to the slide's SVG, since other slides may reuse node ids.
+- `aw.cues({ svg, dot, pop })` supports branching scripts. Start a cycle with
+  `const { at, flight } = cues.clear()`, schedule `at(ms, fn)` and
+  `flight(ms, edgeId, durationMs, colour, k)`, then call `cues.play(elapsed)`.
+  The slide owns restart rules and any manual steps.
+
+## Themes, sound and audio isolation
+
+`THEME[group]` controls a band's canvas, header and music:
+`{ base, pal, grid, ang, cell, accent, light?, red?, music, prog }`.
+`ang` is in **radians** (the starter converts degrees).
+`prog[step % prog.length]` transposes music in semitones along the band.
+`light` changes text/chrome treatment; `red` enables security-wash staging.
+Keep contrast against the brightest glow overlap, not just the base.
+
+Skins overlay theme data in order: band theme, `skin.band`, `skin.dark` or
+`skin.light`, then `skin.bands[group]`; `fixed` theme keys resist overrides.
+T/Shift+T cycles skins; link `skin=...` and `aw-skin` storage select one.
+Skin typography/tokens/sound are overlays too (`theme.md`).
+
+Prefer `CracktroDeck.synth({ music, sounds, ... })` for the `sound` passed to
+`create`. Event lists use runtime voices (`tone`, `bell`, `pad`, `osc`,
+`click`, etc.), or kit functions schedule through `K.cue`, `K.play` and
+`K.later`; see `SynthDef`/`SynthKit` in the declaration file.
+
+The persistent `master` feeds compressor/delay; `out` is a replaceable
+per-slide bus. Every slide change calls `cut()`, fading and replacing `out`
+so themes cannot leak. New slide sounds belong on `out`; only intentionally
+persistent audio (such as techno) uses `master`. Timer ticks/rings use the
+echo-free `dry` bus and `play`, not a slide-scoped cue.
+
+Audio unlock happens on a user gesture, respecting persisted mute.
+M toggles sound; a slide's optional `techno: 0..1` controls the built-in bed
+until the next slide without it. Keep custom `Sound` implementations aligned
+with the declared interface.
+
+## Tours, presentation and overlays
+
+`tours` maps names to `{ title, summary, bands?, slides? }`; list a column
+head when including its examples. Unknown ids/groups and orphan examples
+warn. `#id&tour=name` opens a tour; custom views use the share/map builder.
+Leaving a tour by a jump parks its current slide; B resumes it, X forgets it.
+
+S opens sharing (links, embed, PDF and video). Kiosk launch links open a
+gesture-gated lobby before starting audio/fullscreen. K rotates main-line
+slides; captions and voice are optional integrations. P opens a linked
+presenter window; its paired audience/presenter state synchronizes navigation,
+steps, ink and evidence panels. Embedded slides (`embed=1`) hide chrome and
+autoplay locally without modifying saved mute state.
+
+N opens speaker notes; Ctrl+1/2/3/4 provide zoom, drawing, timer and spotlight.
+Evidence buttons use a slide's `evidence` config or `CracktroDeck.evidence`;
+the phone dialog is `CracktroDeck.phone`. Both hold deck interaction while
+open. New controls need a title/shortcut, accessible name and keyboard
+behavior; runtime key changes also update its keyboard-map documentation.
+
+## Desktop layout in narrow preview panes
+
+`create({ forceDesktop: true })` uses the design width/height as a virtual CSS
+viewport. A link can instead set `?viewport=1920x1080` (or `&viewport=...` when
+a query already exists). Valid axes are 320–16384 px; it does not change the
+slide's design `width`/`height` or normal stage scaling.
+
+This remaps accessible CSSOM width/height media features expressed in px
+(including min/max and forward ranges) and orientation, including styles
+inserted later into the head. It is not a full browser viewport emulator:
+unsupported media queries, cross-origin stylesheets and JavaScript
+`matchMedia` keep normal behavior. Mobile viewport metadata is set too.
+Without the option/link parameter, responsive behavior is unchanged.
+
+## Settled state and screenshot automation
+
+Use the controller instead of fixed transition sleeps:
+
+```js
+const deck = CracktroDeck.deck();
+deck.go(deck.list().find(slide => slide.id === "review-loop").index, { restart: true });
+await deck.whenSettled({ timeout: 10000 });
+const state = deck.state();
+// { index, id, steps: [done, total] | null, revision, settled }
+const consumed = deck.step(1); // true only for an actual in-slide step
+await deck.whenSettled();
+```
+
+`whenSettled()` defaults to 10 seconds and rejects on timeout. It waits for
+loader removal, fonts, current-slide images and finite stage/wash/progress
+animations, plus any finite positive `slide.remaining()` reaching zero, then
+two quiet frames. `window` also receives
+`cracktro:settled`, whose `CustomEvent.detail` has the same state shape.
+Infinite animation and JavaScript slide clocks are **not frozen**; use Q,
+reduced motion or slide-specific still-state logic for a still image.
+
+An optional screenshot CLI uses these contracts:
+
+```bash
+node <skill-dir>/verify/shoot.mjs \
+  "http://127.0.0.1:4329/<deck-relative-to-serve>/" \
+  title,review-loop --out screenshots --timeout 10000 --max-steps 1000
+```
+
+Omit ids for all slides. It captures the initial frame and every step
+actually consumed by `onNext`, at 1280×720 with reduced motion and forward
+restart for every selected slide. Kiosk/embed/presenter launch flags are
+removed from the input URL; skin/viewport options are preserved, and tours
+are off. `--max-steps` is a safety bound, not a guessed press count. Current output
+is a viewport PNG, including visible chrome; use a `.stage` element capture
+for chrome-free PR images. Keep captures uncommitted.
+
+The CLI uses an existing `playwright`, `@playwright/test` or `playwright-core`
+installation from the project or skill location; it installs nothing.
+Set `CHROME_PATH` for an existing browser (`playwright-core` needs one);
+`CRACKTRO_SHOOT_CHROME_ARGS` optionally supplies launch flags. `--help` works
+without browser packages. Report missing package/browser prerequisites
+separately from successful Node tests.

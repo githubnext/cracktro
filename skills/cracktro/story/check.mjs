@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Validates cracktro story dossiers (storytelling.md) and the deck-wide story inventory.
-// Usage: node .github/skills/cracktro/story/check.mjs [--inventory] [--slides FILE] [--tours FILE] [--mode MODE] [--json] [dir-or-file ...];
-// include deck.json for deck-wide checks. Defaults to the skill's refresh/ folder, where shipped slides keep a ```json story block.
+// Usage: node <skill-dir>/story/check.mjs [--inventory] [--slides FILE] [--tours FILE] [--mode MODE] [--json] [dir-or-file ...];
+// include deck.json for deck-wide checks. Defaults to layout `stories`, else <deck>/stories if present.
 //   --inventory      print the dossier inventory table, then the visualization inventory of the slides file
 //   --visuals        print only the visualization inventory (no dossiers are loaded)
 //   --slides FILE    slides file for the visualization inventory (default: the layout's `slides`)
@@ -10,10 +10,10 @@
 //   --json           print the visualization inventory as JSON instead of Markdown; stdout holds only that JSON
 //                    (the dossier table and summary go to stderr)
 // Visualization inventory warnings print as "warning: visual: ..." and never fail the run.
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadLayout } from "../build/layout.js";
+import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
 import {
   ANALYTICAL_INTENTS,
@@ -351,8 +351,17 @@ export function load(paths) {
   return { dossiers, deck, errors };
 }
 
-export function defaultPaths() {
-  return [fileURLToPath(new URL("../refresh/", import.meta.url))];
+export function defaultPaths(root = findLayoutRoot(process.cwd())) {
+  if (!root) return [];
+  const layout = loadLayout(root);
+  const options = readLayout(readFileSync(join(root, LAYOUT), "utf8"));
+  if (options.stories) {
+    const target = resolve(root, options.stories);
+    const inventory = join(dirname(target), "deck.json");
+    return existsSync(target) && statSync(target).isFile() && basename(target) !== "deck.json" && existsSync(inventory) ? [target, inventory] : [target];
+  }
+  const stories = join(layout.deck, "stories");
+  return existsSync(stories) ? [stories] : [];
 }
 
 const AUTHORITATIVE = "slides.md Visualization is authoritative for the implemented slide; update it or the dossier";
@@ -416,7 +425,9 @@ function visualSource(opts) {
   let layout = null;
   let missing = "";
   try {
-    layout = loadLayout();
+    const root = findLayoutRoot(process.cwd());
+    if (root) layout = loadLayout(root);
+    else missing = "no .github/cracktro.md above the working directory";
   } catch (e) {
     missing = e.message;
   }
@@ -453,11 +464,16 @@ function main(argv) {
     }
     return 0;
   }
-  const paths = opts.paths.length ? opts.paths : defaultPaths();
-  const loaded = load(paths.map(p => resolve(p)));
-  const res = checkStories(loaded.dossiers, loaded.deck);
+  let paths, loaded;
+  try {
+    paths = opts.paths.length ? opts.paths : defaultPaths();
+    loaded = load(paths.map(p => resolve(p)));
+  } catch (e) {
+    console.error(`error: ${e.message}`);
+    return 1;
+  }
+  const res = paths.length ? checkStories(loaded.dossiers, loaded.deck) : { errors: [], warnings: [], inventory: [] };
   const errors = [...loaded.errors, ...res.errors];
-  if (!loaded.deck) errors.push("deck.json is required for deck-wide checks; include it in the input paths");
   // Slides are read only for --inventory, an explicit --slides, or dossiers that record a visualization exploration.
   let source = null;
   if (opts.inventory || opts.slides || loaded.dossiers.some(d => d.story?.visualization !== undefined)) {
@@ -476,6 +492,8 @@ function main(argv) {
   if (source) res.warnings.push(...checkVisualConsistency(loaded.dossiers, source.slides));
   // With --json, stdout holds only the visualization inventory JSON; everything else goes to stderr.
   const info = opts.json ? console.error : console.log;
+  if (!paths.length) info("note: no host story dossiers configured; set layout `stories` or pass dossier paths (bundled examples are not checked)");
+  else if (!loaded.deck) info("note: deck-wide checks skipped (no deck.json supplied)");
   if (opts.inventory && res.inventory.length) {
     const cols = Object.keys(res.inventory[0]);
     info(`| ${cols.join(" | ")} |\n|${cols.map(() => "---").join("|")}|`);

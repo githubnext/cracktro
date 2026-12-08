@@ -6,6 +6,8 @@ Visualization (optional, agent-only: `key: value` lines classifying the drawn vi
 `visual-language.md`).
 Band headers are generated from `BANDS` in deck.js; list them too, with a Summary starting `Band header (<band>):`.
 This starter is a tutorial about the deck itself: replace its sections together with the slides in deck.js.
+For a new talk without the tutorial, run `scaffold.mjs --minimal` before editing. The scaffold never overwrites
+existing talk files; it seeds captions.js once, and the docs build refreshes captions after changes to this list.
 
 ### %TITLE% {#title}
 

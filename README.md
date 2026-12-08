@@ -16,6 +16,15 @@ gh skills add githubnext/cracktro cracktro
 
 See the [skill README](skills/cracktro/README.md) for requirements, setup, preview, and updates.
 
+Discover the host layout in `.github/cracktro.md`, then run the installed
+skill's `scaffold.mjs` for a tutorial, or `scaffold.mjs --minimal` for a small
+authoring skeleton. Existing talk content is preserved on reruns.
+
+The deck previews as static files. Optional
+[build integrations](skills/cracktro/setup.md#build-integration) for Astro, Vite or other
+generators refresh captions, JSON-LD and the agent-guide slide index without
+rewriting source HTML.
+
 For debugging or contributing to Cracktro's implementation, see
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 

@@ -22,7 +22,7 @@ declare namespace CracktroDeck {
     onKey?(event: KeyboardEvent): boolean | void;
     /** In-slide steps for the toolbar indicator: `[done, total]`, the → presses the slide consumes from its start and how many have run. Keep `done < total` exactly while `onNext()` would return true; a slide without it shows no indicator. */
     steps?(): [number, number];
-    /** Milliseconds a timed slide's autoplay still runs before its next step is due (0 when it rests); video export and embeds wait for it before calling onNext, while a manual Next still skips ahead. */
+    /** Milliseconds a timed slide's autoplay still runs before its next step is due (0 when it rests); settlement, screenshot/video export and embeds wait for a finite positive value to finish, while a manual Next still skips ahead. */
     remaining?(): number;
     /** Shows a looping or clock-driven slide's finished frame for a still (PDF export), its tick paused until it leaves; without it the clock runs a minute ahead. */
     still?(): void;
@@ -322,6 +322,8 @@ declare namespace CracktroDeck {
     css?: string;
     width?: number;
     height?: number;
+    /** Force desktop CSS layout in narrow panes: accessible width/height-px and orientation media queries use the configured design size. `?viewport=1920x1080` supplies an alternate media viewport, never alternate design coordinates. Also updates mobile viewport metadata. Defaults, JavaScript matchMedia and cross-origin stylesheets are otherwise unchanged. */
+    forceDesktop?: boolean;
   }
 
   interface Row {
@@ -374,11 +376,18 @@ declare namespace CracktroDeck {
     list(): SlideInfo[];
     /** Check the recorded voice track (`voice`) against the caption lines (`captions`) for every slide, without playing audio. */
     voiceSync(): VoiceReport;
-    go(index: number): void;
+    /** Navigate normally, or replay from the forward initial entrance with `restart: true` (also when already current). Useful for complete screenshot step walks in any id order. */
+    go(index: number, options?: { restart?: boolean }): void;
     next(): void;
     prev(): void;
     band(direction: number): void;
     current(): number;
+    /** Current slide/step and whether finite transitions have finished. Infinite animation and slide clocks are not frozen. */
+    state(): SettledState;
+    /** Resolve after loader removal, fonts, current-slide images, finite positive remaining() and finite slide/navigation-chrome animations finish, then two quiet frames. Default timeout 10000ms; rejects on timeout. Also dispatched on window as `cracktro:settled`, with this state in CustomEvent.detail. */
+    whenSettled(options?: { timeout?: number }): Promise<SettledState>;
+    /** Like Right/Left: consume an in-slide step first, else move slides. Returns true only if a slide hook consumed the step. Unlike next()/prev(), this does not skip in-slide steps. */
+    step(direction?: number): boolean;
     /** Start a configured tour at its first slide, or show every slide again with `null`. */
     tour(name: string | null): void;
     tours(): string[];
@@ -396,6 +405,16 @@ declare namespace CracktroDeck {
     voice(on?: boolean): boolean;
     /** Turn animations on (`true`), off (`false`) or toggle them (Q); the choice is remembered. Off applies the deck's reduced-motion rules and finishes CSS animations and transitions at once. Returns whether animations are on. */
     motion(on?: boolean): boolean;
+  }
+
+  interface SettledState {
+    index: number;
+    id: string;
+    /** `[done, total]`, or null for a slide without reported steps. */
+    steps: [number, number] | null;
+    /** Increments when navigation or an observed step starts changing. */
+    revision: number;
+    settled: boolean;
   }
 
   /** A phone dialog for `phone(cfg)`: one user message in a full-screen phone (GitHub app chat), e.g. the prompt that started a workflow. */
@@ -456,6 +475,13 @@ declare namespace CracktroDeck {
 
   /** An agentic engine with a mark in `CracktroDeck.aw` (gh-aw engine ids; `agy` is Antigravity). */
   type Engine = "codex" | "claude" | "copilot" | "pi" | "agy";
+  /** Exact keys of `aw.icons`; unsupported names throw rather than drawing a fallback. */
+  type AwIconName =
+    | "copilot" | "claude" | "codex" | "pi" | "agy"
+    | "tag" | "comment" | "pr" | "issue" | "repo" | "discussion" | "tasklist"
+    | "stopwatch" | "merge" | "person" | "calendar" | "key" | "lock" | "repoLocked"
+    | "github" | "globe" | "package" | "xCircle" | "shieldCheck" | "file" | "star"
+    | "branch" | "check";
 
   /** Engine brand colours: disc fill (`bg`), mark on the disc (`fg`), optional disc ring, bare mark on the dark canvas (`mark`). */
   interface Brand {
@@ -829,7 +855,7 @@ declare namespace CracktroDeck {
     readonly names: Readonly<Record<Engine, string>>;
     readonly brands: Readonly<Record<Engine, Readonly<Brand>>>;
     /** Octicon and engine-mark path lists (24 grid, `merge` 16); `icon()` names. */
-    readonly icons: Readonly<Record<string, readonly string[]>>;
+    readonly icons: Readonly<Record<AwIconName, readonly string[]>>;
     /** Avatar asset paths by mascot. */
     readonly avatars: Readonly<Record<Mascot, string>>;
     /** Escapes `& < > "` for use as a label. */
@@ -851,11 +877,11 @@ declare namespace CracktroDeck {
     /** The deck's engines mode, from `<meta name="cracktro-engines">`; anything but `random` is `workflow`. */
     enginesMode(): EnginesMode;
     /** Path grid of an icon (24, `merge` 16). */
-    grid(name: string): number;
+    grid(name: AwIconName): number;
     /** An icon centred at `x`,`y`, `size` units square (default fill `#f0f6fc`; `null` or `""` inherits). Throws on an unknown icon. */
-    icon(name: string, x: number, y: number, size: number, fill?: string | null): string;
+    icon(name: AwIconName, x: number, y: number, size: number, fill?: string | null): string;
     /** A standalone `<svg>` of an icon, for HTML. */
-    iconSvg(name: string, fill?: string): string;
+    iconSvg(name: AwIconName, fill?: string): string;
     /** An agent node: engine disc and mark, with an optional label pill. */
     agent(o: AwAgent): string;
     /** An engine disc with a centred mark (the agent node without group or pill), e.g. a Copilot avatar or a workflow icon. */

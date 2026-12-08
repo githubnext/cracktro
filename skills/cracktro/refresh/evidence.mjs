@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Check, re-pin or mine every Show evidence excerpt bundled in deck.js (slide `evidence: {...}` fields and
 // `CracktroDeck.evidence({...})` calls) against its public source. Run from the repo root:
-//   node .github/skills/cracktro/refresh/evidence.mjs               check: JSON report, exit 1 on drift
-//   node .github/skills/cracktro/refresh/evidence.mjs repin [ref]   re-pin at ref (default origin/main)
-//   node .github/skills/cracktro/refresh/evidence.mjs mine [--apply] [--slide TEXT] [--kinds issue,pull,...] [--skip HREF|ID,...] [--runs N]
+//   node <skill-dir>/refresh/evidence.mjs [check] [--json]         check: summary, exit 1 on drift
+//   node <skill-dir>/refresh/evidence.mjs repin [ref] [--json]    re-pin at ref (default origin/main)
+//   node <skill-dir>/refresh/evidence.mjs mine [--apply] [--slide TEXT] [--kinds issue,pull,...] [--skip HREF|ID,...] [--runs N]
 // repin finds each excerpt verbatim at the new commit, then rewrites only `first`, `mark` and `href` in
-// the layout's deck.js (`.github/cracktro.md` `deck`) and the matching permalinks in docs/tests/talk.spec.ts
-// when that file exists. An excerpt whose lines changed upstream is reported as "stale" and keeps its old pin:
+// the layout's deck.js (`.github/cracktro.md` `deck`) and matching permalinks in its optional `tests` file.
+// An excerpt whose lines changed upstream is reported as "stale" and keeps its old pin:
 // edit its `lines` (and `mark`) by hand, then repin again. Excerpts may come from several repositories; each
 // resolves `ref` in its own repository (`origin/<branch>` becomes `<branch>` for other repositories).
 // Sources come from local git objects (`git fetch origin` first), else `gh api` raw contents. No secrets.
@@ -20,25 +20,20 @@
 // candidate not already shown on another slide and not listed in --skip (items, or workflow ids whose slides keep
 // their file excerpt, rejected on review).
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve as resolvePath } from "node:path";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { loadLayout } from "../build/layout.js";
+import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import { repo as currentRepo, repoRoot } from "./repo.mjs";
 
 const sh = promisify(execFile);
-const ROOT = pathToFileURL(`${repoRoot()}/`);
-const deckPath = () => {
-  try {
-    return pathToFileURL(join(loadLayout().deck, "deck.js"));
-  } catch {
-    return new URL("docs/public/cracktro/deck.js", ROOT);
-  }
-};
-const DECK = deckPath();
-const SPEC = new URL("docs/tests/talk.spec.ts", ROOT);
+const layout = loadLayout(findLayoutRoot(process.cwd()) || repoRoot());
+const ROOT = pathToFileURL(`${layout.root}/`);
+const options = readLayout(readFileSync(join(layout.root, LAYOUT), "utf8"));
+const DECK = pathToFileURL(join(layout.deck, "deck.js"));
+const SPEC = options.tests ? pathToFileURL(resolvePath(layout.root, options.tests)) : null;
 const PIN = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/blob\/([0-9a-f]{40})\/([^#?\s]+)\?plain=1#L(\d+)(?:-L(\d+))?$/;
 const GH = String.raw`^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/`;
 // Generated-item kinds: href pattern (owner, repo, number, optional comment id); keep in step with runtime.js EVIDENCE_ITEM.
@@ -171,7 +166,8 @@ const resolve = async (slug, ref) => {
   return shas.get(key);
 };
 
-const args = process.argv.slice(2),
+const json = process.argv.includes("--json");
+const args = process.argv.slice(2).filter(a => a !== "--json"),
   mode = args[0] || "check",
   ref = mode === "repin" ? args[1] || "origin/main" : "origin/main",
   opt = name => {
@@ -179,13 +175,13 @@ const args = process.argv.slice(2),
     return i < 0 ? undefined : args[i + 1];
   };
 if (!["check", "repin", "mine"].includes(mode)) {
-  console.error("usage: evidence.mjs [check | repin [ref] | mine [--apply] [--slide TEXT] [--kinds issue,pull,comment,review,discussion] [--skip HREF|WORKFLOW_ID,...] [--runs N]]");
+  console.error("usage: evidence.mjs [check | repin [ref] | mine [--apply] [--slide TEXT] [--kinds issue,pull,comment,review,discussion] [--skip HREF|WORKFLOW_ID,...] [--runs N]] [--json]");
   process.exit(2);
 }
 let deck = await readFile(DECK, "utf8");
 const configs = findConfigs(deck);
 const report = [];
-const hasSpec = existsSync(SPEC);
+const hasSpec = SPEC !== null && existsSync(SPEC);
 let spec = hasSpec ? await readFile(SPEC, "utf8") : "";
 
 const drift = (lines, first, src, what) =>
@@ -322,7 +318,7 @@ if (mode === "check") {
     deck = deck.slice(0, c.start) + text + deck.slice(c.end);
     if (hasSpec) {
       const row = `${js(cfg.title)}, ${js(cfg.href)}]`;
-      if (!spec.includes(row)) throw new Error(`mine --apply: docs/tests/talk.spec.ts has no row ending ${row}; nothing written`);
+      if (!spec.includes(row)) throw new Error(`mine --apply: ${SPEC.pathname} has no row ending ${row}; nothing written`);
       spec = spec.replace(row, `${js(cfg.title)}, ${js(best.href)}, ${js(cfg.href)}]`);
     }
   }
@@ -332,5 +328,11 @@ if (mode === "check") {
   }
 }
 
-console.log(JSON.stringify(report, null, 2));
-process.exitCode = report.some(r => !["ok", "unchanged", "repinned", "found", "none", "applied"].includes(r.status)) ? 1 : 0;
+const failed = report.filter(r => !["ok", "unchanged", "repinned", "found", "none", "applied"].includes(r.status));
+if (json) console.log(JSON.stringify(report, null, 2));
+else for (const r of report) {
+  console.log(`${r.status}: ${r.title} (deck line ${r.deckLine})`);
+  for (const detail of r.drift || (r.note ? [r.note] : [])) console.log(`  ${detail}`);
+}
+(json ? console.error : console.log)(`evidence ${mode}: ${report.length - failed.length} passed, ${failed.length} failed, ${report.length} checked`);
+process.exitCode = failed.length ? 1 : 0;

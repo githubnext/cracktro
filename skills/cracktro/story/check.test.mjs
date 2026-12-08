@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSlides } from "../build/slides.js";
 import { checkDossier, checkStories, checkVisualConsistency, defaultPaths, extractStories, load } from "./check.mjs";
@@ -318,15 +320,56 @@ test("deck bands warn outside 3 to 7 slides unless solo", () => {
   assert.deepEqual(sizeWarnings(["sample-slide", "a", "b", "c", "d", "e", "f"]), []);
 });
 
-test("inventory tolerates malformed narrative patterns and defaults include a deck inventory", () => {
+test("inventory tolerates malformed narrative patterns", () => {
   const malformed = valid();
   malformed.narrative.patterns = "not-an-array";
   const result = checkStories([{ story: malformed, where: "malformed" }]);
   assert.match(result.errors.join("\n"), /narrative\.patterns must be/);
   assert.equal(result.inventory[0].patterns, "");
-  const defaults = load(defaultPaths());
-  assert.ok(defaults.deck, "default inputs discover the deck inventory");
-  assert.ok(defaults.dossiers.length > 0, "default inputs load persisted dossiers");
+});
+
+test("default story targets belong to the host layout, never the installed skill", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-stories-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  const layout = join(root, ".github", "cracktro.md");
+  writeFileSync(layout, "---\ndeck: public/talk\nserve: public\n---\n");
+  assert.deepEqual(defaultPaths(root), []);
+  const result = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /no host story dossiers configured/);
+  assert.match(result.stdout, /0 dossier\(s\), 0 error\(s\), 0 warning\(s\)/);
+  assert.equal(result.stderr, "");
+  const stories = join(root, "public", "talk", "stories");
+  mkdirSync(stories, { recursive: true });
+  assert.deepEqual(defaultPaths(root), [stories]);
+  writeFileSync(layout, "---\ndeck: public/talk\nserve: public\nstories: research\n---\n");
+  assert.deepEqual(defaultPaths(root), [join(root, "research")]);
+  const missing = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(missing.status, 1, missing.stderr);
+  assert.match(missing.stderr, /research/);
+  mkdirSync(join(root, "research"));
+  writeFileSync(join(root, "research", "sample.json"), JSON.stringify(valid()));
+  writeFileSync(join(root, "research", "deck.json"), JSON.stringify({
+    thesis: "Small fixes keep documentation current.",
+    bands: [{ id: "docs", arc: "Review and merge a fix.", slides: ["sample-slide"] }],
+  }));
+  const configured = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(configured.status, 0, configured.stderr);
+  assert.match(configured.stdout, /1 dossier\(s\), 0 error\(s\)/);
+  assert.doesNotMatch(configured.stderr, /cli-vs-mcp|daily-improvers|road-to-ga/);
+  writeFileSync(layout, "---\ndeck: public/talk\nserve: public\nstories: research/sample.json\n---\n");
+  assert.deepEqual(defaultPaths(root), [join(root, "research", "sample.json"), join(root, "research", "deck.json")]);
+  const single = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(single.status, 0, single.stderr);
+  assert.doesNotMatch(single.stdout, /deck-wide checks skipped/);
+  rmSync(join(root, "research", "deck.json"));
+  const standalone = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(standalone.status, 0, standalone.stderr);
+  assert.match(standalone.stdout, /deck-wide checks skipped/);
+  writeFileSync(join(root, "research", "sample.json"), JSON.stringify({ id: "invalid" }));
+  const invalid = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(invalid.status, 1, invalid.stderr);
 });
 
 test("persisted Markdown story blocks are extracted", () => {
@@ -470,7 +513,7 @@ test("--visuals prints only the visualization inventory; --json is parseable", (
   assert.equal(inv.mode, "experimental");
   assert.deepEqual(Object.keys(inv), ["mode", "total", "coverage", "frequency", "diversity", "unseen", "repetition", "tours", "warnings"]);
   assert.equal(run("--visuals", "--slides", slides, "--mode", "loud").status, 1);
-  const both = run("--inventory", "--json", "--slides", slides, "--tours", tours);
+  const both = run("--inventory", "--json", "--slides", slides, "--tours", tours, here("../refresh/"));
   assert.equal(both.status, 0, both.stderr);
   assert.deepEqual(Object.keys(JSON.parse(both.stdout)), Object.keys(inv), "--inventory --json keeps stdout a single JSON document");
   assert.match(both.stderr, /^\| slide \| band \|/m);
