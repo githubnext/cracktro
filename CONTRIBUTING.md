@@ -75,12 +75,13 @@ editorial tests) can fail before reaching the behavior under test. Run those
 tests in a configured consuming repository or an isolated fixture that supplies
 the layout and deck, rather than adding guessed layout or deck files here.
 
-The performance suite requires Chrome or Chromium and fails if no browser is
-found; its individual browser tests skip when run directly without one. Consult
-`skills/cracktro/perf.md` for browser requirements and budgets. On Ubuntu
-23.10+ (including GitHub-hosted runners), Chromium aborts with "No usable
-sandbox" unless unprivileged user namespaces are allowed; the performance CI
-job runs `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` first.
+The fast suite's reading-view browser test runs when Chrome or Chromium is
+available. The performance suite requires the browser; its individual browser
+tests skip when run directly without one. Consult `skills/cracktro/perf.md` for
+browser requirements and budgets. On Ubuntu 23.10+ (including GitHub-hosted
+runners), Chromium can abort with "No usable sandbox" when AppArmor blocks
+unprivileged user namespaces. The CI, Release test, and Performance jobs allow
+those namespaces on their runners so Chrome can run with its sandbox enabled.
 If a browser or layout prerequisite is unavailable, report the exact test and
 missing prerequisite rather than claiming the check passed.
 
