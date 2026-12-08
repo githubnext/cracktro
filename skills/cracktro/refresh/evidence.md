@@ -5,13 +5,23 @@ description: Add, check, re-pin or mine the cracktro Show evidence excerpts (bun
 
 # Show evidence excerpts
 
-Load `.github/skills/cracktro/SKILL.md` first. Never read `docs/public/cracktro/deck.js` whole; `grep -n 'evidence:'`, then `view_range`.
+Load `../SKILL.md` from this skill directory first. Read `.github/cracktro.md` in the
+host repository: `<deck>` below is its `deck` directory, and `<skill-dir>` is this
+installed skill's directory (for example `.agents/skills/cracktro`).
+Never read `<deck>/deck.js` whole; `grep -n 'evidence:'`, then `view_range`.
 
-Every workflow story and source-backed slide needs a visible evidence button when a real public gh-aw file supports its claim. A bundled excerpt alone does not render a button: pass the config through the slide's `evidence` field (or `CracktroDeck.evidence(cfg)` for a custom placement). Every excerpt must be regenerable by `evidence.mjs`, never hand-maintained.
+Every workflow story and source-backed slide needs a visible evidence button when
+a real public source supports its claim. A bundled excerpt alone does not render
+a button: pass the config through the slide's `evidence` field (or
+`CracktroDeck.evidence(cfg)` for a custom placement). Every excerpt must be
+regenerable by `evidence.mjs`, never hand-maintained.
 
 ## 1. Rules
 
-- Source: a public file of the deck's repository (`$REPO`) that the test allowlists (`EVIDENCE_LINK` in `docs/tests/talk.spec.ts`): `.github/workflows/` (workflows, `shared/` imports, `.lock.yml`), `.github/aw/`, `.github/agents/` or `docs/src/content/docs/`, as `.md`, `.mdx`, `.yml` or `.yaml`. Never private repos or people. Go, JS and JSON sources stay out.
+- Source: a public file that supports the deck's claim, allowed by the host's
+  content policy and tests. The checker accepts pinned GitHub file links; it does
+  not impose gh-aw's source-directory or file-extension allowlist. Never expose
+  private content or personal information.
 - `kind`: `yaml` for frontmatter, config and lock-file lines; `markdown` for prompt, agent-instruction or docs prose. Both need the pinned code-view `href`.
 - Generated items (preferred when one exists): the content a workflow posted that led to an outcome, so the audience sees what the agent wrote, not only its prompt. `kind` and `href` (validated by the runtime):
   - `issue`: `https://github.com/<owner>/<repo>/issues/<n>`
@@ -32,26 +42,40 @@ Every workflow story and source-backed slide needs a visible evidence button whe
 1. Pick the file and lines at a fixed commit: `git fetch origin && git rev-parse origin/main`.
 2. Print them numbered: `git show <sha>:<path> | sed -n '<first>,<last>p' | cat -n`.
 3. Insert the config after the slide's `group:` line; copy `lines` exactly (JSON-escape quotes).
-4. Add `[heading, title, href]` (an item: `[heading, title, itemHref, sourceHref]`) to `EVIDENCE_PERMALINKS` in `docs/tests/talk.spec.ts`, in `deck.js` source order.
+4. If the host keeps an evidence-link test table, add `[heading, title, href]`
+   (an item: `[heading, title, itemHref, sourceHref]`) in `deck.js` source order.
+   Set optional layout `tests: test/talk.spec.ts` to its actual repository-root-
+   relative path so `repin` and `mine --apply` update it. Omit `tests` if no such
+   table exists; no docs test path is assumed.
 5. Run the check below.
 
 ## 3. Check (read-only)
 
 ```bash
-node .github/skills/cracktro/refresh/evidence.mjs   # JSON per panel: ok | drift; exit 1 on drift
+node <skill-dir>/refresh/evidence.mjs          # per-panel status and pass/fail summary
+node <skill-dir>/refresh/evidence.mjs --json   # raw JSON on stdout; summary on stderr
 ```
 
-It finds every `evidence: {...}` and `CracktroDeck.evidence({...})` in `deck.js`, reads the pinned file (local git objects, else `gh api` raw) and compares each line. It only sees inline object literals: an excerpt held in a variable (`evidence: ev`) is not checked, so write `const ev = { evidence: {...} }.evidence;` when a slide reuses one.
+Run from the host checkout. It finds every `evidence: {...}` and
+`CracktroDeck.evidence({...})` in the layout's `<deck>/deck.js`, reads the pinned
+file (local git objects, else `gh api` raw) and compares each line. Drift, stale
+or missing evidence exits non-zero, including with `--json`; an empty deck
+reports zero checked. A missing layout is an error, never a fallback to
+`docs/public/cracktro`. It only sees inline object literals: an excerpt held in
+a variable (`evidence: ev`) is not checked, so write
+`const ev = { evidence: {...} }.evidence;` when a slide reuses one.
 
 ## 4. Re-pin (regenerate)
 
 ```bash
 git fetch origin
-node .github/skills/cracktro/refresh/evidence.mjs repin origin/main   # or any ref / SHA
-node .github/skills/cracktro/refresh/evidence.mjs                     # confirm all ok
+node <skill-dir>/refresh/evidence.mjs repin origin/main   # or any ref / SHA
+node <skill-dir>/refresh/evidence.mjs                     # confirm all ok
 ```
 
-`repin` finds each excerpt verbatim at the new commit, shifts `first` and `mark` if it moved, and rewrites `href` in `deck.js` and the same permalinks in `talk.spec.ts`. Tests derive line numbers and the short SHA from those permalinks.
+`repin` finds each excerpt verbatim at the new commit, shifts `first` and `mark`
+if it moved, and rewrites `href` in `deck.js` and the same permalinks in the
+optional layout `tests` file.
 
 - `stale`: the lines changed upstream; the old pin is kept and still valid. Either leave it, or update `lines`/`mark`/`note` from the new file (step 2.2) and repin again.
 - `missing`: the file was renamed or deleted; pick a new source or drop the panel.
@@ -59,8 +83,8 @@ node .github/skills/cracktro/refresh/evidence.mjs                     # confirm 
 ## 5. Mine outcomes (generated items)
 
 ```bash
-node .github/skills/cracktro/refresh/evidence.mjs mine [--slide TEXT] [--kinds issue,pull,comment,review,discussion] [--runs N]   # report
-node .github/skills/cracktro/refresh/evidence.mjs mine --apply [--slide TEXT] [--skip HREF|ID,...]                               # rewrite
+node <skill-dir>/refresh/evidence.mjs mine [--slide TEXT] [--kinds issue,pull,comment,review,discussion] [--runs N]   # report
+node <skill-dir>/refresh/evidence.mjs mine --apply [--slide TEXT] [--skip HREF|ID,...]                               # rewrite
 ```
 
 For each file excerpt of a workflow (`.github/workflows/<id>.md`; not `shared/`, lock files, `smoke-*` or `CracktroDeck.evidence` placements), `refresh/outcomes.mjs` collects candidates from two sources (GraphQL and `gh aw` output cached in `$TMPDIR/cracktro-outcomes`, owner-only: a directory another user owns or can write, or a symlinked cache file, is refused; delete it to refresh):
@@ -82,6 +106,14 @@ It skips noise titles (`[WIP]`, `[aw]` failure reports, `: work in progress`, `:
 
 ## 6. Validation
 
-- `node --check docs/public/cracktro/deck.js`; the check above exits 0.
+- `node --check <deck>/deck.js`; the check above exits 0.
 - Preview loop: open the slide, press the evidence icon button, confirm highlighted lines and that the link lands on them in code view.
-- `npx playwright test tests/talk.spec.ts -g evidence` from `docs/` when the browser can run.
+- Run the host's evidence browser tests, if configured, when the browser can run.
+- Story dossiers are separate: `node <skill-dir>/story/check.mjs` uses optional
+  layout `stories` (a repository-root-relative directory or file), otherwise
+  `<deck>/stories` if present. It skips bundled gh-aw dossiers unless explicitly
+  passed as targets. Include the host's `deck.json` in that directory for
+  deck-wide checks; a configured single-file dossier target also discovers a
+  sibling `deck.json`. Without an inventory, only dossier checks run and a note
+  reports the skipped deck-wide checks. `--visuals` checks the layout's slide
+  list without dossiers.

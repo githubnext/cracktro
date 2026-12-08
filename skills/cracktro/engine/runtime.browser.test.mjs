@@ -1,0 +1,259 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { resolve, join } from "node:path";
+import { randomBytes } from "node:crypto";
+import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
+
+const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
+const html = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+<div id="cracktro-loader">Loading</div>
+<script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));</script>
+<script src="/runtime.js"></script><script>
+const {h,aw,evidence}=CracktroDeck;
+let step=0,until=0;
+const first={
+  id:"first",group:"dark",el:h("section",{class:"slide fixture"},
+    h("h1",{},"Fixture"),h("div",{class:"dots"},"Deck dots"),
+    h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
+    h("div",{class:"viewport-probe"},"Viewport"),
+    aw.svg("0 0 400 150",aw.pill({x:100,y:75,w:160,label:"Helper"})),
+    evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
+  enter(dir){step=dir<0?2:0;until=0},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;until=performance.now()+80;return true},
+  onPrev(){if(!step)return false;step--;return true},steps:()=>[step,2],
+  remaining:()=>Math.max(0,until-performance.now())
+};
+CracktroDeck.create({
+  width:1600,height:900,forceDesktop:new URLSearchParams(location.search).has("force"),
+  slides:[first,{id:"light",group:"light",el:h("section",{class:"slide"},"Light")},{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red")}],
+  themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
+  css:".fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
+});
+</script>`;
+
+// Small CDP test driver reusing the browser protocol already used by perf/, without a browser package.
+function launch(workspace) {
+  const proc = spawn(process.env.CHROME_PATH, [
+    "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+    `--user-data-dir=${join(workspace, "profile")}`, `--crash-dumps-dir=${join(workspace, "crashes")}`,
+    ...(process.env.CRACKTRO_TEST_CHROME_ARGS || "").split(/\s+/).filter(Boolean), "about:blank",
+  ], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], env: { ...process.env, TMPDIR: workspace } });
+  let serial = 0, buffer = "", stderr = "", dead = null;
+  const pending = new Map(), listeners = new Set();
+  proc.stderr.on("data", data => stderr = (stderr + data).slice(-2000));
+  proc.stdio[3].on("error", () => {});
+  proc.stdio[4].on("data", data => {
+    buffer += data;
+    let end;
+    while ((end = buffer.indexOf("\0")) >= 0) {
+      const message = JSON.parse(buffer.slice(0, end));
+      buffer = buffer.slice(end + 1);
+      if (message.id) {
+        const request = pending.get(message.id);
+        if (request) {
+          pending.delete(message.id);
+          clearTimeout(request.timer);
+          message.error ? request.reject(new Error(message.error.message)) : request.resolve(message.result);
+        }
+      } else for (const listener of listeners) listener(message);
+    }
+  });
+  const exited = new Promise(done => proc.once("close", done));
+  const fail = error => {
+    dead = error;
+    for (const request of pending.values()) { clearTimeout(request.timer); request.reject(error); }
+    pending.clear();
+  };
+  proc.on("error", fail);
+  proc.on("exit", () => fail(new Error(`Chromium exited: ${stderr}`)));
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    if (dead) return reject(dead);
+    const id = ++serial;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}; ${stderr}`)); }, 30000);
+    pending.set(id, { resolve, reject, timer });
+    proc.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
+  });
+  return {
+    send, listeners,
+    async close() {
+      await send("Browser.close").catch(() => {});
+      proc.kill();
+      await exited;
+    },
+  };
+}
+
+test("runtime Chromium smoke: chrome isolation, steps, settled transitions and forced desktop", {
+  skip: !process.env.CHROME_PATH && "Set CHROME_PATH to run the optional real-browser checks",
+  timeout: 90000,
+}, async t => {
+  const workspace = resolve(`.crb-${randomBytes(4).toString("hex")}`);
+  mkdirSync(workspace);
+  const server = createServer((req, res) => {
+    res.setHeader("Content-Type", req.url === "/runtime.js" ? "text/javascript" : "text/html");
+    res.end(req.url === "/runtime.js" ? runtime : html);
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  const browser = launch(workspace);
+  async function page(query, width = 533, height = 861) {
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+    const send = (method, params) => browser.send(method, params, sessionId);
+    await send("Page.enable");
+    await send("Runtime.enable");
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    const loaded = new Promise((done, reject) => {
+      const timer = setTimeout(() => { browser.listeners.delete(listener); reject(new Error("Page did not load")); }, 10000);
+      const listener = event => {
+        if (event.sessionId === sessionId && event.method === "Page.loadEventFired") {
+          clearTimeout(timer); browser.listeners.delete(listener); done();
+        }
+      };
+      browser.listeners.add(listener);
+    });
+    await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/${query}` });
+    await loaded;
+    const evaluate = async (fn, arg) => {
+      const { result, exceptionDetails } = await send("Runtime.evaluate", {
+        expression: `(${fn})(${JSON.stringify(arg) ?? ""})`, awaitPromise: true, returnByValue: true,
+      });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+      return result.value;
+    };
+    await evaluate(() => {
+      if (!window.CracktroDeck?.deck()) throw new Error(`Runtime did not start: ${window.errors.join("; ")}`);
+      return window.CracktroDeck.deck().whenSettled();
+    });
+    return {
+      evaluate, send,
+      async screenshot({ path }) {
+        const { data } = await send("Page.captureScreenshot", { format: "png" });
+        writeFileSync(path, Buffer.from(data, "base64"));
+      },
+    };
+  }
+  try {
+    await t.test("narrow default keeps mobile media behavior and authored helper classes", async () => {
+      const p = await page("?motion=0");
+      const result = await p.evaluate(() => {
+        const style = selector => getComputedStyle(document.querySelector(selector));
+        return {
+          mobile: style(".viewport-probe").getPropertyValue("--mobile").trim(),
+          portrait: style(".viewport-probe").getPropertyValue("--portrait").trim(),
+          dotsPosition: style(".fixture .dots").position, dotsWidth: style(".fixture .dots").width,
+          runtimeDots: style(".cr-dots").position, progress: style(".fixture .progress").height,
+          notes: !!document.querySelector(".cr-notes"), timerArc: !!document.querySelector(".cr-tmr-arc"),
+          evidence: style(".fixture .cr-evb").display, helper: style(".fm-pill rect").stroke,
+          stage: style(".stage").width, errors: window.errors, events: window.settledEvents.length,
+        };
+      });
+      assert.deepEqual(result.errors, []);
+      assert.equal(result.mobile, "1");
+      assert.equal(result.portrait, "1");
+      assert.equal(result.dotsPosition, "absolute");
+      assert.equal(result.dotsWidth, "37px");
+      assert.equal(result.runtimeDots, "fixed");
+      assert.equal(result.progress, "13px");
+      assert.ok(result.notes && result.timerArc && result.events);
+      assert.equal(result.evidence, "inline-grid");
+      assert.equal(result.helper, "rgb(171, 125, 248)");
+      assert.equal(result.stage, "1600px");
+      const steps = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const initial = deck.state();
+        const start = performance.now();
+        const consumed = deck.step();
+        const invalidated = deck.state().settled;
+        const next = await deck.whenSettled();
+        return { initial, consumed, invalidated, next, elapsed: performance.now() - start };
+      });
+      assert.equal(steps.consumed, true);
+      assert.equal(steps.invalidated, false);
+      assert.deepEqual(steps.initial.steps, [0, 2]);
+      assert.deepEqual(steps.next.steps, [1, 2]);
+      assert.equal(steps.next.index, 0);
+      assert.ok(steps.elapsed >= 75, `timed remaining() completed too early: ${steps.elapsed}ms`);
+    });
+    await t.test("query and config force desktop CSS in narrow desktop panes without changing design size", async () => {
+      for (const query of ["?motion=0&viewport=1920x1080", "?motion=0&force=1"]) {
+        const p = await page(query);
+        const result = await p.evaluate(async () => {
+          const extra = document.createElement("style");
+          extra.textContent = "@media(max-width:640px){.viewport-probe{--mobile:9}}";
+          document.head.append(extra);
+          await new Promise(requestAnimationFrame);
+          const style = getComputedStyle(document.querySelector(".viewport-probe"));
+          return {
+            mobile: style.getPropertyValue("--mobile").trim(), portrait: style.getPropertyValue("--portrait").trim(),
+            width: getComputedStyle(document.querySelector(".stage")).width,
+            scaledWidth: document.querySelector(".stage").getBoundingClientRect().width, innerWidth,
+          };
+        });
+        assert.equal(result.mobile, "0");
+        assert.equal(result.portrait, "0");
+        assert.equal(result.width, "1600px");
+        assert.ok(Math.abs(result.scaledWidth - result.innerWidth) < 1);
+      }
+    });
+    await t.test("settlement waits through staged light/dark navigation and emits the final id", async () => {
+      const p = await page("?motion=1", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck(), start = performance.now();
+        deck.go(1);
+        const immediate = deck.state();
+        const settled = await deck.whenSettled();
+        return { immediate, settled, elapsed: performance.now() - start, event: window.settledEvents.at(-1), errors: window.errors };
+      });
+      assert.equal(result.immediate.settled, false);
+      assert.equal(result.settled.id, "light");
+      assert.equal(result.event.id, "light");
+      assert.ok(result.elapsed >= 2200, `${result.elapsed}ms did not cover fade/background/entry`);
+      assert.deepEqual(result.errors, []);
+    });
+    await t.test("screenshot walker produces every real step at 1280x720", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const slides = await p.evaluate(() => CracktroDeck.deck().list());
+      assert.equal(await captureSlides(p, slides, { outDir: workspace, log() {} }), 5);
+      const png = readFileSync(join(workspace, "001-first-step-02.png"));
+      assert.equal(png.readUInt32BE(16), 1280);
+      assert.equal(png.readUInt32BE(20), 720);
+      await p.evaluate(async () => { const d = CracktroDeck.deck(); d.go(2); await d.whenSettled(); });
+      assert.equal(await captureSlides(p, [slides[2], slides[0]], { outDir: workspace, log() {} }), 4,
+        "reverse id order still replays the forward initial state and both steps");
+    });
+    await t.test("tour return remains visible and explicit restart un-parks its slide", async () => {
+      const p = await page("?motion=0");
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        deck.tour("short");
+        await deck.whenSettled();
+        deck.go(2);
+        await deck.whenSettled();
+        const returnVisible = getComputedStyle(document.querySelector(".cr-tourp")).display !== "none";
+        const parkedReturn = document.body.classList.contains("tour-ret");
+        deck.go(0, { restart: true });
+        await deck.whenSettled();
+        return { returnVisible, parkedReturn, stillParked: document.body.classList.contains("tour-ret"), consumed: deck.step() };
+      });
+      assert.equal(result.returnVisible, true);
+      assert.equal(result.parkedReturn, true);
+      assert.equal(result.stillParked, false);
+      assert.equal(result.consumed, true);
+    });
+    await t.test("screenshot URL normalization avoids the kiosk lobby and special window modes", async () => {
+      const clean = new URL(screenshotURL("http://fixture.test/?kiosk=1&voice=1&presenter=peer#light&embed=1&kiosk=1&motion=1"));
+      const p = await page(clean.search + clean.hash);
+      assert.deepEqual(await p.evaluate(() => ({
+        lobby: document.body.classList.contains("lobby"),
+        embed: CracktroDeck.embed, presenter: CracktroDeck.presenter,
+      })), { lobby: false, embed: false, presenter: false });
+    });
+  } finally {
+    await browser.close();
+    await new Promise(done => server.close(done));
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});

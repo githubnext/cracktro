@@ -17,6 +17,71 @@
     el.append(...kids.flat().filter(k => k != null));
     return el;
   };
+  // Only runtime chrome uses this builder. Public h(), slide classes and author CSS stay verbatim.
+  const chromeClass = name => /^(?:(?:prv|fz|smp|shr|tmr|lby|tourp|awd|evd|evb|cc|kb|ph|ct-a11y)(?:-[\w-]+)?|bg|gridc|wash|progress|skt|dots|drow|stp|vnb|vnb-t|arrows|notes|snd|fzb|smb|ntb|ksb|ccb|vcb|pwb|tmb|wzb|shb|mob|drb|ink|ink-pad|spot|spot-tint|proto|xbadge)$/.test(name) && !["cc-on", "evd-hold", "tmr-vt"].includes(name) ? `cr-${name}` : name;
+  const chromeClasses = names => String(names).replace(/\S+/g, chromeClass);
+  const chromeSelector = selector => selector.replace(/\.([a-zA-Z_][\w-]*)/g, (_, name) => `.${chromeClass(name)}`);
+  const chromeElement = (tag, attrs = {}, ...kids) => h(tag, attrs.class == null ? attrs : { ...attrs, class: chromeClasses(attrs.class) }, ...kids);
+  const deckElement = h;
+
+  // A desktop mobile layout viewport, not a change to the deck's authoring coordinates.
+  const desktopViewport = (config, search) => {
+    const raw = new URLSearchParams(search).get("viewport");
+    const match = raw?.match(/^([1-9]\d{2,4})x([1-9]\d{2,4})$/);
+    if (match && match.slice(1).every(n => +n >= 320 && +n <= 16384)) return { width: +match[1], height: +match[2] };
+    return config.forceDesktop ? { width: config.width ?? 1920, height: config.height ?? 1080 } : null;
+  };
+  const desktopMedia = (query, viewport) => query
+    .replace(/\(\s*(?:(min|max)-)?(width|height)\s*:\s*([\d.]+)px\s*\)/gi, (_, bound, axis, n) => {
+      const actual = viewport[axis.toLowerCase()], target = +n;
+      const matches = bound?.toLowerCase() === "min" ? actual >= target : bound?.toLowerCase() === "max" ? actual <= target : actual === target;
+      return matches ? "(min-width: 0px)" : "(max-width: 0px)";
+    })
+    .replace(/\(\s*(width|height)\s*(<=|>=|<|>|=)\s*([\d.]+)px\s*\)/gi, (_, axis, op, n) => {
+      const actual = viewport[axis.toLowerCase()], target = +n;
+      const matches = op === "<=" ? actual <= target : op === ">=" ? actual >= target : op === "<" ? actual < target : op === ">" ? actual > target : actual === target;
+      return matches ? "(min-width: 0px)" : "(max-width: 0px)";
+    })
+    .replace(/\(\s*orientation\s*:\s*(portrait|landscape)\s*\)/gi, (_, orientation) =>
+      (viewport.width > viewport.height ? "landscape" : "portrait") === orientation.toLowerCase() ? "(min-width: 0px)" : "(max-width: 0px)");
+  let DESKTOP_VIEWPORT = null;
+  const createSettler = (read, busy, emit) => {
+    let revision = 0, settled = false, quiet = 0, key = "";
+    const waiting = new Set();
+    const invalidate = () => { revision++; settled = false; quiet = 0; };
+    const state = () => {
+      const current = read();
+      return { ...current, revision, settled: settled && JSON.stringify([current.index, current.id, current.steps]) === key && !busy() };
+    };
+    const frame = () => {
+      const current = read();
+      const next = JSON.stringify([current.index, current.id, current.steps]);
+      if (next !== key) { key = next; invalidate(); }
+      if (settled) return;
+      if (busy()) { settled = false; quiet = 0; return; }
+      if (++quiet < 2) return;
+      settled = true;
+      const snapshot = state();
+      for (const done of waiting) done(snapshot);
+      waiting.clear();
+      emit(snapshot);
+    };
+    const whenSettled = ({ timeout = 10000 } = {}) => {
+      if (!Number.isFinite(timeout) || timeout <= 0) return Promise.reject(new Error("CracktroDeck: settle timeout must be positive"));
+      const current = state();
+      if (current.settled) return Promise.resolve(current);
+      if (settled) invalidate();
+      return new Promise((resolve, reject) => {
+        const done = snapshot => { clearTimeout(timer); waiting.delete(done); resolve(snapshot); };
+        const timer = setTimeout(() => {
+          waiting.delete(done);
+          reject(new Error(`CracktroDeck: did not settle within ${timeout}ms`));
+        }, timeout);
+        waiting.add(done);
+      });
+    };
+    return { state, invalidate, frame, whenSettled };
+  };
   // Split text into per-character spans so each letter can move on its own.
   let charIndex = 0;
   const letters = (text, cls = "") =>
@@ -62,6 +127,7 @@
   // Light Markdown for one generated-item body line: heading, list, task box and quote markers, **bold**, `code`, [text](link)
   // as text. Builds DOM nodes (never innerHTML) so item text cannot inject markup.
   const evdMd = text => {
+    const h = chromeElement;
     const ln = String(text || "");
     let m = /^(\s*)(#{1,6})\s+(.*)$/.exec(ln),
       cls = "evd-p",
@@ -110,7 +176,7 @@
       if (sm.some(n => !Number.isInteger(n) || n < sf || n > sf + sl.length - 1)) fail(`source mark lines must lie in ${sf}-${sf + sl.length - 1}`);
       pinned(source.href, sf, sl.length);
     }
-    const b = h("button", {
+    const b = chromeElement("button", {
       class: "evb",
       type: "button",
       "aria-haspopup": "dialog",
@@ -128,7 +194,7 @@
   // started a workflow. The phone slides down over a blue-glow dot-grid backdrop and back up on close before detaching.
   // While open, the rest of the page is inert and a capturing keydown listener swallows deck keys (Esc closes, Tab cycles
   // its controls); the overlay stops click and touch propagation, so swipes and clicks never reach the deck.
-  const phoneEl = h("div", { class: "awd", role: "dialog", "aria-modal": "true" });
+  const phoneEl = chromeElement("div", { class: "awd", role: "dialog", "aria-modal": "true" });
   let phoneBack = null,
     phoneInert = [],
     phoneT = 0,
@@ -143,6 +209,7 @@
   };
   /** @param {CracktroDeck.Phone} cfg */
   const phone = cfg => {
+    const h = chromeElement;
     const { title, subtitle, chip, message, reply, label = "Message", time = "9:41" } = cfg || /** @type {any} */ {};
     if (!title) throw new Error("CracktroDeck.phone: title is required");
     if (typeof message !== "string" || !message) throw new Error("CracktroDeck.phone: message must be a non-empty string");
@@ -433,7 +500,7 @@
   };
   const awGrid = n => AW_GRID[n] || 24;
   const awPaths = n => {
-    if (!AW_ICONS[n]) throw new Error(`CracktroDeck.aw: unknown icon "${n}"; known: ${Object.keys(AW_ICONS).join(", ")}`);
+    if (!Object.hasOwn(AW_ICONS, n)) throw new Error(`CracktroDeck.aw: unknown icon "${n}"; known: ${Object.keys(AW_ICONS).join(", ")}`);
     return AW_ICONS[n].map(d => `<path d="${d}"/>`).join("");
   };
   // fill null or "" omits the attribute so the mark inherits its group's fill.
@@ -1933,16 +2000,17 @@
   const now = () => performance.now() - clockOff;
   const motionSubs = new Set();
   osReduced.addEventListener?.("change", () => motionSubs.forEach(f => f()));
-  // original media text of each reduced-motion rule; while animations are off it is rewritten to always match
+  // Keep original media text so motion and explicit desktop viewport overrides can be combined safely.
   const rmText = new WeakMap();
   const paintMotionCss = () => {
     const walk = rules => {
       for (const r of rules) {
         if (r instanceof CSSMediaRule) {
           let orig = rmText.get(r);
-          if (orig == null && RM_TEST.test(r.media.mediaText)) rmText.set(r, (orig = r.media.mediaText));
+          if (orig == null && (DESKTOP_VIEWPORT || RM_TEST.test(r.media.mediaText))) rmText.set(r, (orig = r.media.mediaText));
           if (orig != null) {
-            const want = motionOff ? orig.replace(RM_ALL, "(min-width: 0px)") : orig;
+            const motion = motionOff ? orig.replace(RM_ALL, "(min-width: 0px)") : orig;
+            const want = DESKTOP_VIEWPORT ? desktopMedia(motion, DESKTOP_VIEWPORT) : motion;
             if (r.media.mediaText !== want) r.media.mediaText = want;
           }
         }
@@ -1961,7 +2029,7 @@
     document.documentElement.classList.toggle("motion-off", motionOff);
   };
   // style sheets added later (the deck's CSS, a lazily opened dialog) follow the current setting
-  new MutationObserver(() => motionOff && paintMotionCss()).observe(document.head, { childList: true });
+  new MutationObserver(() => (motionOff || DESKTOP_VIEWPORT) && paintMotionCss()).observe(document.head, { childList: true, subtree: true });
   const setMotionOff = off => {
     motionOff = !!off;
     paintMotionCss();
@@ -1970,7 +2038,7 @@
   if (motionOff) paintMotionCss();
 
   // ---------- runtime styles ----------
-  const runtimeCss = (W, H) => `
+  const runtimeCss = (W, H) => chromeSelector(`
   /* safe-area insets (notch, home indicator) are 0 unless the page is drawn edge to edge (viewport-fit=cover) */
   :root { --mono: ui-monospace, Menlo, monospace; --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
   /* chrome tokens for dark bands (body.light keeps its own greys); a skin's tokens override them inline on <html> */
@@ -3023,7 +3091,7 @@
   @keyframes cw-pop { from { opacity: 0; scale: .6; } }
   @keyframes cw-spin { to { rotate: 360deg; } }
   @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span { animation: none; } .cw-face { transition: none; } }
-  `;
+  `);
 
   // ---------- create ----------
   // config: { slides (array, or factory receiving services), themes, bands, solo, prototypes, tours, last, sound, css, width, height }.
@@ -3032,10 +3100,19 @@
   /** @type {CracktroDeck.Controller | null} the deck the last create() built, for scripts and tests */
   let DECK = null;
   function create(config = {}) {
+    const h = chromeElement;
     const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null } = config;
+    const viewport = desktopViewport(config, location.search);
+    if (viewport && Object.values(viewport).every(n => Number.isFinite(n) && n >= 320 && n <= 16384)) {
+      DESKTOP_VIEWPORT = viewport;
+      document.body.classList.add("cr-force-desktop");
+      let meta = document.querySelector('meta[name="viewport"]');
+      if (!meta) document.head.append(meta = deckElement("meta", { name: "viewport" }));
+      meta.setAttribute("content", `width=${viewport.width}, viewport-fit=cover`);
+    }
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
-    const services = { h, letters, resetIndex, font, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, letters, resetIndex, font, sound: sfx, current: () => slides[cur] };
     const slides = typeof config.slides === "function" ? config.slides(services) : [...(config.slides || [])];
     if (!slides.length) throw new Error("CracktroDeck.create: no slides");
     // Skins (data only): config.skins maps a name to an overlay of band themes, chrome tokens, typography and
@@ -3256,8 +3333,8 @@
           else if (s.experimental) s.el.append(h("div", { class: "xbadge", "aria-label": `Experimental: ${s.experimental}` }, "Experimental", h("span", {}, s.experimental)));
           if (s.evidence) {
             const b = evidence(s.evidence);
-            b.classList.add("evb-slot");
-            if (PROTO[s.group] || s.experimental) b.classList.add("evb-low");
+            b.classList.add("cr-evb-slot");
+            if (PROTO[s.group] || s.experimental) b.classList.add("cr-evb-low");
             s.el.append(b);
           }
           slides.push(s);
@@ -3692,7 +3769,7 @@
       zmBtn.setAttribute("aria-pressed", String(zoomOn));
       clBtn.classList.toggle("on", !!slides[cur]?.ink?.length);
       if (spotOn) paintSpot();
-      if (PRESENTER) for (const b of document.querySelectorAll(".prv-ctl [data-ink]")) b.setAttribute("aria-pressed", String(inkTool === /** @type {HTMLElement} */ (b).dataset.ink));
+      if (PRESENTER) for (const b of document.querySelectorAll(".cr-prv-ctl [data-ink]")) b.setAttribute("aria-pressed", String(inkTool === /** @type {HTMLElement} */ (b).dataset.ink));
     }
     function setInk(tool) {
       inkTool = tool;
@@ -3788,7 +3865,7 @@
     addEventListener(
       "wheel",
       e => {
-        if (!(zoomOn || spotOn) || e.ctrlKey || inkBlocked() || /** @type {Element} */ (e.target).closest?.(".notes")) return;
+        if (!(zoomOn || spotOn) || e.ctrlKey || inkBlocked() || /** @type {Element} */ (e.target).closest?.(".cr-notes")) return;
         e.preventDefault();
         const f = Math.exp(-Math.max(-1, Math.min(1, e.deltaY / 100)) * 0.12);
         if (zoomOn) zoomBy(f, false);
@@ -3800,7 +3877,7 @@
     function inkLayer(s) {
       if (!s.inkEl) {
         s.inkEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        s.inkEl.setAttribute("class", "ink");
+        s.inkEl.setAttribute("class", "cr-ink");
         s.inkEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
         s.inkEl.setAttribute("aria-hidden", "true");
         s.el.append(s.inkEl);
@@ -4368,25 +4445,40 @@
       pdfStill = false, // the export holds the current slide's still() frame: no tick
       bgN = null, // slide whose THEME the background shows while a staged light/dark swap is pending
       navN = 0; // moves started; a click that navigates already gets the slide whoosh, so no button tick
+    const timedPending = () => {
+      const remaining = slides[cur]?.remaining?.() ?? 0;
+      return Number.isFinite(remaining) && remaining > 0;
+    };
+    const settlement = createSettler(
+      () => ({ index: cur, id: slides[cur]?.id || "", steps: slideSteps() }),
+      () => cur < 0 || !!document.getElementById("cracktro-loader") || document.fonts?.status === "loading" ||
+        (!readingMode && (!!redT || timedPending() ||
+          [...(slides[cur]?.el.querySelectorAll("img") || [])].some(img => !img.complete) ||
+          [slides[cur]?.el, wash, progress, dots, stp].some(el => (el?.getAnimations?.({ subtree: true }) || []).some(a =>
+            (a.pending || a.playState === "running") && Number.isFinite(a.effect?.getComputedTiming().endTime))))),
+      state => dispatchEvent(new CustomEvent("cracktro:settled", { detail: state }))
+    );
     // entering a "red" slide forward: the current slide first fades to red, then the red slide enters under the wash
-    function go(n) {
+    function go(n, { restart = false } = {}) {
       n = Math.max(0, Math.min(slides.length - 1, n));
       if (redT) return;
+      if (restart && ret?.n === n) { ret = null; resumed = null; paintTourP(); }
       // coming back to the slide a jump left, by any route, resumes the tour there
-      if (ret && !view && n === ret.n) return (navN++, resumeTour());
+      if (!restart && ret && !view && n === ret.n) return (navN++, resumeTour());
       if (!vis(n)) {
         // jumping outside the tour leaves it, parking its slide (a jump from outside keeps the first return point)
         if (view && cur >= 0 && vis(cur)) ret = { view, n: cur, at: performance.now(), off: clockOff };
         setView(null, true);
       }
-      if (n === cur) return;
+      if (n === cur && !restart) return;
+      settlement.invalidate();
       navN++;
       if (cur >= 0 && n > cur && slides[n].red && !slides[cur].red && !readingMode && !reducedMotion()) {
         paintWash(THEME[slides[n].group]);
         wash.classList.add("on", "cover");
         redT = setTimeout(() => {
           redT = null;
-          show(n, true);
+          show(n, true, restart ? 1 : undefined);
         }, 900);
         return;
       }
@@ -4401,16 +4493,16 @@
           document.body.classList.toggle("light", !!THEME[slides[n].group].light);
           redT = setTimeout(() => {
             redT = null;
-            show(n, true);
+            show(n, true, restart ? 1 : undefined);
           }, 900);
         }, 600);
         return;
       }
-      show(n);
+      show(n, false, restart ? 1 : undefined);
     }
     // siblings in a group push left (right going back); crossing into another group slides up (down going back)
-    function show(n, covered) {
-      const dir = cur >= 0 && n < cur ? -1 : 1;
+    function show(n, covered, direction) {
+      const dir = direction ?? (cur >= 0 && n < cur ? -1 : 1);
       if (slides[n].red) paintWash(THEME[slides[n].group]);
       wash.classList.toggle("on", !!slides[n].red);
       if (!readingMode) {
@@ -4554,7 +4646,7 @@
       vnb.setAttribute("aria-label", label);
       vnb.setAttribute("aria-keyshortcuts", back ? "U" : "ArrowDown");
       vnb.title = `${label} (${back ? "U" : "↓"})`;
-      vnb.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${back ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7"}"/></svg><span class="vnb-t">${at ? `${at}/${N}` : N}</span>`;
+      vnb.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${back ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7"}"/></svg><span class="cr-vnb-t">${at ? `${at}/${N}` : N}</span>`;
       vnb._nav = back ? () => go(slides.indexOf(col)) : () => vstep(1);
     }
     // Cmd/Alt+Left/Right, the dock arrows and swipes always change slide; Right/Space/Enter and Left/Backspace
@@ -4568,8 +4660,20 @@
         if (i != null) go(i);
       },
       // a consumed step is mirrored to a linked presenter or audience window (see ---------- presenter ----------)
-      stepNext = () => parked() || (slides[cur].onNext?.() ? (sfx.touch(), sfx.step(1), post({ t: "step", d: 1, n: cur })) : next()),
-      stepPrev = () => parked() || (slides[cur].onPrev?.() ? (sfx.touch(), sfx.step(-1), post({ t: "step", d: -1, n: cur })) : prev());
+      stepNext = () => stepSlide(1),
+      stepPrev = () => stepSlide(-1);
+    function stepSlide(direction) {
+      if (parked() || redT) return false;
+      settlement.invalidate();
+      if ((direction > 0 ? slides[cur].onNext : slides[cur].onPrev)?.call(slides[cur])) {
+        sfx.touch();
+        sfx.step(direction);
+        post({ t: "step", d: direction, n: cur });
+        return true;
+      }
+      (direction > 0 ? next : prev)();
+      return false;
+    }
 
     let jumpBuf = "",
       jumpT = null;
@@ -4591,7 +4695,7 @@
         return;
       }
       if (fz.open || smp.open || accessibility.open || shr.open || wizOpen() || evdOpen()) return; // dialogs handle their own keys
-      if (target.closest?.(".notes") && !["n", "N", "Escape"].includes(e.key)) return;
+      if (target.closest?.(".cr-notes") && !["n", "N", "Escape"].includes(e.key)) return;
       if (inkKey(e)) {
         e.preventDefault();
         return;
@@ -4698,7 +4802,7 @@
       e => {
         if (!e.isTrusted || readingMode || typeof sfx.ui !== "function") return;
         const el = e.target instanceof Element ? e.target.closest(UI_SEL) : null;
-        if (!el || el.matches(':disabled, [aria-disabled="true"]') || el.closest(".ct-a11y, [aria-controls='cracktro-a11y']")) return;
+        if (!el || el.matches(':disabled, [aria-disabled="true"]') || el.closest("#cracktro-a11y, [aria-controls='cracktro-a11y']")) return;
         const heard = sfx.played,
           moved = navN;
         setTimeout(() => {
@@ -4723,7 +4827,7 @@
       ty = null,
       pinch0 = null,
       ownsPinch = false;
-    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".notes, dialog, input, textarea, select, [contenteditable]");
+    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".cr-notes, dialog, input, textarea, select, [contenteditable]");
     const pageZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
     const spread = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
     const webkitGestures = "GestureEvent" in window;
@@ -5191,7 +5295,7 @@
         el = /** @type {HTMLElement} */ s.el.cloneNode(true);
       el.classList.remove("leaving", "fadeout", "up-in", "up-out", "down-in", "down-out");
       el.classList.add("active");
-      el.querySelector(":scope > svg.ink")?.remove();
+      el.querySelector(":scope > svg.cr-ink")?.remove();
       pvIds(el);
       // canvases clone blank: copy their pixels
       const from = s.el.querySelectorAll("canvas"),
@@ -5596,8 +5700,8 @@
     // wall-clock end, rounded up to the minute so "back at" is never early
     const tmrWall = t => new Date(Math.ceil(t / TMR_MIN) * TMR_MIN).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     const tmrDial = h("div", { class: "tmr-dial" });
-    tmrDial.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tmr-tr" cx="50" cy="50" r="46"/><circle class="tmr-arc" cx="50" cy="50" r="46" pathLength="1"/></svg>';
-    const tmrArc = tmrDial.querySelector(".tmr-arc");
+    tmrDial.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="cr-tmr-tr" cx="50" cy="50" r="46"/><circle class="cr-tmr-arc" cx="50" cy="50" r="46" pathLength="1"/></svg>';
+    const tmrArc = tmrDial.querySelector(".cr-tmr-arc");
     const tmrKind = h("p", { class: "tmr-k" }, "Break");
     const tmrTime = h("p", { class: "tmr-n", role: "timer" });
     const tmrSub = h("p", { class: "tmr-s", "aria-live": "polite" });
@@ -5824,7 +5928,7 @@
       evdPeer = false; // closed on a peer's message: not sent back, focus stays put
     const evdOpen = () => evd.open;
     document.body.append(evd);
-    const evbs = n => [...slides[n].el.querySelectorAll(".evb")];
+    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb")];
     evidenceShow = (cfg, trigger) => {
       if (lobby || evd.open) return;
       const peer = peerView;
@@ -6180,7 +6284,7 @@
         NS = "http://www.w3.org/2000/svg";
       const s = (tag, attrs = {}, ...kids) => {
         const el = document.createElementNS(NS, tag);
-        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, k === "class" ? chromeClasses(v) : v);
         el.append(...kids.flat().filter(k => k != null));
         return el;
       };
@@ -6266,19 +6370,19 @@
       const actsFor = k => rows.filter(([keys]) => keys.some(key => chord(key).includes(k))).map(([keys, act]) => `${keys.filter(key => chord(key).includes(k)).join(", ")}: ${act}`);
       const light = (keys, arcSel, text) => {
         svg.querySelectorAll(".hot").forEach(el => el.classList.remove("hot"));
-        keys.forEach(k => svg.querySelectorAll(`.kb-k[data-k="${CSS.escape(k)}"]`).forEach(el => el.classList.add("hot")));
+        keys.forEach(k => svg.querySelectorAll(`.cr-kb-k[data-k="${CSS.escape(k)}"]`).forEach(el => el.classList.add("hot")));
         arcSel.forEach(el => el.classList.add("hot"));
         cap.textContent = text;
       };
       svg.addEventListener("pointerover", e => {
-        const arc = e.target.closest(".kb-arc"),
-          key = e.target.closest(".kb-k.on");
+        const arc = e.target.closest(".cr-kb-arc"),
+          key = e.target.closest(".cr-kb-k.on");
         if (arc) {
           const parts = arc.dataset.parts.split(" ");
           light(parts, [arc], `${parts.join(arc.classList.contains("seq") ? " then " : "+")}: ${combos.get(parts.join("+")).acts.join(" · ")}`);
         } else if (key) {
           const k = key.dataset.k,
-            linked = [...svg.querySelectorAll(".kb-arc")].filter(a => a.dataset.parts.split(" ").includes(k));
+            linked = [...svg.querySelectorAll(".cr-kb-arc")].filter(a => a.dataset.parts.split(" ").includes(k));
           light([k, ...linked.flatMap(a => a.dataset.parts.split(" "))], linked, actsFor(k).join(" · "));
         } else light([], [], HINT);
       });
@@ -6299,7 +6403,7 @@
       const NS = "http://www.w3.org/2000/svg";
       const s = (tag, attrs = {}, ...kids) => {
         const el = document.createElementNS(NS, tag);
-        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, k === "class" ? chromeClasses(v) : v);
         el.append(...kids.flat().filter(k => k != null));
         return el;
       };
@@ -6434,7 +6538,7 @@
         if (smpDesign) t.setAttribute("aria-pressed", String(smpSel.has(i)));
         else t.removeAttribute("aria-pressed");
       });
-      smpBody.querySelectorAll(".smp-bx").forEach((x, b) => {
+      smpBody.querySelectorAll(".cr-smp-bx").forEach((x, b) => {
         const idx = bandIdx(b),
           k = idx.filter(i => smpSel.has(i)).length;
         x.checked = k === idx.length;
@@ -6583,10 +6687,10 @@
     };
     // a column spans its pattern plus examples, capped at the grid's track count, so short columns share a line with other tiles
     const smpFit = () => {
-      const grid = smpBody.querySelector(".smp-tiles");
+      const grid = smpBody.querySelector(".cr-smp-tiles");
       if (!grid || !smp.open) return;
       const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-      for (const c of smpBody.querySelectorAll(".smp-col")) c.style.setProperty("--gc", `span ${Math.min(cols, +c.dataset.n)}`);
+      for (const c of smpBody.querySelectorAll(".cr-smp-col")) c.style.setProperty("--gc", `span ${Math.min(cols, +c.dataset.n)}`);
     };
     new ResizeObserver(smpFit).observe(smpBody);
     // staggered entrance rippling out from the current slide, capped so far tiles do not lag
@@ -6603,8 +6707,8 @@
         t.style.setProperty("--d", smpDelay(i));
       });
       // band headers enter with their first tile; a column's dotted rule with its first example
-      for (const l of smpBody.querySelectorAll(".smp-l[data-n]")) l.style.setProperty("--d", smpDelay(+l.dataset.n));
-      for (const k of smpBody.querySelectorAll(".smp-kids")) k.style.setProperty("--d", k.firstChild.style.getPropertyValue("--d"));
+      for (const l of smpBody.querySelectorAll(".cr-smp-l[data-n]")) l.style.setProperty("--d", smpDelay(+l.dataset.n));
+      for (const k of smpBody.querySelectorAll(".cr-smp-kids")) k.style.setProperty("--d", k.firstChild.style.getPropertyValue("--d"));
       smpPaint();
       smp.showModal();
       smpFit();
@@ -7138,7 +7242,7 @@
         img.src = "";
       }
       crop(gridc, gridc.width / innerWidth);
-      const skip = el => el.classList?.contains("evb-slot");
+      const skip = el => el.classList?.contains("cr-evb-slot");
       paint(await lib.picture(s.el, { width: W, height: H, skip }));
       return { jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) };
     }
@@ -8002,8 +8106,12 @@
     let bph = 0,
       bpt = null;
 
-    let stageFrame = 0;
     function frame(t) {
+      requestAnimationFrame(frame);
+      if (readingMode) {
+        settlement.frame();
+        return;
+      }
       const dpr = Math.min(devicePixelRatio || 1, 2);
       const cw = innerWidth,
         ch = innerHeight;
@@ -8132,7 +8240,7 @@
       if (!lobby && !parked() && !evdOpen() && !pdfStill) slides[cur]?.tick?.(t - clockOff);
       paintSteps();
       if (PRESENTER) pvTick();
-      stageFrame = requestAnimationFrame(frame);
+      settlement.frame();
     }
 
     // ---------- low vision reading view ----------
@@ -8266,12 +8374,12 @@
         clearTimeout(jumpT);
         sfx.cut();
         sfx.techno(0);
-        cancelAnimationFrame(stageFrame);
         bpt = null;
         readingPaused = performance.now();
       }
       reader.hidden = !on;
       for (const element of [document.documentElement, document.body]) element.classList.toggle("cracktro-reading", on);
+      settlement.invalidate();
       if (on) {
         readCurrent = -1;
         if (cur >= 0) paintReader(cur);
@@ -8281,7 +8389,6 @@
         else clockOff += performance.now() - readingPaused;
         readingNeedsEnter = false;
         sfx.techno(slides[cur]?.techno || 0);
-        stageFrame = requestAnimationFrame(frame);
         window.scrollTo(0, 0);
         if (focus) (accessibilityLauncher || smBtn).focus({ preventScroll: true });
       }
@@ -8294,7 +8401,7 @@
     followHash();
     if (EMBED) embedPlay();
     if (!readingMode) post({ t: "hello" }, true);
-    if (!readingMode) stageFrame = requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
     dismissLoader();
     // tour(name) starts a config.tours entry at its first slide; tour(null) shows every slide again
     const tour = name => {
@@ -8330,6 +8437,9 @@
       band,
       current: () => cur,
       setView: mode => setDisplayMode(mode, mode !== undefined, mode !== undefined),
+      state: settlement.state,
+      whenSettled: settlement.whenSettled,
+      step: (direction = 1) => stepSlide(direction < 0 ? -1 : 1),
       tour,
       tours: () => Object.keys(TOURS),
       // read-only: a tour's slide ids in deck order (agents export tours for story/check.mjs --tours)

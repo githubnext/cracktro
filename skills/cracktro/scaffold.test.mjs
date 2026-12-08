@@ -1,20 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { ENGINE, ENGINE_DIR, LAYOUT, loaderBody, loaderHead, readLayout, starterDeck, starterIndex, starterSlides, syncMeta, syncPeopleMeta } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
-import { parseSlides } from "./build/slides.js";
+import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
 
-test("scaffold writes a valid starter deck and keeps existing talk files", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cracktro-scaffold-"));
+function fixture(t) {
+  const dir = mkdtempSync(join(ROOT, ".cracktro-scaffold-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  execFileSync("git", ["init", "--quiet", dir]);
+  return dir;
+}
+
+test("scaffold writes a valid starter deck and keeps existing talk files", t => {
+  const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
   assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
@@ -61,8 +67,118 @@ test("scaffold writes a valid starter deck and keeps existing talk files", () =>
   assert.equal(parseSlides(starterSlides("Talk"))[0].heading, "Talk");
 });
 
-test("scaffold defaults the starter title to the repository name", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cracktro-default-title-"));
+test("fresh starter page satisfies metadata injection with safely escaped title and layout URL", t => {
+  const dir = fixture(t);
+  const title = 'Talk " & <tag> </script><!--\u2028\u2029';
+  const url = 'https://example.com/talk/?q="&tag=</script>';
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: '${url}'\n---\n`);
+  execFileSync("node", [SCAFFOLD, "--title", title], { cwd: dir, encoding: "utf8" });
+  const html = readFileSync(join(dir, "deck/index.html"), "utf8");
+  assert.ok(html.includes('<title>Talk &quot; &amp; &lt;tag&gt; &lt;/script&gt;&lt;!--\u2028\u2029</title>'));
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  assert.equal(blocks.length, 1);
+  assert.doesNotMatch(blocks[0][1], /[<>&\u2028\u2029]/);
+  const metadata = JSON.parse(blocks[0][1]);
+  assert.equal(metadata["@type"], "PresentationDigitalDocument");
+  assert.equal(metadata.name, title);
+  assert.equal(metadata.url, url);
+  assert.equal(metadata.inLanguage, "en");
+  assert.deepEqual(metadata.hasPart, []);
+  assert.match(html, /<!-- AGENT GUIDE/);
+  assert.equal(html.match(/@slide-index-begin/g).length, 1);
+  assert.equal(html.match(/@slide-index-end/g).length, 1);
+  assert.match(html, /Ctrl\+3: break timer/);
+  assert.match(html, /G: slide map/);
+  for (const tag of [
+    '<meta name="description"',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:title"',
+    '<meta property="og:description"',
+    '<meta name="twitter:card" content="summary">',
+    '<meta name="twitter:title"',
+    '<meta name="twitter:description"',
+  ]) assert.ok(html.includes(tag), tag);
+  const escapedUrl = 'https://example.com/talk/?q=&quot;&amp;tag=&lt;/script&gt;';
+  for (const tag of [
+    `<link rel="canonical" href="${escapedUrl}">`,
+    `<meta property="og:url" content="${escapedUrl}">`,
+    `<meta name="twitter:url" content="${escapedUrl}">`,
+  ]) assert.ok(html.includes(tag), tag);
+  const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(match => match[1]);
+  assert.deepEqual(scripts, ["./runtime.js", "./captions.js", "./deck.js"]);
+  const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
+  const enhanced = injectSlideMetadata(html, slides, url);
+  assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
+  assert.ok(enhanced.includes("#feature-stage"));
+  assert.equal(readFileSync(join(dir, "deck/captions.js"), "utf8"), renderCaptions(slides));
+});
+
+test("starter without a public URL does not invent canonical or social URLs", () => {
+  const html = starterIndex("Local talk");
+  assert.doesNotMatch(html, /rel="canonical"|property="og:url"|name="twitter:url"/);
+  assert.match(html, /"url":""/);
+  assert.doesNotThrow(() => injectSlideMetadata(html, parseSlides(starterSlides("Local talk")), ""));
+});
+
+test("minimal starter has a title, one generated band, content and finale", t => {
+  const dir = fixture(t);
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", 'Small "talk"', "--minimal"], { cwd: dir, encoding: "utf8" });
+  const read = file => readFileSync(join(dir, "talk", file), "utf8");
+  const deck = read("deck.js");
+  const slides = parseSlides(read("slides.md"));
+  assert.deepEqual(slides.map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
+  assert.equal(slides[0].heading, 'Small "talk"');
+  assert.equal(slides[1].summary.startsWith("Band header (Your story):"), true);
+  let config;
+  runInNewContext(deck, { window: { CracktroDeck: { create: value => (config = value) } } });
+  const rendered = config.slides({ h: (tag, attrs, ...children) => new TestElement(tag, attrs, children) });
+  assert.deepEqual(Array.from(rendered, slide => slide.id), ["title", "first-idea", "next-step"]);
+  assert.deepEqual(Array.from(config.bands.story), ["Your story", "Replace this band with your first chapter", "your-story"]);
+  assert.equal(rendered[0].el.textContent, 'Small "talk"Your audience. Your story.');
+  assert.equal(rendered.at(-1).group, config.last);
+  assert.ok(rendered.every(slide => /What:.*\nWhy:.*\nWhen:/.test(slide.notes)));
+  execFileSync("node", ["--check", join(dir, "talk/deck.js")]);
+  assert.doesNotMatch(deck, /feature-stage|gh skills add|const TOURS/);
+  assert.deepEqual(parseSlides(starterSlides("Small talk", true)).map(slide => slide.id), slides.map(slide => slide.id));
+  assert.equal(read("captions.js"), renderCaptions(slides));
+  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js"].map(file => [file, read(file)]));
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Replacement tutorial"], { cwd: dir, encoding: "utf8" });
+  for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved when minimal is omitted`);
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Replacement skeleton", "--minimal"], { cwd: dir, encoding: "utf8" });
+  for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved on minimal rerun`);
+});
+
+test("minimal option cannot replace an existing tutorial or its captions", t => {
+  const dir = fixture(t);
+  const run = args => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Tutorial", ...args], { cwd: dir, encoding: "utf8" });
+  run([]);
+  const files = ["index.html", "deck.js", "slides.md", "captions.js"];
+  const before = files.map(file => readFileSync(join(dir, "talk", file), "utf8"));
+  assert.match(run(["--minimal"]), /new: none/);
+  files.forEach((file, i) => assert.equal(readFileSync(join(dir, "talk", file), "utf8"), before[i], file));
+  assert.match(before[1], /feature-stage/);
+});
+
+test("--reading refreshes static captions and reading metadata without replacing the deck", t => {
+  const dir = fixture(t);
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "deck", ...args], { cwd: dir, encoding: "utf8" });
+  run("--title", "Test");
+  const deckPath = join(dir, "deck/deck.js");
+  const captionsPath = join(dir, "deck/captions.js");
+  const slidesPath = join(dir, "deck/slides.md");
+  const original = readFileSync(captionsPath, "utf8");
+  writeFileSync(deckPath, "// keep this deck\n");
+  writeFileSync(slidesPath, readFileSync(slidesPath, "utf8").replace("Welcome to Cracktro.", "Welcome to the updated talk."));
+  run();
+  assert.equal(readFileSync(captionsPath, "utf8"), original);
+  run("--reading");
+  assert.match(readFileSync(captionsPath, "utf8"), /Welcome to the updated talk/);
+  assert.equal(readFileSync(deckPath, "utf8"), "// keep this deck\n");
+});
+
+test("scaffold defaults the starter title to the repository name", t => {
+  const dir = fixture(t);
   execFileSync("node", [SCAFFOLD, "--dir", "deck"], {
     cwd: dir,
     encoding: "utf8",
@@ -79,8 +195,8 @@ test("readLayout parses front matter keys", () => {
   assert.deepEqual(readLayout("# no front matter"), {});
 });
 
-test("scaffold follows the layout file and refuses to guess without one", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cracktro-layout-"));
+test("scaffold follows the layout file and refuses to guess without one", t => {
+  const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--title", "T"], { cwd: dir, encoding: "utf8", stdio: "pipe" });
   assert.throws(run, /setup\.md/);
   mkdirSync(join(dir, ".github"));
@@ -90,10 +206,12 @@ test("scaffold follows the layout file and refuses to guess without one", () => 
   assert.ok(existsSync(join(dir, "site/static/talk/runtime.js")));
   assert.ok(existsSync(join(dir, ".github/talk/slides.md")));
   assert.ok(!existsSync(join(dir, "site/static/talk/slides.md")));
+  const slides = parseSlides(readFileSync(join(dir, ".github/talk/slides.md"), "utf8"));
+  assert.equal(readFileSync(join(dir, "site/static/talk/captions.js"), "utf8"), renderCaptions(slides));
 });
 
-test("loadLayout resolves deck, slides, serve and page against the repository root", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cracktro-load-layout-"));
+test("loadLayout resolves deck, slides, serve and page against the repository root", t => {
+  const dir = fixture(t);
   mkdirSync(join(dir, ".github"));
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nurl: https://example.com/talk/\n---\n");
   assert.deepEqual(loadLayout(dir), {
@@ -120,9 +238,9 @@ test("loadLayout resolves deck, slides, serve and page against the repository ro
 });
 
 // The layout's people mode reaches the runtime (aw.people, aw.who) through the deck page's cracktro-people meta.
-test("scaffold mirrors the layout's people mode into the deck page", () => {
+test("scaffold mirrors the layout's people mode into the deck page", t => {
   assert.match(starterIndex("T"), /<meta name="cracktro-people" content="mascots">/);
-  const dir = mkdtempSync(join(tmpdir(), "cracktro-people-"));
+  const dir = fixture(t);
   mkdirSync(join(dir, ".github"));
   const index = join(dir, "talk/index.html");
   const run = people => {
@@ -135,14 +253,12 @@ test("scaffold mirrors the layout's people mode into the deck page", () => {
   writeFileSync(index, readFileSync(index, "utf8").replace(/\s*<meta name="cracktro-people"[^>]*>/, ""));
   assert.deepEqual(run("mascots"), ['<meta name="cracktro-people" content="mascots">']);
   assert.equal(syncPeopleMeta('<meta charset="utf-8">', "github"), '<meta charset="utf-8">\n<meta name="cracktro-people" content="github">\n');
-  const { deck, people } = loadLayout(ROOT);
-  assert.match(readFileSync(join(deck, "index.html"), "utf8"), new RegExp(`<meta name="cracktro-people" content="${people}">`), "index.html must carry the layout's people mode");
 });
 
 // The layout's engines mode reaches aw.pickEngine through the cracktro-engines meta: workflow (default) or random.
-test("scaffold mirrors the layout's engines mode into the deck page", () => {
+test("scaffold mirrors the layout's engines mode into the deck page", t => {
   assert.match(starterIndex("T"), /<meta name="cracktro-engines" content="workflow">/);
-  const dir = mkdtempSync(join(tmpdir(), "cracktro-engines-"));
+  const dir = fixture(t);
   mkdirSync(join(dir, ".github"));
   const index = join(dir, "talk/index.html");
   const run = engines => {
@@ -157,15 +273,14 @@ test("scaffold mirrors the layout's engines mode into the deck page", () => {
   assert.equal(syncMeta('<meta charset="utf-8">', "engines", "random"), '<meta charset="utf-8">\n<meta name="cracktro-engines" content="random">\n');
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nengines: shuffle\n---\n");
   assert.throws(() => loadLayout(dir), /engines "shuffle" is not one of workflow, random/);
-  const { deck, engines } = loadLayout(ROOT);
-  assert.match(readFileSync(join(deck, "index.html"), "utf8"), new RegExp(`<meta name="cracktro-engines" content="${engines}">`), "index.html must carry the layout's engines mode");
 });
 
 // The loader must paint before any script runs: inline, ahead of deferred scripts, and identical to the scaffold's.
-test("deck pages paint the first-paint loader before deferred scripts", () => {
+test("deck pages paint the first-paint loader before deferred scripts", t => {
   const starter = starterIndex("My <talk>");
-  const { deck } = loadLayout(ROOT);
-  const page = readFileSync(join(deck, "index.html"), "utf8");
+  const dir = fixture(t);
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
+  const page = readFileSync(join(dir, "talk/index.html"), "utf8");
   for (const html of [starter, page]) {
     const at = html.indexOf('<div id="cracktro-loader"');
     assert.ok(at > 0 && html.includes(loaderHead), "loader markup and styles");
@@ -178,15 +293,17 @@ test("deck pages paint the first-paint loader before deferred scripts", () => {
   assert.ok(page.includes(loaderBody(title, home)), "index.html loader differs from scaffold.mjs loaderBody; edit both");
 });
 
-// This repository's deck vendors the engine (scaffold.mjs); engine/ is what `gh skill install` ships, so the copies
-// must stay identical. A file absent from the deck may sit in `serve` (gh-aw's Mona Sans: docs/public/fonts/).
-test("engine/ matches the engine vendored in this repository's deck", () => {
-  const { deck, serve } = loadLayout(ROOT);
+test("scaffold refreshes all engine files without replacing the talk", t => {
+  const dir = fixture(t);
+  const run = () => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Refresh"], { cwd: dir, encoding: "utf8" });
+  run();
+  for (const file of ENGINE) writeFileSync(join(dir, "talk", file), "outdated");
+  writeFileSync(join(dir, "talk/deck.js"), "// preserved talk\n");
+  run();
   for (const file of ENGINE) {
-    const copy = [join(deck, file), join(serve, file)].find(existsSync);
-    assert.ok(copy, `${file}: not vendored in ${deck} or ${serve}`);
-    assert.ok(readFileSync(copy).equals(readFileSync(join(ENGINE_DIR, file))), `${copy} differs from ${join(ENGINE_DIR, file)}; edit both (or rerun scaffold.mjs) so they match`);
+    assert.deepEqual(readFileSync(join(dir, "talk", file)), readFileSync(join(ENGINE_DIR, file)), file);
   }
+  assert.equal(readFileSync(join(dir, "talk/deck.js"), "utf8"), "// preserved talk\n");
 });
 
 class TestElement {

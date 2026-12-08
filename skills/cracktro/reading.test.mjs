@@ -91,10 +91,10 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js(readMode), "stage");
   const dockGap = (left, right) => js(`document.querySelector('${right}').getBoundingClientRect().left -
     document.querySelector('${left}').getBoundingClientRect().right`);
-  assert.equal(await dockGap(".smb", ".fzb"), 6);
-  assert.equal(await dockGap(".ntb", ".smb"), 6);
+  assert.equal(await dockGap(".cr-smb", ".cr-fzb"), 6);
+  assert.equal(await dockGap(".cr-ntb", ".cr-smb"), 6);
   const idleMapButton = await js(`(async () => {
-    const button = document.querySelector('.smb'), style = getComputedStyle(button);
+    const button = document.querySelector('.cr-smb'), style = getComputedStyle(button);
     document.body.classList.add('nav-idle');
     void style.opacity;
     await Promise.all(button.getAnimations().map(animation => animation.finished));
@@ -107,7 +107,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.match(idleMapButton.fill, /^rgb\(/);
   assert.ok(contrast(idleMapButton.glyph, idleMapButton.fill) >= 7);
   assert.ok(contrast(idleMapButton.border, idleMapButton.fill) >= 3);
-  const launcherClip = () => js("getComputedStyle(document.querySelector('.ct-a11y-launch')).clipPath");
+  const launcherClip = () => js("getComputedStyle(document.querySelector('.cr-ct-a11y-launch')).clipPath");
   assert.notEqual(await launcherClip(), "none");
   await key("Tab", "Tab", 9);
   assert.equal(await js("document.activeElement.textContent"), "Accessibility settings");
@@ -117,11 +117,11 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
     return [parseFloat(style.outlineWidth), style.outlineColor, style.color, style.backgroundColor];
   })()`);
   assert.ok(contrast(color, background) >= 7 && focusWidth >= 2 && contrast(focusColor, background) >= 3);
-  const menuOpen = () => js("document.querySelector('.ct-a11y').open");
+  const menuOpen = () => js("document.querySelector('#cracktro-a11y').open");
   assert.equal(await menuOpen(), false);
   await key("Enter", "Enter", 13);
   assert.equal(await menuOpen(), true);
-  assert.equal(await js("document.querySelector('.smp').open"), false);
+  assert.equal(await js("document.querySelector('.cr-smp').open"), false);
   assert.equal(await js("document.activeElement.textContent"), "Low vision reading view");
   await key("Tab", "Tab", 9);
   assert.equal(await js("document.activeElement.tagName"), "BUTTON");
@@ -134,35 +134,36 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("document.activeElement.getAttribute('aria-pressed')"), "false");
   await key("Escape", "Escape", 27);
   assert.equal(await menuOpen(), false);
-  assert.equal(await js("document.activeElement.classList.contains('ct-a11y-launch')"), true);
+  assert.equal(await js("document.activeElement.classList.contains('cr-ct-a11y-launch')"), true);
   await key("Tab", "Tab", 9);
   assert.equal(await js("document.activeElement.getAttribute('aria-label')"), "Slide map");
   assert.equal(await js("document.activeElement.getBoundingClientRect().width"), 34);
   assert.notEqual(await launcherClip(), "none");
   await key("Enter", "Enter", 13);
-  assert.equal(await js("document.activeElement.matches('.smp-t[aria-current=true]')"), true);
-  assert.equal(await js("[...document.querySelectorAll('.smp button')].some(b => /Disable animations|Low vision reading view/.test(b.textContent))"), false);
+  assert.equal(await js("document.activeElement.matches('.cr-smp-t[aria-current=true]')"), true);
+  assert.equal(await js("[...document.querySelectorAll('.cr-smp button')].some(b => /Disable animations|Low vision reading view/.test(b.textContent))"), false);
   assert.equal(await js(`new Promise(resolve => {
-    const map = document.querySelector('.smp');
-    map.addEventListener('close', () => resolve(document.activeElement.matches('.smp-t[aria-current=true]')), { once: true });
+    const map = document.querySelector('.cr-smp');
+    map.addEventListener('close', () => resolve(document.activeElement.matches('.cr-smp-t[aria-current=true]')), { once: true });
     map.close();
-    document.querySelector('.smb').click();
+    document.querySelector('.cr-smb').click();
   })`), true);
   await js(`(() => {
-    const entry = document.querySelector('.smp-a11y');
+    const entry = document.querySelector('.cr-smp-a11y');
     entry.focus();
     entry.click();
   })()`);
   assert.equal(await menuOpen(), true);
   await key("Escape", "Escape", 27);
-  assert.equal(await js("document.querySelector('.smp').open && document.activeElement.matches('.smp-a11y')"), true);
+  assert.equal(await js("document.querySelector('.cr-smp').open && document.activeElement.matches('.cr-smp-a11y')"), true);
   await key("Enter", "Enter", 13);
   await key("Enter", "Enter", 13);
   assert.equal(await menuOpen(), false);
-  assert.equal(await js("document.querySelector('.smp').open"), false);
+  assert.equal(await js("document.querySelector('.cr-smp').open"), false);
   assert.equal(await js(readMode), "reading");
   assert.equal(await js("location.search + location.hash"), "?view=reading#feature-data-story");
   assert.equal(await js("document.activeElement.textContent"), "One slow run stands out");
+  assert.equal(await js("CracktroDeck.deck().whenSettled({timeout: 2000}).then(state => state.id)"), "feature-data-story");
   assert.equal(await js("getComputedStyle(document.querySelector('.stage')).display"), "none");
   assert.equal(await js("document.querySelector('.cracktro-reader table tbody tr:last-child').textContent"), "814");
   const captionTurns = () => js(`[...document.querySelectorAll('section[aria-labelledby="cracktro-read-captions"] p')].map(p => p.textContent)`);
@@ -214,11 +215,11 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("getComputedStyle(document.querySelector('.cracktro-reader')).getPropertyValue('--read-bg').trim()"), "Canvas");
   await js("[...document.querySelectorAll('.cracktro-reader button')].find(b => b.textContent === 'Next slide').click()");
   assert.equal(await js("location.hash"), "#feature-visual-concepts");
-  assert.deepEqual(await captionTurns(), await js("CracktroReading['feature-visual-concepts'].captions"));
+  assert.deepEqual(await captionTurns(), await js("CracktroCaptions.scripts['feature-visual-concepts']"));
   await js("document.querySelector('.cracktro-reader button').click()");
   assert.equal(await js(readMode), "stage");
   assert.equal(await js("location.hash"), "#feature-visual-concepts");
-  assert.equal(await js("document.activeElement.classList.contains('ct-a11y-launch')"), true);
+  assert.equal(await js("document.activeElement.classList.contains('cr-ct-a11y-launch')"), true);
   await navigate("?view=reading#feature-data-story");
   assert.equal(await js(readMode), "reading");
   assert.equal(await js("localStorage.getItem('cracktro-display-mode')"), "stage");
@@ -244,14 +245,19 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   ]);
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `
     if (location.search.includes('check=integrated')) {
-      window.CracktroCaptions = { scripts: { 'slide-map-and-timer': ['First <em>turn</em>.', 'Second turn.'] } };
+      let authored;
+      Object.defineProperty(window, 'CracktroCaptions', {
+        configurable: true,
+        set(captions) { captions.scripts['slide-map-and-timer'] = ['First <em>turn</em>.', 'Second turn.']; authored = captions; },
+        get() { return authored; }
+      });
     }
   ` });
   await navigate("?view=reading&check=integrated#slide-map-and-timer");
   assert.deepEqual(await captionTurns(), ["First <em>turn</em>.", "Second turn."]);
   await navigate("?view=reading&embed=1#feature-data-story");
   assert.equal(await js(readMode), "stage");
-  assert.equal(await js("!!document.querySelector('.ct-a11y-launch')"), false);
+  assert.equal(await js("!!document.querySelector('.cr-ct-a11y-launch')"), false);
   await navigate("?view=stage#feature-data-story");
   assert.equal(await js("CracktroDeck.deck().setView('reading')"), "reading");
   assert.equal(await js("localStorage.getItem('cracktro-display-mode')"), "reading");
@@ -274,7 +280,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("location.hash"), "#accessibility-reading-and-voice");
   assert.equal(await js("CracktroDeck.deck().voiceSync().captions"), true);
   await key("v", "KeyV", 86);
-  const demoCaptions = await js("CracktroReading['accessibility-reading-and-voice'].captions");
+  const demoCaptions = await js("CracktroCaptions.scripts['accessibility-reading-and-voice']");
   assert.deepEqual(await js("window.spoken"), demoCaptions);
   await navigate("?view=reading#accessibility-reading-and-voice");
   assert.match(await js("document.querySelector('.cracktro-reader article').textContent"), /Choose Back to stage before trying kiosk voice/);
@@ -282,11 +288,11 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   for (const width of [960, 800, 480]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 640, deviceScaleFactor: 1, mobile: false });
     await navigate(`?view=stage&width=${width}#columns-hold-examples`);
-    assert.equal(await dockGap(".smb", ".fzb"), 6);
-    assert.equal(await dockGap(".vnb", width <= 640 ? ".ksb" : width <= 900 ? ".shb" : ".drb.zm"), 6);
+    assert.equal(await dockGap(".cr-smb", ".cr-fzb"), 6);
+    assert.equal(await dockGap(".cr-vnb", width <= 640 ? ".cr-ksb" : width <= 900 ? ".cr-shb" : ".cr-drb.zm"), 6);
     if (width > 900) {
-      await js("document.querySelector('.drb.cl').classList.add('on')");
-      assert.equal(await dockGap(".vnb", ".drb.cl"), 6);
+      await js("document.querySelector('.cr-drb.cl').classList.add('on')");
+      assert.equal(await dockGap(".cr-vnb", ".cr-drb.cl"), 6);
     }
   }
 });

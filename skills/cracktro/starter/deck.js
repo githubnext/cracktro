@@ -1178,7 +1178,7 @@
           "div",
           { class: "ct-pipe" },
           at(0, card("1 · Write", "Captions", h("p", {}, "Two hosts take turns in each slide's Captions field of the slide list."))),
-          at(1, card("2 · Build", "Caption script", h("p", {}, "The docs build publishes captions.js; the static scaffold includes the turns in reading.js."))),
+          at(1, card("2 · Build", "Caption script", h("p", {}, "The scaffold and docs build turn the caption text into captions.js."))),
           at(2, card("3 · Record", "voice/<id>.webm", h("p", {}, "The /cracktro voice guide synthesizes one clip per slide and a table of caption hashes."))),
           at(3, card("4 · Play", "V in kiosk", h("div", { class: "ct-fork" }, h("div", {}, "Hash matches: the clip plays"), h("div", {}, "Changed, missing or no track: browser speech with a local voice"))))
         ),
@@ -1530,7 +1530,8 @@
     sound,
     type: TYPE,
     skins: SKINS,
-    // Optional integrations: a docs build may define these (captions.js, voice/index.js loaded before deck.js).
+    // The scaffold seeds captions.js; a docs build refreshes it. Recorded voice is optional (voice/index.js).
+    // Load both integrations before deck.js.
     captions: window.CracktroCaptions,
     voice: window.CracktroVoice,
   });
