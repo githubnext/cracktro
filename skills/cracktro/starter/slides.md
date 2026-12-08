@@ -456,20 +456,38 @@ example slide, under, U key, up arrow, optional depth
 - So this is an example slide.
 - Right, and U or the up arrow takes you back to the pattern it belongs to.
 
-### Search, map and links {#search-map-and-links}
+### Find any slide by name, never by number {#search-map-and-links}
 
 #### Summary
 
-Find slides by fuzzy search, the slide map, stable id links and tours, never by counting.
+Search finds a slide by its words and an #id link keeps pointing at it when slides are added, while its number shifts.
 
 #### Keywords
 
-search, slash, Ctrl K, slide map, G key, tour, share link, anchor, embed
+search, slash, Ctrl K, fuzzy search, stable id, share link, S key, anchor, slide number, renumbering
 
 #### Captions
 
-- How do I find one slide in a long deck?
-- Search with slash, open the map with G, or share a link to its id.
+- This slide's number changes every time someone adds a slide above it.
+- So find it by name with slash, and share its id with S.
+- Add a slide in front, and the number link opens the wrong slide; the id link still lands here.
+
+#### Reading
+
+[
+  {"type":"text","text":"The stage shows this slide in a strip of its real neighbours, each with its current number and stable id, then walks three steps."},
+  {"type":"table","caption":"Find, share, then add a slide in front","columns":["Step","What you do","What happens"],"rows":[["Search","Press / or Ctrl+K (⌘+K) and type a few words","Matches headings, slide text and notes; Enter opens this slide"],["Share","Press S","The link carries ?slide=search-map-and-links; the address bar already reads #search-map-and-links"],["Add a slide in front","Insert a new slide before this one","Every later number shifts by one, so an old #N link opens the new slide, while #search-map-and-links still lands here"]]},
+  {"type":"text","text":"Search by name, share by id. Without an id, the heading's slug is used, so set an id to keep old links working after a rename."}
+]
+
+#### Visualization
+
+slide-type: diagram
+narrative-pattern: journey, contrast
+techniques: custom:live-deck-strip, illustration
+composition: panels
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation, direct-labels
 
 ### Present {#present}
 
