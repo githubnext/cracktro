@@ -166,3 +166,17 @@ test("AwIconName matches every runtime icon exactly and icon APIs use it", () =>
   assert.equal(awPaths("repo"), '<path d="M0 0"/>');
   for (const name of ["not-an-icon", "constructor", "toString"]) assert.throws(() => awPaths(name), /unknown icon/);
 });
+
+test("slide modules register once in load order and build with the deck kit", () => {
+  const { slide, buildModules, MODULES } = new Function(`${source.slice(source.indexOf("  // ---------- slide modules"), source.indexOf("  // ---------- create"))}
+return { slide, buildModules, MODULES };`)();
+  assert.throws(() => slide({ build() {} }), /id is required/);
+  assert.throws(() => slide({ id: "a" }), /#a needs build/);
+  slide({ id: "a", css: ".a{}", build: ({ h, mark }) => ({ group: "g", el: h(mark) }) });
+  slide({ id: "b", build: () => ({ id: "b", group: "g", el: {} }) });
+  assert.throws(() => slide({ id: "a", build() {} }), /#a is registered twice/);
+  const built = buildModules(MODULES, { h: x => `<${x}>`, mark: "a" });
+  assert.deepEqual(built.map(s => [s.id, s.el]), [["a", "<a>"], ["b", {}]]);
+  assert.throws(() => buildModules([{ id: "c", build: () => ({ id: "d", el: {} }) }], {}), /#c build\(\) returned #d/);
+  assert.throws(() => buildModules([{ id: "e", build: () => ({}) }], {}), /#e build\(\) must return a slide/);
+});

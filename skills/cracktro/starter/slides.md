@@ -4,8 +4,8 @@ Ordered slides of this deck, linked by stable Id (`#<id>`), never by position. F
 `<Heading> {#<id>}` per slide, then `####` fields Notes (optional: `illustrative`), Summary, Keywords, Captions,
 Visualization (optional, agent-only: `key: value` lines classifying the drawn visualization; see the skill's
 `visual-language.md`).
-Band headers are generated from `BANDS` in deck.js; list them too, with a Summary starting `Band header (<band>):`.
-This starter is a tutorial about the deck itself: replace its sections together with the slides in deck.js.
+Band headers are generated from `BANDS` in deck.js (they have no deck/ file); list them too, with a Summary starting `Band header (<band>):`.
+This starter is a tutorial about the deck itself: replace its sections together with the slide files in deck/ (one `deck/<id>.js` per slide, loaded by a script tag in index.html).
 For a new talk without the tutorial, run `scaffold.mjs --minimal` before editing. The scaffold never overwrites
 existing talk files; it seeds captions.js once, and the docs build refreshes captions after changes to this list.
 
@@ -396,11 +396,11 @@ fix: Router / hub fan-out: fade the unlit shelf tiles further and move the skill
 
 #### Summary
 
-Every slide is one object in deck.js that draws it and one section in slides.md that search, captions and voice read; reword both in one commit and keep the id so links still land.
+Every slide is one deck/<id>.js file that draws it and one section in slides.md that search, captions and voice read; reword both in one commit and keep the id so links still land.
 
 #### Keywords
 
-slide object, out.push, stable id, share link, rename, heading, group, notes, keywords, captions, slide list
+slide object, slide file, stable id, share link, rename, heading, group, notes, keywords, captions, slide list
 
 #### Captions
 
@@ -412,8 +412,8 @@ slide object, out.push, stable id, share link, rename, heading, group, notes, ke
 #### Reading
 
 [
-  {"type": "text", "text": "Every slide has two halves that share one id. The deck.js object draws it: group picks its band, el renders the stage, notes feed the speaker notes (N) and onNext walks its steps. The slides.md section describes it: its Heading matches the rendered heading, Summary and Keywords feed search (/), and Captions feed closed captions (C) and the voice (V). This slide was renamed from \"Anatomy of a slide\": both halves changed in one commit and the id stayed, so #anatomy-of-a-slide still opens it."},
-  {"type": "code", "text": "out.push({\n  id: \"anatomy-of-a-slide\",\n  group: \"build\",\n  notes: \"What: … Why: … When: …\",\n  el: h(\"section\", …, h(\"h2\", {},\n    \"Every slide is two halves, changed together\")),\n  onNext() {…}, onPrev() {…},\n});"},
+  {"type": "text", "text": "Every slide has two halves that share one id. The deck/anatomy-of-a-slide.js file draws it: its build returns the slide object, where group picks its band, el renders the stage, notes feed the speaker notes (N) and onNext walks its steps. The slides.md section describes it: its Heading matches the rendered heading, Summary and Keywords feed search (/), and Captions feed closed captions (C) and the voice (V). This slide was renamed from \"Anatomy of a slide\": both halves changed in one commit and the id stayed, so #anatomy-of-a-slide still opens it."},
+  {"type": "code", "text": "return {\n  id: \"anatomy-of-a-slide\",\n  group: \"build\",\n  notes: \"What: … Why: … When: …\",\n  el: h(\"section\", …, h(\"h2\", {},\n    \"Every slide is two halves, changed together\")),\n  onNext() {…}, onPrev() {…},\n};"},
   {"type": "code", "text": "### Every slide is two halves, changed together {#anatomy-of-a-slide}\n\n#### Summary\n\nOne sentence: the takeaway.\n\n#### Keywords\n\nslide object, stable id, rename\n\n#### Captions\n\n- What does it touch?"}
 ]
 

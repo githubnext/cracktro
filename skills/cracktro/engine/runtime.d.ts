@@ -309,8 +309,21 @@ declare namespace CracktroDeck {
     slides?: string[];
   }
 
+  /** One slide in its own file (deck/<id>.js), registered with `CracktroDeck.slide` before deck.js calls `create`. */
+  interface SlideModule {
+    /** Stable slide id; `build` may omit it, but a different id throws. */
+    id: string;
+    /** This slide's CSS, appended after `config.css`. */
+    css?: string;
+    /** Builds the slide from the services, extended by `config.kit`. */
+    build(services: Services & Record<string, any>): Slide;
+  }
+
   interface Config {
-    slides?: Slide[] | ((services: Services) => Slide[]);
+    /** Slides, or a factory receiving the services (extended by `kit`). Omit to build the `CracktroDeck.slide` modules in registration order. */
+    slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
+    /** Deck-wide helpers and data merged into the services passed to slide builders. */
+    kit?: (services: Services) => Record<string, any>;
     themes?: Record<string, Partial<Theme>>;
     /** Band title, subtitle and optional header slide id (defaults to the group). */
     bands?: Record<string, [title: string, subtitle: string, id?: string]>;
@@ -983,6 +996,8 @@ declare namespace CracktroDeck {
     evidence(cfg: Evidence): HTMLButtonElement;
     /** Opens `cfg` in a modal phone dialog over the deck (replacing an open one) and returns its close function. While open the page is inert and deck keys, clicks and swipes are swallowed; Esc, Done or a backdrop click closes it and returns focus. */
     phone: ((cfg: Phone) => () => void) & { close(): void; isOpen(): boolean };
+    /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
+    slide(module: SlideModule): void;
     create(config?: Config): Controller;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */
     synth(def?: SynthDef | ((kit: SynthKit) => SynthDef)): Sound & Record<string, any>;

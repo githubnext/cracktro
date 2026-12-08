@@ -61,7 +61,7 @@ Use the test file closest to the change as the first check, for example
 | Area | Source of truth | Debugging focus |
 |---|---|---|
 | Browser deck runtime | `skills/cracktro/engine/runtime.js` and `runtime.d.ts` | Navigation, transitions, rendering, audio, browser APIs |
-| Scaffold and starter deck | `skills/cracktro/scaffold.mjs` and `skills/cracktro/starter/` | Generated starter files, layout paths, files preserved on rerun |
+| Scaffold and starter deck | `skills/cracktro/scaffold.mjs` and `skills/cracktro/starter/` | Generated starter files (`starter/deck.js` shared CSS and kit, `starter/deck/<id>.js` one slide each), slide script tags, layout paths, files preserved on rerun |
 | Build integration | `skills/cracktro/build/` | Layout parsing, slide metadata, generated captions and slide index |
 | Voice generation and checking | `skills/cracktro/tts/` and `skills/cracktro/voice.md` | Python interpreter selection, generated audio, caption synchronization |
 | Accessibility scan | `skills/cracktro/a11y/` and `skills/cracktro/a11y.md` | Rendered slide and dialog checks and manual WCAG review |

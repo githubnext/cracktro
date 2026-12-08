@@ -1,9 +1,37 @@
 # Cracktro deck mechanics
 
-Talk content lives in `<deck>/deck.js`; the reusable engine is
-`<skill-dir>/engine/runtime.js`, copied into the deck by the scaffold.
-`<skill-dir>`, `<deck>` and `<slides>` come from `SKILL.md` and the host layout.
-The authoritative API is `engine/runtime.d.ts`.
+Talk content lives in `<deck>/deck.js` and its slide files `<deck>/deck/<id>.js`;
+the reusable engine is `<skill-dir>/engine/runtime.js`, copied into the deck by
+the scaffold. `<skill-dir>`, `<deck>` and `<slides>` come from `SKILL.md` and
+the host layout. The authoritative API is `engine/runtime.d.ts`.
+
+## Slide files
+
+Each slide file registers one slide module before `deck.js` runs:
+
+```js
+// deck/title.js
+window.CracktroDeck.slide({
+  id: "title",
+  css: `.ti-logo { width: 64px; }`, // optional; appended after create({ css })
+  build: ({ h, brand }) => ({ group: "intro", el: h("div", "ti-logo", brand) }),
+});
+```
+
+- `index.html` loads `runtime.js`, then one `<script defer src="./deck/<id>.js">`
+  per file in slide-list order, then `deck.js`. A file the page does not load
+  is not in the deck; the scaffold prints a warning for unloaded files and for
+  tags naming missing files on every run.
+- `deck.js` keeps the shared CSS and calls `create({ kit, ... })` without
+  `slides`: `kit({ h, ... })` returns the deck's shared helpers and data,
+  merged into the services each `build` receives (`brand` above). `build`
+  returns one slide with an `el`; its `id` defaults to the module's.
+- Slides build in registration order, so source order (bands, columns)
+  follows the `<script>` tag order. Passing `create({ slides })` while modules
+  are registered throws: a deck uses one or the other. Registration stays eager
+  today; one file per slide lets a later runtime load slides lazily.
+- `id` must be unique; registering an id twice, or returning a different `id`
+  from `build`, throws.
 
 ## Bands, order and stable ids
 

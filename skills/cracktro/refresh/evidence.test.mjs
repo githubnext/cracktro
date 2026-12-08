@@ -76,3 +76,24 @@ test("an empty host deck succeeds without bundled examples", t => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /0 passed, 0 failed, 0 checked/);
 });
+
+test("evidence checks and repins excerpts in a split deck's slide files, leaving deck.js alone", t => {
+  const f = fixture(t);
+  writeFileSync(join(f.root, "public", "talk", "deck.js"), "const shared = 1;\n");
+  mkdirSync(join(f.root, "public", "talk", "deck"));
+  const slide = join(f.root, "public", "talk", "deck", "claim.js");
+  writeFileSync(slide, `window.CracktroDeck.slide({ id: "claim", build: () => ({ id: "claim", evidence: {
+    kind: "markdown", title: "Claim", file: "source.md", first: 1,
+    lines: ["A reproducible claim."], href: ${JSON.stringify(f.href)}
+  } }) });\n`);
+  const check = f.run();
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(check.stdout, /ok: Claim \(deck\/claim\.js:1\)/);
+  writeFileSync(join(f.root, "source.md"), "New preamble.\nA reproducible claim.\n");
+  f.git("add", "source.md");
+  f.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-m", "move claim");
+  const repin = f.run("repin", "HEAD");
+  assert.equal(repin.status, 0, repin.stderr);
+  assert.match(readFileSync(slide, "utf8"), /first: 2,[\s\S]*#L2-L2/);
+  assert.equal(readFileSync(join(f.root, "public", "talk", "deck.js"), "utf8"), "const shared = 1;\n");
+});

@@ -36,7 +36,7 @@ folder (default `cracktro/`) and ask whether to publish it.
 
 ## 3. Choose the paths
 
-- `deck`: `<static folder>/cracktro` (index.html, runtime.js, deck.js, fonts/). Keep it out of folders the
+- `deck`: `<static folder>/cracktro` (index.html, runtime.js, deck.js, deck/<id>.js, fonts/). Keep it out of folders the
   generator renders or rewrites (Markdown pipelines, `_`-prefixed Jekyll folders).
 - `slides`: the slide list. Use `<deck>/slides.md` unless the generator would publish or render it (MkDocs,
   Jekyll, Hugo content); then put it outside the published tree, for example `.github/cracktro/slides.md`.
