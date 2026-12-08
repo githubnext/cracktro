@@ -182,13 +182,16 @@ a label, icon, dash or other non-colour cue.
 A direct static preview needs no build, but does not apply metadata injection:
 
 ```bash
-node <skill-dir>/serve.mjs
-# Open the printed deck URL, then navigate to #<id>.
+node <skill-dir>/serve.mjs --port 0
+# Open the URL printed by this process, then navigate to #<id>.
 ```
 
 Run from the consuming checkout. The dependency-free server reads layout `serve`
-and `deck`, binds only `127.0.0.1:4329`, and sends `Cache-Control: no-store`
-on every response so reloads pick up edits. Use `--port 4330` if needed.
+and `deck`, binds only to loopback, and sends `Cache-Control: no-store` on every
+response so reloads pick up edits. `--port 0` asks the OS for an available port,
+avoiding clashes between concurrent previews. Always open the exact URL printed
+by this server process; it includes the assigned port, so you don't accidentally
+inspect another agent's preview.
 After replacing a caching server, hard-reload once (and remove any service worker).
 Keep the server running using the host's supported process mechanism. Also
 check the host's integrated dev/build preview, including its deployment base.
