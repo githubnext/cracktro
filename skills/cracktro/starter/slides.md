@@ -519,20 +519,35 @@ kiosk, K key, auto-advance, closed captions, CC, voice, text to speech, presente
 - Can the deck run a booth screen without me?
 - Yes: K starts kiosk mode, C adds captions and V reads them aloud.
 
-### Draw, zoom and spotlight {#draw-zoom-and-spotlight}
+### Point, zoom and spotlight without leaving the slide {#draw-zoom-and-spotlight}
 
 #### Summary
 
-Presenter tools draw arrows and boxes, zoom, spotlight and time a break on any slide.
+Ctrl+2 draws, Ctrl+1 zooms and Ctrl+4 spotlights over any slide; the three combine on one point, and Esc releases zoom and spotlight while the ink stays with its slide.
 
 #### Keywords
 
-annotate, ink, arrow, box, magnify, spotlight, break timer, Ctrl 2
+pointing, annotate, ink, draw mode, arrow, box, ink colour, Ctrl 2, zoom, magnify, Ctrl 1, spotlight, Ctrl 4, Esc, ZoomIt
 
 #### Captions
 
-- How do I point at something during a talk?
-- Press Control and two to draw, Control and one to zoom, or Control and four for a spotlight.
+- Ever watched a room hunt for the one bar you were talking about?
+- Here the slide itself is your pointer: an arrow, a zoom and a spotlight all land on the same point, and nothing underneath changes.
+- And when the moment has passed?
+- Escape lifts the zoom and the spotlight, but the arrow stays on that slide until you press it again.
+
+#### Reading
+
+[{"type":"text","text":"The stage shows a sample slide with no data while four tool rows build up beside it. Ctrl+2 enters draw mode: drag to draw an arrow, Ctrl+drag to draw a box, and press R, G, B, O, Y or P to change the ink colour. Ctrl+1 magnifies around the pointer; + and - set the zoom level. Ctrl+4 dims everything except a circle around the pointer; [ and ] resize it."},{"type":"text","text":"At the peak, the arrow, the zoom and the spotlight all land on the same point of the sample slide. Esc then turns off zoom and spotlight while the ink stays with that slide; a second Esc clears the ink and leaves draw mode."}]
+
+#### Visualization
+
+slide-type: guide
+narrative-pattern: accumulation
+techniques: illustration
+composition: juxtaposed
+animation: progressive-reveal
+devices: annotation, highlight
 
 ### Slide map and timer {#slide-map-and-timer}
 
