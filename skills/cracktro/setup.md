@@ -121,6 +121,8 @@ Commit the scaffolded deck, including `runtime.js`, `pdf.js` and `fonts/`; the p
 - Visualizations: `visualization: editorial` (default; clear, memorable, varied), `analytical` (quantitative
   precision, familiar encodings, little animation), or `experimental` (bespoke metaphors, SVG, data comics,
   cinematic transitions). Accuracy still applies. See `visual-language.md` §6.
+- Voice (optional): `voice: <folder>` keeps the recorded voice track outside the deck; the scaffold copies it
+  into `<deck>/voice/`. Default `<deck>/voice`. See `voice.md`.
 
 `scaffold.mjs` and `build/layout.js` read front matter for docs build, voice and performance. One `key: value`
 per line; filesystem paths relative to repository root.

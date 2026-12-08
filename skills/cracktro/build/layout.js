@@ -1,4 +1,4 @@
-// Cracktro deck layout (.github/cracktro.md front matter: `deck`, `slides`, `serve`, `url`, `people`, `engines`, `visualization`, `release`), shared by scaffold.mjs,
+// Cracktro deck layout (.github/cracktro.md front matter: `deck`, `slides`, `serve`, `voice`, `url`, `people`, `engines`, `visualization`, `release`), shared by scaffold.mjs,
 // the docs build (integration.js, slides.js), tts/voice.mjs and the tests. The layout is per repository and written
 // on first run per setup.md; paths resolve against the repository root, never against this skill's install location.
 
@@ -69,7 +69,8 @@ export function deckSource(dir) {
 /**
  * Absolute layout paths for the working repository, falling back to the repository holding this skill
  * (`.github/skills/cracktro` or `.agents/skills/cracktro`). `slides` defaults to `<deck>/slides.md`, `serve` to the deck's parent and `page` is
- * the deck folder relative to `serve`, with a trailing slash (`cracktro/`).
+ * the deck folder relative to `serve`, with a trailing slash (`cracktro/`). `voice` is the recorded voice track's folder,
+ * `<deck>/voice` by default; a folder elsewhere is the source that scaffold.mjs copies into `<deck>/voice/`.
  * @param {string} [root]
  */
 export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoot(HERE)) {
@@ -80,5 +81,5 @@ export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoo
   const serve = fm.serve ? resolve(root, fm.serve) : dirname(deck);
   const page = relative(serve, deck).split(sep).join("/");
   if (!page || page.startsWith("..")) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
-  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), serve, page: `${page}/`, url: fm.url || "", release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), visualization: visualizationMode(fm.visualization) };
+  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: `${page}/`, url: fm.url || "", release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), visualization: visualizationMode(fm.visualization) };
 }

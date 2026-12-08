@@ -104,7 +104,7 @@ window.CracktroDeck.slide({
           h("div", { class: "ct-lbl" }, "voice/index.js · recorded"),
           h("pre", { class: "ct-code ct-vo-rec" }, `"${ID}":\n  [ "`, hRec, `", `, h("i", {}, "seconds"), " ]"),
           h("div", { class: "ct-vo-file" }, h("span", {}, "▶"), `voice/${ID}.webm`, h("span", { class: "ct-vo-tag" }, "stale"), h("span", { class: "ct-vo-tag ok" }, "new")),
-          h("p", { class: "ct-vo-ill" }, "Real recording; the one-word edit is simulated.")
+          h("p", { class: "ct-vo-ill" }, "Illustrative: this starter ships no recording.")
         )
       ),
       at(2, h("div", { class: "ct-vo-arr" }, h("small", {}, "press V"), "→")),
@@ -142,7 +142,7 @@ window.CracktroDeck.slide({
     );
     const aria = [
       `This slide's captions in slides.md: ${lines.length} lines, alternating hosts A and B.`,
-      `voice.mjs build records them as voice/${ID}.webm and stamps voice/index.js with their caption hash, ${was}. This starter ships that recording.`,
+      `voice.mjs build records them as voice/${ID}.webm and stamps voice/index.js with their caption hash, ${was}. The recording is illustrative; this starter ships none.`,
       `Press V: runtime.js hashes the live captions, ${was}, finds the same hash in the table, and the recording plays.`,
       `Peak: "${FROM}" becomes "${TO}" in one caption. The live hash is now ${now}, the table still says ${was}, so the stale recording is muted and a local browser voice reads the new words.`,
       `voice.mjs check names this slide; voice.mjs build re-records it, the table says ${now}, and the recording plays again.`,
@@ -168,13 +168,13 @@ window.CracktroDeck.slide({
         blocks: [
           {
             type: "text",
-            text: `The voice is built from the captions. voice.mjs build records each slide's caption lines as voice/<id>.webm and stamps voice/index.js with [caption hash, seconds]; the hash is FNV-1a over the joined lines. Press V and runtime.js hashes the slide's live captions: a match plays the recording; a mismatch, a missing clip or no track at all hands the lines to a local browser voice. On this slide, changing "${FROM}" to "${TO}" turns the hash from ${was} to ${now}, so the old recording never speaks. voice.mjs check names the stale slide; voice.mjs build re-records it. This starter ships a recording for every slide, so V plays them until a caption changes; the one-word edit here is simulated.`,
+            text: `The voice is built from the captions. voice.mjs build records each slide's caption lines as voice/<id>.webm and stamps voice/index.js with [caption hash, seconds]; the hash is FNV-1a over the joined lines. Press V and runtime.js hashes the slide's live captions: a match plays the recording; a mismatch, a missing clip or no track at all hands the lines to a local browser voice. On this slide, changing "${FROM}" to "${TO}" turns the hash from ${was} to ${now}, so the old recording never speaks. voice.mjs check names the stale slide; voice.mjs build re-records it. This starter ships no recording, so V always uses a local browser voice.`,
           },
           { type: "code", text: `// voice/index.js\n"${ID}": ["${was}", seconds]\n\n$ voice.mjs check\n#${ID}: captions changed since its voice was generated\n$ voice.mjs build && voice.mjs check\nvoice track in sync` },
         ],
       },
       notes:
-        "What: This slide's own captions go through the voice pipeline: voice.mjs build records them as voice/<id>.webm and stamps voice/index.js with their caption hash (FNV-1a over the lines); V hashes the live captions and plays the clip only on a match. The peak changes one word, the hash changes, and the stale clip is muted while a local browser voice reads the new words; voice.mjs check then names the slide to rebuild. Hashes on screen are computed from the real lines; the starter ships this slide's real recording; only the one-word edit is simulated.\nWhy: A recording can never speak words the slide no longer says, and nothing goes silent while you rebuild: the browser voice covers any changed, missing or unrecorded slide.\nWhen: Rebuild clips with the /cracktro voice guide in the same change as any caption edit; run voice.mjs check before you publish.",
+        "What: This slide's own captions go through the voice pipeline: voice.mjs build records them as voice/<id>.webm and stamps voice/index.js with their caption hash (FNV-1a over the lines); V hashes the live captions and plays the clip only on a match. The peak changes one word, the hash changes, and the stale clip is muted while a local browser voice reads the new words; voice.mjs check then names the slide to rebuild. Hashes on screen are computed from the real lines; the recording is illustrative, since this starter ships none.\nWhy: A recording can never speak words the slide no longer says, and nothing goes silent while you rebuild: the browser voice covers any changed, missing or unrecorded slide.\nWhen: Rebuild clips with the /cracktro voice guide in the same change as any caption edit; run voice.mjs check before you publish.",
       el,
       enter(dir) {
         st.enter(CracktroDeck.reducedMotion() ? -1 : dir);

@@ -396,10 +396,7 @@ For every slide, in the same change:
 - `TOURS`: `short` (title, context, inventory, inspiration, the flow explainer, one AW per band, finale) and
   `full`; include the solo title and inspiration groups explicitly in `full`.
 
-Replace the scaffold's starter slides; keep `index.html` meta pointing at the layout's `url`. The tutorial's
-recorded voice (`<deck>/voice/`) speaks only the starter captions: when the layout marks voice available,
-rebuild it for the new slides (`voice.md`); otherwise delete `voice/` and its `./voice/index.js` script tag
-together, and the deck falls back to a browser voice.
+Replace the scaffold's starter slides; keep `index.html` meta pointing at the layout's `url`.
 
 ## 7. Review, verify and publish
 

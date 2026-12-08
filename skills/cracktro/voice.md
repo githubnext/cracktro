@@ -13,21 +13,24 @@ Any other slide falls back to browser `speechSynthesis`, so a stale file never s
 - Anchor identities and caption-writing rules are in `tts/personas.md`. Read it before writing captions.
 - Encoding choices and model licences are described in the separate [speech-audio-encoding skill](https://github.com/github/gh-aw/blob/main/.github/skills/speech-audio-encoding/SKILL.md).
 
-## Starter tutorial voice
+## Voice folder outside the deck
 
-The tutorial in `starter/` ships a recorded track in `starter/voice/` (`index.js` plus one `.webm` per slide). A fresh
-tutorial scaffold copies it to `<deck>/voice/` and its new `index.html` loads `./voice/index.js` before the slide files;
-`--minimal` and `--scheme light` get neither. When replacing the tutorial with a talk, rebuild the track for the new
-slides or delete `voice/` and the script tag together.
+By default the track lives in `<deck>/voice/`. The layout's optional `voice` key (a path from the repository root)
+moves it elsewhere, for example to keep large generated clips out of a generated or vendored deck folder: `check` and
+`build` then read and write that folder. `scaffold.mjs` copies its new or changed `index.js` and `.webm` files into
+`<deck>/voice/` on every run, so the page and anything that publishes the deck folder still find them; rerun the
+scaffold after a build. `scaffold.mjs --voice DIR` copies from another folder for one run, overriding the layout, and
+fails when `DIR` has no `index.js`. A new `index.html` loads `./voice/index.js` before the slide files whenever the
+deck has one; add that tag by hand to an existing page.
 
-To regenerate the starter track after editing `starter/slides.md` Captions or `tts/voice.json`, from a checkout of this
-skill's repository whose layout deck is the generated demo:
+The skill does not ship recorded voice. Its own repository keeps the starter tutorial's track in `starter-voice/`
+(layout `voice: starter-voice`), which CI checks against the starter captions. After editing `starter/slides.md`
+Captions or `tts/voice.json`, from that repository's root:
 
 ```bash
 rm -rf demo && node skills/cracktro/scaffold.mjs --title Cracktro
 HF_HOME="$TMPDIR/hf" node skills/cracktro/tts/voice.mjs build --python "${VOICE_VENV:?set VOICE_VENV to the existing trusted venv}/bin/python" --jobs 3
-rm -rf skills/cracktro/starter/voice && cp -R demo/voice skills/cracktro/starter/voice
-rm -rf demo && node skills/cracktro/scaffold.mjs --title Cracktro && node skills/cracktro/tts/voice.mjs check
+node skills/cracktro/scaffold.mjs && node skills/cracktro/tts/voice.mjs check
 ```
 
 ## When slides or captions change (mandatory)

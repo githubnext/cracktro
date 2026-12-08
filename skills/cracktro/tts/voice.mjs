@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Generated voice track for the cracktro kiosk voice (V): one WebM/Opus file per slide, <deck>/voice/<id>.webm,
 // plus the lookup table voice/index.js (window.CracktroVoice) mapping each slide id to [caption hash, duration s].
+// The layout's optional `voice` key moves the track to another folder; scaffold.mjs then copies it into the deck.
 // The runtime plays a slide's file only when its hash matches the slide's current captions, else falls back to
 // browser speech synthesis, so a stale track never speaks the wrong words. A caption edit regenerates one file.
 //
@@ -33,7 +34,8 @@ const ROOT = (() => {
   }
 })();
 const LAYOUT = loadLayout(findLayoutRoot(ROOT) || ROOT);
-const VOICE_DIR = join(LAYOUT.deck, "voice");
+// The layout's `voice` folder (default <deck>/voice); scaffold.mjs copies a folder outside the deck into <deck>/voice/.
+const VOICE_DIR = LAYOUT.voice;
 const TABLE = join(VOICE_DIR, "index.js");
 const CONFIG_FILE = fileURLToPath(new URL("./voice.json", import.meta.url));
 const loadSlides = () => loadDeckSlides(LAYOUT.slides);

@@ -18,10 +18,11 @@ Node's built-in test runner. From the repository root, run the fast suite with
 `sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`) and the
 long-running browser performance suite with `sh .github/scripts/test.sh perf`.
 Both generate the configured demo; the runner skips checks requiring a populated
-41-slide deck. The demo's voice track comes from `skills/cracktro/starter/voice/`
-and is checked against the starter captions; delete `demo/` to regenerate it
-after a starter change, and rebuild the track per
-[voice.md](skills/cracktro/voice.md#starter-tutorial-voice) when captions change. Performance test files are named
+41-slide deck. The demo's voice track lives outside the skill in `starter-voice/`
+(layout `voice: starter-voice`); the scaffold copies it into `demo/voice/` and the
+voice check compares it with the starter captions. Delete `demo/` to regenerate
+the demo after a starter change, and rebuild the track per
+[voice.md](skills/cracktro/voice.md#voice-folder-outside-the-deck) when captions change. Performance test files are named
 `perf.test.mjs` or `*.perf.test.mjs`; all other `*.test.mjs` files belong to
 the fast suite.
 

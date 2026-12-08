@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, STARTER_VOICE, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, starterVoiceFiles, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -94,8 +94,7 @@ test("setup skill installs the release for the universal agent", () => {
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  const voiceFiles = starterVoiceFiles();
-  assert.match(run(), new RegExp(`new: deck/index\\.html, deck/deck\\.js, deck/deck/ \\(27 slides\\), deck/slides\\.md, deck/voice/ \\(${voiceFiles.length} files\\)`));
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(27 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -151,11 +150,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(tags, ["runtime.js", "captions.js", "voice/index.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
+  assert.deepEqual(tags, ["runtime.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
   assert.equal(ids.length, 27);
-  // the tutorial's recorded voice track is copied beside it, one clip per slide
-  assert.deepEqual(voiceFiles, ["index.js", ...slides.map(s => `${s.id}.webm`).sort()].sort());
-  for (const file of voiceFiles) assert.deepEqual(readFileSync(join(dir, "deck/voice", file)), readFileSync(join(STARTER_VOICE, file)), file);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");
@@ -213,9 +209,8 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(match => match[1]);
   assert.equal(scripts[0], "./runtime.js");
   assert.equal(scripts[1], "./captions.js");
-  assert.equal(scripts[2], "./voice/index.js");
   assert.equal(scripts.at(-1), "./deck.js");
-  assert.ok(scripts.slice(3, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
+  assert.ok(scripts.slice(2, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
@@ -263,8 +258,7 @@ test("minimal starter has a title, one generated band, content and finale", t =>
   execFileSync("node", ["--check", join(dir, "talk/deck.js")]);
   assert.doesNotMatch(deck, /feature-stage|gh skill install|const TOURS/);
   assert.equal(existsSync(join(dir, "talk/deck")), false);
-  assert.equal(existsSync(join(dir, "talk/voice")), false);
-  assert.doesNotMatch(read("index.html"), /src="\.\/deck\/|src="\.\/voice\//);
+  assert.doesNotMatch(read("index.html"), /src="\.\/deck\//);
   assert.deepEqual(parseSlides(starterSlides("Small talk", true)).map(slide => slide.id), slides.map(slide => slide.id));
   assert.equal(read("captions.js"), renderCaptions(slides));
   const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js"].map(file => [file, read(file)]));
@@ -510,6 +504,31 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   assert.equal(readFileSync(join(dir, "site/static/talk/captions.js"), "utf8"), renderCaptions(slides));
 });
 
+test("scaffold copies a voice track kept outside the deck and loads it from the page", t => {
+  const dir = fixture(t);
+  const track = join(dir, "recordings/talk");
+  mkdirSync(track, { recursive: true });
+  writeFileSync(join(track, "index.js"), "window.CracktroVoice = {};\n");
+  writeFileSync(join(track, "title.webm"), "clip");
+  writeFileSync(join(track, "notes.txt"), "not part of the track");
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nvoice: recordings/talk\n---\n");
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--title", "T", ...args], { cwd: dir, encoding: "utf8", stdio: "pipe" });
+  assert.match(run(), /talk\/voice\/ \(2 files from recordings\/talk\)/);
+  assert.deepEqual(readdirSync(join(dir, "talk/voice")).sort(), ["index.js", "title.webm"]);
+  const scripts = [...readFileSync(join(dir, "talk/index.html"), "utf8").matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(scripts.slice(0, 3), ["./runtime.js", "./captions.js", "./voice/index.js"]);
+  assert.doesNotMatch(run(), /talk\/voice\//, "unchanged clips are not rewritten");
+  writeFileSync(join(track, "title.webm"), "new clip");
+  assert.match(run(), /talk\/voice\/ \(1 files from recordings\/talk\)/);
+  assert.equal(readFileSync(join(dir, "talk/voice/title.webm"), "utf8"), "new clip");
+  // --voice overrides the layout and must name a built track
+  mkdirSync(join(dir, "other"));
+  writeFileSync(join(dir, "other/index.js"), "window.CracktroVoice = { version: 2 };\n");
+  assert.match(run("--voice", "other"), /talk\/voice\/ \(1 files from other\)/);
+  assert.throws(() => run("--voice", "missing"), /--voice missing has no index\.js/);
+});
+
 test("loadLayout resolves deck paths and exposes the repository's skill release", t => {
   const dir = fixture(t);
   mkdirSync(join(dir, ".github"));
@@ -518,6 +537,7 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
     root: dir,
     deck: join(dir, "site/static/talk"),
     slides: join(dir, "site/static/talk/slides.md"),
+    voice: join(dir, "site/static/talk/voice"),
     serve: join(dir, "site/static"),
     page: "talk/",
     url: "https://example.com/talk/",
@@ -526,6 +546,8 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
     engines: "workflow",
     visualization: "editorial",
   });
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvoice: recordings/talk\n---\n");
+  assert.equal(loadLayout(dir).voice, join(dir, "recordings/talk"));
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvisualization: experimental # thresholds\n---\n");
   assert.equal(loadLayout(dir).visualization, "experimental");
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvisualization: fancy\n---\n");

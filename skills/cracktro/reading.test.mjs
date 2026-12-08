@@ -48,7 +48,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   const dir = mkdtempSync(join(tmpdir(), "cracktro-reading-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", dir]);
-  execFileSync(process.execPath, [fileURLToPath(new URL("./scaffold.mjs", import.meta.url)), "--dir", "deck", "--title", "Reading fixture", "--scheme", "dark"], { cwd: dir });
+  execFileSync(process.execPath, [fileURLToPath(new URL("./scaffold.mjs", import.meta.url)), "--dir", "deck", "--title", "Reading fixture", "--scheme", "dark", "--voice", fileURLToPath(new URL("../../starter-voice", import.meta.url))], { cwd: dir });
   const server = await serve(dir);
   t.after(() => new Promise(resolve => server.close(resolve)));
   const browser = launch(chrome, []);
@@ -279,7 +279,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
       speechSynthesis.getVoices = () => [voice];
       speechSynthesis.speak = utterance => { window.spoken.push(utterance.text); };
       speechSynthesis.cancel = () => {};
-      // the tutorial's recorded clip is tried first; a refused start hands the slide to speech synthesis
+      // the recorded clip is tried first; a refused start hands the slide to speech synthesis
       window.played = [];
       window.Audio = class { canPlayType() { return 'probably'; } play() { window.played.push(this.src); return Promise.reject(new DOMException('blocked', 'NotAllowedError')); } pause() {} };
     }
@@ -288,7 +288,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("location.hash"), "#accessibility-reading-and-voice");
   const sync = await js("CracktroDeck.deck().voiceSync()");
   assert.equal(sync.captions, true);
-  assert.equal(sync.ok, true, "the shipped tutorial voice matches its captions");
+  assert.equal(sync.ok, true, "the repository's starter voice track matches the tutorial captions");
   assert.ok(sync.synced.includes("accessibility-reading-and-voice"));
   await key("v", "KeyV", 86);
   const demoCaptions = await js("CracktroCaptions.scripts['accessibility-reading-and-voice']");
