@@ -39,7 +39,6 @@ test("CI test runner selects suites, generates the demo, and propagates failures
     import { existsSync } from "node:fs";
     import assert from "node:assert/strict";
     test("demo is generated first", () => assert.ok(existsSync("demo-ready")));
-    test("checking the voice track needs no Python interpreter", () => assert.fail());
     test("encode the exact slide collection in deck order as the runtime decodes it", () => assert.fail());
   `);
   writeFileSync(perf, 'import { test } from "node:test"; test("perf failure", () => { throw new Error("perf failure"); });');

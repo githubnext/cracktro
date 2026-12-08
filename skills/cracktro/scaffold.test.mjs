@@ -504,6 +504,31 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   assert.equal(readFileSync(join(dir, "site/static/talk/captions.js"), "utf8"), renderCaptions(slides));
 });
 
+test("scaffold copies a voice track kept outside the deck and loads it from the page", t => {
+  const dir = fixture(t);
+  const track = join(dir, "recordings/talk");
+  mkdirSync(track, { recursive: true });
+  writeFileSync(join(track, "index.js"), "window.CracktroVoice = {};\n");
+  writeFileSync(join(track, "title.webm"), "clip");
+  writeFileSync(join(track, "notes.txt"), "not part of the track");
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nvoice: recordings/talk\n---\n");
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--title", "T", ...args], { cwd: dir, encoding: "utf8", stdio: "pipe" });
+  assert.match(run(), /talk\/voice\/ \(2 files from recordings\/talk\)/);
+  assert.deepEqual(readdirSync(join(dir, "talk/voice")).sort(), ["index.js", "title.webm"]);
+  const scripts = [...readFileSync(join(dir, "talk/index.html"), "utf8").matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(scripts.slice(0, 3), ["./runtime.js", "./captions.js", "./voice/index.js"]);
+  assert.doesNotMatch(run(), /talk\/voice\//, "unchanged clips are not rewritten");
+  writeFileSync(join(track, "title.webm"), "new clip");
+  assert.match(run(), /talk\/voice\/ \(1 files from recordings\/talk\)/);
+  assert.equal(readFileSync(join(dir, "talk/voice/title.webm"), "utf8"), "new clip");
+  // --voice overrides the layout and must name a built track
+  mkdirSync(join(dir, "other"));
+  writeFileSync(join(dir, "other/index.js"), "window.CracktroVoice = { version: 2 };\n");
+  assert.match(run("--voice", "other"), /talk\/voice\/ \(1 files from other\)/);
+  assert.throws(() => run("--voice", "missing"), /--voice missing has no index\.js/);
+});
+
 test("loadLayout resolves deck paths and exposes the repository's skill release", t => {
   const dir = fixture(t);
   mkdirSync(join(dir, ".github"));
@@ -512,6 +537,7 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
     root: dir,
     deck: join(dir, "site/static/talk"),
     slides: join(dir, "site/static/talk/slides.md"),
+    voice: join(dir, "site/static/talk/voice"),
     serve: join(dir, "site/static"),
     page: "talk/",
     url: "https://example.com/talk/",
@@ -520,6 +546,8 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
     engines: "workflow",
     visualization: "editorial",
   });
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvoice: recordings/talk\n---\n");
+  assert.equal(loadLayout(dir).voice, join(dir, "recordings/talk"));
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvisualization: experimental # thresholds\n---\n");
   assert.equal(loadLayout(dir).visualization, "experimental");
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvisualization: fancy\n---\n");
