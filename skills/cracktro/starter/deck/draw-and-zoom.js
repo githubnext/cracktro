@@ -6,12 +6,12 @@ window.CracktroDeck.slide({
     .ct-dz-board { display: grid; grid-template-columns: minmax(0, 1fr) 860px; gap: 48px; align-items: start; }
     .ct-dz-rail { display: grid; gap: 8px; align-content: start; }
     .ct-dz-tool { display: grid; grid-template-columns: 132px 1fr; gap: 20px; align-items: start; padding: 16px 0; border-top: 1px solid #30363d; }
-    .ct-dz-tool > .ct-keys kbd { font-size: 24px; transition: color .4s, border-color .4s; }
+    .ct-dz-tool > .cr-keys kbd { font-size: 24px; transition: color .4s, border-color .4s; }
     .ct-dz-tool b { display: block; font: 700 30px/1.2 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; transition: color .4s; }
     .ct-dz-tool p { margin: 4px 0 0; font-size: 24px; line-height: 1.4; color: #c9d1d9; }
     .ct-dz-tool p kbd { min-width: 1.3em; padding: 0 8px; border-bottom-width: 3px; font-size: 18px; }
     .ct-dz-tool.cr-reveal-current b { color: var(--ac); }
-    .ct-dz-tool.cr-reveal-current > .ct-keys kbd { color: var(--ac); border-color: var(--ac); }
+    .ct-dz-tool.cr-reveal-current > .cr-keys kbd { color: var(--ac); border-color: var(--ac); }
     .ct-dz-stage { position: relative; width: 860px; height: 484px; overflow: hidden; border: 1px solid #3d444d; border-radius: 18px; background: #0d1117; }
     .ct-dz-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     .ct-dz-svg .zoom { transition: transform .6s cubic-bezier(.2,.9,.2,1) .25s; }

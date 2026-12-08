@@ -319,3 +319,17 @@ test("runtime diagnostics stay a no-op until requested, then lazy-load debug.js 
   assert.deepEqual(seen, [["cracktro:nav", "go %d", 1], ["cracktro:pdf", "load"], ["cracktro:nav", "go %d", 2]]);
   assert.equal(boot("", { debug: "cracktro:*" }).debugLog("x").enabled, true);
 });
+
+test("slide parts build key caps, a heading and a card, omitting empty optional parts", () => {
+  const h = (tag, attrs, ...kids) => ({ tag, class: attrs.class, kids: kids.flat(Infinity).filter(k => k != null) });
+  const { kbd, keys, head, card } = new Function("h", `${source.slice(source.indexOf("  // Slide parts:"), source.indexOf("  /** @param {HTMLElement} el @param {number} [n]"))} return { kbd, keys, head, card };`)(h);
+  assert.deepEqual(kbd("G"), { tag: "kbd", class: "cr-kbd", kids: ["G"] });
+  assert.deepEqual(keys("Ctrl", ["Shift", "P"]).kids.map(k => k.kids[0]), ["Ctrl", "Shift", "P"]);
+  assert.deepEqual(head("Kicker", ["A ", "title"], "Lede").kids.map(k => [k.tag, k.class]), [["div", "kicker"], ["h2", undefined], ["p", "cr-lede"]]);
+  assert.deepEqual(head("", "Title").kids.map(k => k.tag), ["h2"]);
+  const c = card("Label", "Title", "body");
+  assert.equal(c.class, "cr-card");
+  assert.deepEqual(c.kids.map(k => k.class ?? k.tag ?? k), ["cr-card-label", "h3", "body"]);
+  assert.deepEqual(card(null, null, "only").kids, ["only"]);
+  assert.match(source, /:where\(\.cr-card\) \{/);
+});

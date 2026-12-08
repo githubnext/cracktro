@@ -33,7 +33,7 @@ window.CracktroDeck.slide({
     .ct-dd-slot:not(.drawn) > .ct-dd-face { opacity: 0; }
     .ct-dd-face h3 { margin: 4px 0 0; font: 700 34px/1.15 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
     .ct-dd-face p { margin: 0; font-size: 26px; line-height: 1.3; color: #c9d1d9; }
-    .ct-dd-face .ct-keys { justify-self: start; }
+    .ct-dd-face .cr-keys { justify-self: start; }
     .ct-dd-face strong { font: 700 52px/1 var(--display); color: var(--ac); }
     .ct-dd-prov { font: 400 17px/1.4 var(--mono); color: #9198a1; }
     .ct-dd-stamp { position: absolute; right: 16px; bottom: 16px; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ac) 22%, transparent); color: var(--ac); font: 600 16px/1.4 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; }

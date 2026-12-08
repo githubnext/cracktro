@@ -341,6 +341,10 @@ declare namespace CracktroDeck {
     letters: API["letters"];
     resetIndex: API["resetIndex"];
     reveal: API["reveal"];
+    kbd: API["kbd"];
+    keys: API["keys"];
+    head: API["head"];
+    card: API["card"];
     font: API["font"];
     sound: Sound;
     current(): Slide | undefined;
@@ -1058,6 +1062,14 @@ declare namespace CracktroDeck {
     h(tag: string, attrs?: Record<string, any>, ...children: Child[]): HTMLElement;
     letters(text: string, className?: string): HTMLElement;
     resetIndex(): number;
+    /** A key cap: `<kbd class="cr-kbd">`. */
+    kbd(key: Child): HTMLElement;
+    /** Key caps side by side (`span.cr-keys`), one per key; arrays are flattened. */
+    keys(...keys: (Child | readonly Child[])[]): HTMLElement;
+    /** A slide heading, `header.cr-head`: an optional `.kicker`, an `h2` title and an optional `p.cr-lede`. */
+    head(kicker: Child, title: Child, lede?: Child): HTMLElement;
+    /** A card, `div.cr-card`: an optional `.cr-card-label`, an optional `h3` title, then the body. */
+    card(label: Child, title: Child, ...body: Child[]): HTMLElement;
     /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class, and toggle cr-reveal-lit on descendants whose data-lit lists the current step ("1 3"). Mirrors the step on `el.dataset.step` and calls `options.onStep(step, n)` after every change. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts, markers or onStep. */
     reveal(el: HTMLElement, n?: number, options?: RevealOptions): Reveal;
     /** A Show evidence button for a slide: it opens `cfg` in a modal panel and holds the slide (clock, tick, CSS animations) until Esc or Close returns focus to it; a linked presenter or audience window opens and closes the same panel. Throws on an invalid config. */

@@ -741,6 +741,7 @@ class TestElement {
 
 const runtimeSource = readFileSync(join(ENGINE_DIR, "runtime.js"), "utf8");
 const reveal = runInNewContext(`${runtimeSource.slice(runtimeSource.indexOf("  const reveal ="), runtimeSource.indexOf("  // Show evidence:"))}\nreveal`);
+const slideParts = new Function("h", `${runtimeSource.slice(runtimeSource.indexOf("  // Slide parts:"), runtimeSource.indexOf("  /** @param {HTMLElement} el @param {number} [n]"))} return { kbd, keys, head, card };`);
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
@@ -755,7 +756,8 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
-  const services = { h: (tag, attrs, ...children) => new TestElement(tag, attrs, children), letters: text => text, resetIndex: () => {}, reveal };
+  const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
+  const services = { h, letters: text => text, resetIndex: () => {}, reveal, ...slideParts(h) };
   const kit = { ...services, ...config.kit(services) };
   const slides = modules.map(mod => mod.build(kit));
   return Object.assign(slides, { nodes });
