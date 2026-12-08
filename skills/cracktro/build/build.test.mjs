@@ -182,6 +182,26 @@ test("validates deployment paths and requires a canonical URL", t => {
   assert.equal(resolveBuildOptions({ ...options, base: "https://assets.test/project/" }).base, "/project/");
 });
 
+test("normalizes long slash runs in linear time and preserves root base semantics", t => {
+  const f = fixture(t);
+  const options = { ...f.options, publicDir: "web/static", deck: `web/static/${PAGE}`, slides: "content/talk.md", pageUrl: PAGE_URL };
+  const result = spawnSync(process.execPath, ["--input-type=module", "--eval", `
+    import assert from "node:assert/strict";
+    import { resolveBuildOptions } from ${JSON.stringify(pathToFileURL(join(HERE, "index.js")).href)};
+    const options = ${JSON.stringify(options)};
+    const slashes = "/".repeat(200_000);
+    assert.equal(resolveBuildOptions({ ...options, page: "talks/portable" + slashes }).page, "talks/portable/");
+    assert.throws(() => resolveBuildOptions({ ...options, page: "talks/" + slashes + "tail" }), /page must be a relative directory/);
+    assert.equal(resolveBuildOptions({ ...options, base: "/project" + slashes }).base, "/project/");
+    const interior = "/project/" + slashes + "tail";
+    assert.equal(resolveBuildOptions({ ...options, base: interior }).base, interior + "/");
+    for (const base of ["/", "", "./"]) assert.equal(resolveBuildOptions({ ...options, base }).base, "/");
+    assert.throws(() => resolveBuildOptions({ ...options, base: "//" }), /base must be an absolute URL path/);
+  `], { cwd: f.root, encoding: "utf8", timeout: 5000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test("source and emitted HTML validation fail without partial metadata writes", async t => {
   const f = fixture(t);
   const build = createBuild(f.options);

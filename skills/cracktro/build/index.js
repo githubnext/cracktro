@@ -23,8 +23,14 @@ export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptio
 
 const inside = path => path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
 
+function trimTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 function pagePath(value) {
-  const page = value.replace(/\/+$/, "");
+  const page = trimTrailingSlashes(value);
   if (!page || page.startsWith("/") || page.split("/").some(part => !part || part === "." || part === "..") || /[\\?#%]/.test(page)) {
     throw new Error('cracktro: page must be a relative directory without traversal, e.g. "talks/demo/"');
   }
@@ -37,7 +43,7 @@ function basePath(value) {
   if (!base.startsWith("/") || base.startsWith("//") || /[\\?#%]/.test(base) || base.split("/").some(part => part === "." || part === "..")) {
     throw new Error('cracktro: base must be an absolute URL path, e.g. "/project/"');
   }
-  return `${base.replace(/\/+$/, "")}/`;
+  return `${trimTrailingSlashes(base)}/`;
 }
 
 function canonicalUrl(value) {
