@@ -21,7 +21,7 @@ const first={
     h("h1",{},"Fixture"),h("div",{class:"dots"},"Deck dots"),
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
     h("div",{class:"viewport-probe"},"Viewport"),
-    aw.svg("0 0 400 150",aw.pill({x:100,y:75,w:160,label:"Helper"})),
+    aw.svg("0 0 400 150",aw.pill({x:100,y:75,w:160,label:"Helper"})+aw.box({id:"infoBox",x:320,y:75,icon:"pr",info:{title:"Pull request <draft>",text:"Line one\\nLine two"}})),
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
   enter(dir){step=dir<0?2:0;until=0},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;until=performance.now()+80;return true},
   onPrev(){if(!step)return false;step--;return true},steps:()=>[step,2],
@@ -366,6 +366,48 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.parkedReturn, true);
       assert.equal(result.stillParked, false);
       assert.equal(result.consumed, true);
+    });
+    await t.test("flow node info opens a concept popover that pauses the slide and closes on Esc or navigation", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck(), node = document.getElementById("infoBox");
+        const pop = () => document.querySelector(".cr-awd-pop");
+        const open = () => !!pop()?.classList.contains("on");
+        const at = () => { const { index, id, steps } = deck.state(); return { index, id, steps }; };
+        const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+        let bad = "";
+        try { CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr", info: { title: " ", text: "x" } }); } catch (e) { bad = e.message; }
+        const markup = { cls: node.getAttribute("class"), role: node.getAttribute("role"), tab: node.getAttribute("tabindex"), label: node.getAttribute("aria-label"),
+          plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("data-aw-info") };
+        const before = at();
+        node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        const clicked = { open: open(), title: pop().querySelector("h2").textContent, text: pop().querySelector("p").textContent,
+          hold: document.body.classList.contains("awi-hold"), expanded: node.getAttribute("aria-expanded"), state: at(),
+          focusInside: pop().contains(document.activeElement), modal: pop().getAttribute("aria-modal") };
+        key(document.activeElement, "Escape");
+        const escaped = { open: open(), focus: document.activeElement === node, hold: document.body.classList.contains("awi-hold"), state: at() };
+        key(node, "Enter");
+        const entered = { open: open(), state: at() };
+        node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        const toggled = open();
+        key(node, " ");
+        deck.go(1);
+        await deck.whenSettled();
+        return { bad, markup, before, clicked, escaped, entered, toggled, navigated: { open: open(), node: node.classList.contains("awi-on") }, errors: window.errors };
+      });
+      assert.deepEqual(result.errors, []);
+      assert.match(result.bad, /info needs a non-empty title and text/);
+      assert.match(result.markup.cls, /\bfm-out fm-info\b/);
+      assert.equal(result.markup.role, "button");
+      assert.equal(result.markup.tab, "0");
+      assert.equal(result.markup.label, "About Pull request <draft>");
+      assert.equal(result.markup.plain, false);
+      assert.deepEqual(result.clicked, { open: true, title: "Pull request <draft>", text: "Line one\nLine two", hold: true, expanded: "true",
+        state: result.before, focusInside: true, modal: "false" });
+      assert.deepEqual(result.escaped, { open: false, focus: true, hold: false, state: result.before });
+      assert.deepEqual(result.entered, { open: true, state: result.before }, "Enter on the node opens it instead of stepping the slide");
+      assert.equal(result.toggled, false, "clicking the open node closes it");
+      assert.deepEqual(result.navigated, { open: false, node: false });
     });
     await t.test("screenshot URL normalization avoids the kiosk lobby and special window modes", async () => {
       const clean = new URL(screenshotURL("http://fixture.test/?kiosk=1&voice=1&presenter=peer#light&embed=1&kiosk=1&motion=1"));

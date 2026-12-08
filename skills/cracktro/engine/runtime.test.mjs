@@ -8,11 +8,11 @@ const helpers = new Function("h", `${source.slice(source.indexOf("  const chrome
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
 
 test("chrome namespace leaves deck helper classes and public modes alone", () => {
-  for (const name of ["dots", "notes", "progress", "arrows", "snd", "evb", "evd-code", "fz-list", "smp-col", "tmr-arc", "awd-ph", "ph-body", "kb-k"]) {
+  for (const name of ["dots", "notes", "progress", "arrows", "snd", "evb", "evd-code", "fz-list", "smp-col", "tmr-arc", "awd-ph", "awd-pop", "ph-body", "kb-k"]) {
     assert.equal(helpers.chromeClass(name), `cr-${name}`);
     assert.equal(helpers.chromeClass(`cr-${name}`), `cr-${name}`);
   }
-  for (const name of ["slide", "stage", "active", "on", "line", "ch", "kicker", "bh-row", "fm-pill", "cn-vis", "hs-card", "ac", "cw-b", "light", "kiosk", "cc-on", "evd-hold", "tmr-vt", "tour-ret"]) {
+  for (const name of ["slide", "stage", "active", "on", "line", "ch", "kicker", "bh-row", "fm-pill", "fm-info", "awi-on", "awi-hold", "cn-vis", "hs-card", "ac", "cw-b", "light", "kiosk", "cc-on", "evd-hold", "tmr-vt", "tour-ret"]) {
     assert.equal(helpers.chromeClass(name), name);
   }
   assert.equal(helpers.chromeClasses("dots on"), "cr-dots on");
