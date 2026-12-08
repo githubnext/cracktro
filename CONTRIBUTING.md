@@ -182,7 +182,11 @@ attempt. Remove unused labels to release reservations; optionally apply
 
 The reviewer reads diffs through the read-only GitHub MCP tools and comments
 on actionable findings in ready PRs. Closed, draft, or superseded PR revisions
-are no-ops, not incomplete reviews. It does not check out or execute PR code.
+are no-ops, not incomplete reviews. If GitHub MCP explicitly blocks essential
+evidence under the integrity policy, the reviewer records a no-op with a
+manual-review reason. Genuine read failures still report incomplete. The
+reviewer can run Bash commands but must not use them to bypass GitHub MCP or
+check out or execute PR code.
 The finisher does not run PR code or repair changes: after a quiet period it can
 request human follow-up for failed or unverified CI or unanswered writer feedback, with at
 most two distinct fingerprinted handoffs per PR. Keep its bot comments intact;

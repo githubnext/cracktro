@@ -158,6 +158,19 @@ test("compiled reviewer can build its prompt even when the PR base predates the 
   assert.match(lock, /GH_AW_PROMPT_CONTENT_\d+: .*# Review a ready pull request/);
 });
 
+test("compiled reviewer skips integrity denials without bypassing GitHub MCP or masking read failures", () => {
+  const lock = readFileSync(new URL("../workflows/cracktro-factory-review.lock.yml", import.meta.url), "utf8");
+  const policy = JSON.parse(lock.match(/^\s+GH_AW_PI_TOOL_POLICY: '(.+)'$/m)[1]);
+  const prompt = JSON.parse(lock.match(/^\s+GH_AW_PROMPT_CONTENT_\d+: (".*# Review a ready pull request.*")$/m)[1]);
+  assert.ok(policy.bash.includes(":*"));
+  assert.equal(policy.edit, false);
+  assert.match(lock, /^\s+GH_AW_GITHUB_MIN_INTEGRITY: 'approved'$/m);
+  assert.match(prompt, /Do not use Bash or another tool to retrieve evidence blocked by GitHub MCP/);
+  assert.match(prompt, /closed, merged, draft, or no longer at that head SHA, use `noop`/);
+  assert.match(prompt, /explicitly filtered essential evidence under its integrity\s+policy, use `noop` and state that manual review is needed/);
+  assert.match(prompt, /Use `report_incomplete` for genuine tool\s+failures/);
+});
+
 test("compiled accessibility publication permits scanner fixes and persists memory to a namespaced branch", () => {
   const lock = readFileSync(new URL("../workflows/daily-cracktro-accessibility.lock.yml", import.meta.url), "utf8");
   const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));
