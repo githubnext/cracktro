@@ -70,6 +70,10 @@ talk content.
 - `#### Rank` is agent-only cached story scoring with a fingerprint.
   Only `story/rank.mjs store` writes it; changed content makes it stale.
   See `story-rank.md`.
+- Every new slide must earn a story rank of at least **80/100** before it
+  ships. Review the rendered slide using [the story rank procedure](story-rank.md#procedure),
+  revise and re-rank anything below 80, and store the passing score with
+  `story/rank.mjs store`. A missing or stale score does not pass.
 - Add, remove, move, rename or reword a slide: update its `<slides>` section
   (Heading, Summary, Keywords, Captions and any Visualization) in the same
   change. Summaries are durable public takeaways, not aging counts or dates.
