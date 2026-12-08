@@ -150,3 +150,23 @@ test("compiled publication requires a successful recheck and trusted issue or PR
   assert.match(job(workflow("cracktro-factory-finisher"), "safe_outputs"),
     /cracktro-factory-finisher:\$\{\{ needs\.finisher_prefilter\.outputs\.fingerprint \}\}/);
 });
+
+test("compiled reviewer can build its prompt even when the PR base predates the workflow", () => {
+  const lock = readFileSync(new URL("../workflows/cracktro-factory-review.lock.yml", import.meta.url), "utf8");
+  const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_PROMPT_CONFIG: (.+)$/m)[1]));
+  assert.ok(config.items.every(item => !item.author_file));
+  assert.match(lock, /GH_AW_PROMPT_CONTENT_\d+: .*# Review a ready pull request/);
+});
+
+test("compiled accessibility publication permits scanner fixes and persists memory to a namespaced branch", () => {
+  const lock = readFileSync(new URL("../workflows/daily-cracktro-accessibility.lock.yml", import.meta.url), "utf8");
+  const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));
+  const paths = config.create_pull_request.allowed_files;
+  assert.ok(paths.includes("skills/cracktro/a11y/scan.js"));
+  assert.ok(paths.includes("skills/cracktro/a11y/scan.test.mjs"));
+  assert.ok(!paths.some(path => path.startsWith(".github/") || path.startsWith("_site/")));
+  const branches = [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(match => match[1]);
+  assert.equal(branches.length, 2);
+  assert.equal(branches[0], branches[1]);
+  assert.match(branches[0], /^memory\/[^/]+$/);
+});

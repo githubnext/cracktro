@@ -34,7 +34,7 @@ tools:
     - rg
     - jq
   repo-memory:
-    branch-name: repo-memory
+    branch-name: memory/cracktro-a11y
     allowed-extensions: [".json"]
     max-file-size: 16384
 jobs:
@@ -100,6 +100,8 @@ safe-outputs:
     fallback-as-issue: false
     protected-files: blocked
     allowed-files:
+      - "skills/cracktro/a11y/scan.js"
+      - "skills/cracktro/a11y/scan.test.mjs"
       - "skills/cracktro/engine/**"
       - "skills/cracktro/starter/**"
       - "skills/cracktro/build/**"
