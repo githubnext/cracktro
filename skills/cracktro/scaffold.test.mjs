@@ -496,7 +496,7 @@ test("--reading refreshes static captions and reading metadata without replacing
   const slidesPath = join(dir, "deck/slides.md");
   const original = readFileSync(captionsPath, "utf8");
   writeFileSync(deckPath, "// keep this deck\n");
-  writeFileSync(slidesPath, readFileSync(slidesPath, "utf8").replace("Welcome to Cracktro.", "Welcome to the updated talk."));
+  writeFileSync(slidesPath, readFileSync(slidesPath, "utf8").replace("Welcome to Cracktro!", "Welcome to the updated talk!"));
   run();
   assert.equal(readFileSync(captionsPath, "utf8"), original);
   run("--reading");
@@ -835,6 +835,21 @@ test("theme tutorial keeps the code sample compact as the skin catalogue grows",
   assert.ok(code.children.length <= 12, "leave room for the theme picker beneath the code sample");
   const picker = nodes.find(node => node.classList.contains("ct-th-try"));
   for (const title of ["Blueprint", "Ember", "Hatch", "Terminal", "Studio", "Graphite"]) assert.ok(picker.textContent.includes(title), title);
+});
+
+test("starter captions are a two-host conversation, not a reading of the slide", () => {
+  const slides = parseSlides(starterSlides("Test"));
+  const norm = text => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  for (const slide of slides) {
+    const said = slide.captions.map(norm);
+    assert.ok(!said.includes(norm(slide.heading)), `${slide.id} reads its heading aloud`);
+    for (const sentence of slide.summary.split(/(?<=[.!?])\s+/)) assert.ok(!said.includes(norm(sentence)), `${slide.id} reads its summary aloud`);
+    assert.doesNotMatch(slide.captions.join(" "), /\b(?:Mona|Ducky)\b/, `${slide.id} names a mascot`);
+    // the Builder (even turns) answers; a question belongs on a Host turn
+    slide.captions.forEach((turn, i) => i % 2 && assert.ok(!turn.trim().endsWith("?"), `${slide.id} turn ${i + 1}: the Builder asks instead of answering`));
+    if (slide.summary.startsWith("Band header (")) assert.match(slide.captions[0], new RegExp(`^Up next, the ${slide.heading} section\\.`), slide.id);
+  }
+  assert.equal(slides.at(-1).captions.at(-1), "Thanks for joining us, and happy building!");
 });
 
 test("starter omits scrolling wavy text and moving bars", () => {

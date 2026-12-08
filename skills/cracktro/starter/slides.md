@@ -22,8 +22,8 @@ cracktro, tutorial, starter, getting started, keyboard, demo scene
 
 #### Captions
 
-- Welcome to Cracktro.
-- Install the skill, then invoke Cracktro in your agent.
+- Welcome to Cracktro! So what exactly are we looking at?
+- A talk deck your agent writes and keeps up to date. Install the skill, invoke Cracktro in your agent, and you land right here.
 
 ### Features {#features}
 
@@ -37,8 +37,8 @@ features, showcase, stage, visuals, diagrams, interaction, data, demo
 
 #### Captions
 
-- First, a glimpse of the stage in action.
-- Animated worlds, moving diagrams and interactive stories.
+- Up next, the Features section. What can a slide actually do on this stage?
+- Quite a lot: animated worlds, diagrams that move, scenes you can click, and charts drawn from data.
 
 ### Three checks wrap every workflow run {#feature-stage}
 
@@ -56,10 +56,10 @@ opening, layers, rings, packet, workflow, input checks, token limits, output rev
 
 #### Captions
 
-- Picture one agent run: an issue goes in, a pull request comes out.
-- The checks around it are invisible in a running system, so we wrap them on one at a time.
-- Then one packet makes the trip, and every layer lights as it passes: that is the moment motion earns its place.
-- Turn motion off and the labels still tell it; this is a picture, not a security assessment.
+- Here's one agent run: an issue goes in, a pull request comes out. So where are the safety checks?
+- In a running system you can't see them, so we wrap them on one at a time, then send a single packet through.
+- And every layer lights up as it passes. Is that why it moves?
+- Exactly, that's where motion earns its place. Turn it off and the labels still tell it, and it's a picture, not a security assessment.
 
 #### Reading
 
@@ -102,10 +102,10 @@ flow, swimlane, hand-off, fan-out, fan-in, agents, trigger, maintainer, review, 
 
 #### Captions
 
-- One schedule can wake three agents at once; drawn all at once, that looks like chaos.
-- Step by step, the work fans out, then every result travels back to the same place.
-- The peak is the person at the end: each result gets a yes or a not yet, and nothing ships before that.
-- Motion only shows where the work goes; the decision stays human.
+- One schedule wakes three agents at once. Drawn all together, wouldn't that look like chaos?
+- It would, so we go step by step: the work fans out, then every result travels back to the same place.
+- And who's waiting at that place?
+- A person. Each result gets a yes or a not yet, and nothing ships before that. Motion shows the route; the decision stays human.
 
 #### Reading
 
@@ -148,10 +148,12 @@ reveal, steps, interaction, ArrowRight, Backspace, pacing, loop, agent loop, too
 
 #### Captions
 
-- An agent is not one question and one answer; it keeps choosing a tool, running it and reading what comes back.
-- The first lap finds what failed, and that is the trap: it looks like an answer, but it does not say why.
-- So it goes round again, and the second lap's evidence is what lets it stop: two laps here, but the evidence sets the count, not a script.
-- Every press is one beat, so you can hold on a lap, or step back when someone missed it.
+- People picture an agent as one question and one answer. Is that what's happening here?
+- Not quite. It loops: it picks a tool, runs it, reads what comes back, then decides whether to go again.
+- The first lap finds what failed. Isn't that the answer?
+- That's the trap: it says what failed, not why. The second lap's evidence lets it stop, and the evidence sets the count, not a script.
+- Can I walk through it at my own pace?
+- Yes, every press is one beat, so you can hold on a lap, or step back when someone missed it.
 
 #### Reading
 
@@ -194,8 +196,8 @@ chart, bars, data story, median, threshold, outlier, illustration, synthetic
 
 #### Captions
 
-- Can a few numbers reveal an outlier?
-- In this synthetic example, the slowest run takes fourteen minutes, six above the fictional guide.
+- Can a handful of numbers really point at an outlier?
+- They can. In this synthetic example, the slowest run takes fourteen minutes, six above the fictional guide.
 
 #### Reading
 
@@ -226,9 +228,10 @@ visualization, encoding, bar chart, strip plot, unit chart, morph, analytical in
 
 #### Captions
 
-- Same eight runs, three different drawings.
-- Bars compare runs, a strip shows the gap, units show the cost.
-- Pick the drawing that answers your question.
+- Same eight runs, three different drawings. Why not just pick one chart?
+- Because each answers a different question: bars compare runs, a strip shows the gap, units show the cost.
+- So the question comes first, and the drawing follows.
+- Exactly. Pick the drawing that answers what you're asking.
 
 #### Reading
 
@@ -270,9 +273,10 @@ crew, teams, aw.crew, people, mascots, maintainers, community, contributors, age
 
 #### Captions
 
-- Who builds a project like this? It starts with one maintainer, then the community.
-- Then three agents arrive, directed by Mona, and nobody steps out to make room.
-- The rings show why: every kind of work still has a person on it.
+- Who actually builds a project like this?
+- It starts with one maintainer, then the community joins in.
+- And when three agents arrive, does somebody have to step out to make room?
+- Nobody does. A maintainer directs them, and the rings show that every kind of work still has a person on it.
 
 #### Visualization
 
@@ -311,9 +315,11 @@ tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer,
 #### Captions
 
 - Who sets an agent's limits: the agent itself, or the person who writes its workflow?
-- Before it runs, one file already names the agent and lets it read the repository, but not change it.
-- So its work has a single door: the agent holds no write token, and only the outputs the file lists, here a pull request, get out.
-- You don't have to trust the agent; click any node and read the line that bounds it.
+- The person. Before it runs, one file already names the agent and lets it read the repository, but not change it.
+- So how does its work get out?
+- Through a single door: the agent holds no write token, and only the outputs the file lists, here a pull request, get out.
+- And I have to take that on trust?
+- You don't. Click any node and read the line that bounds it.
 
 #### Reading
 
@@ -354,8 +360,8 @@ authoring, agent skill, editing, workflow
 
 #### Captions
 
-- Now let's build a deck.
-- Prompts, data stories, slide anatomy, the voice, themes, sound and publishing.
+- Up next, the Build with the skill section. So how do we get from an idea to a deck?
+- One piece at a time: what to prompt, how data becomes a story, what a slide is made of, then the voice, themes, sound and publishing.
 
 ### One prompt loads only the guides it needs {#prompt-the-skill}
 
@@ -369,10 +375,12 @@ The /cracktro skill keeps its SKILL.md core always loaded and lets each prompt p
 
 #### Captions
 
-- What should you actually say to the agent?
-- Its core rules ride along on every task; the rest of the skill stays on disk until a prompt asks for it.
-- Ask for a skin and the colour guides load. Ask about notes and they swap out for one notes guide. That swap is the whole trick.
-- So say the skill, the outcome and the slide id, and let the core do the routing.
+- So what should you actually say to the agent?
+- Less than you'd think. Its core rules ride along on every task; the rest of the skill stays on disk until a prompt asks for it.
+- So asking for a skin loads different guides than asking about notes?
+- Right: the colour guides load, then swap out for one notes guide. That swap is the whole trick.
+- Then my prompt just needs the skill, the outcome and the slide id?
+- That's it. The core does the routing.
 
 #### Reading
 
@@ -415,11 +423,12 @@ data story, storytelling, data mining, prompt, /cracktro, storytelling.md, quest
 
 #### Captions
 
-- Ask for a chart and you win the race: it's drawn at once, and its title can only say what the data is about.
-- Ask a question about the workflow instead, and the agent goes digging first: what could answer it?
-- Your question is the filter. Stars look impressive, but they say nothing about reply speed, so they never reach the slide.
-- Only what survives becomes the claim, written down before a single line is drawn.
-- Now the drawing has a job: prove the sentence above it. Same agent, same skill; the question made the difference.
+- What happens if I just ask the agent for a chart?
+- You get one fast, but its title can only say what the data is about.
+- And if I ask a question about the workflow instead?
+- The agent goes digging for what could answer it. Your question is the filter: stars look impressive, but say nothing about reply speed, so they never reach the slide.
+- So the claim comes before the chart?
+- Exactly. The claim is written first, and the drawing's job is to prove it. Same agent, same skill; the question made the difference.
 
 #### Reading
 
@@ -508,9 +517,11 @@ data-driven, augmentation, rows, arrays, map, template, generated cards, check, 
 #### Captions
 
 - Three cards, three keys. When the kiosk text changes, do you edit the card?
-- No: fix the row and its card redraws; the other two never move.
-- Now a measured number tries to slip in without a source, and the check holds it back.
-- Give it a source, a window, a snapshot and a refresh guide, and it draws like the rest. Press G: Cracktro's own key list is drawn from rows the same way.
+- No: fix its row and the card redraws; the other two never move.
+- What if a measured number tries to slip in without a source?
+- The check holds it back. Give it a source, a window, a snapshot and a refresh guide, and it draws like the rest.
+- Does Cracktro use this trick itself?
+- It does. Press G: its own key list is drawn from rows the same way.
 
 #### Reading
 
@@ -550,9 +561,11 @@ show evidence, evidence, node evidence, flow node, aw.agent, aw.box, source exce
 #### Captions
 
 - Cards can render from data, but how does someone reading alone check the claim behind one?
-- A button in the corner can't say which of three claims it backs, so the proof rides on the node itself.
-- The peak: click the agent, and four lines from its workflow open over a slide that waits for you.
-- Close it and you're right where you left off, and the link still lands on the same lines next year.
+- Not with a button in the corner; it can't say which of three claims it backs. So the proof rides on the node itself.
+- So what happens when I click the agent?
+- Four lines from its workflow open over the slide, and the slide waits for you.
+- And when I close that panel, where do I end up?
+- You're right where you left off, and the link still lands on the same lines next year.
 
 #### Reading
 
@@ -591,10 +604,10 @@ voice track, voice pipeline, text to speech, caption hash, FNV-1a, stale clip, v
 
 #### Captions
 
-- Last week you recorded the voice. Today you change one caption.
-- Does the recording still say the old words?
-- Never. It carries a fingerprint of its words; change one and a browser voice takes over.
-- Then voice check names the clip to rebuild.
+- Last week you recorded the voice. Today you change one caption. Does the recording still say the old words?
+- Never. Each clip carries a fingerprint of its words; change one and a browser voice takes over.
+- So how do I get the recorded voice back?
+- Run voice check. It names the clip to rebuild.
 
 #### Reading
 
@@ -750,8 +763,8 @@ navigation, keys, arrows, shortcuts, movement
 
 #### Captions
 
-- First up, how to get around.
-- Bands, in-slide steps, columns, search and the slide map.
+- Up next, the Navigate section. How do you find your way around a deck like this?
+- Bands, in-slide steps, columns, search and the slide map. Let's take them one at a time.
 
 ### → reads a band, ↓ skips to the next {#bands-lines-and-columns}
 
@@ -765,9 +778,12 @@ grid, band, band header, main line, right arrow, down arrow, up arrow, page down
 
 #### Captions
 
-- Every row on this map is a band and every square a slide; the bright one is where we are now.
-- The right arrow reads on, square by square, and wraps into the next band. The down arrow skips the rest of this band in one press, and up brings you straight back.
-- Here's the payoff: from the top, a handful of down presses visit every band, while the right arrow walks every single slide.
+- This map looks busy. What am I looking at?
+- Every row is a band and every square a slide; the bright one is where we are now.
+- So the right arrow just goes to the next square?
+- Square by square, wrapping into the next band. The down arrow skips the rest of this band in one press, and up brings you straight back.
+- So a few down presses tour the whole talk?
+- Exactly: from the top, a handful of down presses visit every band, while the right arrow walks every single slide.
 
 #### Reading
 
@@ -808,9 +824,12 @@ in-slide steps, reveal, build, step pips, onNext, onPrev, return true, return fa
 
 #### Captions
 
-- A build only lands one idea per press if the right arrow means "next piece" until the pieces run out, so the deck never decides on its own.
-- It asks the slide first: true means a step just ran and the press is spent; only a false lets the page turn. The pips at the bottom are counting this slide's own steps the same way.
-- Here's the escape hatch: hold Command or Alt and the deck never asks at all, so a long build or a hung demo is always one press from the next slide, and the step you skipped simply never runs.
+- When I press the right arrow, how does the deck know whether to build the next piece or turn the page?
+- It asks the slide first. True means a step just ran and the press is spent; only false lets the page turn.
+- And the pips at the bottom?
+- They count this slide's own steps the same way, so each press lands one idea.
+- What if a demo hangs halfway through a build?
+- Hold Command or Alt and the deck never asks. You're on the next slide, and the step you skipped simply never runs.
 
 #### Reading
 
@@ -851,9 +870,10 @@ key, under, column, examples, pattern slide, worked example, main line, down arr
 
 #### Captions
 
-- Every slide on the main line is a stop the whole room has to make, even a worked example only some of them need.
+- Every slide on the main line is a stop the whole room has to make. What about an example only some people need?
 - Give the pattern a key and the example the same under value, and it drops into a column below.
-- That's the payoff: the line closes up, the right arrow goes straight past the column, and the down arrow waits for anyone who wants the detail.
+- And then the right arrow goes straight past it?
+- Exactly. The main line closes up, and the down arrow waits for anyone who wants the detail.
 
 #### Reading
 
@@ -894,9 +914,10 @@ example slide, under, U key, up arrow, main line, detour, kiosk skips examples, 
 
 #### Captions
 
-- You came down here on purpose: this example hangs one level below its pattern.
-- Up or U climbs back to the pattern; left or right rejoin the main line on either side of it.
-- Kiosk mode rides only the main line, so it never lands here. That's why worked cases belong down here.
+- We came down here on purpose. Where are we now, and how do we get back to the main line?
+- One level below the pattern, in its worked example. Up or U climbs back to the pattern; left or right rejoin the main line on either side of it.
+- Will kiosk mode ever land here?
+- Never: it rides only the main line. That's why worked cases belong down here.
 
 #### Reading
 
@@ -937,9 +958,10 @@ search, slash, Ctrl K, fuzzy search, stable id, share link, S key, anchor, slide
 
 #### Captions
 
-- This slide's number changes every time someone adds a slide above it.
-- So find it by name with slash, and share its id with S.
-- Add a slide in front, and the number link opens the wrong slide; the id link still lands here.
+- Someone shares a link to this slide by number, then a slide gets added above it. Where does the link go now?
+- To the wrong slide: the number shifts every time the deck grows.
+- So how should I find and share a slide?
+- By name: press slash to search, and S to share its id. That link still lands here, wherever the slide moves.
 
 #### Reading
 
@@ -980,8 +1002,8 @@ presenting, booth, live talk, speaker tools
 
 #### Captions
 
-- Next, presenting.
-- Kiosk mode, captions and voice, then drawing and zoom.
+- Up next, the Present section. What changes once you're in front of a room?
+- Kiosk mode, captions and voice for when nobody is driving, then drawing and zoom for when you are.
 
 ### The screen waits for the last word, not the clock {#kiosk-captions-and-voice}
 
@@ -995,11 +1017,12 @@ kiosk, K key, booth, lobby screen, auto-advance, kioskInterval, closed captions,
 
 #### Captions
 
-- A lobby screen has nobody next to it to press the arrow, so K gives every slide a fifteen second clock.
-- But a clock would cut these very captions off before they finish.
-- So with captions on, the screen waits for the last line: about thirty-five seconds here, over twice the clock.
-- Voice waits for the last spoken word too, with a one minute cap so a stalled voice never freezes the booth.
-- And when you walk up and press P, the screen simply holds while you drive.
+- A lobby screen has nobody next to it to press the arrow. So how does it move on?
+- Press K and every slide gets a fifteen second clock.
+- Wouldn't a clock cut these very captions off before they finish?
+- It would, so with captions on, the screen waits for the last line: about thirty-eight seconds here, over twice the clock.
+- And with the voice on?
+- It waits for the last spoken word too, capped at one minute so a stalled voice never freezes the booth. Press P and the screen holds while you drive.
 
 #### Reading
 
@@ -1038,9 +1061,10 @@ pointing, annotate, ink, draw mode, arrow, box, ink colour, Ctrl 2, zoom, magnif
 
 - Twenty people, one chart, and the question you always get: which bar?
 - Ctrl+2, press on the bar, pull out the tail: an arrow does what your hand would from the stage.
+- Can the people in the back row actually see that arrow?
 - Ctrl+1 brings the room right up to it, and the arrow comes along, twice the size.
-- Then Esc, and like ZoomIt the zoom takes its ink with it: nothing you drew was ever part of the slide.
-- Draw without zooming, though, and the arrow waits on that slide until you clear it.
+- And when I'm done pointing?
+- Esc, and like ZoomIt the zoom takes its ink with it. Draw without zooming, though, and the arrow waits on that slide until you clear it.
 
 #### Reading
 
@@ -1079,8 +1103,8 @@ slide map, G, tours, T, detour, return point, B, X, design a view, D, keyboard m
 
 - Someone asks about a slide twenty minutes back. Do you lose your route to answer?
 - Not here: jump straight to it from the map, and the tour quietly keeps your place.
-- One key, B, and you are back on the same stop, at the very step you left.
-- And when the room needs a break, Ctrl+3 puts a countdown over the deck without leaving the slide.
+- And getting back?
+- One key, B, and you're on the same stop, at the very step you left. When the room needs a break, Ctrl+3 puts a countdown over the deck.
 
 #### Reading
 
@@ -1116,10 +1140,12 @@ accessibility, low vision, low vision friendly, reading view, Tab, large text, h
 
 #### Captions
 
-- A projector shows one picture for the whole room, and for anyone with low vision its faint title, moving figures and thin caption strip slip away.
-- Tab, then Enter, opens Accessibility settings with Low vision reading view already chosen.
-- One more Enter, and every piece moves onto a plain page: the title grows into a heading, the figures turn into words, the captions into a transcript, and nothing moves.
-- Then the reader picks Light or Dark, and the deck remembers. Rather listen? Kiosk voice reads these captions aloud, and Q stills the stage.
+- A projector shows one picture for the whole room. What about someone with low vision?
+- The faint title, moving figures and thin caption strip slip away. So press Tab, then Enter: Accessibility settings open with Low vision reading view chosen.
+- And one more Enter?
+- Every piece moves onto a plain page: the title becomes a heading, figures become words, captions a transcript, and nothing moves.
+- Can readers pick colours, or just listen?
+- Both: pick Light or Dark and the deck remembers. Kiosk voice reads these captions aloud, and Q stills the stage.
 
 #### Reading
 
@@ -1159,10 +1185,11 @@ next steps, replace, your talk, customize, scaffold, engine update, prompt, fina
 
 #### Captions
 
-- Every band you just walked through, from the features to presenting, lives in two files you are about to empty.
-- What you keep is everything that made them move: the runtime, the skins, and the skill that wrote them.
-- And here's the turn: one sentence to the skill, and that blank slide has your topic on it.
-- Later, when the engine improves, rerun the scaffold; it refreshes the runtime and never touches your talk.
+- Every band we just walked through lives in two files. What happens to them now?
+- You empty them. You keep everything that made them move: the runtime, the skins, and the skill that wrote them.
+- So how does my own talk get started?
+- One sentence to the skill, and that blank slide has your topic on it. When the engine improves, rerun the scaffold; it never touches your talk.
+- Thanks for joining us, and happy building!
 
 #### Reading
 

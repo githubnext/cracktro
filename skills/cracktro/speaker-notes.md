@@ -9,6 +9,8 @@ provenance and experimental-feature rules still apply.
 - Address experienced software practitioners who are beginners in GitHub Agentic
   Workflows (AW), not members of its team. Assume no knowledge of internal names.
 - Write calm, conversational speaking cues, not a script, sales pitch or changelog.
+  Notes are for the presenter and are never voiced; the recorded voice speaks
+  the slide's Captions, a separate two-host conversation (`voice.md`).
   Prefer concrete verbs and short sentences; use “you” when it clarifies a choice.
 - Explain an unfamiliar acronym or mechanism locally. Distinguish `gh aw`
   (workflow authoring/compiler) from Copilot (one possible agent runtime).

@@ -171,8 +171,8 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("document.querySelector('.cracktro-reader table tbody tr:last-child').textContent"), "814");
   const captionTurns = () => js(`[...document.querySelectorAll('section[aria-labelledby="cracktro-read-captions"] p')].map(p => p.textContent)`);
   assert.deepEqual(await captionTurns(), [
-    "Can a few numbers reveal an outlier?",
-    "In this synthetic example, the slowest run takes fourteen minutes, six above the fictional guide.",
+    "Can a handful of numbers really point at an outlier?",
+    "They can. In this synthetic example, the slowest run takes fourteen minutes, six above the fictional guide.",
   ]);
   assert.equal(await js("CracktroDeck.deck().kiosk(true)"), false);
 
@@ -245,8 +245,8 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.deepEqual(await captionTurns(), [
     "Someone asks about a slide twenty minutes back. Do you lose your route to answer?",
     "Not here: jump straight to it from the map, and the tour quietly keeps your place.",
-    "One key, B, and you are back on the same stop, at the very step you left.",
-    "And when the room needs a break, Ctrl+3 puts a countdown over the deck without leaving the slide.",
+    "And getting back?",
+    "One key, B, and you're on the same stop, at the very step you left. When the room needs a break, Ctrl+3 puts a countdown over the deck.",
   ]);
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `
     if (location.search.includes('check=integrated')) {
