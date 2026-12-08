@@ -22,7 +22,7 @@ window.CracktroDeck.slide({
         h(
           "div",
           { class: "ct-title-commands" },
-          h("div", { class: "ct-title-command" }, h("b", {}, "INSTALL THE SKILL"), h("code", {}, "gh skills add githubnext/cracktro cracktro")),
+          h("div", { class: "ct-title-command" }, h("b", {}, "INSTALL THE SKILL"), h("code", {}, 'gh skill install githubnext/cracktro "skills/cracktro@$RELEASE" --agent github-copilot --scope project --force')),
           h("div", { class: "ct-title-command" }, h("b", {}, "TRY IT IN YOUR AGENT"), h("code", {}, "/cracktro build a deck for this repo"))
         )
       ),

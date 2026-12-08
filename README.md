@@ -2,15 +2,20 @@
 
 Cracktro is an agent skill for creating and maintaining interactive, browser-based talk decks.
 
-Install it in your repository with GitHub CLI, pinned to a release, and keep
-the installed skill out of Git:
+Install a published release. Record its immutable tag as `release` in
+`.github/cracktro.md`; later setup reads only that field. Keep the installed
+skill out of Git:
 
 ```bash
-gh skills add githubnext/cracktro cracktro@<version> --agent universal --scope project --force
+RELEASE="vMAJOR.MINOR.PATCH"
+gh skill install githubnext/cracktro "skills/cracktro@$RELEASE" --agent github-copilot --scope project --force
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
-See the [skill README](skills/cracktro/README.md) for requirements, setup, preview, updates and CI.
+For on-demand setup, vendor the standalone [`cracktro-setup`](skills/cracktro-setup/SKILL.md) skill
+with `gh skill install githubnext/cracktro "skills/cracktro-setup@$RELEASE" --dir .github/skills --force` and commit it; route deck tasks to it from
+`AGENTS.md`, and keep the release tag in `.github/cracktro.md`. See the
+[skill README](skills/cracktro/README.md) for setup, preview, updates and CI.
 
 Discover the host layout in `.github/cracktro.md`, then run the installed
 skill's `scaffold.mjs` for a tutorial, or `scaffold.mjs --minimal` for a small
