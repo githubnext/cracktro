@@ -292,11 +292,11 @@ illustrative
 
 #### Summary
 
-The shared runtime can bundle a source excerpt in a modal, highlight supporting lines, and pause the slide while it is open.
+A live demo: a schedule, an agent and a pull request flow node each carry a bundled excerpt of gh-aw's daily-doc-updater workflow, pinned to a commit. Clicking a node opens the Show evidence panel with its supporting lines highlighted and pauses the slide while it is open; a code card shows the node `evidence` config.
 
 #### Keywords
 
-evidence, source excerpt, pinned permalink, modal, highlight, focus, bundle
+evidence, source excerpt, pinned permalink, modal, highlight, focus, bundle, flow node, aw.box, aw.agent, demo
 
 #### Captions
 

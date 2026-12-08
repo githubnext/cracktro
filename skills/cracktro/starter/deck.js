@@ -135,6 +135,7 @@
     .ct-flow-board { padding: 26px 36px 30px; }
     .ct-crew-board { display: grid; grid-template-rows: auto 1fr; gap: 30px; padding: 24px 34px 0; }
     .ct-flow-svg { display: block; width: 100%; height: 510px; }
+    .ct-flow-svg.ct-ev-flow { height: auto; aspect-ratio: 560 / 200; }
     .ct-flow-svg .lane { fill: #151b23; stroke: #30363d; stroke-width: 2; }
     .ct-flow-svg .node { fill: #0d2118; stroke: #3fb950; stroke-width: 2; }
     .ct-flow-svg .wire { fill: none; stroke: #3fb95099; stroke-width: 3; }
@@ -1167,40 +1168,54 @@
       });
     }
 
-    // Evidence: a bundled excerpt, pinned to its public source
-    out.push({
-      id: "show-evidence",
-      group: "build",
-      notes:
-        "What: The evidence panel is an illustrative, static preview of a feature in the shared runtime; real evidence is a bundled excerpt pinned to a public source.\nWhy: Readers can inspect the exact lines behind a claim without a network request, and the deck pauses while the panel is open.\nWhen: Attach an evidence config to the flow node that represents the source when a slide makes a verifiable claim; YAML and Markdown excerpts need a pinned code-view permalink to their exact source lines.",
-      el: h(
-        "section",
-        { class: "slide ct build" },
-        head("Build · evidence", ["Show ", em("evidence")], "Attach the source excerpt to the node it backs, so a reader can inspect the exact lines behind a claim."),
-        h(
-          "div",
-          { class: "ct-cols" },
+    // Evidence: a bundled excerpt, pinned to its public source, attached to the node it backs
+    {
+      const { aw } = window.CracktroDeck;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ct-flow-svg ct-ev-flow");
+      svg.setAttribute("viewBox", "0 0 560 200");
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", "Flow: a schedule starts a read-only agent, which opens a pull request. Each node opens the workflow lines behind it.");
+      svg.innerHTML = `
+        <rect class="lane" x="0" y="0" width="560" height="200" rx="18"/>
+        <path class="wire" d="M130 88 H230 M330 88 H430"/>
+        ${aw.box({ x: 90, y: 88, icon: "calendar", cls: "on", evidence: { kind: "yaml", title: "It runs on a schedule", file: ".github/workflows/daily-doc-updater.md", first: 3, lines: ["on:", "  schedule:", "  - cron: daily around 10:00", "  workflow_dispatch: null"], mark: [4, 5], note: "A daily schedule starts each run; workflow_dispatch also allows a manual one.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L3-L6" } })}
+        ${aw.agent({ x: 280, y: 88, engine: "codex", cls: "on", evidence: { kind: "yaml", title: "The agent can only read", file: ".github/workflows/daily-doc-updater.md", first: 8, lines: ["permissions:", "  contents: read", "  issues: read", "  pull-requests: read"], mark: [9, 10, 11], note: "Every permission is read: the agent cannot push, comment or merge on its own.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L8-L11" } })}
+        ${aw.box({ x: 470, y: 88, icon: "pr", cls: "on", evidence: { kind: "yaml", title: "Its pull request asks for review", file: ".github/workflows/daily-doc-updater.md", first: 31, lines: ["    excluded-files:", "    - README.md", "    - docs/src/content/docs/index.mdx", "    reviewers:", "    - copilot", '    title-prefix: "[docs] "'], mark: [34, 35, 36], note: "Each pull request is titled [docs], requests a Copilot review and leaves excluded files alone.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L31-L36" } })}
+        <text class="sub" x="90" y="170" text-anchor="middle">WHEN</text><text class="sub" x="280" y="170" text-anchor="middle">WHO</text><text class="sub" x="470" y="170" text-anchor="middle">WHAT SHIPS</text>
+      `;
+      out.push({
+        id: "show-evidence",
+        group: "build",
+        notes:
+          "What: A live demo. Each node in the flow carries an evidence config: a few lines of gh-aw's daily-doc-updater.md bundled in the deck and pinned to a commit. Click a node, or tab to it and press Enter, to open the Show evidence panel.\nWhy: Readers can inspect the exact lines behind each claim, in context, without a network request, and the deck pauses while the panel is open.\nWhen: Attach an evidence config to the flow node that represents the source when a slide makes a verifiable claim; YAML and Markdown excerpts need a pinned code-view permalink to their exact source lines.",
+        el: h(
+          "section",
+          { class: "slide ct build" },
+          head("Build · evidence", ["Show ", em("evidence")], "Attach the source excerpt to the node it backs, so a reader can inspect the exact lines behind a claim."),
           h(
             "div",
-            { class: "ct-card" },
-            h("div", { class: "ct-lbl" }, "ILLUSTRATIVE PANEL · NOT A LIVE SOURCE"),
-            h("h3", {}, "Workflow schedule"),
-            h("p", { class: "ct-note" }, "example.yml · lines 12–14"),
-            h("pre", { class: "ct-code" }, "12  schedule:\n", "13    - cron: ", h("b", {}, '"0 9 * * 1-5"'), "\n14  permissions: {}"),
-            h("p", { class: "ct-note" }, "Highlight only the lines that support this slide's claim.")
-          ),
-          h(
-            "div",
-            { class: "ct-card" },
-            h("div", { class: "ct-lbl" }, "ATTACH TO A FLOW NODE"),
-            h("pre", { class: "ct-code" }, "aw.box({ x, y, icon, evidence: {\n  kind: ", h("b", {}, '"yaml"'), ",\n  file, title, first, lines,\n  mark, note, href: ", h("b", {}, "pinnedPermalink"), ",\n} })"),
-            row(["Click"], "The node opens a modal with the bundled lines"),
-            row(["Esc"], "Close and return focus to the same slide"),
-            h("p", { class: "ct-note" }, "Opening it holds the slide clock and animations. YAML/Markdown links point to exact lines at a pinned commit.")
+            { class: "ct-cols" },
+            h(
+              "div",
+              { class: "ct-card" },
+              h("div", { class: "ct-lbl" }, "LIVE · CLICK A NODE"),
+              svg,
+              h("p", { class: "ct-note" }, "Real excerpts from gh-aw daily-doc-updater.md, pinned to a commit.")
+            ),
+            h(
+              "div",
+              { class: "ct-card" },
+              h("div", { class: "ct-lbl" }, "ATTACH TO A FLOW NODE"),
+              h("pre", { class: "ct-code" }, "aw.box({ x, y, icon, evidence: {\n  kind: ", h("b", {}, '"yaml"'), ",\n  file, title, first, lines,\n  mark, note, href: ", h("b", {}, "pinnedPermalink"), ",\n} })"),
+              row(["Click"], "The node opens a modal with the bundled lines"),
+              row(["Esc"], "Close and return focus to the same node"),
+              h("p", { class: "ct-note" }, "Opening it holds the slide clock and animations. YAML/Markdown links point to exact lines at a pinned commit.")
+            )
           )
-        )
-      ),
-    });
+        ),
+      });
+    }
 
     // How the voice works: captions, recorded clips and the browser fallback
     {
