@@ -649,26 +649,38 @@ composition: single
 animation: progressive-reveal, staged-transition
 devices: highlight, annotation, direct-labels
 
-### Read it your way {#accessibility-reading-and-voice}
+### Every slide is also a page {#accessibility-reading-and-voice}
 
 #### Summary
 
-Use accessibility settings to read a reflowing version of the slide, turn off animations, or return to the stage and hear its captions in kiosk mode.
+Tab, Enter, Enter turns any slide into a low vision reading page: its heading, summary, drawing in words and captions, in Light or Dark, rewrapping at any browser zoom. Back on stage, Q turns animations off.
 
 #### Keywords
 
-accessibility, low vision, reading view, zoom, contrast, reduced motion, captions, kiosk voice
+accessibility, low vision, reading view, Tab, color palette, browser zoom, contrast, reduced motion, Q, captions, kiosk voice
 
 #### Captions
 
-- What if I need larger text or would rather listen to the slide?
-- Press Tab, then Enter twice for a reading view with captions you can read at your own pace.
-- Can I still turn off animations or listen instead?
-- Yes. On the stage, Q toggles animations. In kiosk mode, V reads the captions aloud when a recording or local browser voice is available.
+- Slides are made for the room, at the room's size. What about someone who needs the text twice as big, or still?
+- Behind every slide sits a plain page: the same words, and the drawing told in a sentence.
+- Push the zoom to double and nothing gets cut off; the lines just rewrap. That's the moment the slide stops being a picture.
+- Back on stage, Q stills every animation; and if you'd rather listen, kiosk voice reads these same captions aloud.
 
 #### Reading
 
-[{"type":"text","text":"Press Tab to reveal Accessibility settings, then Enter twice to open Low vision reading view. You can also find Accessibility in the slide map header. Use the color palette control to select Light or Dark and use the browser's zoom to enlarge text. The reading view shows the full caption transcript without auto-advancing."},{"type":"text","text":"Choose Back to stage before trying kiosk voice. On the stage, press Q to toggle animations, or use Disable animations in Accessibility settings. Press K to start kiosk, C to toggle captions, and V to read them aloud. Voice uses a matching recording or a local browser voice when available. Press Escape to exit kiosk."}]
+[
+  {"type":"text","text":"On the left, a miniature of this slide sits on the fixed stage; on the right, the same slide as its reading page. Both are mock-ups. Tab reveals a hidden Accessibility settings button, Enter opens it with Low vision reading view already focused, and Enter again swaps the stage for a page: Back to stage and Color palette controls, then the heading, the summary, this text describing the drawing, and the closed captions. Accessibility is also in the slide map header, and a link with ?view=reading opens the page directly."},
+  {"type":"text","text":"At the peak the page switches to the Dark palette and the browser zoom doubles: the text grows to twice its size and the lines rewrap with nothing cut off. Back on stage, Q, or Disable animations in Accessibility settings, stills every animation, and the deck remembers both the palette and the motion choice. To listen instead, kiosk voice reads the same captions aloud."}
+]
+
+#### Visualization
+
+slide-type: guide
+narrative-pattern: transformation
+techniques: illustration
+composition: juxtaposed
+animation: staged-transition, progressive-reveal
+devices: annotation, highlight
 
 ### Make it yours {#make-it-yours}
 

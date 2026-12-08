@@ -289,7 +289,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   const demoCaptions = await js("CracktroCaptions.scripts['accessibility-reading-and-voice']");
   assert.deepEqual(await js("window.spoken"), demoCaptions);
   await navigate("?view=reading#accessibility-reading-and-voice");
-  assert.match(await js("document.querySelector('.cracktro-reader article').textContent"), /Choose Back to stage before trying kiosk voice/);
+  assert.match(await js("document.querySelector('.cracktro-reader article').textContent"), /kiosk voice reads the same captions aloud/);
   assert.deepEqual(await captionTurns(), demoCaptions);
   for (const width of [960, 800, 480]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 640, deviceScaleFactor: 1, mobile: false });
