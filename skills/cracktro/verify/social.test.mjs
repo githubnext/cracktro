@@ -4,12 +4,12 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseCLI, renderSocial } from "./social.mjs";
 import { loadPlaywright, withDeckPage } from "./shoot.mjs";
 
 test("social CLI validates inputs and provides browser-free help", () => {
-  const result = spawnSync(process.execPath, [new URL("./social.mjs", import.meta.url).pathname, "--help"], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("./social.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
   assert.equal(result.status, 0);
   assert.match(result.stdout, /1200x630/);
   assert.match(result.stdout, /never edits talk HTML/);
@@ -95,7 +95,7 @@ test("browser renders scaffolded fonts and exact PNG dimensions without a deck r
   }
   const dir = mkdtempSync(join(tmpdir(), "cracktro-social-browser-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const scaffold = new URL("../scaffold.mjs", import.meta.url).pathname;
+  const scaffold = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
   // --dir is repository-relative; use a nested isolated git repository.
   const git = spawnSync("git", ["init", "--quiet", dir]);
   assert.equal(git.status, 0);
@@ -106,7 +106,7 @@ test("browser renders scaffolded fonts and exact PNG dimensions without a deck r
   const outFile = join(dir, "deck/og.png");
   const url = pathToFileURL(join(dir, "deck/og.html")).href;
   const html = readFileSync(join(dir, "deck/index.html"), "utf8");
-  const render = spawnSync(process.execPath, [new URL("./social.mjs", import.meta.url).pathname, url, "--out", outFile], { cwd: dir, encoding: "utf8" });
+  const render = spawnSync(process.execPath, [fileURLToPath(new URL("./social.mjs", import.meta.url)), url, "--out", outFile], { cwd: dir, encoding: "utf8" });
   assert.equal(render.status, 0, render.stderr);
   assert.match(render.stdout, /Rendered social preview at 1200x630/);
   const png = readFileSync(outFile);
