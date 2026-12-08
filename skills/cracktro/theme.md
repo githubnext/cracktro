@@ -10,6 +10,31 @@ Viewers choose skins in three ways:
 - A link chooses one with `?skin=<name>` or `#<id>&skin=<name>`.
 - The last pick persists in `localStorage["aw-skin"]`.
 
+The starter ships nine built-in skins, in this cycle order:
+
+| Name | Look |
+|---|---|
+| `night` | Original band colours, drifting glows and square grid (default). |
+| `projector` | Quiet dots, still glows and heavier text for washed-out rooms. |
+| `retro` | Horizontal scanlines, monospace titles and square-wave sound. |
+| `blueprint` | Blue registration crosses and slow, subtle glows. |
+| `ember` | Amber dots over a warm, dark canvas. |
+| `hatch` | Diagonal graphite hatching with a still, neutral palette. |
+| `terminal` | Vertical green stripes, monospace titles and dry tones. |
+| `studio` | Plain charcoal, no pattern or glows, and no background music. |
+| `graphite` | A brighter neutral grey with subtle dark dots and no glow. |
+
+These skins overlay dark bands only, preserving light-band readability. The
+`graphite` canvas is deliberately near the minimum text-contrast threshold:
+its `#2c2c2c` base gives `#8b949e` muted text about 4.54:1 and `#e6edf3`
+body text about 11.82:1. Keep its dots dark and glows disabled; brighter
+overlays can reduce contrast below 4.5:1.
+Pattern orientations use radians in `ang`: `0` keeps lines horizontal,
+`Math.PI / 2` makes vertical stripes, and `-Math.PI / 4` makes diagonal hatching.
+New tutorial decks include them automatically; rerunning the scaffold preserves
+an existing `deck.js`, so add the entries to that deck's `SKINS` to adopt them.
+The minimal starter leaves skins to the author.
+
 Never add skin logic to `runtime.js` or to slide code. If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 
 First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
@@ -31,7 +56,7 @@ First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s
    | `base` | `[r,g,b]` background fill |
    | `pal` | 4 `"#rrggbb"` drifting glow colours |
    | `grid` | `[r,g,b,minorAlpha,majorAlpha]` |
-   | `ang` | grid angle in degrees |
+   | `ang` | pattern angle in radians |
    | `cell` | grid cell in px (min 12); a major line every 5 cells |
    | `pattern` | `"grid"`, `"dots"`, `"cross"`, `"lines"` or `"none"` |
    | `glow` | glow strength: 0 hides the glows, 1 is normal |
