@@ -4,12 +4,13 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { END, START, parseCLI, pickSlides, renderBlock, replaceBlock, upload } from "./gallery.mjs";
 
 const images = ["a", "b", "c", "d", "e"].map(id => ({ id, url: `https://github.com/user-attachments/assets/${id}`, alt: `Slide: ${id}` }));
 
 test("CLI help works without a browser", () => {
-  const result = spawnSync(process.execPath, [new URL("./gallery.mjs", import.meta.url).pathname, "--help"], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("./gallery.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
   assert.equal(result.status, 0);
   assert.match(result.stdout, /cracktro-gallery:start/);
 });
