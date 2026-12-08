@@ -196,7 +196,7 @@ animation: morph
 devices: annotation, direct-labels, reference-line
 continuity: redraws the eight runs of #feature-data-story to compare encodings
 
-### Meet the crew {#feature-crew}
+### Agents join the crew; nobody leaves {#feature-crew}
 
 #### Notes
 
@@ -204,17 +204,28 @@ illustrative
 
 #### Summary
 
-An illustrative crew of maintainers, community contributors and agents, drawn as mascots and engine bubbles, with a maintainer directing the agents and ring colours keying what each one works on.
+Agents join a project's crew without replacing its people: an illustrative aw.crew fills in a maintainer, a community contributor and three agents the maintainer directs, and work rings show code, docs and reviews each keep a person beside an agent.
 
 #### Keywords
 
-crew, teams, aw.crew, people, mascots, maintainers, community, contributors, agents, engines, host, legend, rings, bubbles
+crew, teams, aw.crew, people, mascots, maintainers, community, contributors, agents, engines, host, legend, rings, bubbles, steps
 
 #### Captions
 
-- Who builds a project like this? Meet the crew.
-- Maintainers and community contributors work side by side with agents.
-- A maintainer directs the agents and reviews their work.
+- Who builds a project like this? It starts with one maintainer, then the community.
+- Then three agents arrive, directed by Mona, and nobody steps out to make room.
+- The rings show why: every kind of work still has a person on it.
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: hierarchy
+narrative-pattern: accumulation
+techniques: custom:crew-clusters, illustration
+composition: single
+animation: progressive-reveal, ambient
+devices: pictograms, direct-labels, annotation, highlight
+continuity: the maintainer who decides in #feature-sound-and-skins now directs the agents inside her crew
 
 ### Build with the skill {#build-with-the-skill}
 
