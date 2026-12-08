@@ -13,6 +13,20 @@ const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
 const html = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
 <div id="cracktro-loader">Loading</div>
 <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));window.warns=[];const warn=console.warn;console.warn=(...a)=>{warns.push(a.join(" "));warn(...a)};</script>
+<script>
+const mockWebMcp = new URLSearchParams(location.search).get("webmcp");
+if (mockWebMcp) {
+  window.webMcpTools = new Map();
+  Object.defineProperty(document, "modelContext", {
+    value: mockWebMcp === "unavailable" ? undefined : {
+      async registerTool(tool) {
+        if (mockWebMcp === "reject" && tool.name === "cracktro_get_state") throw new Error("Registration denied");
+        webMcpTools.set(tool.name, tool);
+      },
+    },
+  });
+}
+</script>
 <script src="/runtime.js"></script><script>
 const {h,aw,evidence}=CracktroDeck;
 let step=0,until=0;
@@ -20,10 +34,11 @@ const first={
   id:"first",group:"dark",el:h("section",{class:"slide fixture"},
     h("h1",{},"Fixture"),h("div",{class:"dots"},"Deck dots"),
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
+    h("div",{class:"snapshot-patch",style:{position:"absolute",left:"1200px",top:"650px",width:"150px",height:"150px",background:"rgb(0, 0, 255)"}}),
     h("div",{class:"viewport-probe"},"Viewport"),
     aw.svg("0 0 520 150",aw.pill({x:100,y:75,w:160,label:"Helper"})+aw.box({id:"tipBox",x:320,y:75,icon:"pr",tooltip:{title:"Pull request <draft>",text:"Line one\\nLine two"}})+aw.box({id:"evBox",x:450,y:75,icon:"issue",evidence:{kind:"issue",title:"Node evidence",href:"https://github.com/acme/demo/issues/2",first:1,lines:["Node excerpt"]}})),
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
-  enter(dir){step=dir<0?2:0;until=0},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;until=performance.now()+80;return true},
+  enter(dir){step=dir<0?2:0;until=0;this.el.querySelector(".snapshot-patch").style.background="blue"},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;this.el.querySelector(".snapshot-patch").style.background=step===1?"red":"lime";until=performance.now()+80;return true},
   onPrev(){if(!step)return false;step--;return true},steps:()=>[step,2],
   remaining:()=>Math.max(0,until-performance.now()),
   still(){step=2;until=0}
@@ -147,6 +162,137 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     };
   }
   try {
+    await t.test("WebMCP drives deck playback and presentation controls", async () => {
+      const p = await page("?webmcp=mock&motion=off");
+      const call = (name, input = {}) => p.evaluate(async ({ name, input }) => {
+        const tool = webMcpTools.get("cracktro_" + name);
+        return await tool.execute(input, { signal: new AbortController().signal });
+      }, { name, input });
+      const { slides, tours } = await call("list_slides");
+      assert.deepEqual(slides.filter(s => !s.header).map(s => s.id), ["first", "light", "red"]);
+      assert.deepEqual(tours.map(tour => [tour.name, tour.slideIds]), [["short", ["first", "light"]]]);
+      assert.deepEqual(await p.evaluate(() => [...webMcpTools.values()].filter(t => t.annotations.readOnlyHint).map(t => t.name)),
+        ["cracktro_list_slides", "cracktro_get_state", "cracktro_snap_slide"]);
+      const initial = await call("get_state");
+      assert.equal(initial.mode, "stage");
+      assert.equal(initial.captions, false);
+
+      const { step, concurrent } = await p.evaluate(async () => {
+        const navigate = webMcpTools.get("cracktro_navigate").execute;
+        const first = navigate({ action: "step_forward" });
+        const concurrent = await navigate({ action: "next" }).catch(e => e.message);
+        return { step: await first, concurrent };
+      });
+      assert.match(concurrent, /Wait for the current Cracktro transition/);
+      assert.equal(step.id, "first");
+      assert.equal(step.stepConsumed, true);
+      assert.deepEqual(step.steps, [1, 2]);
+      const { content } = await call("snap_slide");
+      const image = content.find(block => block.type === "image");
+      assert.equal(image.mimeType, "image/png");
+      assert.equal(Buffer.from(image.data, "base64").subarray(1, 4).toString(), "PNG");
+      assert.deepEqual((await call("get_state")).steps, [1, 2]);
+      const back = await call("navigate", { action: "step_backward" });
+      assert.deepEqual(back.steps, [0, 2]);
+      const next = await call("navigate", { action: "next" });
+      assert.notEqual(next.id, initial.id);
+      assert.equal(next.settled, true);
+      assert.equal((await call("navigate", { action: "previous" })).id, "first");
+      await assert.rejects(call("navigate", { action: "jump", slideId: "not-a-slide" }), /Unknown Cracktro slide ID/);
+      await assert.rejects(call("navigate", { action: "next", slideId: "first" }), /Only jump/);
+      await assert.rejects(call("set_tour", { name: "not-a-tour" }), /unknown or empty tour/);
+      assert.equal((await call("get_state")).id, "first");
+
+      const toured = await call("set_tour", { name: "short" });
+      assert.equal(toured.id, "first");
+      assert.equal(toured.tour, "short");
+      assert.deepEqual((await call("list_slides")).slides.filter(s => s.inView).map(s => s.id), ["first", "light"]);
+      const detour = await call("navigate", { action: "jump", slideId: "red" });
+      assert.equal(detour.id, "red");
+      assert.equal(detour.tour, null);
+      await call("set_tour", { name: "short" });
+      assert.equal((await call("set_tour", { name: null })).tour, null);
+
+      assert.equal((await call("set_mode", { mode: "reading" })).mode, "reading");
+      assert.deepEqual(await p.evaluate(() => ({
+        saved: localStorage.getItem("cracktro-display-mode"),
+        query: new URL(location.href).searchParams.get("view"),
+        reader: !document.querySelector(".cracktro-reader").hidden,
+      })), { saved: null, query: null, reader: true });
+      await assert.rejects(call("navigate", { action: "step_forward" }), /only available in stage mode/);
+      await assert.rejects(call("set_captions", { enabled: true }), /Switch to stage mode/);
+      await assert.rejects(call("snap_slide"), /Switch to stage mode/);
+      await call("set_tour", { name: "short" });
+      assert.equal((await call("navigate", { action: "next" })).id, "light");
+      assert.equal((await call("navigate", { action: "next" })).id, "light", "the end of a tour does not wrap");
+      assert.equal((await call("set_mode", { mode: "stage" })).mode, "stage");
+      const enabled = await call("set_captions", { enabled: true });
+      assert.equal(enabled.captions, true);
+      assert.equal(enabled.kiosk, true);
+      assert.equal((await call("set_captions", { enabled: false })).captions, false);
+      await p.evaluate(() => CracktroDeck.deck().kiosk(false));
+      await p.evaluate(() => {
+        const dialog = document.createElement("dialog");
+        document.body.append(dialog);
+        dialog.showModal();
+      });
+      await assert.rejects(call("navigate", { action: "previous" }), /Close the open Cracktro dialog/);
+      assert.equal((await call("get_state")).id, "light");
+    });
+    await t.test("WebMCP is optional and not registered in special windows", async () => {
+      for (const flags of ["webmcp=mock&embed=1", "webmcp=mock&presenter=peer", "webmcp=unavailable"]) {
+        const p = await page(`?motion=off&${flags}`);
+        assert.equal(await p.evaluate(() => webMcpTools.size), 0);
+        assert.deepEqual(await p.evaluate(() => window.errors), []);
+      }
+      const p = await page("?webmcp=reject&motion=off");
+      assert.ok(await p.evaluate(() => warns.some(w => w.includes('could not register WebMCP tool "cracktro_get_state"'))));
+      assert.ok(await p.evaluate(() => webMcpTools.has("cracktro_navigate")));
+      await p.evaluate(() => CracktroDeck.deck().next());
+      assert.notEqual(await p.evaluate(() => CracktroDeck.deck().whenSettled().then(s => s.id)), "first");
+    });
+    const native = await page("");
+    const nativeWebMcp = await native.evaluate(() => typeof document.modelContext?.getTools === "function");
+    await t.test("native Chrome WebMCP discovers and executes deck tools", {
+      skip: !nativeWebMcp && "Enable Chrome WebMCP (--enable-features=WebMCP) to test the native API",
+    }, async () => {
+      const result = await native.evaluate(async () => {
+        const context = document.modelContext;
+        const tools = await context.getTools();
+        const call = async (name, input) => {
+          const result = await context.executeTool(tools.find(t => t.name === "cracktro_" + name), input);
+          return typeof result === "string" ? JSON.parse(result) : result;
+        };
+        const state = await call("get_state", {});
+        const step = await call("navigate", { action: "step_forward" });
+        const snapshot = await call("snap_slide", {});
+        const image = snapshot.content.find(block => block.type === "image");
+        const png = new Image();
+        png.src = `data:${image.mimeType};base64,${image.data}`;
+        await png.decode();
+        const pixels = Object.assign(document.createElement("canvas"), { width: png.width, height: png.height }).getContext("2d");
+        pixels.drawImage(png, 0, 0);
+        const captured = {
+          type: image.mimeType,
+          size: [png.width, png.height],
+          color: [...pixels.getImageData(1000, 550, 1, 1).data],
+          state: await call("get_state", {}),
+        };
+        const tour = await call("set_tour", { name: null });
+        const jump = await call("navigate", { action: "jump", slideId: "red" });
+        return { names: tools.map(t => t.name).filter(n => n.startsWith("cracktro_")), state, step, captured, tour, jump };
+      });
+      assert.equal(result.names.length, 7);
+      assert.equal(result.state.id, "first");
+      assert.equal(result.step.stepConsumed, true);
+      assert.equal(result.step.settled, true);
+      assert.deepEqual(result.captured, { type: "image/png", size: [1280, 720], color: [255, 0, 0, 255], state: {
+        ...result.state, steps: [1, 2], revision: result.step.revision,
+      } });
+      assert.equal(result.tour.tour, null);
+      assert.equal(result.jump.id, "red");
+      assert.equal(result.jump.settled, true);
+    });
     await t.test("public h renders deeply nested children as DOM nodes", async () => {
       const p = await page("?motion=0");
       const result = await p.evaluate(() => {
