@@ -79,11 +79,12 @@ window.CracktroDeck.slide({
     const ID = "kiosk-captions-and-voice";
     // this slide's Captions in slides.md; the generated reading data wins when the deck has it
     const CAPS = [
-      "A lobby screen has nobody next to it to press the arrow, so K gives every slide a fifteen second clock.",
-      "But a clock would cut these very captions off before they finish.",
-      "So with captions on, the screen waits for the last line: about thirty-five seconds here, over twice the clock.",
-      "Voice waits for the last spoken word too, with a one minute cap so a stalled voice never freezes the booth.",
-      "And when you walk up and press P, the screen simply holds while you drive.",
+      "A lobby screen has nobody next to it to press the arrow. So how does it move on?",
+      "Press K and every slide gets a fifteen second clock.",
+      "Wouldn't a clock cut these very captions off before they finish?",
+      "It would, so with captions on, the screen waits for the last line: about thirty-eight seconds here, over twice the clock.",
+      "And with the voice on?",
+      "It waits for the last spoken word too, capped at one minute so a stalled voice never freezes the booth. Press P and the screen holds while you drive.",
     ];
     // engine rules (runtime.js): kioskInterval 15 s; captions roll from 1.2 s at 3.2 words/s, 0.9 s per turn, then 3 s on the last row; voice holds at most 60 s more
     const CLOCK = 15,

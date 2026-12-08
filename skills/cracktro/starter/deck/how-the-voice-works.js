@@ -46,10 +46,10 @@ window.CracktroDeck.slide({
     const ID = "how-the-voice-works";
     // this slide's Captions in slides.md; the generated caption script wins when the deck has it (as in runtime.js)
     const CAPS = [
-      "Last week you recorded the voice. Today you change one caption.",
-      "Does the recording still say the old words?",
-      "Never. It carries a fingerprint of its words; change one and a browser voice takes over.",
-      "Then voice check names the clip to rebuild.",
+      "Last week you recorded the voice. Today you change one caption. Does the recording still say the old words?",
+      "Never. Each clip carries a fingerprint of its words; change one and a browser voice takes over.",
+      "So how do I get the recorded voice back?",
+      "Run voice check. It names the clip to rebuild.",
     ];
     const FROM = "Last week",
       TO = "Yesterday";
