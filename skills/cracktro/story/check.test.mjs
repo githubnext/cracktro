@@ -346,6 +346,7 @@ test("canonical slides require solo title/finale bands and expose stale band ids
   }
   const duplicate = { bands: [...deck.bands, { id: "extra", solo: true, slides: ["opening"] }] };
   assert.match(checkBandSlides(duplicate, slides).errors.join("\n"), /opening must be the only slide/);
+  assert.match(checkBandSlides(deck, [...slides.slice(0, -1), { id: "make-it-yours" }]).errors.join("\n"), /make-it-yours must be the only slide/);
   assert.deepEqual(checkBandSlides({ bands: [{ slides: null }] }, []), { errors: [], warnings: [] });
 });
 

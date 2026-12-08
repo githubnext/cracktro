@@ -389,7 +389,7 @@ export function checkBandSlides(deck, slides) {
       if (!ids.has(id)) warnings.push(`deck.json: band ${band.id} names unknown slide id: ${id}`);
     }
   }
-  const bookends = slides.filter((s, i) => i === 0 || /^finale(?:-|$)/.test(s.id));
+  const bookends = slides.filter((s, i) => i === 0 || i === slides.length - 1 || /^finale(?:-|$)/.test(s.id));
   for (const slide of bookends) {
     const membership = bands.filter(b => Array.isArray(b?.slides) && b.slides.includes(slide.id));
     if (membership.length !== 1 || membership[0].solo !== true || membership[0].slides.length !== 1) {

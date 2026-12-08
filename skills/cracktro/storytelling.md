@@ -112,7 +112,7 @@ more than 7 slides. Repetition is allowed only as a deliberate motif,
 callback or justified layout repeat named in `refresh/deck.json`.
 
 With canonical slides available, the checker also warns about stale slide ids in `bands[].slides` and
-requires the first (title) slide and any `finale`/`finale-*` slide each to be the sole member of its own
+requires the first (title) and last (finale) slides, plus any `finale`/`finale-*` slide, each to be the sole member of its own
 `solo: true` band, including when that band was omitted from `deck.json`. Bands named `title` or `finale`
 must contain exactly one slide and set `solo: true` even in dossier-only checks.
 Explicit dossier-only paths stay independent of host band membership; add `--deck` or `--slides`
