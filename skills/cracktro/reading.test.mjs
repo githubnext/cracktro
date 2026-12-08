@@ -97,20 +97,19 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
     document.querySelector('${left}').getBoundingClientRect().right`);
   assert.equal(await dockGap(".cr-smb", ".cr-fzb"), 6);
   assert.equal(await dockGap(".cr-ntb", ".cr-smb"), 6);
-  const idleMapButton = await js(`(async () => {
-    const button = document.querySelector('.cr-smb'), style = getComputedStyle(button);
+  const idleDock = await js(`(async () => {
+    const look = sel => {
+      const style = getComputedStyle(document.querySelector(sel));
+      return { opacity: style.opacity, color: style.color, fill: style.backgroundColor, border: style.borderTopColor };
+    };
     document.body.classList.add('nav-idle');
-    void style.opacity;
-    await Promise.all(button.getAnimations().map(animation => animation.finished));
-    return { dark: !document.body.classList.contains('light'), compact: document.body.classList.contains('compact-nav'),
-      opacity: style.opacity, glyph: getComputedStyle(button.querySelector('svg')).stroke,
-      fill: style.backgroundColor, border: style.borderTopColor };
+    look('.cr-smb'), look('.cr-fzb');
+    await Promise.all(['.cr-smb', '.cr-fzb'].flatMap(sel => document.querySelector(sel).getAnimations()).map(animation => animation.finished));
+    return { dark: !document.body.classList.contains('light'), compact: document.body.classList.contains('compact-nav'), map: look('.cr-smb'), search: look('.cr-fzb') };
   })()`);
-  assert.ok(idleMapButton.dark && idleMapButton.compact);
-  assert.equal(idleMapButton.opacity, "1");
-  assert.match(idleMapButton.fill, /^rgb\(/);
-  assert.ok(contrast(idleMapButton.glyph, idleMapButton.fill) >= 7);
-  assert.ok(contrast(idleMapButton.border, idleMapButton.fill) >= 3);
+  assert.ok(idleDock.dark && idleDock.compact);
+  assert.deepEqual(idleDock.map, idleDock.search, "The slide map button is not highlighted among the dock buttons");
+  assert.equal(idleDock.map.opacity, "0.4");
   const launcherClip = () => js("getComputedStyle(document.querySelector('.cr-ct-a11y-launch')).clipPath");
   assert.notEqual(await launcherClip(), "none");
   await key("Tab", "Tab", 9);
