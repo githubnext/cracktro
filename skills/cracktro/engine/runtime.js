@@ -2801,12 +2801,13 @@
   .tmr-hint { margin: 0; font: 500 12px/1.4 var(--mono); color: #9198a1; text-align: center; }
   @media (prefers-reduced-motion: reduce) { .tmr-arc { transition: none; } .tmr.over .tmr-n { animation: none; } }
   /* opening and closing ride a View Transition where the browser has one (skipped under reduced motion or animations
-     off): the timer rises in and sinks away over the live deck, whose own snapshot does not crossfade */
+     off): like a next slide, the timer pushes in from the right over the live deck (whose own snapshot does not
+     crossfade) and slides back out to the right on close, with the slides' duration and easing */
   .tmr[open] { view-transition-name: cracktro-timer; }
-  @keyframes tmr-in { from { opacity: 0; transform: scale(1.06); } }
-  @keyframes tmr-out { to { opacity: 0; transform: scale(.96); } }
-  ::view-transition-new(cracktro-timer):only-child { animation: tmr-in .34s cubic-bezier(.2, .7, .2, 1) both; }
-  ::view-transition-old(cracktro-timer):only-child { animation: tmr-out .22s cubic-bezier(.4, 0, 1, 1) both; }
+  @keyframes tmr-in { from { transform: translateX(100%); } }
+  @keyframes tmr-out { to { transform: translateX(100%); } }
+  ::view-transition-new(cracktro-timer):only-child { animation: tmr-in .8s cubic-bezier(.26,.86,.44,.985) both; }
+  ::view-transition-old(cracktro-timer):only-child { animation: tmr-out .8s cubic-bezier(.26,.86,.44,.985) both; }
   html.tmr-vt::view-transition-old(root) { display: none; }
   html.tmr-vt::view-transition-new(root) { animation: none; }
   @media (prefers-reduced-motion: reduce) { ::view-transition-group(cracktro-timer), ::view-transition-old(cracktro-timer), ::view-transition-new(cracktro-timer) { animation: none; } }
@@ -6207,6 +6208,15 @@
         tmrTotal = Math.max(rem, tmrTotal - TMR_MIN);
       }
       tmrSet(rem);
+      tmrSlide(d);
+    }
+    // a minute more slides the new time in from the right, a minute less from the left (→ and ←, as in the deck)
+    function tmrSlide(/** @type {number} */ d) {
+      if (reducedMotion() || typeof tmrTime.animate !== "function") return;
+      tmrTime.animate([{ opacity: 0, transform: `translateX(${d > 0 ? 40 : -40}%)` }, { opacity: 1, transform: "none" }], {
+        duration: 400,
+        easing: "cubic-bezier(.26,.86,.44,.985)",
+      });
     }
     function tmrToggle() {
       if (tmrPaused) ((tmrEnd = Date.now() + tmrLeft), (tmrPaused = false));
