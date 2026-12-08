@@ -180,3 +180,33 @@ return { slide, buildModules, MODULES };`)();
   assert.throws(() => buildModules([{ id: "c", build: () => ({ id: "d", el: {} }) }], {}), /#c build\(\) returned #d/);
   assert.throws(() => buildModules([{ id: "e", build: () => ({}) }], {}), /#e build\(\) must return a slide/);
 });
+
+test("runtime diagnostics stay a no-op until requested, then lazy-load debug.js and replay queued messages", () => {
+  const section = source.slice(source.indexOf("  // ---------- diagnostics ----------"), source.indexOf("  // ---------- helpers ----------"));
+  const boot = (search, storage = {}) => {
+    const window = {}, scripts = [];
+    const document = { createElement: () => ({}), head: { append: s => scripts.push(s) } };
+    const localStorage = { getItem: k => storage[k] ?? null };
+    const debugLog = new Function("window", "document", "location", "localStorage", "RUNTIME_SRC", `${section} return debugLog;`)(window, document, { search, href: "https://x.test/deck/" }, localStorage, "https://x.test/deck/runtime.js");
+    return { window, scripts, debugLog };
+  };
+  const off = boot("");
+  const a = off.debugLog("cracktro:a");
+  assert.equal(a.enabled, false);
+  assert.equal(a, off.debugLog("cracktro:b"));
+  a("ignored");
+  assert.equal(off.scripts.length, 0);
+
+  const on = boot("?debug=cracktro:*");
+  const nav = on.debugLog("cracktro:nav");
+  nav("go %d", 1);
+  on.debugLog("cracktro:pdf")("load");
+  assert.equal(on.scripts.length, 1);
+  assert.equal(on.scripts[0].src, "https://x.test/deck/debug.js");
+  const seen = [];
+  on.window.CracktroDebug = ns => (...args) => seen.push([ns, ...args]);
+  on.scripts[0].onload();
+  nav("go %d", 2);
+  assert.deepEqual(seen, [["cracktro:nav", "go %d", 1], ["cracktro:pdf", "load"], ["cracktro:nav", "go %d", 2]]);
+  assert.equal(boot("", { debug: "cracktro:*" }).debugLog("x").enabled, true);
+});
