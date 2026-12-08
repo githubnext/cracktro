@@ -41,6 +41,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", () =>
     "data-driven-augmentation",
     "show-evidence",
     "slide-map-and-timer",
+    "accessibility-reading-and-voice",
     "how-the-voice-works",
     "design-a-theme",
     "sound-is-data",

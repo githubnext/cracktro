@@ -225,6 +225,13 @@
   // ---------- slides ----------
   const slides = ({ h, letters, resetIndex }) => {
     const out = [];
+    const runDurations = [3, 4, 5, 5, 6, 7, 8, 14];
+    const runTable = {
+      type: "table",
+      caption: "Illustrative workflow run durations",
+      columns: ["Run", "Minutes"],
+      rows: runDurations.map((minutes, i) => [i + 1, minutes]),
+    };
     const kbd = k => h("kbd", {}, k);
     const keys = (...ks) => h("span", { class: "ct-keys" }, ks.map(kbd));
     const row = (ks, text) => h("div", { class: "ct-row" }, keys(...ks), h("span", {}, text));
@@ -405,7 +412,7 @@
     }
 
     {
-      const values = [3, 4, 5, 5, 6, 7, 8, 14];
+      const values = runDurations;
       const bars = values.map((value, i) => h("span", { class: `ct-chart-bar${i === values.length - 1 ? " outlier" : ""}`, "--h": `${(value / 16) * 100}%`, "--i": i }, h("b", {}, String(value)), h("i", {})));
       const chart = h(
         "div",
@@ -455,6 +462,10 @@
       out.push({
         id: "feature-data-story",
         group: "features",
+        reading: { blocks: [
+          { type: "text", text: "Run 8 takes 14 minutes, six above the fictional eight-minute guide. The midpoint of the fourth and fifth runs is 5.5 minutes." },
+          runTable,
+        ] },
         notes:
           "What: Eight synthetic run durations share a zero baseline. Reveal a fictional eight-minute guide, the 5.5-minute median, and the 14-minute outlier.\nWhy: The reference and summary make the comparison legible; the highlighted run is six minutes above the example guide. None of these values is measured.\nWhen: Step through the layers with the right arrow, then adapt the pattern to sourced data and a real question.",
         el,
@@ -478,7 +489,7 @@
 
     // Same runs, three drawings: one set of minute units morphs between three visualization concepts
     {
-      const values = [3, 4, 5, 5, 6, 7, 8, 14];
+      const values = runDurations;
       const total = values.reduce((a, b) => a + b, 0);
       const slow = values.length - 1;
       const x = v => 60 + v * 53.75;
@@ -547,6 +558,10 @@
       out.push({
         id: "feature-visual-concepts",
         group: "features",
+        reading: { blocks: [
+          { type: "text", text: `Bars compare each duration from zero. A strip plot groups the shorter runs and shows the six-minute gap to run 8. A unit chart shows run 8 accounts for ${values[slow]} of ${total} minutes, about ${Math.round(values[slow] / total * 100)}% of the total.` },
+          runTable,
+        ] },
         notes:
           "What: The same eight synthetic runs morph through three visualization concepts: a bar chart for comparison, a strip plot for distribution and a unit chart for part-to-whole.\nWhy: Each encoding answers a different question, so explore several materially different concepts and pick the one that carries your takeaway; a new palette is not a new concept. None of these values is measured.\nWhen: Ask the skill for a data slide; it records the concepts in the story dossier and the shipped choice in the slide's Visualization field (visual-language.md).",
         el,
@@ -879,11 +894,11 @@
       const paint = () => {
         const deck = window.CracktroDeck.deck();
         const report = deck?.voiceSync();
-        const caps = !!window.CracktroCaptions;
+        const caps = report?.captions;
         const tts = "speechSynthesis" in window;
         live.replaceChildren(
           h("dt", {}, "Captions"),
-          h("dd", {}, caps ? "Captions from the slide list (captions.js)" : "Fallback: each slide's heading, then the first line of its notes"),
+          h("dd", {}, caps ? "Authored captions from the slide list" : "Fallback: each slide's heading, then the first line of its notes"),
           h("dt", {}, "Voice track"),
           h(
             "dd",
@@ -977,6 +992,7 @@
             { class: "ct-card" },
             h("div", { class: "ct-lbl" }, "G · SLIDE MAP"),
             row(["Tiles"], "Jump to a slide or move between band headers"),
+            row(["Tab", "Enter"], "Open Accessibility settings, also linked from the map"),
             row(["Tours"], "Play a short, named route through the talk"),
             row(["Design a view"], "Select slides and copy a focused share link"),
             row(["Manual"], "Browse keyboard and touch gestures")
@@ -989,6 +1005,32 @@
             row(["G", "B"], "Or open it from the map's top bar or Break timer row"),
             row(["↑", "↓"], "Adjust the countdown length"),
             h("p", { class: "ct-note" }, "The timer remembers its length on this device. Close it to return to the same slide.")
+          )
+        )
+      ),
+    });
+
+    out.push({
+      id: "accessibility-reading-and-voice",
+      group: "show",
+      notes:
+        "What: Reading view reflows the slide and its captions; reduced motion stills animations; kiosk voice speaks the captions.\nWhy: Viewers can read at their own size and pace instead of depending on the fixed stage.\nWhen: Try Tab, Enter, Enter on this slide. Return to the stage before trying kiosk voice.",
+      el: h(
+        "section",
+        { class: "slide ct show" },
+        head("Present · accessibility", ["Read it your ", em("way")], "Try reading view on this slide, or listen to its captions in kiosk mode."),
+        h(
+          "div",
+          { class: "ct-cols" },
+          card("Read at your pace", null,
+            row(["Tab", "Enter", "Enter"], "Open Accessibility settings, then Low vision reading view"),
+            row(["Colors"], "Choose Light or Dark and zoom the text; captions stay on the page"),
+            row(["Q"], "Toggle animations on the stage, also available in Accessibility settings")
+          ),
+          card("Listen or follow along", null,
+            row(["Back to stage"], "Return here before trying kiosk voice"),
+            row(["K", "C", "V"], "K starts kiosk; C toggles captions; V reads them aloud"),
+            h("p", { class: "ct-note" }, "Voice uses a matching recording if available, or a local browser voice. Esc exits kiosk.")
           )
         )
       ),
@@ -1136,7 +1178,7 @@
           "div",
           { class: "ct-pipe" },
           at(0, card("1 · Write", "Captions", h("p", {}, "Two hosts take turns in each slide's Captions field of the slide list."))),
-          at(1, card("2 · Build", "captions.js", h("p", {}, "A docs-build integration turns them into the deck's caption script."))),
+          at(1, card("2 · Build", "Caption script", h("p", {}, "The docs build publishes captions.js; the static scaffold includes the turns in reading.js."))),
           at(2, card("3 · Record", "voice/<id>.webm", h("p", {}, "The /cracktro voice guide synthesizes one clip per slide and a table of caption hashes."))),
           at(3, card("4 · Play", "V in kiosk", h("div", { class: "ct-fork" }, h("div", {}, "Hash matches: the clip plays"), h("div", {}, "Changed, missing or no track: browser speech with a local voice"))))
         ),
@@ -1145,8 +1187,8 @@
           h(
             "p",
             { class: "ct-note" },
-            h("b", {}, "This starter ships neither file."),
-            " V reads each heading and the first line of its notes. The recorded track needs captions.js; check sync with the skill's ",
+            h("b", {}, "This starter uses browser voice."),
+            " V reads the authored captions with a local voice when available. Check recordings with the skill's ",
             h("code", {}, "voice.mjs check"),
             "."
           )

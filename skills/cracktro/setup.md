@@ -47,7 +47,7 @@ folder (default `cracktro/`) and ask whether to publish it.
 
 Each is optional; mark it available only with evidence.
 
-- Captions, JSON-LD, agent-guide slide index: need the skill's `build/integration.js` (Astro) or `build/slides.js` wired into the docs build.
+- Captions, reading view metadata, JSON-LD, and agent-guide slide index: use the skill's `build/integration.js` (Astro) or wire `build/slides.js` into the docs build. For a static deck, scaffolding generates `reading.js` with reading metadata and the transcript when the page loads it. On an existing static page, add `<script defer src="./reading.js"></script>` before `deck.js` and rerun the scaffold, or use `scaffold.mjs --reading` to regenerate only the reading metadata after a slide-list edit. Keep `reading.js` generated, not hand-edited.
 - Voice track: needs `voice.md` and its parser import.
 - Deck tests: need Playwright and a `talk.spec.ts`.
 - Show evidence and data refresh: need `refresh/` helpers and the repository from `refresh/repo.sh`.

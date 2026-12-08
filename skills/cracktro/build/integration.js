@@ -1,5 +1,5 @@
 // Astro integration: adds the canonical slide list (slides.md) to the talk page's JSON-LD and agent-guide slide
-// index, and generates the deck's closed captions (captions.js) from it, at build time and in dev.
+// index, and generates the deck's closed captions and reading metadata (captions.js), at build time and in dev.
 // <deck>/index.html stays the hand-written source; only the served or built copy is enhanced. The deck's path under
 // the site comes from the layout (`deck` relative to `serve`, which should be Astro's publicDir).
 // Usage in astro.config.mjs: import cracktroMetadata from "<skill-dir>/build/integration.js"; integrations: [cracktroMetadata()].
@@ -7,7 +7,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
-import { injectSlideMetadata, loadSlides, renderCaptions } from "./slides.js";
+import { injectSlideMetadata, loadSlides, missingReading, renderCaptions } from "./slides.js";
 
 /**
  * @param {{ page?: string }} [options] `page`: deck path under the site root with a trailing slash; defaults to the layout's.
@@ -63,11 +63,14 @@ export default function cracktroMetadata({ page } = {}) {
       "astro:build:done": async ({ dir, logger }) => {
         const file = new URL(`${PAGE}index.html`, dir);
         const slides = loadSlides();
+        for (const { id, line } of missingReading(slides)) {
+          logger.warn(`slides.md:${line}: #${id} needs a Reading equivalent for its visualization`);
+        }
         await writeFile(file, injectSlideMetadata(await readFile(file, "utf8"), slides, pageUrl));
         logger.info(`added ${slides.length} slides to ${fileURLToPath(file)} JSON-LD and slide index`);
         const captions = new URL(CAPTIONS, dir);
         await writeFile(captions, renderCaptions(slides));
-        logger.info(`generated ${fileURLToPath(captions)} from slides.md captions`);
+        logger.info(`generated ${fileURLToPath(captions)} from slides.md captions and reading content`);
       },
     },
   };

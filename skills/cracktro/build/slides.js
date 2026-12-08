@@ -1,5 +1,5 @@
 // Canonical Cracktro slide list (the layout's `slides`, gh-aw: .github/skills/cracktro/slides.md): parser, talk-page metadata injection and the
-// generated kiosk closed-captions script (captions.js).
+// generated reading-view and kiosk caption metadata.
 // Dependency-free so the Astro config, the dev server and the Playwright tests share one implementation.
 
 import { readFileSync } from "node:fs";
@@ -7,12 +7,12 @@ import { loadLayout } from "./layout.js";
 import { parseVisualization, visualTag } from "./visualization.js";
 import { parseRank } from "./rank.js";
 
-// A slide: `### <Heading> {#<id>}`, then `#### <Field>` sections in FIELDS order (Frozen, Notes, Visualization and Rank optional).
+// A slide: `### <Heading> {#<id>}`, then `#### <Field>` sections in FIELDS order.
 // Frozen is the slide's front matter: a reason it is locked, so automatic passes (ranking, remakes, arc reorders) never select, edit or move it.
 // Rank is the agent-only stored story rank (rank.js), written by story/rank.mjs store and never published.
 const SLIDE = /^### (.*?)\s*\{#([^}]*)\}\s*$/;
 const FIELD = /^#### (.*?)\s*$/;
-const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Visualization", "Rank"];
+const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Reading", "Visualization", "Rank"];
 const REQUIRED = ["Summary", "Keywords", "Captions"];
 const NOTES = new Set(["illustrative"]);
 // A stable `#id` link anchor: lowercase kebab-case.
@@ -22,7 +22,8 @@ const FENCE = /^\s*(```|~~~)/;
 /**
  * @typedef {import("./visualization.js").Visualization} Visualization
  * @typedef {import("./rank.js").Rank} Rank
- * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, visualization?: Visualization, rank?: Rank }} Slide
+ * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
+ * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, reading?: ReadingBlock[] | "deck", visualization?: Visualization, rank?: Rank }} Slide
  * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `rank` only with a `#### Rank` field.
  */
 
@@ -132,6 +133,22 @@ export function parseSlides(text, source = "slides.md") {
     /** @type {Slide} */
     const slide = { id, heading, illustrative: notes === "illustrative", summary, keywords, captions, line: index + 1 };
     if (frozen) slide.frozen = frozen;
+    if (fields.has("Reading")) {
+      const source = join("Reading");
+      if (source === "deck") slide.reading = source;
+      else {
+        let blocks;
+        try {
+          blocks = JSON.parse(source);
+        } catch {
+          fail(at("Reading"), `Reading for "${heading}" must be "deck" or a JSON array of reading blocks`);
+        }
+        if (!Array.isArray(blocks) || !blocks.length || !blocks.every(readingBlock)) {
+          fail(at("Reading"), `invalid Reading blocks for "${heading}" (expected non-empty text, code, or a captioned table with matching columns and rows)`);
+        }
+        slide.reading = blocks;
+      }
+    }
     const visual = fields.get("Visualization");
     if (visual) slide.visualization = parseVisualization(visual.lines, { fail, heading, index: visual.index });
     const stored = fields.get("Rank");
@@ -140,6 +157,25 @@ export function parseSlides(text, source = "slides.md") {
   }
   return slides;
 }
+
+const nonempty = value => typeof value === "string" && !!value.trim();
+function readingBlock(block) {
+  if (!block || typeof block !== "object") return false;
+  if (block.type === "text" || block.type === "code") return nonempty(block.text);
+  return block.type === "table" && nonempty(block.caption) &&
+    Array.isArray(block.columns) && block.columns.length > 0 && block.columns.every(nonempty) &&
+    Array.isArray(block.rows) && block.rows.length > 0 &&
+    block.rows.every(row => Array.isArray(row) && row.length === block.columns.length && row.every(cell => typeof cell === "string" || Number.isFinite(cell)));
+}
+
+const needsReading = slide => {
+  const visual = slide.visualization;
+  return ["data", "diagram", "code"].includes(visual?.["slide-type"]) ||
+    visual?.animation?.some(id => !["none", "ambient"].includes(id));
+};
+
+/** Slides whose declared visualization needs more than the summary and has no reading equivalent declared. */
+export const missingReading = slides => slides.filter(slide => !slide.reading && needsReading(slide));
 
 /**
  * Reads and parses the canonical slide list (fresh on every call); defaults to the deck layout's `slides`.
@@ -235,13 +271,29 @@ export function injectSlideMetadata(html, slides, pageUrl) {
 }
 
 /**
- * The deck's `captions.js`: `window.CracktroCaptions.scripts` maps each slide id, in order, to its caption turns.
+ * The deck's `captions.js`: `window.CracktroCaptions` contains caption turns and reading metadata by slide id.
  * Generated by the docs build and dev server; JSON escaping keeps it a single, inert script statement.
  * @param {Slide[]} slides
  */
 export function renderCaptions(slides) {
   const scripts = Object.fromEntries(slides.map(slide => [slide.id, slide.captions]));
-  return `// Generated from the deck layout's slides.md (Captions) by the docs build; do not edit.\nwindow.CracktroCaptions = ${serializeJsonLd({ scripts })};\n`;
+  return `// Generated from the deck layout's slides.md by the docs build; do not edit.\nwindow.CracktroCaptions = ${serializeJsonLd({ scripts, reading: readingData(slides) })};\n`;
+}
+
+/** @param {Slide[]} slides */
+function readingData(slides, includeCaptions = false) {
+  return Object.fromEntries(slides.map(slide => [slide.id, {
+    heading: slide.heading,
+    summary: slide.summary.replace(/^Band header \([^)]*\):\s*/, ""),
+    ...(Array.isArray(slide.reading) ? { blocks: slide.reading } : {}),
+    ...(slide.reading === "deck" || needsReading(slide) ? { needsDetail: true } : {}),
+    ...(includeCaptions ? { captions: slide.captions } : {}),
+  }]));
+}
+
+/** Standalone reading metadata for static decks without the docs integration. @param {Slide[]} slides */
+export function renderReading(slides) {
+  return `// Generated from slides.md by scaffold.mjs; do not edit.\nwindow.CracktroReading = ${serializeJsonLd(readingData(slides, true))};\n`;
 }
 
 /**

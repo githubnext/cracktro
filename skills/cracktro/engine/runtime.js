@@ -1984,6 +1984,53 @@
   *, *::before, *::after, *::backdrop { cursor: default !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d1117; color: #f0f6fc;
     font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  html.cracktro-reading, body.cracktro-reading { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; }
+  body.cracktro-reading > .cracktro-stage-only, .cracktro-reader[hidden] { display: none !important; }
+  .cracktro-reader {
+    --read-bg: #fff; --read-fg: #161616; color-scheme: light;
+    min-block-size: 100vh; background: var(--read-bg); color: var(--read-fg);
+    font: 400 1.25rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere;
+    padding: 1rem max(1rem, env(safe-area-inset-right)) 2rem max(1rem, env(safe-area-inset-left));
+  }
+  .cracktro-reader[data-palette="dark"] { --read-bg: #111; --read-fg: #fafafa; color-scheme: dark; }
+  .cracktro-reader > * { max-inline-size: 65ch; margin-inline: auto; }
+  .cracktro-reader h1 { font: 700 1.75em/1.2 system-ui, sans-serif; margin-block: .35em; }
+  .cracktro-read-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+  .cracktro-reader :is(button, select) {
+    font: inherit; color: inherit; background: var(--read-bg); border: 2px solid currentColor;
+    border-radius: .25rem; min-block-size: 2.75rem; padding: .25em .5em; max-inline-size: 100%;
+  }
+  .cracktro-reader label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; min-inline-size: 0; max-inline-size: 100%; }
+  .cracktro-reader button:disabled { opacity: .6; }
+  .cracktro-reader :focus-visible, .ct-a11y :focus-visible, :is(.ct-a11y-launch, .smp-a11y, .smb):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .ct-a11y-launch, .ct-a11y button {
+    min-block-size: 44px; padding: .35em .65em; border: 2px solid currentColor; border-radius: 6px;
+    background: #0d1117; color: #f0f6fc; font: 700 1rem/1.3 system-ui, sans-serif; text-align: start;
+  }
+  .ct-a11y-launch {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: calc(12px + var(--sl));
+    max-inline-size: calc(100% - 24px - var(--sl) - var(--sr)); z-index: 6;
+  }
+  .ct-a11y-launch:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+  body:is(.kiosk, .lobby, .rec) .ct-a11y-launch { display: none; }
+  .ct-a11y {
+    inline-size: min(24rem, calc(100% - 24px - var(--sl) - var(--sr))); max-block-size: calc(100% - 24px);
+    padding: 1rem; background: #0d1117; color: #f0f6fc; border: 2px solid currentColor; border-radius: 8px;
+    font: 400 1rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere;
+  }
+  .ct-a11y::backdrop { background: #010409aa; }
+  .ct-a11y h2 { margin: 0 0 .75rem; font-size: 1.4em; }
+  .ct-a11y button { display: block; inline-size: 100%; margin-block-start: .75rem; }
+  .ct-a11y :is(button:hover, button[aria-pressed="true"]) { background: #30363d; }
+  .ct-a11y-state { margin-inline-start: .5em; padding: .1em .3em; border: 1px solid; border-radius: .25em; }
+  .cracktro-reader pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75em; border: 1px solid; }
+  .cracktro-reader table { table-layout: fixed; inline-size: 100%; border-collapse: collapse; }
+  .cracktro-reader caption { text-align: start; font-weight: 700; }
+  .cracktro-reader :is(th, td) { border: 1px solid; padding: .25em; text-align: start; vertical-align: top; }
+  @media (forced-colors: active) {
+    .cracktro-reader, .cracktro-reader[data-palette="dark"] { --read-bg: Canvas; --read-fg: CanvasText; }
+    .cracktro-reader :focus-visible, .ct-a11y :focus-visible, :is(.ct-a11y-launch, .smp-a11y, .smb):focus-visible { outline-color: Highlight; }
+  }
   canvas.bg { position: fixed; inset: 0; width: 100vw; height: 100vh; }
   .stage { position: absolute; left: 50%; top: 50%; width: ${W}px; height: ${H}px; transform-origin: 0 0; }
   .slide { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
@@ -2035,8 +2082,8 @@
   body.light .dots button { background: #1f232833; }
   body.light .dots button.hd { background: transparent; box-shadow: inset 0 0 0 2px #1f232859; }
   body.light .dots button.on { background: #1f2328; box-shadow: none; }
-  body.light .snd, body.light .fzb, body.light .smb, body.light .ntb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .mob, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
-  body.light .snd:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .mob:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
+  body.light .snd, body.light .fzb, body.light .smb, body.light .ntb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
+  body.light .snd:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
   /* research prototype badge on every gh cao slide (top right, clear of the chrome) */
   .proto { position: absolute; right: 110px; top: 76px; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 2px dashed #e3b341; border-radius: 999px; background: #0d1117cc; font: 600 20px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #e3b341; z-index: 5; }
   .proto i { width: 12px; height: 12px; border-radius: 50%; background: #e3b341; box-shadow: 0 0 12px #e3b341; animation: proto-blink 1.6s ease-in-out infinite; }
@@ -2084,7 +2131,7 @@
   .prv-top .prv-stp:empty { display: none; }
   .prv-top .prv-stp.end { opacity: .55; }
   /* --- example column button (dock): only on a column's head and its examples --- */
-  .vnb { position: fixed; right: calc(504px + var(--wz, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
+  .vnb { position: fixed; right: calc(424px + var(--wz, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); font: 600 13px/1 var(--mono); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; touch-action: manipulation; }
   .vnb.on { display: flex; }
   .vnb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
@@ -2140,31 +2187,28 @@
   body.compact-nav .dots { display: none; }
   body.compact-nav .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it.
-     Idle fading preserves hit targets; keyboard focus keeps its control fully readable. */
-  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .mob, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
+     Keep the slide map launcher visible so viewers can find accessibility settings. */
+  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
-  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .mob, .drb, .tourp) { opacity: .4; }
+  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .ntb, .ksb, .wzb, .shb, .drb, .tourp) { opacity: .4; }
   body.compact-nav.nav-idle .stp { opacity: .3; }
   body.compact-nav.nav-idle .stp.end { opacity: .15; }
-  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .mob:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .mob, .drb, .tourp) { transition: none; } }
-  .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
+  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .drb, .tourp) { transition: none; } }
+  .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
-  .snd:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .mob:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
-  .snd svg, .fzb svg, .smb svg, .ntb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg, .mob svg { width: 100%; height: 100%; display: block; }
+  .snd:hover, .fzb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
+  .snd svg, .fzb svg, .smb svg, .ntb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg { width: 100%; height: 100%; display: block; }
   .fzb { right: calc(64px + var(--sr)); }
   .smb { right: calc(104px + var(--sr)); }
+  body:not(.light) .smb { background: #0d1117; color: #f0f6fc; border-color: currentColor; }
+  body:not(.light) .smb:hover { background: #30363d; }
   .ntb { right: calc(144px + var(--sr)); }
   .ksb { right: calc(184px + var(--sr)); }
   /* share (S): a dialog that builds a deep link with kiosk, sound, tour, CC and voice options */
   .shb { right: calc(224px + var(--sr)); }
-  /* animations (Q): struck through while off */
-  .mob { right: calc(264px + var(--sr)); }
-  .mob .x { opacity: 0; }
-  .mob.off .x { opacity: 1; }
-  .mob.off .lines { opacity: .35; }
   /* workflow wizard (W): only when create() receives config.wizard */
-  .wzb { right: calc(304px + var(--sr)); }
+  .wzb { right: calc(264px + var(--sr)); }
   .wzb:hover { color: #e3b341; border-color: #d29922; }
   /* ink (ZoomIt-style annotations, see ---------- ink ----------): arrow, box, spotlight and zoom tools left of the
      wizard (--wz is its slot, 0 without one); the clear button shows only while the slide holds drawings */
@@ -2172,12 +2216,15 @@
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
   .drb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
   .drb svg { width: 100%; height: 100%; display: block; }
-  .drb.ar { right: calc(304px + var(--wz, 0px) + var(--sr)); }
-  .drb.bx { right: calc(344px + var(--wz, 0px) + var(--sr)); }
-  .drb.sp { right: calc(384px + var(--wz, 0px) + var(--sr)); }
-  .drb.zm { right: calc(424px + var(--wz, 0px) + var(--sr)); }
-  .drb.cl { right: calc(464px + var(--wz, 0px) + var(--sr)); display: none; }
+  .drb.ar { right: calc(264px + var(--wz, 0px) + var(--sr)); }
+  .drb.bx { right: calc(304px + var(--wz, 0px) + var(--sr)); }
+  .drb.sp { right: calc(344px + var(--wz, 0px) + var(--sr)); }
+  .drb.zm { right: calc(384px + var(--wz, 0px) + var(--sr)); }
+  .drb.cl { right: calc(424px + var(--wz, 0px) + var(--sr)); display: none; }
   .drb.cl.on { display: block; }
+  @media (width > 900px) {
+    body:has(.drb.cl.on) .vnb { right: calc(464px + var(--wz, 0px) + var(--sr)); }
+  }
   .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
   body.light .drb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
   body.light .drb:hover { color: #1f2328; border-color: #818b98; }
@@ -2204,7 +2251,7 @@
   body.light .ntb[aria-pressed="true"] { color: #1f2328; }
   /* kiosk mode: slides rotate on their own; the chrome hides except the stop button and the sound toggle beside it,
      which fade when idle */
-  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .ntb, .wzb, .shb, .mob, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
+  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .ntb, .wzb, .shb, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
   body.kiosk :is(.ksb, .snd) { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
   body.kiosk .snd { right: calc(144px + var(--sr)); }
   body.kiosk.nav-idle :is(.ksb, .snd):not(:focus-visible) { opacity: 0; }
@@ -2241,7 +2288,7 @@
   body.light.kiosk .tmb { color: #1f2328; border-color: #1f2328; background: #e6eaefcc; }
   /* the presenter window: the live slide on the left (the deck's own stage, synced with the audience window), and a
      side panel with the clock, elapsed time, next slide, speaker notes and controls */
-  body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .mob, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
   .prv { display: none; }
   body.presenter .prv { position: fixed; top: 0; right: 0; bottom: 0; width: var(--pvw); z-index: 6; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px;
     background: #0d1117; border-left: 1px solid #3d444d; color: #f0f6fc; font: 400 15px/1.4 var(--sans); }
@@ -2308,7 +2355,7 @@
     .drb.sp { right: calc(104px + var(--sr)); }
     .drb.zm { right: calc(144px + var(--sr)); }
     .drb.cl { right: calc(184px + var(--sr)); }
-    .vnb { right: calc(304px + var(--wz, 0px) + var(--sr)); }
+    .vnb { right: calc(264px + var(--wz, 0px) + var(--sr)); }
     .notes { bottom: calc(94px + var(--sb)); }
   }
   @media (max-width: 640px) {
@@ -2320,12 +2367,11 @@
     .vnb { right: calc(224px + var(--sr)); }
     .wzb { right: auto; left: calc(12px + var(--sl)); }
     .shb { right: auto; left: calc(52px + var(--sl)); }
-    /* the drawing tools take a third row above the tools row, with the animations button; spotlight, zoom and clear move left of it */
+    /* The drawing tools take a third row above the tools row. */
     .drb { bottom: calc(94px + var(--sb)); }
-    .mob { bottom: calc(94px + var(--sb)); right: calc(104px + var(--sr)); }
-    .drb.sp { right: calc(144px + var(--sr)); }
-    .drb.zm { right: calc(184px + var(--sr)); }
-    .drb.cl { right: calc(224px + var(--sr)); }
+    .drb.sp { right: calc(104px + var(--sr)); }
+    .drb.zm { right: calc(144px + var(--sr)); }
+    .drb.cl { right: calc(184px + var(--sr)); }
     /* Translate rather than switch anchors so the arrows can slide beneath the toolbar. */
     .arrows { transform: translateX(calc(100vw - 100% - 36px - var(--sl) - var(--sr))); }
     .notes { bottom: calc(136px + var(--sb)); padding: 14px 16px; font-size: 16px; line-height: 1.5; }
@@ -2371,9 +2417,13 @@
     background: #0d1117f7; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f0f6fc; font-family: var(--sans); z-index: 20; }
   .smp[open] { display: flex; flex-direction: column; }
   .smp::backdrop { background: transparent; }
-  .smp-bar { display: flex; align-items: center; gap: 12px; padding: 16px 24px 8px; }
+  .smp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 8px; }
   .smp-h { flex: 1; margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
   .smp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .smp-bar .smp-a11y {
+    min-block-size: 44px; padding: 6px; border: 0; background: transparent; color: inherit;
+    font: 600 .875rem/1.3 var(--sans); text-decoration: underline; text-underline-offset: .15em;
+  }
   .smp-row { display: flex; flex-direction: column; gap: 8px; }
   .smp-l { display: flex; align-items: baseline; gap: 10px; margin: 0; padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
     font: 600 13px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
@@ -2576,12 +2626,12 @@
   /* --- kiosk lobby: a shared kiosk link waits for one click, the gesture that may start sound, fullscreen and the animations --- */
   .lby { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
     background: #0d1117e6; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f0f6fc; text-align: center; font-family: var(--sans); }
-  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
+  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress) { display: none !important; }
   body.lobby .stage * { animation-play-state: paused !important; }
   /* --- embed: one slide in an iframe, no chrome and no input (the stage is inert) --- */
-  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tourp, .notes, .progress, .cc) { display: none !important; }
   /* a video recording (share dialog, Video tab) films the stage alone: no chrome, no pointer */
-  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .mob, .drb, .pwb, .tmb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
+  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .pwb, .tmb, .ink-pad, .spot, .spot-tint, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
   body.rec, body.rec * { cursor: none !important; }
   body.rec .cc-box { bottom: 72px !important; }
   .lby-k { margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #79c0ff; }
@@ -3061,7 +3111,7 @@
     const dismissLoader = () => {
       const el = document.getElementById("cracktro-loader");
       if (!el) return;
-      if (LOADER === false) return el.remove();
+      if (LOADER === false || readingMode) return el.remove();
       try {
         const skins = Object.fromEntries((SKIN_NAMES.length ? SKIN_NAMES : [""]).map(n => [n, loaderTokens(SKINS[n] || {})]));
         const map = JSON.stringify({ default: SKIN_DEFAULT, skins });
@@ -3376,20 +3426,24 @@
       },
     });
     fzBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg>';
-    // the slide map sits left of search and opens the full-screen overview of every band (see ---------- slide map ----------)
+    const accessibilityLauncher = PRESENTER || EMBED ? null : h("button", {
+      class: "ct-a11y-launch", type: "button", "aria-haspopup": "dialog", "aria-controls": "cracktro-a11y",
+      title: "Open accessibility settings (Enter or Space)", onclick: () => accessibility.showModal(),
+    }, "Accessibility settings");
     const smBtn = h("button", {
       class: "smb",
-      "aria-label": "Slide map (G)",
+      type: "button",
+      "aria-label": "Slide map",
       "aria-keyshortcuts": "G",
       "aria-haspopup": "dialog",
-      title: "Slide map (G)",
+      title: "Open the slide map (G)",
       onclick: e => {
         e.stopPropagation();
         openMap();
       },
     });
     smBtn.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="16.5" y="4" width="4" height="4" rx="1"/><rect x="3.5" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="3.5" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="16.5" y="16" width="4" height="4" rx="1"/></svg>';
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="16.5" y="4" width="4" height="4" rx="1"/><rect x="3.5" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="3.5" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="16.5" y="16" width="4" height="4" rx="1"/></svg>';
     const notes = h("aside", { class: "notes", id: "speaker-notes", "aria-label": "Speaker notes", "aria-live": "polite", tabindex: "0" });
     const notesBtn = h("button", {
       class: "ntb",
@@ -3472,27 +3526,6 @@
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg>';
     for (const t of ["touchstart", "touchend"]) shBtn.addEventListener(t, e => e.stopPropagation(), { passive: true });
     // animations (Q): sits left of share; pressed while animations play
-    const moBtn = h("button", {
-      class: "mob",
-      type: "button",
-      "aria-label": "Animations (Q)",
-      "aria-keyshortcuts": "Q",
-      title: "Animations on/off (Q)",
-      onclick: e => {
-        e.stopPropagation();
-        setMotion(motionOff);
-      },
-    });
-    moBtn.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-      '<circle cx="15" cy="12" r="5"/><g class="lines"><path d="M2.5 9H7M2 12h5M2.5 15H7"/></g><g class="x"><path d="M3.5 20.5l17-17"/></g></svg>';
-    const paintMoBtn = () => {
-      moBtn.setAttribute("aria-pressed", String(!motionOff));
-      moBtn.classList.toggle("off", motionOff);
-    };
-    paintMoBtn();
-    motionSubs.add(paintMoBtn);
-    for (const t of ["touchstart", "touchend"]) moBtn.addEventListener(t, e => e.stopPropagation(), { passive: true });
     // closed captioning (C, CC): kiosk mode as a captioned news TV; its dock button shows only while kiosk mode runs
     const ccb = h("button", {
       class: "ccb",
@@ -3847,7 +3880,7 @@
       paintInk();
       inkSync(s);
     }
-    const inkBlocked = () => kiosk || lobby || fz.open || smp.open || shr.open || tmr.open || wizOpen() || evdOpen();
+    const inkBlocked = () => kiosk || lobby || fz.open || smp.open || accessibility.open || shr.open || tmr.open || wizOpen() || evdOpen();
     inkPad.addEventListener("pointerdown", e => {
       if (e.button !== 0 || inkBlocked()) return;
       const ctl = e.ctrlKey || e.metaKey;
@@ -3973,7 +4006,9 @@
     // voice is opt-in; once turned on it holds for later kiosk runs until it is turned off
     let voiceOn = false,
       voicePref = false;
-    document.body.append(
+    const stageOnly = [
+      ...(accessibilityLauncher ? [accessibilityLauncher] : []),
+      smBtn,
       canvas,
       wash,
       gridc,
@@ -3992,7 +4027,6 @@
       vcb,
       ...(EMBED || PRESENTER ? [] : [pwb, tmb]),
       shBtn,
-      moBtn,
       ...(wzBtn ? [wzBtn] : []),
       arBtn,
       bxBtn,
@@ -4000,12 +4034,13 @@
       zmBtn,
       clBtn,
       notesBtn,
-      smBtn,
       fzBtn,
       ...(config.sound ? [snd] : []),
       notes,
       tourP
-    );
+    ];
+    for (const node of stageOnly) node.classList.add("cracktro-stage-only");
+    document.body.append(...stageOnly);
     // Band-header tiles have a fixed height: shrink a row's labels together, a pixel at a time down to 60%, until every
     // label fits its tile both ways (no overflow, no clamp, no word wider than the tile). Fonts and skins change the
     // metrics, so it reruns when fonts load and on a skin switch.
@@ -4037,7 +4072,7 @@
     paintSound();
     // Skin switch (T, a link's skin param, controller.skin): band themes, chrome tokens, typography and sound style
     // change in place; the background eases to the new theme like a band change.
-    const skt = h("div", { class: "skt", role: "status", "aria-live": "polite" });
+    const skt = h("div", { class: "skt cracktro-stage-only", role: "status", "aria-live": "polite" });
     document.body.append(skt);
     let sktT = 0;
     function setSkin(name, persist = true) {
@@ -4086,7 +4121,7 @@
       return on;
     }
 
-    // Dot map: left offset + the longest band of 8px dots with 5px gaps (example dots are 4px with 3px gaps) + 16px for the wide active dot; dock buttons need ~510px on the right (~550px with the wizard).
+    // Dot map: the longest band of 8px dots with 5px gaps (examples are 4px with 3px gaps), plus the dock.
     const dotsWidth = 28 + Math.max(...rows.map(r => r.items.reduce((w, s) => w + (s.parent ? 7 : 13), r.header ? 13 : 0))) + 16 + 400;
     const fit = () => {
       if (PRESENTER) return fitPresenter();
@@ -4100,7 +4135,7 @@
       // the slide when it fits three rows (~176px) plus 16px, easing to 24px from the window bottom.
       const below = Math.max(0, (innerHeight / s - H) / 2);
       ccRows.style.bottom = `${Math.max(-192, 72 - below - Math.min(48, below))}px`;
-      document.body.classList.toggle("compact-nav", dotsWidth > innerWidth - (wzBtn ? 550 : 510));
+      document.body.classList.toggle("compact-nav", dotsWidth > innerWidth - (wzBtn ? 510 : 470));
     };
     addEventListener("resize", fit);
     fit();
@@ -4198,7 +4233,7 @@
       document.body.classList.toggle("kiosk", !!kiosk);
     };
     function setKiosk(on) {
-      on = !!on && !PRESENTER;
+      on = !!on && !PRESENTER && !readingMode;
       if (on === !!kiosk) return on;
       if (on) {
         kiosk = { t: null, hold: 0, full: !!fsEl(), entered: false };
@@ -4322,6 +4357,9 @@
     // ---------- navigation ----------
     let cur = -1,
       redT = null,
+      readingMode = false,
+      readingPaused = 0,
+      readingNeedsEnter = false,
       pdfBusy = false, // a PDF export is stepping through slides (see share): the background snaps, peers stay put
       /** @type {{ stop: boolean, wake?: () => void } | null} */
       vidRun = null, // a video recording is playing the slides (see share): peers stay put
@@ -4343,7 +4381,7 @@
       }
       if (n === cur) return;
       navN++;
-      if (cur >= 0 && n > cur && slides[n].red && !slides[cur].red && !reducedMotion()) {
+      if (cur >= 0 && n > cur && slides[n].red && !slides[cur].red && !readingMode && !reducedMotion()) {
         paintWash(THEME[slides[n].group]);
         wash.classList.add("on", "cover");
         redT = setTimeout(() => {
@@ -4353,7 +4391,7 @@
         return;
       }
       // light <-> dark band: stage it so nothing overlaps; old slide fades out, then the background swaps, then the new slide enters
-      if (cur >= 0 && !!THEME[slides[n].group].light !== !!THEME[slides[cur].group].light && !reducedMotion()) {
+      if (cur >= 0 && !!THEME[slides[n].group].light !== !!THEME[slides[cur].group].light && !readingMode && !reducedMotion()) {
         const old = slides[cur].el;
         old.classList.add("fadeout");
         wash.style.transitionDuration = ".6s";
@@ -4375,11 +4413,13 @@
       const dir = cur >= 0 && n < cur ? -1 : 1;
       if (slides[n].red) paintWash(THEME[slides[n].group]);
       wash.classList.toggle("on", !!slides[n].red);
-      sfx.cut();
-      sfx.techno(slides[n].techno || 0);
+      if (!readingMode) {
+        sfx.cut();
+        sfx.techno(slides[n].techno || 0);
+      }
       const th = THEME[slides[n].group];
       document.body.classList.toggle("light", !!th.light);
-      if (cur >= 0) sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
+      if (cur >= 0 && !readingMode) sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
       const vert = cur >= 0 && slides[n].group !== slides[cur].group ? (dir > 0 ? "up" : "down") : cur >= 0 && colOf(slides[n]) && colOf(slides[n]) === colOf(slides[cur]) ? (dir > 0 ? "up" : "down") : null;
       const TR = ["up-in", "up-out", "down-in", "down-out"];
       if (cur >= 0 && covered) {
@@ -4412,7 +4452,8 @@
       goalKeep = -1;
       const r = resumed?.n === n ? resumed : null;
       resumed = null;
-      if (r) clockOff = r.off + performance.now() - r.at;
+      if (readingMode) readingNeedsEnter = true;
+      else if (r) clockOff = r.off + performance.now() - r.at;
       else {
         clockOff = 0;
         slides[n].enter?.(dir);
@@ -4441,6 +4482,7 @@
       notes.scrollTop = 0;
       paintPresenter(n);
       if (view) tourN.textContent = `${at + 1}/${len}`;
+      if (readingMode) paintReader(n);
       history.replaceState(null, "", hashFor(n));
     }
     // Left/right walk the main line of slides (column heads, never their examples) and wrap across bands;
@@ -4532,7 +4574,7 @@
     let jumpBuf = "",
       jumpT = null;
     addEventListener("keydown", e => {
-      if (EMBED) return; // an embedded slide never navigates
+      if (EMBED || readingMode) return; // the reading view uses native keyboard scrolling and controls
       /** @type {any} */
       const target = e.target;
       if (lobby) {
@@ -4548,7 +4590,7 @@
         if (!tmr.contains(target)) e.key === "Escape" ? tmrClose() : tmrKey(e);
         return;
       }
-      if (fz.open || smp.open || shr.open || wizOpen() || evdOpen()) return; // the search, map, share, wizard and evidence dialogs handle their own keys
+      if (fz.open || smp.open || accessibility.open || shr.open || wizOpen() || evdOpen()) return; // dialogs handle their own keys
       if (target.closest?.(".notes") && !["n", "N", "Escape"].includes(e.key)) return;
       if (inkKey(e)) {
         e.preventDefault();
@@ -4654,9 +4696,9 @@
     addEventListener(
       "click",
       e => {
-        if (!e.isTrusted || typeof sfx.ui !== "function") return;
+        if (!e.isTrusted || readingMode || typeof sfx.ui !== "function") return;
         const el = e.target instanceof Element ? e.target.closest(UI_SEL) : null;
-        if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
+        if (!el || el.matches(':disabled, [aria-disabled="true"]') || el.closest(".ct-a11y, [aria-controls='cracktro-a11y']")) return;
         const heard = sfx.played,
           moved = navN;
         setTimeout(() => {
@@ -4681,7 +4723,7 @@
       ty = null,
       pinch0 = null,
       ownsPinch = false;
-    const touchIgnored = t => EMBED || fz.open || smp.open || shr.open || lobby || wizOpen() || !!t.closest?.(".notes, dialog, input, textarea, select, [contenteditable]");
+    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".notes, dialog, input, textarea, select, [contenteditable]");
     const pageZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
     const spread = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
     const webkitGestures = "GestureEvent" in window;
@@ -4742,7 +4784,7 @@
     addEventListener(
       "touchend",
       e => {
-        if (tx == null || e.touches.length || fz.open || smp.open || shr.open || lobby || wizOpen()) return (tx = ty = null);
+        if (tx == null || e.touches.length || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen()) return (tx = ty = null);
         const t = e.changedTouches[0],
           dx = t.clientX - tx,
           dy = t.clientY - ty;
@@ -4865,6 +4907,7 @@
     // called at the end of show(): apply a peer move that waited for a staged transition (the slide it replaces is never
     // reported), else report a local move
     function syncShow(n) {
+      if (readingMode) return;
       if (pendingGo != null) {
         const p = pendingGo;
         pendingGo = null;
@@ -4877,7 +4920,7 @@
     }
     // called by setView for a tour or view started, left or resumed here (not a jump out of one, which go reproduces)
     function syncView() {
-      if (linked && !peerView) post({ t: "view", v: view?.key ?? null });
+      if (linked && !peerView && !readingMode) post({ t: "view", v: view?.key ?? null });
     }
     // applies a peer's tour or view key; its B resumes this window's own parked tour slide, now if it shows that slide,
     // else through the go that follows
@@ -4890,7 +4933,7 @@
       if (!key || nv) setView(nv);
     }
     function onPeer({ data: m }) {
-      if (!m || typeof m !== "object" || m.role === ROLE || lobby) return;
+      if (!m || typeof m !== "object" || m.role === ROLE || lobby || (readingMode && m.t !== "bye")) return;
       peerView = true;
       try {
         onPeerMsg(m);
@@ -5199,6 +5242,10 @@
     // LinkedIn drop the #fragment of a posted URL. Without a hash, the last value of each deck key moves into it.
     // `embed` and `presenter` ride along (hashFor keeps them) but are read once at load, never as launch options.
     const DEEP = ["slide", "tour", "view", ...LAUNCH, "skin", "embed", "presenter"];
+    const displayParam = p => {
+      const mode = p.getAll("view").at(-1);
+      return mode === "stage" || mode === "reading" ? mode : null;
+    };
     const deepLink = parts => {
       let base = location.href.split("#")[0];
       // a query that queryToHash left in place (the URL also had a hash) must not repeat or contradict the parts
@@ -5212,11 +5259,12 @@
     const queryToHash = () => {
       if (location.hash.length > 1 || !location.search) return;
       const p = new URLSearchParams(location.search),
-        last = k => p.getAll(k).at(-1);
-      if (!DEEP.some(k => p.has(k))) return;
+        last = k => p.getAll(k).at(-1),
+        keys = displayParam(p) ? DEEP.filter(k => k !== "view") : DEEP;
+      if (!keys.some(k => p.has(k))) return;
       const parts = p.has("slide") ? [encodeURIComponent(last("slide"))] : [];
-      for (const k of DEEP.slice(1)) if (p.has(k)) parts.push(`${k}=${encodeURIComponent(last(k))}`);
-      for (const k of DEEP) p.delete(k);
+      for (const k of keys.slice(1)) if (p.has(k)) parts.push(`${k}=${encodeURIComponent(last(k))}`);
+      for (const k of keys) p.delete(k);
       const rest = p.toString();
       history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + "#" + parts.join("&"));
     };
@@ -5231,7 +5279,7 @@
       if (n < 0 || !vis(n)) n = firstVis();
       if (n === cur) history.replaceState(null, "", hashFor(n));
       else go(n);
-      if (q.launch && !EMBED) launch(q.launch);
+      if (q.launch && !EMBED && !readingMode) launch(q.launch);
     };
     // an embedded slide stays on the slide it loaded with
     addEventListener("hashchange", () => EMBED || followHash());
@@ -5758,7 +5806,7 @@
       tmrWheel = 0;
       /** @type {any} */
       const active = document.activeElement;
-      active?.blur?.();
+      if (!readingMode) active?.blur?.();
       // a kiosk slide gets a full dwell after the break
       kioskArm();
     });
@@ -5874,13 +5922,43 @@
     });
     for (const t of ["touchstart", "touchend"]) evd.addEventListener(t, e => e.stopPropagation(), { passive: true });
 
+    // ---------- accessibility settings ----------
+    const motionState = h("span", { class: "ct-a11y-state", "aria-hidden": "true" });
+    const disableAnimations = h("button", {
+      type: "button", "aria-keyshortcuts": "Q", title: "Disable animations (Q)", onclick: () => setMotion(motionOff),
+    }, "Disable animations", motionState);
+    const paintMotionButton = () => {
+      disableAnimations.setAttribute("aria-pressed", String(motionOff));
+      motionState.textContent = motionOff ? "On" : "Off";
+    };
+    paintMotionButton();
+    motionSubs.add(paintMotionButton);
+    const accessibility = h(
+      "dialog",
+      { class: "ct-a11y", id: "cracktro-a11y", "aria-labelledby": "cracktro-a11y-heading" },
+      h("h2", { id: "cracktro-a11y-heading" }, "Accessibility settings"),
+      h("button", {
+        type: "button", autofocus: true, title: "Open low vision reading view (Enter or Space)",
+        onclick: () => setDisplayMode("reading", true, true),
+      }, "Low vision reading view"),
+      disableAnimations,
+      h("button", { type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => accessibility.close() }, "Close")
+    );
+    accessibility.addEventListener("keydown", e => {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "q" && !e.repeat) {
+        e.preventDefault();
+        setMotion(motionOff);
+      }
+    });
+    if (accessibilityLauncher) document.body.append(accessibility);
+
     // ---------- slide map ----------
     // G (or the dock's map button) opens a full-screen overview: per band a header (title and slide range) above a grid of tiles,
     // one per slide, the current one ringed. Tiles fade in staggered by band and position (skipped under prefers-reduced-motion).
     // Click or Enter opens a slide; Left/Right step in slide order, Up/Down move to the nearest tile on the line above/below.
     // A column (a pattern slide with `kids`) gets its own grid line: the pattern tile, then its examples behind a dotted rule.
     const smpBody = h("div", { class: "smp-body" });
-    const smpHead = h("h2", { class: "smp-h" }, "Slide map");
+    const smpHead = h("h2", { id: "smp-heading", class: "smp-h" }, "Slide map");
     // Tours (very bottom of the map): every slide, each config.tours entry, the custom view in use, and "Design a view".
     // Design mode turns tiles into toggles and band headings into whole-band checkboxes; the bar below the map shows
     // the count, an optional title and the shareable link (?slide=<first slide>&view=<base64url { t, b, s }>).
@@ -6400,11 +6478,15 @@
     }
     const smp = h(
       "dialog",
-      { class: "smp", "aria-label": "Slide map" },
+      { class: "smp", "aria-labelledby": smpHead.id },
       h(
         "div",
         { class: "smp-bar" },
         smpHead,
+        accessibilityLauncher ? h("button", {
+          class: "smp-a11y", type: "button", "aria-haspopup": "dialog", "aria-controls": accessibility.id,
+          title: "Open accessibility settings (Enter or Space)", onclick: () => accessibility.showModal(),
+        }, "Accessibility") : null,
         h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Control+3", title: "Start a break timer at the last length (Ctrl+3; B picks another length)", onclick: () => openTimer() }, "Break timer"),
         h("button", { class: "fz-x", type: "button", "aria-label": "Close slide map (Esc)", "aria-keyshortcuts": "Escape G", title: "Close slide map (Esc or G)", onclick: () => smp.close() }, "Esc")
       ),
@@ -6513,6 +6595,7 @@
       if (smp.open) return;
       if (fz.open) fz.close();
       if (!smpTiles || smpSkin !== skin) smpBuild();
+      if (smpDesign) smpDesignMode(false);
       smpTiles.forEach((t, i) => {
         t.classList.toggle("on", i === cur);
         if (i === cur) t.setAttribute("aria-current", "true");
@@ -6520,7 +6603,7 @@
         t.style.setProperty("--d", smpDelay(i));
       });
       // band headers enter with their first tile; a column's dotted rule with its first example
-      for (const l of smpBody.querySelectorAll(".smp-l")) l.style.setProperty("--d", smpDelay(+l.dataset.n));
+      for (const l of smpBody.querySelectorAll(".smp-l[data-n]")) l.style.setProperty("--d", smpDelay(+l.dataset.n));
       for (const k of smpBody.querySelectorAll(".smp-kids")) k.style.setProperty("--d", k.firstChild.style.getPropertyValue("--d"));
       smpPaint();
       smp.showModal();
@@ -6532,6 +6615,11 @@
     smp.addEventListener("keydown", e => {
       /** @type {any} */
       const target = e.target;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "q" && !e.repeat && (!target.matches?.("input") || target.type === "checkbox")) {
+        e.preventDefault();
+        setMotion(motionOff);
+        return;
+      }
       // typing a view title, or toggling a band checkbox, keeps its own keys
       if (target.matches?.("input") && e.key !== "Escape" && !(target.type === "checkbox" && e.key.startsWith("Arrow"))) return;
       // settle the entrance so Up/Down measure final tile positions (finish() throws on the manual's looping gestures)
@@ -6570,10 +6658,11 @@
     });
     smp.addEventListener("click", e => e.target === smp && smp.close());
     smp.addEventListener("close", () => {
+      if (smp.open) return; // a queued close event can arrive after the map reopens
       if (smpDesign) smpDesignMode(false);
       /** @type {any} */
       const active = document.activeElement;
-      if (!tmr.open) active?.blur?.(); // a length button opened the timer: keep its focus
+      if (!tmr.open && !readingMode && active !== smBtn) active?.blur?.(); // keep focus when handing it to another view
     });
     for (const t of ["touchstart", "touchend"]) smp.addEventListener(t, e => e.stopPropagation(), { passive: true });
 
@@ -7557,11 +7646,11 @@
       document.body.classList.add("lobby");
       lbyGo.focus();
     }
-    function closeLobby() {
+    function closeLobby(reconnect = true) {
       lobby = null;
       lby.remove();
       document.body.classList.remove("lobby");
-      post({ t: "hello" }, true); // a presenter window's reply was ignored while the lobby waited
+      if (reconnect) post({ t: "hello" }, true); // a presenter window's reply was ignored while the lobby waited
     }
     // replays the current slide from its entrance (CSS animations and enter state)
     function replayEntrance() {
@@ -7627,9 +7716,10 @@
     const CAP = config.captions || {},
       CAP_WPS = 3.2, // caption words per second, the pace of live speech-to-text
       CAP_COLS = 40; // characters per caption row
+    const authoredCaptions = id => CAP.scripts?.[id] ?? window.CracktroReading?.[id]?.captions;
     const capLines = i => {
       const s = slides[i],
-        lines = CAP.scripts?.[s.id];
+        lines = authoredCaptions(s.id);
       if (Array.isArray(lines) && lines.length) return lines;
       const summary = (fzIndex ??= fzBuild())[i]?.summary;
       return [`Now showing: ${headingText(s) || label(s)}.`, summary || (s.notes || "").split("\n")[0].replace(/^[A-Z][A-Za-z]{0,15}:\s+/, "")].filter(Boolean);
@@ -7704,7 +7794,7 @@
       document.body.classList.toggle("cc-on", capOn);
     };
     function setCap(on) {
-      on = !!on;
+      on = !!on && !readingMode;
       if (on === capOn) return on;
       capOn = on;
       if (on) {
@@ -7776,10 +7866,10 @@
     const voiceClip = (/** @type {number} */ i) => {
       const id = slides[i].id,
         rec = REC && VT.slides[id],
-        lines = CAP.scripts?.[id],
+        lines = authoredCaptions(id),
         base = typeof VT?.base === "string" && /^[\w./-]*$/.test(VT.base) ? VT.base : "voice/";
       if (!Array.isArray(rec) || !/^[\w-]+$/.test(id)) return null;
-      // unverified (no captions.js): still the recorded voice, never the robotic "Now showing" fallback
+      // Without a published script the recorded voice is unverified, but still preferred to the fallback.
       if (Array.isArray(lines) && rec[0] !== voiceHash(lines.map(String))) return null;
       return `${base}${id}.webm`;
     };
@@ -7788,7 +7878,7 @@
     const voiceStatus = (/** @type {number} */ i) => {
       const id = slides[i].id || "",
         rec = VT?.slides[id],
-        lines = CAP.scripts?.[id];
+        lines = authoredCaptions(id);
       if (!Array.isArray(rec)) return "missing";
       if (!Array.isArray(lines)) return "unverified";
       return rec[0] === voiceHash(lines.map(String)) ? "synced" : "stale";
@@ -7801,7 +7891,7 @@
       const ids = new Set(slides.map(s => s.id));
       const orphans = Object.keys(VT?.slides || {}).filter(id => !ids.has(id));
       const ok = !by.stale.length && !by.missing.length && !by.unverified.length && !orphans.length;
-      return { ok, captions: !!CAP.scripts, playable: REC, ...by, orphans };
+      return { ok, captions: !!CAP.scripts || slides.some(s => authoredCaptions(s.id)?.length), playable: REC, ...by, orphans };
     };
     // play a slide's recorded file; when it cannot load or start, speech synthesis reads the slide instead
     function voicePlay(/** @type {{ done: boolean }} */ s, /** @type {string} */ src) {
@@ -7869,7 +7959,7 @@
       vcb.title = VOICE ? `${lbl} (V)` : lbl;
     };
     function setVoice(on) {
-      on = !!on && VOICE;
+      on = !!on && VOICE && !readingMode;
       if (on === voiceOn) return on;
       voiceOn = on;
       if (on) {
@@ -7912,6 +8002,7 @@
     let bph = 0,
       bpt = null;
 
+    let stageFrame = 0;
     function frame(t) {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       const cw = innerWidth,
@@ -8041,13 +8132,169 @@
       if (!lobby && !parked() && !evdOpen() && !pdfStill) slides[cur]?.tick?.(t - clockOff);
       paintSteps();
       if (PRESENTER) pvTick();
-      requestAnimationFrame(frame);
+      stageFrame = requestAnimationFrame(frame);
     }
 
+    // ---------- low vision reading view ----------
+    const READING_KEY = "cracktro-display-mode";
+    const PALETTE_KEY = "cracktro-reading-palette";
+    const readPref = key => {
+      try { return localStorage.getItem(key); } catch { return null; }
+    };
+    const saveReadPref = (key, value) => {
+      try { localStorage.setItem(key, value); } catch { /* Private or file previews may not have storage. */ }
+    };
+    const readButton = (text, onclick) => h("button", { type: "button", onclick }, text);
+    const readTitle = h("h1", { tabIndex: -1, id: "cracktro-read-title", "aria-describedby": "cracktro-read-status" });
+    const readStatus = h("p", { id: "cracktro-read-status" });
+    const readArticle = h("article", { "aria-labelledby": readTitle.id });
+    const readBlocks = h("div");
+    const readSlides = h("select", { onchange: () => readGo(Number(readSlides.value)) });
+    const readPrev = readButton("Previous slide", () => readGo(readOrder[readAt - 1]));
+    const readNext = readButton("Next slide", () => readGo(readOrder[readAt + 1]));
+    const readPalette = h("select", {
+      onchange: () => {
+        reader.dataset.palette = readPalette.value;
+        saveReadPref(PALETTE_KEY, readPalette.value);
+      },
+    }, h("option", { value: "light" }, "Light"), h("option", { value: "dark" }, "Dark"));
+    const reader = h("main", { class: "cracktro-reader", hidden: true, "aria-label": "Low vision reading view" },
+      h("div", { class: "cracktro-read-controls" },
+        readButton("Back to stage", () => setDisplayMode("stage", true, true)),
+        h("label", {}, "Color palette", readPalette)
+      ),
+      readStatus,
+      readArticle,
+      h("nav", { class: "cracktro-read-controls", "aria-label": "Slide navigation" },
+        readPrev, readNext, h("label", {}, "Jump to slide", readSlides)
+      )
+    );
+    readArticle.append(readTitle, readBlocks);
+    const palette = readPref(PALETTE_KEY);
+    reader.dataset.palette = readPalette.value = palette === "dark" || (palette !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    if (!EMBED && !PRESENTER) document.body.append(reader);
+    const allReadSlides = slides.map((_, i) => i);
+    let readOrder = [], readAt = -1, readCurrent = -1;
+    const publishedReading = CAP.reading || window.CracktroReading;
+    const readHeading = s => publishedReading?.[s.id]?.heading || headingText(s) || s.id;
+    function readGo(n) {
+      if (n == null) return;
+      go(n);
+      readTitle.focus();
+    }
+    /** @param {CracktroDeck.ReadingBlock} block */
+    function readBlock(block) {
+      if (block.type === "text") return h("p", {}, block.text);
+      if (block.type === "code") return h("pre", {}, h("code", {}, block.text));
+      if (block.type === "table")
+        return h("table", {},
+          h("caption", {}, block.caption),
+          h("thead", {}, h("tr", {}, block.columns.map(col => h("th", { scope: "col" }, col)))),
+          h("tbody", {}, block.rows.map(row => h("tr", {}, row.map(cell => h("td", {}, String(cell))))))
+        );
+      throw new Error("CracktroDeck: unknown reading block type");
+    }
+    function paintReader(n) {
+      const order = view?.order || allReadSlides;
+      if (order !== readOrder) {
+        readOrder = order;
+        readSlides.replaceChildren(...order.map(i => h("option", { value: String(i) }, readHeading(slides[i]))));
+      }
+      readAt = order.indexOf(n);
+      readSlides.value = String(n);
+      readPrev.disabled = readAt <= 0;
+      readNext.disabled = readAt === order.length - 1;
+      readStatus.textContent = `Slide ${readAt + 1} of ${order.length}`;
+      if (n === readCurrent) return;
+      readCurrent = n;
+      const s = slides[n],
+        meta = publishedReading?.[s.id],
+        summary = s.reading?.summary || meta?.summary,
+        blocks = s.reading?.blocks || meta?.blocks || [],
+        captions = authoredCaptions(s.id) ?? [];
+      readTitle.textContent = readHeading(s);
+      readBlocks.replaceChildren(
+        ...(summary ? [h("p", {}, summary)] : []),
+        ...blocks.map(readBlock),
+        ...(!blocks.length && (meta?.needsDetail || (!summary && !captions.length)) ? [h("p", {}, "A full reading version is not available for this slide.")] : []),
+        ...(captions.length ? [h("section", { "aria-labelledby": "cracktro-read-captions" },
+          h("h2", { id: "cracktro-read-captions" }, "Closed captions"),
+          captions.map(turn => h("p", {}, turn))
+        )] : [])
+      );
+      window.scrollTo(0, 0);
+    }
+    /** @param {"stage" | "reading"} [mode] */
+    function setDisplayMode(mode, persist = false, focus = false) {
+      if (mode === undefined) return readingMode ? "reading" : "stage";
+      if (mode !== "stage" && mode !== "reading") throw new Error(`CracktroDeck: unknown display mode "${mode}"`);
+      if (EMBED || PRESENTER) return "stage";
+      const on = mode === "reading";
+      if (on && (pdfBusy || vidRun)) throw new Error("CracktroDeck: finish exporting before opening the reading view");
+      if (persist) {
+        saveReadPref(READING_KEY, mode);
+        const url = new URL(location.href);
+        url.searchParams.set("view", mode);
+        history.replaceState(null, "", url);
+      }
+      if (on === readingMode) return mode;
+      readingMode = on;
+      if (on) {
+        if (lobby) closeLobby(false);
+        if (linked) {
+          post({ t: "bye" });
+          setLinked(false);
+        }
+        for (const dialog of [accessibility, fz, smp, shr, tmr]) if (dialog.open) dialog.close();
+        evdDrop();
+        if (wizOpen()) wizard.close?.();
+        phone.close();
+        if (kiosk) setKiosk(false);
+        if (redT) {
+          clearTimeout(redT);
+          redT = bgN = pendingGo = null;
+          slides[cur].el.classList.remove("fadeout");
+          wash.classList.remove("cover");
+          wash.classList.toggle("on", !!slides[cur].red);
+          wash.style.transitionDuration = "";
+          document.body.classList.toggle("light", !!THEME[slides[cur].group].light);
+        }
+        setInk(null);
+        setZoom(false);
+        setSpot(false);
+        jumpBuf = "";
+        clearTimeout(jumpT);
+        sfx.cut();
+        sfx.techno(0);
+        cancelAnimationFrame(stageFrame);
+        bpt = null;
+        readingPaused = performance.now();
+      }
+      reader.hidden = !on;
+      for (const element of [document.documentElement, document.body]) element.classList.toggle("cracktro-reading", on);
+      if (on) {
+        readCurrent = -1;
+        if (cur >= 0) paintReader(cur);
+        if (focus) readTitle.focus();
+      } else {
+        if (readingNeedsEnter) replayEntrance();
+        else clockOff += performance.now() - readingPaused;
+        readingNeedsEnter = false;
+        sfx.techno(slides[cur]?.techno || 0);
+        stageFrame = requestAnimationFrame(frame);
+        window.scrollTo(0, 0);
+        if (focus) (accessibilityLauncher || smBtn).focus({ preventScroll: true });
+      }
+      return mode;
+    }
+
+    if (!EMBED && !PRESENTER && (displayParam(new URLSearchParams(location.search)) ?? readPref(READING_KEY)) === "reading") {
+      setDisplayMode("reading");
+    }
     followHash();
     if (EMBED) embedPlay();
-    post({ t: "hello" }, true);
-    requestAnimationFrame(frame);
+    if (!readingMode) post({ t: "hello" }, true);
+    if (!readingMode) stageFrame = requestAnimationFrame(frame);
     dismissLoader();
     // tour(name) starts a config.tours entry at its first slide; tour(null) shows every slide again
     const tour = name => {
@@ -8082,6 +8329,7 @@
       prev,
       band,
       current: () => cur,
+      setView: mode => setDisplayMode(mode, mode !== undefined, mode !== undefined),
       tour,
       tours: () => Object.keys(TOURS),
       // read-only: a tour's slide ids in deck order (agents export tours for story/check.mjs --tours)

@@ -76,6 +76,12 @@ flow, swimlane, hand-off, agent, trigger, review, branching, animated signal
 - What happens after a scheduled run starts?
 - This illustrative flow branches into agent tasks, then returns to a maintainer for review.
 
+#### Reading
+
+[
+  {"type":"text","text":"A scheduled trigger starts three agent tasks in parallel. The research path produces findings, the proposal path drafts a patch, and the documentation path updates the docs. The paths rejoin at review: a maintainer decides what to accept."}
+]
+
 ### An agent is a loop {#feature-interaction}
 
 #### Notes
@@ -94,6 +100,12 @@ reveal, steps, interaction, ArrowRight, pacing, loop, simulation
 
 - What happens inside an agent loop?
 - Step through this illustrative run: ask, run a tool, and respond.
+
+#### Reading
+
+[
+  {"type":"text","text":"The simulated agent receives a request, selects and calls a tool, then reads the result before responding. The three reveals show ask, run, and respond in that order. Nothing was executed against a live system."}
+]
 
 ### One slow run stands out {#feature-data-story}
 
@@ -114,6 +126,10 @@ chart, bars, data story, median, threshold, outlier, illustration, synthetic
 - Can a few numbers reveal an outlier?
 - In this synthetic example, the slowest run takes fourteen minutes, six above the fictional guide.
 
+#### Reading
+
+deck
+
 ### Same runs, three drawings {#feature-visual-concepts}
 
 #### Notes
@@ -133,6 +149,10 @@ visualization, encoding, bar chart, strip plot, unit chart, morph, analytical in
 - Same eight runs, three different drawings.
 - Bars compare runs, a strip shows the gap, units show the cost.
 - Pick the drawing that answers your question.
+
+#### Reading
+
+deck
 
 #### Visualization
 
@@ -209,6 +229,14 @@ slide object, id, group, notes, summary, keywords, captions, slides.md
 
 - What is a slide, really?
 - One object in deck.js that draws it and one section in the slide list that describes it.
+
+#### Reading
+
+[
+  {"type":"text","text":"Keep the same stable ID in the slide object and the slide list so a share link still works after a title changes."},
+  {"type":"code","text":"out.push({\n  id: \"anatomy-of-a-slide\",\n  group: \"build\",\n  el: h(\"section\", { class: \"slide\" }, h(\"h2\", {}, \"Anatomy of a slide\")),\n});"},
+  {"type":"code","text":"### Anatomy of a slide {#anatomy-of-a-slide}\n\n#### Summary\n\nOne public sentence: the takeaway.\n\n#### Keywords\n\nslide object, id, group, notes\n\n#### Captions\n\n- The host asks the question.\n- The builder answers it."}
+]
 
 ### One array, many cards {#data-driven-augmentation}
 
@@ -457,6 +485,27 @@ slide map, G, tours, design a view, keyboard manual, timer, Ctrl 3, break
 
 - Where can I jump to a slide or pause for a break?
 - G opens the map with tours and a keyboard manual; Ctrl+3 opens the timer, also available from the map.
+
+### Read it your way {#accessibility-reading-and-voice}
+
+#### Summary
+
+Use accessibility settings to read a reflowing version of the slide, turn off animations, or return to the stage and hear its captions in kiosk mode.
+
+#### Keywords
+
+accessibility, low vision, reading view, zoom, contrast, reduced motion, captions, kiosk voice
+
+#### Captions
+
+- What if I need larger text or would rather listen to the slide?
+- Press Tab, then Enter twice for a reading view with captions you can read at your own pace.
+- Can I still turn off animations or listen instead?
+- Yes. On the stage, Q toggles animations. In kiosk mode, V reads the captions aloud when a recording or local browser voice is available.
+
+#### Reading
+
+[{"type":"text","text":"Press Tab to reveal Accessibility settings, then Enter twice to open Low vision reading view. You can also find Accessibility in the slide map header. Use the color palette control to select Light or Dark and use the browser's zoom to enlarge text. The reading view shows the full caption transcript without auto-advancing."},{"type":"text","text":"Choose Back to stage before trying kiosk voice. On the stage, press Q to toggle animations, or use Disable animations in Accessibility settings. Press K to start kiosk, C to toggle captions, and V to read them aloud. Voice uses a matching recording or a local browser voice when available. Press Escape to exit kiosk."}]
 
 ### Make it yours {#make-it-yours}
 
