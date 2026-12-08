@@ -48,7 +48,7 @@
     .ct [data-at].on.ct-card { border-color: color-mix(in srgb, var(--ac) 55%, #30363d); }
     @media (prefers-reduced-motion: reduce) { .ct [data-at] { transition: none; } .ct [data-at]:not(.on) { transform: none; } }
 
-    /* title and finale: restrained bars, a clear title and a quiet scroller */
+    /* title and finale */
     .ct-title { display: grid; grid-template-rows: auto; place-content: center; justify-items: center; text-align: center; gap: 28px; padding: 0 120px 120px; overflow: hidden; }
     .ct-title h1 { position: relative; max-width: 1600px; margin: 0; font: 800 124px/1.08 var(--display); color: #f0f6fc; --lg: #5fed83; }
     .ct-title .kicker { position: relative; color: #8cf2a6; }
@@ -62,13 +62,7 @@
       background: linear-gradient(#0a241b, #08872b 30%, #8cf2a6 50%, #08872b 70%, #0a241b);
       animation: ct-bar 18s ease-in-out infinite; animation-delay: calc(var(--n) * -1.4s); }
     @keyframes ct-bar { 0%, 100% { transform: translateY(-48px); } 50% { transform: translateY(48px); } }
-    .ct-scroll { position: absolute; left: 0; right: 0; bottom: 118px; height: 90px; overflow: hidden; font: 700 30px/90px var(--mono); color: #8cf2a6;
-      -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-    .ct-scroll > span { position: absolute; left: 0; top: 0; white-space: nowrap; animation: ct-marq 64s linear infinite; }
-    .ct-scroll i { display: inline-block; font-style: normal; animation: ct-wave 4s ease-in-out infinite; animation-delay: calc(var(--i) * -.16s); }
-    @keyframes ct-marq { from { transform: translateX(${W}px); } to { transform: translateX(-100%); } }
-    @keyframes ct-wave { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
-    @media (prefers-reduced-motion: reduce) { .ct-bars, .ct-scroll { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-bars { display: none; } }
 
     /* live slide map (Bands, lines and columns) */
     .ct-map { display: grid; gap: 14px; align-content: start; padding: 28px 30px; border-radius: 22px; background: #0d1117d0; border: 1px solid #30363d; }
@@ -266,18 +260,6 @@
         },
       };
     };
-    // Classic cracktro sine scroller; aria-hidden, so search and screen readers skip it.
-    const scroller = text =>
-      h(
-        "div",
-        { class: "ct-scroll", "aria-hidden": "true" },
-        h(
-          "span",
-          {},
-          [...text].map((c, i) => h("i", { "--i": i }, c === " " ? "\u00a0" : c))
-        )
-      );
-
     // Title: the deck introduces itself and its first keys
     {
       resetIndex();
@@ -289,11 +271,6 @@
         el: h(
           "section",
           { class: "slide ct ct-title home" },
-          h(
-            "div",
-            { class: "ct-bars", "aria-hidden": "true" },
-            [0, 1, 2, 3, 4].map(n => h("i", { "--n": n }))
-          ),
           h("div", { class: "kicker" }, "SELF-TEACHING TALK DECK"),
           h("h1", {}, letters(TITLE, "l-grad")),
           h(
@@ -1371,8 +1348,7 @@
           h("div", { class: "kicker" }, "Your turn"),
           h("h1", {}, letters("Make it yours", "l-grad")),
           h("p", {}, "Replace these slides and their slide list sections with your talk. Keep the engine; rerun the scaffold to update it."),
-          h("pre", { class: "ct-code", style: { position: "relative", textAlign: "left" } }, "Use the cracktro skill to replace the tutorial with a talk about ", h("b", {}, "<your topic>"), "."),
-          scroller("THANKS FOR WATCHING ***  GREETINGS TO EVERY DECK THAT SHIPS  ***  PRESS HOME TO START AGAIN  ***  G FOR THE MAP  ***")
+          h("pre", { class: "ct-code", style: { position: "relative", textAlign: "left" } }, "Use the cracktro skill to replace the tutorial with a talk about ", h("b", {}, "<your topic>"), ".")
         ),
       });
     }
