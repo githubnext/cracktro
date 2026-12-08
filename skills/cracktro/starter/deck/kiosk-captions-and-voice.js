@@ -1,101 +1,96 @@
-// A booth screen runs this talk without you: one monitor walks K, C, V and P while the bar below shows how long each slide stays
+// The screen waits for the last word, not the clock: one seconds axis shows how long kiosk mode stays on this slide
 window.CracktroDeck.slide({
   id: "kiosk-captions-and-voice",
   css: `
-    /* A booth screen runs this talk without you (#kiosk-captions-and-voice): one monitor walks K, C, V, P; the bar below shows each slide's stay */
-    .ct-kc { gap: 36px; }
-    .ct-kc-body { display: grid; gap: 22px; align-content: start; min-height: 0; }
-    .ct-kc-top { display: grid; grid-template-columns: 680px minmax(0, 1fr) 470px; align-items: center; }
-    .ct-kc-mon { position: relative; width: 680px; height: 383px; overflow: hidden; border: 1px solid #3d444d; border-radius: 16px; background: #010409; transition: border-color .5s; }
+    /* The screen waits for the last word, not the clock (#kiosk-captions-and-voice): a mock booth monitor beside one seconds axis, one row per key */
+    .ct-kc { gap: 44px; }
+    .ct-kc-body { display: grid; grid-template-columns: 520px minmax(0, 1fr); gap: 64px; align-items: start; min-height: 0; }
+    .ct-kc-side { display: grid; gap: 18px; }
+    .ct-kc-mon { position: relative; width: 520px; height: 293px; overflow: hidden; border: 1px solid #3d444d; border-radius: 16px; background: #010409; transition: border-color .5s; }
     .ct-kc:not([data-step="0"]) .ct-kc-mon { border-color: color-mix(in srgb, var(--ac) 55%, #3d444d); }
-    .ct-kc-chrome { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; gap: 7px; align-items: center; height: 34px; padding: 0 14px; border-bottom: 1px solid #30363d; background: #151b23; font: 500 14px/1 var(--mono); color: #8b949e; transition: transform .5s; }
-    .ct-kc-chrome i { width: 10px; height: 10px; border-radius: 50%; background: #3d444d; }
-    .ct-kc-chrome span { margin-left: 12px; padding: 4px 14px; border-radius: 999px; background: #0d1117; }
-    .ct-kc-scr { position: absolute; inset: 34px 0 0; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--ac) 10%, #0d1117), #0d1117 70%); transition: inset .5s; }
+    .ct-kc-chrome { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; gap: 7px; align-items: center; height: 30px; padding: 0 12px; border-bottom: 1px solid #30363d; background: #151b23; transition: transform .5s; }
+    .ct-kc-chrome i { width: 9px; height: 9px; border-radius: 50%; background: #3d444d; }
+    .ct-kc-scr { position: absolute; inset: 30px 0 0; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--ac) 10%, #0d1117), #0d1117 70%); transition: inset .5s; }
     .ct-kc:not([data-step="0"]) .ct-kc-chrome { transform: translateY(-100%); }
     .ct-kc:not([data-step="0"]) .ct-kc-scr { inset: 0; }
-    .ct-kc-reel { position: absolute; top: 58px; left: 40px; right: 40px; height: 110px; overflow: hidden; }
-    .ct-kc-reel ol { margin: 0; padding: 0; list-style: none; }
-    .ct-kc-reel li { display: grid; gap: 10px; align-content: start; height: 110px; }
-    .ct-kc-reel small { font: 500 15px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
-    .ct-kc-reel b { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 700 34px/1.12 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
-    .ct-kc-reel b em { font-style: normal; color: var(--ac); }
-    .ct-kc-ph { position: absolute; top: 186px; left: 40px; display: grid; gap: 12px; width: 52%; }
-    .ct-kc-ph i { height: 10px; border-radius: 5px; background: #30363d; }
+    .ct-kc-ph { position: absolute; top: 52px; left: 30px; display: grid; gap: 12px; width: 58%; }
+    .ct-kc-ph i { height: 9px; border-radius: 5px; background: #30363d; }
+    .ct-kc-ph i:first-child { height: 26px; width: 92%; margin-bottom: 6px; background: #3d444d; }
     .ct-kc-ph i:last-child { width: 70%; }
-    .slide.active.ct-kc[data-step="1"] .ct-kc-reel ol { animation: ct-kc-reel 10s steps(1, end) infinite; }
-    @keyframes ct-kc-reel { 25% { transform: translateY(-110px); } 50% { transform: translateY(-220px); } 75% { transform: translateY(-330px); } }
     .ct-kc-prog { position: absolute; left: 0; bottom: 0; width: 100%; height: 6px; background: var(--ac); transform: scaleX(0); transform-origin: left; }
     .slide.active.ct-kc[data-step="1"] .ct-kc-prog { animation: ct-kc-fill 2.5s linear infinite; }
     @keyframes ct-kc-fill { to { transform: scaleX(1); } }
     .ct-kc:is([data-step="2"], [data-step="3"]) .ct-kc-prog { transform: scaleX(1); }
-    .slide.active.ct-kc[data-step="3"] .ct-kc-prog { animation: ct-kc-pulse 1s ease-in-out infinite alternate; }
+    .slide.active.ct-kc:is([data-step="2"], [data-step="3"]) .ct-kc-prog { animation: ct-kc-pulse 1s ease-in-out infinite alternate; }
     @keyframes ct-kc-pulse { to { opacity: .35; } }
-    .ct-kc-tag { position: absolute; top: 14px; left: 16px; padding: 5px 12px; border-radius: 999px; font: 600 15px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; opacity: 0; transition: opacity .4s; }
-    .ct-kc-tag.wait { top: auto; bottom: 16px; left: auto; right: 16px; border: 1px solid #3d444d; color: #c9d1d9; }
-    .ct-kc-tag.fast { border: 1px solid #3d444d; background: #151b23e6; color: #c9d1d9; }
+    .ct-kc-tag { position: absolute; top: 12px; left: 14px; padding: 4px 12px; border-radius: 999px; font: 600 15px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; opacity: 0; transition: opacity .4s; }
+    .ct-kc-tag.wait { top: auto; bottom: 14px; left: auto; right: 14px; border: 1px solid #3d444d; color: #c9d1d9; }
     .ct-kc-tag.held { background: var(--ac); color: #0d1117; }
-    .ct-kc[data-step="0"] .ct-kc-tag.wait, .ct-kc[data-step="1"] .ct-kc-tag.fast, .ct-kc[data-step="4"] .ct-kc-tag.held { opacity: 1; }
-    .ct-kc-dock { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; padding: 6px; border: 1px solid #3d444d; border-radius: 12px; background: #151b23e6; opacity: 0; transition: opacity .4s; }
+    .ct-kc[data-step="0"] .ct-kc-tag.wait, .ct-kc[data-step="4"] .ct-kc-tag.held { opacity: 1; }
+    .ct-kc-dock { position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; padding: 5px; border: 1px solid #3d444d; border-radius: 11px; background: #151b23e6; opacity: 0; transition: opacity .4s; }
     .ct-kc:not([data-step="0"]) .ct-kc-dock { opacity: 1; }
-    .ct-kc-dock i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; color: #8b949e; transition: background .35s, color .35s; }
-    .ct-kc-dock svg { width: 22px; height: 22px; }
+    .ct-kc-dock i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; color: #8b949e; transition: background .35s, color .35s; }
+    .ct-kc-dock svg { width: 20px; height: 20px; }
     .ct-kc:not([data-step="0"]) .ct-kc-dock .k1, .ct-kc:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-kc-dock .k2,
     .ct-kc:is([data-step="3"], [data-step="4"]) .ct-kc-dock .k3, .ct-kc[data-step="4"] .ct-kc-dock .k4 { background: var(--ac); color: #0d1117; }
-    .ct-kc-cc { position: absolute; left: 50%; bottom: 30px; display: grid; gap: 3px; justify-items: start; transform: translateX(-50%); opacity: 0; transition: opacity .4s; }
-    .ct-kc-cc span { padding: 1px 10px; background: #000; color: #fff; font: 600 19px/1.35 var(--mono); white-space: pre; }
+    .ct-kc-cc { position: absolute; left: 50%; bottom: 24px; display: grid; gap: 3px; justify-items: start; transform: translateX(-50%); opacity: 0; transition: opacity .4s; }
+    .ct-kc-cc span { padding: 1px 9px; background: #000; color: #fff; font: 600 17px/1.35 var(--mono); white-space: pre; }
     .ct-kc:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-kc-cc { opacity: 1; }
     .slide.active.ct-kc:is([data-step="2"], [data-step="3"]) .ct-kc-cc span:last-child { animation: ct-kc-type 3s steps(30, end) infinite; }
     @keyframes ct-kc-type { from { clip-path: inset(0 100% 0 0); } 70%, to { clip-path: inset(0 0 0 0); } }
-    .ct-kc-wave { position: absolute; left: 28px; bottom: 36px; display: flex; gap: 5px; align-items: center; height: 54px; opacity: 0; transition: opacity .4s; }
-    .ct-kc-wave i { width: 7px; height: 100%; border-radius: 4px; background: var(--ac); transform: scaleY(.3); }
+    .ct-kc-wave { position: absolute; left: 22px; bottom: 30px; display: flex; gap: 5px; align-items: center; height: 46px; opacity: 0; transition: opacity .4s; }
+    .ct-kc-wave i { width: 6px; height: 100%; border-radius: 3px; background: var(--ac); transform: scaleY(.3); }
     .ct-kc:is([data-step="3"], [data-step="4"]) .ct-kc-wave { opacity: 1; }
     .slide.active.ct-kc[data-step="3"] .ct-kc-wave i { animation: ct-kc-wave .9s ease-in-out var(--d, 0s) infinite alternate; }
     @keyframes ct-kc-wave { to { transform: scaleY(1); } }
-    .ct-kc-link { display: grid; gap: 10px; justify-items: center; padding: 0 20px; font: 500 18px/1.3 var(--mono); color: #9198a1; text-align: center; }
-    .ct-kc-link i { justify-self: stretch; border-top: 3px dashed var(--ac); }
-    .ct-kc-link b { font: 700 24px/1.2 var(--sans); color: var(--ac); }
-    .ct-kc-pw { overflow: hidden; height: 290px; border: 1px solid #3d444d; border-radius: 14px; background: #0d1117; }
-    .ct-kc-pw.on { border-color: var(--ac); }
-    .ct-kc-pw > header { display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 14px; border-bottom: 1px solid #30363d; background: #151b23; font: 600 15px/1 var(--mono); color: #c9d1d9; }
-    .ct-kc-pw > header span { color: #8b949e; }
-    .ct-kc-pw > div { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 16px; padding: 14px 16px; }
-    .ct-kc-pw small { display: block; margin-bottom: 8px; font: 500 13px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8b949e; }
-    .ct-kc-pw p { display: -webkit-box; overflow: hidden; margin: 0; -webkit-line-clamp: 8; -webkit-box-orient: vertical; font-size: 16px; line-height: 1.4; color: #c9d1d9; }
-    .ct-kc-pw .nx { display: grid; align-content: start; height: 96px; padding: 10px; border: 1px solid #3d444d; border-radius: 8px; background: #151b23; font: 700 16px/1.2 var(--display); color: #f0f6fc; }
-    .ct-kc-pw .tm { margin-top: 14px; font: 700 30px/1 var(--mono); color: var(--ac); }
-    .ct-kc-tl { display: grid; gap: 10px; }
-    .ct-kc-tlh { font: 500 18px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8b949e; }
-    .ct-kc-track { position: relative; display: grid; grid-template-columns: 28fr 22fr 28fr 22fr; gap: 0 6px; }
-    .ct-kc-seg { display: grid; gap: 10px; align-content: start; }
-    .ct-kc-seg > i { display: flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 6px; background: #30363d; font: 600 17px/1 var(--mono); font-style: normal; color: #0d1117; white-space: nowrap; transition: background .4s; }
-    .ct-kc-seg.on > i { background: color-mix(in srgb, var(--ac) 50%, #30363d); }
-    :is([data-step="1"] [data-at="1"], [data-step="2"] [data-at="2"], [data-step="3"] [data-at="3"], [data-step="4"] [data-at="4"]).ct-kc-seg > i { background: var(--ac); }
-    .ct-kc-seg.p > i { background: repeating-linear-gradient(90deg, var(--ac) 0 18px, transparent 18px 28px); }
-    .ct-kc-seg > div { display: flex; gap: 10px; align-items: baseline; font-size: 21px; line-height: 1.3; color: #c9d1d9; }
-    .ct-kc-seg kbd { flex: none; font-size: 19px; padding: 1px 9px; }
-    .ct-kc-idle { position: absolute; inset: 0 0 auto; display: grid; place-items: center; height: 32px; border: 2px dashed #3d444d; border-radius: 6px; background: #0d1117; font: 500 18px/1 var(--mono); color: #c9d1d9; transition: opacity .4s; }
+    .ct-kc-mlbl { font: 500 15px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8b949e; }
+    .ct-kc-chart { display: grid; gap: 6px; }
+    .ct-kc-axh { font: 500 17px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8b949e; }
+    .ct-kc-rows { position: relative; display: grid; gap: 14px; padding: 34px 0 40px; }
+    .ct-kc-row { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: center; height: 58px; }
+    .ct-kc-row > div:first-child { display: flex; gap: 12px; align-items: center; font-size: 23px; line-height: 1.2; color: #c9d1d9; }
+    .ct-kc-row kbd { flex: none; font-size: 20px; padding: 2px 10px; }
+    .ct-kc-lane { position: relative; height: 40px; }
+    .ct-kc-bar { position: absolute; left: 0; top: 0; height: 100%; width: var(--w); border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--ac) 40%, #30363d); transform: scaleX(0); transform-origin: left; transition: transform .7s cubic-bezier(.2,.9,.2,1); }
+    .ct-kc-row.on .ct-kc-bar { transform: scaleX(1); }
+    .ct-kc-row.c .ct-kc-bar { background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 40%, #30363d) 0 var(--k), var(--ac) var(--k)); }
+    .ct-kc-row.v .ct-kc-bar.hold { left: var(--x); width: var(--w); border-radius: 0 6px 6px 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ac) 55%, transparent) 0 8px, transparent 8px 16px); border: 2px dashed var(--ac); border-left: 0; box-sizing: border-box; transition-delay: .35s; }
+    .ct-kc-row.p .ct-kc-bar { width: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 40%, #30363d), var(--ac)); clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%); border-radius: 0; }
+    .ct-kc-val { position: absolute; top: 50%; left: calc(var(--x) + 14px); transform: translateY(-50%); font: 700 22px/1 var(--mono); color: #f0f6fc; white-space: nowrap; opacity: 0; transition: opacity .4s .35s; }
+    .ct-kc-row.on .ct-kc-val { opacity: 1; }
+    .ct-kc-row.c .ct-kc-val { color: var(--ac); }
+    .ct-kc-row.p .ct-kc-val { left: auto; right: 34px; color: #0d1117; }
+    .ct-kc-ref { position: absolute; top: 26px; bottom: 30px; left: calc(270px + (100% - 270px) * var(--x)); border-left: 3px dashed #c9d1d9; transition: opacity .4s; }
+    .ct-kc[data-step="0"] .ct-kc-ref { opacity: 0; }
+    .ct-kc-ref span { position: absolute; top: -26px; left: 0; transform: translateX(-50%); font: 600 17px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #c9d1d9; white-space: nowrap; }
+    .ct-kc-ticks { position: absolute; left: 270px; right: 0; bottom: 0; height: 30px; border-top: 1px solid #3d444d; }
+    .ct-kc-ticks span { position: absolute; top: 8px; transform: translateX(-50%); font: 500 17px/1 var(--mono); color: #8b949e; }
+    .ct-kc-ticks span:first-child { transform: none; }
+    .ct-kc-ticks span:last-child { transform: translateX(-100%); }
+    .ct-kc-idle { position: absolute; top: 34px; left: 270px; right: 0; display: grid; place-items: center; height: 58px; border: 2px dashed #3d444d; border-radius: 8px; font: 500 20px/1 var(--mono); color: #c9d1d9; transition: opacity .4s; }
     .ct-kc:not([data-step="0"]) .ct-kc-idle { opacity: 0; }
-    .ct-kc-peak { position: absolute; left: 50%; bottom: calc(100% + 12px); padding: 4px 14px; border-radius: 999px; background: var(--ac); color: #0d1117; font: 700 18px/1.2 var(--mono); letter-spacing: .04em; text-transform: uppercase; opacity: 0; transition: opacity .4s; }
-    .ct-kc:is([data-step="3"], [data-step="4"]) .ct-kc-peak { opacity: 1; }
-    .ct-kc-live { margin: 0; font: 500 16px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #8b949e; }
+    .ct-kc-src { margin: 0; font: 500 16px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #8b949e; }
     @media (prefers-reduced-motion: reduce) {
-      .slide.active.ct-kc .ct-kc-reel ol, .slide.active.ct-kc .ct-kc-prog, .slide.active.ct-kc .ct-kc-cc span, .slide.active.ct-kc .ct-kc-wave i { animation: none; }
-      .ct-kc-mon, .ct-kc-chrome, .ct-kc-scr, .ct-kc-tag, .ct-kc-dock, .ct-kc-dock i, .ct-kc-cc, .ct-kc-wave, .ct-kc-seg > i, .ct-kc-idle, .ct-kc-peak { transition: none; }
+      .slide.active.ct-kc .ct-kc-prog, .slide.active.ct-kc .ct-kc-cc span, .slide.active.ct-kc .ct-kc-wave i { animation: none; }
+      .ct-kc-mon, .ct-kc-chrome, .ct-kc-scr, .ct-kc-tag, .ct-kc-dock, .ct-kc-dock i, .ct-kc-cc, .ct-kc-wave, .ct-kc-bar, .ct-kc-val, .ct-kc-idle, .ct-kc-ref { transition: none; }
     }
   `,
   build: ({ h, keys, head, em, at, steps }) => {
     const ID = "kiosk-captions-and-voice";
     // this slide's Captions in slides.md; the generated reading data wins when the deck has it
     const CAPS = [
-      "Picture a conference lobby screen: nobody is standing next to it to press the arrow.",
-      "One key and the talk plays itself, captioned like a muted TV over a busy hall.",
-      "The part people miss: it never cuts a sentence off. The screen waits for the last caption, and for the last spoken word.",
-      "And when you walk up, a presenter window takes the wheel without stopping the show.",
+      "A lobby screen has nobody next to it to press the arrow, so K gives every slide a fifteen second clock.",
+      "But a clock would cut these very captions off before they finish.",
+      "So with captions on, the screen waits for the last line: about thirty-five seconds here, over twice the clock.",
+      "Voice waits for the last spoken word too, with a one minute cap so a stalled voice never freezes the booth.",
+      "And when you walk up and press P, the screen simply holds while you drive.",
     ];
+    // engine rules (runtime.js): kioskInterval 15 s; captions roll from 1.2 s at 3.2 words/s, 0.9 s per turn, then 3 s on the last row; voice holds at most 60 s more
+    const CLOCK = 15,
+      WPS = 3.2,
+      CAP = 60;
     const NOTES =
-      "What: K turns this deck into an unattended screen: fullscreen, and every 15 seconds (config.kioskInterval) the next main-line slide; column examples and in-slide steps are skipped. Kiosk starts captioned: C toggles roll-up closed captions (C on its own also starts kiosk), and while they are on a slide stays until its captions finish. V reads the same lines aloud with the recorded voice track, or a local browser voice when no track matches, and holds the slide until the last word, at most 60 seconds more. P opens a presenter window with notes, the next slide and a timer; while it is linked the screen holds the slide you choose. K, Esc or the dock's stop button ends it. The monitor and presenter window are mock-ups, the reel shows this deck's real next main-line slides, and the bar's lengths past 15 seconds are illustrative.\nWhy: A booth or lobby has nobody to press the arrow and a hall too loud to hear; pacing each slide by its words means nobody sees a sentence cut off, and a presenter can step in without stopping the show.\nWhen: Press K at a booth or before a talk starts; share a link with ?kiosk=1&cc=1&voice=1 (it opens a lobby that waits for one click), and set kioskInterval in deck.js to change the 15 seconds.";
-    const title = () => ["A booth screen runs this talk ", em("without you")];
+      "What: K turns this deck into an unattended screen: fullscreen, and every 15 seconds (config.kioskInterval) the next main-line slide; column examples and in-slide steps are skipped. Kiosk starts captioned, and while captions are on a slide stays until its roll-up captions finish: from 1.2 seconds in, its caption words at 3.2 words per second, 0.9 seconds per speaker turn and 3 seconds to read the last row, never less than the 15. C toggles captions (C on its own also starts kiosk). V reads the same lines aloud, from the recorded voice track or a local browser voice, and holds the slide until the last word, at most 60 seconds past that stay. P opens a presenter window with notes, the next slide and a timer; while it is linked the screen holds the slide you choose. K, Esc or the dock's stop button ends it. The chart's bars follow those engine rules and this slide's own caption lines; the captions length is approximate (caption bursts vary slightly), the voice bar is the 60-second cap rather than a measured length, and the monitor is a mock-up.\nWhy: A booth or lobby has nobody to press the arrow and a hall too loud to hear; pacing each slide by its words means nobody sees a sentence cut off, and a presenter can step in without stopping the show.\nWhen: Press K at a booth or before a talk starts; share a link with ?kiosk=1&cc=1&voice=1 (it opens a lobby that waits for one click), and set kioskInterval in deck.js to change the 15 seconds.";
     const icon = (cls, svg) => `<i class="${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></i>`;
     // the engine's own kiosk dock icons: stop, captions, voice, presenter; each lights once its key is pressed
     const dock = h("div", { class: "ct-kc-dock" });
@@ -105,109 +100,102 @@ window.CracktroDeck.slide({
       icon("k3", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 6.5a4 4 0 0 1 0 5M19.5 4a7.5 7.5 0 0 1 0 10"/>'),
       icon("k4", '<rect x="2" y="4" width="13" height="10" rx="1.5"/><path d="M6 18h5M8.5 14v4"/><rect x="17" y="4" width="5" height="14" rx="1"/><path d="M18.5 8h2M18.5 11h2"/>'),
     ].join("");
-    const item = (k, t) => h("li", {}, h("small", {}, k), h("b", {}, ...[].concat(t)));
-    const reel = h("ol", {}, item("This slide", title()));
     const cc = h("div", { class: "ct-kc-cc" });
-    const note = h("p", {}, NOTES.split("\n")[0]);
-    const next = h("div", { class: "nx" }, "");
-    const live = h("p", { class: "ct-kc-live" }, "Lengths past 15 s are illustrative");
     // roll-up captions: the latest three rows of a line, uppercase, ">>" marking the speaker turn
     const rows = text => {
       const out = [];
       for (const w of `>> ${text}`.toUpperCase().split(/\s+/)) {
-        if (out.length && (out.at(-1) + " " + w).length <= 30) out[out.length - 1] += " " + w;
+        if (out.length && (out.at(-1) + " " + w).length <= 26) out[out.length - 1] += " " + w;
         else out.push(w);
       }
       return out.slice(-3);
     };
+    // the axis and bars, sized from this slide's caption lines (the expected airtime; the engine jitters each burst ±30%)
+    const lane = (...kids) => h("div", { class: "ct-kc-lane" }, ...kids);
+    const bar = (cls = "") => h("div", { class: `ct-kc-bar ${cls}` });
+    const val = () => h("div", { class: "ct-kc-val" });
+    const row = (n, cls, ks, text, ...kids) => at(n, h("div", { class: `ct-kc-row ${cls}` }, h("div", {}, keys(...ks), h("span", {}, text)), lane(...kids)));
+    const kBar = bar(), kVal = val();
+    const cBar = bar(), cVal = val();
+    const vBar = bar(), vHold = bar("hold"), vVal = val();
+    const pVal = h("div", { class: "ct-kc-val" }, "held");
+    const ref = h("div", { class: "ct-kc-ref" }, h("span", {}, "15 s clock"));
+    const ticks = h("div", { class: "ct-kc-ticks" });
+    const src = h("p", { class: "ct-kc-src" });
+    const chart = h(
+      "div",
+      { class: "ct-kc-rows", role: "img" },
+      h("div", { class: "ct-kc-idle" }, "Without K: waits for → forever"),
+      row(1, "k", ["K"], "clock only", kBar, kVal),
+      row(2, "c", ["K"], "with captions", cBar, cVal),
+      row(3, "v", ["V"], "with voice", vBar, vHold, vVal),
+      row(4, "p", ["P"], "presenter linked", bar(), pVal),
+      ref,
+      ticks
+    );
     let painted = false;
     const paint = () => {
-      const deck = window.CracktroDeck.deck?.();
       const authored = window.CracktroReading?.[ID]?.captions;
-      cc.replaceChildren(...rows((Array.isArray(authored) && authored.length ? authored : CAPS)[0]).map(r => h("span", {}, r)));
-      if (!deck) return;
-      painted = true;
-      // live: the reel is this slide and the next three main-line slides kiosk mode would show
-      const list = deck.list();
-      const me = list.findIndex(s => s.id === ID);
-      const main = [];
-      for (let k = 1; me >= 0 && k < list.length && main.length < 3; k++) {
-        const s = list[(me + k) % list.length];
-        if (s.parent == null) main.push(s);
+      const lines = Array.isArray(authored) && authored.length ? authored : CAPS;
+      cc.replaceChildren(...rows(lines[0]).map(r => h("span", {}, r)));
+      const words = lines.reduce((n, l) => n + String(l).split(/\s+/).filter(Boolean).length, 0);
+      const stay = Math.max(CLOCK, 1.2 + words / WPS + 0.9 * (lines.length - 1) + 3);
+      const max = Math.ceil((stay + CAP) / 15) * 15 + 15;
+      const pct = s => `${(s / max) * 100}%`;
+      for (const [b, v, s] of [[kBar, kVal, CLOCK], [cBar, cVal, stay], [vBar, vVal, stay]]) {
+        b.style.setProperty("--w", pct(s));
+        v.style.setProperty("--x", pct(s));
       }
-      reel.replaceChildren(item(`Slide ${me + 1} · this one`, title()), ...main.map(s => item(`Slide ${s.index + 1}`, s.heading)));
-      next.replaceChildren(h("small", {}, "Next"), main[0]?.heading ?? "");
-      const report = deck.voiceSync?.();
-      const total = report ? report.synced.length + report.stale.length + report.missing.length + report.unverified.length : 0;
-      const voice =
-        report && window.CracktroVoice
-          ? `${report.synced.length} of ${total} slides with recorded voice in sync`
-          : "speechSynthesis" in window
-            ? "V speaks with a local browser voice"
-            : "no voice in this browser, so V stays off";
-      live.replaceChildren(`Lengths past 15 s are illustrative · this copy: ${report?.captions ? "authored captions" : "fallback captions (heading, then summary)"} · ${voice}`);
+      cBar.style.setProperty("--k", `${(CLOCK / stay) * 100}%`);
+      vHold.style.setProperty("--x", pct(stay));
+      vHold.style.setProperty("--w", pct(CAP));
+      vVal.style.setProperty("--x", pct(stay + CAP));
+      ref.style.setProperty("--x", String(CLOCK / max));
+      kVal.textContent = `${CLOCK} s`;
+      cVal.textContent = `≈ ${Math.round(stay)} s · ${Math.round(stay - CLOCK)} s past the clock`;
+      vVal.textContent = `≤ ${Math.round(stay + CAP)} s`;
+      ticks.replaceChildren(...Array.from({ length: max / 15 + 1 }, (_, k) => h("span", { style: `left: ${pct(k * 15)}` }, k ? `${k * 15}` : "0 s")));
+      src.textContent = `This slide: ${words} caption words at ${WPS} words/s + 3 s · kioskInterval ${CLOCK} s · voice cap +${CAP} s`;
+      chart.setAttribute(
+        "aria-label",
+        `Chart: seconds the booth screen stays on this slide, one row per key, all from zero. K with captions off: ${CLOCK} seconds, then the next slide. K with captions on, the default: about ${Math.round(stay)} seconds, so the slide outlasts the ${CLOCK}-second clock by about ${Math.round(stay - CLOCK)} seconds while its ${words} caption words roll. V with voice: the same, then a hatched hold of up to ${CAP} seconds more, ${Math.round(stay + CAP)} at most, until the last spoken word. P with a presenter window linked: no clock at all; the screen holds until the presenter moves on.`
+      );
+      painted = true;
     };
-    const seg = (n, cls, len, ks, text) => at(n, h("div", { class: `ct-kc-seg ${cls}` }, h("i", {}, len), h("div", {}, keys(...ks), h("span", {}, text))));
     const el = h(
       "section",
       { class: "slide ct show ct-kc" },
-      head("Present · kiosk", title(), "K hands the deck to the screen. Captions and voice set its pace; P takes it back."),
+      head("Present · kiosk", ["The screen waits for the last word, ", em("not the clock")], "K runs this deck on a booth screen with nobody beside it."),
       h(
         "div",
         { class: "ct-kc-body" },
         h(
           "div",
-          { class: "ct-kc-top" },
+          { class: "ct-kc-side" },
           h(
             "div",
             {
               class: "ct-kc-mon",
               role: "img",
               "aria-label":
-                "A mock booth monitor. First the deck sits in a browser window waiting for the arrow key. K makes it fullscreen and rotates this deck's next main-line slides. C adds roll-up captions in black boxes and the slide stays put while they roll. V adds a voice, and the slide holds until the last word. P links a presenter window and the screen shows Held.",
+                "A mock booth monitor. First the deck sits in a browser window waiting for the arrow key. K makes it fullscreen and a progress bar fills. With captions, roll-up captions appear in black boxes and the bar waits, full. V adds a voice waveform. P links a presenter window and the screen shows Held.",
             },
-            h("div", { class: "ct-kc-chrome" }, h("i", {}), h("i", {}), h("i", {}), h("span", {}, `talk/#${ID}`)),
+            h("div", { class: "ct-kc-chrome" }, h("i", {}), h("i", {}), h("i", {})),
             h(
               "div",
               { class: "ct-kc-scr" },
-              h("div", { class: "ct-kc-reel" }, reel),
-              h("div", { class: "ct-kc-ph" }, h("i", {}), h("i", {}), h("i", {})),
+              h("div", { class: "ct-kc-ph" }, h("i", {}), h("i", {}), h("i", {}), h("i", {})),
               h("div", { class: "ct-kc-wave" }, ...[0, 0.3, 0.15, 0.45, 0.1].map(d => h("i", { style: `--d: ${d}s` }))),
               cc,
               h("div", { class: "ct-kc-prog" }),
               h("div", { class: "ct-kc-tag wait" }, "Waiting for →"),
-              h("div", { class: "ct-kc-tag fast" }, "15 s each · sped up here"),
-              h("div", { class: "ct-kc-tag held" }, "Held · presenter linked"),
+              h("div", { class: "ct-kc-tag held" }, "Held"),
               dock
             )
           ),
-          at(4, h("div", { class: "ct-kc-link", "aria-hidden": "true" }, h("b", {}, "P"), h("i", {}), "linked: the screen holds; you drive")),
-          at(
-            4,
-            h(
-              "div",
-              { class: "ct-kc-pw", role: "img", "aria-label": "A mock presenter window with this slide's speaker notes, the next slide and a timer." },
-              h("header", {}, "Presenter", h("span", {}, "notes · next · timer")),
-              h("div", {}, h("div", {}, h("small", {}, "Notes"), note), h("div", {}, next, h("div", { class: "tm" }, "00:00")))
-            )
-          )
+          h("div", { class: "ct-kc-mlbl" }, "Mock booth monitor")
         ),
-        h(
-          "div",
-          { class: "ct-kc-tl" },
-          h("div", { class: "ct-kc-tlh" }, "How long the screen stays on one slide"),
-          h(
-            "div",
-            { class: "ct-kc-track" },
-            seg(1, "k", "0 – 15 s", ["K"], "Then the next main-line slide"),
-            seg(2, "c", "+ captions", ["C"], "Stays till its captions finish rolling"),
-            seg(3, "v", "+ last word, ≤ 60 s", ["V"], "Waits for the last spoken word"),
-            seg(4, "p", "held", ["P"], "Holds while a presenter window drives"),
-            h("div", { class: "ct-kc-idle" }, "Without K: waits on every slide for →"),
-            h("div", { class: "ct-kc-peak", style: "left: 52%" }, "Never cuts a line off")
-          )
-        ),
-        live
+        h("div", { class: "ct-kc-chart" }, h("div", { class: "ct-kc-axh" }, "Seconds on this slide"), chart, src)
       )
     );
     const st = steps(el, 4);
@@ -217,11 +205,10 @@ window.CracktroDeck.slide({
       notes: NOTES,
       el,
       enter(dir) {
-        painted = false;
         paint();
         st.enter(dir);
       },
-      // the controller may not exist yet when the deck opens on this slide
+      // reading data may load after the deck opens on this slide
       tick() {
         if (!painted) paint();
       },

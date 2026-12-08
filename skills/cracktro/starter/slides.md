@@ -971,35 +971,36 @@ presenting, booth, live talk, speaker tools
 - Next, presenting.
 - Kiosk mode, captions and voice, then drawing and zoom.
 
-### A booth screen runs this talk without you {#kiosk-captions-and-voice}
+### The screen waits for the last word, not the clock {#kiosk-captions-and-voice}
 
 #### Summary
 
-K turns the deck into an unattended screen that shows the next main-line slide every 15 seconds; captions (C) and voice (V) stretch each stay until the last line is read, and P hands control to a presenter window.
+K runs the deck unattended on a 15-second clock, but with captions on, as kiosk starts, a slide stays until its last caption has rolled (about 35 seconds for this one); V waits for the last spoken word, at most 60 seconds more, and P holds the screen while a presenter drives.
 
 #### Keywords
 
-kiosk, K key, booth, lobby screen, auto-advance, kioskInterval, closed captions, CC, C key, voice, V key, text to speech, presenter window, P key, share link
+kiosk, K key, booth, lobby screen, auto-advance, kioskInterval, closed captions, CC, C key, caption dwell, voice, V key, text to speech, voice hold, presenter window, P key, share link
 
 #### Captions
 
-- Picture a conference lobby screen: nobody is standing next to it to press the arrow.
-- One key and the talk plays itself, captioned like a muted TV over a busy hall.
-- The part people miss: it never cuts a sentence off. The screen waits for the last caption, and for the last spoken word.
-- And when you walk up, a presenter window takes the wheel without stopping the show.
+- A lobby screen has nobody next to it to press the arrow, so K gives every slide a fifteen second clock.
+- But a clock would cut these very captions off before they finish.
+- So with captions on, the screen waits for the last line: about thirty-five seconds here, over twice the clock.
+- Voice waits for the last spoken word too, with a one minute cap so a stalled voice never freezes the booth.
+- And when you walk up and press P, the screen simply holds while you drive.
 
 #### Reading
 
-[{"type":"text","text":"A mock booth monitor sits above a bar labelled How long the screen stays on one slide. At first the deck waits in a browser window for the arrow key. K makes it fullscreen and rotates this deck's real next main-line slides, one every 15 seconds. C adds roll-up closed captions in black boxes, and a slide stays until its captions finish. V reads the same lines aloud, from a recorded voice track or a local browser voice, and holds the slide until the last word, at most 60 seconds more. P links a presenter window with notes, the next slide and a timer; the screen then holds while the presenter drives."},{"type":"text","text":"The bar grows one segment per key: 0 to 15 seconds for K, then extra time for captions and for the last spoken word, then a dashed hold for the presenter. Lengths past 15 seconds are illustrative. A line under the bar reports what this copy of the deck has: authored or fallback captions, and a recorded or browser voice."}]
+[{"type":"text","text":"A mock booth monitor sits beside a chart titled Seconds on this slide: one row per key, every bar starting at zero, and a dashed line at the 15-second clock. At first the deck waits in a browser window for the arrow key, forever."},{"type":"table","caption":"How long kiosk mode stays on this slide","columns":["Key","Stay","Why"],"rows":[["K, captions off","15 s","The kioskInterval clock, then the next main-line slide"],["K, captions on (the default)","About 35 s","Its 88 caption words roll at 3.2 words per second, then the last row stays 3 s"],["V","Up to 60 s more","Holds until the last spoken word, capped so a stalled voice never freezes the screen"],["P","Held","A linked presenter window drives; no clock runs"]]},{"type":"text","text":"The peak is the captions row overrunning the 15-second line: the screen never cuts a line off. The captions length is approximate because caption bursts vary slightly; the voice row shows the cap, not a measured length."}]
 
 #### Visualization
 
 slide-type: guide
-narrative-pattern: rhythm
+narrative-pattern: contrast
 techniques: timeline, illustration
 composition: juxtaposed
-animation: staged-transition, progressive-reveal
-devices: annotation, highlight, direct-labels
+animation: progressive-reveal, staged-transition
+devices: reference-line, direct-labels, highlight, annotation
 
 #### Rank
 
