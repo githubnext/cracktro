@@ -157,6 +157,8 @@ Commit the scaffolded deck, including `runtime.js`, `pdf.js`, `debug.js` and `fo
   cinematic transitions). Accuracy still applies. See `visual-language.md` §6.
 - Voice (optional): `voice: <folder>` keeps the recorded voice track outside the deck; the scaffold copies it
   into `<deck>/voice/`. Default `<deck>/voice`. See `voice.md`.
+- Staleness (optional): `staleness: <file.json>` overrides the slide staleness heuristics (half-life, weights,
+  workflow budget). Defaults apply when omitted. See `staleness.md`.
 - Share previews (optional): use the deployed deck's `url`, a short `social-title` and
   `social-description` based on the repository's public README or About text, and a
   `social-image` with `social-image-alt`. Prefer a public landscape PNG or JPEG
