@@ -293,7 +293,7 @@ rubric: 1
 ranked: 2026-12-08
 fix: slide-patterns.md 'Stepped timeline and crew clusters': make the work rings the Peak step, pairing each ring with one person and one agent by position; title "Every kind of work keeps a person beside an agent"
 
-### Click a node to explain it {#feature-tooltips}
+### A person writes the agent's limits first {#feature-tooltips}
 
 #### Notes
 
@@ -301,22 +301,35 @@ illustrative
 
 #### Summary
 
-A flow from a developer to a workflow's agent, its pull request and a maintainer. The people open a tooltip explaining their role; the agent and the pull request carry their evidence on the node and open the Show evidence panel with the gh-aw workflow lines behind them.
+Before an agent runs, a person has already written its limits: an illustrative flow fills one real gh-aw workflow file with the lines that name its engine, keep it read-only and send every write through safe outputs, so its work leaves only as a pull request a maintainer outside the file receives. Every node is a tooltip or evidence button that opens the explanation or verbatim lines behind it.
 
 #### Keywords
 
-tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer
+tooltip, explain, click, node, halo, show evidence, aw.agent, aw.box, developer, coding agent, pull request, maintainer, workflow file, permissions, read only, safe outputs, engine, limits
 
 #### Captions
 
-- What does each part of this flow mean?
-- Click a person for a short explanation, or the agent and its pull request for the workflow lines behind them.
+- Who sets an agent's limits: the agent itself, or the person who writes its workflow?
+- Before it runs, one file already names the agent and lets it read the repository, but not change it.
+- So its work has a single door: the agent holds no write token, and only the outputs the file lists, here a pull request, get out.
+- You don't have to trust the agent; click any node and read the line that bounds it.
 
 #### Reading
 
 [
-  {"type":"text","text":"A developer writes a workflow. Its agent, named by the workflow engine setting, works in a sandbox, and the workflow turns its output into a pull request. A maintainer reviews the diff and decides whether to merge. The people open a short explanation of their role; the agent and the pull request open the workflow source behind them."}
+  {"type":"text","text":"An illustrative flow built around a real gh-aw workflow file, daily-doc-updater.md. A developer writes the file. Lines 41 and 42 name the agent's engine, Codex. Lines 8 and 9 give it read-only permissions on the repository's contents. Lines 23 and 24 list its safe output, create-pull-request: the agent holds no write token, so every write goes through safe outputs, and its work leaves the file as a pull request. That pull request reaches a maintainer, outside the file, who owns the repository. The developer and maintainer open a short explanation of their role; the agent, the lock and the pull request open the verbatim workflow lines behind them."}
 ]
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow, hierarchy
+narrative-pattern: accumulation, journey
+techniques: flow-diagram, code-listing, custom:file-boundary
+composition: single
+animation: progressive-reveal
+devices: evidence-drill, annotation, highlight, direct-labels
+continuity: the person who decides in #feature-sound-and-skins now writes the agent's limits before it runs
 
 #### Rank
 
