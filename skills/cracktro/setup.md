@@ -627,6 +627,8 @@ to `CRACKTRO_SHOOT_CHROME_ARGS` or switch to a persistent personal profile; Play
 isolation and cleanup. Other flags in that variable are whitespace-separated (not shell-quoted paths).
 When invoking a browser directly instead of through these helpers, supply a unique temporary
 `--user-data-dir` and remove it only after the browser exits, including on failure.
+This isolation and cleanup was checked with real `CHROME_PATH` Chrome and Edge launches on macOS;
+Windows browser launches have not been tested.
 
 ### Optional overflow verification
 
