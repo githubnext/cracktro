@@ -155,7 +155,7 @@ window.CracktroDeck.slide({
       cVal.textContent = `≈ ${Math.round(stay)} s · ${Math.round(stay - CLOCK)} s past the clock`;
       vVal.textContent = `≤ ${Math.round(stay + CAP)} s`;
       ticks.replaceChildren(...Array.from({ length: max / 15 + 1 }, (_, k) => h("span", { style: `left: ${pct(k * 15)}` }, k ? `${k * 15}` : "0 s")));
-      src.textContent = `This slide: ${words} caption words at ${WPS} words/s + 3 s · kioskInterval ${CLOCK} s · voice cap +${CAP} s`;
+      src.textContent = `This slide: 1.2 s + ${words} words ÷ ${WPS}/s + ${lines.length - 1} turns × 0.9 s + 3 s · clock ${CLOCK} s · voice cap +${CAP} s`;
       chart.setAttribute(
         "aria-label",
         `Chart: seconds the booth screen stays on this slide, one row per key, all from zero. K with captions off: ${CLOCK} seconds, then the next slide. K with captions on, the default: about ${Math.round(stay)} seconds, so the slide outlasts the ${CLOCK}-second clock by about ${Math.round(stay - CLOCK)} seconds while its ${words} caption words roll. V with voice: the same, then a hatched hold of up to ${CAP} seconds more, ${Math.round(stay + CAP)} at most, until the last spoken word. P with a presenter window linked: no clock at all; the screen holds until the presenter moves on.`
