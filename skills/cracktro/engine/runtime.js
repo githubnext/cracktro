@@ -508,6 +508,33 @@
       blend: "multiply",
     };
   };
+  // Machado et al. (2009), full-severity linear-sRGB simulation matrices. Redistribute the lost
+  // signal into the remaining channels (not a simulation filter), then retain the source luminance.
+  const VISION = {
+    protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+    deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+    tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
+  };
+  const visionRgb = (rgb, family) => {
+    const linear = rgb.map(v => v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    const error = VISION[family].map((row, i) => linear[i] - row.reduce((sum, n, j) => sum + n * linear[j], 0));
+    const correction = family === "tritan" ? [error[0] + 0.7 * error[2], error[1] + 0.7 * error[2], 0] :
+      [0, error[1] + 0.7 * error[0], error[2] + 0.7 * error[0]];
+    const adjusted = linear.map((v, i) => {
+      const c = Math.max(0, Math.min(1, v + correction[i]));
+      return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+    });
+    return withLuminance(adjusted, luminance(rgb));
+  };
+  const visionTheme = (th, family) => {
+    const hex = c => /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c) ?
+      rgbHex(visionRgb(hexRgb(c), family)) + (c.length === 9 ? c.slice(7) : c.length === 5 ? c[4].repeat(2) : "") : c;
+    return {
+      ...th, base: visionRgb(th.base, family), pal: th.pal.map(hex), accent: th.accent.map(hex),
+      grid: [...visionRgb(th.grid.slice(0, 3), family), ...th.grid.slice(3)],
+      ...(th.wash ? { wash: th.wash.map(hex) } : {}),
+    };
+  };
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");
   // A skin is a data-only overlay on the band themes (see resolveTheme in create); a deck lists them in config.skins.
@@ -2392,6 +2419,9 @@
   .ct-a11y::backdrop { background: #010409aa; }
   .ct-a11y h2 { margin: 0 0 .75rem; font-size: 1.4em; }
   .ct-a11y button { display: block; inline-size: 100%; margin-block-start: .75rem; }
+  .ct-a11y label { display: block; margin-block: 1rem .5rem; }
+  .ct-a11y select { inline-size: 100%; padding: .5rem; font: inherit; color: inherit; background: #151b23; border: 1px solid #9198a1; border-radius: .25rem; }
+  .ct-a11y p { font-size: .9em; line-height: 1.5; }
   .ct-a11y :is(button:hover, button[aria-pressed="true"]) { background: #30363d; }
   .ct-a11y-state { margin-inline-start: .5em; padding: .1em .3em; border: 1px solid; border-radius: .25em; }
   .cracktro-reader pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75em; border: 1px solid; }
@@ -3589,13 +3619,18 @@
   // document.body.classList.contains("light").
   const COLOR_PROP = /^(?:color|caret-color|accent-color|fill|stroke|stop-color|flood-color|lighting-color|outline-color|column-rule-color|text-decoration-color|text-emphasis-color|-webkit-text-fill-color|-webkit-text-stroke-color|background-color|background-image|border-image-source|border(?:-(?:top|right|bottom|left|block-start|block-end|inline-start|inline-end))?-color|box-shadow|text-shadow|filter|--.+)$/;
   const COLOR_TOKEN = /--[\w-]+|#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|\b[a-z]+\b/gi;
-  const NOT_COLOR = new Set(["currentcolor", "transparent", "inherit", "initial", "unset", "revert", "none"]);
+  const NOT_COLOR = new Set([
+    "currentcolor", "transparent", "inherit", "initial", "unset", "revert", "none",
+    // Keep the viewer's system palette intact, especially in forced-colors mode.
+    "accentcolor", "accentcolortext", "activetext", "buttonborder", "buttonface", "buttontext", "canvas", "canvastext",
+    "field", "fieldtext", "graytext", "highlight", "highlighttext", "linktext", "mark", "marktext", "selecteditem", "selecteditemtext", "visitedtext",
+  ]);
   /** @type {CanvasRenderingContext2D | null | undefined} */
   let colorCtx;
   const mirrored = new Map();
   /** @param {string} token @returns {string | null} */
-  const mirrorColor = token => {
-    if (mirrored.has(token)) return mirrored.get(token);
+  const transformColor = (token, transform, cache) => {
+    if (cache.has(token)) return cache.get(token);
     let out = null;
     if (!NOT_COLOR.has(token.toLowerCase()) && CSS.supports("color", token) && (colorCtx ??= document.createElement("canvas").getContext("2d"))) {
       // the canvas normalises any sRGB colour to #rrggbb or rgba(r, g, b, a)
@@ -3604,15 +3639,17 @@
       const v = String(colorCtx.fillStyle);
       const m = /^#[0-9a-f]{6}$/i.exec(v) || /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(v);
       if (m) {
-        const x = mirrorRgb(m.length === 1 ? hexRgb(v) : m.slice(1, 4).map(Number));
+        const x = transform(m.length === 1 ? hexRgb(v) : m.slice(1, 4).map(Number));
         out = m.length === 1 || +m[4] === 1 ? rgbHex(x) : `rgb(${x.join(" ")} / ${m[4]})`;
       }
     }
-    mirrored.set(token, out);
+    cache.set(token, out);
     return out;
   };
+  const mirrorColor = token => transformColor(token, mirrorRgb, mirrored);
+  const colorValue = (value, color) => (/light-dark\(|url\(|["']/i.test(value) ? value : value.replace(COLOR_TOKEN, t => color(t) ?? t));
   /** @param {string} value */
-  const mirrorValue = value => (/light-dark\(|url\(|["']/i.test(value) ? value : value.replace(COLOR_TOKEN, t => mirrorColor(t) ?? t));
+  const mirrorValue = value => colorValue(value, mirrorColor);
   /** @param {CSSStyleDeclaration} style */
   const colorProperties = style => {
     const names = Array.from(style).filter(name => COLOR_PROP.test(name) && style.getPropertyValue(name));
@@ -3640,27 +3677,27 @@
   const PSEUDO_ELEMENT = /::?(?:before|after|first-line|first-letter|marker|placeholder|selection|backdrop|file-selector-button|-webkit-[\w-]+)(?:\([^)]*\))?$/i;
   // The selector scoped to derived light bands, with the same specificity.
   /** @param {string} sel */
-  const lightSelector = sel => {
+  const lightSelector = (sel, scope = "cr-auto-light") => {
     const pe = PSEUDO_ELEMENT.exec(sel)?.[0] || "";
     const s = sel.slice(0, sel.length - pe.length);
-    if (/^(?::root|html)(?![\w-])[^\s>+~]*$/i.test(s)) return `${s}:where(:has(> body.cr-auto-light))${pe}`;
-    if (/^body(?![\w-])[^\s>+~]*$/i.test(s)) return `${s}:where(.cr-auto-light)${pe}`;
-    return `:where(body.cr-auto-light) :is(${s || "*"})${pe}`;
+    if (/^(?::root|html)(?![\w-])[^\s>+~]*$/i.test(s)) return `${s}:where(:has(> body.${scope}))${pe}`;
+    if (/^body(?![\w-])[^\s>+~]*$/i.test(s)) return `${s}:where(.${scope})${pe}`;
+    return `:where(body.${scope}) :is(${s || "*"})${pe}`;
   };
   /** @param {CSSRuleList} rules @returns {string} */
-  const lightRules = rules => {
+  const lightRules = (rules, value = mirrorValue, scope = "cr-auto-light") => {
     let css = "";
     for (const rule of rules) {
       if (rule instanceof CSSStyleRule) {
         const decls = [];
         for (const name of colorProperties(rule.style)) {
-          const v = rule.style.getPropertyValue(name), m = mirrorValue(v);
+          const v = rule.style.getPropertyValue(name), m = value(v);
           if (m !== v) decls.push(`${name}: ${m}${rule.style.getPropertyPriority(name) ? " !important" : ""}`);
         }
         const sels = decls.length ? selectorList(rule.selectorText).filter(sel => !/\.light(?![\w-])/.test(sel)) : [];
-        if (sels.length) css += `${sels.map(lightSelector).join(", ")} { ${decls.join("; ")} }\n`;
+        if (sels.length) css += `${sels.map(sel => lightSelector(sel, scope)).join(", ")} { ${decls.join("; ")} }\n`;
       } else if ("cssRules" in rule && !(rule instanceof CSSKeyframesRule) && !/prefers-color-scheme/i.test(rule.cssText.slice(0, rule.cssText.indexOf("{")))) {
-        const inner = lightRules(/** @type {CSSGroupingRule} */ (rule).cssRules);
+        const inner = lightRules(/** @type {CSSGroupingRule} */ (rule).cssRules, value, scope);
         if (inner) css += `${rule.cssText.slice(0, rule.cssText.indexOf("{"))}{\n${inner}}\n`;
       }
     }
@@ -3718,6 +3755,13 @@
         if (v === "dark" || v === "light") schemePick = v;
       } catch {}
     const prefLightNow = () => (schemePick ? schemePick === "light" : prefersLight.matches);
+    const visionKey = storeKey("aw-color-vision");
+    /** @type {CracktroDeck.ColorVision} */
+    let colorVision = "off";
+    try {
+      const saved = localStorage.getItem(visionKey);
+      if (Object.hasOwn(VISION, saved)) colorVision = /** @type {CracktroDeck.ColorVision} */ (saved);
+    } catch {}
     const viewport = desktopViewport(config, location.search);
     if (viewport && Object.values(viewport).every(n => Number.isFinite(n) && n >= 320 && n <= 16384)) {
       DESKTOP_VIEWPORT = viewport;
@@ -3755,7 +3799,7 @@
     const GROUPS = [...new Set(slides.map(s => s.group))];
     // Light mode: scheme "light", scheme "auto" while the viewer prefers (or picks) light, or a skin with scheme "light".
     /** @returns {"dark" | "light"} */
-    const modeFor = (sk, prefLight = prefLightNow()) => (SCHEME === "light" || sk?.scheme === "light" || (SCHEME === "auto" && prefLight) ? "light" : "dark");
+    const modeFor = (sk, prefLight = prefLightNow()) => (SCHEME === "light" || sk?.scheme === "light" || (colorVision === "off" && SCHEME === "auto" && prefLight) ? "light" : "dark");
     // scheme default (DEFAULT_THEME, or LIGHT_THEME for scheme "light") < config.themes[g] < skin.band < skin.dark or
     // skin.light (by the band's own light flag) < skin.bands[g], except the keys a band theme lists in `fixed` (e.g.
     // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
@@ -3764,7 +3808,7 @@
       const base = { ...SCHEME_THEME, ...config.themes?.[g] };
       const kept = Object.fromEntries((base.fixed || []).map(k => [k, base[k]]));
       const own = { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: !!base.light };
-      if (mode === "dark" || own.light) return own;
+      if (mode === "dark" || own.light) return mode === "dark" && !own.light && colorVision !== "off" ? visionTheme(own, colorVision) : own;
       const lit = { ...autoLight(own), ...config.lightThemes?.[g] };
       const keptLit = Object.fromEntries((base.fixed || []).map(k => [k, lit[k]]));
       return { ...lit, ...sk?.light, ...keptLit, light: true, derived: true };
@@ -3774,15 +3818,64 @@
     const buildThemes = () => {
       MODE = modeFor(SKINS[skin]);
       document.documentElement.dataset.scheme = MODE;
+      document.documentElement.dataset.colorVision = colorVision;
       GROUPS.forEach(g => (THEME[g] = resolveTheme(g)));
     };
     buildThemes();
     // A row's display name: its band title, its solo label, or the raw group id.
     const rowName = g => BANDS[g]?.[0] || SOLO[g] || g;
-    document.head.append(Object.assign(document.createElement("style"), { textContent: runtimeCss(W, H) }));
+    const runtimeStyle = Object.assign(document.createElement("style"), { textContent: runtimeCss(W, H) });
+    document.head.append(runtimeStyle);
     const allCss = [css, ...modules.map(m => m.css || "")].filter(Boolean).join("\n");
     const deckCssEl = allCss ? Object.assign(document.createElement("style"), { textContent: allCss }) : null;
     if (deckCssEl) document.head.append(deckCssEl);
+    // Keep source colours as var() fallbacks before deriveLight rewrites them. Scoped variables switch palettes
+    // reversibly without !important overriding colours that slide code subsequently animates.
+    const visionInline = slides.flatMap(s => [s.el, ...s.el.querySelectorAll("*")]).flatMap((el, i) => {
+      const style = /** @type {HTMLElement} */ (el).style;
+      const declarations = colorProperties(style).flatMap(name => {
+        const value = style.getPropertyValue(name);
+        const hasColor = colorValue(value, token => !NOT_COLOR.has(token.toLowerCase()) && CSS.supports("color", token) ? "cr-color" : null) !== value;
+        if (!hasColor) return [];
+        const variable = `--cr-vision-${i}-${name}`;
+        style.setProperty(name, `var(${variable}, ${value})`, style.getPropertyPriority(name));
+        return [{ name: variable, value }];
+      });
+      for (const name of SVG_COLORS) {
+        const value = el.getAttribute(name);
+        if (value) declarations.push({ name, value });
+      }
+      if (declarations.length) el.setAttribute("data-cr-vision", String(i));
+      return declarations.length ? [{ i, declarations }] : [];
+    });
+    const visionCssEl = Object.assign(document.createElement("style"), { id: "cracktro-color-vision" });
+    document.head.append(visionCssEl);
+    const visionColors = new Map();
+    const visionCss = new Map();
+    const visionValue = value => {
+      if (colorVision === "off") return value;
+      if (!visionColors.has(colorVision)) visionColors.set(colorVision, new Map());
+      return colorValue(value, token => transformColor(token, rgb => visionRgb(rgb, colorVision), visionColors.get(colorVision)));
+    };
+    const paintVision = th => {
+      const active = colorVision !== "off" && MODE === "dark" && !th.light;
+      document.body.classList.toggle("cr-color-vision", active);
+      if (!active) return;
+      if (!visionCss.has(colorVision)) {
+        const scope = "cr-color-vision:not(.cracktro-reading)";
+        const rules = [runtimeStyle.sheet, deckCssEl?.sheet].filter(Boolean).map(sheet => lightRules(sheet.cssRules, visionValue, scope));
+        for (const { i, declarations } of visionInline) {
+          for (const { name, value } of declarations) {
+            const adjusted = visionValue(value);
+            const attr = SVG_COLORS.includes(name) ? `[${name}="${CSS.escape(value)}"]` : "";
+            if (value !== adjusted) rules.push(`:where(body.${scope} [data-cr-vision="${i}"]${attr}) { ${name}: ${adjusted} }`);
+          }
+        }
+        visionCss.set(colorVision, rules.join("\n"));
+      }
+      const css = visionCss.get(colorVision);
+      if (visionCssEl.textContent !== css) visionCssEl.textContent = css;
+    };
     // Derived light bands' colours (deriveLight), built the first time one shows, right after the deck CSS so they win.
     /** @type {HTMLStyleElement | null} */
     let lightCssEl = null;
@@ -3797,6 +3890,7 @@
       }
       document.body.classList.toggle("light", !!th.light);
       document.body.classList.toggle("cr-auto-light", !!th.derived);
+      paintVision(th);
     };
     // Typography: config.type overlaid by the skin's type, rendered after the deck CSS so it wins. The @font-face rules
     // sit in their own element, rewritten only when they change: rewriting them reloads every face, and text would be
@@ -3808,7 +3902,7 @@
     // Tokens are authored for the deck's scheme (a light-mode skin's own for light); in light mode a dark deck's are
     // mirrored like its CSS, then config.lightTokens and the skin's lightTokens configure them explicitly.
     const tokensFor = (sk, mode) => {
-      if (mode !== "light") return { ...config.tokens, ...sk.tokens };
+      if (mode !== "light") return Object.fromEntries(Object.entries({ ...config.tokens, ...sk.tokens }).map(([k, v]) => [k, visionValue(String(v))]));
       const lightOf = t => (SCHEME === "light" ? t : Object.fromEntries(Object.entries(t || {}).map(([k, v]) => [k, mirrorValue(String(v))])));
       return { ...lightOf(config.tokens), ...(sk.scheme === "light" ? sk.tokens : lightOf(sk.tokens)), ...config.lightTokens, ...sk.lightTokens };
     };
@@ -4840,6 +4934,18 @@
       savePick();
       restyle();
       return MODE;
+    }
+    /** @param {CracktroDeck.ColorVision} family */
+    function setColorVision(family) {
+      if (family !== "off" && !Object.hasOwn(VISION, family)) throw new Error(`CracktroDeck: unknown color vision family "${family}"`);
+      colorVision = family;
+      if (!EMBED)
+        try {
+          if (family === "off") localStorage.removeItem(visionKey);
+          else localStorage.setItem(visionKey, family);
+        } catch {}
+      restyle();
+      return colorVision;
     }
     function setSkin(name, persist = true) {
       if (!skinOk(name)) return skin;
@@ -6919,6 +7025,23 @@
     };
     paintMotionButton();
     motionSubs.add(paintMotionButton);
+    const visionSelect = h("select", {
+      id: "cracktro-color-vision-select", "aria-describedby": "cracktro-color-vision-help",
+      onchange: e => setColorVision(e.target.value),
+    }, ...[
+      ["off", "Off (original colors)"],
+      ["protan", "Protan (red deficiency)"],
+      ["deutan", "Deutan (green deficiency)"],
+      ["tritan", "Tritan (blue deficiency)"],
+    ].map(([value, title]) => h("option", { value }, title)));
+    const visionHelp = h("p", { id: "cracktro-color-vision-help" });
+    const paintVisionControl = () => {
+      visionSelect.value = colorVision;
+      visionSelect.disabled = SCHEME === "light" || SKINS[skin]?.scheme === "light";
+      visionHelp.textContent = visionSelect.disabled ? "Color-vision themes require a dark deck and a skin that does not force light mode." :
+        "Derived from the dark colors. Selecting a family uses dark mode; authored light bands, images and slide-drawn canvases are unchanged.";
+    };
+    paintVisionControl();
     const accessibility = h(
       "dialog",
       { class: "ct-a11y", id: "cracktro-a11y", "aria-labelledby": "cracktro-a11y-heading" },
@@ -6928,6 +7051,9 @@
         onclick: () => setDisplayMode("reading", true, true),
       }, "Low vision reading view"),
       disableAnimations,
+      h("label", { for: visionSelect.id }, "Dark color-vision theme"),
+      visionSelect,
+      visionHelp,
       h("button", { type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => accessibility.close() }, "Close")
     );
     accessibility.addEventListener("keydown", e => {
@@ -7462,11 +7588,13 @@
     // switches to; a skin that forces light mode disables it.
     const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }) : null;
     const paintScheme = () => {
+      paintVisionControl();
       if (!smpScheme) return;
       const forced = SKINS[skin]?.scheme === "light";
       smpScheme.textContent = MODE === "light" ? "Dark mode" : "Light mode";
-      smpScheme.disabled = forced;
-      smpScheme.title = forced ? "This skin is always light" : MODE === "light" ? "Switch to dark mode" : "Switch to light mode";
+      smpScheme.disabled = forced || colorVision !== "off";
+      smpScheme.title = forced ? "This skin is always light" : colorVision !== "off" ? "Turn off the color-vision theme in Accessibility settings to use light mode" :
+        MODE === "light" ? "Switch to dark mode" : "Switch to light mode";
     };
     paintScheme();
     onRestyle = paintScheme;
@@ -9453,6 +9581,7 @@
       skin: skinApi,
       skins: () => [...SKIN_NAMES],
       scheme: mode => (mode === undefined ? MODE : setScheme(mode)),
+      colorVision: family => (family === undefined ? colorVision : setColorVision(family)),
       font,
       kiosk: on => setKiosk(on ?? !kiosk),
       captions: on => setCap((capPref = on ?? !capOn)),
