@@ -79,6 +79,36 @@ Skins never change the authored `light` flag. Keep `accent[2]` dark (at least 4.
 band headers use it for card numbers and the key chip. Dots and crosses draw 2.5x the major grid alpha, which is
 too dark on a light canvas unless `grid[3]` and `grid[4]` drop to match.
 
+### Dark color-vision themes
+
+Open **Slide map → Accessibility settings → Dark color-vision theme** and choose
+**Protan (red deficiency)**, **Deutan (green deficiency)** or **Tritan (blue
+deficiency)**. These cover the major red/green and blue/yellow deficiency
+families. **Off** restores the original colors and color-scheme preference.
+The selection persists per repository path in `aw-color-vision`; embeds do not
+save changes. Scripts can read or change it with
+`controller.colorVision("off" | "protan" | "deutan" | "tritan")`.
+
+No separate hand-authored palettes are needed. The runtime compensates the
+authored dark band colors, chrome tokens, deck CSS, initial inline styles and
+SVG color attributes programmatically. It estimates lost color information
+using the full-severity linear-sRGB matrices from
+[Machado, Oliveira and Fernandes (2009)](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html),
+redistributes that signal into the other channels, and preserves each source
+color's relative luminance (within 8-bit rounding). This is an enhancement,
+not a simulation of deficient vision or a guarantee of distinguishability.
+
+Selecting a family uses dark mode in an `auto` deck without overwriting its
+saved scheme preference. Authored light bands are unchanged; forced-light decks
+and skins keep their light appearance and disable the selector. A saved family
+resumes when a dark skin is selected again. `<html data-color-vision>` reports
+the selection.
+
+As with derived light colors, images, slide-drawn canvases, keyframes, nested
+CSS rules, `light-dark()` values and styles changed after startup are not
+recolored. Keep labels, shapes or patterns alongside color-coded states and
+review the rendered slides with people who have color-vision deficiencies.
+
 Never add skin logic to `runtime.js` or to slide code. If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 
 First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).

@@ -7,6 +7,48 @@ const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const helpers = new Function("h", `${source.slice(source.indexOf("  const chromeClass"), source.indexOf("  // Split text"))}
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
 
+const colors = new Function(`${source.slice(source.indexOf("  const DEFAULT_THEME"), source.indexOf("  const PATTERNS"))}
+return { DEFAULT_THEME, VISION, visionRgb, visionTheme, luminance, hexRgb };`)();
+
+test("color-vision themes derive dark colors without mutating sources or changing luminance", () => {
+  const { DEFAULT_THEME, VISION, visionRgb, visionTheme, luminance } = colors;
+  const original = JSON.stringify(DEFAULT_THEME);
+  for (const family of Object.keys(VISION)) {
+    const derived = visionTheme({ ...DEFAULT_THEME, wash: ["#ff000080", "#a123", "#000"] }, family);
+    assert.notDeepEqual(derived.accent, DEFAULT_THEME.accent);
+    assert.equal(derived.wash[0].slice(-2), "80");
+    assert.equal(derived.wash[1].slice(-2), "33");
+    assert.equal(derived.pattern, DEFAULT_THEME.pattern);
+    assert.deepEqual(derived.grid.slice(3), DEFAULT_THEME.grid.slice(3));
+    for (const rgb of [[0, 0, 0], [255, 255, 255], [128, 128, 128], [255, 0, 0], [0, 255, 0], [0, 0, 255], ...DEFAULT_THEME.pal.map(colors.hexRgb)]) {
+      const adjusted = visionRgb(rgb, family);
+      assert.ok(adjusted.every(c => Number.isInteger(c) && c >= 0 && c <= 255), `${family}: ${adjusted}`);
+      assert.ok(Math.abs(luminance(rgb) - luminance(adjusted)) < 0.006, `${family}: luminance ${rgb} -> ${adjusted}`);
+      if (rgb.every(c => c === rgb[0])) assert.deepEqual(adjusted, rgb, "neutral colors stay neutral");
+    }
+  }
+  assert.equal(JSON.stringify(DEFAULT_THEME), original);
+});
+
+test("color-vision compensation increases separation of representative confusion pairs", () => {
+  const { VISION, visionRgb } = colors;
+  const simulate = (rgb, matrix) => {
+    const linear = rgb.map(v => v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    return matrix.map(row => Math.max(0, Math.min(1, row.reduce((sum, n, j) => sum + n * linear[j], 0))));
+  };
+  const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  for (const [family, a, b] of [
+    ["protan", [255, 0, 0], [0, 100, 0]],
+    ["deutan", [255, 0, 0], [0, 170, 0]],
+    ["tritan", [0, 180, 255], [0, 200, 150]],
+  ]) {
+    const matrix = VISION[family];
+    const before = distance(simulate(a, matrix), simulate(b, matrix));
+    const after = distance(simulate(visionRgb(a, family), matrix), simulate(visionRgb(b, family), matrix));
+    assert.ok(after > before, `${family}: simulated separation ${before} -> ${after}`);
+  }
+});
+
 const reveal = new Function(`${source.slice(source.indexOf("  const reveal ="), source.indexOf("  // Show evidence:"))} return reveal;`)();
 function revealFixture(markers, litMarkers = [], dataset) {
   const node = marker => {
