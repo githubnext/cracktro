@@ -120,7 +120,12 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
 
     await t.test("three heavy simulators keep the main thread responsive", async () => {
       await go("sim-monte-carlo");
-      await until(() => CracktroSim.diagnostics().instances.filter((/** @type {any} */ i) => i.slide === "sim-monte-carlo" && i.status === "RUNNING").length === 3);
+      // RUNNING is reported before the first batch finishes; measure steady-state activity, not startup.
+      await until(() => ["a", "b", "c"].every(n => {
+        const sim = CracktroSim.find(`sim-monte-carlo/${n}`);
+        return sim?.status === "RUNNING" && sim.latest()?.state.samples > 0;
+      }));
+      assert.equal(await evaluate(() => workers.created - workers.terminated), 3);
       const bench = await evaluate(async () => {
         const gaps = /** @type {number[]} */ ([]), long = /** @type {number[]} */ ([]);
         const po = new PerformanceObserver(l => { for (const e of l.getEntries()) long.push(e.duration); });
@@ -136,14 +141,15 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
         const sims = ["a", "b", "c"].map(n => CracktroSim.find(`sim-monte-carlo/${n}`));
         return {
           frames: gaps.length, p95: gaps[Math.floor(gaps.length * 0.95)], longest: long.length ? Math.max(...long) : 0,
-          samples: sims.map(s => s.latest()?.state.samples || 0),
+          samples: sims.map(s => s?.latest()?.state.samples || 0),
+          running: sims.every(s => s?.status === "RUNNING"),
         };
       });
       t.diagnostic(`responsiveness: ${JSON.stringify(bench)}`);
       assert.ok(bench.frames >= 60, `rAF kept running (${bench.frames} frames in 2s)`);
       assert.ok(bench.p95 < 50, `p95 frame gap ${bench.p95.toFixed(1)}ms`);
       assert.ok(bench.longest < 100, `no long main-thread task (${bench.longest}ms)`);
-      for (const n of bench.samples) assert.ok(n > 0, "every simulator computed in its own worker");
+      assert.ok(bench.running, "all three simulators are still running");
     });
 
     await t.test("leaving the slide stops every simulator within the bounded cleanup period", async () => {
