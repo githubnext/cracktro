@@ -266,6 +266,10 @@ single-AW story, even when it has one campaign.
 
 ## 3. Recover intent and mine evidence
 
+For gh-aw runs, use [the execution-data playbook](gh-aw-data.md) with `story-evidence.md`.
+Collect through the gh-aw CLI as well as GitHub APIs: session quality, delivery, adoption, episodes,
+recorded grades and independently measured outcomes can explain value beyond issue and PR counts.
+
 For in-flight experiments, mine variant assignments and observations using
 [the experiments playbook](gh-aw-experiments.md#2-mine-current-results). Keep this evidence
 separate from workflow-wide health or output totals.
