@@ -132,7 +132,9 @@ node --test skills/cracktro/verify/diagnose.test.mjs
 
 Micro-simulators are tested in Node with real worker threads (no browser) and,
 when Chrome is available, against example slides with a main-thread
-responsiveness benchmark (it skips without a browser):
+responsiveness benchmark. The benchmark starts after all three Monte Carlo
+workers publish their first computed batch, so it measures responsiveness under
+load rather than worker startup. It skips without a browser:
 
 ```bash
 node --test skills/cracktro/engine/sim.test.mjs
