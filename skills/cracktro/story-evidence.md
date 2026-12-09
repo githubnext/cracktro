@@ -4,6 +4,10 @@ Load from `storytelling.md` stage 2. Input: `intent` with `questions[]`. Output:
 ledger. Number rules still apply: every measured figure has a query in `refresh/<slug>.md` (`data-refresh.md`),
 public data only (`content-rules.md`), and anything not reproducible is dropped.
 
+For gh-aw executions, first follow [the execution-data playbook](gh-aw-data.md): CLI prerequisites,
+bounded logs/audit queries, delivery versus adoption, outcomes, episodes, graders and value contracts.
+GitHub API output counts alone are insufficient; reuse the playbook's evidence without replaying graders.
+
 ## Select, then collect
 
 Pick the 2 to 6 signals that answer `intent.questions[]`; do not collect the same metric set for every
@@ -17,8 +21,9 @@ Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.jso
 |---|---|---|
 | Health | `gh aw health <id> --days 30 --json` | runs, success rate, failure clusters (struggle, evolution) |
 | Runs and episodes | `gh aw logs <id> --start-date -30d --json` (`.runs[]`, `.episodes[]`, `.edges[]`) | cost (AIC), duration, multi-workflow episodes (hand-offs) |
-| Delivery and adoption | `gh aw logs <id> --adoption --json` (`.delivery[]`, `.adoption[]`) | applied effects vs human-adopted effects |
-| Operational value | `gh aw value <id> --logs-dir <dir> --json` after `gh aw logs <id> --adoption --artifacts usage,delivery,graders --output <dir>`; pass the same `<dir>` to both commands. See the `operational-value-designer` skill. | attributed value, recorded grades, attribution coverage |
+| Delivery and adoption | `gh aw logs <id> --adoption --json` (`.delivery[]`, `.adoption[]`) | applied effects vs type-specific decisions; separate human, automation and delivery fallback |
+| Graders | `gh aw audit <run> --json`; recorded grader manifest/results in usage and combined graders artifacts | deterministic session measurements, units, implementation identity and unavailable coverage; not semantic correctness |
+| Operational value | `gh aw value <id> --logs-dir <dir> --json` after `gh aw logs <id> --adoption --artifacts usage,delivery,graders --output <dir>`; pass the same `<dir>` to both commands. See [value design](gh-aw-data.md#5-turn-evidence-into-operational-decisions-and-value). | attributed value, recorded grades, attribution coverage |
 | One run in depth | `gh aw audit <run> --json`, `--search "<term>"` over the unified session | a concrete episode, a turning point, a recurring obstacle |
 | Outputs | `gh api`/`gh search` filtered by footer `gh-aw-workflow-id: <id>` | PRs, issues, comments, merges, time to merge |
 | History | `git log` on the workflow, its prompt and the code it touches | evolution, breakthroughs, before/after |
