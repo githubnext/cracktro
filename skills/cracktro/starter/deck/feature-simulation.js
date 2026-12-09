@@ -16,8 +16,16 @@ window.CracktroDeck.slide({
     .ct-sim-controls { display: flex; gap: 14px; align-items: center; color: #9198a1; font: 500 17px var(--mono); }
     .ct-sim-controls label { display: flex; gap: 10px; align-items: center; }
     .ct-sim-controls input { width: 140px; accent-color: var(--ac); }
-    .ct-sim-controls button { padding: 8px 14px; border: 1px solid var(--ac); border-radius: 10px; background: transparent; color: #f0f6fc; font: inherit; cursor: pointer; }
-    .ct-sim-controls button:disabled, .ct-sim-controls input:disabled { opacity: .4; cursor: default; }
+    .ct-sim-controls button { padding: 8px 14px; border: 1px solid var(--ac); border-radius: 10px; background: transparent; color: #f0f6fc; font: inherit;
+      transition: background .15s, color .15s, transform .1s, box-shadow .3s; }
+    /* The deck pins the arrow cursor everywhere (!important); live reader controls opt back into the pointer. */
+    .ct-sim-controls button:enabled, .ct-sim-controls input:enabled { cursor: pointer !important; }
+    .ct-sim-controls button:enabled:hover { background: color-mix(in srgb, var(--ac) 18%, transparent); }
+    .ct-sim-controls button:enabled:active { transform: scale(.95); background: color-mix(in srgb, var(--ac) 32%, transparent); }
+    .ct-sim-controls button:focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
+    .ct-sim-controls button.sent { background: var(--ac); color: #0d1117; box-shadow: 0 0 0 6px color-mix(in srgb, var(--ac) 30%, transparent); }
+    .ct-sim-controls button:disabled, .ct-sim-controls input:disabled { opacity: .4; }
+    @media (prefers-reduced-motion: reduce) { .ct-sim-controls button { transition: none; } .ct-sim-controls button:enabled:active { transform: none; } }
     .ct-sim-agents { display: flex; gap: 12px; align-items: center; color: #9198a1; font: 500 18px var(--mono); letter-spacing: .08em; }
     .ct-sim-agents i { width: 24px; height: 24px; border: 3px solid #6e7681; border-radius: 50%; transition: background .2s, border-color .2s; }
     .ct-sim-agents i.busy { border-color: var(--ac); background: var(--ac); }
@@ -212,7 +220,20 @@ window.CracktroDeck.slide({
           queue.bind(versus, "agents", { format: (/** @type {number} */ n) => `${n * FIX > ARRIVE ? "above" : "below"} ${ARRIVE}/h arriving` });
           queue.bind(wait, "meanWait", { format: (/** @type {number} */ hrs) => `${hrs.toFixed(1)} h` });
           queue.onFrame(draw);
-          unwire = [queue.control(slider, "agents"), queue.control(burst, "burst")];
+          // Confirm each burst: the button lights up briefly on every click.
+          /** @type {any} */
+          let flash = 0;
+          const sent = () => {
+            clearTimeout(flash);
+            burst.classList.add("sent");
+            flash = setTimeout(() => burst.classList.remove("sent"), 350);
+          };
+          burst.addEventListener("click", sent);
+          unwire = [
+            queue.control(slider, "agents"),
+            queue.control(burst, "burst"),
+            () => { burst.removeEventListener("click", sent); clearTimeout(flash); burst.classList.remove("sent"); },
+          ];
           slider.removeAttribute("disabled");
           burst.removeAttribute("disabled");
           try {
