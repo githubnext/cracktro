@@ -26,9 +26,8 @@ same command (`--force` makes it idempotent) after a fresh clone, in a new
 worktree or in CI. Commit the generated deck and `.github/cracktro.md`; see
 [setup.md](setup.md) for the layout and
 [CI recipes](setup.md#build-integration). The optional `cracktro-setup` skill
-can reinstall it on demand; see [installation](setup.md#install). When the
-layout pins a `release`, the scaffold also leaves a small committed
-`.agents/skills/cracktro-update/SKILL.md` that bootstraps [updates](update.md).
+can reinstall it on demand; see [installation](setup.md#install). The scaffold
+also leaves a `README.md` in the deck folder that bootstraps [updates](update.md).
 
 ## Get started
 

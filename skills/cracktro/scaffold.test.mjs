@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, UPDATE_SKILL, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -91,26 +91,21 @@ test("setup skill installs the release for the universal agent", () => {
   assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
 });
 
-test("scaffold leaves a committed update bootstrap only for layouts that pin a release", t => {
+test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps an existing one", t => {
   const dir = fixture(t);
-  mkdirSync(join(dir, ".github"));
-  writeFileSync(join(dir, LAYOUT), "---\ndeck: deck\n---\n");
-  const run = () => execFileSync("node", [SCAFFOLD, "--minimal"], { cwd: dir, encoding: "utf8" });
-  run();
-  assert.equal(existsSync(join(dir, UPDATE_SKILL)), false);
+  const readme = join(dir, "deck/README.md");
+  const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--minimal"], { cwd: dir, encoding: "utf8" });
+  assert.match(run(), /new: [^\n]*deck\/README\.md/);
+  const text = readFileSync(readme, "utf8");
+  assert.match(text, /`release` from `\.github\/cracktro\.md`/);
+  assert.match(text, /releases\/latest/);
+  assert.match(text, /gh skill install githubnext\/cracktro "skills\/cracktro@\$tag_name" --agent universal --force/);
+  assert.match(text, /\.agents\/skills\/cracktro\/update\.md/);
+  assert.doesNotMatch(text, /gh skill install[^\n]*--pin/);
 
-  writeFileSync(join(dir, LAYOUT), "---\ndeck: deck\nrelease: v1.2.3\n---\n");
-  assert.match(run(), new RegExp(`new: [^\\n]*${UPDATE_SKILL.replace(/\./g, "\\.")}`));
-  const bootstrap = readFileSync(join(dir, UPDATE_SKILL), "utf8");
-  assert.match(bootstrap, /^name: cracktro-update$/m);
-  assert.match(bootstrap, /releases\/latest/);
-  assert.match(bootstrap, /gh skill install githubnext\/cracktro "skills\/cracktro@\$tag_name" --agent universal --force/);
-  assert.match(bootstrap, /\.agents\/skills\/cracktro\/update\.md/);
-  assert.doesNotMatch(bootstrap, /gh skill install[^\n]*--pin/);
-
-  writeFileSync(join(dir, UPDATE_SKILL), "custom\n");
+  writeFileSync(readme, "custom\n");
   assert.match(run(), /new: none/);
-  assert.equal(readFileSync(join(dir, UPDATE_SKILL), "utf8"), "custom\n");
+  assert.equal(readFileSync(readme, "utf8"), "custom\n");
 });
 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {

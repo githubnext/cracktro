@@ -13,10 +13,9 @@ scaffolding a replacement talk.
   with `node <skill-dir>/scaffold.mjs --version` (if installed) and the deck
   runtime stamp with `grep cracktro-release <deck>/runtime.js`. Report any
   mismatch; use the layout pin as the baseline for release review, not the
-  local installation or the latest release. When started from the committed
-  `cracktro-update` bootstrap (`.agents/skills/cracktro-update/SKILL.md`), the
-  installed skill is already the latest release: review it as the target
-  before changing the pin.
+  local installation or the latest release. When started from the deck's
+  `README.md` update steps, the installed skill is already the latest
+  release: review it as the target before changing the pin.
 - Find the latest stable release from the canonical repository:
 
   ```sh
