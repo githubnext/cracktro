@@ -48,6 +48,14 @@ test("requires current successful CI and complete producer visibility", () => {
   assert.equal(evaluate(snapshot({ activeRuns: [cooperating] })).ready, false);
 });
 
+test("ignores queued debug runs in the shared coding group but not running ones", () => {
+  const debugRun = { id: 3, path: ".github/workflows/daily-cracktro-debug.lock.yml" };
+  for (const mode of ["implement", "accessibility"]) {
+    assert.equal(evaluate(snapshot({ activeRuns: [{ ...debugRun, status: "queued" }] }), { mode }).ready, true);
+    assert.equal(evaluate(snapshot({ activeRuns: [{ ...debugRun, status: "in_progress" }] }), { mode }).ready, false);
+  }
+});
+
 test("requires a trusted label and does not retry prior or assigned work", () => {
   assert.equal(evaluate(snapshot({ issues: [issue(1, { labelPermission: "triage" })] })).ready, false);
   assert.equal(evaluate(snapshot({ issues: [issue(1, { assignees: [{ login: "someone" }] })] })).ready, false);

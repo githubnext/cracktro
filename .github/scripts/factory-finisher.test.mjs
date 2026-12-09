@@ -171,6 +171,21 @@ test("compiled reviewer skips integrity denials without bypassing GitHub MCP or 
   assert.match(prompt, /Use `report_incomplete` for genuine tool\s+failures/);
 });
 
+test("compiled factory discovery uses read-only GitHub MCP without requiring gh or the introspection server", () => {
+  for (const [name, readTools] of [
+    ["cracktro-factory-dreamer", ["actions_list", "search_issues"]],
+    ["cracktro-factory-research", ["search_issues", "search_pull_requests"]],
+  ]) {
+    const lock = readFileSync(new URL(`../workflows/${name}.lock.yml`, import.meta.url), "utf8");
+    const { mcp_servers: servers } = JSON.parse(lock.match(/^# gh-aw-manifest: (.+)$/m)[1]);
+    assert.deepEqual(servers.map(server => server.name).sort(), ["github", "safeoutputs"]);
+    assert.deepEqual(servers.find(server => server.name === "github").tools.sort(), readTools);
+    assert.match(lock, /"GITHUB_READ_ONLY": "1"/);
+    assert.match(lock, /^\s+GH_AW_GITHUB_MIN_INTEGRITY: 'approved'$/m);
+    assert.match(lock, /^\s+GH_AW_GITHUB_REPOS: '\$\{\{ github\.repository \}\}'$/m);
+  }
+});
+
 test("compiled accessibility publication permits scanner fixes and persists memory to a namespaced branch", () => {
   const lock = readFileSync(new URL("../workflows/daily-cracktro-accessibility.lock.yml", import.meta.url), "utf8");
   const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));

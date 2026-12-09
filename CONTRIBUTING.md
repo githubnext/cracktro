@@ -184,8 +184,9 @@ The [daily debug instrumentation workflow](.github/workflows/daily-cracktro-debu
 adds `CracktroDebug` logging to one under-instrumented area per run and opens at
 most one `[debug]`-titled, `debug`-labeled draft PR. It skips while one is open,
 shares the `cracktro-factory-coding` concurrency group but not the factory's
-admission capacity check, records covered areas on the `memory/cracktro-debug`
-branch, and never edits `build/`, starter or generated decks, or workflow files.
+admission capacity check. A queued Debug run does not block factory admission or
+finisher checks. The workflow records covered areas on the `memory/cracktro-debug`
+branch and never edits `build/`, starter or generated decks, or workflow files.
 Recompile edits with `gh aw compile daily-cracktro-debug`.
 
 ## Cracktro repository factory
@@ -195,10 +196,13 @@ The organization must enable Actions token access to Copilot inference, and the
 repository must allow Actions to create pull requests. No Copilot assignment
 token or assignment to the Copilot coding agent is required.
 
-The researcher proposes a reproducible, nonduplicate issue; the Dreamer proposes
-an evidence-backed factory improvement. Neither starts implementation. A
-repository writer can authorize consideration of a specific issue with the
-`cracktro:implement` label. Create it and the optional pause label if missing:
+The researcher uses read-only GitHub MCP searches to check issue and PR history
+before proposing a reproducible, nonduplicate issue. The Dreamer uses read-only
+Actions run metadata and past improvement issues to propose one evidence-backed
+factory improvement; it does not need shell access or workflow log downloads.
+Neither starts implementation. A repository writer can authorize consideration
+of a specific issue with the `cracktro:implement` label. Create it and the
+optional pause label if missing:
 
 ```bash
 gh label create 'cracktro:implement' --color 0E8A16 \
