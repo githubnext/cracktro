@@ -8,6 +8,7 @@ class Element {
   constructor(tag, attrs, ...children) {
     this.tagName = tag.toUpperCase();
     this.attrs = attrs;
+    this.className = attrs.class || "";
     this.children = [];
     this.listeners = new Map();
     this.style = { setProperty: (name, value) => { this.style[name] = value; } };
@@ -38,6 +39,8 @@ const until = async fn => {
 };
 
 function example(create) {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: tag => new Element(tag, {}) };
   const slides = [];
   const sim = { ...CracktroSim, create };
   runInNewContext(readFileSync(new URL("./example.js", import.meta.url), "utf8"), {
@@ -49,11 +52,13 @@ function example(create) {
   const find = (node, predicate) => predicate(node) ? node : node.children.filter(child => child instanceof Element).map(child => find(child, predicate)).find(Boolean);
   return {
     slide,
-    slider: find(slide.el, e => e.tagName === "INPUT"),
-    value: find(slide.el, e => e.attrs.class === "sim-capacity-value"),
-    ticks: find(slide.el, e => e.attrs.class === "sim-capacity-ticks"),
+    slider: () => find(slide.el, e => e.tagName === "INPUT"),
+    value: () => find(slide.el, e => e.className === "cr-sim-slider-value"),
+    ticks: () => find(slide.el, e => e.className === "cr-sim-slider-ticks"),
     status: find(slide.el, e => e.attrs.role === "status"),
     results: find(slide.el, e => e.attrs.class === "sim-capacity-results"),
+    find,
+    restore() { globalThis.document = previousDocument; },
   };
 }
 
@@ -64,17 +69,20 @@ test("slider-first example uses declared bounds, updates the comparison, and clo
     workers.push(worker);
     return worker;
   } }));
-  const { slide, slider, ticks, status, results, value } = ex;
+  const { slide, status, results } = ex;
   try {
     const opening = slide.enter();
-    assert.equal(slider.disabled, true);
+    assert.equal(ex.slider(), undefined);
     assert.match(status.textContent, /Loading/);
     await opening;
     await until(() => status.textContent === "Both schedules queue.");
+    const slider = ex.slider(), ticks = ex.ticks();
     assert.deepEqual([slider.min, slider.max, slider.step], ["3", "12", "1"]);
     assert.equal(ticks.children.length, 10);
     assert.equal(ticks.children[0].selected, true);
-    assert.equal(value.textContent, "3");
+    assert.equal(ex.value().textContent, "3");
+    assert.equal(ex.find(slide.el, e => e.className.includes("cr-sim-slider sim-capacity-panel")) !== undefined, true);
+    assert.equal(slider.getAttribute?.("aria-valuetext") ?? slider.attrs["aria-valuetext"], "3");
     assert.equal(results.hidden, false);
     let stopped = false;
     slider.dispatch("keydown", { key: "ArrowRight", stopPropagation() { stopped = true; } });
@@ -83,13 +91,15 @@ test("slider-first example uses declared bounds, updates the comparison, and clo
       slider.value = String(slots);
       slider.dispatch("input");
       await until(() => status.textContent === message);
-      assert.equal(value.textContent, String(slots));
+      assert.equal(ex.value().textContent, String(slots));
       assert.equal(ticks.children[slots - 3].selected, true);
       assert.equal(results.children[0].children[2].value, a);
       assert.equal(results.children[1].children[2].value, b);
     }
     slide.leave();
     assert.equal(slider.disabled, true);
+    assert.equal(slider.listeners.get("input")?.size ?? 0, 0);
+    assert.equal(slider.listeners.get("keydown")?.size ?? 0, 0);
     await until(() => workers.every(worker => worker.exited));
     await slide.enter();
     await until(() => status.textContent === "Both schedules queue.");
@@ -97,6 +107,7 @@ test("slider-first example uses declared bounds, updates the comparison, and clo
   } finally {
     slide.leave();
     await until(() => workers.every(worker => worker.exited));
+    ex.restore();
   }
 });
 
@@ -105,12 +116,14 @@ test("slider-first example explains synchronous and asynchronous worker failures
     () => { throw new Error("unavailable"); },
     () => ({ ready: Promise.reject(new Error("load failed")), close() {} }),
   ]) {
-    const { slide, slider, status, results } = example(create);
-    await slide.enter();
-    assert.equal(slider.disabled, true);
-    assert.equal(results.hidden, true);
-    assert.match(status.textContent, /restart its server before reloading/);
-    slide.leave();
+    const ex = example(create);
+    try {
+      await ex.slide.enter();
+      assert.equal(ex.slider(), undefined);
+      assert.equal(ex.results.hidden, true);
+      assert.match(ex.status.textContent, /restart its server before reloading/);
+      ex.slide.leave();
+    } finally { ex.restore(); }
   }
 });
 
@@ -118,17 +131,18 @@ test("leaving during initialization prevents stale setup on re-entry", async () 
   let resolve;
   const pending = new Promise(done => { resolve = done; });
   let closed = 0, calls = 0;
-  const { slide, slider, status } = example(() => {
+  const ex = example(() => {
     if (calls++) throw new Error("unavailable");
     return { ready: pending, close() { closed++; } };
   });
-  const opening = slide.enter();
-  slide.leave();
-  await slide.enter();
+  const opening = ex.slide.enter();
+  ex.slide.leave();
+  await ex.slide.enter();
   resolve();
   await opening;
   assert.equal(closed, 1);
-  assert.equal(slider.disabled, true);
-  assert.match(status.textContent, /Could not load/);
-  slide.leave();
+  assert.equal(ex.slider(), undefined);
+  assert.match(ex.status.textContent, /Could not load/);
+  ex.slide.leave();
+  ex.restore();
 });

@@ -1208,6 +1208,7 @@
   const pick = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
 
   let serial = 0;
+  let sliderSerial = 0;
   /**
    * Spawns one simulator worker, initializes it and starts watching its state. Every call gets its own worker,
    * state, clock and lifecycle; failures stay inside the instance.
@@ -1512,6 +1513,86 @@
           }));
         }
         return () => { for (const fn of off.splice(0)) fn(); };
+      },
+      /**
+       * Builds an unstyled, labelled range control for a declared RANGE input.
+       * Style its `.cr-sim-slider*` classes, or add `className` to the root.
+       */
+      slider(/** @type {string} */ name, /** @type {{ className?: string, format?: (v: number) => string, hint?: string, ticks?: boolean }} */ o = {}) {
+        const d = descriptor(name);
+        if (d.kind !== "RANGE") throw fail("INVALID_ARGUMENT", `${address} input ${name} is not a range`);
+        if (!root.document?.createElement) throw fail("UNAVAILABLE", "slider() requires a document");
+        const doc = root.document;
+        const fmt = o.format || ((/** @type {number} */ v) => d.unit ? `${v} ${d.unit}` : String(v));
+        const box = doc.createElement("div");
+        box.className = `cr-sim-slider${o.className ? ` ${o.className}` : ""}`;
+        const label = doc.createElement("label");
+        label.className = "cr-sim-slider-label";
+        label.textContent = d.label;
+        const input = doc.createElement("input");
+        input.className = "cr-sim-slider-input";
+        input.type = "range";
+        input.value = String(d.defaultValue);
+        if (d.help) input.title = d.help;
+        const id = `cr-sim-slider-hint-${++sliderSerial}`;
+        if (o.hint) {
+          const hint = doc.createElement("span");
+          hint.className = "cr-sim-slider-hint";
+          hint.id = id;
+          hint.textContent = o.hint;
+          input.setAttribute("aria-describedby", id);
+          box.append(hint);
+        }
+        const output = doc.createElement("output");
+        output.className = "cr-sim-slider-value";
+        output.setAttribute("aria-live", "off");
+        label.append(input, output);
+        box.append(label);
+        const tickBox = doc.createElement("div");
+        tickBox.className = "cr-sim-slider-ticks";
+        tickBox.setAttribute("aria-hidden", "true");
+        /** @type {{ value: number, el: any }[]} */
+        const stopEls = [];
+        if (o.ticks !== false) {
+          const steps = Math.floor((d.max - d.min) / d.step);
+          const values = steps <= 20
+            ? Array.from({ length: steps + 1 }, (_, i) => d.min + i * d.step)
+            : [d.min, d.max];
+          if (values.at(-1) !== d.max) values.push(d.max);
+          for (const value of values) {
+            const tick = doc.createElement("span");
+            tick.className = "cr-sim-slider-tick";
+            tick.textContent = fmt(value);
+            tickBox.append(tick);
+            stopEls.push({ value, el: tick });
+          }
+          box.append(tickBox);
+        }
+        const render = (/** @type {number} */ value) => {
+          output.textContent = fmt(value);
+          input.setAttribute("aria-valuetext", fmt(value));
+          input.style?.setProperty("--cr-sim-slider-fill", String((value - d.min) / (d.max - d.min)));
+          for (const stop of stopEls) stop.el.classList.toggle("selected", stop.value === value);
+        };
+        const changed = () => render(Number(input.value));
+        input.addEventListener("input", changed);
+        render(d.defaultValue);
+        const unwire = handle.control(input, name, { format: fmt });
+        const unframe = handle.onFrame(snapshot => {
+          const value = snapshot.inputs?.[name];
+          if (value !== undefined) render(value);
+        });
+        let closed = false;
+        return {
+          el: box, input, output, ticks: tickBox,
+          close() {
+            if (closed) return;
+            closed = true;
+            unwire();
+            unframe();
+            input.removeEventListener("input", changed);
+          },
+        };
       },
       /**
        * Builds a minimal, accessible panel of labelled controls for the declared inputs (all, or `names`), wired with

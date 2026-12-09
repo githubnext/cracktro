@@ -1544,6 +1544,24 @@ declare namespace CracktroDeck.Sim {
   interface Control { status: Status; position: Position; runId: string; speed: number }
   interface SeekResult { reached: Position; exact: boolean; reproducible: boolean; reason: string; status: Status; runId: string }
   interface CallOptions { timeout?: number; signal?: AbortSignal }
+  interface SliderOptions {
+    /** Extra CSS class on the component root; the `.cr-sim-slider*` classes remain available. */
+    className?: string;
+    /** Formats the readout, accessible value, and tick labels. */
+    format?(value: number): string;
+    /** Optional help text displayed with and associated to the slider. */
+    hint?: string;
+    /** Show model-derived tick labels (default true; ranges over 20 steps show endpoints only). */
+    ticks?: boolean;
+  }
+  interface Slider {
+    el: HTMLElement;
+    input: HTMLInputElement;
+    output: HTMLOutputElement;
+    ticks: HTMLElement;
+    /** Unwires input and snapshot listeners. Call when removing the control before closing its simulator. */
+    close(): void;
+  }
   interface Context<C = any> {
     readonly time: number; readonly step: number; dt: number; config: C; seed: number;
     /** Seeded PRNG (restored with checkpoints); use it for reproducible randomness. */
@@ -1618,6 +1636,7 @@ declare namespace CracktroDeck.Sim {
     readonly name: string; readonly address: string; readonly instanceId: string; readonly slide: string;
     readonly status: Status; readonly runId: string; readonly position: Position;
     readonly capabilities: Capabilities | null; readonly info: any; readonly closed: boolean;
+    readonly inputs: any[];
     ready: Promise<any>;
     latest(): Snapshot<S> | null;
     start(o?: CallOptions): Promise<Control>;
@@ -1635,6 +1654,10 @@ declare namespace CracktroDeck.Sim {
     subscribe(fn: (s: Snapshot<S>) => void): () => void;
     onFrame(fn: (s: Snapshot<S>) => void): () => void;
     bind(el: Element, path: string | ((s: Snapshot<S>) => any), o?: { attr?: string; style?: string; prop?: string; format?(v: any, s: Snapshot<S>): any }): () => void;
+    control(el: Element, name: string, o?: { value?: any; format?(value: any): string }): () => void;
+    /** Builds an accessible, unstyled native range slider for a declared RANGE input. */
+    slider(name: string, o?: SliderOptions): Slider;
+    widget(names?: string[]): HTMLElement;
     close(o?: { timeout?: number }): Promise<void>;
     stats(): any;
   }
