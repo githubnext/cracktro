@@ -44,7 +44,7 @@ Give every Brand Grid slide its own `group`, list it in `solo` and set `themes[g
 - Upstream: `simple-icons-font` (pinned version and tarball integrity in `catalog.mjs`). Its icon data is CC0-1.0, but every mark stays its owner's trademark. A glyph is a rendering, never an approved logo variant by itself. Regenerate the index with `catalog.mjs index`; search with `catalog.mjs search QUERY`; read source and guidelines links with `catalog.mjs info SLUG`.
 - Local: `local: [{ id, name, aspect, svg | src, fill, aka, meta }]` for brands missing upstream or needing their approved artwork (SVG or PNG under the deck). Do not copy upstream logos locally.
 - Ids: a bare id prefers the local entry, then upstream. `si:<slug>` forces the upstream glyph and `local:<id>` forces the local entry.
-- Picker: serve the skill folder and open `brand-grid/picker.html` (`?font=` points at a local copy of the font for previews). It searches upstream, local and registry entries; shows each brand's compliance state, excluded reasons and open issues; recommends a mode for the selection; and prints the research command for brands without a record, a local-asset hint for brands missing upstream, and a slide snippet.
+- Picker: [start the deck server](#reference-slides-and-lab) and open `/brand-grid/picker.html` on its printed origin (`?font=` points at a local copy of the font for previews). It searches upstream, local and registry entries; shows each brand's compliance state, excluded reasons and open issues; recommends a mode for the selection; and prints the research command for brands without a record, a local-asset hint for brands missing upstream, and a slide snippet.
 
 ## Scale (thresholds are preferences)
 
@@ -160,9 +160,15 @@ Under reduced motion the slide shows the final composition statically and the de
 
 ## Reference slides and lab
 
-Serve `.github/skills/cracktro/` and open:
-- `brand-grid/reference/`: one slide per scale (8 to 5,000 synthetic brands), the alternative choreographies at 256, a local SVG override, and a centre counter with overlapping rotation. `window.BrandGridReports` validates every slide on read.
-- `brand-grid/reference/lab.html?n=64`: scrubber, presets, reduced-motion toggle, frame stats and a WebM recorder (`labRecord`) that replays the pure frames.
+Set `SKILL_DIR` to the Cracktro skill folder (`skills/cracktro` in this checkout), then serve it with:
+
+```bash
+node "$SKILL_DIR/serve.mjs" --dir "$SKILL_DIR/brand-grid/reference" --serve "$SKILL_DIR" --port 0
+```
+
+Use the origin from the printed preview URL to open:
+- `/brand-grid/reference/`: one slide per scale (8 to 5,000 synthetic brands), the alternative choreographies at 256, a local SVG override, and a centre counter with overlapping rotation. `window.BrandGridReports` validates every slide on read.
+- `/brand-grid/reference/lab.html?n=64`: scrubber, presets, reduced-motion toggle, frame stats and a WebM recorder (`labRecord`) that replays the pure frames.
 
 Measured on Apple silicon (Node for plan and validate; Safari for the 5,000 slide):
 

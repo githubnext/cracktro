@@ -20,16 +20,15 @@ re-rank after changes before storing the passing score. Missing or stale
 scores do not pass. The worst-slide selection in step 6 is for remake passes,
 not new slides.
 
-1. **Extract** what each slide shows at its first and last step. Serve the repository root (so the extractor is fetchable) and open the deck in the browser canvas:
+1. **Extract** what each slide shows at its first and last step. From the repository root, start the deck server with the repository as its explicit serve root (so the extractor is fetchable), then open the printed preview URL in the browser canvas:
 
    ```bash
-   python3 -m http.server <web> --bind 127.0.0.1 --directory .                   # run async, attached
+   node <skill-dir>/serve.mjs --dir <deck> --serve . --port 0                  # run async, attached
    node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # run async, attached
-   # open http://127.0.0.1:<web>/<deck>/   (gh-aw: /docs/public/cracktro/)
    ```
 
-   `<web>` and `<rx>` are free local ports (4329 and 4330 when nothing else is serving; pick others when
-   another child runs a preview), and `<skill-dir>` is the skill path relative to the served root.
+   `<deck>` and `<skill-dir>` are paths relative to the served root. `<rx>` is a free local receiver
+   port (for example 4330). Only use this serve root if its files are safe to expose to local clients.
 
    In the page (keep each call short; poll, never block):
 

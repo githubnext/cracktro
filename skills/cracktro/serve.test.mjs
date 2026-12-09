@@ -146,6 +146,20 @@ test("file, directory and index symlinks are confined to the resolved root", asy
   await assert.rejects(startPreview({ cwd, port: 0 }), /deck symlink escapes/);
 });
 
+test("an explicit preview root serves shared files outside the deck's parent", async t => {
+  const cwd = fixture(t, "public/nested/talk");
+  writeFileSync(join(cwd, "public/shared.js"), "// shared asset");
+  const { url } = await preview(t, { cwd, dir: "public/nested/talk", serve: "public" });
+  assert.equal(new URL(url).pathname, "/nested/talk/");
+  assert.equal((await get(url, "/nested/talk/")).status, 200);
+  assert.equal((await get(url, "/shared.js")).body, "// shared asset");
+  assert.equal((await get(url, "/.github/cracktro.md")).status, 404);
+  await assert.rejects(startPreview({ cwd, dir: "public/nested/talk", serve: ".github", port: 0 }), /outside preview root/);
+  const missingDir = spawnSync(process.execPath, [CLI, "--serve", "public"], { cwd, encoding: "utf8" });
+  assert.equal(missingDir.status, 1);
+  assert.match(missingDir.stderr, /--serve requires --dir/);
+});
+
 test("startup reports invalid layouts, missing files, bad ports and occupied ports", async t => {
   const cwd = fixture(t);
   await assert.rejects(startPreview({ cwd, port: -1 }), /--port/);

@@ -159,7 +159,7 @@ enable Actions token access for Copilot inference.
 
 For an installed skill, follow the [accessibility guide](skills/cracktro/a11y.md).
 To reproduce the daily workflow on a fresh starter deck in this checkout, use
-Python 3, `jq`, and Playwright CLI:
+Node.js, npm, `jq`, and Playwright CLI:
 
 ```bash
 npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund axe-core@4.11.1 @playwright/cli@0.1.25
