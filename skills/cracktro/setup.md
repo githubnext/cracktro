@@ -614,6 +614,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `debug.js` | Diagnostic logger, loaded by `runtime.js` only when debugging is requested |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
 | `sim.js` | Micro-simulator infrastructure (`window.CracktroSim`), idle until a slide attaches a simulator; see `simulator.md` |
+| `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
 | `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
 | `assets/uas/` | The synthetic recording that slide replays |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |

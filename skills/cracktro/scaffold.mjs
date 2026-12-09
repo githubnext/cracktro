@@ -108,7 +108,8 @@ export const ENGINE = [
   "diagnose.js",
   // Micro-simulators (window.CracktroSim, simulator.md): idle until a slide attaches one, which runs it in a Worker.
   "sim.js",
-  "fonts/MonaspaceNeonVF.woff",
+  // Hardware-style simulator controls (window.CracktroKnobs): loaded by CracktroSim.knobs() from beside sim.js on first use.
+  "knobs.js",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",
   "fonts/MonaSans-LICENSE.txt",

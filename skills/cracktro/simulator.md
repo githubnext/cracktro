@@ -6,7 +6,8 @@ the clock, state delivery and lifecycle. The simulator author owns the model, an
 the slide keeps owning rendering and animation.
 
 Source: `engine/sim.js` (window and worker sides, one file), `engine/sim.proto`
-(generated contract), `sim.mjs` (Node test helper), `sim/` (reference models and
+(generated contract), `engine/knobs.js` (hardware-style control kit), `sim.mjs`
+(Node test helper), `sim/` (reference models and
 example slides). The starter deck's `feature-simulation` slide
 (`starter/deck/feature-simulation.js`) is a complete inline-model example.
 
@@ -124,7 +125,8 @@ input: "Input",
 inputs: {
   agents: { label: "Agents", min: 1, max: 8, default: 1 },                   // number → RANGE slider
   burst: { label: "Send 10 issues", trigger: true, min: 1, max: 50, default: 10 }, // trigger → button
-  // bool → TOGGLE checkbox; enum → CHOICE select. Optional: step, unit, help.
+  // bool → TOGGLE checkbox; enum → CHOICE select. Optional: step, unit, help,
+  // control (presentation hint for the knob kit, see "Knob control kit").
 },
 onInput(internal, values, ctx) { /* apply only the fields present */ },
 ```
@@ -261,6 +263,7 @@ for a custom lifecycle and call `close()` yourself.
 | `control(el, name, {value, format})` | Wires an existing `<input type=range>`, checkbox, `<select>` or `<button>` to an input; reflects `snapshot.inputs` back; returns an unwire function |
 | `slider(name, {className, format, hint, ticks})` | Builds an accessible native range control from a declared `RANGE` input; returns `{el, input, output, ticks, close}` |
 | `widget(names?)` | Builds a labelled `.cr-sim-inputs` panel of controls for the declared inputs |
+| `knob(name, opts)`, `band([low, high], opts)`, `panel(layout?, opts)` | Hardware-style controls from `knobs.js` (after `await CracktroSim.knobs()`); see "Knob control kit" |
 | `inspect()`, `stats()` | Worker-side and client-side diagnostics |
 | `close({timeout})` | Cooperative dispose, then terminate after the deadline |
 
@@ -295,6 +298,59 @@ results and explains how to retry, including restarting a local preview server.
 For other models, adapt the labels, tick formatting, visualization, and summary to
 the declared inputs and the model's actual assumptions.
 
+### Knob control kit
+
+`engine/knobs.js` (`window.CracktroKnobs`) is a hardware-style control kit modelled
+on the githubnext.com control panel: a dark enclosure with a speaker grille,
+rows separated by dividers, spaced uppercase mono labels and lit accents. It
+is themed by the deck (accent `--ac`/`--ac2` of the slide group, `--mono`
+labels, a light variant under `data-scheme="light"`), respects
+`prefers-reduced-motion`, and builds its DOM without markup strings.
+
+| Control | Fits | Mechanics |
+|---|---|---|
+| `knob` | `RANGE`, `CHOICE` | Rotary, −135° to 135°, lit tick ring; with `choices` it clicks through detents and shows the end labels; `size: "sm"` |
+| `dial` | `RANGE` | Knob with a coloured ring: `ring: "level"` (lit arc) or `"spectrum"` (hue ring, readout swatch) |
+| `fader` | `RANGE` | Ribbed jog strip that scrolls with the value, plus a fill meter |
+| `band` | two `RANGE`s | Two thumbs over a gradient (visible spectrum by default); thumbs never cross |
+| `switch` | `TOGGLE`, `CHOICE` | Segmented switch with an LED above each position; options may carry an `icon` |
+| `button` | `TRIGGER` | Round push button with an icon (`reset`, `play`, `pause`, `bolt`, `sun`, `moon`) |
+| `panel` | layout | The enclosure: `rows` of controls, optional `title`, `grille: false` |
+
+Every control is focusable and keyboard operable (arrows, PageUp/PageDown,
+Home/End; Space/Enter on switches), exposes `role="slider"` or
+`role="radiogroup"` with value text, keeps its own keys from deck navigation,
+and is pointer draggable (drag up or right to turn). Double-click a knob, fader
+or band to restore its default. Each returns `{ el, value, default, set(v,
+{silent}), on(fn), editing(), disable(), close() }`.
+
+A model can suggest a control per input with `control`: `slider`, `knob`,
+`dial` or `fader` for `RANGE`; `checkbox` or `switch` for `TOGGLE`; `select`,
+`knob` or `switch` for `CHOICE`; `button` for `TRIGGER`. Other values are
+refused with `INVALID_ARGUMENT`. The hint travels in `InputDescriptor.control`;
+the slide may override it with `as`. Without a hint, numbers render as knobs,
+toggles as switches, triggers as buttons, and enums as a switch up to three
+choices or a stepped knob above.
+
+```js
+await sim.ready;
+await CracktroSim.knobs();                           // loads knobs.js beside sim.js once
+const panel = sim.panel([
+  ["clouds", { name: "style", size: "sm" }, "hue"],  // names or { name, ...options }
+  [{ band: ["low", "high"], label: "Visible spectrum" }, "stars"],
+  [{ name: "night", options: [{ value: false, label: "day", icon: "sun" }, { value: true, label: "night", icon: "moon" }] }],
+], { title: "Sky" });                                // adds a RESET button unless reset: false
+stage.append(panel.el);
+// on exit: panel.close() (the simulator's close also stops delivery)
+```
+
+`sim.knob(name, opts)` and `sim.band([low, high], opts)` build single wired
+controls. Wired controls send edits through `input()` (coalesced latest-wins),
+reflect `snapshot.inputs` back when the reader is not mid-edit, and the panel's
+RESET sends every declared default. The kit also works without a simulator:
+`CracktroKnobs.knob({ label, min, max, value }).on(v => …)`. The `sim-sky` slide
+in `sim/example.js` uses every control.
+
 ## Protocol
 
 The contract is a strict gRPC service, `cracktro.sim.v1.Simulator`, generated to
@@ -303,7 +359,7 @@ fails if it drifts). Unary methods: `Initialize`, `Start`, `Pause`, `Resume`,
 `Reset`, `Step`, `Seek`, `SetSpeed`, `Cancel`, `Dispose`, `Inspect`, `Input`.
 Server-streaming: `WatchState`. `Initialize` returns the model's `inputType` and
 `inputs` (`InputDescriptor`: name, label, kind `RANGE`/`TOGGLE`/`CHOICE`/`TRIGGER`,
-min, max, step, default, unit, help, choices); `Input` carries the values as
+min, max, step, default, unit, help, choices, control); `Input` carries the values as
 `google.protobuf.Any` and returns what was `applied`. Models without an input
 answer `UNIMPLEMENTED`. Each model's domain methods form a second service
 (its `service` name), described in `InitializeResponse.descriptor` as `.proto`
