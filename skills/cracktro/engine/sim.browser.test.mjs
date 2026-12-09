@@ -1,0 +1,149 @@
+// Real-browser checks for micro-simulators: Web Workers spawned from sim.js, slide lifecycle integration, rapid
+// navigation, cleanup after leaving a slide, and main-thread responsiveness while heavy simulators run.
+// Needs Chrome or Chromium (CHROME_PATH or a standard install); skipped otherwise.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { test } from "node:test";
+import { findChrome, launch } from "../perf/perf.mjs";
+
+const file = (/** @type {string} */ p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const FILES = new Map([
+  ["/runtime.js", file("./runtime.js")],
+  ["/sim.js", file("./sim.js")],
+  ["/sim/example.js", file("../sim/example.js")],
+  ["/sim/work-queue.js", file("../sim/work-queue.js")],
+  ["/sim/handshake.js", file("../sim/handshake.js")],
+  ["/sim/monte-carlo.js", file("../sim/monte-carlo.js")],
+]);
+const HTML = `<!doctype html><meta charset="utf-8"><div id="cracktro-loader">Loading</div>
+<script>
+window.errors = []; addEventListener("error", e => errors.push(e.message));
+window.slideEvents = []; addEventListener("cracktro:slide", e => slideEvents.push(e.detail));
+// Count real workers: every one created must be terminated once its slide is left.
+window.workers = { created: 0, terminated: 0 };
+const W = Worker, terminate = W.prototype.terminate;
+window.Worker = class extends W { constructor(...a) { super(...a); workers.created++; } };
+W.prototype.terminate = function () { workers.terminated++; return terminate.call(this); };
+</script>
+<script src="/runtime.js"></script><script src="/sim.js"></script><script src="/sim/example.js"></script>
+<script>
+CracktroDeck.slide({ id: "start", build: ({ h }) => ({ group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Start")) }) });
+CracktroDeck.create({ width: 1600, height: 900, sound: { muted: true, cut() {}, techno() {}, slide() {}, touch() {}, step() {}, toggle: () => true, ui() {} } });
+</script>`;
+
+const chrome = findChrome();
+test("simulators run in workers, follow the slide lifecycle and leave nothing running", {
+  skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)",
+  timeout: 120000,
+}, async t => {
+  const server = createServer((req, res) => {
+    const body = FILES.get(String(req.url));
+    res.setHeader("Content-Type", body ? "text/javascript" : "text/html");
+    res.end(body ?? HTML);
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", () => done(undefined)));
+  const browser = launch(/** @type {string} */ (chrome), []);
+  try {
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+    const send = (/** @type {string} */ m, /** @type {any} */ p) => browser.send(m, p, sessionId);
+    await send("Page.enable");
+    await send("Emulation.setDeviceMetricsOverride", { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+    const loaded = new Promise(done => browser.on((/** @type {any} */ e) => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(undefined); }));
+    await send("Page.navigate", { url: `http://127.0.0.1:${/** @type {any} */ (server.address()).port}/` });
+    await loaded;
+    const evaluate = async (/** @type {Function} */ fn, /** @type {any} */ arg) => {
+      const { result, exceptionDetails } = await send("Runtime.evaluate", {
+        expression: `(${fn})(${JSON.stringify(arg) ?? ""})`, awaitPromise: true, returnByValue: true,
+      });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+      return result.value;
+    };
+    // Navigate by id and wait until that slide's simulators are all in `status` (or none remain).
+    const go = (/** @type {string} */ id) => evaluate(async (/** @type {string} */ id) => {
+      const deck = CracktroDeck.deck();
+      deck.go(deck.list().find((/** @type {any} */ s) => s.id === id).index);
+    }, id);
+    const until = (/** @type {Function} */ fn, /** @type {any} */ arg, ms = 10000) => evaluate(async (/** @type {any} */ o) => {
+      const check = new Function("arg", `return (${o.fn})(arg)`);
+      const end = performance.now() + o.ms;
+      while (performance.now() < end) { const v = check(o.arg); if (v) return v; await new Promise(r => setTimeout(r, 25)); }
+      throw new Error(`timed out: ${o.fn}`);
+    }, { fn: String(fn), arg, ms });
+    const instances = (/** @type {string} */ slide) => evaluate((/** @type {string} */ slide) =>
+      CracktroSim.diagnostics().instances.filter((/** @type {any} */ i) => i.slide === slide).map((/** @type {any} */ i) => i.status), slide);
+
+    await evaluate(() => { if (!window.CracktroDeck?.deck()) throw new Error(`Runtime did not start: ${errors.join("; ")}`); });
+
+    await t.test("entering a slide starts its simulator in a worker; slide steps call domain RPCs", async () => {
+      await go("sim-work-queue");
+      await until(() => CracktroSim.diagnostics().instances.some((/** @type {any} */ i) => i.slide === "sim-work-queue" && i.status === "RUNNING"));
+      assert.equal(await evaluate(() => workers.created - workers.terminated), 1);
+      await evaluate(() => CracktroDeck.deck().step(1));
+      const loc = await evaluate(() => CracktroSim.diagnostics().instances[0].locator);
+      assert.match(loc, /^sim-work-queue\/queue@step=\d+$/);
+    });
+
+    await t.test("an event-driven simulator advances only when the slide steps it", async () => {
+      await go("sim-handshake");
+      await until(() => CracktroSim.diagnostics().instances.some((/** @type {any} */ i) => i.slide === "sim-handshake"));
+      assert.deepEqual(await instances("sim-work-queue"), [], "leaving the queue slide closed its simulator");
+      await until(() => CracktroDeck.deck().current() && CracktroSim.find("sim-handshake/tcp")?.status === "READY");
+      for (let i = 0; i < 3; i++) await evaluate(() => CracktroDeck.deck().step(1));
+      await until(() => CracktroSim.find("sim-handshake/tcp")?.latest()?.state.client !== "CLOSED");
+    });
+
+    await t.test("three heavy simulators keep the main thread responsive", async () => {
+      await go("sim-monte-carlo");
+      await until(() => CracktroSim.diagnostics().instances.filter((/** @type {any} */ i) => i.slide === "sim-monte-carlo" && i.status === "RUNNING").length === 3);
+      const bench = await evaluate(async () => {
+        const gaps = /** @type {number[]} */ ([]), long = /** @type {number[]} */ ([]);
+        const po = new PerformanceObserver(l => { for (const e of l.getEntries()) long.push(e.duration); });
+        try { po.observe({ type: "longtask" }); } catch { /* unsupported */ }
+        let last = performance.now();
+        const end = last + 2000;
+        await new Promise(done => {
+          const frame = (/** @type {number} */ now) => { gaps.push(now - last); last = now; if (now < end) requestAnimationFrame(frame); else done(undefined); };
+          requestAnimationFrame(frame);
+        });
+        po.disconnect();
+        gaps.sort((a, b) => a - b);
+        const sims = ["a", "b", "c"].map(n => CracktroSim.find(`sim-monte-carlo/${n}`));
+        return {
+          frames: gaps.length, p95: gaps[Math.floor(gaps.length * 0.95)], longest: long.length ? Math.max(...long) : 0,
+          samples: sims.map(s => s.latest()?.state.samples || 0),
+        };
+      });
+      t.diagnostic(`responsiveness: ${JSON.stringify(bench)}`);
+      assert.ok(bench.frames >= 60, `rAF kept running (${bench.frames} frames in 2s)`);
+      assert.ok(bench.p95 < 50, `p95 frame gap ${bench.p95.toFixed(1)}ms`);
+      assert.ok(bench.longest < 100, `no long main-thread task (${bench.longest}ms)`);
+      for (const n of bench.samples) assert.ok(n > 0, "every simulator computed in its own worker");
+    });
+
+    await t.test("leaving the slide stops every simulator within the bounded cleanup period", async () => {
+      await go("start");
+      await until(() => workers.created === workers.terminated, undefined, 3000);
+      assert.deepEqual(await instances("sim-monte-carlo"), []);
+      const events = await evaluate(() => slideEvents.map((/** @type {any} */ e) => e.id));
+      assert.deepEqual(events.slice(-1), ["start"]);
+    });
+
+    await t.test("rapid navigation never leaks a worker", async () => {
+      await evaluate(async () => {
+        const deck = CracktroDeck.deck(), idx = (/** @type {string} */ id) => deck.list().find((/** @type {any} */ s) => s.id === id).index;
+        for (let i = 0; i < 12; i++) {
+          deck.go(idx(i % 2 ? "sim-monte-carlo" : "sim-work-queue"));
+          await new Promise(r => setTimeout(r, i * 7));
+        }
+        deck.go(idx("start"));
+      });
+      await until(() => workers.created === workers.terminated && CracktroSim.diagnostics().instances.length === 0, undefined, 5000);
+      assert.deepEqual(await evaluate(() => errors), []);
+    });
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

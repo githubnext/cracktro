@@ -1,0 +1,409 @@
+# Micro-simulators
+
+A micro-simulator is a small computational model that runs in its own Web Worker
+and publishes its state to a slide. Cracktro owns orchestration, communication,
+the clock, state delivery and lifecycle. The simulator author owns the model, and
+the slide keeps owning rendering and animation.
+
+Source: `engine/sim.js` (window and worker sides, one file), `engine/sim.proto`
+(generated contract), `sim.mjs` (Node test helper), `sim/` (reference models and
+example slides). The starter deck's `feature-simulation` slide
+(`starter/deck/feature-simulation.js`) is a complete inline-model example.
+
+The scaffold copies `sim.js` into every deck, and a new `index.html` loads it right
+after `runtime.js`. It stays idle until a slide attaches a simulator. On an
+existing page, add `<script defer src="./sim.js"></script>` after the runtime tag.
+
+Design the slide first with `simulation/SKILL.md` (what to teach, which pattern,
+which levers); this guide covers the mechanics.
+
+## When to use one
+
+Use a simulator when the slide's point is a *process* the audience should watch
+evolve: queueing, protocol exchanges, retries, scheduling, sampling, replaying a
+recorded trace. Use one when the numbers are computed, not scripted, or when the
+computation is heavy enough to stall the main thread.
+
+Do not use one for a fixed sequence of beats (use slide steps), for decorative
+motion (use CSS or the existing animation mechanics), or for data that is known
+ahead of time (bake it into the slide).
+
+## Faithful or illustrative
+
+State which one the model is, in a header comment and in the speaker notes:
+
+- **Faithful**: implements the real algorithm. Prefer importing or porting the
+  project's actual code (scheduler, parser, state machine) over re-deriving it.
+  Cite the source path and commit (`// Source: owner/repo@sha:path/file.ts`).
+- **Illustrative**: a simplified model chosen to show a behaviour. Say so, list
+  the assumptions (distributions, rates, ignored effects), and never present its
+  numbers as measurements.
+
+Parameters taken from measurements need the same provenance as any other data
+(see `data-refresh.md` and `content-rules.md`).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Main thread
+    S[Slide enter / leave] --> A[CracktroSim.attach]
+    A --> H[Typed handle: commands, latest, subscribe, bind, onFrame]
+    H --> D[Diagnostics registry]
+  end
+  subgraph Worker per simulator
+    V[serve: contract checks, deadlines, cancellation] --> M[Host: clock, checkpoints, journal, publication]
+    M --> U[Author model: init, step, commands]
+  end
+  H <-- JSON frames over postMessage --> V
+```
+
+Every simulator gets its own dedicated worker. Nothing in the model runs on the
+main thread, including as a fallback: if a Worker cannot be created, `create`
+fails with `UNAVAILABLE`. Each instance has an independent worker, run id, clock,
+state and lifecycle, so a slide can host several and a failure in one does not
+reach the others.
+
+## Authoring a model
+
+A model is a classic worker script that calls `CracktroSim.simulator(def)` once.
+The host injects `CracktroSim`; models do not import anything.
+
+A small model can also live in the slide file: pass a function as `model`, for
+example `model: Sim => Sim.simulator({ ... })`. Its source text is copied into the
+worker, so it cannot use anything from the slide's scope. Define every helper
+inside the function. The starter deck's `feature-simulation` slide works this way.
+
+```js
+/* global CracktroSim */
+// Illustrative M/M/1 queue. Assumptions: Poisson arrivals, exponential service.
+CracktroSim.simulator({
+  service: "talk.sim.v1.Queue",          // fully qualified gRPC service name
+  model: "discrete-event",               // fixed-step | discrete-event | event-driven | monte-carlo
+  capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
+  types: {                               // proto3 messages: field: [number, type, label?]
+    Config: { rate: [1, "double"], trace: [2, "string"] },
+    State: { queued: [1, "uint32"], served: [2, "uint32"], history: [3, "uint32", "repeated"] },
+    InjectRequest: { count: [1, "uint32"] },
+    InjectResponse: { queued: [1, "uint32"] },
+  },
+  enums: { Phase: ["PHASE_UNSPECIFIED", "IDLE", "BUSY"] },  // optional
+  config: "Config",
+  state: "State",
+
+  async init(config, ctx) { /* acquire data, build internal state */ return internal; },
+  peek(internal, ctx) { return nextEventTime; },            // discrete-event only; null = nothing scheduled
+  step(internal, ctx) { /* advance one step */ return newTime; },
+  publicState(internal, at) { return { queued, served, history }; },
+  checkpoint: internal => structuredClone(internal),         // required when checkpointing
+  restore: data => structuredClone(data),
+  dispose(internal) { /* close handles, abort fetches */ },
+
+  commands: {
+    Inject: {
+      request: "InjectRequest", response: "InjectResponse",
+      handle(internal, req, ctx) { /* mutate */ return { queued }; },
+      // when: ["RUNNING", "PAUSED"],  // statuses that accept it (default: any live status)
+      // readonly: true,               // a pure query: not journaled for replay
+    },
+  },
+
+  dt: 1, speed: 1, sliceMs: 8, publishHz: 30, checkpointEvery: 64, maxCheckpoints: 32,
+});
+```
+
+### Reader inputs
+
+Give the reader a lever. Declare one `input` message and describe each field in
+`inputs`; the client renders matching controls and sends them through the
+standard `Input` RPC, so slides need no domain command for a slider or button.
+
+```js
+types: { Input: { agents: [1, "uint32"], burst: [2, "uint32"] } },
+input: "Input",
+inputs: {
+  agents: { label: "Agents", min: 1, max: 8, default: 1 },                   // number → RANGE slider
+  burst: { label: "Send 10 issues", trigger: true, min: 1, max: 50, default: 10 }, // trigger → button
+  // bool → TOGGLE checkbox; enum → CHOICE select. Optional: step, unit, help.
+},
+onInput(internal, values, ctx) { /* apply only the fields present */ },
+```
+
+- Every field of the input message needs an `inputs` entry. Fields are scalar
+  numbers, `bool` or an enum; they are made `optional` so a request carries only
+  what changed. A number needs `min < max`; values outside are refused with
+  `OUT_OF_RANGE`.
+- Persistent values (not `trigger`) start at their `default` after every `init`
+  (including `Reset` and replay) and are published in each snapshot's `inputs`.
+  Triggers are one-shot events and are not stored.
+- Inputs are journaled like commands, so a backward seek reproduces them.
+- `onInput` may return an object to merge into the published `inputs`.
+
+Field types: `double`, `float`, `int32`, `uint32`, `int64`, `uint64`, `bool`,
+`string`, `bytes`, a message name, an enum name, or `google.protobuf.Any`.
+Labels: `repeated` or `optional`; maps are not supported (use a repeated
+message). Unknown fields
+and wrong types are rejected in both directions with `INVALID_ARGUMENT`.
+
+### Internal versus public state
+
+`init` returns the *internal* state: event lists, buffers, indexes, anything the
+model needs. Only `publicState(internal, at)` is published, and it must match the
+declared `State` message. Keep it small (tens of fields, short arrays):
+snapshots are always complete, never patches.
+
+### Acquiring data
+
+Do it in `init`, inside the worker: `fetch()` a trace or JSONL file, parse it, and
+index it. Pass URLs or small inline text through `config`. Check
+`ctx.token` (`ctx.token.throwIfCancelled()`) between chunks so a slide that is left
+during loading cancels the download and parse. Throwing from `init` fails the
+Initialize call with a structured error.
+
+### The clock
+
+Logical time is independent of wall-clock time and of the frame rate. `ctx.time`
+and `ctx.step` are the current position. The `model` field selects how `Start`
+advances it:
+
+| Model | Next time | Typical use |
+|---|---|---|
+| `fixed-step` | `time + dt` | Physics, tick-based systems |
+| `discrete-event` | `peek()` (next scheduled event); the clock jumps to it | Queues, schedulers, trace replay |
+| `event-driven` | Only on `Step` or commands; `Start` does not free-run past `peek()` | Protocol state machines driven by the presenter |
+| `monte-carlo` | `time + dt`; one step is one batch of samples | Estimators, sampling |
+
+`step` may return the new time (it must not go backwards), `undefined` (use the
+default), or `false` (the run is `COMPLETED`). At `speed` 1, one logical unit is
+one wall second. `SetSpeed` accepts any positive value, including `Infinity`
+(run as fast as the slice budget allows). `capabilities.maxSpeed` caps it.
+
+`Step(count)` and `Seek({time} | {step})` work while paused. Both return the
+position actually reached. `Seek` also returns `exact`, `reproducible` and a
+`reason`, for example when an event-driven model has nothing scheduled, a run
+completes first, or a forward-only model is asked to go back.
+
+### Capabilities
+
+Declare only what the model really supports. Nothing is required.
+
+| Capability | Meaning | Host behaviour |
+|---|---|---|
+| `deterministic` | Same seed + same commands give the same states | Seek reports `reproducible: true` |
+| `checkpointing` | `checkpoint`/`restore` provided | Checkpoint every `checkpointEvery` steps, keeping at most `maxCheckpoints` |
+| `backwardSeek` | Seeking to an earlier position is allowed | Restore the nearest earlier checkpoint (or re-init) and roll forward |
+| `replay` | Commands are journaled with their positions | Mutating commands are re-applied at the same positions when rolling forward |
+
+Randomness must come from `ctx.random()` (a seeded PRNG) for deterministic models.
+Nondeterministic models are fine: leave `deterministic` off, and the host reports
+that a seek may land on different state.
+
+### Cancelable computation
+
+Long steps must cooperate. The host runs steps in slices of `sliceMs` and yields
+to the message loop between slices, so `Pause`, `Cancel`, `Dispose` and deadlines
+get through. Inside a long step:
+
+```js
+async step(s, ctx) {
+  for (let i = 0; i < s.batch; i++) {
+    sample(s, ctx.random);
+    if ((i & 0xffff) === 0 && ctx.shouldYield()) await ctx.yield(); // throws if cancelled
+  }
+}
+```
+
+`ctx.token` is the cancellation token for the run and the current call
+(`cancelled`, `reason`, `onCancel(fn)`, `throwIfCancelled()`). A model that never
+yields is still bounded: when its slide is left, the worker is terminated after
+`closeTimeout` (default 250 ms).
+
+## Consuming a simulator from a slide
+
+Wrap the slide object with `CracktroSim.attach`. Its simulators are created when the
+slide enters and closed when it leaves. The slide's own `enter`/`leave` hooks still
+run.
+
+```js
+window.CracktroDeck.slide({
+  id: "queue",
+  build({ h }) {
+    const queued = h("b", {}, "0"), el = h("section", { class: "slide" }, h("p", {}, "Queued ", queued));
+    return CracktroSim.attach({ group: "dark", el, onNext() { this.sims.sims?.q.commands.Inject({ count: 8 }); return true; } }, {
+      sims: { q: { model: new URL("sim/queue.js", document.currentScript.src).href, seed: 7, config: { rate: 1.2 } } },
+      autostart: true,          // call Start once initialized (default)
+      ready({ q }) {            // all simulators initialized for this visit
+        q.bind(queued, "queued");                                        // textContent
+        q.bind(el, "queued", { style: "--load", format: n => n / 20 });  // CSS custom property
+        q.onFrame(snap => drawCanvas(snap.state));                       // one rAF callback per new snapshot
+      },
+    });
+  },
+});
+```
+
+`CracktroSim.create(options)` returns the same handle without slide wiring; use it
+for a custom lifecycle and call `close()` yourself.
+
+| Handle member | Purpose |
+|---|---|
+| `ready` | Promise of the InitializeResponse (capabilities, methods, seed) |
+| `status`, `runId`, `instanceId`, `position` | Current lifecycle status and logical position |
+| `start`, `pause`, `resume`, `reset`, `step(n)`, `seek`, `setSpeed`, `cancel`, `dispose` | Standard RPCs; each takes optional `{timeout, signal}` |
+| `commands.Name(req, opts)` | Domain RPCs, typed by the model's descriptor |
+| `call(method, req, opts)` | Any RPC by name |
+| `latest()` | Most recent snapshot |
+| `subscribe(fn)` | Every delivered snapshot (after backpressure) |
+| `onFrame(fn)` | At most one call per animation frame, with the newest snapshot |
+| `bind(el, path or fn, {attr, style, prop, format})` | Writes a state field into the DOM on each frame |
+| `inputs` | The model's input descriptors (after `ready`) |
+| `input(values, opts)` | Sends the `Input` RPC; while one is in flight, later values coalesce (latest wins); triggers are never coalesced |
+| `control(el, name, {value, format})` | Wires an existing `<input type=range>`, checkbox, `<select>` or `<button>` to an input; reflects `snapshot.inputs` back; returns an unwire function |
+| `widget(names?)` | Builds a labelled `.cr-sim-inputs` panel of controls for the declared inputs |
+| `inspect()`, `stats()` | Worker-side and client-side diagnostics |
+| `close({timeout})` | Cooperative dispose, then terminate after the deadline |
+
+`create` options: `name`, `slide`, `model` (URL or function) or `worker` (a factory),
+`config`, `seed`, `timeout` (default deadline per call), `initTimeout`,
+`closeTimeout`, `delivery`, `record`, `recordLimit`, `onError`.
+
+Bindings are renderer-neutral: `onFrame` and `subscribe` give plain objects that
+DOM, SVG, Canvas or WebGL code can consume. Keep animation in CSS or existing
+slide mechanics; the simulator only supplies numbers.
+
+## Protocol
+
+The contract is a strict gRPC service, `cracktro.sim.v1.Simulator`, generated to
+`engine/sim.proto` (`node -e` with `CracktroSim.toProto` regenerates it; a test
+fails if it drifts). Unary methods: `Initialize`, `Start`, `Pause`, `Resume`,
+`Reset`, `Step`, `Seek`, `SetSpeed`, `Cancel`, `Dispose`, `Inspect`, `Input`.
+Server-streaming: `WatchState`. `Initialize` returns the model's `inputType` and
+`inputs` (`InputDescriptor`: name, label, kind `RANGE`/`TOGGLE`/`CHOICE`/`TRIGGER`,
+min, max, step, default, unit, help, choices); `Input` carries the values as
+`google.protobuf.Any` and returns what was `applied`. Models without an input
+answer `UNIMPLEMENTED`. Each model's domain methods form a second service
+(its `service` name), described in `InitializeResponse.descriptor` as `.proto`
+text.
+
+Every `StateSnapshot` carries `instanceId`, `runId`, a monotonic `sequence`, the
+`position` (logical `time` and `step`), `status`, the complete `state` as
+`google.protobuf.Any`, plus `coalesced`, `dropped` and `computeMs`.
+
+### Wire format
+
+The transport is local `postMessage`, and **every frame is JSON text**:
+
+```json
+{"cs":1,"k":"call","id":7,"m":"/cracktro.sim.v1.Simulator/Seek","t":2000,"p":{"step":"40"}}
+```
+
+| Kind `k` | Direction | Fields |
+|---|---|---|
+| `call` | client → worker | `id` correlation, `m` full method path, `t` deadline in ms, `p` request |
+| `msg` | worker → client | `id`, `p` response or stream message |
+| `end` | worker → client | `id`, `s` status code and message (OK ends a stream) |
+| `cancel` | client → worker | `id` |
+| `ack` | client → worker | `id`, `n` stream credits |
+| `fatal`, `ready` | worker → client | Worker-level failure; bootstrap complete |
+
+Payloads use the proto3 JSON mapping: lowerCamel field names, 64-bit integers
+as decimal strings, enums by name, `bytes` as base64, non-finite doubles as
+`"NaN"`/`"Infinity"`, and `Any` as `{"@type": "type.googleapis.com/pkg.Type", ...}`.
+There is no binary encoding, no structured-clone objects and no transferables.
+
+Differences from standard gRPC: there is no HTTP/2, no headers, trailers or
+metadata, no compression, and no wire compatibility with gRPC clients. Deadlines
+are relative milliseconds. Status codes and names are gRPC's (`INVALID_ARGUMENT`,
+`DEADLINE_EXCEEDED`, `CANCELLED`, `FAILED_PRECONDITION`, `UNAVAILABLE`,
+`INTERNAL`, …) and surface as `SimError` with `code`, `codeName` and `method`.
+Flow control is credit-based `ack` frames rather than HTTP/2 windows.
+
+### Backpressure
+
+`WatchState` is credit-based. The client grants a `window` of credits and
+re-grants them only after its consumer has run. While no credit is available, the
+worker keeps only the newest snapshot (`coalesce`, the default) and counts the
+rest in `coalesced`. With `delivery: {mode: "queue", maxQueue}`, the client
+keeps up to `maxQueue` snapshots and counts overflow in `dropped`. `maxRateHz`
+caps the delivery rate. Memory stays bounded in both modes.
+
+## Lifecycle guarantees
+
+- A simulator is initialized when its slide enters. It starts if `autostart` is
+  set; otherwise the slide drives it with `step`/commands.
+- On leave, every simulator of the slide gets `Cancel` and `Dispose`. If the
+  worker has not exited within `closeTimeout`, it is terminated. After that, no
+  computation for the slide continues.
+- Snapshots and responses carrying an old `runId` (from before a Reset, or from a
+  previous visit) are discarded and counted as `stale`.
+- Rapid navigation is safe: leaving during Initialize cancels it, and re-entering
+  creates a new instance rather than reviving the old one.
+- Errors stay local: a failing simulator rejects its own calls, reports through
+  `onError` and `status: "FAILED"`, and does not affect its siblings or the deck.
+
+## Diagnostics
+
+`CracktroSim.diagnostics()` lists every live instance with its locator
+`<slideId>/<name>@step=N`, status, position, RPC counts and durations,
+compute time, snapshot sizes and rate, coalesced/dropped counts, and termination
+events. `verify/diagnose.mjs` snapshots include the same list under
+`simulators` (see `diagnose.md`).
+
+- `CracktroSim.find("slide/name")` returns a handle; `CracktroSim.goto("slide/name@step=40")` navigates to the
+  slide and seeks it.
+- `CracktroSim.instrument(true)` (or the debug logger's `cracktro:sim:rpc` /
+  `cracktro:sim:snap` namespaces) turns on the per-call log and snapshot size tracking. They are off
+  by default.
+- Perf markers: while instrumented, the client records User Timing measures
+  named `cracktro-sim <slide/name> <Method>` for each RPC and
+  `cracktro-sim <slide/name> frame` for frame callbacks. A simulator created while
+  instrumented (or with `marks: true`) also measures `cracktro-sim <service> init`,
+  `slice` (detail: steps, time) and `input` inside the worker. View them in the
+  DevTools Performance panel's Timings track, or read
+  `performance.getEntriesByType("measure")`.
+- `record: true` with `recordLimit: N` keeps a bounded log of commands and
+  snapshots in the worker, which `inspect()` returns, for debugging
+  nondeterministic runs.
+
+## Testing
+
+Test models in Node with the same worker protocol:
+
+```js
+import { CracktroSim, nodeWorker } from "../sim.mjs";
+const sim = CracktroSim.create({ name: "q", worker: nodeWorker("path/to/model.js"), seed: 7 });
+await sim.ready;
+await sim.step(10);
+assert.equal(sim.latest().position.step, 10);
+await sim.close();
+```
+
+Cover the domain RPCs, a seek (and its `reason` when it cannot be exact), and,
+for deterministic models, the same state after a backward seek. Also check that
+`close()` finishes promptly while a long step is running. See
+`engine/sim.test.mjs` for contract, clock, cancellation, deadline, backpressure
+and cleanup tests. `engine/sim.browser.test.mjs` checks the slide lifecycle in
+Chrome and benchmarks main-thread responsiveness with three heavy simulators
+(see `perf.md` for browser prerequisites).
+
+## Reference models
+
+| File | Exercises |
+|---|---|
+| `sim/work-queue.js` | Discrete-event M/M/c queue, checkpoints, backward seek, a domain RPC |
+| `sim/handshake.js` | Event-driven protocol state machine stepped by the presenter |
+| `sim/monte-carlo.js` | Compute-heavy nondeterministic sampling with cooperative yields |
+| `sim/example.js` | Example slides, including three independent simulators on one slide |
+
+## Performance and limitations
+
+- Snapshots are full JSON frames. Keep public state at a few KB; tens of KB at
+  30 Hz is noticeable. Use `publishHz` or `maxRateHz` to slow the rate.
+- The host slices computation at `sliceMs` (8 ms). A step that never yields
+  delays control messages until it returns, and only termination stops it.
+- Backward seek without checkpoints replays from the start, which can be slow for
+  long runs. Checkpoints cost one `structuredClone` of the internal state each.
+- Models are classic scripts loaded with `importScripts`; ES module workers are
+  not supported. Cross-origin model URLs must be CORS-readable.
+- Each simulator is a separate OS thread. A handful per slide is fine; dozens are
+  not.

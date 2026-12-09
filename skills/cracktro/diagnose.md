@@ -77,7 +77,7 @@ small. The full DOM and full computed styles are never dumped.
 |---|---|
 | `list` | `[{ id, index, steps, source }]`. `steps` counts positions including the entrance. |
 | `timeline <slide>` | `steps[]`, each with `subs[]` of `{ address, t, starts, ends }`. |
-| `snapshot <address>` | `position`, up to `--limit` salient `elements` (box, visibility, opacity, z, transform, running animation, source) and `findings`. |
+| `snapshot <address>` | `position`, up to `--limit` salient `elements` (box, visibility, opacity, z, transform, running animation, source) and `findings`; `simulators` lists the slide's micro-simulators (locator, status, logical position, run id; see `simulator.md`). |
 | `inspect <address> <el>` | One element: box, clipped box, selected computed styles, parents with layout constraints, animations with timing, visibility reasons, source. |
 | `explain <address> <el>` | `visible`, `reasons[]` (for example opacity from animation `x` with fill `none`, `display:none` on an ancestor, clipped by a container, covered by an element, off-stage, a not-yet-revealed item), each with a `source`. |
 | `diff <a> <b>` | `appeared`, `disappeared`, `moved` and the `findings` new in `b`. |

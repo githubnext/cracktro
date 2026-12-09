@@ -160,6 +160,8 @@ talk content.
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan, light/dark slide contrast lint and manual WCAG checks. |
 | `diagnose.md` | Finding, explaining and fixing rendering or step-accessibility defects at any step or animation sub-step; the `verify/diagnose.mjs` CLI. |
+| `simulation/SKILL.md` | Designing a simulation slide: one causal mental model, ideation patterns, rules, self-review, research references. Read before `simulator.md`. |
+| `simulator.md` | Simulation-driven slides: authoring a micro-simulator (worker model, gRPC/JSON contract, clock, cancellation) and binding its state to a slide. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 | `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
 | `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |

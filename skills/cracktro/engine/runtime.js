@@ -5362,6 +5362,15 @@
     // siblings in a group push left (right going back); crossing into another group slides up (down going back)
     function show(n, covered, direction) {
       const dir = direction ?? (cur >= 0 && n < cur ? -1 : 1);
+      const prev = cur;
+      // the slide being left stops its own work (timers, simulators) before the next one enters
+      if (prev >= 0) {
+        try {
+          slides[prev].leave?.(dir);
+        } catch (e) {
+          console.error(e);
+        }
+      }
       if (slides[n].red) paintWash(THEME[slides[n].group]);
       wash.classList.toggle("on", !!slides[n].red);
       if (!readingMode) {
@@ -5414,6 +5423,7 @@
       if (voiceOn) voiceEnter();
       kioskArm();
       syncShow(n);
+      window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "" } }));
     }
     // progress, dots, dock buttons, notes and hash for slide n (also refreshed when a tour starts or ends)
     function chrome(n) {

@@ -35,6 +35,8 @@ declare namespace CracktroDeck {
     /** Built-in techno bed level, 0..1 (tempo 128 → 146 BPM and layers); it rolls across slides until one without it. */
     techno?: number;
     enter?(direction: number): void;
+    /** Called on the slide being left, before the next slide enters (also on restart); stop timers and simulators here. The window then fires `cracktro:slide`. */
+    leave?(direction: number): void;
     tick?(time: number): void;
     onNext?(): boolean | void;
     onPrev?(): boolean | void;
@@ -1522,11 +1524,152 @@ declare namespace CracktroDeck.BrandGrid {
   }
 }
 
+/** Micro-simulators (engine/sim.js, window.CracktroSim): models in dedicated workers behind a typed RPC contract. See simulator.md. */
+declare namespace CracktroDeck.Sim {
+  type Status = "STATUS_UNSPECIFIED" | "CREATED" | "INITIALIZING" | "READY" | "RUNNING" | "PAUSED" | "COMPLETED" | "CANCELLED" | "FAILED" | "DISPOSED";
+  type Model = "fixed-step" | "discrete-event" | "event-driven" | "monte-carlo";
+  /** proto3 field: [field number, scalar | enum | message | "google.protobuf.Any", label?]. */
+  type Field = [number, string, ("repeated" | "optional")?];
+  interface Position { time: number; step: number }
+  interface Capabilities { model: string; backwardSeek: boolean; checkpointing: boolean; deterministic: boolean; replay: boolean; maxSpeed: number }
+  interface Snapshot<S = any> {
+    instanceId: string; runId: string; sequence: number; position: Position; status: Status; state: S;
+    /** Snapshots merged into this one since the last delivery (COALESCE) or dropped from the queue (QUEUE). */
+    coalesced: number; dropped: number; computeMs: number; error: string;
+  }
+  interface Control { status: Status; position: Position; runId: string; speed: number }
+  interface SeekResult { reached: Position; exact: boolean; reproducible: boolean; reason: string; status: Status; runId: string }
+  interface CallOptions { timeout?: number; signal?: AbortSignal }
+  interface Context<C = any> {
+    readonly time: number; readonly step: number; dt: number; config: C; seed: number;
+    /** Seeded PRNG (restored with checkpoints); use it for reproducible randomness. */
+    random(): number;
+    token: CancelToken;
+    shouldYield(): boolean;
+    yield(): Promise<void>;
+    resetSlice(): void;
+  }
+  interface CancelToken {
+    readonly cancelled: boolean; readonly reason: SimError | undefined;
+    throwIfCancelled(): void;
+    onCancel(fn: (reason: SimError) => void): () => void;
+  }
+  interface SimError extends Error { code: number; codeName: string; details?: any }
+  interface Command<I = any> {
+    request: string; response: string;
+    /** Read-only commands do not change the model, so they are not journaled for replay. */
+    readonly?: boolean;
+    /** Statuses in which the command is allowed (default: any live status). */
+    when?: Status[];
+    handle(internal: I, request: any, ctx: Context): any | Promise<any>;
+  }
+  /** Worker-side simulator definition for CracktroSim.simulator(def). */
+  interface Definition<I = any, C = any> {
+    /** Qualified service name, e.g. "acme.sim.v1.WorkQueue"; its package qualifies the domain types. */
+    service: string;
+    model?: Model;
+    capabilities?: { backwardSeek?: boolean; checkpointing?: boolean; deterministic?: boolean; replay?: boolean; maxSpeed?: number };
+    enums?: Record<string, string[]>;
+    types: Record<string, Record<string, Field>>;
+    /** Message type of the published state. */
+    state: string;
+    /** Message type of the Initialize/Reset config. */
+    config?: string;
+    /** Logical time per fixed step (default 1). */
+    dt?: number;
+    speed?: number;
+    sliceMs?: number;
+    publishHz?: number;
+    checkpointEvery?: number;
+    maxCheckpoints?: number;
+    init(config: C, ctx: Context<C>): I | Promise<I>;
+    /** Advances one step: returns the new logical time, undefined (time + dt or the peeked event time) or false (completed). */
+    step(internal: I, ctx: Context<C>): number | void | false | Promise<number | void | false>;
+    /** Time of the next event, or null when idle (discrete-event and event-driven models). */
+    peek?(internal: I, ctx: Context<C>): number | null;
+    publicState(internal: I, at: { time: number; step: number; config: C }): any;
+    checkpoint?(internal: I): any;
+    restore?(data: any, ctx: Context<C>): I;
+    dispose?(internal: I): void | Promise<void>;
+    commands?: Record<string, Command<I>>;
+  }
+  interface CreateOptions {
+    name?: string;
+    slide?: string;
+    /** Simulator script URL (loaded with importScripts) or a self-contained function `(CracktroSim) => void`. */
+    model?: string | ((sim: API) => void);
+    /** Custom worker factory (CSP-restricted pages, tests); still a worker, never the main thread. */
+    worker?: () => any;
+    config?: any;
+    seed?: number;
+    timeout?: number;
+    initTimeout?: number;
+    closeTimeout?: number;
+    delivery?: { mode?: "coalesce" | "queue"; window?: number; maxQueue?: number; maxRateHz?: number };
+    recordLimit?: number;
+    record?: number;
+    onError?(e: SimError): void;
+  }
+  interface Handle<S = any> {
+    readonly name: string; readonly address: string; readonly instanceId: string; readonly slide: string;
+    readonly status: Status; readonly runId: string; readonly position: Position;
+    readonly capabilities: Capabilities | null; readonly info: any; readonly closed: boolean;
+    ready: Promise<any>;
+    latest(): Snapshot<S> | null;
+    start(o?: CallOptions): Promise<Control>;
+    pause(o?: CallOptions): Promise<Control>;
+    resume(o?: CallOptions): Promise<Control>;
+    reset(req?: { config?: any; seed?: number; reseed?: boolean }, o?: CallOptions): Promise<Control>;
+    step(count?: number, o?: CallOptions): Promise<Control>;
+    seek(target: { time?: number; step?: number }, o?: CallOptions): Promise<SeekResult>;
+    setSpeed(speed: number, o?: CallOptions): Promise<Control>;
+    cancel(reason?: string, o?: CallOptions): Promise<Control>;
+    dispose(o?: CallOptions): Promise<Control>;
+    inspect(recording?: boolean, o?: CallOptions): Promise<any>;
+    call(method: string, req?: any, o?: CallOptions): Promise<any>;
+    commands: Record<string, (req?: any, o?: CallOptions) => Promise<any>>;
+    subscribe(fn: (s: Snapshot<S>) => void): () => void;
+    onFrame(fn: (s: Snapshot<S>) => void): () => void;
+    bind(el: Element, path: string | ((s: Snapshot<S>) => any), o?: { attr?: string; style?: string; prop?: string; format?(v: any, s: Snapshot<S>): any }): () => void;
+    close(o?: { timeout?: number }): Promise<void>;
+    stats(): any;
+  }
+  interface AttachSpec {
+    sims: Record<string, CreateOptions>;
+    autostart?: boolean;
+    closeTimeout?: number;
+    ready?(sims: Record<string, Handle>, slide: Slide): void;
+  }
+  interface Group {
+    /** Live handles while the slide is active, null otherwise. */
+    readonly sims: Record<string, Handle> | null;
+    open(): Promise<void>;
+    close(): Promise<void>;
+  }
+  interface API {
+    Code: Record<string, number>;
+    SimError: new (code: number, message: string, details?: any) => SimError;
+    CancelToken: new (parents?: CancelToken[]) => CancelToken;
+    SERVICE: string;
+    simulator<I, C>(def: Definition<I, C>): any;
+    create<S = any>(opts: CreateOptions): Handle<S>;
+    /** Wraps slide.enter/leave so the slide's simulators start on enter and are closed (then terminated) on leave. */
+    attach<T extends Slide>(slide: T, spec: AttachSpec): T & { sims: Group };
+    closeAll(o?: { timeout?: number }): Promise<void>;
+    diagnostics(): any;
+    find(locator: string): any;
+    goto(locator: string): Promise<any>;
+    instrument(on?: boolean): boolean;
+    [key: string]: any;
+  }
+}
+
 declare const CracktroDeck: CracktroDeck.API;
 
 interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
   CracktroBrandGrid?: CracktroDeck.BrandGrid.API;
+  CracktroSim?: CracktroDeck.Sim.API;
   CracktroDeck: CracktroDeck.API;
   /**
    * Namespaced diagnostic logger (debug.js beside runtime.js). The runtime loads it only when debugging is requested

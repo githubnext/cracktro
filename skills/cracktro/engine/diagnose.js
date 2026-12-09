@@ -579,6 +579,11 @@
 
     // ---------- snapshot ----------
     /** @param {{all?: boolean, limit?: number, filter?: string}} [o] */
+    // Micro-simulators hosted by this slide (engine/sim.js): status, logical position and "<slide>/<name>@step=N" locator.
+    const simulators = (/** @type {string} */ id) => {
+      const list = root.CracktroSim?.diagnostics?.().instances.filter((/** @type {any} */ s) => s.slide === id) ?? [];
+      return list.length ? { simulators: list.map((/** @type {any} */ s) => ({ locator: s.locator, status: s.status, position: s.position, runId: s.runId })) } : {};
+    };
     const snapshot = async (o = {}) => {
       const p = /** @type {NonNullable<typeof pos>} */ (pos);
       const sl = slideEl(), sb = stageBox(), T = p.T;
@@ -624,6 +629,7 @@
         elements: shown.slice(0, limit),
         ...(shown.length > limit && { more: shown.length - limit }),
         findings,
+        ...simulators(slideOf(p.index).id),
         ...(slideErrors().length && { errors: slideErrors().slice(0, 20).map((/** @type {any} */ e) => ({ ...e, ...(e.source && { source: rel(e.source) }), ...(e.url && { url: rel(e.url) }) })) }),
         ...(!bridge.enabled && { note: "open the deck with ?diagnose for element source locations and early errors" }),
       };

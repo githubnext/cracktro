@@ -111,7 +111,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(28 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(29 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -168,8 +168,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(tags, ["runtime.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 28);
+  assert.deepEqual(tags, ["runtime.js", "sim.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
+  assert.equal(ids.length, 29);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");
@@ -234,9 +234,10 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   ]) assert.ok(html.includes(tag), tag);
   const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(match => match[1]);
   assert.equal(scripts[0], "./runtime.js");
-  assert.equal(scripts[1], "./captions.js");
+  assert.equal(scripts[1], "./sim.js");
+  assert.equal(scripts[2], "./captions.js");
   assert.equal(scripts.at(-1), "./deck.js");
-  assert.ok(scripts.slice(2, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
+  assert.ok(scripts.slice(3, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
@@ -609,7 +610,7 @@ test("scaffold copies a voice track kept outside the deck and loads it from the 
   assert.match(run(), /talk\/voice\/ \(2 files from recordings\/talk\)/);
   assert.deepEqual(readdirSync(join(dir, "talk/voice")).sort(), ["index.js", "title.webm"]);
   const scripts = [...readFileSync(join(dir, "talk/index.html"), "utf8").matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(scripts.slice(0, 3), ["./runtime.js", "./captions.js", "./voice/index.js"]);
+  assert.deepEqual(scripts.slice(0, 4), ["./runtime.js", "./sim.js", "./captions.js", "./voice/index.js"]);
   assert.doesNotMatch(run(), /talk\/voice\//, "unchanged clips are not rewritten");
   writeFileSync(join(track, "title.webm"), "new clip");
   assert.match(run(), /talk\/voice\/ \(1 files from recordings\/talk\)/);

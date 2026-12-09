@@ -613,6 +613,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `pdf.js` | PDF exporter, loaded by `runtime.js` from beside it |
 | `debug.js` | Diagnostic logger, loaded by `runtime.js` only when debugging is requested |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
+| `sim.js` | Micro-simulator infrastructure (`window.CracktroSim`), idle until a slide attaches a simulator; see `simulator.md` |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |
 | `assets/avatars/` | Mona and Ducky mascots |
 | `LICENSE` | Cracktro's MIT licence |

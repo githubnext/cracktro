@@ -23,7 +23,7 @@ test("unpacks with system tar into the deck layout, matching sources and the man
 
   const expected = [...RUNTIME_FILES.map(([path]) => path), MANIFEST].sort();
   assert.deepEqual(walk(dir), expected);
-  for (const path of ["runtime.js", "runtime.d.ts", "pdf.js", "brand-grid.js", "fonts/MonaSansVF.woff2", "assets/avatars/mona.jpg", "LICENSE"]) {
+  for (const path of ["runtime.js", "runtime.d.ts", "pdf.js", "brand-grid.js", "sim.js", "fonts/MonaSansVF.woff2", "assets/avatars/mona.jpg", "LICENSE"]) {
     assert.ok(expected.includes(path), path);
   }
 
