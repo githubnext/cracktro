@@ -30,6 +30,35 @@
 
   // ---------- helpers ----------
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] || c);
+  // ---------- DOM building ----------
+  // Rendering never parses markup: modules describe nodes with E (HTML) and S (SVG), and build()/fill() create them
+  // with createElement/createElementNS/createTextNode. Strings are always text, so no content needs escaping.
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  /** @typedef {{ tag: string, attrs: Record<string, any>, kids: any[], ns?: string }} VNode */
+  /** An HTML element node; null/false/"" children are skipped and nested arrays are flattened. @returns {VNode} */
+  const E = (/** @type {string} */ tag, /** @type {Record<string, any> | null} */ attrs = null, /** @type {any[]} */ ...kids) =>
+    ({ tag, attrs: attrs || {}, kids: kids.flat(Infinity).filter(k => k != null && k !== false && k !== "") });
+  /** An SVG element node. @returns {VNode} */
+  const S = (/** @type {string} */ tag, /** @type {Record<string, any> | null} */ attrs = null, /** @type {any[]} */ ...kids) => ({ ...E(tag, attrs, ...kids), ns: SVG_NS });
+  /** Creates real DOM nodes: an array becomes a fragment, a string a text node; null/false attributes are omitted, true is empty. */
+  function build(/** @type {Document} */ doc, /** @type {any} */ v) {
+    if (Array.isArray(v)) { const f = doc.createDocumentFragment(); for (const k of v.flat(Infinity)) if (k != null && k !== false && k !== "") f.appendChild(build(doc, k)); return f; }
+    if (typeof v !== "object" || v === null) return doc.createTextNode(String(v ?? ""));
+    const node = v.ns ? doc.createElementNS(v.ns, v.tag) : doc.createElement(v.tag);
+    for (const [k, val] of Object.entries(v.attrs)) if (val != null && val !== false) node.setAttribute(k, val === true ? "" : String(val));
+    for (const k of v.kids) node.appendChild(build(doc, k));
+    return node;
+  }
+  /** Replaces the children of `el` with the nodes built from `tree` (clearing is the only innerHTML write). */
+  function fill(/** @type {any} */ el, /** @type {any} */ tree) {
+    el.innerHTML = "";
+    el.appendChild(build(el.ownerDocument, tree));
+    return el;
+  }
+  /** Counts drawn marks in a node tree (the tags the render budget counts). */
+  const marks = (/** @type {any} */ v) => (v && typeof v === "object" ? (Array.isArray(v) ? v.reduce((t, k) => t + marks(k), 0) : (/^(rect|path|circle|line|text|g|li)$/.test(v.tag) ? 1 : 0) + marks(v.kids)) : 0);
+  const dom = { SVG_NS, E, S, build, fill, marks };
+
   const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, v));
   const round = (/** @type {number} */ v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
   const short = (/** @type {number} */ v) => {
@@ -737,10 +766,13 @@
     s.textContent = CSS;
     doc.head.appendChild(s);
   }
-  const HATCH = `<defs><pattern id="uasx-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="currentColor" opacity=".10"/><line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="2" opacity=".45"/></pattern></defs>`;
+  const HATCH = S("defs", null, S("pattern", { id: "uasx-hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
+    S("rect", { width: 6, height: 6, fill: "currentColor", opacity: ".10" }), S("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "currentColor", "stroke-width": 2, opacity: ".45" })));
   /** A time axis group the explorer animates each frame: the playhead line and the dimmed future (no re-render). */
   function playhead(/** @type {any} */ ctx, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, dir = "x", r = ctx.range) {
-    return `<g data-axis data-dir="${dir}" data-r0="${r[0]}" data-r1="${r[1]}" data-p0="${dir === "x" ? x0 : y0}" data-p1="${dir === "x" ? x1 : y1}" data-q0="${dir === "x" ? y0 : x0}" data-q1="${dir === "x" ? y1 : x1}"><rect data-future x="${x1}" y="${y0}" width="0" height="${y1 - y0}"/><line data-playhead x1="${x0}" x2="${x0}" y1="${y0}" y2="${y1}"/></g>`;
+    const X = dir === "x";
+    return S("g", { "data-axis": true, "data-dir": dir, "data-r0": r[0], "data-r1": r[1], "data-p0": X ? x0 : y0, "data-p1": X ? x1 : y1, "data-q0": X ? y0 : x0, "data-q1": X ? y1 : x1 },
+      S("rect", { "data-future": true, x: x1, y: y0, width: 0, height: y1 - y0 }), S("line", { "data-playhead": true, x1: x0, x2: x0, y1: y0, y2: y1 }));
   }
   function movePlayheads(/** @type {Element} */ el, /** @type {number} */ t) {
     for (const g of el.querySelectorAll("[data-axis]")) {
@@ -759,8 +791,27 @@
       line?.setAttribute("visibility", off ? "hidden" : "visible");
     }
   }
+  /**
+   * Timed HTML rows (`data-at="<ms>"`, in time order) get `uasx-future` after the playhead and `uasx-next` on the first
+   * future row. While playing, the pane follows the newest past row; a paused pane is never scrolled.
+   */
+  function moveTimedRows(/** @type {any} */ pane, /** @type {number} */ t, /** @type {boolean} */ running) {
+    const rows = pane.querySelectorAll("[data-at]");
+    if (!rows.length) return;
+    let last = null, next = null;
+    for (const n of rows) {
+      const fut = +n.dataset.at > t;
+      n.classList.toggle("uasx-future", fut);
+      n.classList.toggle("uasx-next", fut && !next);
+      if (!fut) last = n; else if (!next) next = n;
+    }
+    if (!running || !last?.getBoundingClientRect) return;
+    const p = pane.getBoundingClientRect(), r = last.getBoundingClientRect();
+    if (r.bottom > p.bottom - 8) pane.scrollTop += r.bottom - p.bottom + 48;
+    else if (r.top < p.top) pane.scrollTop -= p.top - r.top + 48;
+  }
   /** Provenance badge: recorded | derived | estimate | unavailable. */
-  const prov = (/** @type {string} */ p, /** @type {string} */ title = "") => `<span class="uasx-prov" data-p="${esc(p)}" title="${esc(title || p)}">${esc(p)}</span>`;
+  const prov = (/** @type {string} */ p, /** @type {string} */ title = "") => E("span", { class: "uasx-prov", "data-p": p, title: title || p }, p);
 
   /** Describes the summary line at the playhead (also the screen-reader live summary when paused). */
   function summarize(/** @type {any} */ v, /** @type {any} */ struct) {
@@ -776,55 +827,56 @@
     return parts.join(" · ");
   }
 
-  /** Inspector HTML for an inspect() detail. Payloads come from sanitized recordings; still truncated for display. */
-  function inspectorHtml(/** @type {any} */ d, /** @type {any} */ ctx) {
-    if (!d) return `<p class="uasx-note">Select a mark, row or list item to inspect it. Enter inspects the focused item; Escape returns the keyboard to the deck.</p>`;
-    const kv = (/** @type {[string, any][]} */ rows) => `<dl>${rows.filter(([, v]) => v != null && v !== "").map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
-    const btn = (/** @type {string} */ r, /** @type {string} */ label) => `<button type="button" data-ref="${esc(r)}">${esc(label)}</button>`;
-    const path = (d.path || []).map((/** @type {any} */ p) => btn(ref("session", p.id), `${p.kind === "subagent" ? "⑂ " : ""}${p.label}`)).join(" › ");
-    const views = `<nav aria-label="Open in view">${ctx.views.map((/** @type {any} */ m) => `<button type="button" data-mode="${esc(m.id)}">${esc(m.glyph || "")} ${esc(m.label)}</button>`).join("")}</nav>`;
+  /** Inspector nodes for an inspect() detail. Payloads come from sanitized recordings; still truncated for display. */
+  function inspector(/** @type {any} */ d, /** @type {any} */ ctx) {
+    if (!d) return E("p", { class: "uasx-note" }, "Select a mark, row or list item to inspect it. Enter inspects the focused item; Escape returns the keyboard to the deck.");
+    const kv = (/** @type {[string, any][]} */ rows) => E("dl", null, rows.filter(([, v]) => v != null && v !== "").map(([k, v]) => [E("dt", null, k), E("dd", null, v)]));
+    const btn = (/** @type {string} */ r, /** @type {string} */ label) => E("button", { type: "button", "data-ref": r }, label);
+    const path = (d.path || []).map((/** @type {any} */ p, /** @type {number} */ i) => [i ? " › " : "", btn(ref("session", p.id), `${p.kind === "subagent" ? "⑂ " : ""}${p.label}`)]);
+    const views = E("nav", { "aria-label": "Open in view" }, ctx.views.map((/** @type {any} */ m) => E("button", { type: "button", "data-mode": m.id }, `${m.glyph || ""} ${m.label}`)));
     if (d.kind === "session") {
       const s = d.session, m = s.metrics || {}, inc = s.inclusive || {};
-      return `<h4>● ${esc(s.label)} <span class="uasx-note">${esc(s.kind)}</span></h4><nav aria-label="Session path">${path}</nav>${kv([
-        ["relation", esc(s.relation) + (s.evidence ? ` (fork ${s.evidence.fork != null ? "recorded" : "not recorded"}, join ${s.evidence.join != null ? "recorded" : "not recorded"})` : "")],
+      return [E("h4", null, `● ${s.label} `, E("span", { class: "uasx-note" }, s.kind)), E("nav", { "aria-label": "Session path" }, path), kv([
+        ["relation", `${s.relation ?? ""}` + (s.evidence ? ` (fork ${s.evidence.fork != null ? "recorded" : "not recorded"}, join ${s.evidence.join != null ? "recorded" : "not recorded"})` : "")],
         ["lifetime", `${fmt.clock(s.start)} → ${fmt.clock(s.end)} (${fmt.ms(s.end - s.start)})${s.open ? " · open (no completion recorded)" : ""}`],
-        ["models", esc((s.models || []).join(", ") || "none recorded")],
+        ["models", (s.models || []).join(", ") || "none recorded"],
         ["calls", `${m.calls} own · ${inc.calls} incl. children`],
         ["tokens in/out", `${fmt.tok(m.input)} / ${fmt.tok(m.output)} own`],
         ["cache read", fmt.tok(m.cacheRead)],
-        ["cost", `${fmt.aic(s.cost?.exclusive?.value)} own ${prov(s.cost?.exclusive?.kind || "unavailable", s.cost?.exclusive?.source)} · ${fmt.aic(s.cost?.inclusive?.value)} incl.`],
+        ["cost", [`${fmt.aic(s.cost?.exclusive?.value)} own `, prov(s.cost?.exclusive?.kind || "unavailable", s.cost?.exclusive?.source), ` · ${fmt.aic(s.cost?.inclusive?.value)} incl.`]],
         ["busy", `${fmt.ms(m.busyMs)} of ${fmt.ms(m.durationMs)}`],
         ["tools", `${m.tools} (${m.toolFailures} failed) · args ${fmt.chars(m.argChars)} · results ${fmt.chars(m.resultChars)}`],
         ["peak context", m.peakContext ? fmt.tok(m.peakContext) : "unavailable"],
-      ])}<nav aria-label="Children">${(s.children || []).map((/** @type {string} */ c) => btn(ref("session", c), `↳ ${ctx.sessionLabel(c)}`)).join("")}</nav>${views}`;
+      ]), E("nav", { "aria-label": "Children" }, (s.children || []).map((/** @type {string} */ c) => btn(ref("session", c), `↳ ${ctx.sessionLabel(c)}`))), views];
     }
     const r = d.record || {}, e = d.event || {};
     const title = { call: "◆ Inference call", tool: "⚒ Tool call", rpc: "⧉ MCP message", network: "⌁ Network request", security: "⛨ Security decision", safeOutput: "✉ Safe output", compaction: "▤ Compaction", event: `${d.category?.glyph || "·"} ${e.type || "Event"}` }[/** @type {string} */ (d.kind)] || d.kind;
+    const str = (/** @type {any} */ v) => (v == null ? "" : String(v));
     const rows = /** @type {[string, any][]} */ ([["time", `${fmt.clock(r.t ?? e.t)}${r.t1 != null ? ` → ${fmt.clock(r.t1)}` : ""}`], ["session", d.session ? btn(ref("session", d.session), ctx.sessionLabel(d.session)) : ""]]);
     if (d.kind === "call") {
       const tk = r.tokens;
-      rows.push(["model", `${esc(r.model || "unrecorded")}${r.provider ? ` · ${esc(r.provider)}` : ""}`], ["purpose", esc(r.purpose || "")], ["latency", fmt.ms(r.latencyMs)]);
+      rows.push(["model", `${r.model || "unrecorded"}${r.provider ? ` · ${r.provider}` : ""}`], ["purpose", str(r.purpose)], ["latency", fmt.ms(r.latencyMs)]);
       if (tk) rows.push(["input", `${fmt.tok(tk.prompt)} (cached ${fmt.tok(tk.cacheRead)}, uncached ${fmt.tok(tk.uncached)})`], ["output", `${fmt.tok(tk.output)}${tk.reasoning ? ` · reasoning ${fmt.tok(tk.reasoning)}` : ""}`]);
       else rows.push(["tokens", "unavailable"]);
-      rows.push(["cost", `${fmt.aic(r.cost?.value)} ${prov(r.cost?.kind || "unavailable", r.cost?.source)}`]);
-      if (r.window) rows.push(["context", `${fmt.tok(tk?.prompt)} of ${fmt.tok(r.window)} (${fmt.pct((tk?.prompt || 0) / r.window)}) ${prov("recorded", r.windowSource)}`]);
+      rows.push(["cost", [`${fmt.aic(r.cost?.value)} `, prov(r.cost?.kind || "unavailable", r.cost?.source)]]);
+      if (r.window) rows.push(["context", [`${fmt.tok(tk?.prompt)} of ${fmt.tok(r.window)} (${fmt.pct((tk?.prompt || 0) / r.window)}) `, prov("recorded", r.windowSource)]]);
     } else if (d.kind === "tool") {
-      rows.push(["tool", esc(r.name)], ["server", `${esc(r.server || "—")}${r.serverSource ? ` (${esc(r.serverSource)})` : ""}`], ["outcome", r.open ? "no completion recorded" : r.ok === false ? "failed" : "ok"], ["duration", fmt.ms(r.durationMs)],
-        ["arguments", `${fmt.chars(r.args?.chars)}${r.args?.bytes != null ? ` · ${fmt.bytes(r.args.bytes)}` : ""} ${prov(r.args?.chars != null ? "recorded" : "unavailable", r.args?.source)}`],
-        ["result", `${fmt.chars(r.result?.chars)}${r.result?.bytes != null ? ` · ${fmt.bytes(r.result.bytes)}` : ""} ${prov(r.result?.chars != null ? "recorded" : "unavailable", r.result?.source)}`]);
+      rows.push(["tool", str(r.name)], ["server", `${r.server || "—"}${r.serverSource ? ` (${r.serverSource})` : ""}`], ["outcome", r.open ? "no completion recorded" : r.ok === false ? "failed" : "ok"], ["duration", fmt.ms(r.durationMs)],
+        ["arguments", [`${fmt.chars(r.args?.chars)}${r.args?.bytes != null ? ` · ${fmt.bytes(r.args.bytes)}` : ""} `, prov(r.args?.chars != null ? "recorded" : "unavailable", r.args?.source)]],
+        ["result", [`${fmt.chars(r.result?.chars)}${r.result?.bytes != null ? ` · ${fmt.bytes(r.result.bytes)}` : ""} `, prov(r.result?.chars != null ? "recorded" : "unavailable", r.result?.source)]]);
     } else if (d.kind === "security") {
-      rows.push(["decision", `${esc(r.severity)} · ${esc(r.kind)}`], ["label", esc(r.label)]);
-      if (r.cause) rows.push(["trigger", esc(r.cause)]);
-      if (r.host) rows.push(["destination", esc(r.host)]);
-      if (r.server) rows.push(["server", esc(r.server)]);
+      rows.push(["decision", `${str(r.severity)} · ${str(r.kind)}`], ["label", str(r.label)]);
+      if (r.cause) rows.push(["trigger", str(r.cause)]);
+      if (r.host) rows.push(["destination", str(r.host)]);
+      if (r.server) rows.push(["server", str(r.server)]);
     } else if (d.kind === "network") {
-      rows.push(["host", esc(r.host)], ["verdict", esc(r.verdict)], ["method", esc(r.method || "")], ["status", esc(r.status ?? "")]);
+      rows.push(["host", str(r.host)], ["verdict", str(r.verdict)], ["method", str(r.method)], ["status", str(r.status)]);
     } else if (d.kind === "safeOutput") {
-      rows.push(["type", esc(r.type)], ["status", esc(r.status)], ["staged", r.staged == null ? "not recorded" : String(r.staged)], ["executed", r.execution ? `${fmt.clock(r.execution.t)} ${esc(r.execution.status || "")}` : "not recorded"]);
+      rows.push(["type", str(r.type)], ["status", str(r.status)], ["staged", r.staged == null ? "not recorded" : String(r.staged)], ["executed", r.execution ? `${fmt.clock(r.execution.t)} ${r.execution.status || ""}` : "not recorded"]);
     } else if (d.kind === "rpc") {
-      rows.push(["server", esc(r.server)], ["method", esc(r.method)], ["tool", esc(r.tool || "")], ["latency", fmt.ms(r.latencyMs)], ["error", r.error ? esc(r.error) : ""]);
+      rows.push(["server", str(r.server)], ["method", str(r.method)], ["tool", str(r.tool)], ["latency", fmt.ms(r.latencyMs)], ["error", str(r.error)]);
     } else if (d.kind === "compaction") {
-      rows.push(["tokens", `${fmt.tok(r.pre)} → ${fmt.tok(r.post)}`], ["trigger", esc(r.trigger || "")], ["status", esc(r.status || "")]);
+      rows.push(["tokens", `${fmt.tok(r.pre)} → ${fmt.tok(r.post)}`], ["trigger", str(r.trigger)], ["status", str(r.status)]);
     }
     if (d.context && d.kind !== "call") rows.push(["context then", `${fmt.tok(d.context.tokens)}${d.context.window ? ` of ${fmt.tok(d.context.window)}` : ""}`]);
     const L = d.linked || {};
@@ -835,9 +887,10 @@
       ...(L.precedingTools || []).map((/** @type {number} */ x) => btn(ref("tool", x), `⚒ preceding tool #${x}`)),
       ...(r.overlap || []).map((/** @type {number} */ x) => btn(ref("tool", x), `⚒ overlapping tool #${x} (temporal only)`)),
       r.call != null && d.kind !== "call" ? btn(ref("call", r.call), "◆ inference call") : "",
-    ].filter(Boolean).join("");
+    ].filter(Boolean);
     const data = e.data ? JSON.stringify(e.data, null, 1) : "";
-    return `<h4>${esc(title)}</h4><nav aria-label="Session path">${path}</nav>${kv(rows)}${links ? `<nav aria-label="Linked records">${links}</nav>` : ""}${views}${e.type ? `<details><summary>UAS event ${esc(e.type)} (line ${esc(e.line ?? "?")}, sanitized)</summary><pre>${esc(data.length > 4000 ? `${data.slice(0, 4000)}\n… (${data.length - 4000} more characters)` : data)}</pre></details>` : ""}`;
+    return [E("h4", null, title), E("nav", { "aria-label": "Session path" }, path), kv(rows), links.length ? E("nav", { "aria-label": "Linked records" }, links) : null, views,
+      e.type ? E("details", null, E("summary", null, `UAS event ${e.type} (line ${e.line ?? "?"}, sanitized)`), E("pre", null, data.length > 4000 ? `${data.slice(0, 4000)}\n… (${data.length - 4000} more characters)` : data)) : null];
   }
 
   // ---------- built-in controls ----------
@@ -879,64 +932,64 @@
     el.classList.add("uasx");
     el.setAttribute("role", "region");
     el.setAttribute("aria-label", `UAS explorer${o.title ? `: ${o.title}` : ""}`);
-    el.innerHTML = `
-<p class="uasx-caption" data-group="caption" data-out="caption" aria-live="polite"></p>
-<div class="uasx-bar" role="toolbar" aria-label="Explorer controls">
-  <div class="uasx-modes" role="tablist" aria-label="Visualization" data-group="modes" data-out="modes"></div>
-  <span class="uasx-g" data-group="split"><label class="uasx-sr" for="uasx-split">Side-by-side view</label><select id="uasx-split" data-ctl="split" title="Side-by-side view"></select></span>
-  <span class="uasx-sep"></span>
-  <span class="uasx-g" data-group="session"><label class="uasx-sr" for="uasx-session">Session</label><select id="uasx-session" data-ctl="session" title="Focus a session and its children"></select>
-  <button type="button" data-act="parent" title="Go to the parent session (Backspace)">↰ Parent</button></span>
-  <span class="uasx-sep"></span>
-  <span class="uasx-g" data-group="search"><label class="uasx-sr" for="uasx-q">Search events</label><input id="uasx-q" type="search" data-ctl="text" placeholder="Search…" size="12"></span>
-  <span class="uasx-g" data-group="filters"><label class="uasx-sr" for="uasx-cat">Category</label><select id="uasx-cat" data-ctl="cat" title="Event category"></select>
-  <label class="uasx-sr" for="uasx-model">Model</label><select id="uasx-model" data-ctl="model" title="Model (inference and tools)"></select>
-  <label class="uasx-sr" for="uasx-tool">Tool</label><select id="uasx-tool" data-ctl="tool" title="Tool"></select></span>
-  <span class="uasx-sep"></span>
-  <span class="uasx-g" data-group="zoom"><button type="button" data-act="zoom-out" title="Zoom out (-)" aria-label="Zoom out">−</button><button type="button" data-act="zoom-fit" title="Whole recording (0)">Fit</button><button type="button" data-act="zoom-in" title="Zoom in around the playhead (+)" aria-label="Zoom in">+</button>
-  <output class="uasx-note" data-out="zoom"></output></span>
-  <button type="button" data-group="tracks" data-act="tracks" aria-expanded="false" aria-controls="uasx-tracks">Tracks</button>
-  <button type="button" class="uasx-story" data-group="story" data-act="story" hidden title="Restore the presenter's configuration">↺ Return to story</button>
-  <button type="button" data-group="link" data-act="link" title="Copy a link to this exact configuration">Link</button>
-  <button type="button" data-group="fullscreen" data-act="fullscreen" aria-pressed="false" title="Full screen (f); Escape exits" aria-label="Full screen">⛶</button>
-</div>
-<div class="uasx-main">
-  <div class="uasx-views"><div class="uasx-pane" data-pane="0"></div><div class="uasx-pane" data-pane="1" hidden></div></div>
-  <aside class="uasx-side" aria-label="Details">
-    <button type="button" class="uasx-close" data-act="close-side" title="Close the details panel" aria-label="Close details">×</button>
-    <div class="uasx-tracks" id="uasx-tracks" data-group="tracks" hidden><ol aria-label="Timeline tracks" data-out="tracks"></ol></div>
-    <section class="uasx-inspect" data-group="inspector" data-out="inspect" aria-live="polite" aria-label="Inspector" tabindex="-1"></section>
-  </aside>
-</div>
-<div class="uasx-transport" role="group" aria-label="Playback">
-  <span class="uasx-g" data-group="playback"><button type="button" data-act="reset" aria-label="Back to the start">⏮</button>
-  <button type="button" data-act="back" aria-label="Previous event (,)">◀︎│</button>
-  <button type="button" data-act="play" aria-label="Play">▶</button>
-  <button type="button" data-act="step" aria-label="Next event (.)">│▶︎</button></span>
-  <span class="uasx-g" data-group="scrubber"><input type="range" data-ctl="t" min="0" max="1" step="any" value="0" aria-label="Playback position">
-  <output class="uasx-clock" data-out="clock">0:00</output></span>
-  <span class="uasx-g" data-group="speed"><label class="uasx-sr" for="uasx-speed">Speed</label><select id="uasx-speed" data-ctl="speed" title="Playback speed (recording seconds per second)">${[1, 4, 16, 64, 256, 1024].map(x => `<option value="${x}">${x}×</option>`).join("")}</select></span>
-  <p class="uasx-live" data-group="summary" data-out="summary" aria-live="off"></p>
-  <p class="uasx-sr" data-out="describe" aria-live="polite"></p>
-</div>`;
+    const btn = (/** @type {Record<string, any>} */ a, /** @type {any[]} */ ...kids) => E("button", { type: "button", ...a }, ...kids);
+    const sel = (/** @type {string} */ id, /** @type {string} */ label, /** @type {Record<string, any>} */ a) => [E("label", { class: "uasx-sr", for: id }, label), E("select", { id, ...a })];
+    const sep = () => E("span", { class: "uasx-sep" });
+    fill(el, [
+      E("p", { class: "uasx-caption", "data-group": "caption", "data-out": "caption", "aria-live": "polite" }),
+      E("div", { class: "uasx-bar", role: "toolbar", "aria-label": "Explorer controls" },
+        E("div", { class: "uasx-modes", role: "tablist", "aria-label": "Visualization", "data-group": "modes", "data-out": "modes" }),
+        E("span", { class: "uasx-g", "data-group": "split" }, sel("uasx-split", "Side-by-side view", { "data-ctl": "split", title: "Side-by-side view" })),
+        sep(),
+        E("span", { class: "uasx-g", "data-group": "session" }, sel("uasx-session", "Session", { "data-ctl": "session", title: "Focus a session and its children" }),
+          btn({ "data-act": "parent", title: "Go to the parent session (Backspace)" }, "↰ Parent")),
+        sep(),
+        E("span", { class: "uasx-g", "data-group": "search" }, E("label", { class: "uasx-sr", for: "uasx-q" }, "Search events"),
+          E("input", { id: "uasx-q", type: "search", "data-ctl": "text", placeholder: "Search…", size: 12 })),
+        E("span", { class: "uasx-g", "data-group": "filters" }, sel("uasx-cat", "Category", { "data-ctl": "cat", title: "Event category" }),
+          sel("uasx-model", "Model", { "data-ctl": "model", title: "Model (inference and tools)" }), sel("uasx-tool", "Tool", { "data-ctl": "tool", title: "Tool" })),
+        sep(),
+        E("span", { class: "uasx-g", "data-group": "zoom" }, btn({ "data-act": "zoom-out", title: "Zoom out (-)", "aria-label": "Zoom out" }, "−"),
+          btn({ "data-act": "zoom-fit", title: "Whole recording (0)" }, "Fit"), btn({ "data-act": "zoom-in", title: "Zoom in around the playhead (+)", "aria-label": "Zoom in" }, "+"),
+          E("output", { class: "uasx-note", "data-out": "zoom" })),
+        btn({ "data-group": "tracks", "data-act": "tracks", "aria-expanded": "false", "aria-controls": "uasx-tracks" }, "Tracks"),
+        btn({ class: "uasx-story", "data-group": "story", "data-act": "story", hidden: true, title: "Restore the presenter's configuration" }, "↺ Return to story"),
+        btn({ "data-group": "link", "data-act": "link", title: "Copy a link to this exact configuration" }, "Link"),
+        btn({ "data-group": "fullscreen", "data-act": "fullscreen", "aria-pressed": "false", title: "Full screen (f); Escape exits", "aria-label": "Full screen" }, "⛶")),
+      E("div", { class: "uasx-main" },
+        E("div", { class: "uasx-views" }, E("div", { class: "uasx-pane", "data-pane": "0" }), E("div", { class: "uasx-pane", "data-pane": "1", hidden: true })),
+        E("aside", { class: "uasx-side", "aria-label": "Details" },
+          btn({ class: "uasx-close", "data-act": "close-side", title: "Close the details panel", "aria-label": "Close details" }, "×"),
+          E("div", { class: "uasx-tracks", id: "uasx-tracks", "data-group": "tracks", hidden: true }, E("ol", { "aria-label": "Timeline tracks", "data-out": "tracks" })),
+          E("section", { class: "uasx-inspect", "data-group": "inspector", "data-out": "inspect", "aria-live": "polite", "aria-label": "Inspector", tabindex: "-1" }))),
+      E("div", { class: "uasx-transport", role: "group", "aria-label": "Playback" },
+        E("span", { class: "uasx-g", "data-group": "playback" }, btn({ "data-act": "reset", "aria-label": "Back to the start" }, "⏮"),
+          btn({ "data-act": "back", "aria-label": "Previous event (,)" }, "◀︎│"), btn({ "data-act": "play", "aria-label": "Play" }, "▶"), btn({ "data-act": "step", "aria-label": "Next event (.)" }, "│▶︎")),
+        E("span", { class: "uasx-g", "data-group": "scrubber" }, E("input", { type: "range", "data-ctl": "t", min: 0, max: 1, step: "any", value: 0, "aria-label": "Playback position" }),
+          E("output", { class: "uasx-clock", "data-out": "clock" }, "0:00")),
+        E("span", { class: "uasx-g", "data-group": "speed" }, E("label", { class: "uasx-sr", for: "uasx-speed" }, "Speed"),
+          E("select", { id: "uasx-speed", "data-ctl": "speed", title: "Playback speed (recording seconds per second)" }, [1, 4, 16, 64, 256, 1024].map(x => E("option", { value: x }, `${x}×`)))),
+        E("p", { class: "uasx-live", "data-group": "summary", "data-out": "summary", "aria-live": "off" }),
+        E("p", { class: "uasx-sr", "data-out": "describe", "aria-live": "polite" })),
+    ]);
     const $ = (/** @type {string} */ s) => /** @type {any} */ (el.querySelector(s));
     const panes = [$('[data-pane="0"]'), $('[data-pane="1"]')];
     let gen = 0, rafId = 0, lastDescribe = "", inspected = /** @type {string|null} */ (null);
     const raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : (/** @type {Function} */ f) => setTimeout(f, 16);
-    const opt = (/** @type {string} */ v, /** @type {string} */ label, /** @type {string} */ cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
+    const opt = (/** @type {string} */ v, /** @type {string} */ label, /** @type {string} */ cur) => E("option", { value: v, selected: v === cur }, label);
 
     function controls() {
       const s = explorer.state, st = explorer.struct;
-      $('[data-out="modes"]').innerHTML = views().map(m => `<button type="button" role="tab" data-mode="${esc(m.id)}" aria-selected="${m.id === s.mode}" title="${esc(m.label)}">${esc(m.glyph || "")} ${esc(m.label)}</button>`).join("");
-      $('[data-ctl="split"]').innerHTML = opt("", "Single view", s.split) + views().filter(m => m.id !== s.mode).map(m => opt(m.id, `+ ${m.label}`, s.split)).join("");
+      fill($('[data-out="modes"]'), views().map(m => E("button", { type: "button", role: "tab", "data-mode": m.id, "aria-selected": String(m.id === s.mode), title: m.label }, `${m.glyph || ""} ${m.label}`)));
+      fill($('[data-ctl="split"]'), [opt("", "Single view", s.split), views().filter(m => m.id !== s.mode).map(m => opt(m.id, `+ ${m.label}`, s.split))]);
       if (st) {
         const order = [];
         const visit = (/** @type {string} */ id, /** @type {number} */ d) => { const x = st.sessions.find((/** @type {any} */ q) => q.id === id); if (!x) return; order.push([x, d]); for (const c of x.children || []) visit(c, d + 1); };
         for (const x of st.sessions.filter((/** @type {any} */ q) => !q.parent)) visit(x.id, 0);
-        $('[data-ctl="session"]').innerHTML = opt("", "All sessions", s.session) + order.map(([x, d]) => opt(x.id, `${" ".repeat(d * 2)}${x.kind === "subagent" ? "⑂ " : x.kind === "agent" ? "● " : ""}${x.label}`, s.session)).join("");
-        $('[data-ctl="cat"]').innerHTML = opt("", "All categories", s.filter.cat) + st.categories.filter((/** @type {any} */ c) => c.count).map((/** @type {any} */ c) => opt(c.id, `${c.glyph} ${c.label || c.id} (${c.count})`, s.filter.cat)).join("");
-        $('[data-ctl="model"]').innerHTML = opt("", "All models", s.filter.model) + st.catalogs.models.map((/** @type {string} */ m) => opt(m, m, s.filter.model)).join("");
-        $('[data-ctl="tool"]').innerHTML = opt("", "All tools", s.filter.tool) + st.catalogs.tools.slice(0, 300).map((/** @type {string} */ m) => opt(m, m, s.filter.tool)).join("");
+        fill($('[data-ctl="session"]'), [opt("", "All sessions", s.session), order.map(([x, d]) => opt(x.id, `${" ".repeat(d * 2)}${x.kind === "subagent" ? "⑂ " : x.kind === "agent" ? "● " : ""}${x.label}`, s.session))]);
+        fill($('[data-ctl="cat"]'), [opt("", "All categories", s.filter.cat), st.categories.filter((/** @type {any} */ c) => c.count).map((/** @type {any} */ c) => opt(c.id, `${c.glyph} ${c.label || c.id} (${c.count})`, s.filter.cat))]);
+        fill($('[data-ctl="model"]'), [opt("", "All models", s.filter.model), st.catalogs.models.map((/** @type {string} */ m) => opt(m, m, s.filter.model))]);
+        fill($('[data-ctl="tool"]'), [opt("", "All tools", s.filter.tool), st.catalogs.tools.slice(0, 300).map((/** @type {string} */ m) => opt(m, m, s.filter.tool))]);
         const tr = $('[data-ctl="t"]');
         tr.max = String(st.duration);
       }
@@ -950,14 +1003,16 @@
       const ctx = explorer.context({ width: panes[0].clientWidth });
       $('[data-out="zoom"]').textContent = `${ctx.zoom.label} zoom · ${fmt.ms(ctx.span)}`;
       $('[data-out="zoom"]').title = `Showing ${ctx.zoom.reveal}`;
-      $('[data-out="tracks"]').innerHTML = s.tracks.map((/** @type {any} */ t, /** @type {number} */ i) => {
+      fill($('[data-out="tracks"]'), s.tracks.map((/** @type {any} */ t, /** @type {number} */ i) => {
         const m = getModule(t.id, "track");
         const avail = explorer.struct && m.available ? m.available(explorer.struct) : true;
-        return `<li><label><input type="checkbox" data-track="${esc(t.id)}" ${t.on ? "checked" : ""}> ${esc(m.glyph || "")} ${esc(m.label)}${avail === true ? "" : ` <span class="uasx-note" title="${esc(avail)}">(not recorded)</span>`}</label>
-<button type="button" data-track-act="up" data-i="${i}" aria-label="Move ${esc(m.label)} up" ${i ? "" : "disabled"}>↑</button><button type="button" data-track-act="down" data-i="${i}" aria-label="Move ${esc(m.label)} down" ${i < s.tracks.length - 1 ? "" : "disabled"}>↓</button>
-<button type="button" data-track-act="less" data-i="${i}" aria-label="Less prominent">−</button><button type="button" data-track-act="more" data-i="${i}" aria-label="More prominent">+</button>
-<button type="button" data-track-act="expand" data-i="${i}" aria-pressed="${t.expanded}" aria-label="Expand ${esc(m.label)}">⤢</button></li>`;
-      }).join("");
+        const act = (/** @type {string} */ a, /** @type {string} */ label, /** @type {string} */ text, /** @type {Record<string, any>} */ more = {}) => E("button", { type: "button", "data-track-act": a, "data-i": i, "aria-label": label, ...more }, text);
+        return E("li", null,
+          E("label", null, E("input", { type: "checkbox", "data-track": t.id, checked: !!t.on }), ` ${m.glyph || ""} ${m.label}`, avail === true ? "" : [" ", E("span", { class: "uasx-note", title: avail }, "(not recorded)")]),
+          act("up", `Move ${m.label} up`, "↑", { disabled: !i }), act("down", `Move ${m.label} down`, "↓", { disabled: i >= s.tracks.length - 1 }),
+          act("less", "Less prominent", "−"), act("more", "More prominent", "+"),
+          act("expand", `Expand ${m.label}`, "⤢", { "aria-pressed": String(!!t.expanded) }));
+      }));
     }
 
     async function renderPanes() {
@@ -970,22 +1025,22 @@
       const descs = [];
       for (let k = 0; k < 2; k++) {
         const pane = panes[k], id = ids[k];
-        if (!id) { if (pane.dataset.mod) getModule(pane.dataset.mod, "view")?.dispose?.(pane); pane.innerHTML = ""; pane.dataset.mod = ""; continue; }
+        if (!id) { if (pane.dataset.mod) getModule(pane.dataset.mod, "view")?.dispose?.(pane); fill(pane, []); pane.dataset.mod = ""; continue; }
         const m = getModule(id, "view");
         const ctx = explorer.context({ width: pane.clientWidth - 14, height: pane.clientHeight - (ids.length > 1 ? 26 : 6), mode: id });
         const avail = m.available ? m.available(explorer.struct) : true;
-        if (avail !== true) { pane.innerHTML = `<h3>${esc(m.glyph)} ${esc(m.label)}</h3><p class="uasx-note">${esc(avail)}</p>`; continue; }
+        if (avail !== true) { fill(pane, [E("h3", null, `${m.glyph || ""} ${m.label}`), E("p", { class: "uasx-note" }, avail)]); continue; }
         let data;
-        try { data = await explorer.data(m, ctx); } catch (e) { if (g === gen) pane.innerHTML = `<p class="uasx-note">Could not query the recording: ${esc(/** @type {any} */ (e)?.message || e)}</p>`; continue; }
+        try { data = await explorer.data(m, ctx); } catch (e) { if (g === gen) fill(pane, E("p", { class: "uasx-note" }, `Could not query the recording: ${/** @type {any} */ (e)?.message || e}`)); continue; }
         if (g !== gen) return; // a newer render superseded this one: never paint stale results
         if (pane.dataset.mod && pane.dataset.mod !== id) getModule(pane.dataset.mod, "view")?.dispose?.(pane);
         pane.dataset.mod = id;
         const scroll = pane.scrollTop;
-        pane.innerHTML = `<h3 id="uasx-h-${k}">${esc(m.glyph || "")} ${esc(m.label)}</h3><div data-body></div>`;
+        fill(pane, [E("h3", { id: `uasx-h-${k}` }, `${m.glyph || ""} ${m.label}`), E("div", { "data-body": true })]);
         const body = pane.querySelector("[data-body]");
         m.render(body, data, ctx);
         const svg = body.querySelector("svg");
-        if (svg && !svg.querySelector("#uasx-hatch")) svg.insertAdjacentHTML("afterbegin", HATCH);
+        if (svg && !svg.querySelector("#uasx-hatch")) svg.insertBefore(build(doc, HATCH), svg.firstChild);
         pane.scrollTop = scroll;
         descs.push(`${m.label}: ${m.describe(data, ctx)}`);
         markSelection();
@@ -1009,17 +1064,17 @@
       const d = s.sel ? await explorer.inspect(s.sel).catch(() => null) : null;
       if (inspected !== s.sel) return;
       const ctx = explorer.context({});
-      $('[data-out="inspect"]').innerHTML = inspectorHtml(d, { ...ctx, views: views() });
+      fill($('[data-out="inspect"]'), inspector(d, { ...ctx, views: views() }));
     }
     function frame(/** @type {any} */ f) {
       const st = explorer.struct;
       if (!f || !st) return;
-      for (const p of panes) if (!p.hidden) movePlayheads(p, f.t);
+      const running = f.status === "RUNNING";
+      for (const p of panes) if (!p.hidden) { movePlayheads(p, f.t); moveTimedRows(p, f.t, running); }
       const tr = $('[data-ctl="t"]');
       if (doc.activeElement !== tr) tr.value = String(f.t);
       tr.setAttribute("aria-valuetext", `${fmt.clock(f.t)} of ${fmt.clock(st.duration)}`);
       $('[data-out="clock"]').textContent = `${fmt.clock(f.t)} / ${fmt.clock(st.duration)}`;
-      const running = f.status === "RUNNING";
       const play = $('[data-act="play"]');
       play.textContent = running ? "⏸" : "▶";
       play.setAttribute("aria-label", running ? "Pause" : "Play");
@@ -1331,7 +1386,7 @@
         el.removeEventListener("click", onClick); el.removeEventListener("change", onChange); el.removeEventListener("input", onInput);
         el.removeEventListener("keydown", onKey); el.removeEventListener("wheel", onWheel);
         el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerup", onUp);
-        el.innerHTML = "";
+        fill(el, []);
       },
     };
   }
@@ -1422,11 +1477,11 @@
 
   return {
     SELF_URL, CONTROLS, resolveControls, PALETTE, SHAPES, ZOOM, LAYOUTS, STATE_KEYS, REF_KINDS, COLLECTION_REF,
-    esc, fmt, clamp, scale, shape, treemap, packRows, detailed, zoomLevel, playhead, prov, summarize,
+    dom, esc, fmt, clamp, scale, shape, treemap, packRows, detailed, zoomLevel, playhead, prov, summarize,
     ref, parseRef, itemRef, inspectArg,
     validate, register, unregister, getModule, modules,
     defaults, composeTracks, applyPatch, normalize, encodeState, decodeState, hashParam,
     stepPatch, findSession, resolveStory,
-    localEngine, simEngine, Explorer, mount, inspectorHtml, slide, create, injectCss,
+    localEngine, simEngine, Explorer, mount, inspector, slide, create, injectCss,
   };
 });

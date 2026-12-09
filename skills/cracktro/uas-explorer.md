@@ -131,7 +131,7 @@ moves the same explorer between perspectives without recreating the engine.
 
 | Field | Meaning |
 |---|---|
-| `mode` | Main view: `timeline`, `branches`, `models`, `context`, `mcp`, `economics`, `security` (or any registered view) |
+| `mode` | Main view: `timeline`, `chat`, `branches`, `models`, `context`, `mcp`, `economics`, `security` (or any registered view) |
 | `split` | A second view side by side, sharing selection and time |
 | `tracks` | Timeline tracks in order: an id, or `{ id, weight, expanded, on }` |
 | `layout` | Branches layout: `git`, `swimlane`, `tree`, `spacetime` or `flame` |
@@ -216,6 +216,7 @@ Views (`mode`):
 | View | Representations | Best for |
 |---|---|---|
 | `timeline` | Composable tracks on one shared time axis, with a brush to zoom | Correlating dimensions over time |
+| `chat` | The whole trace as one scrolling conversation: agents speak on the left, prompts, tools and controls answer on the right, and a git graph in the centre gives each agent its own coloured lane that forks when it joins and merges when it is done. Bubbles state sizes, durations and outcomes once; the opposite column shows the same message as an unlabelled shape (context gauge, token stack, payload bars). Follows the playhead while playing | Narrating a run end to end |
 | `branches` | Git graph, swimlanes, call tree with exclusive and inclusive metrics, space-time diagram, flame chart | Delegation, concurrency and per-branch cost |
 | `models` | Per-model token stacks, a session × model matrix, a routing and transition log, a latency scatter | Which models ran, and why |
 | `context` | Occupancy curve against the window, composition blocks, compaction and reset markers, parent and child comparison | Context pressure |
@@ -231,6 +232,7 @@ menu or from a story.
 
 **Selecting views for a story.** Tie each view to the question it answers:
 
+- The run as a story, message by message: `chat`, played from the start.
 - Delegation and concurrency: `branches` (git graph).
 - Cost: `economics`, then `branches` in the `tree` layout for exclusive and inclusive figures.
 - Context: `context` with `compare` set to the parent and the child.
@@ -318,19 +320,33 @@ CracktroUASExplorer.register({
   interactions: ["inspect calls"],
   zoom: { run: "per-session totals", event: "per call" },
   missing: "Sessions without cache telemetry show a dotted outline, not 0%.",
-  lifecycle: "stateless: renders strings; no timers",  // what it holds and how it is released
+  lifecycle: "stateless: builds nodes; no timers",  // what it holds and how it is released
   available: S => S.capabilities.some(c => c.id === "inference" && c.supported) || "No inference calls recorded.",
   query: ctx => ({ s: { from: "calls", where: ctx.where("calls"), range: ctx.range, groupBy: "session",
     measures: { hit: ["sum", "tokens.cacheRead"], input: ["sum", "tokens.input"] }, items: false } }),
-  render(el, data, ctx) { /* write SVG or HTML; mark inspectable items with data-ref (ctx.itemRef / ctx.ref) */ },
+  render(el, data, ctx) {                              // mark inspectable items with data-ref (ctx.itemRef / ctx.ref)
+    const { E, fill } = CracktroUASExplorer.dom;
+    fill(el, E("p", { "data-ref": ctx.ref("session", "s1") }, `${data.s.total} cached tokens`));
+  },
   describe: (data, ctx) => "One sentence describing the finding.",
 });
 ```
 
 `validate(module)` reports the declarations that are missing. A track implements `lane(data, ctx, box)` instead of
-`render` and returns SVG for its box. Queries run in the worker and are cached. Modules must not keep timers or
+`render` and returns an SVG node tree for its box.
+
+Modules build DOM nodes and never parse markup: do not read or write `innerHTML`, `outerHTML` or
+`insertAdjacentHTML`; the only allowed `innerHTML` write is `""` to clear an element. `CracktroUASExplorer.dom` provides
+the helpers. `E(tag, attrs, ...children)` and `S(tag, attrs, ...children)` describe HTML and SVG elements. Children
+may be nodes, strings (inserted as text, so no escaping is needed) or nested arrays. `null`, `false` and `""` are
+skipped. An attribute set to `true` is written empty, and one set to `null` or `false` is omitted.
+`fill(el, tree)` clears `el` and appends the built tree, and `build(doc, tree)` returns a node or fragment. Queries run in the worker and are cached. Modules must not keep timers or
 listeners after `render` returns. The explorer re-renders from shared state and releases the DOM when it detaches,
 so a stateless module needs no cleanup. Declare anything it does hold in `lifecycle`.
+
+Views do not re-render when only the playhead moves. To make HTML rows follow playback, give each one `data-at="<ms>"`:
+the explorer marks rows after the playhead `uasx-future`, the first of them `uasx-next`, and scrolls the view to keep
+the next row visible while playing.
 
 ## Testing and debugging
 
