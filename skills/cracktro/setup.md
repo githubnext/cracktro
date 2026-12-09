@@ -147,7 +147,9 @@ Show `deck`, `url` and deployment; get confirmation before writing. Reinstall th
 commit or vendor it. Gitignore `<skill-dir>` when inside the repository. For the `release` field, use the
 reviewed immutable release tag from `<skill-dir>/SKILL.md` `metadata.github-ref`, without `refs/tags/`.
 If the skill was not installed from a release, reinstall a release first.
-Commit the scaffolded deck, including `runtime.js`, `pdf.js`, `debug.js` and `fonts/`; the page loads them. Record:
+Commit the scaffolded deck, including `runtime.js`, `pdf.js`, `debug.js`, `fonts/` and `README.md`; the page
+loads the engine files, and the README (written only when missing) explains how to bootstrap a Cracktro update
+without the installed skill. Record:
 
 - People: `people: mascots` (default; Mona and Ducky), or `people: github` only with author opt-in and
   consent for real logins/avatars.
@@ -202,7 +204,8 @@ Gitignored; reinstall after a fresh clone (`cracktro-setup` does this on demand)
     gh skill install githubnext/cracktro skills/cracktro@<release> --agent universal --force
 
 CI pins the same `release` (<workflow file and step, or "none">). To upgrade, change `release` here
-and in CI, reinstall, rerun the scaffold and commit refreshed engine files.
+and in CI, reinstall, rerun the scaffold and commit refreshed engine files. The deck's `README.md`
+bootstraps this on request.
 
 ## Docs system
 

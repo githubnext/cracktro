@@ -91,6 +91,23 @@ test("setup skill installs the release for the universal agent", () => {
   assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
 });
 
+test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps an existing one", t => {
+  const dir = fixture(t);
+  const readme = join(dir, "deck/README.md");
+  const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--minimal"], { cwd: dir, encoding: "utf8" });
+  assert.match(run(), /new: [^\n]*deck\/README\.md/);
+  const text = readFileSync(readme, "utf8");
+  assert.match(text, /`release` from `\.github\/cracktro\.md`/);
+  assert.match(text, /releases\/latest/);
+  assert.match(text, /gh skill install githubnext\/cracktro "skills\/cracktro@\$tag_name" --agent universal --force/);
+  assert.match(text, /\.agents\/skills\/cracktro\/update\.md/);
+  assert.doesNotMatch(text, /gh skill install[^\n]*--pin/);
+
+  writeFileSync(readme, "custom\n");
+  assert.match(run(), /new: none/);
+  assert.equal(readFileSync(readme, "utf8"), "custom\n");
+});
+
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
