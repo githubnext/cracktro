@@ -21,7 +21,7 @@ const { readFileSync } = require("node:fs");
 const vm = require("node:vm");
 const listeners = new Map();
 globalThis.self = globalThis;
-globalThis.postMessage = (data, transfer) => parentPort.postMessage(data, transfer || []);
+globalThis.postMessage = data => parentPort.postMessage(data);
 globalThis.addEventListener = (type, fn) => {
   const wrap = type === "message" ? data => fn({ data })
     : type === "unhandledrejection" ? reason => fn({ reason })
@@ -63,7 +63,7 @@ export function nodeWorker(model) {
     return {
       thread: w,
       get exited() { return exited; },
-      postMessage: (/** @type {any} */ m, /** @type {any[]} */ t) => w.postMessage(m, t || []),
+      postMessage: (/** @type {string} */ m) => w.postMessage(m),
       addEventListener(/** @type {string} */ type, /** @type {Function} */ fn) {
         const wrap = type === "message" ? (/** @type {any} */ data) => fn({ data })
           : type === "error" ? (/** @type {any} */ error) => fn({ error, message: error?.message })

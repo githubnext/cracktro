@@ -5,8 +5,8 @@
  *   - Worker (simulator authors): CracktroSim.simulator({ service, types, state, init, step, publicState, ... }).
  * The window side never runs simulation code: it only spawns workers, sends typed RPCs and delivers snapshots.
  * Transport: correlated envelopes over postMessage with deadlines, cancellation, gRPC status codes and credit-based
- * server streaming (WatchState). Payloads are validated against message descriptors on both sides; optional proto3
- * binary wire encoding with transferable buffers. No dependencies.
+ * server streaming (WatchState). Every frame is JSON text and payloads use the proto3 JSON mapping (no binary
+ * encoding); they are validated against message descriptors on both sides. No dependencies.
  *
  * Browser: window.CracktroSim (load after runtime.js). Worker: the same script, loaded by the generated bootstrap.
  * Node: require()/import (tests and tools; see ../sim.mjs). Types: CracktroDeck.Sim in runtime.d.ts.
@@ -136,144 +136,111 @@
     return coerce(s, t, v, any, at);
   }
 
-  // ---------- proto3 binary wire codec ----------
-  const enc = typeof TextEncoder === "function" ? new TextEncoder() : null, dec = typeof TextDecoder === "function" ? new TextDecoder() : null;
-  class Writer {
-    constructor() { this.buf = new Uint8Array(64); this.len = 0; }
-    /** @param {number} n */
-    need(n) {
-      if (this.len + n <= this.buf.length) return;
-      const next = new Uint8Array(Math.max(this.buf.length * 2, this.len + n));
-      next.set(this.buf.subarray(0, this.len));
-      this.buf = next;
-    }
-    /** @param {number} v */
-    varint(v) {
-      this.need(10);
-      if (v < 0) {
-        let b = BigInt.asUintN(64, BigInt(v));
-        while (b > 127n) { this.buf[this.len++] = Number(b & 127n) | 128; b >>= 7n; }
-        this.buf[this.len++] = Number(b);
-        return;
-      }
-      while (v > 127) { this.buf[this.len++] = (v % 128) | 128; v = Math.floor(v / 128); }
-      this.buf[this.len++] = v;
-    }
-    /** @param {number} f @param {number} w */
-    tag(f, w) { this.varint(f * 8 + w); }
-    /** @param {Uint8Array} b */
-    bytes(b) { this.varint(b.length); this.need(b.length); this.buf.set(b, this.len); this.len += b.length; }
-    /** @param {number} v */
-    double(v) { this.need(8); new DataView(this.buf.buffer).setFloat64(this.len, v, true); this.len += 8; }
-    /** @param {number} v */
-    float(v) { this.need(4); new DataView(this.buf.buffer).setFloat32(this.len, v, true); this.len += 4; }
-    done() { return this.buf.slice(0, this.len); }
-  }
-  const WIRE = { double: 1, float: 5, bytes: 2, string: 2 };
-  const wireOf = (/** @type {string} */ t) => WIRE[/** @type {"double"} */ (t)] ?? 0;
-  /** @param {Writer} w @param {any} s @param {string} t @param {any} v @param {any} any @param {string} owner @param {string} field */
-  function writeScalar(w, s, t, v, any, owner, field) {
-    if (t === "double") w.double(v);
-    else if (t === "float") w.float(v);
-    else if (t === "bool") w.varint(v ? 1 : 0);
-    else if (t === "string") w.bytes(/** @type {TextEncoder} */ (enc).encode(v));
-    else if (t === "bytes") w.bytes(v);
-    else if (s.enums[t]) w.varint(s.enums[t].indexOf(v));
-    else if (t === ANY) {
-      const [ts, tt] = any[`${owner}.${field}`];
-      const inner = new Writer();
-      inner.tag(1, 2); inner.bytes(/** @type {TextEncoder} */ (enc).encode(`type.googleapis.com/${ts.package ? ts.package + "." : ""}${tt}`));
-      inner.tag(2, 2); inner.bytes(encode(ts, tt, v, any));
-      w.bytes(inner.done());
-    } else if (s.messages[t]) w.bytes(encode(s, t, v, any));
-    else w.varint(v);
-  }
+  // ---------- proto3 JSON mapping: the only wire format ----------
+  // Every frame is JSON text. Payloads use the canonical proto3 JSON mapping (what gRPC JSON transcoding uses):
+  // lowerCamelCase field names, enums by name, 64-bit integers as decimal strings, bytes as base64, non-finite
+  // doubles as "NaN"/"Infinity"/"-Infinity", google.protobuf.Any as { "@type": url, ...fields }.
+  const typeUrl = (/** @type {any} */ s, /** @type {string} */ t) => `type.googleapis.com/${s.package ? s.package + "." : ""}${t}`;
+  const b64 = (/** @type {Uint8Array} */ u8) => {
+    let str = "";
+    for (let i = 0; i < u8.length; i += 0x8000) str += String.fromCharCode.apply(null, /** @type {any} */ (u8.subarray(i, i + 0x8000)));
+    return btoa(str);
+  };
+  const unb64 = (/** @type {string} */ str) => {
+    const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/")), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  };
+  const numOut = (/** @type {number} */ v) => Number.isFinite(v) ? v : Number.isNaN(v) ? "NaN" : v > 0 ? "Infinity" : "-Infinity";
+  /** JSON-safe copy of a domain payload whose message type is not known on this side yet (checked by the receiver). @param {any} v @returns {any} */
+  const plainJson = v => v instanceof Uint8Array ? b64(v)
+    : ArrayBuffer.isView(v) ? Array.from(/** @type {any} */ (v), numOut)
+    : Array.isArray(v) ? v.map(plainJson)
+    : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, plainJson(x)]))
+    : typeof v === "number" ? numOut(v) : v;
+
   /**
-   * Encodes a coerced message as proto3 binary (packed repeated scalars, Any as type_url + value).
-   * @param {any} s @param {string} type @param {any} value @param {any} [any] @returns {Uint8Array}
+   * Renders a coerced message in the proto3 JSON mapping.
+   * @param {any} s @param {string} type @param {any} value @param {Record<string, [any, string]>} [any] @returns {any}
    */
-  function encode(s, type, value, any) {
-    const w = new Writer();
-    for (const [field, [n, t, label]] of Object.entries(s.messages[type])) {
-      const v = value[field];
-      if (v === undefined) continue;
-      const scalar = SCALARS.has(t) || !!s.enums[t];
-      if (label === "repeated") {
-        if (!v.length) continue;
-        if (scalar && t !== "string" && t !== "bytes") {
-          const inner = new Writer();
-          for (const x of v) writeScalar(inner, s, t, x, any, type, field);
-          w.tag(n, 2); w.bytes(inner.done());
-        } else for (const x of v) { w.tag(n, scalar ? wireOf(t) : 2); writeScalar(w, s, t, x, any, type, field); }
-        continue;
-      }
-      if (label !== "optional" && scalar && (v === 0 || v === false || v === "" || (v instanceof Uint8Array && !v.length) ||
-        (s.enums[t] && v === s.enums[t][0]))) continue;
-      w.tag(n, scalar ? wireOf(t) : 2);
-      writeScalar(w, s, t, v, any, type, field);
-    }
-    return w.done();
-  }
-  /** @param {any} s @param {string} type @param {Uint8Array} bytes @param {any} [any] */
-  function decode(s, type, bytes, any) {
-    const fields = Object.entries(s.messages[type]);
-    const byNumber = new Map(fields.map(([name, [n, t, label]]) => [n, { name, t, label }]));
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    let pos = 0;
-    const varint = () => {
-      let result = 0, mul = 1, i = 0, big = 0n;
-      for (;;) {
-        if (pos >= bytes.length) throw fail("DATA_LOSS", `${type}: truncated varint`);
-        const b = bytes[pos++];
-        if (i >= 7) big |= BigInt(b & 127) << BigInt(7 * i);
-        else result += (b & 127) * mul;
-        mul *= 128; i++;
-        if (b < 128) break;
-      }
-      if (i > 7) return Number(BigInt.asIntN(64, BigInt(result) + big));
-      return result;
-    };
-    const chunk = () => { const n = varint(); if (pos + n > bytes.length) throw fail("DATA_LOSS", `${type}: truncated field`); const b = bytes.subarray(pos, pos + n); pos += n; return b; };
-    /** @param {string} t @param {number} wire @param {string} name */
-    const readOne = (t, wire, name) => {
-      if (t === "double") { const v = view.getFloat64(pos, true); pos += 8; return v; }
-      if (t === "float") { const v = view.getFloat32(pos, true); pos += 4; return v; }
-      if (t === "bool") return varint() !== 0;
-      if (t === "string") return /** @type {TextDecoder} */ (dec).decode(chunk());
-      if (t === "bytes") return chunk().slice();
-      if (s.enums[t]) { const i = varint(); if (!s.enums[t][i]) throw fail("DATA_LOSS", `${type}.${name}: unknown enum value ${i}`); return s.enums[t][i]; }
-      if (t === ANY) {
-        const [ts, tt] = any[`${type}.${name}`];
-        const inner = decode(ANY_SCHEMA, "Any", chunk());
-        const expected = `type.googleapis.com/${ts.package ? ts.package + "." : ""}${tt}`;
-        if (inner.typeUrl !== expected) throw fail("INVALID_ARGUMENT", `${type}.${name}: expected ${expected}, got ${inner.typeUrl}`);
-        return decode(ts, tt, inner.value, any);
-      }
-      if (s.messages[t]) return decode(s, t, chunk(), any);
-      if (wire !== 0) throw fail("DATA_LOSS", `${type}.${name}: wire type ${wire} for ${t}`);
-      return varint();
-    };
+  function toJson(s, type, value, any) {
     /** @type {any} */
     const out = {};
-    while (pos < bytes.length) {
-      const key = varint(), n = Math.floor(key / 8), wire = key % 8, f = byNumber.get(n);
-      if (!f) { // skip unknown fields (forward compatibility)
-        if (wire === 0) varint(); else if (wire === 1) pos += 8; else if (wire === 5) pos += 4; else if (wire === 2) chunk();
-        else throw fail("DATA_LOSS", `${type}: unsupported wire type ${wire}`);
-        continue;
-      }
-      if (f.label === "repeated") {
-        const list = out[f.name] || (out[f.name] = []);
-        if (wire === 2 && (SCALARS.has(f.t) || s.enums[f.t]) && f.t !== "string" && f.t !== "bytes") {
-          const end = pos + varint();
-          while (pos < end) list.push(readOne(f.t, wireOf(f.t), f.name));
-        } else list.push(readOne(f.t, wire, f.name));
-      } else out[f.name] = readOne(f.t, wire, f.name);
+    for (const [field, [, t, label]] of Object.entries(s.messages[type])) {
+      const v = value[field];
+      if (v === undefined) continue;
+      out[field] = label === "repeated" ? Array.from(v, x => jsonOne(s, t, x, any, type, field)) : jsonOne(s, t, v, any, type, field);
     }
-    return coerce(s, type, out, any);
+    return out;
   }
-
-  const ANY_SCHEMA = { package: "google.protobuf", enums: {}, messages: { Any: { typeUrl: [1, "string"], value: [2, "bytes"] } } };
+  /** @param {any} s @param {string} t @param {any} v @param {any} any @param {string} owner @param {string} field @returns {any} */
+  function jsonOne(s, t, v, any, owner, field) {
+    if (t === "double" || t === "float") return numOut(v);
+    if (t === "int64" || t === "uint64") return String(v);
+    if (t === "bytes") return b64(v);
+    if (t === ANY) {
+      const target = any && any[`${owner}.${field}`];
+      if (!target || target[1] === "*") return plainJson(v);
+      return { "@type": typeUrl(target[0], target[1]), ...toJson(target[0], target[1], v, any) };
+    }
+    if (s.messages[t]) return toJson(s, t, v, any);
+    return v;
+  }
+  /**
+   * Parses a proto3 JSON message strictly (unknown fields, wrong types and a mismatched Any "@type" are
+   * INVALID_ARGUMENT) and returns the coerced value. An Any without "@type" is read as the expected type.
+   * @param {any} s @param {string} type @param {any} json @param {Record<string, [any, string]>} [any]
+   */
+  const fromJson = (s, type, json, any) => coerce(s, type, parseMsg(s, type, json, any, type), any);
+  /** @param {any} s @param {string} type @param {any} json @param {any} any @param {string} path @returns {any} */
+  function parseMsg(s, type, json, any, path) {
+    const fields = s.messages[type];
+    if (!fields) throw fail("INTERNAL", `${path}: unknown message type ${type}`);
+    if (json === undefined || json === null) return {};
+    if (typeof json !== "object" || Array.isArray(json)) throw fail("INVALID_ARGUMENT", `${path}: expected ${type} JSON object`);
+    /** @type {any} */
+    const out = {};
+    for (const [key, v] of Object.entries(json)) {
+      const f = fields[key];
+      if (!f) throw fail("INVALID_ARGUMENT", `${path}: unknown field "${key}" in ${type}`);
+      if (v === null) continue;
+      const [, t, label] = f, at = `${path}.${key}`;
+      if (label !== "repeated") out[key] = parseOne(s, t, v, any, at, type, key);
+      else if (!Array.isArray(v)) throw fail("INVALID_ARGUMENT", `${at}: expected repeated ${t} (JSON array)`);
+      else out[key] = v.map((x, i) => parseOne(s, t, x, any, `${at}[${i}]`, type, key));
+    }
+    return out;
+  }
+  /** @param {any} s @param {string} t @param {any} v @param {any} any @param {string} at @param {string} owner @param {string} field @returns {any} */
+  function parseOne(s, t, v, any, at, owner, field) {
+    const bad = (/** @type {string} */ what) => { throw fail("INVALID_ARGUMENT", `${at}: expected ${what} (proto3 JSON)`); };
+    switch (t) {
+      case "double": case "float":
+        if (typeof v === "number") return v;
+        if (v === "NaN") return NaN;
+        if (v === "Infinity") return Infinity;
+        if (v === "-Infinity") return -Infinity;
+        return typeof v === "string" && v.trim() !== "" && Number.isFinite(+v) ? +v : bad(t);
+      case "int32": case "uint32": case "int64": case "uint64": {
+        if (typeof v !== "string") return v;
+        if (!/^-?\d+$/.test(v) || !Number.isSafeInteger(+v)) bad(`${t} (a safe integer)`);
+        return +v;
+      }
+      case "bytes": return typeof v === "string" ? unb64(v) : bad("bytes (base64 string)");
+      case ANY: {
+        const target = any && any[`${owner}.${field}`];
+        if (!target) throw fail("INVALID_ARGUMENT", `${at}: no type is registered for this Any field`);
+        if (target[1] === "*") return v;
+        if (!v || typeof v !== "object" || Array.isArray(v)) bad("google.protobuf.Any object");
+        const { "@type": url, ...rest } = v, expected = typeUrl(target[0], target[1]);
+        if (url !== undefined && url !== expected) throw fail("INVALID_ARGUMENT", `${at}: expected @type ${expected}, got ${url}`);
+        return parseMsg(target[0], target[1], rest, any, at);
+      }
+    }
+    if (s.enums[t]) return typeof v === "number" && Number.isInteger(v) && s.enums[t][v] ? s.enums[t][v] : v;
+    if (s.messages[t]) return parseMsg(s, t, v, any, at);
+    return v;
+  }
 
   // ---------- the cracktro.sim.v1 contract (mirrors sim.proto; a test keeps them identical) ----------
   const STATUS = ["STATUS_UNSPECIFIED", "CREATED", "INITIALIZING", "READY", "RUNNING", "PAUSED", "COMPLETED", "CANCELLED", "FAILED", "DISPOSED"];
@@ -402,43 +369,42 @@
     return () => new Promise(r => setTimeout(r, 0));
   })();
 
-  // ---------- transport: correlated envelopes over a MessagePort-like endpoint ----------
-  // Envelope: { cs: 1, k: kind, id, ... } with kinds
-  //   call   { m: "/pkg.Service/Method", t: timeoutMs, p: payload, b: binary }  client -> server
-  //   msg    { p, b }                    one streamed response message          server -> client
-  //   end    { p?, b?, s: status }       unary response (p) or stream trailer   server -> client
-  //   cancel {}                           client cancels call id (RST_STREAM)   client -> server
-  //   ack    { n }                        stream credit (WINDOW_UPDATE)         client -> server
-  //   fatal  { s }                        worker-level failure                  server -> client
-  const isEnvelope = (/** @type {any} */ d) => d && typeof d === "object" && d.cs === 1 && typeof d.k === "string";
-  /** @param {any} p @param {Transferable[]} list */
-  const collectBuffers = (p, list, depth = 0) => {
-    if (!p || typeof p !== "object" || depth > 8) return list;
-    if (ArrayBuffer.isView(p)) { if (p.byteOffset === 0 && p.byteLength === p.buffer.byteLength) list.push(p.buffer); return list; }
-    if (p instanceof ArrayBuffer) { list.push(p); return list; }
-    for (const v of Array.isArray(p) ? p : Object.values(p)) collectBuffers(v, list, depth + 1);
-    return list;
+  // ---------- transport: correlated JSON frames over a MessagePort-like endpoint ----------
+  // Every frame is a JSON text string { "cs": 1, "k": kind, "id": n, ... }; payloads `p` are proto3 JSON.
+  //   call   { m: "/pkg.Service/Method", t: timeoutMs, p }  request (HEADERS + DATA)        client -> server
+  //   msg    { p }                    one streamed response message                        server -> client
+  //   end    { p?, s: status }        unary response (p) or stream trailer (grpc-status)   server -> client
+  //   cancel {}                       client cancels call id (RST_STREAM)                  client -> server
+  //   ack    { n }                    stream credit (WINDOW_UPDATE)                        client -> server
+  //   fatal  { s }                    worker-level failure                                 server -> client
+  //   ready  {}                       the worker is listening                              server -> client
+  const frame = (/** @type {any} */ env) => JSON.stringify({ cs: 1, ...env });
+  /** @param {any} d @returns {any} */
+  const parseFrame = d => {
+    if (typeof d !== "string" || !d.startsWith('{"cs":1')) return null;
+    try { const m = JSON.parse(d); return m && m.cs === 1 && typeof m.k === "string" ? m : null; } catch { return null; }
   };
 
   /**
-   * Serves typed RPCs on an endpoint ({ post(msg, transfer), listen(fn) }).
+   * Serves typed RPCs on an endpoint ({ post(frame), listen(fn) }) that carries JSON text frames.
    * `resolveMethod(path)` returns { request, response, stream, schema, any, handler } or null.
-   * @param {{ post: (m: any, t?: Transferable[]) => void, listen: (fn: (m: any) => void) => () => void }} endpoint
+   * @param {{ post: (m: string) => void, listen: (fn: (m: any) => void) => () => void }} endpoint
    * @param {(path: string) => any} resolveMethod
    */
   function serve(endpoint, resolveMethod) {
     /** @type {Map<number, { token: CancelToken, stream?: any }>} */
     const calls = new Map();
-    const post = (/** @type {any} */ msg, /** @type {Transferable[]} */ transfer = []) => endpoint.post({ cs: 1, ...msg }, transfer);
-    const finish = (/** @type {number} */ id, /** @type {any} */ status, /** @type {any} */ payload, binary = false, /** @type {Transferable[]} */ transfer = []) => {
+    const post = (/** @type {any} */ msg) => endpoint.post(frame(msg));
+    const finish = (/** @type {number} */ id, /** @type {any} */ status, /** @type {any} */ payload) => {
       const call = calls.get(id);
       if (!call) return;
       calls.delete(id);
       call.token.release();
-      post(payload === undefined ? { k: "end", id, s: status } : { k: "end", id, s: status, p: payload, b: binary || undefined }, transfer);
+      post(payload === undefined ? { k: "end", id, s: status } : { k: "end", id, s: status, p: payload });
     };
-    const unlisten = endpoint.listen(async (/** @type {any} */ msg) => {
-      if (!isEnvelope(msg)) return;
+    const unlisten = endpoint.listen(async (/** @type {any} */ raw) => {
+      const msg = parseFrame(raw);
+      if (!msg) return;
       const { id } = msg;
       if (msg.k === "cancel") { calls.get(id)?.token.cancel(fail("CANCELLED", "call cancelled by client")); return; }
       if (msg.k === "ack") { calls.get(id)?.stream?.ack(msg.n || 1); return; }
@@ -448,31 +414,24 @@
       /** @type {any} */
       let timer;
       if (msg.t > 0) timer = setTimeout(() => token.cancel(fail("DEADLINE_EXCEEDED", `deadline of ${msg.t}ms exceeded`)), msg.t);
-      const done = (/** @type {any} */ status, /** @type {any} */ payload, binary = false, /** @type {Transferable[]} */ transfer = []) => {
+      const done = (/** @type {any} */ status, /** @type {any} */ payload) => {
         clearTimeout(timer);
-        finish(id, status, payload, binary, transfer);
+        finish(id, status, payload);
       };
       const m = resolveMethod(msg.m);
       if (!m) return done({ code: Code.UNIMPLEMENTED, message: `unknown method ${msg.m}` });
       let request;
       try {
-        request = msg.b ? decode(m.schema, m.request, msg.p, m.any) : coerce(m.schema, m.request, msg.p, m.any);
+        request = fromJson(m.schema, m.request, msg.p, m.any);
       } catch (e) { return done(toStatus(e)); }
-      const binary = !!msg.b;
-      /** @param {any} value */
-      const pack = value => {
-        const v = coerce(m.schema, m.response, value, m.any);
-        if (binary) { const bytes = encode(m.schema, m.response, v, m.any); return { p: bytes, transfer: [bytes.buffer] }; }
-        return { p: v, transfer: m.transfer ? collectBuffers(v, []) : [] };
-      };
+      const pack = (/** @type {any} */ value) => toJson(m.schema, m.response, coerce(m.schema, m.response, value, m.any), m.any);
       try {
         if (m.stream) {
           const stream = {
             /** @param {any} value */
             send(value) {
               if (!calls.has(id)) return false;
-              const { p, transfer } = pack(value);
-              post({ k: "msg", id, p, b: binary || undefined }, transfer);
+              post({ k: "msg", id, p: pack(value) });
               return true;
             },
             /** @param {number} n */
@@ -487,8 +446,7 @@
         } else {
           const result = await m.handler(request, { token, deadline: msg.t, id });
           token.throwIfCancelled();
-          const { p, transfer } = pack(result);
-          done({ code: Code.OK, message: "" }, p, binary, transfer);
+          done({ code: Code.OK, message: "" }, pack(result));
         }
       } catch (e) {
         done(toStatus(token.cancelled && !(e instanceof SimError && e.code !== Code.CANCELLED) ? token.reason : e));
@@ -503,50 +461,49 @@
 
   /**
    * Client half of the transport. `types(path)` resolves { schema, request, response, any, stream }.
-   * @param {{ post: (m: any, t?: Transferable[]) => void, listen: (fn: (m: any) => void) => () => void }} endpoint
+   * @param {{ post: (m: string) => void, listen: (fn: (m: any) => void) => () => void }} endpoint
    */
-  function channel(endpoint, { binary = false, onStale = () => {}, onFatal = (/** @type {any} */ _e) => {} } = {}) {
+  function channel(endpoint, { onStale = () => {}, onFatal = (/** @type {any} */ _e) => {} } = {}) {
     let serial = 0, closed = /** @type {SimError | null} */ (null);
     /** @type {Map<number, any>} */
     const pending = new Map();
-    const unlisten = endpoint.listen((/** @type {any} */ msg) => {
-      if (!isEnvelope(msg)) return;
+    const unlisten = endpoint.listen((/** @type {any} */ raw) => {
+      const msg = parseFrame(raw);
+      if (!msg) return;
       if (msg.k === "fatal") { onFatal(fromStatus(msg.s)); return; }
       const call = pending.get(msg.id);
       if (!call) { if (msg.k === "msg") onStale(msg); return; }
       try {
         if (msg.k === "msg" && call.stream) {
-          const value = msg.b ? decode(call.m.schema, call.m.response, msg.p, call.m.any) : coerce(call.m.schema, call.m.response, msg.p, call.m.any);
-          call.onMessage(value, msg.b ? msg.p.byteLength : 0);
-          if (pending.has(msg.id)) endpoint.post({ cs: 1, k: "ack", id: msg.id, n: 1 });
+          call.onMessage(fromJson(call.m.schema, call.m.response, msg.p, call.m.any), raw.length);
+          // Credit is returned from a later task so timers and input interleave with a busy stream (a synchronous
+          // ack lets the next snapshot arrive inside the same message drain and starve everything else).
+          const id = msg.id;
+          setTimeout(() => { if (pending.has(id)) endpoint.post(frame({ k: "ack", id, n: 1 })); }, 0);
         } else if (msg.k === "end") {
           pending.delete(msg.id);
           clearTimeout(call.timer);
           call.unlink?.();
           if (msg.s.code !== Code.OK) call.reject(fromStatus(msg.s));
           else if (call.stream) call.resolve(undefined);
-          else call.resolve(msg.b ? decode(call.m.schema, call.m.response, msg.p, call.m.any) : coerce(call.m.schema, call.m.response, msg.p, call.m.any));
+          else call.resolve(fromJson(call.m.schema, call.m.response, msg.p, call.m.any));
         }
       } catch (e) {
         // A response that breaks the contract fails the call (INTERNAL) instead of reaching the slide.
         pending.delete(msg.id);
         clearTimeout(call.timer);
-        endpoint.post({ cs: 1, k: "cancel", id: msg.id });
+        endpoint.post(frame({ k: "cancel", id: msg.id }));
         call.reject(e instanceof SimError ? fail("INTERNAL", `invalid response from simulator: ${e.message}`) : e);
       }
     });
     /**
      * @param {string} path @param {any} m @param {any} request
-     * @param {{ timeout?: number, signal?: AbortSignal, binary?: boolean, onMessage?: (v: any, bytes: number) => void }} [opts]
+     * @param {{ timeout?: number, signal?: AbortSignal, onMessage?: (v: any, chars: number) => void }} [opts]
      */
     function call(path, m, request, opts = {}) {
       if (closed) return Promise.reject(closed);
-      let payload, transfer = /** @type {Transferable[]} */ ([]);
-      const bin = opts.binary ?? binary;
-      try {
-        const v = coerce(m.schema, m.request, request, m.any);
-        if (bin) { payload = encode(m.schema, m.request, v, m.any); transfer = [payload.buffer]; } else payload = v;
-      } catch (e) { return Promise.reject(e); }
+      let payload;
+      try { payload = toJson(m.schema, m.request, coerce(m.schema, m.request, request, m.any), m.any); } catch (e) { return Promise.reject(e); }
       const id = ++serial;
       return new Promise((resolve, reject) => {
         const entry = { m, resolve, reject, stream: !!m.stream, onMessage: opts.onMessage, timer: /** @type {any} */ (undefined), unlink: /** @type {any} */ (undefined) };
@@ -556,7 +513,7 @@
           pending.delete(id);
           clearTimeout(entry.timer);
           entry.unlink?.();
-          if (!closed) endpoint.post({ cs: 1, k: "cancel", id });
+          if (!closed) endpoint.post(frame({ k: "cancel", id }));
           reject(e);
         };
         const timeout = opts.timeout ?? 0;
@@ -568,7 +525,7 @@
           entry.unlink = () => opts.signal?.removeEventListener("abort", on);
         }
         /** @type {any} */ (entry).abort = abort;
-        endpoint.post({ cs: 1, k: "call", id, m: path, t: timeout > 0 ? timeout : 0, p: payload, b: bin || undefined }, transfer);
+        endpoint.post(frame({ k: "call", id, m: path, t: timeout > 0 ? timeout : 0, p: payload }));
       });
     }
     return {
@@ -1038,7 +995,7 @@
       const [, svc, name] = m;
       if (svc === SERVICE && METHODS[/** @type {"Start"} */ (name)]) {
         const [request, response, stream] = METHODS[/** @type {"Start"} */ (name)];
-        return { schema: CONTRACT, request, response, stream: !!stream, any: domainAny, handler: handlers[name], transfer: !!def.transfer };
+        return { schema: CONTRACT, request, response, stream: !!stream, any: domainAny, handler: handlers[name] };
       }
       if (svc === qualified && commands[name]) {
         const c = commands[name];
@@ -1079,7 +1036,7 @@
     if (typeof scope.postMessage !== "function" || typeof scope.addEventListener !== "function" || typeof scope.document !== "undefined")
       throw fail("FAILED_PRECONDITION", "CracktroSim.simulator() runs inside a simulator worker; use CracktroSim.create() from slides");
     const endpoint = {
-      post: (/** @type {any} */ m, /** @type {Transferable[]} */ t) => scope.postMessage(m, t || []),
+      post: (/** @type {string} */ m) => scope.postMessage(m),
       listen: (/** @type {(m: any) => void} */ fn) => {
         const on = (/** @type {MessageEvent} */ e) => fn(e.data);
         scope.addEventListener("message", on);
@@ -1090,7 +1047,7 @@
     const fatal = (/** @type {any} */ e) => server.fatal(e && (e.reason || e.error || e));
     scope.addEventListener("error", fatal);
     scope.addEventListener("unhandledrejection", fatal);
-    scope.postMessage({ cs: 1, k: "ready", id: 0 });
+    scope.postMessage(frame({ k: "ready", id: 0 }));
     return h;
   }
 
@@ -1191,12 +1148,10 @@
     worker.addEventListener("error", onError);
     worker.addEventListener("messageerror", onError);
     const endpoint = {
-      post: (/** @type {any} */ m, /** @type {Transferable[]} */ t) => { if (!stats.terminated) worker.postMessage(m, t || []); },
+      post: (/** @type {string} */ m) => { if (!stats.terminated) worker.postMessage(m); },
       listen: (/** @type {(m: any) => void} */ fn) => { inbox.add(fn); return () => inbox.delete(fn); },
     };
     const ch = channel(endpoint, { onStale: () => { stats.snapshots.stale++; }, onFatal: e => crash(e) });
-    // binary wire (proto3 + transferred buffers) once the domain schema is known; Initialize always uses clones
-    const wire = () => ({ binary: opts.wire === "binary" && !!domain });
     const base = (/** @type {string} */ m) => {
       const [request, response, stream] = METHODS[/** @type {"Start"} */ (m)];
       return { schema: CONTRACT, request, response, stream: !!stream, any: anyTypes };
@@ -1230,7 +1185,7 @@
     };
     const unary = (/** @type {string} */ method, /** @type {any} */ req, /** @type {any} */ o = {}) => {
       if (closed) return Promise.reject(fail("FAILED_PRECONDITION", `${address} is closed`));
-      return timed(method, () => ch.call(`/${SERVICE}/${method}`, base(method), req, { timeout, ...wire(), ...o })).then(track);
+      return timed(method, () => ch.call(`/${SERVICE}/${method}`, base(method), req, { timeout, ...o })).then(track);
     };
 
     const reportListenerError = (/** @type {any} */ e) => {
@@ -1258,9 +1213,8 @@
       const t = now();
       if (lastAt) sn.rateHz = sn.rateHz * 0.8 + (1000 / Math.max(1, t - lastAt)) * 0.2;
       lastAt = t;
-      if (bytes) { sn.bytes += bytes; sn.lastBytes = bytes; } else if (instrumented() && domain) {
-        try { const b = encode(domain, info.stateType, snap.state).length; sn.bytes += b; sn.lastBytes = b; } catch { /* unmeasurable */ }
-      }
+      // JSON frame length in UTF-16 code units (== bytes for ASCII payloads); free to measure, so always on
+      sn.bytes += bytes; sn.lastBytes = bytes;
       latest = Object.freeze(snap);
       log.snap("%s #%d t=%d %s", address, snap.sequence, snap.position.time, snap.status);
       for (const fn of [...listeners]) { sn.delivered++; try { fn(latest); } catch (e) { reportListenerError(e); } }
@@ -1324,7 +1278,7 @@
         if (!d) throw fail("UNIMPLEMENTED", `${info.service} has no method ${method}`);
         const local = (/** @type {string} */ t) => t.slice(t.lastIndexOf(".") + 1);
         return timed(method, () => ch.call(`/${info.service}/${method}`,
-          { schema: domain, request: local(d.requestType), response: local(d.responseType), any: {} }, req, { timeout, ...wire(), ...o }));
+          { schema: domain, request: local(d.requestType), response: local(d.responseType), any: {} }, req, { timeout, ...o }));
       },
       /** Typed client: handle.commands.Arrive(req) is handle.call("Arrive", req). */
       commands: /** @type {Record<string, (req?: any, o?: any) => Promise<any>>} */ ({}),
@@ -1386,7 +1340,7 @@
         ch.call(`/${SERVICE}/WatchState`, base("WatchState"), {
           delivery: opts.delivery?.mode === "queue" ? "QUEUE" : "COALESCE", window: opts.delivery?.window ?? 2,
           maxQueue: opts.delivery?.maxQueue ?? 8, maxRateHz: opts.delivery?.maxRateHz ?? 0,
-        }, { onMessage: deliver, ...wire() }).catch(() => {});
+        }, { onMessage: deliver }).catch(() => {});
       }
       return res;
     })();
@@ -1500,7 +1454,7 @@
 
   return {
     Code, CODES, SimError, CancelToken, STATUS, CONTRACT, SERVICE, METHODS,
-    compile, coerce, encode, decode, toProto, serve, channel, prng,
+    compile, coerce, toJson, fromJson, toProto, serve, channel, prng,
     simulator, host, create, attach, closeAll, diagnostics, find, goto,
     /** Turns expensive instrumentation (per-call log, snapshot sizes) on or off for every simulator. */
     instrument: (/** @type {boolean} */ on = true) => { instrumentAll = !!on; return instrumentAll; },

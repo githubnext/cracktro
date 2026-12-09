@@ -1578,7 +1578,6 @@ declare namespace CracktroDeck.Sim {
     publishHz?: number;
     checkpointEvery?: number;
     maxCheckpoints?: number;
-    transfer?: boolean;
     init(config: C, ctx: Context<C>): I | Promise<I>;
     /** Advances one step: returns the new logical time, undefined (time + dt or the peeked event time) or false (completed). */
     step(internal: I, ctx: Context<C>): number | void | false | Promise<number | void | false>;
@@ -1602,7 +1601,6 @@ declare namespace CracktroDeck.Sim {
     timeout?: number;
     initTimeout?: number;
     closeTimeout?: number;
-    wire?: "clone" | "binary";
     delivery?: { mode?: "coalesce" | "queue"; window?: number; maxQueue?: number; maxRateHz?: number };
     recordLimit?: number;
     record?: number;
