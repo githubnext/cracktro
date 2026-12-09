@@ -53,6 +53,48 @@
     }, { enabled: true, namespace, extend: (/** @type {string} */ sub, sep = ":") => debugLog(`${namespace}${sep}${sub}`) });
     return log;
   };
+  // Presentation-aware diagnostics (diagnose.js beside runtime.js, loaded by controller.diagnose()). Only ?diagnose
+  // (or window.CRACKTRO_DIAGNOSE) turns on the costly instrumentation: element creation sites and early errors.
+  const DIAGNOSE = (() => {
+    try {
+      return new URLSearchParams(location.search).has("diagnose") || !!(/** @type {any} */ (window).CRACKTRO_DIAGNOSE);
+    } catch {
+      return false;
+    }
+  })();
+  /** @type {WeakMap<Element, string>} */
+  const diagSites = new WeakMap();
+  /** @type {CracktroDeck.DiagnosticError[]} */
+  const diagErrors = [];
+  /** @type {Map<string, string>} */
+  const diagModules = new Map();
+  /** @type {Promise<CracktroDeck.Diagnostics> | null} */
+  let diagnoseApi = null;
+  if (DIAGNOSE) {
+    const E = /** @type {{ stackTraceLimit?: number }} */ (/** @type {unknown} */ (Error));
+    E.stackTraceLimit = Math.max(E.stackTraceLimit || 0, 30);
+    const where = (/** @type {any} */ t) => (t instanceof Element ? `${t.localName}${t.id ? `#${t.id}` : ""}` : undefined);
+    addEventListener("error", e => {
+      const t = /** @type {any} */ (e.target);
+      // the element rides along non-enumerably so diagnose.js can scope the error to its slide
+      if (t && t !== window && t instanceof Element) diagErrors.push(Object.defineProperty({ kind: "resource", message: `failed to load ${t.getAttribute("src") || t.getAttribute("href") || ""}`, target: where(t), url: /** @type {any} */ (t).currentSrc || /** @type {any} */ (t).src || /** @type {any} */ (t).href }, "element", { value: t }));
+      else diagErrors.push({ kind: "exception", message: String(e.message || e.error), source: e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : undefined });
+    }, true);
+    addEventListener("unhandledrejection", e => diagErrors.push({ kind: "rejection", message: String(e.reason?.message ?? e.reason) }));
+  }
+  // The first stack frame outside runtime.js: where the deck asked for this element.
+  /** @template {Element} T @param {T} el @returns {T} */
+  const diagMark = el => {
+    const stack = new Error().stack?.split("\n") || [];
+    for (const line of stack) {
+      const m = /((?:https?|file):\/\/[^\s()]+):(\d+):(\d+)/.exec(line);
+      if (m && m[1] !== RUNTIME_SRC) {
+        diagSites.set(el, `${m[1]}:${m[2]}:${m[3]}`);
+        break;
+      }
+    }
+    return el;
+  };
   const dbgNav = debugLog("cracktro:nav");
   const dbgPdf = debugLog("cracktro:pdf");
   // ---------- helpers ----------
@@ -68,7 +110,7 @@
     el.append(...kids.flat(Infinity).filter(k => k != null));
     return el;
   };
-  const h = (tag, attrs = {}, ...kids) => populateElement(document.createElement(tag), attrs, kids);
+  const h = (tag, attrs = {}, ...kids) => populateElement(DIAGNOSE ? diagMark(document.createElement(tag)) : document.createElement(tag), attrs, kids);
   // Only runtime chrome uses this builder. Public h(), slide classes and author CSS stay verbatim.
   const chromeClass = name => /^(?:(?:prv|fz|smp|shr|tmr|lby|tourp|awd|evd|evb|cc|kb|ph|ct-a11y)(?:-[\w-]+)?|bg|gridc|wash|progress|skt|dots|drow|stp|vnb|vnb-t|arrows|notes|snd|fzb|smb|ntb|ksb|ccb|vcb|pwb|tmb|wzb|shb|mob|drb|ink|ink-pad|proto|xbadge)$/.test(name) && !["cc-on", "evd-hold", "tmr-vt"].includes(name) ? `cr-${name}` : name;
   const chromeClasses = names => String(names).replace(/\S+/g, chromeClass);
@@ -79,7 +121,7 @@
   /** @overload @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids @returns {HTMLElement | SVGSVGElement} */
   /** @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
   function deckElement(tag, attrs = {}, ...kids) {
-    return tag === "svg" ? populateElement(document.createElementNS(SVG_NS, tag), attrs, kids, true) : h(tag, attrs, ...kids);
+    return tag === "svg" ? populateElement(DIAGNOSE ? diagMark(document.createElementNS(SVG_NS, tag)) : document.createElementNS(SVG_NS, tag), attrs, kids, true) : h(tag, attrs, ...kids);
   }
 
   // A desktop mobile layout viewport, not a change to the deck's authoring coordinates.
@@ -2232,7 +2274,10 @@
   // The current slide's clock: performance.now() minus the time it spent parked off screen (a tour left by a jump and
   // resumed with B), so its timed steps continue from where they stopped. tick(t) gets the same clock.
   let clockOff = 0;
-  const now = () => performance.now() - clockOff;
+  // diagnose.js pins the clock to seek timed and tick-driven slides deterministically; null in normal presentation.
+  /** @type {number | null} */
+  let clockPin = null;
+  const now = () => clockPin ?? performance.now() - clockOff;
   const motionSubs = new Set();
   osReduced.addEventListener?.("change", () => motionSubs.forEach(f => f()));
   // Keep original media text so motion and explicit desktop viewport overrides can be combined safely.
@@ -2274,6 +2319,7 @@
 
   // ---------- runtime styles ----------
   const runtimeCss = (W, H) => chromeSelector(`
+    .cr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .cr-reveal-item { transition: opacity .3s ease, transform .3s ease, outline-color .3s ease; }
     .cr-reveal-item.cr-reveal-future { opacity: .16; transform: translateY(8px); }
     .cr-reveal-item.cr-reveal-previous { opacity: 1; transform: none; }
@@ -3517,6 +3563,10 @@
     if (typeof mod.build !== "function") throw new Error(`CracktroDeck.slide: #${mod.id} needs build(services)`);
     if (MODULES.some(m => m.id === mod.id)) throw new Error(`CracktroDeck.slide: #${mod.id} is registered twice`);
     MODULES.push(mod);
+    if (DIAGNOSE) {
+      const src = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src;
+      if (src) diagModules.set(mod.id, src);
+    }
   }
   /** @param {CracktroDeck.SlideModule[]} modules @param {CracktroDeck.Services & Record<string, any>} kit @returns {CracktroDeck.Slide[]} */
   const buildModules = (modules, kit) =>
@@ -5378,7 +5428,9 @@
     function stepSlide(direction) {
       if (parked() || redT) return false;
       settlement.invalidate();
+      const before = stepCapture();
       if ((direction > 0 ? slides[cur].onNext : slides[cur].onPrev)?.call(slides[cur])) {
+        stepAnnounce(direction, before);
         sfx.touch();
         sfx.step(direction);
         post({ t: "step", d: direction, n: cur });
@@ -8761,6 +8813,110 @@
     const toggleCap = () => setCap((capPref = !capOn));
     paintCap();
 
+    // ---------- step descriptions ----------
+    // Every consumed step gets a short text description, announced once the step settles through a polite live
+    // region (screen readers speak it; it never steals focus). The text is, in order: the slide's describe(step,
+    // total, direction), the slides.md Steps item for that step (captions.js `steps`, or reading.js), or a derived
+    // summary of the text blocks the step made visible (data-say on a block or an ancestor overrides its words).
+    // The diagnose library (engine/diagnose.js) calls the same functions per animation sub-step, so its descriptions
+    // and the live announcements agree. Nothing runs until a step is taken.
+    const stepLive = h("div", { class: "cr-live", role: "status", "aria-live": "polite", "aria-atomic": "true" });
+    document.body.append(stepLive);
+    /** @type {CracktroDeck.StepAnnouncement[]} */
+    const stepLog = [];
+    const authoredSteps = (/** @type {string} */ id) => {
+      const list = CAP.steps?.[id] ?? window.CracktroReading?.[id]?.steps;
+      return Array.isArray(list) ? list : null;
+    };
+    const STEP_SKIP = /^(script|style|template|noscript|defs|title|desc)$/;
+    // Visible text blocks of the current slide, in DOM order: Map<block element, text>. A block is the nearest
+    // non-inline ancestor of an element with its own text (or an img with alt, or role=img with a label); it counts
+    // as visible when one of its text elements renders at effective opacity >= 0.5 inside the stage.
+    function stepTexts(root = slides[cur]?.el) {
+      /** @type {Map<Element, string>} */
+      const out = new Map();
+      if (!root) return out;
+      const sr = stage.getBoundingClientRect();
+      const opacityOf = (/** @type {Element} */ el) => {
+        let o = 1;
+        for (let n = /** @type {Element | null} */ (el); n && n !== stage; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+        return o;
+      };
+      for (const el of root.querySelectorAll("*")) {
+        if (STEP_SKIP.test(el.localName) || el.closest('[aria-hidden="true"], .notes, .cr-notes')) continue;
+        const media = el.localName === "img" ? el.getAttribute("alt") : el.getAttribute("role") === "img" ? el.getAttribute("aria-label") : null;
+        const own = media ?? [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").replace(/\s+/g, " ").trim();
+        if (!own) continue;
+        let block = el;
+        if (media == null)
+          while (block.parentElement && block !== root && /^(inline|contents)$/.test(getComputedStyle(block).display) && block.parentElement !== root) block = block.parentElement;
+        if (out.has(block)) continue;
+        if (el.checkVisibility && !el.checkVisibility({ visibilityProperty: true })) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1 || r.right <= sr.left || r.bottom <= sr.top || r.left >= sr.right || r.top >= sr.bottom) continue;
+        if (opacityOf(el) < 0.5) continue;
+        const say = block.closest("[data-say]")?.getAttribute("data-say");
+        const text = say ?? (media ?? block.getAttribute("aria-label") ?? block.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (text) out.set(block, text);
+      }
+      return out;
+    }
+    /** @returns {CracktroDeck.StepCapture} */
+    const stepCapture = () => (readingMode || cur < 0 ? null : { index: cur, steps: /** @type {[number, number] | null} */ (slideSteps()), texts: stepTexts() });
+    /** The description of the current step relative to `before` (a stepCapture), without announcing it. @returns {CracktroDeck.StepAnnouncement} */
+    function stepDescribe(/** @type {CracktroDeck.StepCapture} */ before, direction = 1) {
+      const s = slides[cur], st = slideSteps(), k = st ? st[0] : 0, n = st ? st[1] : 0;
+      const after = stepTexts(), was = before?.texts ?? new Map();
+      const shown = [], hidden = [];
+      for (const [el, t] of after) if (was.get(el) !== t) shown.push(t);
+      for (const [el, t] of was) if (!after.has(el)) hidden.push(t);
+      const uniq = (/** @type {string[]} */ a) => [...new Set(a)];
+      let text = "";
+      /** @type {CracktroDeck.StepAnnouncement["source"]} */
+      let source = "none";
+      const custom = s.describe?.call(s, k, n, direction);
+      const authored = authoredSteps(s.id || "")?.[k - 1];
+      if (typeof custom === "string" && custom.trim()) { text = custom.trim(); source = "slide"; }
+      else if (direction > 0 && typeof authored === "string" && authored.trim()) { text = authored.trim(); source = "authored"; }
+      else if (shown.length) {
+        const items = uniq(shown).map(t => (t.length > 120 ? `${t.slice(0, 119)}…` : t));
+        text = items.slice(0, 6).join(". ") + (items.length > 6 ? `. And ${items.length - 6} more.` : "");
+        source = "derived";
+      } else if (hidden.length) {
+        text = `Removed: ${uniq(hidden).slice(0, 3).join(". ")}`;
+        source = "derived";
+      }
+      const where = n ? `${direction < 0 ? "Back to step" : "Step"} ${k} of ${n}` : "";
+      return {
+        id: s.id || "", index: cur, step: k, steps: n, direction: direction < 0 ? -1 : 1, source, text,
+        announcement: [where, text].filter(Boolean).join(". "),
+        shown: uniq(shown), hidden: uniq(hidden),
+      };
+    }
+    let stepSeq = 0;
+    /** @type {CracktroDeck.StepCapture} */
+    let stepPending = null;
+    function stepAnnounce(/** @type {number} */ direction, /** @type {CracktroDeck.StepCapture} */ before) {
+      if (!before) return;
+      // a burst of steps announces once, from the state before the first of them
+      if (!stepPending || stepPending.index !== before.index) stepPending = before;
+      const seq = ++stepSeq;
+      settlement
+        .whenSettled({ timeout: 2000 })
+        .catch(() => null)
+        .then(() => {
+          if (seq !== stepSeq || !stepPending || cur !== stepPending.index || readingMode) return;
+          const d = stepDescribe(stepPending, direction);
+          stepPending = null;
+          stepLog.push(d);
+          if (stepLog.length > 50) stepLog.shift();
+          // clear first so a repeated sentence is spoken again
+          stepLive.textContent = "";
+          requestAnimationFrame(() => (stepLive.textContent = d.announcement));
+          dispatchEvent(new CustomEvent("cracktro:announce", { detail: d }));
+        });
+    }
+
     // ---------- voice ----------
     // V (or the voice button in the kiosk dock) reads each slide's caption lines aloud. A recorded voice track comes
     // first: config.voice (voice/index.js, generated by .github/skills/cracktro/tts/voice.mjs) maps each slide id to
@@ -9084,7 +9240,7 @@
       }
 
       if (capOn) capFrame();
-      if (!lobby && !parked() && !evdOpen() && !pdfStill) slides[cur]?.tick?.(t - clockOff);
+      if (!lobby && !parked() && !evdOpen() && !pdfStill) slides[cur]?.tick?.(clockPin ?? t - clockOff);
       paintSteps();
       if (PRESENTER) pvTick();
       settlement.frame();
@@ -9302,10 +9458,53 @@
       captions: on => setCap((capPref = on ?? !capOn)),
       voice: on => setVoice((voicePref = (on ?? !voiceOn) && VOICE)),
       motion: on => setMotion(on ?? motionOff),
+      diagnose: () => (diagnoseApi ??= loadDiagnose().catch(e => { diagnoseApi = null; throw e; })),
+      announcements: () => stepLog.map(d => ({ ...d, shown: [...d.shown], hidden: [...d.hidden] })),
     };
     DECK = controller;
     if (!EMBED && !PRESENTER) registerWebMcp();
     return controller;
+
+    /** @returns {Promise<CracktroDeck.Diagnostics>} */
+    function loadDiagnose() {
+      /** @type {CracktroDeck.DiagnoseBridge} */
+      const bridge = {
+        controller,
+        stage,
+        enabled: DIAGNOSE,
+        errors: diagErrors,
+        site: el => diagSites.get(el) ?? null,
+        moduleSource: id => diagModules.get(id) ?? null,
+        // A step that never falls through to the next slide: true when the current slide consumed it.
+        stepOnly: () => {
+          if (parked() || redT || cur < 0) return false;
+          settlement.invalidate();
+          return !!slides[cur].onNext?.call(slides[cur]);
+        },
+        pin: t => {
+          if (t == null) {
+            if (clockPin != null) clockOff = performance.now() - clockPin;
+            clockPin = null;
+          } else {
+            settlement.invalidate();
+            clockPin = t;
+          }
+        },
+        clock: now,
+        busy: () => !!redT || timedPending(),
+        stepCapture,
+        stepDescribe,
+      };
+      const ready = () => /** @type {any} */ (window).CracktroDiagnose.attach(bridge);
+      if (/** @type {any} */ (window).CracktroDiagnose) return Promise.resolve(ready());
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = new URL("diagnose.js", RUNTIME_SRC || location.href).href;
+        s.onload = () => (/** @type {any} */ (window).CracktroDiagnose ? resolve(ready()) : reject(new Error("CracktroDeck: diagnose.js did not load")));
+        s.onerror = () => reject(new Error(`CracktroDeck: could not load ${s.src}`));
+        document.head.append(s);
+      });
+    }
 
     function registerWebMcp() {
       /** @typedef {{

@@ -103,6 +103,8 @@ export const ENGINE = [
   "pdf.js",
   // Diagnostic logging (window.CracktroDebug): loaded by runtime.js only when ?debug= or localStorage "debug" is set.
   "debug.js",
+  // Presentation-aware diagnostics for agents (verify/diagnose.mjs): loaded by runtime.js only on controller.diagnose().
+  "diagnose.js",
   "fonts/MonaspaceNeonVF.woff",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",

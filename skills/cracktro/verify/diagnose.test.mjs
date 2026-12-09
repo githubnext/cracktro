@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
+import { findChrome, launch, serve } from "../perf/perf.mjs";
+import { compact, HELP, parseCLI } from "./diagnose.mjs";
+
+const SKILL = fileURLToPath(new URL("..", import.meta.url));
+
+test("diagnose CLI parses commands, arity and options without a browser", () => {
+  assert.deepEqual(parseCLI(["--help"]), { help: true });
+  assert.match(HELP, /slide>@<step>\.<substep>/);
+  const o = parseCLI(["http://localhost:8000/deck/", "scan", "intro", "--samples", "2", "--errors", "--filter", "overlap"]);
+  assert.equal(o.url, "http://localhost:8000/deck/?diagnose");
+  assert.deepEqual([o.command, o.args, o.samples, o.errorsOnly, o.filter], ["scan", ["intro"], 2, true, "overlap"]);
+  assert.equal(parseCLI(["http://x/deck/?a=1#2", "list"]).url, "http://x/deck/?a=1&diagnose#2");
+  assert.throws(() => parseCLI(["http://x/", "inspect", "a@1"]), /inspect takes 2/);
+  assert.throws(() => parseCLI(["http://x/", "paint"]), /Unknown command/);
+  assert.throws(() => parseCLI(["ftp://x/", "list"]), /http:, https: or file:/);
+  assert.throws(() => parseCLI(["http://x/", "list", "--samples", "x"]), /non-negative/);
+  assert.equal(compact({ a: 1, b: null, c: undefined, d: [null, 2] }), '{"a":1,"d":[null,2]}');
+});
+
+test("addresses parse and format round-trip", () => {
+  const window = {};
+  runInNewContext(readFileSync(new URL("../engine/diagnose.js", import.meta.url), "utf8"), { window });
+  const { parseAddress, formatAddress } = window.CracktroDiagnose;
+  const cases = {
+    intro: { slide: "intro" },
+    "intro@0": { slide: "intro", step: 0 },
+    "intro@2.3": { slide: "intro", step: 2, sub: 3 },
+    "intro@1+250": { slide: "intro", step: 1, ms: 250 },
+    "4@1": { slide: "4", step: 1 },
+  };
+  for (const [text, want] of Object.entries(cases)) {
+    assert.deepEqual(Object.fromEntries(Object.entries(parseAddress(text)).filter(([, v]) => v != null)), want, text);
+    assert.equal(formatAddress(parseAddress(text)), text);
+  }
+  for (const bad of ["", "@1", "intro@", "intro@x", "intro@1.", "intro@1+-5", "intro@1.2+3"]) assert.throws(() => parseAddress(bad), /address/i, bad);
+});
+
+const chrome = findChrome();
+test("diagnostics address, seek, localize and explain rendering and accessibility defects in the fixture deck", {
+  skip: !chrome && "Chrome/Chromium is not installed",
+  timeout: 240000,
+}, async t => {
+  const server = await serve(SKILL);
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const browser = launch(chrome, ["--force-prefers-no-reduced-motion"]);
+  t.after(() => browser.close());
+  const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+  const send = (method, params) => browser.send(method, params, sessionId);
+  const js = async expression => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    assert.ok(!exceptionDetails, exceptionDetails?.exception?.description || exceptionDetails?.text);
+    return result.value;
+  };
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  const base = `http://127.0.0.1:${server.address().port}/verify/fixtures/diagnose/`;
+  const open = async suffix => {
+    await send("Page.navigate", { url: base + suffix });
+    for (let attempt = 0; attempt < 200; attempt++) {
+      try {
+        if (await js("document.readyState === 'complete' && !!window.CracktroDeck?.deck()")) break;
+      } catch (error) {
+        if (!/execution context/i.test(error.message)) throw error;
+      }
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    await js("CracktroDeck.deck().whenSettled({ timeout: 10000 }).catch(() => {})");
+  };
+  const d = (method, ...args) => js(`CracktroDeck.deck().diagnose().then(d => d.${method}(...${JSON.stringify(args)}))`);
+
+  await open("?diagnose");
+  // enumeration: every slide, its source module and step count (positions, including the entrance)
+  const list = await d("list");
+  assert.deepEqual(list.map(s => [s.id, s.steps, s.source]), [
+    ["clean", 3, "deck/clean.js"], ["transient-overlap", 2, "deck/transient-overlap.js"], ["clip-parent", 1, "deck/clip-parent.js"], ["flicker", 2, "deck/flicker.js"],
+    ["assets", 1, "deck/assets.js"], ["transient-text", 2, "deck/transient-text.js"], ["described", 2, "deck/described.js"], ["authored-steps", 3, "deck/authored-steps.js"],
+  ]);
+  // the timeline lists each animation boundary as an addressable sub-step without annotations in the deck
+  const timeline = await d("timeline", "transient-overlap");
+  assert.deepEqual(timeline.timeline.map(s => s.substeps.map(x => x.address)), [["transient-overlap@0.0", "transient-overlap@0.1"], ["transient-overlap@1.0", "transient-overlap@1.1"]]);
+  assert.deepEqual(timeline.timeline[1].animations.map(a => [a.name, a.start, a.end]), [["to-sweep", 0, 600]]);
+
+  // deterministic seeking: the same address yields the same snapshot, whatever was visited before
+  const mid = await d("snapshot", "transient-overlap@1+300");
+  await d("seek", "flicker@1.1");
+  await d("seek", "transient-overlap@1.1");
+  assert.deepEqual(await d("snapshot", "transient-overlap@1+300"), mid);
+  const badge = mid.elements.find(e => e.text === "Moving badge");
+  assert.deepEqual([badge.box[0], badge.anim], [690, ["to-sweep:active@0.5"]]);
+
+  // scanning finds each planted defect once, at the sub-step it first appears, and nothing on the controls
+  const scans = {};
+  for (const { id } of list) scans[id] = await d("scan", id, { samples: 1 });
+  const kinds = id => scans[id].findings.map(f => `${f.severity}:${f.rule || f.kind}`).sort();
+  for (const id of ["clean", "described", "authored-steps", "transient-text"]) assert.deepEqual(scans[id].findings, [], `${id} has no rendering defects`);
+  assert.deepEqual(kinds("transient-overlap"), ["error:overlap"]);
+  const overlap = scans["transient-overlap"].findings[0];
+  assert.equal(overlap.transient, true);
+  assert.equal(overlap.firstSeen, "transient-overlap@1+300");
+  assert.equal(overlap.cause.animation, "to-sweep");
+  assert.match(overlap.source, /^deck\/transient-overlap\.js:\d+:\d+$/);
+  assert.deepEqual(kinds("flicker"), ["error:flicker"]);
+  const flicker = scans.flicker.findings[0];
+  assert.deepEqual([flicker.visibleAt, flicker.firstSeen, flicker.cause.cause, flicker.cause.animation.name, flicker.cause.animation.fill], ["flicker@1.0", "flicker@1.1", "opacity", "fl-fade", "none"]);
+  assert.deepEqual(kinds("clip-parent"), ["error:clipped", "error:text-overflow"]);
+  assert.equal(scans["clip-parent"].findings.find(f => f.kind === "clipped").by, "div.cp-window");
+  assert.deepEqual(kinds("assets"), ["error:image-alt", "error:missing-asset", "error:offstage"]);
+  // scans are reproducible
+  assert.deepEqual(await d("scan", "transient-overlap", { samples: 1 }), scans["transient-overlap"]);
+
+  // causal explanation names the clipping ancestor, its rule and its source
+  const why = await d("explain", "clip-parent@0", ".cp-gone");
+  assert.equal(why.visible, false);
+  assert.deepEqual([why.reasons[0].cause, why.reasons[0].element, why.reasons[0].rule], ["clipped", "div.cp-window", ".cp-window { overflow: hidden }"]);
+  assert.match(why.reasons[0].source, /^deck\/clip-parent\.js:\d+$/);
+  // intentional states are labeled, not reported: reveal() dims future items
+  const future = await d("explain", "clean@0", "text=Idea three");
+  assert.ok(future.reasons.some(r => r.cause === "reveal-future"), JSON.stringify(future));
+
+  // diff names what an animation moved and which findings it introduced
+  const diff = await d("diff", "transient-overlap@1.0", "transient-overlap@1+300");
+  assert.deepEqual(diff.changes.map(c => [c.change, c.from[0], c.to[0]]), [["moved", 140, 690]]);
+  assert.deepEqual(diff.newFindings.map(f => f.kind), ["overlap"]);
+
+  // snapshots scope resource errors to the slide that raised them
+  assert.equal((await d("snapshot", "clean@0")).errors, undefined);
+  assert.equal((await d("snapshot", "assets@0")).errors[0].url, "missing-diagram.png");
+
+  // time-aware accessibility: every meaningful text change in consecutive sub-steps has a textual equivalent
+  const described = {};
+  for (const { id } of list) described[id] = await d("describe", id, { samples: 1 });
+  for (const id of ["clean", "described", "authored-steps", "transient-overlap", "clip-parent", "assets"]) assert.deepEqual(described[id].findings, [], `${id} describes every change`);
+  const toast = described["transient-text"].findings;
+  assert.deepEqual(toast.map(f => [f.rule, f.severity, f.change, f.text, f.transient]), [["undescribed-change", "error", "shown", "Saving draft", true]]);
+  assert.equal(toast[0].address, "transient-text@1+500");
+  const steps = id => described[id].timeline.filter(s => s.step > 0).map(s => s.announce);
+  assert.deepEqual(steps("described"), [{ source: "slide", text: "Step 1 of 1. A Saving draft notice flashes, then Draft saved appears." }]);
+  assert.deepEqual(steps("authored-steps"), [{ source: "authored", text: "Step 1 of 2. Alpha joins the list." }, { source: "authored", text: "Step 2 of 2. Beta joins the list." }]);
+  assert.deepEqual(steps("clean").map(a => a.source), ["derived", "derived"]);
+  const changes = described.described.timeline[1].substeps.flatMap(s => s.changes.map(c => [c.change, c.text, c.described]));
+  assert.deepEqual(changes, [["shown", "Saving draft", "announcement"], ["hidden", "Saving draft", "announcement"], ["shown", "Draft saved", "announcement"]]);
+  // the flicker's disappearance and return have no textual equivalent either
+  assert.deepEqual(described.flicker.findings.map(f => [f.severity, f.change]), [["warning", "hidden"], ["error", "shown"]]);
+
+  // normal mode: the same announcements reach the polite live region as each step settles, without ?diagnose
+  await open("");
+  assert.equal(await js("document.querySelectorAll('script[src$=\"diagnose.js\"]').length"), 0);
+  const announced = await js(`(async () => {
+    const deck = CracktroDeck.deck(), out = [];
+    for (const index of ${JSON.stringify(["described", "authored-steps", "clean"].map(id => list.find(s => s.id === id).index))}) {
+      deck.go(index, { restart: true });
+      await deck.whenSettled({ timeout: 10000 });
+      for (let k = 0; k < 2; k++) { if (!deck.step(1)) break; await deck.whenSettled({ timeout: 10000 }); await new Promise(r => setTimeout(r, 100)); }
+      await new Promise(r => setTimeout(r, 300));
+    }
+    const live = document.querySelector(".cr-live");
+    return { log: deck.announcements().map(a => [a.id, a.source, a.announcement]), live: live && [live.getAttribute("role"), live.getAttribute("aria-live"), live.textContent] };
+  })()`);
+  assert.deepEqual(announced.log.slice(0, 3), [
+    ["described", "slide", "Step 1 of 1. A Saving draft notice flashes, then Draft saved appears."],
+    ["authored-steps", "authored", "Step 1 of 2. Alpha joins the list."],
+    ["authored-steps", "authored", "Step 2 of 2. Beta joins the list."],
+  ]);
+  assert.deepEqual(announced.log.slice(3).map(a => a.slice(0, 2)), [["clean", "derived"], ["clean", "derived"]]);
+  assert.deepEqual(announced.log.slice(3).map(a => a[2]), steps("clean").map(a => a.text));
+  assert.deepEqual(announced.live.slice(0, 2), ["status", "polite"]);
+  assert.equal(announced.live[2], announced.log.at(-1)[2]);
+});
