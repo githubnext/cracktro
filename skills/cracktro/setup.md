@@ -76,8 +76,9 @@ GitHub Pages. Respect a choice not to publish.
   For concurrent previews, use `node <skill-dir>/serve.mjs --port 0` to let the OS choose
   an available port, then open the exact URL printed by that process. This avoids port
   clashes and ensures you inspect this server rather than another agent's preview.
-  `--dir DIR` previews a deck without a layout
-  (serving its parent). A deck equal to `serve` opens at `/`; nested decks retain their path.
+  `--dir DIR` previews a deck without a layout, serving its parent by default.
+  Use `--dir DIR --serve ROOT` when the preview needs files from a different
+  root that contains the deck. A deck equal to the serve root opens at `/`; nested decks retain their path.
   The server serves only files inside the resolved `serve` root, including symlink targets,
   and does not list directories. It refuses requests whose `Host` is not `127.0.0.1:PORT` or
   `localhost:PORT`, so DNS-rebinding pages cannot read it. Choose a root without private files: everything under it

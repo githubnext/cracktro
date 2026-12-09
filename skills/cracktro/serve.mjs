@@ -24,12 +24,13 @@ const failure = (status, message) => Object.assign(new Error(message), { status 
 const pagePath = (serve, deck) => relative(serve, deck).split(sep).filter(Boolean).map(encodeURIComponent).join("/");
 
 // Unlike the build layout loader, preview also supports deck === serve (a deck at /).
-export async function startPreview({ cwd = process.cwd(), dir, port = 4329 } = {}) {
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
+  if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
   let deck, serve;
   if (dir !== undefined) {
     deck = resolve(cwd, dir);
-    serve = dirname(deck);
+    serve = serveDir === undefined ? dirname(deck) : resolve(cwd, serveDir);
   } else {
     const root = findLayoutRoot(cwd);
     if (!root) throw new Error(`no ${LAYOUT} above ${cwd}; follow setup.md or pass --dir DIR`);
@@ -123,8 +124,8 @@ export async function startPreview({ cwd = process.cwd(), dir, port = 4329 } = {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { values } = parseArgs({ options: { dir: { type: "string" }, port: { type: "string" } } });
-    const { server, url, root } = await startPreview({ dir: values.dir, port: values.port === undefined ? 4329 : Number(values.port) });
+    const { values } = parseArgs({ options: { dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" } } });
+    const { server, url, root } = await startPreview({ dir: values.dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) });
     console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
     server.on("error", error => {
       console.error(`serve: ${error.message}`);

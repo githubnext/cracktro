@@ -824,11 +824,11 @@ fix: visual-language.md direct-labels with muted context: drop axis ticks and pe
 
 #### Summary
 
-The deck is static files in a folder the layout file names: the scaffold writes it, a static server previews it at its path under serve with no build, and publishing changes only the origin in front of that same path; rerunning the scaffold recopies the engine and never overwrites the talk.
+The deck is static files in a folder the layout file names: the scaffold writes it, the deck server previews it at its path under serve with no build, and publishing changes only the origin in front of that same path; rerunning the scaffold recopies the engine and never overwrites the talk.
 
 #### Keywords
 
-.github/cracktro.md, setup.md, scaffold.mjs, deck, slides, serve, url, static files, no build step, local preview, http.server, publishing, docs deploy, Before publishing, canonical URL, Open Graph, engine update, talk files
+.github/cracktro.md, setup.md, scaffold.mjs, serve.mjs, deck, slides, serve, url, static files, no build step, local preview, publishing, docs deploy, Before publishing, canonical URL, Open Graph, engine update, talk files
 
 #### Captions
 
@@ -839,7 +839,7 @@ The deck is static files in a folder the layout file names: the scaffold writes 
 
 #### Reading
 
-[{"type": "text", "text": "One layout file, .github/cracktro.md, names the deck folder (deck) and the folder a static server serves (serve). scaffold.mjs writes the deck there; any static server previews it with no build step at the deck's path under serve, here /cracktro/. Publishing changes only the origin in front of that path: your docs site's deploy publishes the same folder, and the url key (the published address) fills the canonical and Open Graph links of a new index.html. Follow the layout's Before publishing steps for each change. For an engine update, rerun the scaffold: it recopies runtime.js, pdf.js and fonts/ and never overwrites talk files (index.html, deck.js, deck/, slides.md)."}, {"type": "code", "text": "---\ndeck: docs/public/cracktro\nserve: docs/public\nurl: https://OWNER.github.io/REPO/cracktro/\n---\n\npython3 -m http.server 4329 --directory docs/public\n# preview: http://127.0.0.1:4329/cracktro/\n# live:    https://OWNER.github.io/REPO/cracktro/"}]
+[{"type": "text", "text": "One layout file, .github/cracktro.md, names the deck folder (deck) and the folder the deck server serves (serve). scaffold.mjs writes the deck there; serve.mjs previews it with no build step at the deck's path under serve, here /cracktro/. Publishing changes only the origin in front of that path: your docs site's deploy publishes the same folder, and the url key (the published address) fills the canonical and Open Graph links of a new index.html. Follow the layout's Before publishing steps for each change. For an engine update, rerun the scaffold: it recopies runtime.js, pdf.js and fonts/ and never overwrites talk files (index.html, deck.js, deck/, slides.md)."}, {"type": "code", "text": "---\ndeck: docs/public/cracktro\nserve: docs/public\nurl: https://OWNER.github.io/REPO/cracktro/\n---\n\nnode <skill-dir>/serve.mjs\n# preview: http://127.0.0.1:4329/cracktro/\n# live:    https://OWNER.github.io/REPO/cracktro/"}]
 
 #### Visualization
 
