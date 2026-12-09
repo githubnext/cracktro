@@ -85,7 +85,7 @@ window.CracktroDeck.slide({
         "What: An illustrative flow around one real gh-aw workflow file, daily-doc-updater.md at a pinned commit. Steps fill the file with the lines that bound its agent: the engine (41-42), read-only permissions (8-9) and safe-outputs (23-24), where the pull request sits on the file's edge; last, the pull request reaches a maintainer outside the file. The people carry tooltip: { title, text } and open a short explanation; the agent, the lock and the pull request carry an evidence config and open the Show evidence panel with the verbatim lines.\nWhy: Tooltips and node evidence let a reader browsing alone check each limit where it applies, instead of trusting a summary; the panel holds the slide still while it is open.\nWhen: Press → through the three lines and pause on the pull request at the file's edge; click it, then press Esc to close the panel and return focus to the node.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

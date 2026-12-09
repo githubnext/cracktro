@@ -176,7 +176,7 @@ window.CracktroDeck.slide({
         "What: This slide's own captions go through the voice pipeline: voice.mjs build records them as voice/<id>.webm and stamps voice/index.js with their caption hash (FNV-1a over the lines); V hashes the live captions and plays the clip only on a match. The peak changes one word, the hash changes, and the stale clip is muted while a local browser voice reads the new words; voice.mjs check then names the slide to rebuild. Hashes on screen are computed from the real lines; the recording is illustrative, since this starter ships none.\nWhy: A recording can never speak words the slide no longer says, and nothing goes silent while you rebuild: the browser voice covers any changed, missing or unrecorded slide.\nWhen: Rebuild clips with the /cracktro voice guide in the same change as any caption edit; run voice.mjs check before you publish.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

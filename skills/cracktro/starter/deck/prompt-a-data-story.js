@@ -178,7 +178,7 @@ window.CracktroDeck.slide({
         "What: Two prompts about the same workflow, with synthetic, illustrative numbers. “Add a bar chart of our run times” goes straight to drawing: no evidence is mined, no thesis is written, and the chart can only be titled with its topic. “Tell the story of our triage workflow: did it reply faster?” sends the skill through storytelling.md: it mines the candidates the question selects, drops repo stars because they answer nothing, writes the thesis from the two kept facts, and only then draws a slope chart titled with that thesis.\nWhy: The stages run in dependency order, no thesis before evidence and no picture before the thesis, so the question decides what reaches the slide. A measured number would also need its refresh query; this example is illustrative.\nWhen: Name the skill, the workflow and the question you want answered, not the chart type; let the agent pick the drawing after it has a claim.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

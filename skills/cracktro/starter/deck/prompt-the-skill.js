@@ -104,7 +104,7 @@ window.CracktroDeck.slide({
         "What: Two prompts pass through the /cracktro skill. Its core, SKILL.md, is always loaded and routes each task to the guides it needs: a skin request loads the colour and accessibility guides, a notes request swaps them for the speaker-notes guide, and the rest stay on disk.\nWhy: Small always-on rules keep every edit consistent, and on-demand guides keep the agent's context free for your slides.\nWhen: Name the skill, the outcome and the slide id in your prompt; the agent picks the guide.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

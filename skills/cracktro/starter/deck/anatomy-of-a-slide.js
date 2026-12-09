@@ -120,7 +120,7 @@ window.CracktroDeck.slide({
         "What: This slide on stage between its two halves: the deck/<id>.js file that draws it and its slides.md section that search, captions and voice read. Each step lights one half's fields and the parts of the slide they power; the peak renames the slide in both halves while its id and link stay put.\nWhy: The slide list is what agents, search and captions read; changing both halves in one commit keeps links, search and voice honest. This slide was renamed from \"Anatomy of a slide\" exactly this way.\nWhen: Every time you add, move, rename or reword a slide; keep the id when the heading changes.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

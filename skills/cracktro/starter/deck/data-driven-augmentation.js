@@ -118,7 +118,7 @@ window.CracktroDeck.slide({
         "What: An illustrative rows array draws every card through one check and one card template. The Kiosk row is edited and only its card redraws; a measured median-run row is held by the check until it carries a source, window, snapshot and refresh guide. The keys are real; the measured row and its provenance are synthetic.\nWhy: Repeated content kept as a small, checked data set stays consistent: you fix a row, never a card, and the check stops a figure that cannot say where it came from. Cracktro's own key list in the slide map (G) is drawn from rows like these.\nWhen: Use it for any catalogue, card grid or chart; measured figures also need a source, time window, snapshot and a refresh guide beside the deck.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

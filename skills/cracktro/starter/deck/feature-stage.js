@@ -91,7 +91,7 @@ window.CracktroDeck.slide({
         "What: An illustrative workflow run gains three layers, one per step: input checks, a token limit and output review. Then a packet carries an issue to a pull request, and each layer lights as the packet crosses it. The layers borrow the visual language of the gh-aw deck's security slides; this is not a security assessment.\nWhy: Motion can make layers of protection visible before a speaker explains them. The static labels carry the same story when motion is reduced.\nWhen: Press → for each layer and let the packet cross once, then press Q to show the still version before moving on to the hand-off.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

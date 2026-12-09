@@ -334,6 +334,9 @@ their own lifecycle discipline (`perf.md`). Entry CSS usually belongs under
 it. Check `CracktroDeck.reducedMotion()` in slide code and use
 `@media (prefers-reduced-motion: reduce)` so Q and OS preferences both work.
 `tick` still runs with motion off: draw a final frame once instead of looping.
+Reduced motion removes animation, not presenter steps: a slide entered forward
+still starts at step 0, and each `onNext` shows that step's finished frame
+without a transition. Do not jump to the last step on entry.
 
 ## Accessibility settings and reading view
 

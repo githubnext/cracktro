@@ -205,7 +205,7 @@ The title slide opens the talk like a demoscene intro: the name lands with a ban
 - **Typing effect:** store `{ el, text, start, n }`, and in `tick` reveal `text.slice(0, (now - start) / msPerChar)`.
 - **Restart a CSS animation:** remove the class, read `offsetWidth`, add it back.
 - **Sound:** one `sfx` cue per meaningful event (`sfx.pop(i)` on reveal, `sfx.block`, `sfx.review` at completion); skip sounds when the slide is not `.active`.
-- **Reduced motion:** check `CracktroDeck.reducedMotion()` and render the finished state (`still()`), never `matchMedia` directly.
+- **Reduced motion:** check `CracktroDeck.reducedMotion()`, never `matchMedia` directly. Drop the animation, not the steps: entering forward still starts at the first step (`enter(dir)`, never `enter(-1)` or a jump to the last step), each `onNext` shows its step's finished frame instantly, and backward entry starts at the last step. A slide without steps renders its finished frame; `still()` is for static exports.
 - **Accessibility:** composite visuals get `role="img"` and a full `aria-label` sentence; decorative line numbers and arrows `aria-hidden`; interactive parts are real buttons.
 - **Shared vocabularies:** build one class family per recurring element and reuse it before inventing another. gh-aw's: `.slide-head` + `.kicker` (title block), `gd-*` (guide boards, wires, ✓/✗), `fm-*` (runtime base: lanes, wires, tasks, pills, outputs, dots) / `mra-*`, `xsv` / `xcap` (staged enterprise SVG and caption), `cn-l`/`cn-r`/`cn-lo`/`cn-ro` (runtime horizontal enter/exit keyframes), `du-grow` (bar growth).
 
