@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { CracktroSim, nodeWorker } from "../sim.mjs";
 import { large } from "./synthetic.mjs";
+import { fakeElement, markup } from "./fake-dom.mjs";
 
 const require = createRequire(import.meta.url);
 const UAS = require("../engine/uas.js");
@@ -35,13 +36,13 @@ for (const size of SIZES) {
       if (m.available && m.available(ctx.struct) !== true) continue;
       const t0 = performance.now();
       const data = await ex.data(m, ctx);
-      const el = { innerHTML: "" };
+      const el = fakeElement();
       if (m.kind === "view") m.render(el, data, ctx);
-      else el.innerHTML = m.lane(data, ctx, { x0: 150, x1: 1390, y: 0, h: 46, expanded: true });
+      else X.dom.fill(el, m.lane(data, ctx, { x0: 150, x1: 1390, y: 0, h: 46, expanded: true }));
       const ms = performance.now() - t0;
       total += ms;
       if (ms > worst.ms) worst = { id: `${m.kind}:${m.id}`, ms };
-      elements = Math.max(elements, (el.innerHTML.match(/<(rect|path|circle|line|text|g|li)\b/g) || []).length);
+      elements = Math.max(elements, (markup(el).match(/<(rect|path|circle|line|text|g|li)\b/g) || []).length);
     }
     await ex.close();
     t.diagnostic(`${n} events (${(text.length / 1e6).toFixed(1)} MB): build ${build.toFixed(0)} ms, seek ${seek.toFixed(2)} ms, binned query ${bins.toFixed(1)} ms, structure ${structure.toFixed(1)} ms, all modules ${total.toFixed(0)} ms (slowest ${worst.id} ${worst.ms.toFixed(0)} ms), max ${elements} elements per module`);

@@ -69,7 +69,7 @@ test("the explorer paints without animation frames, hides configured controls, o
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         fs.off = !x.ui.isFullscreen && !q(".uasx-fs") && q("#host").parentElement === document.body;
         await x.close();
-        const cleared = q("#host").innerHTML === "";
+        const cleared = !q("#host").hasChildNodes();
         // The deck strips &uas= from the hash before a lazily loaded explorer enters; \`link\` carries it instead.
         const s = X.slide({ sources: ["/fan.jsonl"], embed: true, link: "st:2", story: [{ mode: "branches" }, { mode: "models" }, { mode: "economics" }] });
         document.body.appendChild(s.el);

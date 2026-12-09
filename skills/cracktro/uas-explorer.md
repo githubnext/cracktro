@@ -320,17 +320,27 @@ CracktroUASExplorer.register({
   interactions: ["inspect calls"],
   zoom: { run: "per-session totals", event: "per call" },
   missing: "Sessions without cache telemetry show a dotted outline, not 0%.",
-  lifecycle: "stateless: renders strings; no timers",  // what it holds and how it is released
+  lifecycle: "stateless: builds nodes; no timers",  // what it holds and how it is released
   available: S => S.capabilities.some(c => c.id === "inference" && c.supported) || "No inference calls recorded.",
   query: ctx => ({ s: { from: "calls", where: ctx.where("calls"), range: ctx.range, groupBy: "session",
     measures: { hit: ["sum", "tokens.cacheRead"], input: ["sum", "tokens.input"] }, items: false } }),
-  render(el, data, ctx) { /* write SVG or HTML; mark inspectable items with data-ref (ctx.itemRef / ctx.ref) */ },
+  render(el, data, ctx) {                              // mark inspectable items with data-ref (ctx.itemRef / ctx.ref)
+    const { E, fill } = CracktroUASExplorer.dom;
+    fill(el, E("p", { "data-ref": ctx.ref("session", "s1") }, `${data.s.total} cached tokens`));
+  },
   describe: (data, ctx) => "One sentence describing the finding.",
 });
 ```
 
 `validate(module)` reports the declarations that are missing. A track implements `lane(data, ctx, box)` instead of
-`render` and returns SVG for its box. Queries run in the worker and are cached. Modules must not keep timers or
+`render` and returns an SVG node tree for its box.
+
+Modules build DOM nodes and never parse markup: do not read or write `innerHTML`, `outerHTML` or
+`insertAdjacentHTML`; the only allowed `innerHTML` write is `""` to clear an element. `CracktroUASExplorer.dom` provides
+the helpers. `E(tag, attrs, ...children)` and `S(tag, attrs, ...children)` describe HTML and SVG elements. Children
+may be nodes, strings (inserted as text, so no escaping is needed) or nested arrays. `null`, `false` and `""` are
+skipped. An attribute set to `true` is written empty, and one set to `null` or `false` is omitted.
+`fill(el, tree)` clears `el` and appends the built tree, and `build(doc, tree)` returns a node or fragment. Queries run in the worker and are cached. Modules must not keep timers or
 listeners after `render` returns. The explorer re-renders from shared state and releases the DOM when it detaches,
 so a stateless module needs no cleanup. Declare anything it does hold in `lifecycle`.
 

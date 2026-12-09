@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { fakeElement, markup } from "./fake-dom.mjs";
 
 const require = createRequire(import.meta.url);
 const UAS = require("../engine/uas.js");
@@ -29,7 +30,7 @@ const mod = (/** @type {any} */ extra = {}) => ({
   id: "probe", kind: "view", label: "Probe", categories: ["inference"], fields: ["tokens.input"], representations: ["table"],
   interactions: ["select"], zoom: { run: "totals", event: "rows" }, missing: "dotted", lifecycle: "stateless",
   query: (/** @type {any} */ ctx) => ({ calls: { from: "calls", where: ctx.where("calls"), asOf: ctx.state.t, items: false } }),
-  render(/** @type {any} */ el, /** @type {any} */ d) { el.innerHTML = `<p>${d.calls.total}</p>`; },
+  render(/** @type {any} */ el, /** @type {any} */ d) { X.dom.fill(el, X.dom.E("p", null, String(d.calls.total))); },
   describe: (/** @type {any} */ d) => `${d.calls.total} calls so far`,
   ...extra,
 });
@@ -260,10 +261,10 @@ test("every built-in module renders every recording and layout with a text descr
           continue;
         }
         const data = await ex.data(m, ctx);
-        const el = { innerHTML: "" };
+        const el = fakeElement();
         if (m.kind === "view") m.render(el, data, ctx);
-        else el.innerHTML = m.lane(data, ctx, { x0: 150, x1: 1390, y: 0, h: 46, expanded: false });
-        const html = el.innerHTML, d = m.describe(data, ctx);
+        else X.dom.fill(el, m.lane(data, ctx, { x0: 150, x1: 1390, y: 0, h: 46, expanded: false }));
+        const html = markup(el), d = m.describe(data, ctx);
         const where = `${r.file} ${JSON.stringify(sc).slice(0, 50)} ${m.kind}:${m.id}`;
         assert.ok(typeof d === "string" && d.length > 0, `${where}: screen-reader description`);
         assert.doesNotMatch(html + d, /undefined|NaN|\[object Object\]/, where);
@@ -283,9 +284,10 @@ test("chat view reads the whole trace as one ordered conversation that follows t
   ex.set({ t: ex.struct.duration / 2 }, { source: "user" });
   const ctx = ex.context({ width: 1400, height: 700 });
   const data = await ex.data(m, ctx);
-  const el = { innerHTML: "" };
+  const el = fakeElement();
   m.render(el, data, ctx);
-  const html = el.innerHTML;
+  assert.ok(el.childNodes.length > 1 && el.childNodes.every((/** @type {any} */ n) => n.nodeType === 1), "the chat view builds DOM nodes");
+  const html = markup(el);
   for (const side of ["l", "r", "c"]) assert.match(html, new RegExp(`data-side="${side}"`), `${side} rows`);
   for (const kind of ["call", "tool", "session"]) assert.match(html, new RegExp(`data-ref="${kind}:`), `${kind} bubbles are inspectable`);
   assert.match(html, /joined the chat/, "subagents join with a chip");
@@ -302,7 +304,7 @@ test("chat view reads the whole trace as one ordered conversation that follows t
   assert.ok(lanes > 1, "concurrent agents run on parallel lanes");
   assert.match(html, /--spine:\d+px/, "the spine widens to fit every lane");
   m.render(el, data, ex.context({ width: 500, height: 700 }));
-  assert.match(el.innerHTML, /uasx-chat narrow/, "narrow panes drop the infographic column");
+  assert.match(markup(el), /uasx-chat narrow/, "narrow panes drop the infographic column");
   await ex.close();
 });
 
