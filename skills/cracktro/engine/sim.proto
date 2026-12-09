@@ -1,0 +1,192 @@
+// Generated from engine/sim.js (CONTRACT, METHODS); sim.test.mjs checks they match.
+// Transport: Web Worker postMessage envelopes, not HTTP/2. See simulator.md "Protocol".
+syntax = "proto3";
+
+package cracktro.sim.v1;
+
+import "google/protobuf/any.proto";
+
+service Simulator {
+  rpc Initialize(InitializeRequest) returns (InitializeResponse);
+  rpc Start(StartRequest) returns (ControlResponse);
+  rpc Pause(PauseRequest) returns (ControlResponse);
+  rpc Resume(ResumeRequest) returns (ControlResponse);
+  rpc Reset(ResetRequest) returns (ControlResponse);
+  rpc Step(StepRequest) returns (ControlResponse);
+  rpc Seek(SeekRequest) returns (SeekResponse);
+  rpc SetSpeed(SetSpeedRequest) returns (ControlResponse);
+  rpc Cancel(CancelRequest) returns (ControlResponse);
+  rpc Dispose(DisposeRequest) returns (ControlResponse);
+  rpc WatchState(WatchStateRequest) returns (stream StateSnapshot);
+  rpc Inspect(InspectRequest) returns (InspectResponse);
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  CREATED = 1;
+  INITIALIZING = 2;
+  READY = 3;
+  RUNNING = 4;
+  PAUSED = 5;
+  COMPLETED = 6;
+  CANCELLED = 7;
+  FAILED = 8;
+  DISPOSED = 9;
+}
+
+enum Model {
+  MODEL_UNSPECIFIED = 0;
+  FIXED_STEP = 1;
+  DISCRETE_EVENT = 2;
+  EVENT_DRIVEN = 3;
+  MONTE_CARLO = 4;
+}
+
+enum Delivery {
+  DELIVERY_UNSPECIFIED = 0;
+  COALESCE = 1;
+  QUEUE = 2;
+}
+
+message Position {
+  double time = 1;
+  uint64 step = 2;
+}
+
+message Capabilities {
+  Model model = 1;
+  bool backward_seek = 2;
+  bool checkpointing = 3;
+  bool deterministic = 4;
+  bool replay = 5;
+  double max_speed = 6;
+}
+
+message MethodDescriptor {
+  string name = 1;
+  string request_type = 2;
+  string response_type = 3;
+}
+
+message InitializeRequest {
+  string instance_id = 1;
+  google.protobuf.Any config = 2;
+  optional uint32 seed = 3;
+  uint32 record_limit = 4;
+}
+
+message InitializeResponse {
+  string run_id = 1;
+  string service = 2;
+  Capabilities capabilities = 3;
+  Position position = 4;
+  Status status = 5;
+  repeated MethodDescriptor methods = 6;
+  uint32 seed = 7;
+  double speed = 8;
+  double init_ms = 9;
+  string descriptor = 10;
+  string state_type = 11;
+  string config_type = 12;
+}
+
+message StartRequest {}
+
+message PauseRequest {}
+
+message ResumeRequest {}
+
+message DisposeRequest {}
+
+message ResetRequest {
+  google.protobuf.Any config = 1;
+  optional uint32 seed = 2;
+  bool reseed = 3;
+}
+
+message StepRequest {
+  uint32 count = 1;
+}
+
+message SeekRequest {
+  optional double time = 1;
+  optional uint64 step = 2;
+}
+
+message SeekResponse {
+  Position reached = 1;
+  bool exact = 2;
+  bool reproducible = 3;
+  string reason = 4;
+  Status status = 5;
+  string run_id = 6;
+}
+
+message SetSpeedRequest {
+  double speed = 1;
+}
+
+message CancelRequest {
+  string reason = 1;
+}
+
+message ControlResponse {
+  Status status = 1;
+  Position position = 2;
+  string run_id = 3;
+  double speed = 4;
+}
+
+message WatchStateRequest {
+  Delivery delivery = 1;
+  uint32 window = 2;
+  uint32 max_queue = 3;
+  double max_rate_hz = 4;
+}
+
+message StateSnapshot {
+  string instance_id = 1;
+  string run_id = 2;
+  uint64 sequence = 3;
+  Position position = 4;
+  Status status = 5;
+  google.protobuf.Any state = 6;
+  uint32 coalesced = 7;
+  uint32 dropped = 8;
+  double compute_ms = 9;
+  string error = 10;
+}
+
+message InspectRequest {
+  bool recording = 1;
+}
+
+message WatcherStats {
+  uint32 in_flight = 1;
+  uint32 pending = 2;
+  uint64 sent = 3;
+  uint64 coalesced = 4;
+  uint64 dropped = 5;
+}
+
+message RecordEntry {
+  double at = 1;
+  string kind = 2;
+  string method = 3;
+  uint64 sequence = 4;
+  Position position = 5;
+  string detail = 6;
+}
+
+message InspectResponse {
+  Status status = 1;
+  Position position = 2;
+  string run_id = 3;
+  double speed = 4;
+  double compute_ms = 5;
+  uint64 steps = 6;
+  uint32 checkpoints = 7;
+  repeated WatcherStats watchers = 8;
+  repeated RecordEntry recording = 9;
+  uint32 record_limit = 10;
+}
