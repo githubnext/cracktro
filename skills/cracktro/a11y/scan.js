@@ -47,7 +47,7 @@ async (page) => {
 
   for (const [state, buttonName, dialogName] of [
     ["search", "Search slides (/)", "Search slides"],
-    ["slide-map", "Slide map (G)", "Slide map"],
+    ["slide-map", "Slide map", "Slide map"],
     ["share", "Share a link (S)", "Share a link"],
   ]) {
     await page.getByRole("button", { name: buttonName, exact: true }).click({ timeout: 5000 });
