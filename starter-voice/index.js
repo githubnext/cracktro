@@ -10,6 +10,7 @@ window.CracktroVoice = {"version":1,"config":"306b19ecd382","slides":{"title":["
   "feature-visual-concepts":["7d707960",18.76],
   "feature-crew":["f28f01c8",18.185],
   "feature-tooltips":["8b63cf2c",28.607],
+  "feature-simulation":["52de8c12",21.098],
   "build-with-the-skill":["9aad15af",15.182],
   "prompt-the-skill":["5e0d13a6",28.779],
   "prompt-a-data-story":["783664ec",32.183],

@@ -165,6 +165,84 @@ test("commands are journaled so a backward seek replays them deterministically",
   await q.close();
 });
 
+/** A deterministic counter with a rate input, a mode choice and a one-shot "kick" trigger. */
+const INPUTS = (/** @type {any} */ Sim) => Sim.simulator({
+  service: "t.v1.Inputs", capabilities: { deterministic: true, replay: true, backwardSeek: true },
+  types: { State: { total: [1, "double"], rate: [2, "double"], kicks: [3, "uint32"] },
+    Input: { rate: [1, "double"], on: [2, "bool"], mode: [3, "Mode"], kick: [4, "uint32"] } },
+  enums: { Mode: ["SLOW", "FAST"] },
+  state: "State", input: "Input",
+  inputs: { rate: { label: "Rate", min: 0, max: 10, default: 2, unit: "/s" }, on: { label: "On", default: true },
+    mode: { label: "Mode" }, kick: { label: "Kick", trigger: true, min: 1, max: 100, default: 5 } },
+  init: () => ({ total: 0, rate: 0, on: false, kicks: 0, applies: 0 }),
+  onInput(/** @type {any} */ s, /** @type {any} */ v) {
+    s.applies++;
+    if (v.rate !== undefined) s.rate = v.rate;
+    if (v.on !== undefined) s.on = v.on;
+    if (v.kick) { s.total += v.kick; s.kicks++; }
+  },
+  step(/** @type {any} */ s) { if (s.on) s.total += s.rate; },
+  publicState: (/** @type {any} */ s) => ({ total: s.total, rate: s.rate, kicks: s.kicks }),
+});
+
+test("Input: declared widgets, typed and range-checked values, defaults, triggers and replay", async () => {
+  const sim = CracktroSim.create({ name: "inputs", worker: nodeWorker(INPUTS) });
+  const info = await sim.ready;
+  assert.equal(info.inputType, "Input");
+  assert.deepEqual(info.inputs.map((/** @type {any} */ d) => [d.name, d.kind]), [["rate", "RANGE"], ["on", "TOGGLE"], ["mode", "CHOICE"], ["kick", "TRIGGER"]]);
+  assert.deepEqual(info.inputs[2].choices, ["SLOW", "FAST"]);
+  await until(() => sim.latest()?.inputs);
+  assert.deepEqual(sim.latest()?.inputs, { rate: 2, on: true, mode: "SLOW" }, "defaults applied at init; triggers are not state");
+  await assert.rejects(sim.input({ rate: 11 }), (/** @type {any} */ e) => e.codeName === "OUT_OF_RANGE");
+  await assert.rejects(sim.input({ rate: "3" }), (/** @type {any} */ e) => e.codeName === "INVALID_ARGUMENT");
+  await assert.rejects(sim.input({ speed: 3 }), (/** @type {any} */ e) => e.codeName === "INVALID_ARGUMENT");
+  await sim.step(3);
+  const res = await sim.input({ rate: 4 });
+  assert.deepEqual(res.applied, { rate: 4 });
+  await sim.input({ kick: 5 });
+  await sim.step(2);
+  await until(() => sim.latest()?.position.step === 5);
+  const before = sim.latest();
+  assert.equal(before?.state.total, 3 * 2 + 5 + 2 * 4);
+  assert.deepEqual(before?.inputs, { rate: 4, on: true, mode: "SLOW" });
+  // Replay re-applies the journaled inputs at the step they ran, so the timeline is reproduced exactly.
+  await sim.seek({ step: 1 });
+  await until(() => sim.latest()?.position.step === 1);
+  assert.equal(sim.latest()?.inputs.rate, 2, "seeking back restores the inputs in effect at that step");
+  await sim.seek({ step: 5 });
+  await until(() => sim.latest()?.position.step === 5);
+  assert.deepEqual(sim.latest()?.state, before?.state);
+  await sim.close();
+});
+
+test("Input: a dragged control coalesces latest-wins while a request is in flight; bad declarations are refused", async () => {
+  const sim = CracktroSim.create({ name: "drag", worker: nodeWorker(INPUTS) });
+  await sim.ready;
+  const sent = [1, 2, 3, 4, 5, 6].map(rate => sim.input({ rate }));
+  await Promise.all(sent);
+  const calls = sim.stats().rpc.Input.count;
+  assert.ok(calls <= 3, `6 rapid values became ${calls} RPCs`);
+  await until(() => sim.latest()?.inputs.rate === 6);
+  await sim.close();
+  const base = { service: "t.v1.Bad", types: { S: {}, I: { n: [1, "uint32"] } }, state: "S", init: () => ({}), step() {}, publicState: () => ({}) };
+  assert.throws(() => CracktroSim.host({ ...base, input: "I", inputs: { n: { min: 0, max: 5 } } }), /onInput/);
+  assert.throws(() => CracktroSim.host({ ...base, input: "I", onInput() {}, inputs: {} }), /needs an inputs entry/);
+  assert.throws(() => CracktroSim.host({ ...base, input: "I", onInput() {}, inputs: { n: { max: 5 } } }), /min < max/);
+  assert.throws(() => CracktroSim.host({ ...base, inputs: { n: {} } }), /input message type/);
+});
+
+test("instrumented clients emit User Timing perf markers per RPC", async () => {
+  CracktroSim.instrument(true);
+  try {
+    const sim = CracktroSim.create({ name: "marks", worker: nodeWorker(INPUTS) });
+    await sim.ready;
+    await sim.step(2);
+    const names = performance.getEntriesByType("measure").map(m => m.name).filter(n => n.startsWith("cracktro-sim "));
+    assert.ok(names.some(n => n.endsWith(" Step") && n.includes("marks")), names.join(", "));
+    await sim.close();
+  } finally { CracktroSim.instrument(false); performance.clearMeasures(); }
+});
+
 test("nondeterministic simulators are allowed and say so", async () => {
   const runs = await Promise.all([1, 2].map(async i => {
     const pi = CracktroSim.create({ name: `nd${i}`, worker: nodeWorker(PI), seed: 1, config: { batch: 50_000 } });

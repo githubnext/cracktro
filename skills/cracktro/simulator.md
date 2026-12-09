@@ -7,7 +7,15 @@ the slide keeps owning rendering and animation.
 
 Source: `engine/sim.js` (window and worker sides, one file), `engine/sim.proto`
 (generated contract), `sim.mjs` (Node test helper), `sim/` (reference models and
-example slides).
+example slides). The starter deck's `feature-simulation` slide
+(`starter/deck/feature-simulation.js`) is a complete inline-model example.
+
+The scaffold copies `sim.js` into every deck, and a new `index.html` loads it right
+after `runtime.js`. It stays idle until a slide attaches a simulator. On an
+existing page, add `<script defer src="./sim.js"></script>` after the runtime tag.
+
+Design the slide first with `simulation/SKILL.md` (what to teach, which pattern,
+which levers); this guide covers the mechanics.
 
 ## When to use one
 
@@ -61,6 +69,11 @@ reach the others.
 A model is a classic worker script that calls `CracktroSim.simulator(def)` once.
 The host injects `CracktroSim`; models do not import anything.
 
+A small model can also live in the slide file: pass a function as `model`, for
+example `model: Sim => Sim.simulator({ ... })`. Its source text is copied into the
+worker, so it cannot use anything from the slide's scope. Define every helper
+inside the function. The starter deck's `feature-simulation` slide works this way.
+
 ```js
 /* global CracktroSim */
 // Illustrative M/M/1 queue. Assumptions: Poisson arrivals, exponential service.
@@ -98,6 +111,33 @@ CracktroSim.simulator({
   dt: 1, speed: 1, sliceMs: 8, publishHz: 30, checkpointEvery: 64, maxCheckpoints: 32,
 });
 ```
+
+### Reader inputs
+
+Give the reader a lever. Declare one `input` message and describe each field in
+`inputs`; the client renders matching controls and sends them through the
+standard `Input` RPC, so slides need no domain command for a slider or button.
+
+```js
+types: { Input: { agents: [1, "uint32"], burst: [2, "uint32"] } },
+input: "Input",
+inputs: {
+  agents: { label: "Agents", min: 1, max: 8, default: 1 },                   // number → RANGE slider
+  burst: { label: "Send 10 issues", trigger: true, min: 1, max: 50, default: 10 }, // trigger → button
+  // bool → TOGGLE checkbox; enum → CHOICE select. Optional: step, unit, help.
+},
+onInput(internal, values, ctx) { /* apply only the fields present */ },
+```
+
+- Every field of the input message needs an `inputs` entry. Fields are scalar
+  numbers, `bool` or an enum; they are made `optional` so a request carries only
+  what changed. A number needs `min < max`; values outside are refused with
+  `OUT_OF_RANGE`.
+- Persistent values (not `trigger`) start at their `default` after every `init`
+  (including `Reset` and replay) and are published in each snapshot's `inputs`.
+  Triggers are one-shot events and are not stored.
+- Inputs are journaled like commands, so a backward seek reproduces them.
+- `onInput` may return an object to merge into the published `inputs`.
 
 Field types: `double`, `float`, `int32`, `uint32`, `int64`, `uint64`, `bool`,
 `string`, `bytes`, a message name, an enum name, or `google.protobuf.Any`.
@@ -216,6 +256,10 @@ for a custom lifecycle and call `close()` yourself.
 | `subscribe(fn)` | Every delivered snapshot (after backpressure) |
 | `onFrame(fn)` | At most one call per animation frame, with the newest snapshot |
 | `bind(el, path or fn, {attr, style, prop, format})` | Writes a state field into the DOM on each frame |
+| `inputs` | The model's input descriptors (after `ready`) |
+| `input(values, opts)` | Sends the `Input` RPC; while one is in flight, later values coalesce (latest wins); triggers are never coalesced |
+| `control(el, name, {value, format})` | Wires an existing `<input type=range>`, checkbox, `<select>` or `<button>` to an input; reflects `snapshot.inputs` back; returns an unwire function |
+| `widget(names?)` | Builds a labelled `.cr-sim-inputs` panel of controls for the declared inputs |
 | `inspect()`, `stats()` | Worker-side and client-side diagnostics |
 | `close({timeout})` | Cooperative dispose, then terminate after the deadline |
 
@@ -232,8 +276,12 @@ slide mechanics; the simulator only supplies numbers.
 The contract is a strict gRPC service, `cracktro.sim.v1.Simulator`, generated to
 `engine/sim.proto` (`node -e` with `CracktroSim.toProto` regenerates it; a test
 fails if it drifts). Unary methods: `Initialize`, `Start`, `Pause`, `Resume`,
-`Reset`, `Step`, `Seek`, `SetSpeed`, `Cancel`, `Dispose`, `Inspect`.
-Server-streaming: `WatchState`. Each model's domain methods form a second service
+`Reset`, `Step`, `Seek`, `SetSpeed`, `Cancel`, `Dispose`, `Inspect`, `Input`.
+Server-streaming: `WatchState`. `Initialize` returns the model's `inputType` and
+`inputs` (`InputDescriptor`: name, label, kind `RANGE`/`TOGGLE`/`CHOICE`/`TRIGGER`,
+min, max, step, default, unit, help, choices); `Input` carries the values as
+`google.protobuf.Any` and returns what was `applied`. Models without an input
+answer `UNIMPLEMENTED`. Each model's domain methods form a second service
 (its `service` name), described in `InitializeResponse.descriptor` as `.proto`
 text.
 
@@ -306,6 +354,13 @@ events. `verify/diagnose.mjs` snapshots include the same list under
 - `CracktroSim.instrument(true)` (or the debug logger's `cracktro:sim:rpc` /
   `cracktro:sim:snap` namespaces) turns on the per-call log and snapshot size tracking. They are off
   by default.
+- Perf markers: while instrumented, the client records User Timing measures
+  named `cracktro-sim <slide/name> <Method>` for each RPC and
+  `cracktro-sim <slide/name> frame` for frame callbacks. A simulator created while
+  instrumented (or with `marks: true`) also measures `cracktro-sim <service> init`,
+  `slice` (detail: steps, time) and `input` inside the worker. View them in the
+  DevTools Performance panel's Timings track, or read
+  `performance.getEntriesByType("measure")`.
 - `record: true` with `recordLimit: N` keeps a bounded log of commands and
   snapshots in the worker, which `inspect()` returns, for debugging
   nondeterministic runs.

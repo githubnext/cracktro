@@ -20,6 +20,15 @@
   "use strict";
 
   const now = () => (typeof performance === "object" && performance && performance.now ? performance.now() : Date.now());
+  /**
+   * User Timing measure ("cracktro-sim …") from `start` to now: shows up in the DevTools Performance panel (main
+   * thread and the worker's own track) and in performance.getEntriesByType("measure"). Only called when instrumented.
+   * @param {string} name @param {number} start @param {any} [detail]
+   */
+  const perfMeasure = (name, start, detail) => {
+    if (typeof performance !== "object" || !performance || typeof performance.measure !== "function") return;
+    try { performance.measure(`cracktro-sim ${name}`, { start, end: now(), detail }); } catch { /* older engines: no options form */ }
+  };
 
   // ---------- status codes (canonical gRPC) ----------
   const CODES = ["OK", "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND", "ALREADY_EXISTS",
@@ -250,6 +259,7 @@
       Status: STATUS,
       Model: ["MODEL_UNSPECIFIED", "FIXED_STEP", "DISCRETE_EVENT", "EVENT_DRIVEN", "MONTE_CARLO"],
       Delivery: ["DELIVERY_UNSPECIFIED", "COALESCE", "QUEUE"],
+      InputKind: ["INPUT_KIND_UNSPECIFIED", "RANGE", "TOGGLE", "CHOICE", "TRIGGER"],
     },
     messages: {
       Position: { time: [1, "double"], step: [2, "uint64"] },
@@ -258,11 +268,16 @@
         replay: [5, "bool"], maxSpeed: [6, "double"],
       },
       MethodDescriptor: { name: [1, "string"], requestType: [2, "string"], responseType: [3, "string"] },
-      InitializeRequest: { instanceId: [1, "string"], config: [2, ANY], seed: [3, "uint32", "optional"], recordLimit: [4, "uint32"] },
+      InputDescriptor: {
+        name: [1, "string"], label: [2, "string"], kind: [3, "InputKind"], min: [4, "double"], max: [5, "double"], step: [6, "double"],
+        defaultValue: [7, "double"], unit: [8, "string"], help: [9, "string"], choices: [10, "string", "repeated"],
+      },
+      InitializeRequest: { instanceId: [1, "string"], config: [2, ANY], seed: [3, "uint32", "optional"], recordLimit: [4, "uint32"], marks: [5, "bool"] },
       InitializeResponse: {
         runId: [1, "string"], service: [2, "string"], capabilities: [3, "Capabilities"], position: [4, "Position"],
         status: [5, "Status"], methods: [6, "MethodDescriptor", "repeated"], seed: [7, "uint32"], speed: [8, "double"], initMs: [9, "double"],
         descriptor: [10, "string"], stateType: [11, "string"], configType: [12, "string"],
+        inputType: [13, "string"], inputs: [14, "InputDescriptor", "repeated"],
       },
       StartRequest: {}, PauseRequest: {}, ResumeRequest: {}, DisposeRequest: {},
       ResetRequest: { config: [1, ANY], seed: [2, "uint32", "optional"], reseed: [3, "bool"] },
@@ -275,10 +290,13 @@
       SetSpeedRequest: { speed: [1, "double"] },
       CancelRequest: { reason: [1, "string"] },
       ControlResponse: { status: [1, "Status"], position: [2, "Position"], runId: [3, "string"], speed: [4, "double"] },
+      InputRequest: { input: [1, ANY] },
+      InputResponse: { applied: [1, ANY], status: [2, "Status"], position: [3, "Position"], runId: [4, "string"] },
       WatchStateRequest: { delivery: [1, "Delivery"], window: [2, "uint32"], maxQueue: [3, "uint32"], maxRateHz: [4, "double"] },
       StateSnapshot: {
         instanceId: [1, "string"], runId: [2, "string"], sequence: [3, "uint64"], position: [4, "Position"], status: [5, "Status"],
         state: [6, ANY], coalesced: [7, "uint32"], dropped: [8, "uint32"], computeMs: [9, "double"], error: [10, "string"],
+        inputs: [11, ANY],
       },
       InspectRequest: { recording: [1, "bool"] },
       WatcherStats: {
@@ -300,6 +318,7 @@
     Step: ["StepRequest", "ControlResponse"], Seek: ["SeekRequest", "SeekResponse"], SetSpeed: ["SetSpeedRequest", "ControlResponse"],
     Cancel: ["CancelRequest", "ControlResponse"], Dispose: ["DisposeRequest", "ControlResponse"],
     WatchState: ["WatchStateRequest", "StateSnapshot", true], Inspect: ["InspectRequest", "InspectResponse"],
+    Input: ["InputRequest", "InputResponse"],
   };
 
   const snake = (/** @type {string} */ s) => s.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
@@ -563,6 +582,45 @@
   // ---------- worker host ----------
   const MODELS = { "fixed-step": "FIXED_STEP", "discrete-event": "DISCRETE_EVENT", "event-driven": "EVENT_DRIVEN", "monte-carlo": "MONTE_CARLO" };
 
+  const NUMERIC = new Set(["double", "float", "int32", "uint32", "int64", "uint64"]);
+  /**
+   * Checks `def.input`/`def.inputs`/`def.onInput` and derives one InputDescriptor per input field (plus its initial
+   * value): numbers are RANGE, bools TOGGLE, enums CHOICE; `trigger: true` makes a bool or number a one-shot TRIGGER.
+   * @param {any} def @param {any} schema
+   */
+  function inputDescriptors(def, schema) {
+    if (!def.input) {
+      if (def.inputs || def.onInput) throw fail("INVALID_ARGUMENT", "inputs and onInput need an input message type");
+      return [];
+    }
+    const fields = schema.messages[def.input];
+    if (!fields) throw fail("INVALID_ARGUMENT", `input type "${def.input}" is not declared in types`);
+    if (typeof def.onInput !== "function") throw fail("INVALID_ARGUMENT", "an input type needs onInput()");
+    const meta = def.inputs || {};
+    for (const name of Object.keys(meta)) if (!fields[name]) throw fail("INVALID_ARGUMENT", `inputs.${name} is not a field of ${def.input}`);
+    return Object.entries(fields).map(([name, [, type, label]]) => {
+      const m = meta[name];
+      if (!m) throw fail("INVALID_ARGUMENT", `${def.input}.${name} needs an inputs entry (label, range, default)`);
+      if (label === "repeated") throw fail("INVALID_ARGUMENT", `${def.input}.${name}: inputs cannot be repeated`);
+      const numeric = NUMERIC.has(type), integer = numeric && type !== "double" && type !== "float";
+      const choices = schema.enums[type];
+      if (!numeric && type !== "bool" && !choices) throw fail("INVALID_ARGUMENT", `${def.input}.${name}: inputs are numbers, bools or enums, not ${type}`);
+      const kind = m.trigger ? "TRIGGER" : numeric ? "RANGE" : type === "bool" ? "TOGGLE" : "CHOICE";
+      if (m.trigger && !numeric && type !== "bool") throw fail("INVALID_ARGUMENT", `${def.input}.${name}: a trigger is a bool or a number`);
+      const min = m.min ?? (kind === "RANGE" ? NaN : -Infinity), max = m.max ?? (kind === "RANGE" ? NaN : Infinity);
+      if (numeric && !(min < max)) throw fail("INVALID_ARGUMENT", `inputs.${name}: a numeric input needs min < max`);
+      const initial = m.default ?? (kind === "TRIGGER" ? (numeric ? 1 : true) : numeric ? min : type === "bool" ? false : choices[0]);
+      if (numeric && !(initial >= min && initial <= max)) throw fail("INVALID_ARGUMENT", `inputs.${name}: default is outside [min, max]`);
+      if (choices && !choices.includes(initial)) throw fail("INVALID_ARGUMENT", `inputs.${name}: default is not a ${type} value`);
+      return {
+        name, label: m.label || name, kind, min: numeric ? min : 0, max: numeric ? max : 0,
+        step: numeric ? m.step ?? (integer ? 1 : (max - min) / 100) : 0,
+        defaultValue: numeric ? initial : choices ? choices.indexOf(initial) : initial ? 1 : 0,
+        unit: m.unit || "", help: m.help || "", choices: choices ? choices.slice() : [], initial,
+      };
+    });
+  }
+
   /**
    * Validates a simulator definition and returns the host (without binding it to an endpoint).
    * @param {any} def
@@ -574,7 +632,11 @@
     if (dot < 1 || !/^[A-Z][A-Za-z0-9]*$/.test(qualified.slice(dot + 1)))
       throw fail("INVALID_ARGUMENT", "service must be a qualified name such as \"acme.sim.v1.WorkQueue\"");
     const pkg = qualified.slice(0, dot), serviceName = qualified.slice(dot + 1);
-    const schema = compile({ package: pkg, enums: def.enums, messages: def.types });
+    // Input fields carry presence (proto3 `optional`) so an Input request may update any subset of them.
+    const types = { ...(def.types || {}) };
+    if (def.input && types[def.input]) types[def.input] = Object.fromEntries(Object.entries(types[def.input])
+      .map(([f, spec]) => [f, Array.isArray(spec) && spec[2] === undefined ? [spec[0], spec[1], "optional"] : spec]));
+    const schema = compile({ package: pkg, enums: def.enums, messages: types });
     for (const fn of ["init", "step", "publicState"]) if (typeof def[fn] !== "function") throw fail("INVALID_ARGUMENT", `simulator needs ${fn}()`);
     if (!schema.messages[def.state]) throw fail("INVALID_ARGUMENT", `state type "${def.state}" is not declared in types`);
     if (def.config && !schema.messages[def.config]) throw fail("INVALID_ARGUMENT", `config type "${def.config}" is not declared in types`);
@@ -595,6 +657,7 @@
       if (!schema.messages[c.request] || !schema.messages[c.response] || typeof c.handle !== "function")
         throw fail("INVALID_ARGUMENT", `command ${name}: needs declared request/response types and handle()`);
     }
+    const inputs = inputDescriptors(def, schema);
     const dt = def.dt ?? 1;
     if (!(dt > 0)) throw fail("INVALID_ARGUMENT", "dt must be positive");
     const slice = def.sliceMs ?? 8, hz = def.publishHz ?? 30, checkpointEvery = def.checkpointEvery ?? 64, maxCheckpoints = def.maxCheckpoints ?? 32;
@@ -603,17 +666,18 @@
     const domainAny = {
       "InitializeRequest.config": [schema, def.config || "_Empty"], "ResetRequest.config": [schema, def.config || "_Empty"],
       "StateSnapshot.state": [schema, def.state],
+      ...(def.input ? { "InputRequest.input": [schema, def.input], "InputResponse.applied": [schema, def.input], "StateSnapshot.inputs": [schema, def.input] } : {}),
     };
     if (!def.config) schema.messages._Empty = {};
 
     let status = "CREATED", runId = "", instanceId = "", sequence = 0, speed = def.speed ?? 1, steps = 0;
-    let time = 0, computeMs = 0, initMs = 0, seed = 0, recordLimit = 0;
+    let time = 0, computeMs = 0, initMs = 0, seed = 0, recordLimit = 0, marks = false;
     /** @type {any} */
-    let internal = null, config = {};
+    let internal = null, config = {}, inputValues = /** @type {any} */ ({});
     /** @type {(() => number) & { state?: number }} */
     let random = Math.random;
     let runToken = new CancelToken();
-    /** @type {{ step: number, time: number, rng: number | undefined, data: any }[]} */
+    /** @type {{ step: number, time: number, rng: number | undefined, data: any, inputs?: any }[]} */
     let checkpoints = [];
     /** @type {any[]} */
     const recording = [];
@@ -651,7 +715,8 @@
     // ---- snapshots ----
     const snapshot = (/** @type {string} */ error = "") => {
       const state = internal == null ? {} : def.publicState(internal, { time, step: steps, config });
-      return { instanceId, runId, sequence: ++sequence, position: position(), status, state, coalesced: 0, dropped: 0, computeMs, error };
+      return { instanceId, runId, sequence: ++sequence, position: position(), status, state, coalesced: 0, dropped: 0, computeMs, error,
+        ...(def.input && internal != null ? { inputs: inputValues } : {}) };
     };
     const publish = (force = false) => {
       if (!watchers.size) return;
@@ -695,7 +760,8 @@
           const e = journal[applied];
           if (e.time > time) { if (e.time > untilTime) break; time = e.time; }
           applied++;
-          await commands[e.name].handle(internal, e.req, ctx);
+          if (e.name === "Input") await applyInput(e.req, ctx);
+          else await commands[e.name].handle(internal, e.req, ctx);
         }
         if (n >= maxSteps || steps >= untilStep) return "target";
         if (time >= untilTime) return "target";
@@ -717,7 +783,7 @@
         if (!(nt >= time)) throw fail("INTERNAL", `step() moved the clock backwards (${time} -> ${nt})`);
         time = nt; steps++; n++;
         if (caps.checkpointing && steps % checkpointEvery === 0) {
-          checkpoints.push({ step: steps, time, rng: random.state, data: def.checkpoint(internal) });
+          checkpoints.push({ step: steps, time, rng: random.state, data: def.checkpoint(internal), inputs: { ...inputValues } });
           if (checkpoints.length > maxCheckpoints) checkpoints.splice(1, 1); // keep the initial checkpoint
         }
         if (now() - (budget !== undefined ? start : t0) > (budget ?? slice) || ctx.shouldYield()) {
@@ -736,8 +802,10 @@
         // Logical time owed by the wall clock accumulates across ticks, so fixed steps longer than one tick still
         // fire; the backlog is capped so a model that cannot keep up does not try to catch up indefinitely.
         target = effective === Infinity ? Infinity : Math.min(Math.max(target, time) + effective * wall, time + Math.max(effective * 0.25, dt));
+        const t0 = now(), s0 = steps;
         busy = advance({ untilTime: target, budget: slice, token });
         await busy;
+        if (marks) perfMeasure(`${serviceName} slice`, t0, { steps: steps - s0, time });
       } catch (e) {
         busy = null;
         if (token.cancelled) return;
@@ -751,6 +819,20 @@
     const startLoop = () => { stopLoop(); lastTick = now(); target = time; loop = setTimeout(tick, 0); };
     const settle = async () => { if (busy) try { await busy; } catch { /* reported by its owner */ } };
 
+    /** Range-checks and applies input values through onInput(); remembers the persistent ones. Returns what was applied. */
+    const applyInput = async (/** @type {any} */ values, /** @type {any} */ ctx) => {
+      for (const [name, v] of Object.entries(values)) {
+        const d = inputs.find(x => x.name === name);
+        if (!d) throw fail("INVALID_ARGUMENT", `input ${name} is not declared in inputs`);
+        if (typeof v === "number" && (v < d.min || v > d.max)) throw fail("OUT_OF_RANGE", `input ${name}=${v} is outside [${d.min}, ${d.max}]`);
+      }
+      const t0 = now();
+      const r = await def.onInput(internal, { ...values }, ctx);
+      computeMs += now() - t0;
+      const applied = r && typeof r === "object" ? { ...values, ...r } : { ...values };
+      for (const d of inputs) if (d.kind !== "TRIGGER" && applied[d.name] !== undefined) inputValues[d.name] = applied[d.name];
+      return applied;
+    };
     const doInit = async (/** @type {any} */ cfg, /** @type {number | undefined} */ requestedSeed, /** @type {CancelToken} */ callToken, keepJournal = false) => {
       runToken.cancel(fail("CANCELLED", "superseded by a new run"));
       stopLoop();
@@ -767,6 +849,9 @@
         const ctx = ctxFor(token);
         internal = await def.init(config, ctx);
         token.throwIfCancelled();
+        inputValues = {};
+        const defaults = Object.fromEntries(inputs.filter(d => d.kind !== "TRIGGER").map(d => [d.name, d.initial]));
+        if (Object.keys(defaults).length) await applyInput(defaults, ctx);
       } catch (e) {
         token.release();
         if (token.cancelled) { setStatus("CANCELLED"); throw token.reason; }
@@ -775,7 +860,8 @@
       }
       token.release();
       initMs = now() - t0;
-      if (caps.checkpointing) checkpoints.push({ step: 0, time: 0, rng: random.state, data: def.checkpoint(internal) });
+      if (marks) perfMeasure(`${serviceName} init`, t0);
+      if (caps.checkpointing) checkpoints.push({ step: 0, time: 0, rng: random.state, data: def.checkpoint(internal), inputs: { ...inputValues } });
       setStatus("READY");
     };
     const control = () => ({ status, position: position(), runId, speed });
@@ -790,11 +876,13 @@
         if (status === "DISPOSED" || status === "INITIALIZING") need([], "Initialize");
         instanceId = req.instanceId || instanceId || newId("sim");
         recordLimit = Math.min(req.recordLimit || 0, 10000);
+        marks = !!req.marks;
         record("command", "Initialize", req);
         await doInit(req.config || {}, req.seed, call.token);
         publish(true);
         return { runId, service: qualified, capabilities: caps, position: position(), status, seed, speed, initMs,
           descriptor: JSON.stringify({ package: pkg, enums: schema.enums, messages: schema.messages }), stateType: def.state, configType: def.config || "_Empty",
+          inputType: def.input || "", inputs: inputs.map(({ initial, ...d }) => d),
           methods: Object.entries(commands).map(([name, c]) => ({ name, requestType: `${pkg}.${c.request}`, responseType: `${pkg}.${c.response}` })) };
       },
       Start(_, call) {
@@ -868,6 +956,7 @@
             if (usable) {
               internal = def.restore(usable.data, ctxFor(token));
               random.state = usable.rng;
+              inputValues = { ...usable.inputs };
               applied = journal.findIndex(e => e.step >= usable.step);
               if (applied < 0) applied = journal.length;
               time = usable.time; steps = usable.step;
@@ -984,6 +1073,24 @@
         }
         return new Promise(() => {}); // the stream lives until cancelled or the simulator is disposed
       },
+      async Input(req, call) {
+        if (!def.input) throw fail("UNIMPLEMENTED", `${qualified} declares no inputs`);
+        need(LIVE, "Input");
+        const values = req.input || {};
+        if (!Object.keys(values).length) throw fail("INVALID_ARGUMENT", "Input needs at least one value");
+        record("command", "Input", values);
+        await settle();
+        const token = new CancelToken([runToken, call.token]);
+        try {
+          const at = { step: steps, time };
+          const t0 = now();
+          const result = await applyInput(values, ctxFor(token));
+          if (marks) perfMeasure(`${serviceName} input`, t0, values);
+          // Like a state-changing command: journaled so replay reproduces it, forking the timeline here.
+          if (caps.backwardSeek) { journal.length = applied; journal.push({ ...at, name: "Input", req: values }); applied++; }
+          return { applied: result, status, position: position(), runId };
+        } finally { token.release(); publish(true); }
+      },
       Inspect(req) {
         return {
           status, position: position(), runId, speed, computeMs, steps, checkpoints: checkpoints.length, recordLimit,
@@ -1026,7 +1133,7 @@
     };
     return {
       schema, capabilities: caps, resolveMethod, handlers, service: qualified,
-      proto: () => toProto({ package: pkg, enums: def.enums, messages: def.types }, {
+      proto: () => toProto({ package: pkg, enums: def.enums, messages: types }, {
         name: serviceName, methods: Object.fromEntries(Object.entries(commands).map(([n, c]) => [n, [c.request, c.response]])),
       }),
       get status() { return status; },
@@ -1127,7 +1234,10 @@
     let info = null;
     // Until Initialize returns the simulator's descriptor, domain payloads ("*") are checked by the worker alone.
     /** @type {Record<string, [any, string]>} */
-    let anyTypes = { "InitializeRequest.config": [null, "*"], "ResetRequest.config": [null, "*"], "StateSnapshot.state": [null, "*"] };
+    let anyTypes = {
+      "InitializeRequest.config": [null, "*"], "ResetRequest.config": [null, "*"], "StateSnapshot.state": [null, "*"],
+      "InputRequest.input": [null, "*"], "InputResponse.applied": [null, "*"], "StateSnapshot.inputs": [null, "*"],
+    };
     /** @type {any} */
     let domain = null;
     /** @type {Set<(s: any) => void>} */
@@ -1175,6 +1285,7 @@
       } finally {
         const ms = now() - t0;
         s.totalMs += ms; s.maxMs = Math.max(s.maxMs, ms);
+        if (instrumented()) perfMeasure(`${address} ${method}`, t0, error ? { error } : undefined);
         if (instrumented() || recordCalls) {
           stats.calls.push({ method, ms, at: t0, error });
           if (stats.calls.length > Math.max(64, recordCalls)) stats.calls.shift();
@@ -1201,7 +1312,9 @@
       if (!frameDirty || !latest || closed) return;
       frameDirty = false;
       stats.snapshots.frames++;
+      const t0 = now();
       for (const fn of [...frameListeners]) try { fn(latest); } catch (e) { reportListenerError(e); }
+      if (instrumented()) perfMeasure(`${address} frame`, t0, { sequence: latest.sequence });
     };
     const deliver = (/** @type {any} */ snap, /** @type {number} */ bytes) => {
       const sn = stats.snapshots;
@@ -1252,6 +1365,30 @@
       ch.close(e);
       try { opts.onError?.(e); } catch (err) { reportListenerError(err); }
     }
+
+    // Input: latest-wins. While one Input RPC is in flight, later values merge into a single pending request
+    // (a dragged slider sends its newest value, not every intermediate one). Triggers are never merged.
+    /** @type {{ values: any, o: any, promise: Promise<any>, resolve: (v: any) => void, reject: (e: any) => void } | null} */
+    let inputNext = null;
+    let inputBusy = false;
+    const sendInput = () => {
+      const p = /** @type {NonNullable<typeof inputNext>} */ (inputNext);
+      inputNext = null;
+      inputBusy = true;
+      handle.ready.then(() => unary("Input", { input: p.values }, p.o)).then(p.resolve, p.reject)
+        .finally(() => { inputBusy = false; if (inputNext) sendInput(); });
+    };
+    const descriptor = (/** @type {string} */ name) => {
+      const d = (info?.inputs || []).find((/** @type {any} */ x) => x.name === name);
+      if (!d) throw fail("NOT_FOUND", `${address} declares no input ${name}`);
+      return d;
+    };
+    // Keys a focused control uses itself, kept from the deck's navigation.
+    const OWN_KEYS = {
+      range: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"],
+      select: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", " ", "Enter"],
+      press: [" ", "Enter"],
+    };
 
     const handle = {
       name, address, instanceId, slide: slideId, worker,
@@ -1311,6 +1448,105 @@
           else el.textContent = v == null ? "" : String(v);
         });
       },
+      /** The simulator's declared inputs (InputDescriptor[]), available once ready. */
+      get inputs() { return info?.inputs ?? []; },
+      /**
+       * Sends user input (a partial Input message) to the simulator. Values are typed and range-checked by the worker,
+       * which applies them through onInput(), journals them and publishes a snapshot whose `inputs` holds the current
+       * values. Non-trigger values are coalesced latest-wins while a request is in flight.
+       */
+      input(/** @type {Record<string, any>} */ values, /** @type {any} */ o = {}) {
+        if (closed) return Promise.reject(fail("FAILED_PRECONDITION", `${address} is closed`));
+        const triggers = (info?.inputs || []).filter((/** @type {any} */ d) => d.kind === "TRIGGER").map((/** @type {any} */ d) => d.name);
+        if (Object.keys(values).some(k => triggers.includes(k))) return handle.ready.then(() => unary("Input", { input: values }, o));
+        if (inputNext) { Object.assign(inputNext.values, values); inputNext.o = o; return inputNext.promise; }
+        /** @type {any} */
+        let resolve, reject;
+        const promise = new Promise((a, b) => { resolve = a; reject = b; });
+        inputNext = { values: { ...values }, o, promise, resolve, reject };
+        if (!inputBusy) sendInput();
+        return promise;
+      },
+      /**
+       * Wires an existing form element to input `name`: <input type=range|number> for RANGE, a checkbox for TOGGLE,
+       * a <select> for CHOICE, a <button> for TRIGGER (sends `value` or the declared default). Copies min/max/step,
+       * sends on user edits, reflects snapshot.inputs back each frame (not while the user is editing it), keeps the
+       * control's own keys away from deck navigation, and returns a function that unwires it.
+       */
+      control(/** @type {any} */ el, /** @type {string} */ name, /** @type {{ value?: any, format?: (v: any) => string }} */ o = {}) {
+        const d = descriptor(name);
+        const type = (domain?.messages?.[info.inputType]?.[name] || [])[1];
+        const fmt = o.format || ((/** @type {any} */ v) => d.unit ? `${v} ${d.unit}` : String(v));
+        /** @type {(() => void)[]} */
+        const off = [];
+        const on = (/** @type {string} */ ev, /** @type {(e: any) => void} */ fn) => { el.addEventListener(ev, fn); off.push(() => el.removeEventListener(ev, fn)); };
+        const keys = d.kind === "RANGE" ? OWN_KEYS.range : d.kind === "CHOICE" ? OWN_KEYS.select : OWN_KEYS.press;
+        on("keydown", e => { if (keys.includes(e.key)) e.stopPropagation(); });
+        const send = (/** @type {any} */ v) => handle.input({ [name]: v }).catch(e => event({ address, type: "input-error", detail: e.message }));
+        let editedAt = 0;
+        if (d.kind === "TRIGGER") {
+          on("click", () => send(o.value ?? (type === "bool" ? true : d.defaultValue)));
+        } else if (d.kind === "TOGGLE") {
+          on("change", () => { editedAt = now(); send(!!el.checked); });
+        } else if (d.kind === "CHOICE") {
+          if (el.tagName === "SELECT" && !el.options.length) for (const c of d.choices) el.add(new Option(c, c));
+          on("change", () => { editedAt = now(); send(el.value); });
+        } else {
+          for (const k of ["min", "max", "step"]) if (Number.isFinite(d[k])) el[k] = String(d[k]);
+          on("input", () => {
+            editedAt = now();
+            const v = Number(el.value);
+            el.setAttribute("aria-valuetext", fmt(v));
+            send(v);
+          });
+        }
+        if (d.kind !== "TRIGGER") {
+          off.push(handle.onFrame(s => {
+            const v = s.inputs?.[name];
+            if (v === undefined || now() - editedAt < 500) return;
+            if (d.kind === "TOGGLE") el.checked = !!v;
+            else if (String(el.value) !== String(v)) {
+              el.value = String(v);
+              if (d.kind === "RANGE") el.setAttribute("aria-valuetext", fmt(v));
+            }
+          }));
+        }
+        return () => { for (const fn of off.splice(0)) fn(); };
+      },
+      /**
+       * Builds a minimal, accessible panel of labelled controls for the declared inputs (all, or `names`), wired with
+       * control(). Unstyled apart from class names (`cr-sim-inputs`, `cr-sim-input`); place it in the slide yourself.
+       */
+      widget(/** @type {string[]} */ names) {
+        const doc = root.document;
+        const box = doc.createElement("div");
+        box.className = "cr-sim-inputs";
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", "Simulation inputs");
+        for (const d of handle.inputs.filter((/** @type {any} */ x) => !names || names.includes(x.name))) {
+          const row = doc.createElement(d.kind === "TRIGGER" ? "div" : "label");
+          row.className = "cr-sim-input";
+          let el;
+          if (d.kind === "TRIGGER") { el = doc.createElement("button"); el.type = "button"; el.textContent = d.label; }
+          else if (d.kind === "CHOICE") el = doc.createElement("select");
+          else { el = doc.createElement("input"); el.type = d.kind === "TOGGLE" ? "checkbox" : "range"; }
+          if (d.help) el.title = d.help;
+          if (d.kind !== "TRIGGER") {
+            const text = doc.createElement("span");
+            text.textContent = d.label;
+            row.append(text);
+          }
+          row.append(el);
+          if (d.kind === "RANGE") {
+            const out = doc.createElement("output");
+            row.append(out);
+            handle.onFrame(s => { const v = s.inputs?.[d.name]; if (v !== undefined) out.textContent = d.unit ? `${v} ${d.unit}` : String(v); });
+          }
+          handle.control(el, d.name);
+          box.append(row);
+        }
+        return box;
+      },
       /** Graceful shutdown: Dispose within `timeout` (default closeTimeout), then always terminate the worker. */
       close(/** @type {{ timeout?: number }} */ o = {}) {
         if (closing) return closing;
@@ -1335,11 +1571,15 @@
 
     handle.ready = (async () => {
       status = "INITIALIZING";
-      const req = { instanceId, ...(opts.seed !== undefined ? { seed: opts.seed } : {}), recordLimit: opts.recordLimit ?? 0, config: opts.config ?? {} };
+      const req = { instanceId, ...(opts.seed !== undefined ? { seed: opts.seed } : {}), recordLimit: opts.recordLimit ?? 0, config: opts.config ?? {}, marks: !!(opts.marks ?? instrumented()) };
       const res = await unary("Initialize", req, { timeout: opts.initTimeout ?? Math.max(timeout, 10000) });
       info = res;
       domain = JSON.parse(res.descriptor);
-      anyTypes = { "InitializeRequest.config": [domain, res.configType], "ResetRequest.config": [domain, res.configType], "StateSnapshot.state": [domain, res.stateType] };
+      const inputAny = /** @type {[any, string]} */ (res.inputType ? [domain, res.inputType] : [null, "*"]);
+      anyTypes = {
+        "InitializeRequest.config": [domain, res.configType], "ResetRequest.config": [domain, res.configType], "StateSnapshot.state": [domain, res.stateType],
+        "InputRequest.input": inputAny, "InputResponse.applied": inputAny, "StateSnapshot.inputs": inputAny,
+      };
       for (const m of res.methods) handle.commands[m.name] = (req, o) => handle.call(m.name, req, o);
       event({ address, type: "initialized", detail: `run ${res.runId} in ${Math.round(res.initMs)}ms` });
       if (!closed) {

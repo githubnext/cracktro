@@ -11,9 +11,10 @@
 // create({ scheme: "auto" }), whose light mode follows the viewer's prefers-color-scheme or the slide map's switch.
 // --scheme dark keeps it dark for every viewer; --scheme light writes a light skeleton instead: deck.js sets
 // create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto.
-// A new index.html loads every deck/<id>.js in slide-list order before deck.js;
+// A new index.html loads sim.js after runtime.js and every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
+// A deck README.md (from starter/README.md) explaining how to bootstrap a Cracktro update is written only when missing.
 // --voice DIR (default: the layout's `voice` key) names a recorded voice track (index.js plus <id>.webm, built by
 // tts/voice.mjs) kept outside the deck; every run copies its new or changed files into <deck>/voice/. A new
 // index.html loads voice/index.js before the slide files whenever the deck has one.
@@ -105,6 +106,8 @@ export const ENGINE = [
   "debug.js",
   // Presentation-aware diagnostics for agents (verify/diagnose.mjs): loaded by runtime.js only on controller.diagnose().
   "diagnose.js",
+  // Micro-simulators (window.CracktroSim, simulator.md): idle until a slide attaches one, which runs it in a Worker.
+  "sim.js",
   "fonts/MonaspaceNeonVF.woff",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",
@@ -307,6 +310,7 @@ ${scheme === "dark" ? "" : `${scheme === "light" ? loaderLight : loaderAuto}
     <noscript>This interactive talk requires JavaScript.</noscript>
 ${loaderBody(title)}
     <script defer src="./runtime.js"></script>
+    <script defer src="./sim.js"></script>
     <script defer src="./captions.js"></script>
 ${voice ? `    <script defer src="./voice/index.js"></script>
 ` : ""}${slideScripts(slides)}    <script defer src="./deck.js"></script>
@@ -328,6 +332,8 @@ export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people)
 // the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
 // "dark" reuse the dark-authored starters, naming the scheme in create({ scheme }).
 const STARTER = join(HERE, "starter");
+// Committed beside the deck so anyone (or any agent) can bootstrap an update without the gitignored skill.
+export const deckReadme = () => readFileSync(join(STARTER, "README.md"), "utf8");
 export const starterSocial = (title, social = {}, scheme = "auto") => {
   const light = scheme === "light";
   const values = {
@@ -494,6 +500,7 @@ if (isMain) {
       if (write(join(dir, file), text)) wrote.push(relative(root, join(dir, file)));
     }
   }
+  if (write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   const slides = loadReadingSlides();
   if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(slides));

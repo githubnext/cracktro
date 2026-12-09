@@ -388,6 +388,42 @@ ranked: 2026-12-08
 why: Clear 4-step arc (empty file → engine → read-only → safe-outputs PR as Peak → maintainer), backed by real pinned workflow lines. But the boundary never visibly stops anything, so the limit is asserted, not shown. At the last step nothing is dimmed and green covers the labels, wires, file edge and note. Its 'a person decides' theme and boundary look echo #feature-sound-and-skins and #feature-stage.
 fix: slide-patterns.md 'Boundary map with travelling packets' + 'Code ↔ consequence split' (visual-language.md highlight): at the Peak, bounce a direct-push packet off the file edge while the PR passes the single door, and dim the earlier line chips; title "The agent can't push; its only way out is a pull request"
 
+### Add agents and the backlog drains {#feature-simulation}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through a typed SetAgents RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals.
+
+#### Keywords
+
+simulation, simulator, micro-simulator, worker, queue, backlog, agents, discrete-event, rpc, live, model, sim.js
+
+#### Captions
+
+- One agent, and issues arrive faster than they get fixed. When does this line stop climbing?
+- At these illustrative rates, never. A second agent looks like progress, but the line still grows, just slower.
+- So how many agents does it take?
+- Four. Together they outpace arrivals, and the backlog drains, live, in a worker.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: data
+analytical-intent: temporal, flow
+narrative-pattern: transformation
+techniques: area-chart, big-number, custom:live-simulation
+composition: juxtaposed
+animation: progressive-reveal, custom:live-simulation
+devices: direct-labels, annotation
+continuity: the agents who join the crew in #feature-crew now share a backlog that only drains once there are enough of them
+
 ### Build with the skill {#build-with-the-skill}
 
 #### Summary
