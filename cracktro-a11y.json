@@ -1,0 +1,18 @@
+{
+  "slots": {
+    "7": {
+      "date": "2026-12-09",
+      "commit": "1da9a64540ebef1866870b50e7d237bbd6f7a42c",
+      "criteria": "2.3.1-2.3.3 (partial: automated axe scan, reduced-motion emulation, static review of infinite CSS animations)",
+      "outcome": "Found scanner defect (not a WCAG failure): scan.js aborted at the slide-map state. Fix proposed in a draft PR (pending GitHub verification). Flash and animation-from-interaction not verified.",
+      "evidence": "before: scan failed, timeout waiting for button named 'Slide map (G)'; after: 37 states scanned; rules color-contrast, color-contrast-enhanced, target-size; search/slide-map/share dialogs scanned.",
+      "limitations": "Browser-based node tests blocked by Chromium sandbox (No usable sandbox); no flash-rate measurement; default-motion behavior not exercised."
+    }
+  },
+  "findings": {
+    "scan-slide-map-name-mismatch": {"status": "pending-pr", "followup": "draft PR branch a11y/scan-slide-map-name; verify merged"},
+    "1.4.3-color-contrast-starter": {"status": "unreviewed", "followup": "axe color-contrast in starter slides/dialogs; reproduce with a11y/lint-contrast.mjs in slot 4"},
+    "2.5.8-target-size-starter": {"status": "unreviewed", "followup": "axe target-size violations; reproduce in slot 9"},
+    "2.3.3-infinite-css-animations": {"status": "unreviewed", "followup": "starter slides loop animations; confirm reduced-motion coverage"}
+  }
+}
