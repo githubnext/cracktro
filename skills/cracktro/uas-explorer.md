@@ -112,6 +112,10 @@ Options:
 - `base`: the base URL used to resolve `sources`.
 - `embed: true`: return a `div` instead of a `section`, to place the explorer inside another slide's layout. The
   runtime hides non-active `.slide` elements.
+- `link`: a `&uas=` value to restore on the first entry. The deck rewrites the hash to `#<slide id>` when it opens a
+  slide, so a slide that loads the explorer lazily must capture `&uas=` from `location.hash` when its script first
+  runs and pass it here.
+- `controls`: which built-in controls to show. See [Hiding built-in controls](#hiding-built-in-controls).
 - `group`, `notes`, `reading`, `header` and `className` pass through to the slide.
 
 The returned slide object exposes `explorer` and `ui`. A story of *n* steps consumes *n − 1* presses of → before the
@@ -142,6 +146,7 @@ moves the same explorer between perspectives without recreating the engine.
 | `speed`, `play` | Playback speed multiplier, and whether to start playing |
 | `dims` | Telemetry dimensions a view should emphasise (for example `["cache", "reasoning"]`) |
 | `caption` | One sentence shown above the explorer and read by `describe()` |
+| `controls` | Built-in controls to show or hide for this step only (see below); not part of navigation state |
 
 Write each caption as the claim the step proves, as in the feature slide:
 
@@ -154,6 +159,50 @@ const STORY = [
   { mode: "security", select: null, time: "end", caption: "Where controls intervened." },
 ];
 ```
+
+### Hiding built-in controls
+
+By default the explorer shows every built-in control. Pass `controls` to `X.slide()` or `X.create()` to hide the ones a
+slide does not need. A story step can also carry `controls`, which applies on top of the slide's setting for that step
+only. Every group is visible unless it is set to `false`.
+
+| Group | Controls |
+|---|---|
+| `caption` | The story caption above the explorer |
+| `modes` | View tabs |
+| `split` | The side-by-side view picker |
+| `session` | Session picker and the go-to-parent button |
+| `search` | Event search box |
+| `filters` | Category, model and tool filters |
+| `zoom` | Zoom in, zoom out and fit |
+| `tracks` | The Tracks button and its panel |
+| `story` | The Return to story button |
+| `link` | Copy deep link |
+| `inspector` | The event inspector panel |
+| `playback` | Reset, step back, play/pause and step forward |
+| `scrubber` | The time slider |
+| `speed` | The playback speed picker |
+| `summary` | The text summary under the transport bar |
+
+Three aliases cover several groups:
+
+- `toolbar`: every top-bar group from `modes` through `link`.
+- `transport`: `playback`, `scrubber`, `speed` and `summary`.
+- `all`: every group.
+
+Within one object, aliases apply first, so `{ toolbar: false, modes: true }` keeps only the view tabs. Separators
+collapse with their groups. An empty bar or transport row disappears, and the side panel closes when both `inspector`
+and `tracks` are hidden.
+
+```js
+X.slide({ id: "uas-clean", sources, story: STORY, controls: { toolbar: false, modes: true, speed: false } });
+// a step that shows only the visualization and its caption
+{ mode: "economics", caption: "Where the money went.", controls: { all: false, caption: true } }
+```
+
+Hiding is presentational only. Controls are not part of the navigation state or deep links, and keyboard shortcuts,
+story steps and Return to story (`r`) still work. Change the setting at run time with `slide.ui.controls({ … })`. An
+unknown group name logs a warning once.
 
 **Return to story.** Any audience change made with the mouse or keyboard marks the explorer *dirty*. A "Return to
 story" button then appears, and the `r` key does the same. Either one restores the current step exactly. Programmatic
@@ -278,11 +327,13 @@ so a stateless module needs no cleanup. Declare anything it does hold in `lifecy
 
 ## Testing and debugging
 
-- `node --test uas/` from `skills/cracktro` runs three files:
+- `node --test uas/` from `skills/cracktro` runs four files:
   - `uas.test.mjs`: the parser, the index, aggregation, replay in a real `nodeWorker`, and recording hygiene.
   - `explorer.test.mjs`: the registry, tracks, deep links, stories, synchronised views, zoom, rendering and cleanup.
   - `bench.test.mjs`: timings for parse, seek, query and render on 1k, 11k and 45k event traces, and main-thread
     responsiveness while the worker parses a 17 MB trace.
+  - `explorer.browser.test.mjs`: the mounted UI paints and switches views when `requestAnimationFrame` never fires
+    (a hidden page or panel). It needs Chrome and is skipped without it.
 - Debugging a story:
   - Call `explorer.state` and `explorer.link()` in the console, and paste a link back with `restore()`.
   - Call `resolveStory(initial, story, { struct })` in Node to check the symbolic `session` and `select` selectors

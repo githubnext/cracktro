@@ -7,6 +7,8 @@
   const base = () => new URL("../", SELF?.src || location.href).href;
   const ENGINE = ["sim.js", "uas.js", "uas-explorer.js", "uas-modules.js"];
   const GLOBALS = { "sim.js": "CracktroSim", "uas.js": "CracktroUAS", "uas-explorer.js": "CracktroUASExplorer", "uas-modules.js": "CracktroUASModules" };
+  // The deck rewrites the hash when it opens the slide, before the explorer loads: keep a shared `&uas=` link for it.
+  const LINK = (typeof location !== "undefined" && /[#&]uas=([^&]*)/.exec(location.hash)?.[1]) || null;
   let loading = /** @type {Promise<void> | null} */ (null);
   const script = (/** @type {string} */ file) =>
     new Promise((ok, no) => {
@@ -73,6 +75,7 @@
             initial: { tracks: ["sessions", "inference", "context", "cost", "mcp", "security"] },
             story: STORY,
             embed: true,
+            link: LINK,
           });
           wait.hidden = true;
           host.appendChild(inner.el);

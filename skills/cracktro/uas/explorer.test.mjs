@@ -276,6 +276,16 @@ test("every built-in module renders every recording and layout with a text descr
   }
 });
 
+test("slide authors hide built-in controls per slide and per story step", () => {
+  const off = (/** @type {any} */ r) => Object.keys(r.on).filter(k => !r.on[k]);
+  assert.deepEqual(off(X.resolveControls(null)), []);
+  assert.deepEqual(off(X.resolveControls({ link: false, speed: false })), ["link", "speed"]);
+  assert.deepEqual(off(X.resolveControls({ toolbar: false, modes: true })), ["split", "session", "search", "filters", "zoom", "tracks", "story", "link"], "aliases apply before single groups");
+  assert.deepEqual(off(X.resolveControls({ all: false }, { scrubber: true, playback: true })), X.CONTROLS.filter((/** @type {string} */ g) => g !== "scrubber" && g !== "playback"), "a step overrides the slide");
+  assert.deepEqual(off(X.resolveControls({ transport: false }, { transport: true })), []);
+  assert.deepEqual(X.resolveControls({ tabs: false }).unknown, ["tabs"]);
+});
+
 test("close releases the engine and stops frames", async () => {
   const e = engine();
   const ex = new X.Explorer({ engine: e });

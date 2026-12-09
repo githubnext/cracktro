@@ -674,6 +674,8 @@
 .uasx-bar, .uasx-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .uasx-modes { display: flex; gap: 4px; } .uasx-sep { width: 1px; align-self: stretch; background: var(--uas-line); margin: 0 4px; }
 .uasx-main { display: grid; grid-template-columns: 1fr minmax(300px, 25%); gap: 12px; min-height: 0; }
+.uasx-bar { grid-row: 1; } .uasx-main { grid-row: 2; } .uasx-transport { grid-row: 3; }
+.uasx-g { display: contents; } .uasx .uasx-off { display: none !important; } .uasx-main.uasx-noside { grid-template-columns: 1fr; }
 .uasx-views { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; min-height: 0; }
 .uasx-pane { position: relative; min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--uas-line); border-radius: 8px; padding: 6px; }
 .uasx-pane > h3 { margin: 0 0 4px; font: 600 15px/1.2 var(--sans, system-ui); color: var(--uas-dim); }
@@ -822,9 +824,37 @@
     return `<h4>${esc(title)}</h4><nav aria-label="Session path">${path}</nav>${kv(rows)}${links ? `<nav aria-label="Linked records">${links}</nav>` : ""}${views}${e.type ? `<details><summary>UAS event ${esc(e.type)} (line ${esc(e.line ?? "?")}, sanitized)</summary><pre>${esc(data.length > 4000 ? `${data.slice(0, 4000)}\n… (${data.length - 4000} more characters)` : data)}</pre></details>` : ""}`;
   }
 
+  // ---------- built-in controls ----------
+  /** Groups of built-in controls a slide author can hide (`controls: { link: false }`); aliases cover several. */
+  const CONTROLS = ["caption", "modes", "split", "session", "search", "filters", "zoom", "tracks", "story", "link", "inspector", "playback", "scrubber", "speed", "summary"];
+  const CONTROL_ALIASES = /** @type {Record<string, string[]>} */ ({
+    all: CONTROLS,
+    toolbar: ["modes", "split", "session", "search", "filters", "zoom", "tracks", "story", "link"],
+    transport: ["playback", "scrubber", "speed", "summary"],
+  });
+  /**
+   * The visible built-in controls: every group is shown unless `base` (the slide's `controls`) or `step` (the current
+   * story step's `controls`) turns it off. Within one object aliases apply first, so `{ toolbar: false, modes: true }`
+   * keeps only the view tabs; a step's settings override the slide's. Unknown names are reported in `unknown`.
+   * @param {Record<string, boolean>|null|undefined} base @param {Record<string, boolean>|null|undefined} [step]
+   */
+  function resolveControls(base, step) {
+    const on = /** @type {Record<string, boolean>} */ (Object.fromEntries(CONTROLS.map(g => [g, true])));
+    const unknown = /** @type {string[]} */ ([]);
+    for (const o of [base, step]) {
+      if (!o || typeof o !== "object") continue;
+      for (const [k, v] of Object.entries(o)) if (CONTROL_ALIASES[k]) for (const g of CONTROL_ALIASES[k]) on[g] = v !== false;
+      for (const [k, v] of Object.entries(o)) {
+        if (CONTROL_ALIASES[k]) continue;
+        if (CONTROLS.includes(k)) on[k] = v !== false; else unknown.push(k);
+      }
+    }
+    return { on, unknown };
+  }
+
   /**
    * Mounts the explorer UI into `el`. Returns { el, explorer, render, destroy }. The DOM survives engine changes.
-   * @param {HTMLElement} el @param {Explorer} explorer @param {{ title?: string, panes?: boolean, onLink?: (v: string) => void }} [o]
+   * @param {HTMLElement} el @param {Explorer} explorer @param {{ title?: string, panes?: boolean, onLink?: (v: string) => void, controls?: Record<string, boolean> }} [o]
    */
   function mount(el, explorer, o = {}) {
     const doc = el.ownerDocument;
@@ -834,41 +864,41 @@
     el.setAttribute("role", "region");
     el.setAttribute("aria-label", `UAS explorer${o.title ? `: ${o.title}` : ""}`);
     el.innerHTML = `
-<p class="uasx-caption" data-out="caption" aria-live="polite"></p>
+<p class="uasx-caption" data-group="caption" data-out="caption" aria-live="polite"></p>
 <div class="uasx-bar" role="toolbar" aria-label="Explorer controls">
-  <div class="uasx-modes" role="tablist" aria-label="Visualization" data-out="modes"></div>
-  <label class="uasx-sr" for="uasx-split">Side-by-side view</label><select id="uasx-split" data-ctl="split" title="Side-by-side view"></select>
+  <div class="uasx-modes" role="tablist" aria-label="Visualization" data-group="modes" data-out="modes"></div>
+  <span class="uasx-g" data-group="split"><label class="uasx-sr" for="uasx-split">Side-by-side view</label><select id="uasx-split" data-ctl="split" title="Side-by-side view"></select></span>
   <span class="uasx-sep"></span>
-  <label class="uasx-sr" for="uasx-session">Session</label><select id="uasx-session" data-ctl="session" title="Focus a session and its children"></select>
-  <button type="button" data-act="parent" title="Go to the parent session (Backspace)">↰ Parent</button>
+  <span class="uasx-g" data-group="session"><label class="uasx-sr" for="uasx-session">Session</label><select id="uasx-session" data-ctl="session" title="Focus a session and its children"></select>
+  <button type="button" data-act="parent" title="Go to the parent session (Backspace)">↰ Parent</button></span>
   <span class="uasx-sep"></span>
-  <label class="uasx-sr" for="uasx-q">Search events</label><input id="uasx-q" type="search" data-ctl="text" placeholder="Search…" size="12">
-  <label class="uasx-sr" for="uasx-cat">Category</label><select id="uasx-cat" data-ctl="cat" title="Event category"></select>
+  <span class="uasx-g" data-group="search"><label class="uasx-sr" for="uasx-q">Search events</label><input id="uasx-q" type="search" data-ctl="text" placeholder="Search…" size="12"></span>
+  <span class="uasx-g" data-group="filters"><label class="uasx-sr" for="uasx-cat">Category</label><select id="uasx-cat" data-ctl="cat" title="Event category"></select>
   <label class="uasx-sr" for="uasx-model">Model</label><select id="uasx-model" data-ctl="model" title="Model (inference and tools)"></select>
-  <label class="uasx-sr" for="uasx-tool">Tool</label><select id="uasx-tool" data-ctl="tool" title="Tool"></select>
+  <label class="uasx-sr" for="uasx-tool">Tool</label><select id="uasx-tool" data-ctl="tool" title="Tool"></select></span>
   <span class="uasx-sep"></span>
-  <button type="button" data-act="zoom-out" title="Zoom out (-)" aria-label="Zoom out">−</button><button type="button" data-act="zoom-fit" title="Whole recording (0)">Fit</button><button type="button" data-act="zoom-in" title="Zoom in around the playhead (+)" aria-label="Zoom in">+</button>
-  <output class="uasx-note" data-out="zoom"></output>
-  <button type="button" data-act="tracks" aria-expanded="false" aria-controls="uasx-tracks">Tracks</button>
-  <button type="button" class="uasx-story" data-act="story" hidden title="Restore the presenter's configuration">↺ Return to story</button>
-  <button type="button" data-act="link" title="Copy a link to this exact configuration">Link</button>
+  <span class="uasx-g" data-group="zoom"><button type="button" data-act="zoom-out" title="Zoom out (-)" aria-label="Zoom out">−</button><button type="button" data-act="zoom-fit" title="Whole recording (0)">Fit</button><button type="button" data-act="zoom-in" title="Zoom in around the playhead (+)" aria-label="Zoom in">+</button>
+  <output class="uasx-note" data-out="zoom"></output></span>
+  <button type="button" data-group="tracks" data-act="tracks" aria-expanded="false" aria-controls="uasx-tracks">Tracks</button>
+  <button type="button" class="uasx-story" data-group="story" data-act="story" hidden title="Restore the presenter's configuration">↺ Return to story</button>
+  <button type="button" data-group="link" data-act="link" title="Copy a link to this exact configuration">Link</button>
 </div>
 <div class="uasx-main">
   <div class="uasx-views"><div class="uasx-pane" data-pane="0"></div><div class="uasx-pane" data-pane="1" hidden></div></div>
   <aside class="uasx-side" aria-label="Details">
-    <div class="uasx-tracks" id="uasx-tracks" hidden><ol aria-label="Timeline tracks" data-out="tracks"></ol></div>
-    <section class="uasx-inspect" data-out="inspect" aria-live="polite" aria-label="Inspector" tabindex="-1"></section>
+    <div class="uasx-tracks" id="uasx-tracks" data-group="tracks" hidden><ol aria-label="Timeline tracks" data-out="tracks"></ol></div>
+    <section class="uasx-inspect" data-group="inspector" data-out="inspect" aria-live="polite" aria-label="Inspector" tabindex="-1"></section>
   </aside>
 </div>
 <div class="uasx-transport" role="group" aria-label="Playback">
-  <button type="button" data-act="reset" aria-label="Back to the start">⏮</button>
+  <span class="uasx-g" data-group="playback"><button type="button" data-act="reset" aria-label="Back to the start">⏮</button>
   <button type="button" data-act="back" aria-label="Previous event (,)">◀︎│</button>
   <button type="button" data-act="play" aria-label="Play">▶</button>
-  <button type="button" data-act="step" aria-label="Next event (.)">│▶︎</button>
-  <input type="range" data-ctl="t" min="0" max="1" step="any" value="0" aria-label="Playback position">
-  <output class="uasx-clock" data-out="clock">0:00</output>
-  <label class="uasx-sr" for="uasx-speed">Speed</label><select id="uasx-speed" data-ctl="speed" title="Playback speed (recording seconds per second)">${[1, 4, 16, 64, 256, 1024].map(x => `<option value="${x}">${x}×</option>`).join("")}</select>
-  <p class="uasx-live" data-out="summary" aria-live="off"></p>
+  <button type="button" data-act="step" aria-label="Next event (.)">│▶︎</button></span>
+  <span class="uasx-g" data-group="scrubber"><input type="range" data-ctl="t" min="0" max="1" step="any" value="0" aria-label="Playback position">
+  <output class="uasx-clock" data-out="clock">0:00</output></span>
+  <span class="uasx-g" data-group="speed"><label class="uasx-sr" for="uasx-speed">Speed</label><select id="uasx-speed" data-ctl="speed" title="Playback speed (recording seconds per second)">${[1, 4, 16, 64, 256, 1024].map(x => `<option value="${x}">${x}×</option>`).join("")}</select></span>
+  <p class="uasx-live" data-group="summary" data-out="summary" aria-live="off"></p>
   <p class="uasx-sr" data-out="describe" aria-live="polite"></p>
 </div>`;
     const $ = (/** @type {string} */ s) => /** @type {any} */ (el.querySelector(s));
@@ -896,7 +926,8 @@
       $('[data-ctl="speed"]').value = String(s.speed);
       $('[data-act="parent"]').disabled = !s.session || !explorer.struct?.sessions.find((/** @type {any} */ x) => x.id === s.session)?.parent;
       const story = $('[data-act="story"]');
-      story.hidden = !(explorer.steps.length && explorer.dirty);
+      const storyHidden = !(explorer.steps.length && explorer.dirty);
+      if (story.hidden !== storyHidden) { story.hidden = storyHidden; separators(); }
       $('[data-out="caption"]').textContent = explorer.caption();
       const ctx = explorer.context({ width: panes[0].clientWidth });
       $('[data-out="zoom"]').textContent = `${ctx.zoom.label} zoom · ${fmt.ms(ctx.span)}`;
@@ -977,7 +1008,43 @@
       sum.setAttribute("aria-live", running ? "off" : "polite");
       sum.textContent = summarize(f.view, st);
     }
-    const schedule = () => { if (rafId) return; rafId = raf(() => { rafId = 0; controls(); renderPanes(); updateInspector(); }); };
+    // rAF is paused in hidden or backgrounded documents (embedded panels, background tabs); a timer fallback keeps the
+    // explorer painting there instead of leaving a render queued forever.
+    let fallbackId = /** @type {any} */ (0), destroyed = false;
+    const paint = () => {
+      if (!rafId && !fallbackId) return;
+      if (rafId && root.cancelAnimationFrame) root.cancelAnimationFrame(rafId);
+      clearTimeout(fallbackId);
+      rafId = 0; fallbackId = 0;
+      if (destroyed) return;
+      controls(); renderPanes(); updateInspector();
+    };
+    const schedule = () => { if (rafId || fallbackId || destroyed) return; rafId = raf(paint) || -1; fallbackId = setTimeout(paint, 120); };
+    // Hiding is presentational: keyboard shortcuts and story steps keep working with any controls hidden.
+    let baseControls = o.controls || null, warned = "";
+    function applyControls() {
+      const { on, unknown } = resolveControls(baseControls, explorer.steps[explorer.index]?.controls);
+      if (unknown.length && unknown.join() !== warned) { warned = unknown.join(); root.console?.warn?.(`UAS explorer: unknown controls ${warned} (known: ${Object.keys(CONTROL_ALIASES).concat(CONTROLS).join(", ")})`); }
+      for (const n of el.querySelectorAll("[data-group]")) n.classList.toggle("uasx-off", !on[/** @type {any} */ (n).dataset.group]);
+      separators();
+      $(".uasx-main").classList.toggle("uasx-noside", !on.inspector && !on.tracks);
+      $(".uasx-side").classList.toggle("uasx-off", !on.inspector && !on.tracks);
+    }
+    // Separators show only between visible groups (Return to story is also hidden until the audience explores);
+    // a bar or transport row with nothing to show collapses.
+    function separators() {
+      for (const box of [$(".uasx-bar"), $(".uasx-transport")]) {
+        let seen = false, sep = /** @type {any} */ (null);
+        for (const c of box.children) {
+          if (c.classList.contains("uasx-sep")) { c.classList.add("uasx-off"); if (seen) sep = c; continue; }
+          if (!c.dataset.group || c.classList.contains("uasx-off") || c.hidden) continue;
+          if (sep) { sep.classList.remove("uasx-off"); sep = null; }
+          seen = true;
+        }
+        box.classList.toggle("uasx-off", !seen);
+      }
+    }
+    applyControls();
     const unsubs = [
       explorer.on("change", (/** @type {any} */ c) => {
         const only = c.changed.length && c.changed.every((/** @type {string} */ k) => k === "t" || k === "speed");
@@ -987,7 +1054,7 @@
       }),
       explorer.on("frame", (/** @type {any} */ f) => frame(f)),
       explorer.on("ready", () => schedule()),
-      explorer.on("story", () => schedule()),
+      explorer.on("story", () => { applyControls(); schedule(); }),
     ];
     // interactions
     const setUser = (/** @type {any} */ p) => explorer.set(p, { source: "user" });
@@ -1164,7 +1231,12 @@
     schedule();
     return {
       el, explorer, render: schedule,
+      /** Replaces the slide-level control visibility (the current story step's `controls` still apply on top). */
+      controls(/** @type {Record<string, boolean>|null} */ c) { baseControls = c || null; applyControls(); schedule(); },
       destroy() {
+        destroyed = true;
+        if (rafId > 0 && root.cancelAnimationFrame) root.cancelAnimationFrame(rafId);
+        clearTimeout(fallbackId); rafId = 0; fallbackId = 0;
         for (const u of unsubs) u();
         ro?.disconnect();
         for (const p of panes) if (p.dataset.mod) getModule(p.dataset.mod, "view")?.dispose?.(p);
@@ -1183,7 +1255,7 @@
    * persist, so returning to the slide restores the same view. Story steps are the slide's in-slide steps (→ / ←);
    * `&uas=` in the URL restores any explored configuration. With `embed: true` the element is a plain, unpadded `div`
    * for mounting inside another slide (the runtime hides any nested `.slide` that is not the active one).
-   * @param {{ id?: string, group?: string, title?: string, notes?: string, reading?: any, sources: string[], names?: string[], align?: "absolute"|"start", base?: string, model?: string, initial?: any, story?: any[], className?: string, header?: string, embed?: boolean }} o
+   * @param {{ id?: string, group?: string, title?: string, notes?: string, reading?: any, sources: string[], names?: string[], align?: "absolute"|"start", base?: string, model?: string, initial?: any, story?: any[], className?: string, header?: string, embed?: boolean, link?: string|null, controls?: Record<string, boolean> }} o
    */
   function slide(o) {
     const doc = root.document;
@@ -1201,8 +1273,11 @@
     host.style.cssText = "min-height:0;position:relative;";
     el.appendChild(host);
     const explorer = new Explorer({ initial: o.initial, story: o.story || [] });
-    const ui = mount(host, explorer, { title: o.title });
+    const ui = mount(host, explorer, { title: o.title, controls: o.controls });
     let active = false, linkTimer = /** @type {any} */ (0), pendingLink = /** @type {string|null} */ (null);
+    // The deck rewrites the hash to `#<slide id>` when it opens a slide, so a slide that loads this script lazily
+    // passes the `&uas=` value it captured at deck load as `link`; it applies on the first entry only.
+    let initialLink = o.link ? String(o.link) : null;
     const writeLink = () => {
       if (!active || !root.history?.replaceState) return;
       clearTimeout(linkTimer);
@@ -1220,7 +1295,8 @@
       explorer, ui,
       enter() {
         active = true;
-        pendingLink = hashParam.get(root.location?.hash || "");
+        pendingLink = hashParam.get(root.location?.hash || "") || initialLink;
+        initialLink = null;
         root.addEventListener?.("hashchange", onHash, true);
       },
       leave() {
@@ -1249,14 +1325,14 @@
   }
 
   /** Convenience: an explorer over a live engine mounted into `el` (no slide wiring). */
-  function create(/** @type {HTMLElement} */ el, /** @type {{ engine: any, initial?: any, story?: any, title?: string }} */ o) {
+  function create(/** @type {HTMLElement} */ el, /** @type {{ engine: any, initial?: any, story?: any, title?: string, controls?: Record<string, boolean> }} */ o) {
     const explorer = new Explorer({ engine: o.engine, initial: o.initial, story: o.story });
-    const ui = mount(el, explorer, { title: o.title });
+    const ui = mount(el, explorer, { title: o.title, controls: o.controls });
     return { explorer, ui, ready: explorer.ready, async close() { ui.destroy(); await explorer.close(); } };
   }
 
   return {
-    SELF_URL, PALETTE, SHAPES, ZOOM, LAYOUTS, STATE_KEYS, REF_KINDS, COLLECTION_REF,
+    SELF_URL, CONTROLS, resolveControls, PALETTE, SHAPES, ZOOM, LAYOUTS, STATE_KEYS, REF_KINDS, COLLECTION_REF,
     esc, fmt, clamp, scale, shape, treemap, packRows, detailed, zoomLevel, playhead, prov, summarize,
     ref, parseRef, itemRef, inspectArg,
     validate, register, unregister, getModule, modules,
