@@ -51,6 +51,9 @@ test("stale track remediation uses the active installation with shell-safe paths
   for (const dir of ["tts", "build"]) {
     cpSync(new URL(`../${dir}/`, import.meta.url), join(skill, dir), { recursive: true });
   }
+  cpSync(new URL("../debug.mjs", import.meta.url), join(skill, "debug.mjs"));
+  mkdirSync(join(skill, "engine"));
+  cpSync(new URL("../engine/debug.js", import.meta.url), join(skill, "engine/debug.js"));
   const host = join(root, "host checkout");
   mkdirSync(join(host, ".github"), { recursive: true });
   mkdirSync(join(host, "public assets/talk"), { recursive: true });

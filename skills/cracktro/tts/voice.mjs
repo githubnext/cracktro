@@ -24,12 +24,16 @@ import { parseArgs } from "node:util";
 import { findLayoutRoot, loadLayout } from "../build/layout.js";
 import { captionHash, loadSlides as loadDeckSlides } from "../build/slides.js";
 import { voiceFingerprint } from "../build/voiceFingerprint.js";
+import createDebug from "../debug.mjs";
+
+const log = createDebug("cracktro:voice");
 
 // The checkout being voiced: git top level of the working directory, never this file's install location.
 const ROOT = (() => {
   try {
     return execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {
+    log("git top level unavailable; using cwd %s", process.cwd());
     return process.cwd();
   }
 })();
@@ -50,6 +54,7 @@ let REFS, FINGERPRINT;
 // Any change to voices, reference clips, timing, encoding or lexicon changes FINGERPRINT and invalidates every slide file.
 function loadRefs() {
   ({ refs: REFS, fingerprint: FINGERPRINT } = voiceFingerprint(CONFIG, dirname(CONFIG_FILE)));
+  log("fingerprint %s for %d personas, voice dir %s", FINGERPRINT, CONFIG.personas.length, VOICE_DIR);
 }
 loadRefs();
 
@@ -63,13 +68,15 @@ const readVoicesIndex = () => (existsSync(VOICES_INDEX) ? JSON.parse(readFileSyn
 // Personas whose reference clip is missing, or no longer matches its description, refText, designSeed or design model.
 export function staleVoices() {
   const index = readVoicesIndex();
-  return CONFIG.personas.flatMap(p => {
+  const stale = CONFIG.personas.flatMap(p => {
     const e = index[p.id];
     if (REFS[p.id].sha === "missing") return [[p, `${p.ref}: missing`]];
     if (!e || e.design !== designKey(p)) return [[p, `${p.ref}: description, refText, designSeed or design model changed since it was designed`]];
     if (e.sha !== REFS[p.id].sha) return [[p, `${p.ref}: file differs from the designed clip`]];
     return [];
   });
+  for (const [p, why] of stale) log("stale persona %s: %s", p.id, why);
+  return stale;
 }
 
 export const voiceFile = id => join(VOICE_DIR, `${id}.webm`);
@@ -133,11 +140,17 @@ function decodedSeconds(ffmpeg, file) {
 }
 
 function ffmpegPath(o) {
-  if (o.ffmpeg) return o.ffmpeg;
+  if (o.ffmpeg) {
+    log("ffmpeg from --ffmpeg %s", o.ffmpeg);
+    return o.ffmpeg;
+  }
   const dir = resolve(o.deps);
   try {
-    return createRequire(join(dir, "package.json"))("ffmpeg-static");
-  } catch {
+    const found = createRequire(join(dir, "package.json"))("ffmpeg-static");
+    log("ffmpeg-static from %s: %s", dir, found);
+    return found;
+  } catch (e) {
+    log("ffmpeg-static not found in %s: %s", dir, e.code || e.message);
     throw new Error(`missing ffmpeg in ${dir}; run: npm install --prefix "${dir}" ffmpeg-static@5.3.0 (or pass --ffmpeg PATH)`);
   }
 }
@@ -161,6 +174,7 @@ async function synthesize(o, slides) {
     const k = clipKey(t, p);
     return !seen.has(k) && seen.add(k) && !existsSync(clipFile(o, t, p));
   });
+  log("clips: %d unique for %d slides, %d to synthesize", seen.size, slides.length, todo.length);
   if (!todo.length) return;
   const missing = CONFIG.personas.filter(p => REFS[p.id].sha === "missing").map(p => p.ref);
   if (missing.length) throw new Error(`missing persona reference clips: ${missing.join(", ")}`);
@@ -170,6 +184,7 @@ async function synthesize(o, slides) {
   mkdirSync(cache, { recursive: true });
   const personas = CONFIG.personas.map(p => ({ id: p.id, ref: REFS[p.id].file, refText: p.refText }));
   const t0 = Date.now();
+  log("synthesize: %d jobs x %s threads on %s, python %s, cache %s", jobs, threads, o.device, o.python, cache);
   console.log(`synthesizing ${todo.length} turns with ${jobs} workers x ${threads} threads (${o.device})`);
   // Job specs go in a private 0700 directory, never the shared cache, so a pre-planted path cannot redirect the write.
   const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "cracktro-voice-jobs-"));
@@ -188,15 +203,23 @@ async function synthesize(o, slides) {
       writeFileSync(spec, JSON.stringify({ engine: CONFIG.engine, cache, personas, clips: mine }), { flag: "wx", mode: 0o600 });
       const child = spawn(o.python, [fileURLToPath(new URL("./voice.py", import.meta.url)), "synth", spec, `--threads=${threads}`, `--device=${o.device}`], { stdio: ["ignore", "inherit", "pipe"] });
       children.push(child);
+      log("worker %d spawned (pid %s) with %d clips", k, child.pid, mine.length);
       let err = "";
       child.stderr.on("data", d => {
         err = (err + d).slice(-4000);
-        for (const line of String(d).split("\n")) if (line.startsWith("warning:")) console.warn(line);
+        for (const line of String(d).split("\n")) if (line.startsWith("warning:")) {
+          log("worker %d %s", k, line);
+          console.warn(line);
+        }
       });
-      child.on("error", e => fail(new Error(`cannot run ${o.python} (set --python to the Qwen3-TTS venv python): ${e.message}`)));
+      child.on("error", e => {
+        log("worker %d failed to start: %s", k, e.code || e.message);
+        fail(new Error(`cannot run ${o.python} (set --python to the Qwen3-TTS venv python): ${e.message}`));
+      });
       runs.push(
         new Promise(done =>
           child.on("close", (code, signal) => {
+            log("worker %d closed: code %s, signal %s", k, code, signal);
             if (code !== 0) fail(new Error(`voice.py worker ${k} ${signal ? `killed by ${signal}` : `exited ${code}`}:\n${err}`));
             done();
           })
@@ -211,6 +234,7 @@ async function synthesize(o, slides) {
   }
   if (failure) throw failure;
   const left = todo.filter(([t, p]) => !existsSync(clipFile(o, t, p))).length;
+  log("synthesis done in %dms, %d clips missing", Date.now() - t0, left);
   if (left) throw new Error(`${left} clips still missing after synthesis; rerun build (cached clips are kept)`);
   console.log(`synthesized in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }
@@ -220,7 +244,9 @@ const readClip = (o, text, p) => new Float32Array(new Uint8Array(readFileSync(cl
 function runDesign(o, p, seeds, out, format) {
   const args = [fileURLToPath(new URL("./voice.py", import.meta.url)), "design", p.id, `--seeds=${seeds}`, `--out=${out}`, `--format=${format}`, `--device=${o.device}`];
   if (o.threads) args.push(`--threads=${o.threads}`);
+  log("design %s: seeds %s, format %s, out %s", p.id, seeds, format, out);
   const r = spawnSync(o.python, args, { stdio: "inherit" });
+  log("design %s exited %s", p.id, r.error ? r.error.code || r.error.message : r.status);
   if (r.error) throw new Error(`cannot run ${o.python} (set --python to the Qwen3-TTS venv python): ${r.error.message}`);
   if (r.status) throw new Error(`voice.py design ${p.id} exited ${r.status}`);
 }
@@ -241,6 +267,7 @@ function voices(o) {
     : staleVoices()
         .map(([p]) => p)
         .filter(p => !want || want.has(p.id));
+  log("voices: %d to design (force %s)", todo.length, !!o.force);
   if (!todo.length) return 0;
   const tmp = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "cracktro-voice-design-"));
   try {
@@ -271,6 +298,7 @@ async function build(o) {
   const stale = slides.filter(s => (!want || want.has(s.id)) && (o.force || old.config !== FINGERPRINT || old.slides[s.id]?.[0] !== captionHash(s.captions) || !existsSync(voiceFile(s.id))));
   const table = { version: CONFIG.version, config: FINGERPRINT, slides: {} };
   if (old.config === FINGERPRINT) for (const s of slides) if (old.slides[s.id] && !stale.includes(s)) table.slides[s.id] = old.slides[s.id];
+  log(() => ["build: %d slides; stale %o (force %s, table config %s, current %s)", slides.length, stale.map(s => s.id), !!o.force, old.config || "none", FINGERPRINT]);
   console.log(`config ${FINGERPRINT}; ${slides.length} slides, ${stale.length} to generate`);
 
   if (stale.length) {
@@ -289,6 +317,7 @@ async function build(o) {
       return a.subarray(Math.max(0, i - Math.round(0.02 * rate)), Math.min(a.length, j + Math.round(0.05 * rate)));
     };
     for (const s of stale) {
+      const t1 = Date.now();
       const parts = [silence(timing.lead)];
       for (const [turn, line] of s.captions.entries()) {
         if (turn) parts.push(silence(timing.turn));
@@ -305,6 +334,7 @@ async function build(o) {
       for (const x of all) if (Math.abs(x) > 0.01) ((sum += x * x), n++, (peak = Math.max(peak, Math.abs(x))));
       const gain = Math.min(10 ** (encode.loudness / 20) / Math.sqrt(sum / Math.max(1, n)), 10 ** (-1 / 20) / Math.max(peak, 1e-6));
       for (let i = 0; i < all.length; i++) all[i] *= gain;
+      log("#%s: gain %s over %d turns", s.id, gain.toFixed(3), s.captions.length);
       const tmp = join(resolve(o.cache), `${s.id}.${process.pid}.wav`);
       writeFileSync(tmp, wav(all, rate));
       const out = voiceFile(s.id);
@@ -340,6 +370,7 @@ async function build(o) {
       rmSync(tmp);
       const duration = +(all.length / rate).toFixed(3);
       const decoded = decodedSeconds(ffmpeg, out);
+      log("#%s: encoded in %dms, duration %ss, decoded %ss", s.id, Date.now() - t1, duration, decoded);
       if (!(Math.abs(decoded - duration) < 0.1)) throw new Error(`#${s.id}: encoded ${decoded}s, expected ${duration}s`);
       table.slides[s.id] = [captionHash(s.captions), duration];
       console.log(`#${s.id}: ${duration}s, ${(statSync(out).size / 1024).toFixed(0)} KiB`);
@@ -347,7 +378,12 @@ async function build(o) {
   }
   // drop files of removed slides, write the table in deck order
   const ids = new Set(slides.map(s => s.id));
-  if (existsSync(VOICE_DIR)) for (const f of readdirSync(VOICE_DIR)) if (f !== "index.js" && !(f.endsWith(".webm") && ids.has(f.slice(0, -5)))) rmSync(join(VOICE_DIR, f));
+  if (existsSync(VOICE_DIR))
+    for (const f of readdirSync(VOICE_DIR))
+      if (f !== "index.js" && !(f.endsWith(".webm") && ids.has(f.slice(0, -5)))) {
+        log("removing orphan %s", f);
+        rmSync(join(VOICE_DIR, f));
+      }
   const ordered = { version: table.version, config: table.config, slides: {} };
   for (const s of slides) if (table.slides[s.id]) ordered.slides[s.id] = table.slides[s.id];
   writeFileSync(
@@ -355,6 +391,7 @@ async function build(o) {
     `// Generated by Cracktro tts/voice.mjs from slides.md Captions and voice.json; do not edit.\n// Synthetic speech: Qwen3-TTS (Apache-2.0). slides: id -> [caption hash, duration s] of voice/<id>.webm.\nwindow.CracktroVoice = ${JSON.stringify(ordered, null, 0).replace(/\],"/g, '],\n  "')};\n`
   );
   const problems = check(slides, ordered);
+  log("build finished with %d stale problems", problems.length);
   problems.forEach(p => console.log(`stale: ${p}`));
   return problems.length ? 1 : 0;
 }
