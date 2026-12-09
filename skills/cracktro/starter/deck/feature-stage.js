@@ -36,29 +36,41 @@ window.CracktroDeck.slide({
       :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash:is(.in, .tok, .run, .out) { animation: none; opacity: .5; }
     }
   `,
-  build: ({ h, keys, head, em, at, steps }) => {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "ct-ly-svg");
-    svg.setAttribute("viewBox", "0 0 1640 540");
-    svg.setAttribute("role", "img");
+  build: ({ h, s, keys, head, em, at, steps }) => {
     // Centre (820, 272); input and output are the two halves of the outer ring (r 232), the token limit is the inner ring (r 156).
     const inArc = "M795.8 41.3 A232 232 0 0 0 795.8 502.7";
     const outArc = "M844.2 41.3 A232 232 0 0 1 844.2 502.7";
-    svg.innerHTML = `
-        <path class="wire" d="M250 272 H1390"/>
-        <rect class="chip" x="40" y="240" width="210" height="64" rx="14"/><text class="chip-t" x="145" y="280" text-anchor="middle">ISSUE</text>
-        <rect class="chip" x="1390" y="240" width="210" height="64" rx="14"/><text class="chip-t" x="1495" y="280" text-anchor="middle">PULL REQUEST</text>
-        <g data-step="1"><path class="ring" d="${inArc}"/><path class="flash in" d="${inArc}"/>
-          <text class="nm" x="600" y="100" text-anchor="end">INPUT CHECKS</text><text x="600" y="132" text-anchor="end">filter what comes in</text></g>
-        <g data-step="2"><circle class="ring tok" cx="820" cy="272" r="156"/><circle class="flash tok" cx="820" cy="272" r="156"/>
-          <path class="lead" d="M710 382 L614 448"/>
-          <text class="nm" x="600" y="462" text-anchor="end">TOKEN LIMITS</text><text x="600" y="494" text-anchor="end">only what the run needs</text></g>
-        <g data-step="3"><path class="ring" d="${outArc}"/><path class="flash out" d="${outArc}"/>
-          <text class="nm" x="1040" y="100">OUTPUT REVIEW</text><text x="1040" y="132">check what goes out</text></g>
-        <circle class="core" cx="820" cy="272" r="86"/><circle class="flash run" cx="820" cy="272" r="86"/>
-        <text class="core-t" x="820" y="270" text-anchor="middle">WORKFLOW</text><text x="820" y="302" text-anchor="middle">agent run</text>
-        <g data-step="4" aria-hidden="true"><circle class="packet" cx="250" cy="272" r="13"/></g>
-      `;
+    const svg = s("svg", { class: "ct-ly-svg", viewBox: "0 0 1640 540", role: "img" },
+      s("path", { class: "wire", d: "M250 272 H1390" }),
+      s("rect", { class: "chip", x: 40, y: 240, width: 210, height: 64, rx: 14 }),
+      s("text", { class: "chip-t", x: 145, y: 280, "text-anchor": "middle" }, "ISSUE"),
+      s("rect", { class: "chip", x: 1390, y: 240, width: 210, height: 64, rx: 14 }),
+      s("text", { class: "chip-t", x: 1495, y: 280, "text-anchor": "middle" }, "PULL REQUEST"),
+      s("g", { "data-step": 1 },
+        s("path", { class: "ring", d: inArc }),
+        s("path", { class: "flash in", d: inArc }),
+        s("text", { class: "nm", x: 600, y: 100, "text-anchor": "end" }, "INPUT CHECKS"),
+        s("text", { x: 600, y: 132, "text-anchor": "end" }, "filter what comes in")
+      ),
+      s("g", { "data-step": 2 },
+        s("circle", { class: "ring tok", cx: 820, cy: 272, r: 156 }),
+        s("circle", { class: "flash tok", cx: 820, cy: 272, r: 156 }),
+        s("path", { class: "lead", d: "M710 382 L614 448" }),
+        s("text", { class: "nm", x: 600, y: 462, "text-anchor": "end" }, "TOKEN LIMITS"),
+        s("text", { x: 600, y: 494, "text-anchor": "end" }, "only what the run needs")
+      ),
+      s("g", { "data-step": 3 },
+        s("path", { class: "ring", d: outArc }),
+        s("path", { class: "flash out", d: outArc }),
+        s("text", { class: "nm", x: 1040, y: 100 }, "OUTPUT REVIEW"),
+        s("text", { x: 1040, y: 132 }, "check what goes out")
+      ),
+      s("circle", { class: "core", cx: 820, cy: 272, r: 86 }),
+      s("circle", { class: "flash run", cx: 820, cy: 272, r: 86 }),
+      s("text", { class: "core-t", x: 820, y: 270, "text-anchor": "middle" }, "WORKFLOW"),
+      s("text", { x: 820, y: 302, "text-anchor": "middle" }, "agent run"),
+      s("g", { "data-step": 4, "aria-hidden": "true" }, s("circle", { class: "packet", cx: 250, cy: 272, r: 13 }))
+    );
     const aria = [
       "Illustrative: an issue goes into a workflow run and a pull request comes out, with nothing around the run yet.",
       "Input checks, the left half of an outer ring, filter what comes in.",

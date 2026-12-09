@@ -9,10 +9,10 @@ window.CracktroDeck.slide({
     .ct-title-repo:focus-visible { outline: 3px solid #8cf2a6; outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) { .ct-title-repo { transition: none; } .ct-title-repo:hover { transform: none; } }
   `,
-  build: ({ h, letters, resetIndex, TITLE }) => {
+  build: ({ h, s, letters, resetIndex, TITLE }) => {
     resetIndex();
     // GitHub's Mona (Invertocat) mark from the runtime's Octicons, linking to the skill's repository.
-    const mona = window.CracktroDeck.aw.icons.github.map(d => `<path d="${d}"/>`).join("");
+    const mona = s("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, window.CracktroDeck.aw.icons.github.map(d => s("path", { d })));
     const repo = h(
       "a",
       {
@@ -21,8 +21,8 @@ window.CracktroDeck.slide({
         target: "_blank",
         rel: "noopener noreferrer",
         "aria-label": "githubnext/cracktro on GitHub",
-        innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${mona}</svg>`,
       },
+      mona,
       "githubnext/cracktro"
     );
     return {

@@ -73,6 +73,14 @@ Use the test file closest to the change as the first check, for example
 `skills/cracktro/tts/voice.test.mjs` for voice tooling. Tests are named
 `*.test.mjs` and live beside the modules they cover.
 
+Build HTML and SVG with DOM nodes. Do not read `innerHTML` or `outerHTML`
+or use them to insert markup; only direct assignment of an empty string is
+allowed. CI checks JavaScript sources and inline scripts in HTML. To run the
+same check locally, run `sh .github/scripts/dom-lint/check.sh`. If npm cannot
+install the linter, the check warns and skips linting. Once installed, lint
+violations and rule test failures still fail the check. The skill and its
+built-in Node tests do not depend on the linter.
+
 ## Find the right layer
 
 | Area | Source of truth | Debugging focus |

@@ -46,7 +46,7 @@ window.CracktroDeck.slide({
     .ct-sbs[data-step="4"] .ct-sbs-stamp { opacity: 1; }
     @media (prefers-reduced-motion: reduce) { .ct-sbs-f, .ct-sbs-film > [data-step], .ct-sbs-go :is(kbd, b), .ct-sbs-code > span, .ct-sbs-stamp, .ct-sbs-arc :is(.ln, .tip) { transition: none; } }
   `,
-  build: ({ h, kbd, head, em, at, steps }) => {
+  build: ({ h, s, kbd, head, em, at, steps }) => {
     const mini = (k, done) =>
       h(
         "div",
@@ -57,11 +57,10 @@ window.CracktroDeck.slide({
       );
     const frame = f => h("div", {}, f, h("span", {}));
     const go = (k, answer) => at(k, h("div", { class: "ct-sbs-go", "data-k": String(k) }, kbd("→"), h("b", {}, answer)));
-    const arc = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    arc.setAttribute("class", "ct-sbs-arc");
-    arc.setAttribute("viewBox", "0 0 1078 150");
-    arc.setAttribute("aria-hidden", "true");
-    arc.innerHTML = '<path class="ln" pathLength="1" d="M392 146C470 20 902 20 980 146"/><path class="tip" d="M957 133L980 146L979 120"/>';
+    const arc = s("svg", { class: "ct-sbs-arc", viewBox: "0 0 1078 150", "aria-hidden": "true" },
+      s("path", { class: "ln", pathLength: 1, d: "M392 146C470 20 902 20 980 146" }),
+      s("path", { class: "tip", d: "M957 133L980 146L979 120" })
+    );
     const el = h(
       "section",
       { class: "slide ct nav ct-sbs" },

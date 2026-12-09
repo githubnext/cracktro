@@ -36,19 +36,18 @@ window.CracktroDeck.slide({
     .ct-sim-metric small { display: block; margin-top: 8px; color: #9198a1; font: 500 17px var(--mono); }
     .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 23px; }
   `,
-  build: ({ h, head, em, at, steps }) => {
+  build: ({ h, s, head, em, at, steps }) => {
     // Agents working the queue at each step: too few, still too few, then enough.
     const AGENTS = [1, 2, 4];
     const ARRIVE = 3, FIX = 1.25, LIMIT = 80, SPAN = 48;
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "ct-sim-svg");
-    svg.setAttribute("viewBox", "0 0 600 320");
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML = `
-        ${[0, 40, 80].map(n => `<line class="grid" x1="40" x2="600" y1="${300 - (n / LIMIT) * 280}" y2="${300 - (n / LIMIT) * 280}"/><text class="tick" x="30" y="${306 - (n / LIMIT) * 280}" text-anchor="end">${n}</text>`).join("")}
-        <path class="area" d=""/><path class="line" d=""/>
-      `;
+    const svg = s("svg", { class: "ct-sim-svg", viewBox: "0 0 600 320", preserveAspectRatio: "none", "aria-hidden": "true" },
+      [0, 40, 80].map(n => [
+        s("line", { class: "grid", x1: 40, x2: 600, y1: 300 - (n / LIMIT) * 280, y2: 300 - (n / LIMIT) * 280 }),
+        s("text", { class: "tick", x: 30, y: 306 - (n / LIMIT) * 280, "text-anchor": "end" }, n)
+      ]),
+      s("path", { class: "area", d: "" }),
+      s("path", { class: "line", d: "" })
+    );
     const slots = h("span", { class: "ct-sim-agents" }, h("span", {}, "BUSY"));
     const value = () => h("strong", {}, "0");
     const queued = value(), rate = value(), wait = value(), agents = value(), versus = h("small", {}, "");

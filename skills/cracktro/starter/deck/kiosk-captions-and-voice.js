@@ -75,7 +75,7 @@ window.CracktroDeck.slide({
       .ct-kc-mon, .ct-kc-chrome, .ct-kc-scr, .ct-kc-tag, .ct-kc-dock, .ct-kc-dock i, .ct-kc-cc, .ct-kc-wave, .ct-kc-bar, .ct-kc-val, .ct-kc-idle, .ct-kc-ref { transition: none; }
     }
   `,
-  build: ({ h, keys, head, em, at, steps }) => {
+  build: ({ h, s, dockIcon, keys, head, em, at, steps }) => {
     const ID = "kiosk-captions-and-voice";
     // this slide's Captions in slides.md; the generated reading data wins when the deck has it
     const CAPS = [
@@ -92,15 +92,12 @@ window.CracktroDeck.slide({
       CAP = 60;
     const NOTES =
       "What: K turns this deck into an unattended screen: fullscreen, and every 15 seconds (config.kioskInterval) the next main-line slide; column examples and in-slide steps are skipped. Kiosk starts captioned, and while captions are on a slide stays until its roll-up captions finish: from 1.2 seconds in, its caption words at 3.2 words per second, 0.9 seconds per speaker turn and 3 seconds to read the last row, never less than the 15. C toggles captions (C on its own also starts kiosk). V reads the same lines aloud, from the recorded voice track or a local browser voice, and holds the slide until the last word, at most 60 seconds past that stay. P opens a presenter window with notes, the next slide and a timer; while it is linked the screen holds the slide you choose. K, Esc or the dock's stop button ends it. The chart's bars follow those engine rules and this slide's own caption lines; the captions length is approximate (caption bursts vary slightly), the voice bar is the 60-second cap rather than a measured length, and the monitor is a mock-up.\nWhy: A booth or lobby has nobody to press the arrow and a hall too loud to hear; pacing each slide by its words means nobody sees a sentence cut off, and a presenter can step in without stopping the show.\nWhen: Press K at a booth or before a talk starts; share a link with ?kiosk=1&cc=1&voice=1 (it opens a lobby that waits for one click), and set kioskInterval in deck.js to change the 15 seconds.";
-    const icon = (cls, svg) => `<i class="${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></i>`;
-    // the engine's own kiosk dock icons: stop, captions, voice, presenter; each lights once its key is pressed
-    const dock = h("div", { class: "ct-kc-dock" });
-    dock.innerHTML = [
-      icon("k1", '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>'),
-      icon("k2", '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10.5 10a2.5 2.5 0 1 0 0 4M17.5 10a2.5 2.5 0 1 0 0 4"/>'),
-      icon("k3", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 6.5a4 4 0 0 1 0 5M19.5 4a7.5 7.5 0 0 1 0 10"/>'),
-      icon("k4", '<rect x="2" y="4" width="13" height="10" rx="1.5"/><path d="M6 18h5M8.5 14v4"/><rect x="17" y="4" width="5" height="14" rx="1"/><path d="M18.5 8h2M18.5 11h2"/>'),
-    ].join("");
+    const dock = h("div", { class: "ct-kc-dock" },
+      dockIcon("k1", s("rect", { x: 7, y: 7, width: 10, height: 10, rx: 1.5, fill: "currentColor" })),
+      dockIcon("k2", s("rect", { x: 2, y: 5, width: 20, height: 14, rx: 3 }), s("path", { d: "M10.5 10a2.5 2.5 0 1 0 0 4M17.5 10a2.5 2.5 0 1 0 0 4" })),
+      dockIcon("k3", s("circle", { cx: 9, cy: 8, r: 3.5 }), s("path", { d: "M2.5 20a6.5 6.5 0 0 1 13 0" }), s("path", { d: "M17 6.5a4 4 0 0 1 0 5M19.5 4a7.5 7.5 0 0 1 0 10" })),
+      dockIcon("k4", s("rect", { x: 2, y: 4, width: 13, height: 10, rx: 1.5 }), s("path", { d: "M6 18h5M8.5 14v4" }), s("rect", { x: 17, y: 4, width: 5, height: 14, rx: 1 }), s("path", { d: "M18.5 8h2M18.5 11h2" }))
+    );
     const cc = h("div", { class: "ct-kc-cc" });
     // roll-up captions: the latest three rows of a line, uppercase, ">>" marking the speaker turn
     const rows = text => {

@@ -5,6 +5,7 @@ interface Window {
 
 declare namespace CracktroDeck {
   type Child = Node | string | number | null | undefined | Child[];
+  type ElementAttrs = Record<string, any> & { innerHTML?: ""; outerHTML?: "" };
 
   type ReadingBlock =
     | { type: "text" | "code"; text: string }
@@ -345,6 +346,7 @@ declare namespace CracktroDeck {
 
   interface Services {
     h: API["h"];
+    s: API["s"];
     letters: API["letters"];
     resetIndex: API["resetIndex"];
     reveal: API["reveal"];
@@ -697,7 +699,7 @@ declare namespace CracktroDeck {
   interface AwAgent extends AwNode {
     /** Pill width; omit for a bare disc. */
     w?: number;
-    /** SVG markup; defaults to the engine name. */
+    /** Plain text; defaults to the engine name. */
     label?: string;
     /** Default `copilot`. */
     engine?: Engine;
@@ -723,7 +725,7 @@ declare namespace CracktroDeck {
   interface AwPerson extends AwNode {
     /** Pill width (default 200); 0 for a bare avatar. */
     w?: number;
-    /** SVG markup; defaults to the role (Developer, Maintainer, Community). */
+    /** Plain text; defaults to the role (Developer, Maintainer, Community). */
     label?: string;
     /** `developer` and `maintainer`: mona, blue ring; `community`: ducky, green ring. */
     role?: "developer" | "maintainer" | "community";
@@ -733,10 +735,10 @@ declare namespace CracktroDeck {
     clip?: string;
   }
 
-  /** A swimlane title: `[x0, x1, title]` (title markup centred between x0 and x1). */
+  /** A swimlane title: `[x0, x1, title]` (text centred between x0 and x1). */
   type AwLane = readonly [x0: number, x1: number, title: string];
 
-  /** A flow edge: `[id, d, class, label, lx, ly, anchor?, labelClass?]`; label markup, a list of lines, or null for none. */
+  /** A flow edge: `[id, d, class, label, lx, ly, anchor?, labelClass?]`; label text, a list of lines, or null for none. */
   type AwEdge = readonly [id: string, d: string, cls: string, label?: string | readonly string[] | null, lx?: number, ly?: number, anchor?: "start" | "middle" | "end", labelClass?: string];
 
   interface AwEdgeOptions {
@@ -1034,9 +1036,9 @@ declare namespace CracktroDeck {
   }
 
   /**
-   * `CracktroDeck.aw`: helpers for drawing GitHub Agentic Workflows. Builders return SVG markup strings for an
-   * `<svg>`'s innerHTML (or `svg()`), styled by the runtime's base `fm-*` classes, which a deck's CSS may override.
-   * Labels are inserted as markup: pass untrusted text through `esc`.
+   * `CracktroDeck.aw`: helpers for drawing GitHub Agentic Workflows. Append their elements or fragments
+   * to an SVG, or pass them to `svg()`. The runtime styles the `fm-*` classes; a deck's CSS may override them.
+   * Labels are plain text and do not need escaping.
    */
   interface AW {
     /** Engines in seed order. */
@@ -1048,7 +1050,7 @@ declare namespace CracktroDeck {
     readonly icons: Readonly<Record<AwIconName, readonly string[]>>;
     /** Avatar asset paths by mascot. */
     readonly avatars: Readonly<Record<Mascot, string>>;
-    /** Escapes `& < > "` for use as a label. */
+    /** Escapes `& < > "` for legacy markup consumers. Do not escape DOM labels. */
     esc(text: unknown): string;
     /** An engine's brand; unknown engines get Copilot's. */
     brand(engine: string): Brand;
@@ -1069,39 +1071,39 @@ declare namespace CracktroDeck {
     /** Path grid of an icon (24, `merge` 16). */
     grid(name: AwIconName): number;
     /** An icon centred at `x`,`y`, `size` units square (default fill `#f0f6fc`; `null` or `""` inherits). Throws on an unknown icon. */
-    icon(name: AwIconName, x: number, y: number, size: number, fill?: string | null): string;
+    icon(name: AwIconName, x: number, y: number, size: number, fill?: string | null): SVGGElement;
     /** A standalone `<svg>` of an icon, for HTML. */
-    iconSvg(name: AwIconName, fill?: string): string;
+    iconSvg(name: AwIconName, fill?: string): SVGSVGElement;
     /** An agent node: engine disc and mark, with an optional label pill. */
-    agent(o: AwAgent): string;
+    agent(o: AwAgent): SVGGElement;
     /** An engine disc with a centred mark (the agent node without group or pill), e.g. a Copilot avatar or a workflow icon. */
-    badge(o: AwBadge): string;
+    badge(o: AwBadge): DocumentFragment;
     /** A person node: mascot avatar in a ring, with a role pill. Throws on an unknown role or a non-mascot avatar. */
-    person(o: AwPerson): string;
-    developer(o: Omit<AwPerson, "role">): string;
-    maintainer(o: Omit<AwPerson, "role">): string;
+    person(o: AwPerson): SVGGElement;
+    developer(o: Omit<AwPerson, "role">): SVGGElement;
+    maintainer(o: Omit<AwPerson, "role">): SVGGElement;
     /** A community contributor (ducky, green ring). */
-    contributor(o: Omit<AwPerson, "role">): string;
+    contributor(o: Omit<AwPerson, "role">): SVGGElement;
     /** A circular `<clipPath>` for avatars, to share one across person nodes. */
-    avatarClip(id: string): string;
+    avatarClip(id: string): SVGClipPathElement;
     /** An output box (`.fm-out`): an icon in a rounded square. */
-    box(o: AwNode & { icon: string; fill?: string }): string;
+    box(o: AwNode & { icon: string; fill?: string }): SVGGElement;
     /** A label pill (`.fm-pill`, `cls` `b` blue, `g` grey); the text centres right of `x`, leaving room for a node disc. */
-    pill(o: { x: number; y: number; w: number; label: string; cls?: string }): string;
+    pill(o: { x: number; y: number; w: number; label: string; cls?: string }): SVGGElement;
     /** A rounded chip with an icon and label centred at `cx`. */
-    chip(o: { cx: number; y: number; w: number; icon: string; label: string }): string;
+    chip(o: { cx: number; y: number; w: number; icon: string; label: string }): DocumentFragment;
     /** An arrowhead `<marker>` (default 7 units) for `marker-end="url(#<id>)"`; place inside `<defs>`. */
-    arrow(id: string, fill: string, size?: number): string;
+    arrow(id: string, fill: string, size?: number): SVGMarkerElement;
     /** Arrowhead markers `<prefix>P` (purple, agent work) and `<prefix>B` (blue, people and GitHub); place inside `<defs>`. */
-    arrows(prefix: string): string;
+    arrows(prefix: string): DocumentFragment;
     /** A flow edge (`.fm-wire`); with `prefix`, it ends in that prefix's arrowhead. */
-    wire(o: { id?: string; d: string; color?: "p" | "b"; prefix?: string }): string;
-    /** An `<svg>` element (default class `fm-svg`) with the markup as children; `label` makes it an accessible image. */
-    svg(o: { cls?: string; viewBox?: string; label?: string }, markup?: string): SVGSVGElement;
+    wire(o: { id?: string; d: string; color?: "p" | "b"; prefix?: string }): SVGPathElement;
+    /** An `<svg>` element (default class `fm-svg`) with DOM children; `label` makes it an accessible image. */
+    svg(o: { cls?: string; viewBox?: string; label?: string }, ...children: Child[]): SVGSVGElement;
     /** A swimlane header: the band, lane titles (ids `<id><i>`, `.mra-lane`) and dividers `height` tall. */
-    lanes(rows: readonly AwLane[], o: { id: string; width: number; height: number }): string;
+    lanes(rows: readonly AwLane[], o: { id: string; width: number; height: number }): DocumentFragment;
     /** Flow edges (`.fm-wire`), each followed by its `.mra-l` label, which lights while the edge is `.hot`. */
-    edges(rows: readonly AwEdge[], o?: AwEdgeOptions): string;
+    edges(rows: readonly AwEdge[], o?: AwEdgeOptions): DocumentFragment;
     /** Ease in-out (quadratic) on 0..1. */
     ease(u: number): number;
     /** Start of each step and the end of the last, for steps of `ms` or `step`. */
@@ -1133,11 +1135,13 @@ declare namespace CracktroDeck {
   }
 
   interface API {
-    /** Create an SVG root. Use trusted markup or SVG DOM nodes for its children. */
-    h(tag: "svg", attrs?: Record<string, any>, ...children: Child[]): SVGSVGElement;
+    /** Create an SVG root. Use s() for its SVG children. */
+    h(tag: "svg", attrs?: ElementAttrs, ...children: Child[]): SVGSVGElement;
     /** Append children in order, recursively flattening arrays and omitting null and undefined. */
-    h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, any>, ...children: Child[]): HTMLElementTagNameMap[K];
-    h(tag: string, attrs?: Record<string, any>, ...children: Child[]): HTMLElement | SVGSVGElement;
+    h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: ElementAttrs, ...children: Child[]): HTMLElementTagNameMap[K];
+    h(tag: string, attrs?: ElementAttrs, ...children: Child[]): HTMLElement | SVGSVGElement;
+    /** Create an SVG element in its namespace, preserving camel-cased attributes such as viewBox. */
+    s<K extends keyof SVGElementTagNameMap>(tag: K, attrs?: ElementAttrs, ...children: Child[]): SVGElementTagNameMap[K];
     letters(text: string, className?: string): HTMLElement;
     resetIndex(): number;
     /** A key cap: `<kbd class="cr-kbd">`. */

@@ -41,7 +41,7 @@ window.CracktroDeck.slide({
     .ct-dz-cap { position: absolute; right: 16px; bottom: 18px; padding: 6px 10px; border-radius: 8px; background: #0d1117e8; color: #8b949e; font: 500 16px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
     @media (prefers-reduced-motion: reduce) { .ct-dz-svg :is(.zoom, .ink, .shaft, .cursor), .ct-dz-dock i, .ct-dz-tag, .ct-dz-tool kbd { transition: none; } }
   `,
-  build: ({ h, kbd, keys, head, em, at, steps }) => {
+  build: ({ h, s, dockIcon, kbd, keys, head, em, at, steps }) => {
     // A mock slide in 860 x 484 units (0.448 of the 1920 x 1080 stage). The arrow follows the engine's ink: its head
     // is the press point, the tail is dragged out, size W/30 and a white outline under the colour, all scaled.
     const K = 860 / 1920;
@@ -56,31 +56,32 @@ window.CracktroDeck.slide({
     const p = (a, b) => `${(HEAD[0] + ux * a - uy * b).toFixed(1)} ${(HEAD[1] + uy * a + ux * b).toFixed(1)}`;
     const wings = `M${p(size, wx)}L${HEAD.join(" ")}L${p(size, -wx)}`;
     const shaft = `M${HEAD.join(" ")}L${TAIL.join(" ")}`;
-    const bars = [150, 200, 170, 290, 190, 230].map((v, i) => `<rect class="bar" x="${150 + i * 110}" y="${390 - v}" width="70" height="${v}" rx="4"/>`).join("");
-    const ink = (d, cls = "") => `<path d="${d}" class="halo ${cls}" pathLength="1"/><path d="${d}" class="pen ${cls}" pathLength="1"/>`;
-    const view = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    view.setAttribute("class", "ct-dz-svg");
-    view.setAttribute("viewBox", "0 0 860 484");
-    view.setAttribute("aria-hidden", "true");
+    const bars = [150, 200, 170, 290, 190, 230].map((v, i) => s("rect", { class: "bar", x: 150 + i * 110, y: 390 - v, width: 70, height: v, rx: 4 }));
+    const ink = (d, cls = "") => [
+      s("path", { d, class: `halo ${cls}`, pathLength: 1 }),
+      s("path", { d, class: `pen ${cls}`, pathLength: 1 })
+    ];
     // the pointer: at the head before the drag, at the tail after it, then back on the bar to zoom
     const xy = ([x, y]) => `translate(${x}px, ${y}px)`;
-    view.setAttribute("style", `--head: ${xy(HEAD)}; --tail: ${xy(TAIL)}; --ptr: ${xy(PTR)}`);
     // the zoom is a scale about the pointer, as the engine keeps the point under the pointer still
-    view.innerHTML = `
-        <g class="zoom" style="transform-origin: ${PTR[0]}px ${PTR[1]}px">
-          <rect class="ph" x="40" y="40" width="300" height="22" rx="11"/><rect class="ph dim" x="40" y="78" width="400" height="14" rx="7"/>
-          ${bars}<path class="base" d="M120 390H820"/>
-          <g class="ink">${ink(shaft, "shaft")}${ink(wings)}</g>
-        </g>
-        <path class="cursor" d="M0 0V34L9 25L16 41L23 38L16 22H28Z"/>`;
+    const view = s("svg", { class: "ct-dz-svg", viewBox: "0 0 860 484", "aria-hidden": "true", style: `--head: ${xy(HEAD)}; --tail: ${xy(TAIL)}; --ptr: ${xy(PTR)}` },
+      s("g", { class: "zoom", style: `transform-origin: ${PTR[0]}px ${PTR[1]}px` },
+        s("rect", { class: "ph", x: 40, y: 40, width: 300, height: 22, rx: 11 }),
+        s("rect", { class: "ph dim", x: 40, y: 78, width: 400, height: 14, rx: 7 }),
+        bars,
+        s("path", { class: "base", d: "M120 390H820" }),
+        s("g", { class: "ink" },
+          ink(shaft, "shaft"),
+          ink(wings)
+        )
+      ),
+      s("path", { class: "cursor", d: "M0 0V34L9 25L16 41L23 38L16 22H28Z" })
+    );
     // the engine's own dock icons (draw arrows, zoom), pressed while their tool is on
-    const dock = h("div", { class: "ct-dz-dock" });
-    dock.innerHTML = [
-      ["draw", '<path d="M19 19 6 6M6 6h8M6 6v8"/>'],
-      ["zoom", '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9M10.5 7.5v6M7.5 10.5h6"/>'],
-    ]
-      .map(([k, svg]) => `<i class="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></i>`)
-      .join("");
+    const dock = h("div", { class: "ct-dz-dock" },
+      dockIcon("draw", s("path", { d: "M19 19 6 6M6 6h8M6 6v8" })),
+      dockIcon("zoom", s("circle", { cx: 10.5, cy: 10.5, r: 6.5 }), s("path", { d: "m20 20-4.9-4.9M10.5 7.5v6M7.5 10.5h6" }))
+    );
     const tool = (n, ks, name, text) => at(n, h("div", { class: "ct-dz-tool" }, keys(...ks), h("div", {}, h("b", {}, name), h("p", {}, ...[].concat(text)))));
     const tag = (s, k, text, cls = "") => h("div", { class: `ct-dz-tag s${s} ${cls}` }, k ? kbd(k) : null, text);
     const el = h(

@@ -182,13 +182,19 @@ function suggest(head, dir) {
   return arrowHead(head.apex, dir, (len(w1) + len(w2)) / 2, spread);
 }
 
-// Extract literal <path> elements from source text with their line numbers.
+// Extract literal paths in markup and in the slide kit's SVG builder.
 export function extractPaths(text) {
   const paths = [];
   for (const m of text.matchAll(/<path\b([^>]*)>/g)) {
     const attrs = m[1], d = /\sd\s*=\s*(["'])(.*?)\1/s.exec(attrs)?.[2];
     if (!d || d.includes("${") || /\stransform\s*=/.test(attrs)) continue;
     paths.push({ d, line: text.slice(0, m.index).split("\n").length, ignore: /data-cracktro-arrow\s*=\s*["']ignore["']/.test(attrs) });
+  }
+  for (const m of text.matchAll(/\bs\(\s*["']path["']\s*,\s*\{([^}]*?)\}\s*\)/gs)) {
+    const attrs = m[1];
+    const d = /(?:^|,)\s*d\s*:\s*(["'`])([^"'`]+)\1\s*(?=,|$)/.exec(attrs)?.[2];
+    if (!d || d.includes("${") || /\btransform\s*:/.test(attrs)) continue;
+    paths.push({ d, line: text.slice(0, m.index).split("\n").length, ignore: /["']data-cracktro-arrow["']\s*:\s*["']ignore["']/.test(attrs) });
   }
   return paths;
 }

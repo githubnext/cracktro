@@ -44,7 +44,8 @@ Run the dependency-free linter on the deck's slide sources before review:
 node <skill-dir>/verify/arrows.mjs <deck>
 ```
 
-It finds three-point chevron heads in literal `<path d="…">` markup, pairs each
+It finds three-point chevron heads in literal `<path d="…">` markup and
+`s("path", { d: "…" })` calls, pairs each
 with the shaft that starts or ends at its apex, and reports:
 
 - **skewed**: the wings' bisector is more than `--max-skew` degrees (default 8)

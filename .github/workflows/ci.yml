@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - name: Check runtime implementation against declarations
         run: npx --yes --package=typescript@5.9.3 tsc --noEmit --allowJs --checkJs --target ES2022 --lib ES2022,DOM,DOM.Iterable skills/cracktro/engine/runtime.js
+      - name: Lint DOM operations
+        run: sh .github/scripts/dom-lint/check.sh
       # Ubuntu 24.04 AppArmor blocks the user namespaces Chromium's sandbox needs.
       - name: Allow Chromium sandbox
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0

@@ -51,29 +51,38 @@ window.CracktroDeck.slide({
     .ct-ev-try { margin: 0; font: 500 28px/1.3 var(--mono); color: var(--ac); }
     @media (prefers-reduced-motion: reduce) { .ct-ev-svg .ct-ev-pk { animation: none; opacity: 0; } .ct-ev-l, .ct-ev-l[data-s="2"], .ct-ev-flow { transition: none; transform: none; } }
   `,
-  build: ({ h, kbd, head, em, steps }) => {
+  build: ({ h, s, kbd, head, em, steps }) => {
     const { aw } = window.CracktroDeck;
     // the agent's excerpt is reused by the panel replica below (inline literal so refresh/evidence.mjs still checks it)
     const ev = { evidence: { kind: "yaml", title: "The agent can only read", file: ".github/workflows/daily-doc-updater.md", first: 8, lines: ["permissions:", "  contents: read", "  issues: read", "  pull-requests: read"], mark: [9, 10, 11], note: "Every permission is read: the agent cannot push, comment or merge on its own.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L8-L11" } }.evidence;
     const last = ev.first + ev.lines.length - 1,
       sha = /\/blob\/([0-9a-f]{40})\//.exec(ev.href)[1].slice(0, 7);
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "ct-flow-svg ct-ev-svg");
-    svg.setAttribute("viewBox", "0 0 600 500");
-    svg.setAttribute("role", "group");
-    svg.setAttribute("aria-label", "Live flow: a schedule starts a read-only agent, which opens a pull request. Each node is a button that opens the workflow lines behind its claim.");
-    const claim = (y, sub, text) => `<text class="sub" x="160" y="${y - 14}">${sub}</text><text x="160" y="${y + 24}">${text}</text>`;
-    svg.innerHTML = `
-        <path class="wire" d="M80 132 V198 M80 302 V368"/>
-        <circle class="ct-ev-pk" cx="80" cy="136" r="7"/><circle class="ct-ev-pk" cx="80" cy="306" r="7"/>
-        <g class="ct-ev-ask" aria-hidden="true"><path d="M598 4 L420 64 M598 4 L470 236 M598 4 L470 406"/><text x="404" y="78">?</text><text x="454" y="250">?</text><text x="454" y="420">?</text></g>
-        <g class="ct-ev-tie" aria-hidden="true"><path d="M380 250 H582"/><path class="tip" d="M570 240 L586 250 L570 260"/></g>
-        <circle class="ct-ev-ring" cx="80" cy="250" r="58" aria-hidden="true"/>
-        ${aw.box({ x: 80, y: 80, icon: "calendar", cls: "on", evidence: { kind: "yaml", title: "It runs on a schedule", file: ".github/workflows/daily-doc-updater.md", first: 3, lines: ["on:", "  schedule:", "  - cron: daily around 10:00", "  workflow_dispatch: null"], mark: [4, 5], note: "A daily schedule starts each run; workflow_dispatch also allows a manual one.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L3-L6" } })}
-        ${aw.agent({ x: 80, y: 250, engine: "codex", cls: "on", evidence: ev })}
-        ${aw.box({ x: 80, y: 420, icon: "pr", cls: "on", evidence: { kind: "yaml", title: "Its pull request asks for review", file: ".github/workflows/daily-doc-updater.md", first: 31, lines: ["    excluded-files:", "    - README.md", "    - docs/src/content/docs/index.mdx", "    reviewers:", "    - copilot", '    title-prefix: "[docs] "'], mark: [34, 35, 36], note: "Each pull request is titled [docs], requests a Copilot review and leaves excluded files alone.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L31-L36" } })}
-        ${claim(80, "WHEN", "Runs daily")}${claim(250, "WHO", "Can only read")}${claim(420, "WHAT SHIPS", "Asks for review")}
-      `;
+    const claim = (y, sub, text) => [
+      s("text", { class: "sub", x: 160, y: y - 14 }, sub),
+      s("text", { x: 160, y: y + 24 }, text)
+    ];
+    const svg = s("svg", { class: "ct-flow-svg ct-ev-svg", viewBox: "0 0 600 500", role: "group", "aria-label": "Live flow: a schedule starts a read-only agent, which opens a pull request. Each node is a button that opens the workflow lines behind its claim." },
+      s("path", { class: "wire", d: "M80 132 V198 M80 302 V368" }),
+      s("circle", { class: "ct-ev-pk", cx: 80, cy: 136, r: 7 }),
+      s("circle", { class: "ct-ev-pk", cx: 80, cy: 306, r: 7 }),
+      s("g", { class: "ct-ev-ask", "aria-hidden": "true" },
+        s("path", { d: "M598 4 L420 64 M598 4 L470 236 M598 4 L470 406" }),
+        s("text", { x: 404, y: 78 }, "?"),
+        s("text", { x: 454, y: 250 }, "?"),
+        s("text", { x: 454, y: 420 }, "?")
+      ),
+      s("g", { class: "ct-ev-tie", "aria-hidden": "true" },
+        s("path", { d: "M380 250 H582" }),
+        s("path", { class: "tip", d: "M570 240 L586 250 L570 260" })
+      ),
+      s("circle", { class: "ct-ev-ring", cx: 80, cy: 250, r: 58, "aria-hidden": "true" }),
+      aw.box({ x: 80, y: 80, icon: "calendar", cls: "on", evidence: { kind: "yaml", title: "It runs on a schedule", file: ".github/workflows/daily-doc-updater.md", first: 3, lines: ["on:", "  schedule:", "  - cron: daily around 10:00", "  workflow_dispatch: null"], mark: [4, 5], note: "A daily schedule starts each run; workflow_dispatch also allows a manual one.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L3-L6" } }),
+      aw.agent({ x: 80, y: 250, engine: "codex", cls: "on", evidence: ev }),
+      aw.box({ x: 80, y: 420, icon: "pr", cls: "on", evidence: { kind: "yaml", title: "Its pull request asks for review", file: ".github/workflows/daily-doc-updater.md", first: 31, lines: ["    excluded-files:", "    - README.md", "    - docs/src/content/docs/index.mdx", "    reviewers:", "    - copilot", '    title-prefix: "[docs] "'], mark: [34, 35, 36], note: "Each pull request is titled [docs], requests a Copilot review and leaves excluded files alone.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L31-L36" } }),
+      claim(80, "WHEN", "Runs daily"),
+      claim(250, "WHO", "Can only read"),
+      claim(420, "WHAT SHIPS", "Asks for review")
+    );
     const layer = (s, ...kids) => h("div", { class: "ct-ev-l", "data-s": String(s) }, ...kids);
     const lbl = text => h("div", { class: "ct-lbl" }, text);
     const stage = h(

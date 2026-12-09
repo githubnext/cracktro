@@ -8,6 +8,23 @@ import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("./test.sh", import.meta.url));
 
+test("DOM lint skips only installation failures", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-dom-lint-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const check = fileURLToPath(new URL("./dom-lint/check.sh", import.meta.url));
+  writeFileSync(join(dir, "npm"), '#!/bin/sh\necho "$1"\nif [ "$1" = "$FAIL" ]; then exit 7; fi\n', { mode: 0o755 });
+  for (const [fail, status, calls] of [
+    ["ci", 0, "ci"], ["test", 7, "ci\ntest"], ["run", 7, "ci\ntest\nrun"], ["", 0, "ci\ntest\nrun"],
+  ]) {
+    const result = spawnSync("sh", [check], {
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAIL: fail }, encoding: "utf8",
+    });
+    assert.equal(result.status, status);
+    assert.equal(result.stdout.trim(), calls);
+    assert.equal(result.stderr.includes("Skipping DOM lint"), fail === "ci");
+  }
+});
+
 test("fast CI and main-only performance tests use separate workflows", () => {
   const ci = readFileSync(new URL("../workflows/ci.yml", import.meta.url), "utf8");
   const perf = readFileSync(new URL("../workflows/cp.yml", import.meta.url), "utf8");

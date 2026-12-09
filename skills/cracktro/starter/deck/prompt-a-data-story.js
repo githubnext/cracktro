@@ -54,7 +54,7 @@ window.CracktroDeck.slide({
     .ct-pds-slope .v { font: 600 18px var(--mono); fill: #f0f6fc; }
     @media (prefers-reduced-motion: reduce) { .ct-pds-box, .ct-pds-say b, .ct-pds-wait, [data-s].ct-pds-in, .ct-pds-arrow, .ct-pds-ev i, .ct-pds-ev b, .ct-pds-ev small span, .ct-pds-stamp { transition: none; } }
   `,
-  build: ({ h, head, em, steps, runDurations }) => {
+  build: ({ h, s, head, em, steps, runDurations }) => {
     const parts = [];
     const show = (s, el) => (el.setAttribute("data-s", s), parts.push([el, s.split(" ")]), el);
     const box = (x, y, w, ht, ...kids) => h("div", { class: "ct-pds-box", style: { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${ht}px` } }, ...kids);
@@ -86,20 +86,21 @@ window.CracktroDeck.slide({
       wait("3 4", "waits for the evidence"),
       late("3 4", h("p", { class: "ct-pds-thesis" }, "“New issues hear back sooner.”"), h("div", { class: "ct-pds-from" }, "written from the two kept facts, before any drawing")),
     );
-    const slope = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    slope.setAttribute("class", "ct-pds-slope");
-    slope.setAttribute("viewBox", "0 0 230 170");
-    slope.setAttribute("width", "230");
-    slope.setAttribute("height", "170");
-    slope.setAttribute("aria-hidden", "true");
     // median first reply in hours, before → after, on a zero-based scale (11 px per hour)
     const y = hours => 140 - hours * 11;
-    slope.innerHTML = `<text x="115" y="12" text-anchor="middle">median first reply</text>
-      <line x1="50" y1="30" x2="50" y2="140" stroke="#3d444d" stroke-width="2"/><line x1="180" y1="30" x2="180" y2="140" stroke="#3d444d" stroke-width="2"/>
-      <line x1="50" y1="${y(9)}" x2="180" y2="${y(3)}" stroke="var(--ac)" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="50" cy="${y(9)}" r="6" fill="var(--ac)"/><circle cx="180" cy="${y(3)}" r="6" fill="var(--ac)"/>
-      <text class="v" x="40" y="${y(9) + 6}" text-anchor="end">9 h</text><text class="v" x="190" y="${y(3) + 6}">3 h</text>
-      <text x="40" y="145" text-anchor="end">0</text><text x="50" y="162" text-anchor="middle">before</text><text x="180" y="162" text-anchor="middle">after</text>`;
+    const slope = s("svg", { class: "ct-pds-slope", viewBox: "0 0 230 170", width: "230", height: "170", "aria-hidden": "true" },
+      s("text", { x: 115, y: 12, "text-anchor": "middle" }, "median first reply"),
+      s("line", { x1: 50, y1: 30, x2: 50, y2: 140, stroke: "#3d444d", "stroke-width": 2 }),
+      s("line", { x1: 180, y1: 30, x2: 180, y2: 140, stroke: "#3d444d", "stroke-width": 2 }),
+      s("line", { x1: 50, y1: y(9), x2: 180, y2: y(3), stroke: "var(--ac)", "stroke-width": 4, "stroke-linecap": "round" }),
+      s("circle", { cx: 50, cy: y(9), r: 6, fill: "var(--ac)" }),
+      s("circle", { cx: 180, cy: y(3), r: 6, fill: "var(--ac)" }),
+      s("text", { class: "v", x: 40, y: y(9) + 6, "text-anchor": "end" }, "9 h"),
+      s("text", { class: "v", x: 190, y: y(3) + 6 }, "3 h"),
+      s("text", { x: 40, y: 145, "text-anchor": "end" }, "0"),
+      s("text", { x: 50, y: 162, "text-anchor": "middle" }, "before"),
+      s("text", { x: 180, y: 162, "text-anchor": "middle" }, "after")
+    );
     const drawn = box(
       1160, 240, 480, 230,
       wait("4", "waits for the thesis"),

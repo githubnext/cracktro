@@ -55,12 +55,12 @@ test("smoke exercises real static runtime hash links and detects browser failure
     const mode = new URL(req.url, "http://localhost").searchParams.get("mode");
     res.setHeader("Content-Type", "text/html");
     res.end(`<!doctype html><link rel="icon" href="data:,"><body><script src="/runtime.js"></script>
+<template id="art"><svg><rect width="10" height="10"/><foreignObject width="10" height="10"><div><custom-label>Label</custom-label><unknownhtml>HTML</unknownhtml></div></foreignObject></svg></template>
 <script>
 ${mode === "console" ? 'console.error("startup console failure");' : ""}
 ${mode === "exception" ? 'setTimeout(() => { throw new Error("uncaught startup failure"); }, 0);' : ""}
 const { h } = CracktroDeck;
-const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-svg.innerHTML = '<rect width="10" height="10"/><foreignObject width="10" height="10"><div><custom-label>Label</custom-label><unknownhtml>HTML</unknownhtml></div></foreignObject>';
+const svg = document.getElementById("art").content.firstElementChild;
 CracktroDeck.create({
   slides: ["intro", "last slide"].map(id => ({
     id, group: "main", el: h("section", { class: "slide" }, h("h1", {}, id), id === "last slide" ? svg : null),

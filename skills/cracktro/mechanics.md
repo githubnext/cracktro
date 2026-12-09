@@ -38,7 +38,7 @@ window.CracktroDeck.slide({
 Slide builders and `kit(services)` receive
 `connect(container, pairs, { shape = "straight", step = pairs.length })`.
 `pairs` is an array of `[fromElement, toElement]` HTML descendants of the
-container. Existing `aw.wire()` remains the SVG-path markup API.
+container. `aw.wire()` builds an SVG path element.
 
 ```js
 build: ({ h, connect }) => {
@@ -411,7 +411,7 @@ element rules such as `text`, `svg`, or `button` and state rules such as
 
 ## SVG icons and workflow builders
 
-`aw.icon(name, x, y, size, fill?)` returns SVG markup centered at `(x, y)`;
+`aw.icon(name, x, y, size, fill?)` returns an SVG group centered at `(x, y)`;
 the default fill is `#f0f6fc`, while `null` or `""` inherits. `aw.iconSvg(name,
 fill?)` returns a standalone SVG. Accepted names are the `AwIconName` union:
 
@@ -427,8 +427,10 @@ For example, use `pr`, not `git-pull-request`, and `repoLocked`, not
 `repo-locked`. Both icon builders throw on unknown names. Inspect
 `Object.keys(CracktroDeck.aw.icons)` for the loaded runtime version.
 
-Builders return markup strings, not nodes. Use `innerHTML` or `aw.svg` to
-insert them; escape untrusted labels with `aw.esc`. `aw.svg` and `iconSvg`
+The drawing builders return SVG elements or document fragments. Append them
+directly or pass them as children of `aw.svg`. When updating older decks,
+replace string interpolation and `.join("")` with child nodes or arrays of nodes.
+Pass labels as plain text; escaping them first will display literal entities. `aw.svg` and `iconSvg`
 do not supply width/height: use a sized wrapper and size its inner SVG.
 `h()` sets DOM properties when they exist; pass CSS custom properties as
 `{ "--w": "40%" }` or inside `style`.
@@ -447,7 +449,7 @@ follow its mascots/GitHub people policy (`content-rules.md`).
   `[x0, x1, title]`; lane ids are `<id><index>` and light with `.on`.
 - `aw.edges(rows, { prefix | marker, id })` draws `.fm-wire` paths from
   `[id, svgPath, class, label, lx, ly, anchor, labelClass]`. Labels light while
-  their edge is `.hot`; escape text included in markup labels.
+  their edge is `.hot`; pass labels as plain text.
 - `aw.process({ svg, seq, ... })` loops `[edgeId|null, nodeOnArrival,
   durationMs?]` entries. Default `start` is 900 ms, `step` 1000 ms, `hold`
   1200 ms and arrival fraction `arrive` 0.8. The cycle is

@@ -1809,7 +1809,18 @@
         e.appendChild(img);
       } else {
         const [x0, y0, x1, y1] = r.box;
-        e.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${-y1} ${x1 - x0} ${y1 - y0}" fill="${b.fill}"><text x="0" y="0" font-size="${r.upm}" style="font-family:'${r.family}'">${r.char}</text></svg>`;
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", `${x0} ${-y1} ${x1 - x0} ${y1 - y0}`);
+        svg.setAttribute("fill", b.fill);
+        const text = document.createElementNS(ns, "text");
+        text.setAttribute("x", "0");
+        text.setAttribute("y", "0");
+        text.setAttribute("font-size", r.upm);
+        text.style.fontFamily = JSON.stringify(r.family);
+        text.textContent = r.char;
+        svg.appendChild(text);
+        e.replaceChildren(svg);
       }
     };
     let lastT = NaN;

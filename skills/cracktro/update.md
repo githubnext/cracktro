@@ -60,6 +60,13 @@ use the new release's guides or starter as a reference, not as a replacement
 for the talk. If the pin is unchanged, reinstall the pinned release or rerun
 scaffold only as needed to reconcile missing or stale tooling and engine files.
 
+When upgrading a deck that composed SVG markup strings, migrate its authored
+slides along with the runtime. The `aw` drawing helpers now return DOM nodes:
+pass them to `aw.svg(options, ...nodes)` or `s("svg", attrs, ...nodes)`, rather
+than interpolating or joining them. Build custom SVG children with `s()` and
+pass labels as plain text. Otherwise old slides can render object names or
+literal markup instead of artwork.
+
 ## 3. Decide what to change in the talk
 
 - **New visualization or slide pattern:** adopt it only where it makes an

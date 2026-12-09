@@ -52,7 +52,7 @@ window.CracktroDeck.slide({
     .ct-blc-peak span { font-size: 26px; color: #c9d1d9; }
     @media (prefers-reduced-motion: reduce) { .ct-blc-svg :is(.ln, .tip), .ct-blc-c { transition: none; } }
   `,
-  build: ({ h, kbd, head, em, at, steps }) => {
+  build: ({ h, s, kbd, head, em, at, steps }) => {
     const ID = "bands-lines-and-columns";
     const map = h("div", {
       class: "ct-blc-map",
@@ -91,7 +91,10 @@ window.CracktroDeck.slide({
         uy = dy / n;
       return `M${x - 16 * ux + 11 * uy} ${y - 16 * uy - 11 * ux}L${x} ${y}L${x - 16 * ux - 11 * uy} ${y - 16 * uy + 11 * ux}`;
     };
-    const arrow = (cls, d, end, dir) => `<g class="${cls}"><path class="ln" pathLength="1" d="${d}"/><path class="tip" d="${tip(end, dir)}"/></g>`;
+    const arrow = (cls, d, end, dir) => s("g", { class: cls },
+      s("path", { class: "ln", pathLength: 1, d }),
+      s("path", { class: "tip", d: tip(end, dir) })
+    );
     // live: one row per band from the runtime's slide list, examples stacked under their pattern
     const build = () => {
       const deck = window.CracktroDeck.deck?.();
@@ -156,16 +159,19 @@ window.CracktroDeck.slide({
         snake.push([a.x, a.y]);
         if (i < mains.length - 1) snake.push([z.x + z.s + 22, z.y], [z.x + z.s + 22, gapY(i)], [a.x - a.s - 22, gapY(i)], [a.x - a.s - 22, firsts[i + 1].y]);
       });
-      let ladder = "";
+      const ladder = [];
       for (let i = 0; i + 1 < firsts.length; i++) {
         const a = firsts[i],
           b = firsts[i + 1],
           end = [b.x, b.y - b.s - 6];
-        ladder += `<path class="ln" pathLength="1" d="M${a.x} ${a.y + a.s + 6}V${end[1]}"/><path class="tip" d="${tip(end, [0, 1])}"/>`;
+        ladder.push(
+          s("path", { class: "ln", pathLength: 1, d: `M${a.x} ${a.y + a.s + 6}V${end[1]}` }),
+          s("path", { class: "tip", d: tip(end, [0, 1]) })
+        );
         cells.get(mains[i + 1][0].id).classList.add("lad");
       }
       cells.get(mains[0][0].id).classList.add("lad");
-      let local = "";
+      const local = [];
       const k = mains[r]?.findIndex(s => s.id === ID) ?? -1;
       if (k >= 0 && r + 1 < mains.length) {
         const me = box(cells.get(ID)),
@@ -178,17 +184,22 @@ window.CracktroDeck.slide({
           hdT = hd.y - hd.s - 8,
           mid = (meB + hdT) / 2,
           wrapEnd = [hd.x - hd.s - 8, hd.y];
-        local =
-          arrow("r", line([[me.x + me.s + 8, me.y], [xr, me.y], [xr, y], [xl, y], [xl, hd.y], wrapEnd]), wrapEnd, [1, 0]) +
-          arrow("d", `M${me.x + 6} ${meB}C${me.x + 6} ${mid + 12} ${hd.x + 12} ${mid - 12} ${hd.x + 12} ${hdT}`, [hd.x + 12, hdT], [0, 1]) +
-          arrow("u", `M${hd.x - 12} ${hdT}C${hd.x - 12} ${mid - 12} ${me.x - 6} ${mid + 12} ${me.x - 6} ${meB}`, [me.x - 6, meB], [0, -1]);
+        local.push(
+          arrow("r", line([[me.x + me.s + 8, me.y], [xr, me.y], [xr, y], [xl, y], [xl, hd.y], wrapEnd]), wrapEnd, [1, 0]),
+          arrow("d", `M${me.x + 6} ${meB}C${me.x + 6} ${mid + 12} ${hd.x + 12} ${mid - 12} ${hd.x + 12} ${hdT}`, [hd.x + 12, hdT], [0, 1]),
+          arrow("u", `M${hd.x - 12} ${hdT}C${hd.x - 12} ${mid - 12} ${me.x - 6} ${mid + 12} ${me.x - 6} ${meB}`, [me.x - 6, meB], [0, -1])
+        );
         // ↓ skips the rest of this band: its later main-line slides and every example hanging below this band
         const later = mains[r].slice(k + 1);
         later.forEach(s => cells.get(s.id).classList.add("skip"));
         list.filter(s => s.parent && s.group === mine && later.some(l => l.id === s.parent)).forEach(s => cells.get(s.id).classList.add("skip"));
         skipN.textContent = `${later.length} slide${later.length === 1 ? "" : "s"}`;
       }
-      svg.innerHTML = `<g class="snake"><path class="ln" pathLength="1" d="${line(snake, 14)}"/></g><g class="lad">${ladder}</g>${local}`;
+      svg.replaceChildren(
+        s("g", { class: "snake" }, s("path", { class: "ln", pathLength: 1, d: line(snake, 14) })),
+        s("g", { class: "lad" }, ladder),
+        ...local
+      );
       downN.textContent = `↓ ×${groups.length - 1}`;
       bandN.textContent = `visits all ${groups.length} bands`;
       rightN.textContent = `→ ×${main.length - 1}`;
