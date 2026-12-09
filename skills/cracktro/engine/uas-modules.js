@@ -712,8 +712,326 @@
     },
   });
 
+  // ---------- chat ----------
+  // The whole trace as one scrolling conversation: agents speak on the left, the world (prompts, tools, controls)
+  // answers on the right, and the free column opposite each bubble carries a small infographic of that message's
+  // measured numbers. Bubbles describe sizes and outcomes only; recorded payload text is never shown or invented.
+  const CAST = ["🦊", "🐙", "🦉", "🐝", "🐢", "🦄", "🐧", "🐳", "🦔", "🐸", "🐞", "🦋"];
+  const CHAT_CSS = `
+.uasx-chat { display: grid; gap: 0; padding: 2px 4px 32px; font-size: 15px; }
+.uasx-chat-cast { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.uasx-chat-cast > [data-ref] { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border-radius: 999px; font-size: 13px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.uasx-chat-cast small { color: var(--uas-dim); font-family: var(--mono, monospace); }
+.uasx-chat-row { --g: 10px; display: grid; grid-template-columns: minmax(0, 1fr) var(--spine, 56px) minmax(0, 1fr); align-items: center; }
+.uasx-chat-row.cont { --g: 3px; }
+.uasx-chat-row[data-side="c"] { --g: 12px; }
+.uasx-chat-msg, .uasx-chat-info, .uasx-chat-chip { margin-top: var(--g); }
+.uasx-chat-msg { display: flex; align-items: flex-end; gap: 8px; min-width: 0; grid-row: 1; }
+.uasx-chat-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; overflow: hidden; grid-row: 1; padding: 0 12px; font: 11px/1.4 var(--mono, monospace); color: var(--uas-dim); }
+.uasx-chat-info svg, .uasx-chat-chip svg { display: inline-block; vertical-align: middle; flex: none; }
+.uasx-chat-info span { white-space: nowrap; }
+.uasx-chat-info > svg + svg, .uasx-chat-info span svg { margin: 1px 0; }
+.uasx-chat-row[data-side="l"] .uasx-chat-msg { grid-column: 1; }
+.uasx-chat-row[data-side="l"] .uasx-chat-info { grid-column: 3; }
+.uasx-chat-row[data-side="r"] .uasx-chat-msg { grid-column: 3; flex-direction: row-reverse; }
+.uasx-chat-row[data-side="r"] .uasx-chat-info { grid-column: 1; justify-content: flex-end; }
+.uasx-chat-spine { grid-column: 2; grid-row: 1; align-self: stretch; position: relative; min-height: 18px; }
+.uasx-chat-lanes { position: absolute; left: 6px; top: 0; height: 100%; }
+.uasx-chat-spine i { position: absolute; left: calc(6px + var(--x)); top: calc(50% + var(--g) / 2); width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
+.uasx-chat-row[data-side="c"] .uasx-chat-spine i { top: 50%; }
+.uasx-chat-info time { color: var(--uas-dim); font-size: 10px; }
+.uasx-chat-row[data-side="r"] .uasx-chat-info time { order: 99; }
+.uasx-chat-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; line-height: 1;
+  background: color-mix(in srgb, var(--c) 22%, transparent); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.uasx-chat-row:is(.cont, .same) .uasx-chat-av { visibility: hidden; height: 0; border-width: 0; }
+.uasx-chat-bubble { position: relative; min-width: 0; max-width: 100%; padding: 6px 13px 7px; border-radius: 18px; cursor: pointer; overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--c) 15%, transparent); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
+.uasx-chat-row[data-side="l"]:not(.cont) .uasx-chat-bubble { border-bottom-left-radius: 5px; }
+.uasx-chat-row[data-side="r"]:not(.cont) .uasx-chat-bubble { border-bottom-right-radius: 5px; }
+.uasx-chat-who { font-size: 12px; font-weight: 650; color: color-mix(in srgb, var(--c) 70%, currentColor); margin-bottom: 1px; }
+.uasx-chat-who small { font-weight: 400; color: var(--uas-dim); font-family: var(--mono, monospace); margin-left: 6px; }
+.uasx-chat-row.cont .uasx-chat-who { display: none; }
+.uasx-chat-meta { font: 12px/1.35 var(--mono, monospace); color: var(--uas-dim); }
+.uasx-chat-bad { color: var(--uas-bad); font-weight: 600; }
+.uasx-chat-chip { grid-row: 1; grid-column: 1; justify-self: end; margin-right: 10px; padding: 3px 14px; border-radius: 999px; font-size: 13px; cursor: pointer; text-align: center;
+  background: color-mix(in srgb, var(--c, currentColor) 10%, transparent); border: 1px dashed color-mix(in srgb, var(--c, currentColor) 45%, transparent); }
+.uasx-chat-chip.lane { grid-column: 3; justify-self: start; margin: var(--g) 0 0 10px; }
+.uasx-chat-chip.gap { cursor: default; border-style: none; background: none; color: var(--uas-dim); font-size: 12px; }
+.uasx-chat-chip svg { margin-left: 6px; }
+.uasx-chat-chip small { color: var(--uas-dim); margin-left: 4px; }
+.uasx-chat-sticker { font-size: 22px; line-height: 1; }
+.uasx-chat-typing { display: none; gap: 3px; margin-left: 8px; vertical-align: middle; }
+.uasx-chat-typing i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .5; }
+.uasx-chat .uasx-future { opacity: .26; }
+.uasx-chat .uasx-future .uasx-chat-av { filter: grayscale(1); }
+.uasx-chat .uasx-next { opacity: .62; }
+.uasx-chat .uasx-next .uasx-chat-typing { display: inline-flex; }
+.uasx-chat [data-ref].sel { outline: 2px solid var(--uas-sel); outline-offset: 2px; }
+.uasx-chat [data-ref].hl { outline: 2px dashed var(--uas-hi); outline-offset: 2px; }
+.uasx-chat [data-ref]:focus-visible { outline: 2px solid var(--uas-sel); outline-offset: 2px; }
+.uasx-chat.narrow .uasx-chat-row { grid-template-columns: var(--spine, 44px) minmax(0, 1fr); }
+.uasx-chat.narrow .uasx-chat-spine { grid-column: 1; }
+.uasx-chat.narrow .uasx-chat-msg, .uasx-chat.narrow .uasx-chat-chip { grid-column: 2 !important; flex-direction: row !important; justify-self: start; margin-left: 8px; margin-right: 0; }
+.uasx-chat.narrow .uasx-chat-info { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .uasx-chat-row { transition: opacity .3s ease, transform .3s ease; }
+  .uasx-chat .uasx-future { transform: translateY(5px); }
+  .uasx-chat-typing i { animation: uasx-chat-bounce 1.1s infinite ease-in-out; }
+  .uasx-chat-typing i:nth-child(2) { animation-delay: .15s; } .uasx-chat-typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes uasx-chat-bounce { 0%, 70%, 100% { transform: translateY(0); opacity: .35; } 35% { transform: translateY(-4px); opacity: .95; } }
+}`;
+  /** Injects the chat styles once per document (no-op when rendering into a detached string target). */
+  function chatCss(/** @type {any} */ el) {
+    const doc = el?.ownerDocument;
+    if (!doc?.head || doc.getElementById("uasx-chat-css")) return;
+    const s = doc.createElement("style");
+    s.id = "uasx-chat-css";
+    s.textContent = CHAT_CSS;
+    doc.head.appendChild(s);
+  }
+  /** Who is speaking: each agent session gets a stable avatar and colour; other sessions speak for their nearest agent. */
+  function chatCast(/** @type {any} */ ctx) {
+    const agents = [...(ctx.struct.sessions || [])].filter((/** @type {any} */ s) => s.kind === "agent" || s.kind === "subagent").sort((a, b) => a.start - b.start);
+    const byId = new Map();
+    let k = 0;
+    agents.forEach((/** @type {any} */ s, /** @type {number} */ i) => byId.set(s.id, { id: s.id, s, emoji: s.kind === "agent" ? "🤖" : CAST[k++ % CAST.length], color: PALETTE[i % PALETTE.length], name: s.label }));
+    const of = (/** @type {string} */ id) => {
+      for (let cur = id, d = 0; cur && d < 32; cur = ctx.sessions.get(cur)?.parent, d++) if (byId.has(cur)) return byId.get(cur);
+      return { id: id || "", s: ctx.sessions.get(id), emoji: "⚙️", color: "#999999", name: ctx.sessionLabel(id) };
+    };
+    return { agents: [...byId.values()], of };
+  }
+  const WORLD = /** @type {Record<string, any>} */ ({
+    user: { emoji: "🧑‍💻", name: "user", color: "#E69F00" }, system: { emoji: "📜", name: "system", color: "#999999" },
+    tool: { emoji: "🔧", name: "tool", color: "#56B4E9" }, mcp: { emoji: "🔌", name: "MCP", color: "#0072B2" },
+    guard: { emoji: "🛡️", name: "guard", color: "#D55E00" }, firewall: { emoji: "🧱", name: "firewall", color: "#D55E00" },
+    safe: { emoji: "📬", name: "safe outputs", color: "#009E73" }, squeeze: { emoji: "🗜️", name: "compaction", color: "#CC79A7" },
+    retry: { emoji: "🔁", name: "retry", color: "#E69F00" },
+  });
+  // small inline infographics (decorative: every number is also in the bubble's accessible label)
+  const chatRing = (/** @type {number} */ f) => {
+    const r = 13, C = 2 * Math.PI * r, col = f >= 0.8 ? BAD : f >= 0.6 ? WARN : OK;
+    return `<svg width="38" height="38" viewBox="-19 -19 38 38" aria-hidden="true"><circle r="${r}" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="5"/><circle r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${r1(C * clamp(f, 0, 1))} ${r1(C)}" transform="rotate(-90)"/><text y="3.5" text-anchor="middle" style="font-size:9.5px">${Math.round(f * 100)}%</text></svg>`;
+  };
+  const chatBar = (/** @type {{ v: number, fill: string }[]} */ parts, /** @type {number} */ max, w = 96, h = 9) => {
+    let x = 0;
+    const segs = parts.filter(p => p.v > 0).map(p => { const pw = Math.max(1.5, (p.v / Math.max(1, max)) * w); const s = `<rect x="${r1(x)}" width="${r1(pw)}" height="${h}" rx="2" fill="${p.fill}"/>`; x += pw; return s; }).join("");
+    return `<svg width="${w}" height="${h}" aria-hidden="true"><rect width="${w}" height="${h}" rx="2" fill="currentColor" opacity=".08"/>${segs}</svg>`;
+  };
+
+  /**
+   * Git-graph lanes for the chat spine: each agent holds one parallel lane for its lifetime (lowest free lane, so
+   * concurrent subagents sit side by side), forks from its parent's lane when it joins and merges back when it ends.
+   * spine(row) is stateful and must be called in row order.
+   */
+  function chatLanes(/** @type {any[]} */ agents, /** @type {any} */ cast, /** @type {number} */ t0) {
+    const ends = /** @type {number[]} */ ([]), L = new Map();
+    for (const a of [...agents].sort((p, q) => p.s.start - q.s.start)) {
+      const end = a.s.open || a.s.end == null ? Infinity : a.s.end;
+      let i = ends.findIndex(e => e <= a.s.start);
+      if (i < 0) i = ends.length;
+      ends[i] = end;
+      L.set(a.id, { i, color: a.color, start: a.s.start, end, parent: a.s.parent ? cast.of(a.s.parent).id : null });
+    }
+    const width = Math.max(1, ends.length), LW = Math.max(4, Math.min(14, 140 / Math.max(1, width - 1)));
+    const X = (/** @type {number} */ i) => 6 + i * LW, W = X(width - 1) + 6, px = Math.max(44, W + 18);
+    const alive = new Set([...L].filter(([, l]) => l.start < t0 && l.end > t0).map(([id]) => id));
+    const line = (/** @type {string} */ d, /** @type {string} */ c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    // Straight lanes are CSS backgrounds rather than SVG paths so a long transcript stays cheap to paint.
+    const rail = (/** @type {number} */ x, /** @type {string} */ c, dash = false) => `${dash ? `repeating-linear-gradient(${c} 0 2px, transparent 2px 7px)` : `linear-gradient(${c}, ${c})`} ${r1(6 + x - 1.25)}px 0 / 2.5px 100% no-repeat`;
+    const curve = (/** @type {number} */ a, /** @type {number} */ b) => `M${a},0C${a},50 ${b},50 ${b},100`;
+    const spine = (/** @type {any} */ r, gapRow = false) => {
+      for (const id of [...alive]) if (L.get(id).end < r.t) alive.delete(id);
+      for (const [id, l] of L) if (!alive.has(id) && l.start <= r.t && l.end > r.t && id !== r.fork) alive.add(id);
+      let paths = "", dot = /** @type {{ x: number, c: string } | null} */ (null);
+      const rails = /** @type {string[]} */ ([]);
+      const ev = L.get(r.fork || r.merge), pl = ev?.parent != null ? L.get(ev.parent) : null;
+      if (ev) {
+        const x = X(ev.i), p = pl ? X(pl.i) : null;
+        if (r.fork) { paths += line(p != null ? curve(p, x) : `M${x},50V100`, ev.color); alive.add(r.fork); }
+        else { paths += line(p != null ? curve(x, p) : `M${x},0V50`, ev.color); alive.delete(r.merge); }
+        dot = { x: p != null ? (x + p) / 2 : x, c: ev.color };
+      }
+      for (const id of alive) if (id !== r.fork) { const l = L.get(id); rails.push(rail(X(l.i), l.color, gapRow)); }
+      if (!paths && !rails.length) rails.push(rail(X(0), "var(--uas-line)", true));
+      if (!dot && !gapRow && (r.sid || r.side !== "c")) {
+        const o = L.get(cast.of(r.sid).id);
+        dot = o ? { x: X(o.i), c: o.color } : { x: X(0), c: r.who?.color || "#999999" };
+      }
+      return `<div class="uasx-chat-spine" aria-hidden="true"${rails.length ? ` style="background:${rails.join(", ")}"` : ""}>${paths ? `<svg class="uasx-chat-lanes" width="${W}" height="100%" viewBox="0 0 ${W} 100" preserveAspectRatio="none">${paths}</svg>` : ""}${dot ? `<i style="--x:${r1(dot.x)}px;--c:${dot.c}"></i>` : ""}</div>`;
+    };
+    return { width, px, spine };
+  }
+
+  const chat = view({
+    id: "chat", label: "Chat", glyph: "💬",
+    categories: ["inference", "tool", "mcp", "turn", "delegation", "context", "security", "network", "safe-output", "reliability"],
+    fields: ["calls.tokens", "calls.window", "calls.cost", "tools.args.chars", "tools.result.chars", "footprint.chars", "sessions", "security", "network.verdict", "safeOutputs.status", "compactions", "resets", "retries"],
+    representations: ["one scrolling conversation of the whole trace", "agents on the left, prompts, tools and controls on the right", "per-message infographic opposite each bubble (shapes only, numbers stay in the bubble): context gauge, token stack, payload bars, compaction squeeze", "join, finish and phase chips; quiet-gap dividers"],
+    interactions: ["scroll up and down", "click a bubble to inspect it (double-click seeks)", "click a cast chip to inspect an agent", "follows the playhead while playing; future messages fade with a typing indicator"],
+    zoom: { run: "most significant messages per kind (truncation noted)", phase: "messages in range", turn: "every message in range", event: "every message in range" },
+    missing: "Message text is never shown or invented: bubbles state recorded sizes, models, durations and outcomes. Unrecorded values read 'unavailable'; zero-size replies are omitted.",
+    available: () => true,
+    query(/** @type {any} */ ctx) {
+      const q = (/** @type {string} */ from, /** @type {number} */ limit, /** @type {any} */ extra = undefined) => ({ from, where: ctx.where(from, extra), range: ctx.range, items: { limit } });
+      return {
+        calls: q("calls", 160), tools: q("tools", 160), words: q("footprint", 120),
+        security: q("security", 40), blocked: q("network", 40, { verdict: "blocked" }), safe: q("safeOutputs", 40),
+        compactions: q("compactions", 20), resets: q("resets", 20), retries: q("retries", 40),
+      };
+    },
+    /** Merges the collections into one time-ordered list of rows. */
+    feed(/** @type {any} */ data, /** @type {any} */ ctx) {
+      const cast = chatCast(ctx), rows = /** @type {any[]} */ ([]);
+      const its = (/** @type {string} */ k) => data?.[k]?.items || [];
+      const calls = its("calls"), tools = its("tools");
+      const maxTok = Math.max(1, ...calls.map((/** @type {any} */ c) => (n(c.tokens?.prompt) || 0) + (n(c.tokens?.output) || 0)));
+      const maxPay = Math.max(1, ...tools.map((/** @type {any} */ x) => Math.max(n(x.args?.chars) || 0, n(x.result?.chars) || 0)));
+      const words = its("words").filter((/** @type {any} */ w) => !(w.part === "generated content" && w.chars === 0));
+      const maxWords = Math.max(1, ...words.map((/** @type {any} */ w) => n(w.chars) || 0));
+      const say = (/** @type {any} */ r) => rows.push(r);
+      for (const c of calls) {
+        const who = cast.of(c.session), tk = c.tokens || {}, prompt = n(tk.prompt), out = n(tk.output), cached = n(tk.cacheRead) || 0;
+        const f = prompt != null && c.window ? prompt / c.window : null;
+        const info = [
+          f != null ? chatRing(f) : "",
+          prompt != null ? chatBar([{ v: cached, fill: OK }, { v: Math.max(0, prompt - cached), fill: "var(--uas-sel)" }, { v: out || 0, fill: WARN }], maxTok) : "",
+        ].join("");
+        say({ t: c.t, sid: c.session, side: "l", who, key: `a:${who.id}`, ref: ref("call", c.index), label: callLabel(c, ctx),
+          head: `${esc(who.name)}${c.model && c.model !== who.s?.model ? `<small>${esc(c.model)}</small>` : ""}`,
+          body: `🧠 ${prompt != null ? `read ${esc(fmt.tok(prompt))}, wrote ${esc(fmt.tok(out))}` : "inference call (tokens unavailable)"}${c.flag ? " ⚠️" : ""}`,
+          meta: [c.latencyMs != null ? fmt.ms(c.latencyMs) : "", c.cost?.value != null ? fmt.aic(c.cost.value) : ""].filter(Boolean).join(" · "), info });
+      }
+      for (const x of tools) {
+        const w = x.server ? WORLD.mcp : WORLD.tool, a = n(x.args?.chars), r = n(x.result?.chars);
+        const sub = x.delegate ? cast.of(x.delegate) : null;
+        const outcome = x.open ? "⏳ no reply recorded" : x.ok === false ? `<span class="uasx-chat-bad">✗ failed</span>` : x.ok ? "✓" : "outcome unknown";
+        const info = sub || (a == null && r == null) ? "" : `<span>${chatBar([{ v: a || 0, fill: "var(--uas-sel)" }], maxPay)}<br>${chatBar([{ v: r || 0, fill: x.ok === false ? BAD : "#E69F00" }], maxPay)}</span>`;
+        say({ t: x.t, sid: x.session, side: "r", who: w, key: `t:${x.server || ""}`, ref: ref("tool", x.index), label: toolLabel(x, ctx), delegate: x.ok === false ? null : x.delegate,
+          head: `${esc(w.emoji)} ${esc(x.name || "tool")}`,
+          body: sub ? `${outcome} ⑂ started ${esc(sub.emoji)} ${esc(sub.name)}` : `${outcome} ${a != null ? esc(fmt.chars(a)) : "args unavailable"} → ${r != null ? esc(fmt.chars(r)) : "result unavailable"}`,
+          meta: x.durationMs != null ? fmt.ms(x.durationMs) : "", info });
+      }
+      for (const w of words) {
+        const agentSide = w.part === "generated content" || w.part === "reasoning";
+        const who = agentSide ? cast.of(w.session) : /user/.test(w.part) ? WORLD.user : WORLD.system;
+        const verb = w.part === "generated content" ? "💬 replied" : w.part === "reasoning" ? "💭 reasoned" : /user/.test(w.part) ? `📝 ${w.part}` : `📜 ${w.part}`;
+        say({ t: w.t, sid: w.session, side: agentSide ? "l" : "r", who, key: agentSide ? `a:${who.id}` : `w:${who.name}`, ref: w.i != null ? ref("event", w.i) : "",
+          label: `${w.part} in ${ctx.sessionLabel(w.session)} at ${fmt.clock(w.t)}: ${fmt.chars(w.chars)}`,
+          head: agentSide ? esc(who.name) : `${esc(who.emoji)} ${esc(who.name)}`, body: `${esc(verb)} · ${esc(fmt.chars(w.chars))}`, meta: "",
+          info: w.chars != null ? chatBar([{ v: w.chars, fill: cast.of(w.session).color }], maxWords) : "" });
+      }
+      for (const e of its("security")) {
+        const blocked = e.severity === "blocked";
+        say({ t: e.t, sid: e.session, side: "r", who: WORLD.guard, key: "w:guard", ref: itemRef("security", e), label: `${e.severity || ""} ${e.label || e.kind} in ${ctx.sessionLabel(e.session)}${e.cause ? `, cause ${e.cause}` : ""}`,
+          head: `🛡️ guard<small>${esc(e.kind || "")}</small>`, body: `${blocked ? `<span class="uasx-chat-bad">⛔ ${esc(e.label || e.kind)}</span>` : esc(e.label || e.kind)}`,
+          meta: [blocked ? "" : esc(e.severity || "observed"), e.cause ? `cause: ${esc(e.cause)}` : ""].filter(Boolean).join(" · "), info: "" });
+      }
+      for (const e of its("blocked")) {
+        say({ t: e.t, side: "r", who: WORLD.firewall, key: "w:firewall", ref: itemRef("network", e), label: `firewall blocked ${e.method || ""} ${e.host || "unknown host"}${e.status ? ` (${e.status})` : ""}`,
+          head: "🧱 firewall", body: `<span class="uasx-chat-bad">🚫 blocked</span> ${esc(e.method || "")} <span class="mono">${esc(e.host || "unknown host")}</span>`, meta: e.status ? `HTTP ${esc(e.status)}` : "", info: "" });
+      }
+      for (const s of its("safe")) {
+        const ok = s.status === "success", bad = s.status === "failed";
+        const dot = (/** @type {any} */ v, /** @type {string} */ l) => `${v ? "●" : "○"} ${l}`;
+        say({ t: s.t, side: "r", who: WORLD.safe, key: "w:safe", ref: itemRef("safeOutputs", s), label: `safe output ${s.type || "output"}: ${s.status || "no result recorded"}`,
+          head: "📬 safe outputs", body: `${ok ? "✅" : bad ? `<span class="uasx-chat-bad">✗</span>` : "…"} ${esc(s.type || "output")}${s.staged ? " (staged)" : ""}`, meta: "",
+          info: `<span>${dot(s.request, "requested")} → ${dot(s.execution, "executed")} → ${ok ? "● applied" : bad ? "✗ failed" : "○ result"}</span>` });
+      }
+      for (const c of its("compactions")) {
+        const pre = n(c.pre), post = n(c.post);
+        say({ t: c.t, sid: c.session, side: "r", who: WORLD.squeeze, key: "w:squeeze", ref: itemRef("compactions", c), label: `compaction in ${ctx.sessionLabel(c.session)}: ${fmt.tok(pre)} to ${fmt.tok(post)}`,
+          head: "🗜️ compaction", body: `squeezed context ${esc(fmt.tok(pre))} → ${esc(fmt.tok(post))}`, meta: esc(c.trigger || ""),
+          info: pre != null && post != null ? `<span>${chatBar([{ v: pre, fill: WARN }], pre)}<br>${chatBar([{ v: post, fill: OK }], pre)}</span><span>−${fmt.pct(1 - post / Math.max(1, pre))}</span>` : "" });
+      }
+      for (const r of its("retries")) {
+        say({ t: r.t, sid: r.session, side: "r", who: WORLD.retry, key: "w:retry", ref: itemRef("retries", r), label: `${r.kind || "retry"}: ${r.label || ""} in ${ctx.sessionLabel(r.session)}`,
+          head: `🔁 retry<small>${esc(r.kind || "")}</small>`, body: esc(r.label || r.kind || "retry"), meta: "", info: "" });
+      }
+      for (const r of its("resets")) {
+        const who = cast.of(r.session);
+        say({ t: r.t, sid: r.session, side: "c", ref: itemRef("resets", r), color: who.color, label: `conversation reset in ${who.name}`, body: `🧽 ${esc(who.emoji)} ${esc(who.name)} started a fresh conversation` });
+      }
+      // lifetimes: joins, finishes and phases (inside the range and the isolated branch)
+      const [a, b] = ctx.range, inR = (/** @type {number} */ t) => t != null && t >= a && t <= b;
+      const scope = ctx.state.session ? descOf(ctx, ctx.state.session) : null;
+      const runCost = sum(ctx.struct.cost || [], (/** @type {any} */ k) => k.derived?.value);
+      for (const s of ctx.struct.sessions || []) {
+        if (scope && !scope.has(s.id)) continue;
+        if (s.kind === "phase" && inR(s.start)) say({ t: s.start, side: "c", ref: ref("session", s.id), color: "#999999", label: `${s.label} phase starts at ${fmt.clock(s.start)}`, body: `🎬 ${esc(s.label)} phase` });
+        if (s.kind !== "agent" && s.kind !== "subagent") continue;
+        const who = cast.of(s.id);
+        if (inR(s.start)) say({ t: s.start, fork: s.id, side: "c", ref: ref("session", s.id), color: who.color, label: sessionTitle(s), body: `${esc(who.emoji)} <b>${esc(who.name)}</b> joined the chat${s.model ? ` <small class="mono">${esc(s.model)}</small>` : ""}` });
+        if (!s.open && inR(s.end) && s.end > s.start) {
+          const ex = n(s.cost?.exclusive?.value);
+          say({ t: s.end, merge: s.id, side: "c", ref: ref("session", s.id), color: who.color, label: sessionTitle(s),
+            body: `👋 ${esc(who.emoji)} ${esc(who.name)} done in ${esc(fmt.ms(s.end - s.start))}${ex != null ? ` · ${esc(fmt.aic(ex))}` : ""}${ex != null && runCost ? chatBar([{ v: ex, fill: who.color }], runCost, 70, 8) : ""}` });
+        }
+      }
+      // say each hand-off once: the fork chip replaces the successful task call that started the subagent
+      const forks = new Set(rows.filter(r => r.fork).map(r => r.fork));
+      for (let i = rows.length - 1; i >= 0; i--) if (rows[i].delegate && forks.has(rows[i].delegate)) rows.splice(i, 1);
+      // chips sort before bubbles at the same instant (a join precedes the new agent's first message)
+      rows.sort((p, q) => p.t - q.t || (p.side === "c" ? 0 : 1) - (q.side === "c" ? 0 : 1));
+      return rows;
+    },
+    render(/** @type {HTMLElement} */ el, /** @type {any} */ data, /** @type {any} */ ctx) {
+      chatCss(el);
+      const rows = this.feed(data, ctx), cast = chatCast(ctx), now = ctx.state.t;
+      const gap = Math.max(30e3, (ctx.range[1] - ctx.range[0]) / 40);
+      const scope = ctx.state.session ? descOf(ctx, ctx.state.session) : null;
+      const shown = cast.agents.filter(a => !scope || scope.has(a.id));
+      const graph = chatLanes(shown, cast, ctx.range[0]);
+      let prev = /** @type {any} */ (null), html = "", next = false, lastL = "", lastMin = -1;
+      const at = (/** @type {number} */ t) => { const fut = t > now, cls = fut ? (next ? " uasx-future" : " uasx-future uasx-next") : ""; if (fut) next = true; return cls; };
+      const typing = `<span class="uasx-chat-typing" aria-hidden="true"><i></i><i></i><i></i></span>`;
+      // Semantic zoom: past a budget of drawn marks, keep an evenly spaced sample of infographics so long runs stay fast.
+      const marks = (/** @type {string} */ h) => (h.match(/<(rect|path|circle|line|text|g|li)\b/g) || []).length;
+      const cost = rows.reduce((n, r) => n + (r.info ? marks(r.info) : 0), 0), keep = Math.min(1, 2000 / Math.max(1, cost));
+      let kept = 0, seen = 0;
+      for (const r of rows) {
+        if (r.info && keep < 1) { seen++; if (Math.floor(seen * keep) > kept) kept++; else r.info = ""; }
+        if (prev && r.t - prev.t > gap) { html += `<div class="uasx-chat-row" data-side="c" data-at="${r1(r.t)}"><div class="uasx-chat-chip gap">⏳ ${esc(fmt.ms(r.t - prev.t))} later</div>${graph.spine({ t: r.t, side: "c" }, true)}</div>`; prev = null; }
+        const tag = r.ref ? ` data-ref="${esc(r.ref)}" tabindex="-1" role="button" aria-label="${esc(`${fmt.clock(r.t)} ${r.label}`)}"` : ` aria-label="${esc(`${fmt.clock(r.t)} ${r.label}`)}"`;
+        if (r.side === "c") {
+          html += `<div class="uasx-chat-row${at(r.t)}" data-side="c" data-at="${r1(r.t)}"><div class="uasx-chat-chip${r.fork || r.merge || r.sid ? " lane" : ""}" style="--c:${r.color}"${tag}>${r.body}${typing}</div>${graph.spine(r)}</div>`;
+          prev = null;
+          continue;
+        }
+        const cont = prev && prev.side === r.side && prev.key === r.key;
+        // identity and time are shown only when they change: same speaker on its side keeps quiet, clocks tick per minute
+        const same = r.side === "l" && lastL === r.key, clock = Math.floor(r.t / 60e3) !== lastMin;
+        if (r.side === "l") lastL = r.key;
+        if (clock) lastMin = Math.floor(r.t / 60e3);
+        html += `<div class="uasx-chat-row${cont ? " cont" : same ? " same" : ""}${at(r.t)}" data-side="${r.side}" data-at="${r1(r.t)}" style="--c:${r.who.color}">`
+          + `<div class="uasx-chat-msg">${r.side === "l" ? `<span class="uasx-chat-av" aria-hidden="true">${esc(r.who.emoji)}</span>` : ""}<div class="uasx-chat-bubble"${tag}>${same && !/<small>/.test(r.head) ? "" : `<div class="uasx-chat-who">${r.head}</div>`}<div>${r.body}${typing}</div>${r.meta ? `<div class="uasx-chat-meta">${r.meta}</div>` : ""}</div></div>`
+          + graph.spine(r)
+          + `<div class="uasx-chat-info" aria-hidden="true">${clock ? `<time>${fmt.clock(r.t)}</time>` : ""}${r.info || ""}</div></div>`;
+        prev = r;
+      }
+      const cut = ["calls", "tools", "words", "security", "blocked", "safe", "compactions", "resets", "retries"].filter(k => data?.[k]?.truncated);
+      const castHtml = shown.map(a => `<span data-ref="${esc(ref("session", a.id))}" tabindex="-1" role="button" style="--c:${a.color}" aria-label="${esc(sessionTitle(a.s))}"><span class="uasx-chat-av" aria-hidden="true">${esc(a.emoji)}</span>${esc(a.name)}${a.s.model ? ` <small>${esc(a.s.model)}</small>` : ""}</span>`).join("");
+      el.innerHTML = `<div class="uasx-chat-cast" aria-label="Cast">${castHtml}</div>`
+        + (keep < 1 ? `<p class="uasx-note">Infographics shown for about ${Math.round(keep * 100)}% of messages; brush a shorter range to see every chart.</p>` : "")
+        + (cut.length ? `<p class="uasx-note">Showing the most significant ${cut.join(", ")} in range; brush a shorter range in another view to read every message.</p>` : "")
+        + (rows.length ? `<div class="uasx-chat${ctx.width < 640 ? " narrow" : ""}" style="--spine:${graph.px}px" role="list" aria-label="${esc(`Trace as a chat, ${rows.length} messages`)}">${html}</div>` : `<p class="uasx-note">Nothing was said in this range.</p>`)
+        + `<p class="uasx-note">Agents speak left, prompts, tools and controls answer right; each agent runs on its own coloured lane, forking when it joins and merging when it is done. Opposite each bubble: context gauge, token stack (<span style="color:${OK}">cached</span> · <span style="color:var(--uas-sel)">new</span> · <span style="color:${WARN}">out</span>), and argument / result size bars. Message text is never shown.</p>`;
+    },
+    describe(/** @type {any} */ data, /** @type {any} */ ctx) {
+      const rows = this.feed(data, ctx);
+      if (!rows.length) return "No messages in range.";
+      const talk = new Map();
+      for (const r of rows) if (r.side === "l") talk.set(r.who.name, (talk.get(r.who.name) || 0) + 1);
+      const top = [...talk].sort((a, b) => b[1] - a[1])[0];
+      const big = biggest(data?.tools?.items || [], (/** @type {any} */ x) => x.result?.chars);
+      return `${rows.length} messages: ${rows.filter(r => r.side === "l").length} from ${talk.size} agent(s), ${rows.filter(r => r.side === "r").length} from prompts, tools and controls.${top ? ` ${top[0]} spoke most (${top[1]}).` : ""}${big?.result?.chars != null ? ` Loudest reply: ${big.name} with ${fmt.chars(big.result.chars)}.` : ""}`;
+    },
+  });
+
   // ---------- registration ----------
-  const VIEWS = [timeline, branches, models, context, mcp, economics, security];
+  const VIEWS = [timeline, chat, branches, models, context, mcp, economics, security];
   /** Registers every built-in track and view with the explorer registry (idempotent). */
   function registerAll() {
     for (const m of [...TRACKS, ...VIEWS]) if (!X.getModule(m.id, m.kind)) X.register(m);

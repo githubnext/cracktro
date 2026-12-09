@@ -759,6 +759,25 @@
       line?.setAttribute("visibility", off ? "hidden" : "visible");
     }
   }
+  /**
+   * Timed HTML rows (`data-at="<ms>"`, in time order) get `uasx-future` after the playhead and `uasx-next` on the first
+   * future row. While playing, the pane follows the newest past row; a paused pane is never scrolled.
+   */
+  function moveTimedRows(/** @type {any} */ pane, /** @type {number} */ t, /** @type {boolean} */ running) {
+    const rows = pane.querySelectorAll("[data-at]");
+    if (!rows.length) return;
+    let last = null, next = null;
+    for (const n of rows) {
+      const fut = +n.dataset.at > t;
+      n.classList.toggle("uasx-future", fut);
+      n.classList.toggle("uasx-next", fut && !next);
+      if (!fut) last = n; else if (!next) next = n;
+    }
+    if (!running || !last?.getBoundingClientRect) return;
+    const p = pane.getBoundingClientRect(), r = last.getBoundingClientRect();
+    if (r.bottom > p.bottom - 8) pane.scrollTop += r.bottom - p.bottom + 48;
+    else if (r.top < p.top) pane.scrollTop -= p.top - r.top + 48;
+  }
   /** Provenance badge: recorded | derived | estimate | unavailable. */
   const prov = (/** @type {string} */ p, /** @type {string} */ title = "") => `<span class="uasx-prov" data-p="${esc(p)}" title="${esc(title || p)}">${esc(p)}</span>`;
 
@@ -1014,12 +1033,12 @@
     function frame(/** @type {any} */ f) {
       const st = explorer.struct;
       if (!f || !st) return;
-      for (const p of panes) if (!p.hidden) movePlayheads(p, f.t);
+      const running = f.status === "RUNNING";
+      for (const p of panes) if (!p.hidden) { movePlayheads(p, f.t); moveTimedRows(p, f.t, running); }
       const tr = $('[data-ctl="t"]');
       if (doc.activeElement !== tr) tr.value = String(f.t);
       tr.setAttribute("aria-valuetext", `${fmt.clock(f.t)} of ${fmt.clock(st.duration)}`);
       $('[data-out="clock"]').textContent = `${fmt.clock(f.t)} / ${fmt.clock(st.duration)}`;
-      const running = f.status === "RUNNING";
       const play = $('[data-act="play"]');
       play.textContent = running ? "⏸" : "▶";
       play.setAttribute("aria-label", running ? "Pause" : "Play");

@@ -131,7 +131,7 @@ moves the same explorer between perspectives without recreating the engine.
 
 | Field | Meaning |
 |---|---|
-| `mode` | Main view: `timeline`, `branches`, `models`, `context`, `mcp`, `economics`, `security` (or any registered view) |
+| `mode` | Main view: `timeline`, `chat`, `branches`, `models`, `context`, `mcp`, `economics`, `security` (or any registered view) |
 | `split` | A second view side by side, sharing selection and time |
 | `tracks` | Timeline tracks in order: an id, or `{ id, weight, expanded, on }` |
 | `layout` | Branches layout: `git`, `swimlane`, `tree`, `spacetime` or `flame` |
@@ -216,6 +216,7 @@ Views (`mode`):
 | View | Representations | Best for |
 |---|---|---|
 | `timeline` | Composable tracks on one shared time axis, with a brush to zoom | Correlating dimensions over time |
+| `chat` | The whole trace as one scrolling conversation: agents speak on the left, prompts, tools and controls answer on the right, and a git graph in the centre gives each agent its own coloured lane that forks when it joins and merges when it is done. Bubbles state sizes, durations and outcomes once; the opposite column shows the same message as an unlabelled shape (context gauge, token stack, payload bars). Follows the playhead while playing | Narrating a run end to end |
 | `branches` | Git graph, swimlanes, call tree with exclusive and inclusive metrics, space-time diagram, flame chart | Delegation, concurrency and per-branch cost |
 | `models` | Per-model token stacks, a session × model matrix, a routing and transition log, a latency scatter | Which models ran, and why |
 | `context` | Occupancy curve against the window, composition blocks, compaction and reset markers, parent and child comparison | Context pressure |
@@ -231,6 +232,7 @@ menu or from a story.
 
 **Selecting views for a story.** Tie each view to the question it answers:
 
+- The run as a story, message by message: `chat`, played from the start.
 - Delegation and concurrency: `branches` (git graph).
 - Cost: `economics`, then `branches` in the `tree` layout for exclusive and inclusive figures.
 - Context: `context` with `compare` set to the parent and the child.
@@ -331,6 +333,10 @@ CracktroUASExplorer.register({
 `render` and returns SVG for its box. Queries run in the worker and are cached. Modules must not keep timers or
 listeners after `render` returns. The explorer re-renders from shared state and releases the DOM when it detaches,
 so a stateless module needs no cleanup. Declare anything it does hold in `lifecycle`.
+
+Views do not re-render when only the playhead moves. To make HTML rows follow playback, give each one `data-at="<ms>"`:
+the explorer marks rows after the playhead `uasx-future`, the first of them `uasx-next`, and scrolls the view to keep
+the next row visible while playing.
 
 ## Testing and debugging
 
