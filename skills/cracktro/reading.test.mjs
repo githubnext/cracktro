@@ -41,6 +41,22 @@ test("reading metadata flags missing equivalents and publishes the same caption 
   assert.equal(JSON.stringify(reading), JSON.stringify(window.CracktroCaptions.reading.example));
 });
 
+test("Steps describe in-slide steps for both static and integrated decks without touching the caption turns", () => {
+  const withSteps = source("").replace("#### Visualization", "#### Steps\n- Revenue bar appears,\n  then labels.\n- Forecast line.\n#### Visualization");
+  const slides = parseSlides(withSteps);
+  assert.deepEqual(slides[0].steps, ["Revenue bar appears, then labels.", "Forecast line."]);
+  assert.deepEqual(slides[0].captions, ["First.", "Second."]);
+  assert.equal(parseSlides(source(""))[0].steps, undefined);
+  assert.throws(() => parseSlides(source("").replace("#### Visualization", "#### Steps\nnot a list\n#### Visualization")), /slides\.md:10: Steps for "Example" must be a "- " list/);
+  assert.throws(() => parseSlides(withSteps.replace("#### Summary", "#### Steps\n- x\n#### Summary")), /must come before "Reading"|must come before/);
+  const window = {};
+  runInNewContext(renderCaptions(slides), { window });
+  runInNewContext(renderReading(slides), { window });
+  assert.equal(JSON.stringify(window.CracktroCaptions.steps.example), JSON.stringify(slides[0].steps));
+  assert.equal(JSON.stringify(window.CracktroReading.example.steps), JSON.stringify(slides[0].steps));
+  assert.ok(!("steps" in window.CracktroCaptions.reading.example));
+});
+
 const chrome = findChrome();
 test("first Tab reveals accessibility settings and opens a keyboard-friendly reading view", {
   skip: !chrome && "Chrome/Chromium is not installed",

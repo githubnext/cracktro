@@ -186,6 +186,13 @@ When spreading or wrapping a stepped slide, preserve its `steps` hook alongside
 `onNext`/`onPrev`; overriding navigation also requires updating the reported count.
 Helpers with differently named methods need explicit wiring, as below.
 
+Each consumed step is announced to screen readers once it settles. Give a
+slide `describe(step, total, direction)` returning a sentence, or a `slides.md`
+`#### Steps` list, when a step's change is not conveyed by its newly visible
+text (`a11y.md` "Time-aware step descriptions"). Every step and animation
+sub-step is addressable as `<id>@<step>[.<sub>|+<ms>]` for structured
+diagnostics (`diagnose.md`).
+
 ### Opt-in per-step emphasis
 
 `CracktroDeck.reveal(el, n = 0)` is also available as `reveal` in the slide

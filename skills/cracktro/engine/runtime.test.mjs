@@ -125,7 +125,7 @@ test("HTML and SVG builders append recursively nested children in order", () => 
   const svgBuilders = [...source.matchAll(/      const s = \(tag, attrs = \{\}, \.\.\.kids\) => \{[\s\S]*?\n      \};/g)];
   assert.equal(svgBuilders.length, 2);
   const builders = [
-    new Function("document", `${html} return h;`)(document),
+    new Function("document", "DIAGNOSE", `${html} return h;`)(document, false),
     ...svgBuilders.map(([builder]) => new Function("document", "chromeClasses", `const NS = "svg"; ${builder} return s;`)(document, x => x)),
   ];
   for (const build of builders) {
@@ -277,8 +277,8 @@ test("AwIconName matches every runtime icon exactly and icon APIs use it", () =>
 });
 
 test("slide modules register once in load order and build with the deck kit", () => {
-  const { slide, buildModules, MODULES } = new Function(`${source.slice(source.indexOf("  // ---------- slide modules"), source.indexOf("  // ---------- create"))}
-return { slide, buildModules, MODULES };`)();
+  const { slide, buildModules, MODULES } = new Function("DIAGNOSE", `${source.slice(source.indexOf("  // ---------- slide modules"), source.indexOf("  // ---------- create"))}
+return { slide, buildModules, MODULES };`)(false);
   assert.throws(() => slide({ build() {} }), /id is required/);
   assert.throws(() => slide({ id: "a" }), /#a needs build/);
   slide({ id: "a", css: ".a{}", build: ({ h, mark }) => ({ group: "g", el: h(mark) }) });
