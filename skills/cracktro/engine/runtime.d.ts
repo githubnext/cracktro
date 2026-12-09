@@ -1664,12 +1664,136 @@ declare namespace CracktroDeck.Sim {
   }
 }
 
+/** Unified Agent Session recordings (engine/uas.js, window.CracktroUAS): parser, index and replay model. See uas-explorer.md. */
+declare namespace CracktroDeck.UAS {
+  type Ms = number;
+  type Provenance = "recorded" | "derived" | "estimated" | "unavailable";
+  interface Diagnostics {
+    lines: number; malformed: number; malformedSample: { line: number; reason: string }[]; truncatedTail: boolean;
+    unknownTypes: Record<string, number>; nativeTypes: Record<string, number>; formatVersion: number | null;
+    warnings: string[]; untimed: number; anchored: number; outliers: number;
+  }
+  /** One parsed recording; parse() never throws, problems land in diagnostics. */
+  interface Recording { rec: number; name: string; meta: any; events: any[]; diagnostics: Diagnostics; start: Ms; end: Ms }
+  interface Session {
+    id: string; kind: "run" | "phase" | "agent" | "subagent"; parent: string | null; label: string; model?: string; models?: string[];
+    start: Ms; end: Ms | null; open: boolean; busy?: [Ms, Ms][];
+    /** Recorded fork/join evidence only; absent when the recording does not link child and parent. */
+    evidence?: { forkT?: Ms; joinT?: Ms; via?: string };
+    metrics?: Record<string, number>; inclusive?: Record<string, number>;
+    cost?: { exclusive?: { value: number | null; kind: Provenance; source?: string }; inclusive?: { value: number | null; kind: Provenance; source?: string } };
+    children?: string[];
+  }
+  interface Structure {
+    sessions: Session[]; capabilities: { id: string; supported: boolean; label: string }[]; counts: Record<string, number>;
+    models: { id: string }[]; categories: { id: string; count: number }[]; recordings: { name: string; diagnostics: Diagnostics }[];
+    events: number; duration: Ms; [key: string]: any;
+  }
+  type Measure = ["count"] | ["sum" | "avg" | "min" | "max", string];
+  /** A bounded aggregation over one collection, answered in the worker. */
+  interface Query {
+    from: "events" | "calls" | "tools" | "mcp" | "network" | "security" | "safeOutputs" | "retries" | "routing" | "transitions" | "context" | "rpc" | string;
+    where?: Record<string, any>; range?: [Ms, Ms]; asOf?: Ms;
+    bins?: { n: number; cumulative?: boolean }; groupBy?: string | string[]; groupLimit?: number;
+    measures?: Record<string, Measure>; items?: false | { limit: number; sort?: string; desc?: boolean };
+  }
+  interface QueryResult {
+    from: string; total: number; totals: Record<string, { value: number; n: number; missing: number }>;
+    bins?: { t0: Ms; t1: Ms; n: number; aggregated: true; measures: Record<string, { value: number; n: number; missing: number; cumulative?: number }> }[];
+    groups?: { key: string; n: number; measures: Record<string, { value: number; n: number; missing: number }> }[];
+    items?: any[]; truncated: boolean;
+  }
+  interface API {
+    SPEC_VERSION: string; FORMAT_VERSION: number; SELF_URL?: string;
+    CATEGORIES: { id: string; label: string; glyph: string }[];
+    categorize(type: string): string;
+    parse(input: string | any[], opts?: { name?: string; meta?: any }): Recording;
+    build(recordings: { text?: string; records?: any[]; name?: string; meta?: any }[], opts?: { align?: "absolute" | "start" }): any;
+    structure(trace: any): Structure;
+    query(trace: any, q: Query): QueryResult;
+    stateAt(trace: any, t: Ms): any;
+    inspect(trace: any, ref: any): { kind: string; event: any; [key: string]: any } | null;
+    descendants(trace: any, id: string): Set<string>;
+    /** The cracktro.uas.v1.Replay micro-simulator definition (clock in seconds). */
+    simDef(): Sim.Definition<any, any>;
+    [key: string]: any;
+  }
+}
+
+/** The modular UAS explorer (engine/uas-explorer.js, window.CracktroUASExplorer). See uas-explorer.md. */
+declare namespace CracktroDeck.UASExplorer {
+  type Ref = string;
+  interface Track { id: string; on: boolean; weight: number; expanded: boolean }
+  interface State {
+    mode: string; split: string; session: string; compare: string[]; sel: Ref;
+    filter: { text: string; cat: string; model: string; tool: string };
+    tracks: Track[]; range: [number, number] | null; t: number; speed: number;
+    layout: "git" | "swimlane" | "tree" | "spacetime" | "flame"; collapsed: string[]; highlight: Ref[]; dims: string[];
+  }
+  type SessionSelector = string | { label?: string; kind?: string; index?: number } | null;
+  /** One story step: a partial state plus symbolic selectors resolved against the recording. */
+  interface StoryStep {
+    mode?: string; split?: string; layout?: State["layout"]; tracks?: (string | Partial<Track> & { id: string })[];
+    session?: SessionSelector; compare?: SessionSelector[]; collapse?: string[]; filter?: Partial<State["filter"]>;
+    highlight?: Ref[]; select?: Ref | { from: string; sort?: string; desc?: boolean; where?: Record<string, any> } | null;
+    time?: number | "end" | "select"; range?: [number, number] | null; speed?: number; play?: boolean; dims?: string[];
+    caption?: string;
+  }
+  /** Every module declares what it understands; register() rejects incomplete declarations. */
+  interface Module {
+    id: string; kind: "view" | "track"; label: string; glyph?: string; weight?: number;
+    categories: string[]; fields: string[]; representations: string[]; interactions: string[];
+    zoom: Partial<Record<"run" | "phase" | "turn" | "event", string>>; missing: string; lifecycle: string;
+    available?(struct: UAS.Structure): true | string;
+    query?(ctx: any): Record<string, UAS.Query | null>;
+    render?(el: HTMLElement, data: Record<string, UAS.QueryResult>, ctx: any): void;
+    lane?(data: Record<string, UAS.QueryResult>, ctx: any, box: { x0: number; x1: number; y: number; h: number; expanded: boolean }): string;
+    describe(data: Record<string, UAS.QueryResult>, ctx: any): string;
+  }
+  interface Explorer {
+    readonly state: State; readonly struct: UAS.Structure | null; readonly dirty: boolean;
+    readonly index: number; readonly storyLength: number; readonly ready: Promise<void>;
+    stats: { engineQueries: number; hits: number; [key: string]: number };
+    set(patch: Partial<State> & Record<string, any>, opts?: { source?: "user" | "story" | string }): Promise<void>;
+    select(ref: Ref, opts?: { seek?: boolean }): Promise<void>;
+    goto(index: number): Promise<void>; next(): Promise<void>; prev(): Promise<void>; returnToStory(): Promise<void>;
+    play(): Promise<void>; pause(): Promise<void>; caption(): string;
+    link(): string; restore(link: string): Promise<void>;
+    attach(engine: any): Promise<void>; detach(): void; close(): Promise<void>;
+    on(event: "change" | "story" | "playback" | string, fn: (...args: any[]) => void): () => void;
+    [key: string]: any;
+  }
+  interface SlideOptions {
+    id: string; sources: string[]; names?: string[]; title?: string; base?: string; model?: string;
+    align?: "absolute" | "start"; initial?: Partial<State> & Record<string, any>; story?: StoryStep[];
+    /** Return a div for another slide's layout instead of a .slide section. */
+    embed?: boolean; group?: string; notes?: string; reading?: any; header?: any; className?: string;
+  }
+  interface API {
+    ZOOM: { id: string; min: number; label: string; reveal: string }[]; LAYOUTS: string[]; STATE_KEYS: string[];
+    validate(m: any): string[]; register(m: Module): Module; unregister(id: string, kind: Module["kind"]): void;
+    getModule(id: string, kind: Module["kind"]): Module | null; modules(kind?: Module["kind"]): Module[];
+    defaults(): State; applyPatch(state: State, patch: any): State; normalize(state: any, struct: any): State;
+    resolveStory(initial: any, steps: StoryStep[], env?: { struct?: UAS.Structure }): Promise<any[]>;
+    localEngine(uas: UAS.API, recordings: any, opts?: { clock?: "manual" | "raf"; speed?: number }): any;
+    simEngine(handle: Sim.Handle): any;
+    Explorer: new (o: { engine?: any; initial?: any; story?: StoryStep[] }) => Explorer;
+    slide(o: SlideOptions): Slide & { explorer: Explorer; ui: any };
+    create(el: HTMLElement, o: { engine: any; initial?: any; story?: StoryStep[]; title?: string }): { explorer: Explorer; ui: any; ready: Promise<void>; close(): Promise<void> };
+    [key: string]: any;
+  }
+}
+
 declare const CracktroDeck: CracktroDeck.API;
 
 interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
   CracktroBrandGrid?: CracktroDeck.BrandGrid.API;
   CracktroSim?: CracktroDeck.Sim.API;
+  /** UAS parser and replay model (engine/uas.js), when a slide loads it. */
+  CracktroUAS?: CracktroDeck.UAS.API;
+  /** UAS explorer (engine/uas-explorer.js); engine/uas-modules.js registers the built-in views and tracks. */
+  CracktroUASExplorer?: CracktroDeck.UASExplorer.API;
   CracktroDeck: CracktroDeck.API;
   /**
    * Namespaced diagnostic logger (debug.js beside runtime.js). The runtime loads it only when debugging is requested

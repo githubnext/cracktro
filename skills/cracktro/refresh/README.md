@@ -68,6 +68,12 @@ and `gh aw` queries still require the appropriate source checkout and tooling;
 an environment variable does not supply another repository's history or files.
 Do not substitute host data for a historical cohort or treat missing data as zero.
 
+`uas-recordings.md` acquires Unified Agent Session traces with
+`gh aw logs --format jsonl` and writes sanitized copies plus a provenance
+manifest for the UAS explorer (`../uas-explorer.md`). It needs `gh aw` and
+access to the measured repository only at refresh time; playback reads the
+published JSONL files with no authentication.
+
 Two local-deck helpers are deliberately gh-aw-only, not reusable host commands:
 `wizard.mjs` still writes `docs/public/cracktro/wizard-data.js` and always fetches
 `githubnext/gh-aw-wizard`; `grade-the-session-not-just-the-answer.mjs` reads

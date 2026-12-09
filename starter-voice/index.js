@@ -5,6 +5,7 @@ window.CracktroVoice = {"version":1,"config":"306b19ecd382","slides":{"title":["
   "feature-stage":["5355357f",26.386],
   "feature-sound-and-skins":["3ad5a767",22.833],
   "feature-interaction":["d742666d",32.858],
+  "feature-uas-explorer":["cfbf6ed9",38.097],
   "feature-data-story":["8df46b22",10.393],
   "feature-visual-concepts":["7d707960",18.76],
   "feature-crew":["f28f01c8",18.185],
