@@ -85,7 +85,7 @@ ado-aw list . --org "$ADO_ORG" --project "$ADO_PROJECT" --json > "$RAW/list.json
 - `disabled`: `queue_status` is not `enabled`.
 - Otherwise `active`, `dormant` or `failing`, as in `default-deck.md`, using agent runs only (section 4).
 
-Use `RAW="$TMPDIR/cracktro-default/raw/ado"` (run `mkdir -p "$RAW"`) for every cached response.
+Use `RAW=".cracktro-work/raw/ado"` (run `mkdir -p "$RAW"`) for every cached response.
 
 ## 4. Runs and outcomes (replaces `gh aw health` and `gh aw logs`)
 

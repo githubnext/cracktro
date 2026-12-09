@@ -11,7 +11,7 @@ workflow. A review bot's story lives in review acceptance; a docs workflow's in 
 security scanner's in findings verified and fixed; a dispatcher's in hand-off latency.
 
 Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.json` and the raw cache in
-`$TMPDIR/cracktro-default/raw/`, then the sources below.
+`.cracktro-work/raw/`, then the sources below.
 
 | Source | Command (read-only) | Use for |
 |---|---|---|
