@@ -116,8 +116,7 @@ export const ENGINE = [
   "assets/avatars/mona.jpg",
   "assets/avatars/ducky.jpg",
   // UAS explorer (#feature-uas-explorer): loaded beside runtime.js on that slide's first entry; see uas-explorer.md.
-  // sim.js hosts the replay worker, uas.js is both the parser and the worker model, uas-modules.js registers the views.
-  "sim.js",
+  // sim.js (above) hosts the replay worker, uas.js is both the parser and the worker model, uas-modules.js registers the views.
   "uas.js",
   "uas-explorer.js",
   "uas-modules.js",
