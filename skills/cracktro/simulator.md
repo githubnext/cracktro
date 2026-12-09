@@ -272,6 +272,32 @@ Bindings are renderer-neutral: `onFrame` and `subscribe` give plain objects that
 DOM, SVG, Canvas or WebGL code can consume. Keep animation in CSS or existing
 slide mechanics; the simulator only supplies numbers.
 
+### Showing the math behind a live number
+
+Give each derived metric a "Show the math" button with `CracktroDeck.explain`.
+It opens the Show evidence panel with the formulas rendered as native MathML
+(no library). `math` is an AsciiMath-style string, an array of lines, or a
+function returning either; a function is evaluated when the panel opens, so it
+can substitute the current values from `latest()`:
+
+```js
+const waitMath = CracktroDeck.explain({
+  title: "Utilization",
+  math: () => {
+    const c = q.latest()?.state.agents ?? 1;
+    return ["rho = lambda/(c * mu)", `rho = 3/(${c} * 1.25) = ${(3 / (c * 1.25)).toFixed(2)}`];
+  },
+  text: "Below 1 the queue is stable; at or above 1 it grows without bound.",
+});
+```
+
+The subset covers `a/b` fractions, `x_i`/`x^2` scripts, `sqrt(...)`,
+`sum_(i=1)^n` and `prod`, Greek letter names, `*` (⋅), `xx`, `<=`, `>=`, `!=`,
+`~~`, `->`, `=>`, `oo`, and `"quoted text"`; malformed input throws.
+`CracktroDeck.math(src, {display})` returns the bare `<math>` element, and
+`aw` node tooltips accept `math` alongside `text`. The starter
+`#feature-simulation` slide puts one on each metric card.
+
 ### Slider-first experiment
 
 The `sim-capacity` slide in `sim/example.js` is a complete range-control example.

@@ -378,3 +378,15 @@ test("slide parts build key caps, a heading and a card, omitting empty optional 
   assert.deepEqual(card(null, null, "only").kids, ["only"]);
   assert.match(source, /:where\(\.cr-card\) \{/);
 });
+
+const mathParse = new Function(`${source.slice(source.indexOf("  // Math: math(src)"), source.indexOf("  const mathNode"))} return mathParse;`)();
+
+test("math formulas parse to MathML trees with fractions, scripts, limits and glyphs", () => {
+  assert.deepEqual(mathParse("rho = lambda/(c * mu)"), ["mrow", ["mi", "ρ"], ["mo", "="], ["mfrac", ["mi", "λ"], ["mrow", ["mi", "c"], ["mo", "⋅"], ["mi", "μ"]]]]);
+  assert.deepEqual(mathParse("W_q^\"sim\" = (sum_(i=1)^n w_i)/n"), ["mrow",
+    ["msubsup", ["mi", "W"], ["mi", "q"], ["mtext", "sim"]], ["mo", "="],
+    ["mfrac", ["mrow", ["munderover", ["mo", "∑"], ["mrow", ["mi", "i"], ["mo", "="], ["mn", "1"]], ["mi", "n"]], ["msub", ["mi", "w"], ["mi", "i"]]], ["mi", "n"]]]);
+  assert.deepEqual(mathParse("3 <= f(x) -> oo"), ["mrow", ["mn", "3"], ["mo", "≤"], ["mi", "f"], ["mrow", ["mo", "("], ["mi", "x"], ["mo", ")"]], ["mo", "→"], ["mi", "∞"]]);
+  assert.deepEqual(mathParse("sqrt(a - 1.5)"), ["msqrt", ["mrow", ["mi", "a"], ["mo", "−"], ["mn", "1.5"]]]);
+  for (const bad of ["(a", "a)", "x_", "", "a / / b"]) assert.throws(() => mathParse(bad), /CracktroDeck\.math/, bad);
+});

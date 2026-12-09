@@ -688,12 +688,24 @@ declare namespace CracktroDeck {
     evidence?: Evidence;
   }
 
-  /** Author-written explanation a flow node opens in the Show evidence panel. Both fields are plain text. */
+  /** Author-written explanation a flow node opens in the Show evidence panel. Give `text`, `math` or both. */
   interface AwTooltip {
     /** Panel heading and the node's accessible name (`About <title>`). */
     title: string;
     /** Body text; newlines are kept. */
-    text: string;
+    text?: string;
+    /** Formulas shown above the text as native MathML (see `math`); a function is called when the panel opens. */
+    math?: Explain["math"];
+  }
+
+  /** The math behind a number, for `explain(cfg)`. */
+  interface Explain {
+    /** Panel heading and the button's accessible name (`Show the math: <title>`). */
+    title: string;
+    /** One AsciiMath-style formula per display line (see `math`), or a function returning them when the panel opens. */
+    math: string | readonly string[] | (() => string | readonly string[]);
+    /** Plain text under the formulas: what they mean for the slide's claim. */
+    text?: string;
   }
 
   interface AwAgent extends AwNode {
@@ -1156,6 +1168,10 @@ declare namespace CracktroDeck {
     reveal(el: HTMLElement, n?: number, options?: RevealOptions): Reveal;
     /** A Show evidence button for a slide: it opens `cfg` in a modal panel and holds the slide (clock, tick, CSS animations) until Esc or Close returns focus to it; a linked presenter or audience window opens and closes the same panel. Throws on an invalid config. */
     evidence(cfg: Evidence): HTMLButtonElement;
+    /** A Show the math button for a number on a slide: it opens the same panel as `evidence`, with `cfg.title`, its formulas rendered as native MathML and the optional text. A function `math` is called each time the panel opens, so it can show live values (for example a simulator's latest state). Throws on an invalid config or formula. */
+    explain(cfg: Explain): HTMLButtonElement;
+    /** Renders an AsciiMath-style formula as a native MathML `<math>` element (`display: true` for a block). Numbers become `mn`, words `mi` (Greek names such as `lambda`, `mu`, `rho` become their letters), `"quoted text"` `mtext`; `a/b` is a fraction, `x_i` and `x^2` are scripts (`sum` and `prod` take limits), `sqrt x` a root; `*` is a centred dot, `xx` ×, and `<=` `>=` `!=` `~~` `->` `=>` `+-` their glyphs. Brackets group; a group used as a fraction operand, script or root argument drops them. Throws on unbalanced brackets. */
+    math(src: string, options?: { display?: boolean }): MathMLElement;
     /** Opens `cfg` in a modal phone dialog over the deck (replacing an open one) and returns its close function. While open the page is inert and deck keys, clicks and swipes are swallowed; Esc, Done or a backdrop click closes it and returns focus. */
     phone: ((cfg: Phone) => () => void) & { close(): void; isOpen(): boolean };
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
