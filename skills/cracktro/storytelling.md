@@ -42,33 +42,24 @@ reveal, departure), never through numbers, duplicated logos or shrinking logos b
 
 ## Roles (child agent sessions)
 
-Roles are logical, not one session each. For small decks, one session per workflow covers stages 1–5, then a
-deck editor. For large decks, separate research from creation so interpretation never leaks into evidence.
-
-| Role | Does | Reads | Writes |
-|---|---|---|---|
-| Intent researcher | Stage 1 | workflow source, git history, prompt (`workflow-prompts.md`) | `intent` |
-| Evidence researcher | Stage 2 | `intent`, refresh skills, `gh aw` reports, GitHub API | `evidence[]`, raw cache |
-| Narrative analyst | Stage 3–4 | `intent`, `evidence[]` | `narrative` |
-| Creative director | Stage 5 | dossier, deck and visualization inventories, layout `visualization` | `concepts[]`, `metaphor`, `visualization` |
-| Slide producer | Stage 6 | dossier, slide guides | `deck.js`, `slides.md` (with Visualization), voice |
-| Editor | Stage 7, band and deck coherence | all dossiers, captures | `review`, change requests |
-
-Give each child the dossier path, stage guide, content rules and stop condition ("write the field, run
-`story/check.mjs`, stop"). Cache raw API output in `$TMPDIR/cracktro-default/raw/` and reuse it; if unavailable,
-record exact queries in evidence `source`. The editor must use a fresh context.
+Each stage runs in a child session; `child-sessions.md` is the one role table (preloads, inputs, outputs,
+brief template). Stage 1 is the Intent researcher, stage 2 the Evidence researcher, stages 3–4 the Story
+architect, stages 5–6 the Slide producer (it explores `concepts[]` and `metaphor` before building) and
+stage 7 the Editor, Rank runner and Rank reviewers. Separate research from creation so interpretation never
+leaks into evidence. Cache raw API output in `.cracktro-work/raw/` and reuse it; if unavailable, record exact
+queries in evidence `source`. The editor must use a fresh context.
 
 ## Dossier (one per workflow slide)
 
 JSON, validated by `node <skill-dir>/story/check.mjs [--deck <deck>] <dir-or-file>…`. Examples:
 `story/examples/*.json` (field reference by example; read one, not all).
 
-- Default deck: scratch `$TMPDIR/cracktro-default/stories/<slide-id>.json`, plus
-  `$TMPDIR/cracktro-default/deck.json` (deck thesis, motifs, bands with arcs and ordered slide ids).
+- Default deck: scratch `.cracktro-work/stories/<slide-id>.json`, plus
+  `.cracktro-work/stories/deck.json` (deck thesis, motifs, bands with arcs and ordered slide ids).
 - Persisted: when the slide ships with measured data, copy the dossier into its `refresh/<slug>.md` as a
   `## Story` section holding one fenced block with info string `json story`; keep it after the refresh
   procedure (see `data-refresh.md`). Persist the matching deck-wide metadata as
-  `.github/skills/cracktro/refresh/deck.json` alongside those blocks. Maintain its thesis, motif exemptions,
+  `deck.json` in the same `refresh/` folder (`data-refresh.md` Location) alongside those blocks. Maintain its thesis, motif exemptions,
   band arcs and ordered slide ids whenever the stories or deck order change. Set the layout's `stories`
   to that refresh directory so normal checks load both the dossiers and `deck.json`.
 

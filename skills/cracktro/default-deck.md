@@ -24,7 +24,7 @@ its reference deck, not mandatory paths or content policies for other hosts.
   (`data-refresh.md`); anything else is labelled `ILLUSTRATIVE` and its notes match
   `/illustrative|synthetic|simulated/i`.
 - Scratch goes to an ignored project-local `.cracktro-work/` (never committed): `context.md`, `inventory.json`,
-  `clusters.json`, `raw/` (cached API output shared by child sessions), `brand/` (downloaded social preview,
+  `clusters.json`, `kickoffs/` (child-session briefs), `raw/` (cached API output shared by child sessions), `brand/` (downloaded social preview,
   README images and brand files), `stories/<slide-id>.json` (dossiers)
   and `stories/deck.json` (deck and band arcs). `gh aw logs --json` downloads files:
   use `-o` scratch, bound collection, and clean logs
@@ -52,6 +52,22 @@ Use the phase 4 gate before production. Then read [phase 5](#5-design-the-skin-a
 for the skin and isolated sound, [phase 6](#6-generate-slides) for production and
 [phase 7](#7-review-verify-and-publish) for editorial review, evidence, preview, tests and PR requirements.
 Follow all seven phases. For active trials, use [gh-aw-experiments.md](gh-aw-experiments.md).
+
+Run the phases as a coordinator with child sessions ([child-sessions.md](child-sessions.md)): this session
+keeps the layout, gate, `deck.json`, merges and report; each phase's work runs in the child role the table
+below names, with that role's preload list and a brief in `.cracktro-work/kickoffs/`. Never research, design
+or produce slides inline in the coordinator.
+
+| Phase | Child roles |
+|---|---|
+| Setup | Layout scout (the coordinator asks the user) |
+| 1 | Context researcher |
+| 2 | Inventory researcher |
+| 3 | Intent and Evidence researchers, batched by cluster or about five AWs (skipped with no AWs) |
+| 4 | Story architect (the coordinator holds the gate) |
+| 5 | Skin and synth designer |
+| 6 | Shell builder, then one Slide producer per slide, at most two at a time |
+| 7 | Editor per band, Rank runner and Rank reviewers per band, remake producers for change requests and sub-80 slides, then the Verifier |
 
 When history or team composition supports the thesis, research public dated milestones and aggregate roles
 with sources, windows and snapshots. Daily activity needs reproducible counts including zero days. Consider
@@ -110,7 +126,9 @@ gh api "repos/$REPO/labels?per_page=100" --jq '.[].name'
 
 Read only what the brief needs: `README.md` (first screen), `CONTRIBUTING.md`, `AGENTS.md`,
 `.github/copilot-instructions.md`, the docs landing page. Count activity for the window (default the last
-30 days; keep the snapshot date): merged PRs, opened and closed issues, bot-authored vs human-authored shares
+30 days; keep the snapshot date). When the repository is archived (`isArchived`) or the default window is
+empty, use the 30 days ending at the last push instead, label every such figure `historical` with its
+dates, and frame the deck as a retrospective; never present those figures as current. Count merged PRs, opened and closed issues, bot-authored vs human-authored shares
 (counts only, never names).
 
 Write `context.md`, at most 15 lines:
@@ -206,7 +224,10 @@ Plain Actions (`.github/workflows/*.yml` that are not `.lock.yml`): name, trigge
 overview slide, not one slide each.
 
 No AWs at all: the deck becomes "Our automation today" (Actions clusters) plus a finale proposing where AWs
-fit, driven by the context's pain points; skip the per-AW mining and slides.
+fit, driven by the context's pain points; skip the per-AW mining and slides (phase 3). An animated flow
+explainer of the main CI pipeline replaces the AW flow explainer that Structure requires. Dynamic
+workflows (Dependabot, Copilot) appear in the Actions API: list them, but do not count them as the
+repository's Actions.
 
 ### Experiments
 
@@ -343,6 +364,8 @@ description:
   the full heading is used. Search still indexes the full heading.
 - Over about 40 AWs: per-AW slides for the active ones with the most measured impact; the rest appear on the
   band's roster slide. Dormant and failing AWs appear on the inventory slide, honestly labelled.
+- Few AWs or none: keep the title, the project, the automation overview, the flow explainer and the finale,
+  and drop skeleton steps that would repeat one fact. Eight honest slides beat twelve padded ones.
 
 Per AW, run stages 3–4 (`story-craft.md`): patterns, thesis, limits, structure, devices and beats in its
 dossier. Then compose each band's arc and the deck arc in `deck.json` (`story-craft.md` §6). The skeleton

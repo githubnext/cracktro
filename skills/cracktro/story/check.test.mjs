@@ -516,6 +516,23 @@ test("SKILL.md routes to the storytelling guides, which keep their research refe
     assert.ok(craft.includes(ref), ref);
 });
 
+test("child-sessions.md preloads name existing guides and sections", () => {
+  const guide = readFileSync(here("../child-sessions.md"), "utf8");
+  for (const doc of ["SKILL.md", "default-deck.md", "story-rank.md", "storytelling.md", "update.md"])
+    assert.match(readFileSync(here(`../${doc}`), "utf8"), /child-sessions\.md/, doc);
+  const rows = guide.split("\n").filter(l => /^\| [A-Z][^|]+ \| [^|]+ \| `/.test(l));
+  assert.ok(rows.length >= 10, "role table");
+  for (const row of rows) {
+    const preload = row.split(" | ")[2];
+    for (const m of preload.matchAll(/`([\w/-]+\.md)`((?: §[^;`|]+?(?:,|(?=;|$)))*)/g)) {
+      assert.ok(existsSync(here(`../${m[1]}`)), m[1]);
+      const headings = readFileSync(here(`../${m[1]}`), "utf8").split("\n").filter(l => l.startsWith("#"));
+      for (const s of m[2].split("§").slice(1).map(x => x.replace(/,\s*$/, "").trim()))
+        assert.ok(headings.some(h => h.includes(s)), `${m[1]} §${s}`);
+    }
+  }
+});
+
 const scores = (v = 2) => ({ perception: v, accuracy: v, memorability: v, accessibility: v, originality: v, performance: v });
 const visual = () => {
   const d = valid();
