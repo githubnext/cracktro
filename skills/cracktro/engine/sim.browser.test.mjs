@@ -85,6 +85,30 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
       assert.match(loc, /^sim-work-queue\/queue@step=\d+$/);
     });
 
+    await t.test("slider-first comparison handles native keys and follows the slide lifecycle", async () => {
+      await go("sim-capacity");
+      await until(() => !document.querySelector("#sim-capacity-slots")?.disabled);
+      await until(() => document.querySelector(".sim-capacity-results")?.hidden === false);
+      const state = () => evaluate(() => ({
+        slide: CracktroDeck.deck().list().find(s => s.index === CracktroDeck.deck().current()).id,
+        value: document.querySelector("#sim-capacity-slots").value,
+        summary: document.querySelector(".sim-capacity-panel + [role=status]").textContent,
+        meters: [...document.querySelectorAll(".sim-capacity-results meter")].map(m => m.value),
+      }));
+      assert.deepEqual(await state(), { slide: "sim-capacity", value: "3", summary: "Both schedules queue.", meters: [5, 1] });
+      await evaluate(() => document.querySelector("#sim-capacity-slots").focus());
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+      await until(() => document.querySelector(".sim-capacity-panel + [role=status]").textContent === "Only the fixed schedule queues.");
+      assert.deepEqual(await state(), { slide: "sim-capacity", value: "4", summary: "Only the fixed schedule queues.", meters: [4, 0] });
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "End", code: "End", windowsVirtualKeyCode: 35 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "End", code: "End", windowsVirtualKeyCode: 35 });
+      await until(() => document.querySelector(".sim-capacity-panel + [role=status]").textContent === "Neither schedule queues.");
+      assert.deepEqual(await state(), { slide: "sim-capacity", value: "12", summary: "Neither schedule queues.", meters: [0, 0] });
+      await go("start");
+      await until(() => !CracktroSim.find("sim-capacity/queue"));
+    });
+
     await t.test("an event-driven simulator advances only when the slide steps it", async () => {
       await go("sim-handshake");
       await until(() => CracktroSim.diagnostics().instances.some((/** @type {any} */ i) => i.slide === "sim-handshake"));

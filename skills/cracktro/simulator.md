@@ -271,6 +271,23 @@ Bindings are renderer-neutral: `onFrame` and `subscribe` give plain objects that
 DOM, SVG, Canvas or WebGL code can consume. Keep animation in CSS or existing
 slide mechanics; the simulator only supplies numbers.
 
+### Slider-first experiment
+
+The `sim-capacity` slide in `sim/example.js` is a complete range-control example.
+It puts a labelled native slider above an illustrative comparison, with a large
+value, filled track, numbered stops, keyboard hint, and a summary and meters
+drawn from the same snapshot. Its model declares the bounds, step, and default;
+`control()` copies the bounds and step, sends edits, and keeps the slider's
+navigation keys from advancing the deck. The example uses integer stops; for
+fractional steps or a large range, choose a readable subset of tick labels.
+
+The slider stays disabled while the worker loads. The slide opens a fresh worker
+on entry, unwires the control and closes the worker on exit, and ignores stale
+asynchronous callbacks. If initialization or the worker fails, it hides the
+results and explains how to retry, including restarting a local preview server.
+For other models, adapt the labels, tick formatting, visualization, and summary to
+the declared inputs and the model's actual assumptions.
+
 ## Protocol
 
 The contract is a strict gRPC service, `cracktro.sim.v1.Simulator`, generated to
