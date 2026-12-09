@@ -178,7 +178,8 @@ only. Every group is visible unless it is set to `false`.
 | `tracks` | The Tracks button and its panel |
 | `story` | The Return to story button |
 | `link` | Copy deep link |
-| `inspector` | The event inspector panel |
+| `fullscreen` | The full-screen button |
+| `inspector` | The details panel that opens when something is selected |
 | `playback` | Reset, step back, play/pause and step forward |
 | `scrubber` | The time slider |
 | `speed` | The playback speed picker |
@@ -186,13 +187,13 @@ only. Every group is visible unless it is set to `false`.
 
 Three aliases cover several groups:
 
-- `toolbar`: every top-bar group from `modes` through `link`.
+- `toolbar`: every top-bar group from `modes` through `fullscreen`.
 - `transport`: `playback`, `scrubber`, `speed` and `summary`.
 - `all`: every group.
 
 Within one object, aliases apply first, so `{ toolbar: false, modes: true }` keeps only the view tabs. Separators
-collapse with their groups. An empty bar or transport row disappears, and the side panel closes when both `inspector`
-and `tracks` are hidden.
+collapse with their groups. An empty bar or transport row disappears. The side panel opens only when there is a
+selection to inspect (and `inspector` is shown) or the Tracks panel is open; otherwise the view takes the full width.
 
 ```js
 X.slide({ id: "uas-clean", sources, story: STORY, controls: { toolbar: false, modes: true, speed: false } });
@@ -201,7 +202,7 @@ X.slide({ id: "uas-clean", sources, story: STORY, controls: { toolbar: false, mo
 ```
 
 Hiding is presentational only. Controls are not part of the navigation state or deep links, and keyboard shortcuts,
-story steps and Return to story (`r`) still work. Change the setting at run time with `slide.ui.controls({ … })`. An
+story steps, full screen (`f`) and Return to story (`r`) still work. Change the setting at run time with `slide.ui.controls({ … })`. An
 unknown group name logs a warning once.
 
 **Return to story.** Any audience change made with the mouse or keyboard marks the explorer *dirty*. A "Return to
@@ -279,6 +280,12 @@ and explains why in a note.
 
 - The toolbar has the view switcher, a split view, track toggles, a session picker with ↑ Parent, search and
   filters, zoom (−, Fit, +), and play, pause, step, speed and a time slider. Brushing a time axis selects a range.
+- The views fill the board: chart heights follow the pane, and the details panel opens beside the view only while
+  something is selected (× closes it and clears the selection).
+- Full screen (⛶, `f`, or `slide.ui.fullscreen(true)`) moves the explorer into a viewport-sized overlay outside the
+  deck's scaled stage, and requests native full screen where allowed. The overlay copies the slide's text colour,
+  fonts and nearest opaque background. Escape, the button again or leaving the slide restores the explorer in place
+  with its state; `ui.isFullscreen` reports the mode.
 - The selection is shared. Selecting the most expensive call in `economics` and then switching to `context` shows the
   context state at that call's time.
 - Deep links are stored in the location hash as `&uas=…`. They cover the mode, split, session, comparison, selection,
@@ -288,8 +295,8 @@ and explains why in a note.
 - Keyboard:
   - Marks are a roving-focus group. ←/→ (Home/End) move along a lane, ↑/↓ move between lanes or tree rows, and
     Enter or Space inspects; Shift+Enter also seeks to the item.
-  - `[` and `]` switch views, and `r` returns to the story.
-  - Escape gives the keyboard back to the deck.
+  - `[` and `]` switch views, `r` returns to the story, and `f` toggles full screen.
+  - Escape leaves full screen first; otherwise it gives the keyboard back to the deck.
 - Every view implements `describe()`. Its text goes into a live region and into the slide's `describe()`, so a screen
   reader hears the finding (for example "Costliest subagent: researcher (…)"), not just a list of marks.
 - Encodings never rely on colour alone. Models also differ by glyph shape, flagged items are stars, open sessions are

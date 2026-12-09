@@ -19,7 +19,7 @@ const HTML = `<!doctype html><meta charset="utf-8"><div id="host" style="width:1
 <script src="/sim.js"></script><script src="/uas.js"></script><script src="/uas-explorer.js"></script><script src="/uas-modules.js"></script>`;
 
 const chrome = findChrome();
-test("the explorer paints without animation frames, hides configured controls, and a slide restores its captured link", {
+test("the explorer paints without animation frames, hides configured controls, opens details on demand, goes full screen, and a slide restores its captured link", {
   skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)",
   timeout: 60000,
 }, async () => {
@@ -56,7 +56,18 @@ test("the explorer paints without animation frames, hides configured controls, a
         const bar = q(".uasx-bar"), last = [...bar.children].filter(n => visible(n) || [...n.children].some(visible)).pop();
         hidden.trailingSep = !!last && last.classList.contains("uasx-sep");
         x.ui.controls(null);
-        const restoredControls = shown('[data-act="link"]') && shown(".uasx-transport") && shown(".uasx-side");
+        const restoredControls = shown('[data-act="link"]') && shown(".uasx-transport") && shown('[data-act="fullscreen"]');
+        // The details panel opens on demand, so the graph owns the board until something is selected.
+        const side = { idle: shown(".uasx-side") };
+        await x.explorer.select(q("[data-ref]").dataset.ref);
+        side.selected = await wait(() => shown(".uasx-side"));
+        q('[data-act="close-side"]').click();
+        side.closed = await wait(() => !shown(".uasx-side")) && !x.explorer.state.sel;
+        q('[data-act="fullscreen"]').click();
+        const box = r => { const b = r.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round).join(); };
+        const fs = { on: x.ui.isFullscreen, covers: box(q(".uasx-fs")) === [0, 0, innerWidth, innerHeight].join(), inside: !!q(".uasx-fs > #host"), pressed: q('[data-act="fullscreen"]').getAttribute("aria-pressed") };
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        fs.off = !x.ui.isFullscreen && !q(".uasx-fs") && q("#host").parentElement === document.body;
         await x.close();
         const cleared = q("#host").innerHTML === "";
         // The deck strips &uas= from the hash before a lazily loaded explorer enters; \`link\` carries it instead.
@@ -67,12 +78,14 @@ test("the explorer paints without animation frames, hides configured controls, a
         s.leave(); s.enter();
         const once = s.explorer.index;
         s.leave();
-        return { painted: !!painted, switched: !!switched, hidden, restoredControls, cleared, restored: !!restored, once };
+        return { painted: !!painted, switched: !!switched, hidden, restoredControls, side, fs, cleared, restored: !!restored, once };
       })()`,
     });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
     assert.deepEqual(result.value, {
       painted: true, switched: true, cleared: true, restored: true, once: 2, restoredControls: true,
+      side: { idle: false, selected: true, closed: true },
+      fs: { on: true, covers: true, inside: true, pressed: "true", off: true },
       hidden: { modes: true, link: false, search: false, bar: true, transport: false, side: false, sep: false, trailingSep: false },
     });
   } finally {

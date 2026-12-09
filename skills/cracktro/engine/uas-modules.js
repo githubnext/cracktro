@@ -263,9 +263,10 @@
       const lanes = on(ctx);
       if (!lanes.length) { el.innerHTML = `<p class="uasx-note">No tracks are on. Open <b>Tracks</b> to choose what the timeline shows.</p>`; return; }
       const w = ctx.width, x0 = GUTTER, x1 = w - 8, top = 22;
+      const natural = lanes.reduce((a, { t }) => a + laneHeight(t), 0), grow = clamp(((ctx.height || 0) - top - 40) / Math.max(1, natural), 1, 2);
       let y = top, body = "";
       for (const { t, m } of lanes) {
-        const h = laneHeight(t);
+        const h = Math.round(laneHeight(t) * grow);
         body += m.lane(this.split(data, m.id), ctx, { x0, x1, y, h, expanded: t.expanded });
         y += h;
       }
@@ -308,7 +309,8 @@
     }
     return out;
   }
-  const ROW = 34;
+  /** Branch row height: rows grow to fill the pane, so a few sessions still use the whole view. */
+  const rowHeight = (/** @type {any} */ ctx, /** @type {number} */ n) => clamp(Math.floor(((ctx.height || 0) - 70) / Math.max(1, n)), 34, 96);
   const branches = view({
     id: "branches", label: "Branches", glyph: "⑂",
     categories: ["session", "delegation", "inference"], fields: ["sessions.parent", "sessions.evidence", "sessions.busy", "sessions.cost", "calls.t", "calls.model"],
@@ -336,6 +338,7 @@
 
   /** Git graph and swimlanes: one row per session; HTML labels (buttons) beside one SVG. */
   function graph(/** @type {any[]} */ rows, /** @type {any[]} */ calls, /** @type {any} */ ctx, /** @type {boolean} */ swim) {
+    const ROW = rowHeight(ctx, rows.length);
     const LW = Math.round(clamp(ctx.width * 0.26, 230, 360)), w = Math.max(200, ctx.width - LW), x0 = 10, x1 = w - 10, h = rows.length * ROW + 24;
     const x = scale(ctx.range, [x0, x1]), cx = (/** @type {number} */ t) => clamp(x(t), x0 - 6, x1 + 6);
     const rowOf = new Map(rows.map((r, i) => [r.s.id, i])), yOf = (/** @type {number} */ i) => 24 + i * ROW + ROW / 2;
@@ -399,9 +402,10 @@
 
   /** Flame (icicle) chart: x = time, y = delegation depth; inference calls nested under their session. */
   function flame(/** @type {any[]} */ rows, /** @type {any[]} */ calls, /** @type {any} */ ctx) {
-    const w = ctx.width, x0 = 8, x1 = w - 8, x = scale(ctx.range, [x0, x1]), cx = (/** @type {number} */ t) => clamp(x(t), x0, x1), RH = 26;
+    const maxD = Math.max(0, ...rows.map(r => r.d)), RH = clamp(Math.floor(((ctx.height || 0) - 70) / (maxD + 2)) - 2, 26, 64);
+    const w = ctx.width, x0 = 8, x1 = w - 8, x = scale(ctx.range, [x0, x1]), cx = (/** @type {number} */ t) => clamp(x(t), x0, x1);
     const depthOf = new Map(rows.map(r => [r.s.id, r.d]));
-    const maxD = Math.max(0, ...rows.map(r => r.d)), h = (maxD + 2) * (RH + 2) + 24;
+    const h = (maxD + 2) * (RH + 2) + 24;
     let out = "";
     for (const { s, d } of rows) {
       const a = cx(s.start), b = cx(s.end ?? ctx.range[1]), wd = Math.max(2, b - a), y = 24 + d * (RH + 2);
@@ -480,7 +484,7 @@
           return `<g data-session="${esc(s)}"><rect x="${r1(cx - side / 2)}" y="${r1(cy - side / 2)}" width="${r1(side)}" height="${r1(side)}" fill="${ctx.modelColor(m)}" stroke="rgba(0,0,0,.5)"/><text class="mono" x="${cx + RH / 2}" y="${cy + 4}">${c.measures.cost.n ? fmt.aic(c.measures.cost.value) : `${c.count}×`}</text><title>${esc(`${ctx.sessionLabel(s)} on ${m}: ${c.count} calls, ${fmt.tok(c.measures.input.value)} input, ${c.measures.cost.n ? fmt.aic(c.measures.cost.value) : "cost not recorded"}`)}</title></g>`;
         }).join("")}</g>`).join("") + "</svg>";
       // scatter: prompt tokens (x) vs latency (y), one mark per call
-      const calls = data.calls?.items || [], SW = Math.min(w - 20, 760), SH = 220, P = 44;
+      const calls = data.calls?.items || [], SW = Math.min(w - 20, 1100), SH = clamp(Math.round(ctx.height * 0.5), 220, 520), P = 44;
       const xs = scale([0, Math.max(1, ...calls.map((/** @type {any} */ c) => c.tokens?.input || 0))], [P, SW - 10]), ys = scale([0, Math.max(1, ...calls.map((/** @type {any} */ c) => c.latencyMs || 0))], [SH - 22, 8]);
       const scatter = `${svgOpen(SW, SH, "Inference calls: prompt tokens versus latency")}<line x1="${P}" x2="${SW}" y1="${SH - 22}" y2="${SH - 22}" stroke="currentColor" opacity=".3"/><line x1="${P}" x2="${P}" y1="0" y2="${SH - 22}" stroke="currentColor" opacity=".3"/><text class="dim" x="${SW - 10}" y="${SH - 6}" text-anchor="end">prompt tokens →</text><text class="dim" x="4" y="12">latency ↑</text><g data-lane="scatter" tabindex="0" aria-label="Calls by prompt size and latency">`
         + calls.filter((/** @type {any} */ c) => c.tokens?.input != null && c.latencyMs != null).map((/** @type {any} */ c) => item(ref("call", c.index), callLabel(c, ctx), glyphAt(c.flag ? "star" : ctx.modelShape(c.model), xs(c.tokens.input), ys(c.latencyMs), c.flag ? 8 : 5, ctx.modelColor(c.model)))).join("") + "</g></svg>";
@@ -513,7 +517,7 @@
       definitions: { from: "definitions", where: ctx.where("definitions"), items: { limit: 20 } },
     }),
     render(/** @type {HTMLElement} */ el, /** @type {any} */ data, /** @type {any} */ ctx) {
-      const pts = data.points?.items || [], w = ctx.width, h = clamp(Math.round(ctx.height * 0.5), 240, 460), x0 = 56, x1 = w - 10, y0 = 10, y1 = h - 22;
+      const pts = data.points?.items || [], w = ctx.width, h = clamp(Math.round(ctx.height - 110), 240, 1000), x0 = 72, x1 = w - 10, y0 = 10, y1 = h - 22;
       const bySess = new Map();
       for (const p of pts) (bySess.get(p.session) || bySess.set(p.session, []).get(p.session)).push(p);
       const compare = ctx.state.compare.length ? new Set(ctx.state.compare) : null;
@@ -585,11 +589,11 @@
       definitions: { from: "definitions", where: ctx.where("definitions"), items: { limit: 20 } },
     }),
     render(/** @type {HTMLElement} */ el, /** @type {any} */ data, /** @type {any} */ ctx) {
-      const w = Math.min(ctx.width - 10, 1400), groups = data.byTool?.groups || [], servers = [...new Set(groups.map((/** @type {any} */ g) => g.parts?.[0]))];
+      const w = ctx.width - 10, groups = data.byTool?.groups || [], servers = [...new Set(groups.map((/** @type {any} */ g) => g.parts?.[0]))];
       const f = ctx.state.filter.tool, failN = new Map((data.failedBy?.groups || []).map((/** @type {any} */ g) => [g.key, g.count]));
       const rows = groups.map((/** @type {any} */ g) => ({ key: g.parts ? `${g.parts[0] || "built-in"} › ${g.parts[1] ?? "(other)"}` : g.key, value: g.measures.result.value || 0, fill: PALETTE[servers.indexOf(g.parts?.[0]) % PALETTE.length], dim: f && g.parts?.[1] !== f,
         act: ` data-act="filter" data-key="tool" data-value="${f === g.parts?.[1] ? "" : esc(g.parts?.[1] || "")}"`, label: `${g.key}: ${g.count} call(s), ${fmt.chars(g.measures.result.value)} returned, ${fmt.chars(g.measures.args.value)} sent${failN.get(g.key) ? `, ${failN.get(g.key)} failed` : ""}. Click to filter every view to this tool.` }));
-      const map = tiles(rows, w, clamp(Math.round(ctx.height * 0.36), 160, 340), fmt.chars, "MCP response size by server and tool (characters)");
+      const map = tiles(rows, w, clamp(Math.round(ctx.height - 150), 160, 900), fmt.chars, "MCP response size by server and tool (characters)");
       const totalArgs = sum(groups, (/** @type {any} */ g) => g.measures.args.value), totalRes = sum(groups, (/** @type {any} */ g) => g.measures.result.value);
       const big = (data.biggest?.items || []).filter((/** @type {any} */ t) => t.result?.chars != null);
       const median = big.length ? big[Math.floor(big.length / 2)].result.chars : 0;
@@ -622,7 +626,7 @@
       top: { from: "calls", where: ctx.where("calls"), range: ctx.range, items: { sort: "cost.value", desc: true, limit: 10 } },
     }),
     render(/** @type {HTMLElement} */ el, /** @type {any} */ data, /** @type {any} */ ctx) {
-      const w = ctx.width - 10, h = clamp(Math.round(ctx.height * 0.36), 180, 320), x0 = 64, x1 = w - 10, y0 = 10, y1 = h - 22;
+      const w = ctx.width - 10, h = clamp(Math.round(ctx.height - 150), 180, 900), x0 = 64, x1 = w - 10, y0 = 10, y1 = h - 22;
       const bins = data.curve?.bins || [], last = bins[bins.length - 1]?.measures?.cost?.cumulative || 0;
       const x = scale(ctx.range, [x0, x1]), y = scale([0, Math.max(1e-9, last)], [y1, y0]);
       const path = bins.map((/** @type {any} */ b, /** @type {number} */ i) => `${i ? "L" : "M"}${r1(x(b.t0))},${r1(y((b.measures.cost.cumulative || 0) - (b.measures.cost.value || 0)))}L${r1(x(b.t1))},${r1(y(b.measures.cost.cumulative || 0))}`).join("");
@@ -674,7 +678,7 @@
       audit: { from: "events", where: ctx.where("events", { cat: "audit" }), range: ctx.range, items: { limit: 60 } },
     }),
     render(/** @type {HTMLElement} */ el, /** @type {any} */ data, /** @type {any} */ ctx) {
-      const w = ctx.width - 10, x0 = GUTTER, x1 = w - 10, RH = 40, h = SEC_ROWS.length * RH + 26, x = scale(ctx.range, [x0, x1]);
+      const w = ctx.width - 10, x0 = GUTTER, x1 = w - 10, RH = clamp(Math.floor(((ctx.height || 0) - 150) / SEC_ROWS.length), 40, 96), h = SEC_ROWS.length * RH + 26, x = scale(ctx.range, [x0, x1]);
       const bad = (/** @type {any} */ e) => e.verdict === "blocked" || e.severity === "blocked" || e.status === "failed" || e.kind === "mcp-block" || e.kind === "network-block";
       const lanes = SEC_ROWS.map((r, i) => {
         const its = data[r.id]?.items || [], y = i * RH + RH / 2;

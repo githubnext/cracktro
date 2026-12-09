@@ -58,7 +58,7 @@
     },
   };
   /** Okabe-Ito: distinguishable under the common colour-vision deficiencies; every encoding also has a glyph or shape. */
-  const PALETTE = ["#56B4E9", "#E69F00", "#009E73", "#CC79A7", "#F0E442", "#0072B2", "#D55E00", "#999999"];
+  const PALETTE = ["#56B4E9", "#E69F00", "#009E73", "#CC79A7", "#B392F0", "#0072B2", "#D55E00", "#999999"];
   const SHAPES = ["circle", "diamond", "square", "triangle", "star", "cross"];
   /** SVG path data centred on 0,0 with radius r. */
   function shape(/** @type {string} */ kind, r = 5) {
@@ -665,53 +665,69 @@
 
   // ---------- DOM explorer ----------
   const CSS = `
-.uasx { --uas-fg: currentColor; --uas-dim: color-mix(in srgb, currentColor 55%, transparent); --uas-faint: color-mix(in srgb, currentColor 14%, transparent);
-  --uas-line: color-mix(in srgb, currentColor 22%, transparent); --uas-hi: #F0E442; --uas-bad: #D55E00; --uas-ok: #009E73; --uas-warn: #E69F00; --uas-sel: #56B4E9;
-  position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; min-height: 0; height: 100%; font: 400 17px/1.35 var(--sans, system-ui); color: var(--ink, inherit); }
-.uasx :is(button, select, input) { font: inherit; font-size: 15px; color: inherit; background: var(--uas-faint); border: 1px solid var(--uas-line); border-radius: 6px; padding: 4px 9px; min-height: 32px; }
-.uasx button { cursor: pointer; } .uasx button[aria-pressed="true"], .uasx [role="tab"][aria-selected="true"] { background: color-mix(in srgb, var(--uas-sel) 35%, transparent); border-color: var(--uas-sel); }
-.uasx :is(button, select, input, [tabindex]):focus-visible { outline: 3px solid var(--uas-hi); outline-offset: 2px; }
-.uasx-bar, .uasx-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.uasx-modes { display: flex; gap: 4px; } .uasx-sep { width: 1px; align-self: stretch; background: var(--uas-line); margin: 0 4px; }
-.uasx-main { display: grid; grid-template-columns: 1fr minmax(300px, 25%); gap: 12px; min-height: 0; }
-.uasx-bar { grid-row: 1; } .uasx-main { grid-row: 2; } .uasx-transport { grid-row: 3; }
-.uasx-g { display: contents; } .uasx .uasx-off { display: none !important; } .uasx-main.uasx-noside { grid-template-columns: 1fr; }
-.uasx-views { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; min-height: 0; }
-.uasx-pane { position: relative; min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--uas-line); border-radius: 8px; padding: 6px; }
-.uasx-pane > h3 { margin: 0 0 4px; font: 600 15px/1.2 var(--sans, system-ui); color: var(--uas-dim); }
-.uasx-side { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-height: 0; overflow: hidden; }
-.uasx-tracks { border: 1px solid var(--uas-line); border-radius: 8px; padding: 6px; max-height: 46%; overflow: auto; }
-.uasx-tracks ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; } .uasx-tracks li { display: flex; gap: 4px; align-items: center; }
-.uasx-tracks li label { flex: 1; } .uasx-tracks li button { padding: 0 6px; min-height: 26px; }
-.uasx-inspect { border: 1px solid var(--uas-line); border-radius: 8px; padding: 8px 10px; overflow: auto; font-size: 15px; }
-.uasx-inspect h4 { margin: 0 0 6px; font: 600 18px/1.2 var(--sans, system-ui); } .uasx-inspect dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; }
-.uasx-inspect dt { color: var(--uas-dim); } .uasx-inspect dd { margin: 0; font-family: var(--mono, monospace); font-size: 14px; overflow-wrap: anywhere; }
+.uasx { --uas-fg: currentColor; --uas-dim: color-mix(in srgb, currentColor 58%, transparent); --uas-faint: color-mix(in srgb, currentColor 9%, transparent);
+  --uas-line: color-mix(in srgb, currentColor 16%, transparent); --uas-hi: currentColor; --uas-bad: #D55E00; --uas-ok: #009E73; --uas-warn: #E69F00; --uas-sel: #58A6FF;
+  position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px; min-height: 0; height: 100%; font: 400 16px/1.35 var(--sans, system-ui); color: inherit; }
+.uasx :is(button, select, input) { font: inherit; font-size: 14px; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 8px; min-height: 30px; }
+.uasx :is(select, input[type="search"]) { border-color: var(--uas-line); background: var(--uas-faint); }
+.uasx select option { color: initial; }
+.uasx button { cursor: pointer; color: var(--uas-dim); } .uasx button:hover:not(:disabled) { background: var(--uas-faint); color: inherit; } .uasx button:disabled { opacity: .4; cursor: default; }
+.uasx button[aria-pressed="true"] { color: inherit; background: color-mix(in srgb, var(--uas-sel) 22%, transparent); border-color: color-mix(in srgb, var(--uas-sel) 60%, transparent); }
+.uasx :is(button, select, input, [tabindex]):focus-visible { outline: 2px solid var(--uas-sel); outline-offset: 1px; }
+.uasx-bar, .uasx-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.uasx-bar { border-bottom: 1px solid var(--uas-line); padding-bottom: 4px; }
+.uasx-modes { display: flex; gap: 2px; margin-right: auto; }
+.uasx-modes [role="tab"] { border-radius: 6px 6px 0 0; border: 0; border-bottom: 2px solid transparent; margin-bottom: -5px; padding: 4px 10px 6px; font-weight: 500; }
+.uasx-modes [role="tab"][aria-selected="true"] { color: inherit; border-bottom-color: var(--uas-sel); background: transparent; }
+.uasx-sep { width: 1px; height: 20px; background: var(--uas-line); margin: 0 2px; }
+.uasx-caption { grid-row: 1; margin: 0; font: 500 19px/1.3 var(--sans, system-ui); }
+.uasx-bar { grid-row: 2; } .uasx-main { grid-row: 3; } .uasx-transport { grid-row: 4; }
+.uasx-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-height: 0; }
+.uasx-main.uasx-hasside { grid-template-columns: minmax(0, 1fr) minmax(260px, 22%); }
+.uasx-g { display: contents; } .uasx .uasx-off { display: none !important; }
+.uasx-views { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; min-height: 0; }
+.uasx-pane { position: relative; min-width: 0; min-height: 0; overflow: auto; padding: 2px; scrollbar-width: thin; }
+.uasx-pane:not([hidden]) + .uasx-pane:not([hidden]) { border-left: 1px solid var(--uas-line); padding-left: 16px; }
+.uasx-pane > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.uasx-views[data-split] .uasx-pane > h3 { position: static; width: auto; height: auto; clip: auto; margin: 0 0 4px; font: 600 13px/1.2 var(--sans, system-ui); color: var(--uas-dim); text-transform: uppercase; letter-spacing: .04em; }
+.uasx-side { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; border-left: 1px solid var(--uas-line); padding-left: 14px; }
+.uasx-side:not(.uasx-open) { display: none; }
+.uasx-close { position: absolute; top: 0; right: 0; z-index: 1; min-height: 26px !important; padding: 0 8px !important; font-size: 18px !important; }
+.uasx-tracks { flex: none; max-height: 50%; overflow: auto; padding-right: 30px; }
+.uasx-tracks ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; } .uasx-tracks li { display: flex; gap: 2px; align-items: center; font-size: 14px; }
+.uasx-tracks li label { flex: 1; } .uasx-tracks li button { padding: 0 6px; min-height: 24px; }
+.uasx-inspect { flex: 1; min-height: 0; overflow: auto; font-size: 14px; padding-right: 30px; }
+.uasx-tracks:not([hidden]) + .uasx-inspect { border-top: 1px solid var(--uas-line); padding-top: 8px; }
+.uasx-inspect h4 { margin: 0 0 6px; font: 600 17px/1.25 var(--sans, system-ui); } .uasx-inspect dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; }
+.uasx-inspect dt { color: var(--uas-dim); } .uasx-inspect dd { margin: 0; font-family: var(--mono, monospace); font-size: 13px; overflow-wrap: anywhere; }
 .uasx-inspect pre { max-height: 220px; overflow: auto; font: 12px/1.3 var(--mono, monospace); background: var(--uas-faint); padding: 6px; border-radius: 6px; white-space: pre-wrap; }
-.uasx-inspect nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .uasx-inspect nav button { font-size: 13px; min-height: 26px; padding: 1px 7px; }
+.uasx-inspect nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .uasx-inspect nav button { font-size: 13px; min-height: 24px; padding: 1px 7px; border-color: var(--uas-line); }
 .uasx-prov { font-size: 12px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--uas-line); margin-left: 4px; font-family: var(--mono, monospace); }
 .uasx-prov[data-p="recorded"] { border-color: var(--uas-ok); } .uasx-prov[data-p="derived"] { border-color: var(--uas-sel); } .uasx-prov[data-p="estimate"] { border-style: dashed; border-color: var(--uas-warn); } .uasx-prov[data-p="unavailable"] { opacity: .7; border-style: dotted; }
-.uasx-transport input[type="range"] { flex: 1; min-width: 200px; accent-color: var(--uas-sel); }
-.uasx-clock { font: 500 16px/1 var(--mono, monospace); min-width: 11ch; text-align: center; }
-.uasx-live { flex-basis: 100%; margin: 0; font: 14px/1.3 var(--mono, monospace); color: var(--uas-dim); }
-.uasx-caption { position: absolute; left: 0; right: 0; bottom: 100%; margin: 0 0 8px; font: 500 22px/1.3 var(--sans, system-ui); }
+.uasx-transport { border-top: 1px solid var(--uas-line); padding-top: 6px; }
+.uasx-transport input[type="range"] { flex: 1; min-width: 200px; accent-color: var(--uas-sel); background: transparent; border: 0; }
+.uasx-clock { font: 500 14px/1 var(--mono, monospace); min-width: 11ch; text-align: center; color: var(--uas-dim); }
+.uasx-live { flex-basis: 100%; margin: 0; font: 13px/1.3 var(--mono, monospace); color: var(--uas-dim); }
 .uasx-caption:empty { display: none; }
 .uasx-story[hidden] { display: none; }
 .uasx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .uasx svg { display: block; overflow: visible; font-family: var(--sans, system-ui); }
 .uasx svg text { fill: currentColor; font-size: 13px; } .uasx svg .dim { fill: var(--uas-dim); } .uasx svg .mono { font-family: var(--mono, monospace); font-size: 12px; }
 .uasx svg [data-ref], .uasx svg [data-act], .uasx svg [data-zoom] { cursor: pointer; }
-.uasx svg [data-ref]:focus, .uasx svg [data-lane]:focus { outline: none; } .uasx svg [data-ref]:focus-visible > :first-child { stroke: var(--uas-hi); stroke-width: 3px; }
-.uasx svg .sel > :first-child, .uasx svg .hl > :first-child { stroke: var(--uas-hi); stroke-width: 3px; }
-.uasx svg [data-lane]:focus-visible > .lane-bg { stroke: var(--uas-hi); stroke-width: 2px; }
+.uasx svg [data-ref]:focus, .uasx svg [data-lane]:focus { outline: none; } .uasx svg [data-ref]:focus-visible > :first-child { stroke: var(--uas-sel); stroke-width: 3px; }
+.uasx svg .sel > :first-child, .uasx svg .hl > :first-child { stroke: var(--uas-hi); stroke-width: 2.5px; }
+.uasx svg [data-lane]:focus-visible > .lane-bg { stroke: var(--uas-sel); stroke-width: 2px; }
 .uasx svg .agg { fill: url(#uasx-hatch); stroke: var(--uas-dim); stroke-width: .5px; }
 .uasx svg [data-future] { fill: var(--uasx-bgfade, rgba(13,17,23,.55)); pointer-events: none; }
-.uasx svg [data-playhead] { stroke: var(--uas-hi); stroke-width: 2px; pointer-events: none; }
+.uasx svg [data-playhead] { stroke: var(--uas-sel); stroke-width: 2px; pointer-events: none; }
 .uasx svg .brush { fill: color-mix(in srgb, var(--uas-sel) 25%, transparent); stroke: var(--uas-sel); }
 .uasx ul[role="tree"], .uasx ul[role="group"] { list-style: none; margin: 0; padding-left: 18px; } .uasx ul[role="tree"] { padding-left: 0; }
-.uasx li[role="treeitem"] > div { display: flex; gap: 10px; align-items: baseline; padding: 2px 4px; border-radius: 4px; } .uasx li[role="treeitem"]:focus-visible > div { outline: 3px solid var(--uas-hi); }
+.uasx li[role="treeitem"] > div { display: flex; gap: 10px; align-items: baseline; padding: 2px 4px; border-radius: 4px; } .uasx li[role="treeitem"]:focus-visible > div { outline: 2px solid var(--uas-sel); }
 .uasx table { border-collapse: collapse; font-size: 14px; } .uasx th, .uasx td { padding: 2px 8px; text-align: left; border-bottom: 1px solid var(--uas-line); } .uasx td.n { text-align: right; font-family: var(--mono, monospace); }
 .uasx .uasx-kpis { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; } .uasx .uasx-kpis > div { border: 1px solid var(--uas-line); border-radius: 6px; padding: 3px 8px; font-size: 14px; } .uasx .uasx-kpis b { font: 600 18px/1.2 var(--mono, monospace); display: block; }
 .uasx .uasx-note { color: var(--uas-dim); font-size: 13px; margin: 2px 0; }
+.uasx-fs { position: fixed; inset: 0; z-index: 2147483000; box-sizing: border-box; padding: 18px 24px 14px; background: #0d1117; color: #e6edf3; overflow: hidden; }
+.uasx-fs > .uasx { height: 100%; }
 @media (prefers-reduced-motion: reduce) { .uasx * { transition: none !important; animation: none !important; } }
 `;
   function injectCss(/** @type {Document} */ doc) {
@@ -826,10 +842,10 @@
 
   // ---------- built-in controls ----------
   /** Groups of built-in controls a slide author can hide (`controls: { link: false }`); aliases cover several. */
-  const CONTROLS = ["caption", "modes", "split", "session", "search", "filters", "zoom", "tracks", "story", "link", "inspector", "playback", "scrubber", "speed", "summary"];
+  const CONTROLS = ["caption", "modes", "split", "session", "search", "filters", "zoom", "tracks", "story", "link", "fullscreen", "inspector", "playback", "scrubber", "speed", "summary"];
   const CONTROL_ALIASES = /** @type {Record<string, string[]>} */ ({
     all: CONTROLS,
-    toolbar: ["modes", "split", "session", "search", "filters", "zoom", "tracks", "story", "link"],
+    toolbar: ["modes", "split", "session", "search", "filters", "zoom", "tracks", "story", "link", "fullscreen"],
     transport: ["playback", "scrubber", "speed", "summary"],
   });
   /**
@@ -882,10 +898,12 @@
   <button type="button" data-group="tracks" data-act="tracks" aria-expanded="false" aria-controls="uasx-tracks">Tracks</button>
   <button type="button" class="uasx-story" data-group="story" data-act="story" hidden title="Restore the presenter's configuration">↺ Return to story</button>
   <button type="button" data-group="link" data-act="link" title="Copy a link to this exact configuration">Link</button>
+  <button type="button" data-group="fullscreen" data-act="fullscreen" aria-pressed="false" title="Full screen (f); Escape exits" aria-label="Full screen">⛶</button>
 </div>
 <div class="uasx-main">
   <div class="uasx-views"><div class="uasx-pane" data-pane="0"></div><div class="uasx-pane" data-pane="1" hidden></div></div>
   <aside class="uasx-side" aria-label="Details">
+    <button type="button" class="uasx-close" data-act="close-side" title="Close the details panel" aria-label="Close details">×</button>
     <div class="uasx-tracks" id="uasx-tracks" data-group="tracks" hidden><ol aria-label="Timeline tracks" data-out="tracks"></ol></div>
     <section class="uasx-inspect" data-group="inspector" data-out="inspect" aria-live="polite" aria-label="Inspector" tabindex="-1"></section>
   </aside>
@@ -948,12 +966,13 @@
       if (!explorer.engine || !explorer.struct) return;
       const ids = [s.mode, s.split].filter(Boolean);
       panes[1].hidden = ids.length < 2;
+      panes[0].parentElement.toggleAttribute("data-split", ids.length > 1);
       const descs = [];
       for (let k = 0; k < 2; k++) {
         const pane = panes[k], id = ids[k];
         if (!id) { if (pane.dataset.mod) getModule(pane.dataset.mod, "view")?.dispose?.(pane); pane.innerHTML = ""; pane.dataset.mod = ""; continue; }
         const m = getModule(id, "view");
-        const ctx = explorer.context({ width: pane.clientWidth - 14, height: pane.clientHeight - 30, mode: id });
+        const ctx = explorer.context({ width: pane.clientWidth - 14, height: pane.clientHeight - (ids.length > 1 ? 26 : 6), mode: id });
         const avail = m.available ? m.available(explorer.struct) : true;
         if (avail !== true) { pane.innerHTML = `<h3>${esc(m.glyph)} ${esc(m.label)}</h3><p class="uasx-note">${esc(avail)}</p>`; continue; }
         let data;
@@ -1021,14 +1040,23 @@
     };
     const schedule = () => { if (rafId || fallbackId || destroyed) return; rafId = raf(paint) || -1; fallbackId = setTimeout(paint, 120); };
     // Hiding is presentational: keyboard shortcuts and story steps keep working with any controls hidden.
-    let baseControls = o.controls || null, warned = "";
+    let baseControls = o.controls || null, warned = "", shown = resolveControls(null).on;
+    // The details column opens only when it has something to show: a selection to inspect or the open track list.
+    function side() {
+      const open = (shown.inspector && !!explorer.state.sel) || (shown.tracks && !$("#uasx-tracks").hidden);
+      const aside = $(".uasx-side");
+      if (aside.classList.contains("uasx-open") === open) return;
+      aside.classList.toggle("uasx-open", open);
+      $(".uasx-main").classList.toggle("uasx-hasside", open);
+      schedule();
+    }
     function applyControls() {
       const { on, unknown } = resolveControls(baseControls, explorer.steps[explorer.index]?.controls);
+      shown = on;
       if (unknown.length && unknown.join() !== warned) { warned = unknown.join(); root.console?.warn?.(`UAS explorer: unknown controls ${warned} (known: ${Object.keys(CONTROL_ALIASES).concat(CONTROLS).join(", ")})`); }
       for (const n of el.querySelectorAll("[data-group]")) n.classList.toggle("uasx-off", !on[/** @type {any} */ (n).dataset.group]);
       separators();
-      $(".uasx-main").classList.toggle("uasx-noside", !on.inspector && !on.tracks);
-      $(".uasx-side").classList.toggle("uasx-off", !on.inspector && !on.tracks);
+      side();
     }
     // Separators show only between visible groups (Return to story is also hidden until the audience explores);
     // a bar or transport row with nothing to show collapses.
@@ -1049,6 +1077,7 @@
       explorer.on("change", (/** @type {any} */ c) => {
         const only = c.changed.length && c.changed.every((/** @type {string} */ k) => k === "t" || k === "speed");
         if (only) { if (c.changed.includes("speed")) $('[data-ctl="speed"]').value = String(explorer.state.speed); return; }
+        side();
         if (c.changed.length === 1 && c.changed[0] === "sel") { markSelection(); updateInspector(); controls(); return; }
         schedule();
       }),
@@ -1101,7 +1130,9 @@
       else if (id === "zoom-out") zoom(2);
       else if (id === "zoom-fit") setUser({ range: null });
       else if (id === "parent") { const s = explorer.struct?.sessions.find((/** @type {any} */ x) => x.id === explorer.state.session); setUser({ session: s?.parent || "" }); }
-      else if (id === "tracks") { const box = $("#uasx-tracks"); box.hidden = !box.hidden; act.setAttribute("aria-expanded", String(!box.hidden)); }
+      else if (id === "tracks") { const box = $("#uasx-tracks"); box.hidden = !box.hidden; act.setAttribute("aria-expanded", String(!box.hidden)); side(); }
+      else if (id === "close-side") { $("#uasx-tracks").hidden = true; $('[data-act="tracks"]').setAttribute("aria-expanded", "false"); if (explorer.state.sel) explorer.select(null); else side(); }
+      else if (id === "fullscreen") fullscreen(!fs);
       else if (id === "story") { explorer.returnToStory(); }
       else if (id === "link") {
         const v = explorer.link();
@@ -1145,6 +1176,7 @@
       const t = /** @type {any} */ (ev.target);
       const field = t.matches("input, select, textarea");
       const k = ev.key;
+      if (k === "Escape" && fs && !doc.fullscreenElement) { fullscreen(false); ev.stopPropagation(); ev.preventDefault(); return; }
       if (k === "Escape") { if (doc.activeElement && el.contains(doc.activeElement)) { /** @type {any} */ (doc.activeElement).blur(); ev.stopPropagation(); ev.preventDefault(); } return; }
       if (field) { ev.stopPropagation(); return; } // typing in a control never drives the deck
       const lane = t.closest("[data-lane]"), item = t.closest("[data-ref][tabindex]"), tree = t.closest('[role="treeitem"]');
@@ -1178,6 +1210,7 @@
         setUser({ mode: vs[(i + (k === "]" ? 1 : vs.length - 1)) % vs.length].id });
       } else if (k === "Backspace") { const s = explorer.struct?.sessions.find((/** @type {any} */ x) => x.id === explorer.state.session); if (s) setUser({ session: s.parent || "" }); }
       else if (k === "r" && explorer.dirty) explorer.returnToStory();
+      else if ((k === "f" || k === "F") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) fullscreen(!fs);
       else handled = false;
       if (handled) { ev.stopPropagation(); ev.preventDefault(); }
     }
@@ -1226,14 +1259,69 @@
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
+    // Full screen: the deck scales slides with a transform, so the explorer moves into a fixed overlay on <body> (and asks
+    // the browser for native full screen when allowed). Leaving restores it to its slide; the replay engine is untouched.
+    let fs = /** @type {any} */ (null);
+    const onFsChange = () => { if (fs?.native && doc.fullscreenElement !== fs.overlay) fullscreen(false); };
+    const onFsKey = (/** @type {KeyboardEvent} */ ev) => { if (ev.key === "Escape" && fs) { ev.stopPropagation(); ev.preventDefault(); fullscreen(false); } };
+    function fullscreen(/** @type {boolean} */ on = !fs) {
+      if (!!on === !!fs || destroyed && on) return !!fs;
+      const btn = $('[data-act="fullscreen"]');
+      if (on) {
+        const cs = root.getComputedStyle?.(el), overlay = doc.createElement("div"), mark = doc.createComment("uasx");
+        overlay.className = "uasx-fs";
+        overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", el.getAttribute("aria-label") || "UAS explorer");
+        if (cs) {
+          overlay.style.color = cs.color;
+          for (const v of ["--sans", "--mono", "--display"]) { const x = cs.getPropertyValue(v); if (x) overlay.style.setProperty(v, x); }
+          // the nearest fully opaque ancestor background, so the overlay matches the deck skin
+          for (let n = /** @type {any} */ (el); n && n.nodeType === 1; n = n.parentElement) {
+            const bg = root.getComputedStyle(n).backgroundColor;
+            if (/^rgb\(/.test(bg || "")) { overlay.style.background = bg; break; }
+          }
+        }
+        el.before(mark);
+        overlay.appendChild(el);
+        doc.body.appendChild(overlay);
+        fs = { overlay, mark, focus: doc.activeElement, native: false };
+        doc.addEventListener("keydown", onFsKey, true);
+        doc.addEventListener("fullscreenchange", onFsChange);
+        const req = overlay.requestFullscreen?.();
+        if (req?.then) req.then(() => { if (fs?.overlay === overlay) fs.native = true; }, noop);
+        btn.focus?.();
+      } else {
+        const { overlay, mark, focus } = fs;
+        fs = null;
+        doc.removeEventListener("keydown", onFsKey, true);
+        doc.removeEventListener("fullscreenchange", onFsChange);
+        if (doc.fullscreenElement === overlay) doc.exitFullscreen?.()?.catch?.(noop);
+        if (mark.parentNode) mark.replaceWith(el); else overlay.removeChild(el);
+        overlay.remove();
+        if (focus && el.contains(focus)) focus.focus?.();
+      }
+      el.classList.toggle("uasx-isfs", !!fs);
+      btn.setAttribute("aria-pressed", String(!!fs));
+      btn.setAttribute("aria-label", fs ? "Exit full screen" : "Full screen");
+      btn.title = fs ? "Exit full screen (f or Escape)" : "Full screen (f); Escape exits";
+      schedule();
+      return !!fs;
+    }
     let ro = /** @type {any} */ (null);
-    if (root.ResizeObserver) { let w = 0; ro = new root.ResizeObserver(() => { const nw = panes[0].clientWidth; if (Math.abs(nw - w) > 8) { w = nw; schedule(); } }); ro.observe(el); }
+    if (root.ResizeObserver) {
+      let w = 0, h = 0;
+      ro = new root.ResizeObserver(() => { const nw = panes[0].clientWidth, nh = panes[0].clientHeight; if (Math.abs(nw - w) > 8 || Math.abs(nh - h) > 8) { w = nw; h = nh; schedule(); } });
+      ro.observe(el);
+    }
     schedule();
     return {
       el, explorer, render: schedule,
       /** Replaces the slide-level control visibility (the current story step's `controls` still apply on top). */
       controls(/** @type {Record<string, boolean>|null} */ c) { baseControls = c || null; applyControls(); schedule(); },
+      /** Enters (true), leaves (false) or toggles (no argument) the full-screen overlay; returns whether it is on. */
+      fullscreen(/** @type {boolean|undefined} */ on) { return fullscreen(on === undefined ? !fs : on); },
+      get isFullscreen() { return !!fs; },
       destroy() {
+        fullscreen(false);
         destroyed = true;
         if (rafId > 0 && root.cancelAnimationFrame) root.cancelAnimationFrame(rafId);
         clearTimeout(fallbackId); rafId = 0; fallbackId = 0;
@@ -1303,6 +1391,7 @@
         active = false;
         clearTimeout(linkTimer);
         root.removeEventListener?.("hashchange", onHash, true);
+        ui.fullscreen(false);
         explorer.detach();
       },
       onNext() { if (explorer.index < explorer.storyLength - 1) { explorer.next(); return true; } return false; },

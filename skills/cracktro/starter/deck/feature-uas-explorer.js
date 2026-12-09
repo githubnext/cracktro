@@ -34,13 +34,15 @@
   window.CracktroDeck.slide({
     id: "feature-uas-explorer",
     css: `
-    /* A multi-agent run, replayed (#feature-uas-explorer): the explorer fills the board; its own CSS is .uasx-*. */
-    .ct-uas-board { display: grid; height: 650px; min-height: 0; padding: 18px 30px 22px; }
+    /* A multi-agent run, replayed (#feature-uas-explorer): a compact header so the explorer's graph gets the slide. */
+    .ct.ct-uas { padding: 64px 80px 72px; gap: 22px; }
+    .ct.ct-uas .cr-head h2 { font-size: 56px; }
+    .ct-uas-board { display: grid; min-height: 0; padding: 16px 26px 14px; border-color: #30363d; }
     .ct-uas-host { position: relative; min-height: 0; }
     .ct-uas-host > .uasx-embed { height: 100%; }
-    .ct-uas-host .uasx { font-size: 20px; }
-    .ct-uas-host .uasx :is(button, select, input) { font-size: 17px; min-height: 34px; }
-    .ct-uas-host .uasx-caption { position: static; margin: 0 0 6px; font-size: 26px; }
+    .ct-uas-host .uasx { font-size: 18px; }
+    .ct-uas-host .uasx :is(button, select, input) { font-size: 16px; min-height: 32px; }
+    .ct-uas-host .uasx-caption { font-size: 24px; }
     .ct-uas-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     .ct-uas-wait[hidden] { display: none; }
   `,
@@ -50,7 +52,7 @@
       const el = h(
         "section",
         { class: "slide ct features ct-uas" },
-        head("Features · recorded agent sessions", ["See ", em("inside"), " a multi-agent run"], "A synthetic UAS recording replayed in a worker; press → for the next perspective."),
+        head("Features · recorded agent sessions", ["See ", em("inside"), " a multi-agent run"]),
         h("div", { class: "ct-demo ct-uas-board" }, host)
       );
       /** @type {any} */
@@ -76,6 +78,8 @@
             story: STORY,
             embed: true,
             link: LINK,
+            // The story drives these; the audience still has view tabs, zoom, tracks, playback and full screen (f).
+            controls: { split: false, session: false, search: false, filters: false, link: false, summary: false },
           });
           wait.hidden = true;
           host.appendChild(inner.el);
