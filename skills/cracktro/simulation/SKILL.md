@@ -23,6 +23,7 @@ Worked example: `../starter/deck/feature-simulation.js`.
 - Make invisible state visible: queue, capacity, in-flight, budget, rate. Put cause metric beside effect metric.
 - Expose meaningful parameters only. Every lever serves the objective. No decorative controls.
 - Choose insightful defaults: open in the interesting regime (near threshold, already failing).
+- Give reader one real lever: declare `input`/`inputs` (slider, toggle, choice, trigger button), wire with `control`/`widget`. Same lever as slide steps.
 - Change input → consequence visible within ~1 s. Tune sim `speed`.
 - Loop: predict → manipulate → observe → explain. Ask the prediction on slide or in a caption before the reveal.
 - Guide via affordances, constraints, cues, feedback: bounded ranges, labelled lever, highlight what changed.

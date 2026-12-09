@@ -6,11 +6,18 @@ window.CracktroDeck.slide({
   css: `
     .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; padding: 30px 34px; }
     .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; height: 430px; box-sizing: border-box; padding: 22px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    .ct-sim-plot { min-height: 0; }
     .ct-sim-svg { width: 100%; height: 100%; min-height: 0; }
     .ct-sim-svg .grid { stroke: #30363d; stroke-width: 2; }
     .ct-sim-svg .tick { font: 500 16px var(--mono); fill: #9198a1; }
     .ct-sim-svg .area { fill: color-mix(in srgb, var(--ac) 18%, transparent); }
     .ct-sim-svg .line { fill: none; stroke: var(--ac); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+    .ct-sim-foot { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .ct-sim-controls { display: flex; gap: 14px; align-items: center; color: #9198a1; font: 500 17px var(--mono); }
+    .ct-sim-controls label { display: flex; gap: 10px; align-items: center; }
+    .ct-sim-controls input { width: 140px; accent-color: var(--ac); }
+    .ct-sim-controls button { padding: 8px 14px; border: 1px solid var(--ac); border-radius: 10px; background: transparent; color: #f0f6fc; font: inherit; cursor: pointer; }
+    .ct-sim-controls button:disabled, .ct-sim-controls input:disabled { opacity: .4; cursor: default; }
     .ct-sim-agents { display: flex; gap: 12px; align-items: center; color: #9198a1; font: 500 18px var(--mono); letter-spacing: .08em; }
     .ct-sim-agents i { width: 24px; height: 24px; border: 3px solid #6e7681; border-radius: 50%; transition: background .2s, border-color .2s; }
     .ct-sim-agents i.busy { border-color: var(--ac); background: var(--ac); }
@@ -37,12 +44,16 @@ window.CracktroDeck.slide({
     const slots = h("span", { class: "ct-sim-agents" }, h("span", {}, "BUSY"));
     const value = () => h("strong", {}, "0");
     const queued = value(), rate = value(), wait = value(), agents = value(), versus = h("small", {}, "");
+    // Reader input: an agents slider and a burst button, wired to the simulator's declared inputs once it is ready.
+    const slider = h("input", { type: "range", min: "1", max: "8", step: "1", value: "1", disabled: "", "aria-label": "Agents" });
+    const burst = h("button", { type: "button", disabled: "" }, "Send 10 issues");
+    const plot = h("div", { class: "ct-sim-plot", role: "img" }, svg);
     const chart = h(
       "div",
-      { class: "ct-sim-chart", role: "img" },
+      { class: "ct-sim-chart" },
       h("div", { class: "ct-demo-label" }, "Illustrative · issues waiting, last 48 sim hours"),
-      svg,
-      slots
+      plot,
+      h("div", { class: "ct-sim-foot" }, slots, h("div", { class: "ct-sim-controls" }, h("label", {}, "AGENTS", slider), burst))
     );
     const el = h(
       "section",
@@ -72,10 +83,12 @@ window.CracktroDeck.slide({
     ];
     /** @type {any} */
     let sim = null;
+    /** @type {(() => void)[]} */
+    let unwire = [];
     const want = () => AGENTS[Number(el.dataset.step) || 0];
     const paint = () => {
-      chart.setAttribute("aria-label", aria[Number(el.dataset.step) || 0]);
-      if (sim) sim.commands.SetAgents({ agents: want() }).catch(() => {});
+      plot.setAttribute("aria-label", aria[Number(el.dataset.step) || 0]);
+      if (sim) sim.input({ agents: want() }).catch(() => {});
     };
     const draw = (/** @type {any} */ snap) => {
       const s = snap.state, hist = s.history;
@@ -99,13 +112,16 @@ window.CracktroDeck.slide({
           { type: "text", text: "An illustrative queue runs live in a Web Worker while the slide is on screen. Three issues arrive an hour and one agent resolves 1.25 an hour, on average. The waiting line drains only once the agents' combined fix rate exceeds arrivals. With one agent (1.25 an hour) it climbs; with two (2.5) it still grows, more slowly; with four (5) it drains. The rates are made up; the model is a standard M/M/c queue with seeded randomness." },
         ] },
         notes:
-          "What: A live discrete-event simulation (an M/M/c queue) runs in its own Web Worker and publishes its state to this slide; each → sends a SetAgents RPC. Rates are illustrative.\nWhy: A threshold pattern (simulation/SKILL.md): the line drains only once fix rate exceeds arrivals. Two agents look like progress but stay under the threshold.\nWhen: Let the line climb for a few seconds, then press → twice. Leaving the slide stops the worker; see simulator.md to build your own.",
+          "What: A live discrete-event simulation (an M/M/c queue) runs in its own Web Worker and publishes its state to this slide; each → (or the slider) sends an Input RPC; “Send 10 issues” injects a burst. Rates are illustrative.\nWhy: A threshold pattern (simulation/SKILL.md): the line drains only once fix rate exceeds arrivals. Two agents look like progress but stay under the threshold.\nWhen: Let the line climb for a few seconds, then press → twice. Invite a prediction, then click “Send 10 issues” at four agents: the spike drains. Leaving the slide stops the worker; see simulator.md to build your own.",
         el,
         enter(/** @type {number} */ dir) {
           st.enter(dir);
         },
         leave() {
           sim = null;
+          for (const off of unwire.splice(0)) off();
+          slider.setAttribute("disabled", "");
+          burst.setAttribute("disabled", "");
         },
         steps: st.steps,
         onNext: st.onNext,
@@ -116,7 +132,7 @@ window.CracktroDeck.slide({
         sims: {
           queue: {
             seed: 42,
-            config: { arrivalRate: ARRIVE, serviceRate: FIX, agents: 1 },
+            config: { arrivalRate: ARRIVE, serviceRate: FIX },
             // Runs inside the worker: everything it uses is defined here (it cannot see the slide's scope).
             model: (/** @type {any} */ Sim) => {
               const exp = (/** @type {() => number} */ random, /** @type {number} */ rate) => -Math.log(1 - random()) / rate;
@@ -136,16 +152,26 @@ window.CracktroDeck.slide({
                 model: "discrete-event",
                 capabilities: { deterministic: true },
                 types: {
-                  Config: { arrivalRate: [1, "double"], serviceRate: [2, "double"], agents: [3, "uint32"] },
+                  Config: { arrivalRate: [1, "double"], serviceRate: [2, "double"] },
                   State: { queued: [1, "uint32"], busy: [2, "uint32"], agents: [3, "uint32"], meanWait: [5, "double"], history: [6, "uint32", "repeated"] },
-                  SetAgentsRequest: { agents: [1, "uint32"] },
-                  SetAgentsResponse: { agents: [1, "uint32"] },
+                  Input: { agents: [1, "uint32"], burst: [2, "uint32"] },
                 },
                 config: "Config",
                 state: "State",
+                // What the reader can change: the agents slider and a one-shot burst of arrivals.
+                input: "Input",
+                inputs: {
+                  agents: { label: "Agents", min: 1, max: 8, default: 1 },
+                  burst: { label: "Send 10 issues", trigger: true, min: 1, max: 50, default: 10 },
+                },
+                onInput(/** @type {any} */ q, /** @type {any} */ v, /** @type {any} */ ctx) {
+                  if (v.agents !== undefined) q.agents = v.agents;
+                  for (let i = 0; i < (v.burst || 0); i++) q.queue.push(ctx.time);
+                  while (q.queue.length && q.busy < q.agents) begin(q, q.queue.shift(), ctx.time, ctx);
+                },
                 speed: 2,
                 init(/** @type {any} */ c, /** @type {any} */ ctx) {
-                  const q = { arrivalRate: c.arrivalRate, serviceRate: c.serviceRate, agents: c.agents, events: [], queue: [], busy: 0, started: 0, waitSum: 0, sampleAt: 0, history: [] };
+                  const q = { arrivalRate: c.arrivalRate, serviceRate: c.serviceRate, agents: 1, events: [], queue: [], busy: 0, started: 0, waitSum: 0, sampleAt: 0, history: [] };
                   schedule(q, exp(ctx.random, q.arrivalRate), "arrive");
                   return q;
                 },
@@ -172,16 +198,6 @@ window.CracktroDeck.slide({
                   queued: q.queue.length, busy: q.busy, agents: q.agents,
                   meanWait: q.started ? q.waitSum / q.started : 0, history: q.history,
                 }),
-                commands: {
-                  SetAgents: {
-                    request: "SetAgentsRequest", response: "SetAgentsResponse",
-                    handle(/** @type {any} */ q, /** @type {any} */ req, /** @type {any} */ ctx) {
-                      q.agents = Math.max(1, Math.min(8, req.agents));
-                      while (q.queue.length && q.busy < q.agents) begin(q, q.queue.shift(), ctx.time, ctx);
-                      return { agents: q.agents };
-                    },
-                  },
-                },
               });
             },
           },
@@ -196,8 +212,11 @@ window.CracktroDeck.slide({
           queue.bind(versus, "agents", { format: (/** @type {number} */ n) => `${n * FIX > ARRIVE ? "above" : "below"} ${ARRIVE}/h arriving` });
           queue.bind(wait, "meanWait", { format: (/** @type {number} */ hrs) => `${hrs.toFixed(1)} h` });
           queue.onFrame(draw);
+          unwire = [queue.control(slider, "agents"), queue.control(burst, "burst")];
+          slider.removeAttribute("disabled");
+          burst.removeAttribute("disabled");
           try {
-            await queue.commands.SetAgents({ agents: want() });
+            await queue.input({ agents: want() });
             await queue.start();
           } catch {
             // The slide was left while starting; attach has already closed the simulator.
