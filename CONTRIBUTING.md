@@ -76,9 +76,10 @@ Use the test file closest to the change as the first check, for example
 Build HTML and SVG with DOM nodes. Do not read `innerHTML` or `outerHTML`
 or use them to insert markup; only direct assignment of an empty string is
 allowed. CI checks JavaScript sources and inline scripts in HTML. To run the
-rule locally, use `npm ci --ignore-scripts && npm test && npm run lint` from
-`.github/scripts/dom-lint/`. Its parser dependencies are isolated from the
-skill and aren't needed to run the built-in Node tests.
+same check locally, run `sh .github/scripts/dom-lint/check.sh`. If npm cannot
+install the linter, the check warns and skips linting. Once installed, lint
+violations and rule test failures still fail the check. The skill and its
+built-in Node tests do not depend on the linter.
 
 ## Find the right layer
 
