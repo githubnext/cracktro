@@ -1,0 +1,86 @@
+---
+name: cracktro-simulation
+description: Design a Cracktro simulation slide that teaches one causal mental model; pick pattern, parameters, defaults, steps and cues, then self-review. Worker mechanics live in simulator.md.
+---
+
+# Simulation slides
+
+Goal: reader leaves with transferable intuition. Teach causality, not animation.
+Mechanics (worker, gRPC/JSON contract, clock, `attach`, tests): `../simulator.md`.
+Worked example: `../starter/deck/feature-simulation.js`.
+
+## Decide first
+
+- Simulate only when point = evolving process with computed numbers.
+  Fixed beats: slide steps. Decoration: CSS. Known data: bake in.
+- Write one sentence: "Reader learns X causes Y because Z." No sentence: no simulation.
+- One simulation. One mental model. Second idea: second slide.
+
+## Rules
+
+- Show mechanism, not only outcome.
+- Start simple. Add one mechanism per step (`steps`, `at(n, …)`).
+- Make invisible state visible: queue, capacity, in-flight, budget, rate. Put cause metric beside effect metric.
+- Expose meaningful parameters only. Every lever serves the objective. No decorative controls.
+- Choose insightful defaults: open in the interesting regime (near threshold, already failing).
+- Change input → consequence visible within ~1 s. Tune sim `speed`.
+- Loop: predict → manipulate → observe → explain. Ask the prediction on slide or in a caption before the reveal.
+- Guide via affordances, constraints, cues, feedback: bounded ranges, labelled lever, highlight what changed.
+- Show the counterintuitive case. Show trade-offs. No rigged conclusion.
+- Keep explanation beside its visual. Direct labels over legends.
+- Remove irrelevant detail.
+- Randomness matters → fixed `seed`. Same story every rehearsal.
+- Reset, replay, pause, step when useful: built in (`Reset`, `Pause`, `Step`, `Seek`).
+- State assumptions. Mark **illustrative** or **faithful** in header comment, notes and on-slide label. Cite source for faithful models and measured rates.
+- Reuse Cracktro: `CracktroSim.attach`, `bind`, `onFrame`, slide steps, deck CSS. No new framework, library or render engine.
+- Never encode states by red/green alone. Pair hue with label or icon.
+
+## Ideation patterns
+
+Pick one. Name it in notes.
+
+- **What-if**: change parameter, observe outcome.
+- **Comparison**: same workload, different strategies.
+- **Emergence**: simple agent rules → complex collective behavior.
+- **Saturation**: raise load until bottleneck appears.
+- **Feedback loop**: reinforcing or balancing effect.
+- **Failure cascade**: inject failure, watch propagation.
+- **Threshold**: find tipping point.
+- **Delay**: stale information → overshoot, oscillation.
+- **Counterfactual**: replay history, different decision.
+- **Progressive construction**: one mechanism per step.
+- **Resource competition**: agents compete for constrained resource.
+- **Prediction challenge**: commit to guess, then run.
+
+## Build loop
+
+1. Sentence + pattern + illustrative/faithful.
+2. Model = plain state + `step` (`simulator.md` Authoring). Public state = only what slide draws.
+3. Steps: default regime → lever change → surprising consequence.
+4. Bind state to existing DOM/SVG. Label units.
+5. Captions: host asks for prediction, builder explains mechanism. Keep caveat words ("illustrative").
+6. Test model in Node (`sim.mjs`), then browser at every step. Confirm leaving slide stops worker.
+
+## Self-review
+
+Any "no": fix before shipping.
+
+- What intuition does reader acquire? One sentence.
+- Can reader discover something unexpected?
+- Does every control serve the learning objective?
+- Is the causal mechanism observable on screen?
+- Can the simulation be simpler?
+- Does the mental model transfer to another system?
+
+## References
+
+- Podolefsky, Moore & Perkins (2013) — [Implicit Scaffolding in Interactive Simulations](https://arxiv.org/abs/1306.6544). Guide with affordances, constraints, cues, feedback, not instructions.
+- Podolefsky, Perkins & Adams (2010) — [Factors Promoting Engaged Exploration with Computer Simulations](https://doi.org/10.1103/PhysRevSTPER.6.020117). Bounded open play; immediate visible response to input.
+- De Jong & Van Joolingen (1998) — [Scientific Discovery Learning with Computer Simulations](https://doi.org/10.3102/00346543068002179). Scaffold hypothesis → experiment → conclusion; prompt predictions.
+- Bret Victor (2011) — [Explorable Explanations](https://worrydream.com/ExplorableExplanations/). Make claims executable; reader tests the argument.
+- Nicky Case (2014) — [Explorable Explanations: Design Patterns](https://blog.ncase.me/explorable-explanations/). Story first, then play with the system.
+- Richard Mayer (2017) — [Using Multimedia for E-Learning](https://doi.org/10.1111/jcal.12197). Cut extraneous load: coherence, signaling, spatial contiguity, segmenting.
+- John Sterman (2000) — *Business Dynamics*. Stocks, flows, delays, feedback loops; show the stock, not only the flow.
+- Uri Wilensky — [NetLogo Models Library](https://ccl.northwestern.edu/netlogo/models/). Simple agent rules → emergence; minimal model that still shows the effect.
+- [PhET Interactive Simulations](https://phet.colorado.edu/). Reference implementations: few levers, direct manipulation, invisible quantities made visible.
+- [Explorable Explanations Collection](https://explorabl.es/). Design inspiration.

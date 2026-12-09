@@ -1,5 +1,6 @@
 // Add agents and the backlog drains: a live discrete-event queue simulated in a Web Worker (engine/sim.js, simulator.md).
 // The model is illustrative (M/M/c: Poisson arrivals, exponential service); its rates are made up, not measured.
+// Pattern: threshold (simulation/SKILL.md). Lesson: the line drains only once fix capacity exceeds arrivals.
 window.CracktroDeck.slide({
   id: "feature-simulation",
   css: `
@@ -17,12 +18,13 @@ window.CracktroDeck.slide({
     .ct-sim-metric { padding: 20px 22px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
     .ct-sim-metric strong { display: block; margin-top: 10px; color: #f0f6fc; font: 700 50px/1 var(--display); font-variant-numeric: tabular-nums; }
     .ct-sim-metric.hot strong { color: var(--ac); }
+    .ct-sim-metric small { display: block; margin-top: 8px; color: #9198a1; font: 500 17px var(--mono); }
     .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 23px; }
   `,
   build: ({ h, head, em, at, steps }) => {
     // Agents working the queue at each step: too few, still too few, then enough.
     const AGENTS = [1, 2, 4];
-    const LIMIT = 80, SPAN = 48;
+    const ARRIVE = 3, FIX = 1.25, LIMIT = 80, SPAN = 48;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "ct-sim-svg");
     svg.setAttribute("viewBox", "0 0 600 320");
@@ -34,7 +36,7 @@ window.CracktroDeck.slide({
       `;
     const slots = h("span", { class: "ct-sim-agents" }, h("span", {}, "BUSY"));
     const value = () => h("strong", {}, "0");
-    const queued = value(), served = value(), wait = value(), agents = value();
+    const queued = value(), rate = value(), wait = value(), agents = value(), versus = h("small", {}, "");
     const chart = h(
       "div",
       { class: "ct-sim-chart", role: "img" },
@@ -55,10 +57,11 @@ window.CracktroDeck.slide({
           { class: "ct-sim-side" },
           h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Agents"), agents),
           h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting"), queued),
-          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Resolved"), served),
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Fix rate"), rate, versus),
           h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Mean wait"), wait),
-          h("p", { class: "ct-sim-note" }, "3 issues arrive an hour; one agent resolves 1.25. Made-up rates, live seeded model."),
-          at(2, h("p", { class: "ct-sim-note" }, "Four agents outpace arrivals, so the waiting line falls instead of growing."))
+          h("p", { class: "ct-sim-note" }, "Made-up rates: 3 issues arrive an hour; one agent fixes 1.25. Predict: will a second agent drain the line?"),
+          at(1, h("p", { class: "ct-sim-note" }, "Two agents fix 2.5 an hour, still under 3: both stay busy and the line keeps growing.")),
+          at(2, h("p", { class: "ct-sim-note" }, "Four fix 5 an hour, over 3: the line drains."))
         )
       )
     );
@@ -93,10 +96,10 @@ window.CracktroDeck.slide({
         id: "feature-simulation",
         group: "features",
         reading: { blocks: [
-          { type: "text", text: "An illustrative queue runs live in a Web Worker while the slide is on screen. Three issues arrive an hour and one agent resolves 1.25 an hour, on average. With one agent the waiting line climbs; with two it still grows, more slowly; with four, the agents resolve five an hour and the line drains. The rates are made up; the model is a standard M/M/c queue with seeded randomness." },
+          { type: "text", text: "An illustrative queue runs live in a Web Worker while the slide is on screen. Three issues arrive an hour and one agent resolves 1.25 an hour, on average. The waiting line drains only once the agents' combined fix rate exceeds arrivals. With one agent (1.25 an hour) it climbs; with two (2.5) it still grows, more slowly; with four (5) it drains. The rates are made up; the model is a standard M/M/c queue with seeded randomness." },
         ] },
         notes:
-          "What: A live discrete-event simulation (an M/M/c queue) runs in its own Web Worker and publishes its state to this slide; each → sends a SetAgents RPC. Rates are illustrative.\nWhy: When the point is a process, not a fixed picture, computing it shows real dynamics: two agents look like progress but the line still grows.\nWhen: Let the line climb for a few seconds, then press → twice. Leaving the slide stops the worker; see simulator.md to build your own.",
+          "What: A live discrete-event simulation (an M/M/c queue) runs in its own Web Worker and publishes its state to this slide; each → sends a SetAgents RPC. Rates are illustrative.\nWhy: A threshold pattern (simulation/SKILL.md): the line drains only once fix rate exceeds arrivals. Two agents look like progress but stay under the threshold.\nWhen: Let the line climb for a few seconds, then press → twice. Leaving the slide stops the worker; see simulator.md to build your own.",
         el,
         enter(/** @type {number} */ dir) {
           st.enter(dir);
@@ -113,7 +116,7 @@ window.CracktroDeck.slide({
         sims: {
           queue: {
             seed: 42,
-            config: { arrivalRate: 3, serviceRate: 1.25, agents: 1 },
+            config: { arrivalRate: ARRIVE, serviceRate: FIX, agents: 1 },
             // Runs inside the worker: everything it uses is defined here (it cannot see the slide's scope).
             model: (/** @type {any} */ Sim) => {
               const exp = (/** @type {() => number} */ random, /** @type {number} */ rate) => -Math.log(1 - random()) / rate;
@@ -134,7 +137,7 @@ window.CracktroDeck.slide({
                 capabilities: { deterministic: true },
                 types: {
                   Config: { arrivalRate: [1, "double"], serviceRate: [2, "double"], agents: [3, "uint32"] },
-                  State: { queued: [1, "uint32"], busy: [2, "uint32"], agents: [3, "uint32"], served: [4, "uint32"], meanWait: [5, "double"], history: [6, "uint32", "repeated"] },
+                  State: { queued: [1, "uint32"], busy: [2, "uint32"], agents: [3, "uint32"], meanWait: [5, "double"], history: [6, "uint32", "repeated"] },
                   SetAgentsRequest: { agents: [1, "uint32"] },
                   SetAgentsResponse: { agents: [1, "uint32"] },
                 },
@@ -142,7 +145,7 @@ window.CracktroDeck.slide({
                 state: "State",
                 speed: 2,
                 init(/** @type {any} */ c, /** @type {any} */ ctx) {
-                  const q = { arrivalRate: c.arrivalRate, serviceRate: c.serviceRate, agents: c.agents, events: [], queue: [], busy: 0, served: 0, started: 0, waitSum: 0, sampleAt: 0, history: [] };
+                  const q = { arrivalRate: c.arrivalRate, serviceRate: c.serviceRate, agents: c.agents, events: [], queue: [], busy: 0, started: 0, waitSum: 0, sampleAt: 0, history: [] };
                   schedule(q, exp(ctx.random, q.arrivalRate), "arrive");
                   return q;
                 },
@@ -161,13 +164,12 @@ window.CracktroDeck.slide({
                     else q.queue.push(ev.t);
                   } else {
                     q.busy--;
-                    q.served++;
                     if (q.queue.length && q.busy < q.agents) begin(q, q.queue.shift(), ev.t, ctx);
                   }
                   return ev.t;
                 },
                 publicState: (/** @type {any} */ q) => ({
-                  queued: q.queue.length, busy: q.busy, agents: q.agents, served: q.served,
+                  queued: q.queue.length, busy: q.busy, agents: q.agents,
                   meanWait: q.started ? q.waitSum / q.started : 0, history: q.history,
                 }),
                 commands: {
@@ -189,7 +191,9 @@ window.CracktroDeck.slide({
           sim = queue;
           queue.bind(agents, "agents");
           queue.bind(queued, "queued");
-          queue.bind(served, "served");
+          // The cause beside the effect: fix capacity against the arrival rate, labelled rather than colour-coded.
+          queue.bind(rate, "agents", { format: (/** @type {number} */ n) => `${n * FIX}/h` });
+          queue.bind(versus, "agents", { format: (/** @type {number} */ n) => `${n * FIX > ARRIVE ? "above" : "below"} ${ARRIVE}/h arriving` });
           queue.bind(wait, "meanWait", { format: (/** @type {number} */ hrs) => `${hrs.toFixed(1)} h` });
           queue.onFrame(draw);
           try {

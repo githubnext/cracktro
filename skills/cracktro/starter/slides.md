@@ -356,7 +356,7 @@ illustrative
 
 #### Summary
 
-A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through a typed SetAgents RPC until the waiting line drains.
+A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through a typed SetAgents RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals.
 
 #### Keywords
 

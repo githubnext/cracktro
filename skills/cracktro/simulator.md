@@ -14,6 +14,9 @@ The scaffold copies `sim.js` into every deck, and a new `index.html` loads it ri
 after `runtime.js`. It stays idle until a slide attaches a simulator. On an
 existing page, add `<script defer src="./sim.js"></script>` after the runtime tag.
 
+Design the slide first with `simulation/SKILL.md` (what to teach, which pattern,
+which levers); this guide covers the mechanics.
+
 ## When to use one
 
 Use a simulator when the slide's point is a *process* the audience should watch
