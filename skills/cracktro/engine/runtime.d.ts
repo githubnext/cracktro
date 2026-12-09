@@ -469,6 +469,8 @@ declare namespace CracktroDeck {
     orphans: string[];
   }
 
+  type ColorVision = "off" | "protan" | "deutan" | "tritan";
+
   interface Controller {
     slides: Slide[];
     rows: Row[];
@@ -501,9 +503,11 @@ declare namespace CracktroDeck {
     /**
      * The colour mode in effect: "light" under scheme "light", scheme "auto" while the viewer prefers (or picks) light, or a skin with scheme "light"; else
      * "dark". Under scheme "auto", `scheme("light")` or `scheme("dark")` picks a mode like the slide map's switch and `scheme(null)` follows the system again;
-     * other schemes ignore the argument. Returns the mode now in effect.
+     * other schemes ignore the argument. A color-vision enhancement forces dark in auto decks unless the skin forces light. Returns the mode now in effect.
      */
     scheme(mode?: "dark" | "light" | null): "dark" | "light";
+    /** Read or select a remembered, luminance-preserving dark color-vision enhancement. Forces dark in auto decks; authored light bands and forced-light decks/skins are unchanged. Invalid names throw. */
+    colorVision(family?: ColorVision): ColorVision;
     font: API["font"];
     /** Start (`true`), stop (`false`) or toggle kiosk mode; returns whether it is on. Fullscreen needs a user gesture, so a scripted start rotates in the window. */
     kiosk(on?: boolean): boolean;

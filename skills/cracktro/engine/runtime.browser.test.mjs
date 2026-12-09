@@ -810,6 +810,89 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       const fixed = await page("?motion=0&scheme=dark", 1280, 720);
       assert.deepEqual(await fixed.evaluate(() => [!!document.querySelector(".cr-smp-scheme"), CracktroDeck.deck().scheme("light")]), [false, "dark"], "only auto decks switch");
     });
+    await t.test("accessibility color-vision themes derive dark palettes, persist and restore original colors", async () => {
+      const p = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
+      const probe = () => {
+        const q = sel => getComputedStyle(document.querySelector(sel));
+        return {
+          family: CracktroDeck.deck().colorVision(), scheme: CracktroDeck.deck().scheme(),
+          selected: document.querySelector("#cracktro-color-vision-select").value,
+          active: document.body.classList.contains("cr-color-vision"),
+          inline: q(".inl").color, alpha: q(".inl").borderTopColor,
+          gradient: q(".gradient-bg").backgroundImage, chrome: q(".cr-progress").backgroundColor,
+          saved: localStorage.getItem("aw-color-vision"), errors: window.errors,
+        };
+      };
+      await p.evaluate(() => {
+        document.querySelector(".cr-smp-a11y").click();
+        const select = document.querySelector("#cracktro-color-vision-select");
+        if (!select.labels.length || !select.closest("dialog").open) throw new Error("Missing accessible color-vision control");
+      });
+      const results = [];
+      for (const family of ["protan", "deutan", "tritan"]) {
+        await p.evaluate(async family => {
+          const select = document.querySelector("#cracktro-color-vision-select");
+          select.value = family;
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+          await new Promise(done => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 100));
+        }, family);
+        const result = await p.evaluate(probe);
+        assert.deepEqual(result.errors, []);
+        assert.equal(result.family, family);
+        assert.equal(result.selected, family);
+        assert.equal(result.scheme, "dark");
+        assert.equal(result.active, true);
+        assert.equal(result.saved, family);
+        assert.notEqual(result.inline, "rgb(121, 192, 255)");
+        assert.match(result.alpha, /0\.5\)/);
+        results.push(result);
+      }
+      assert.equal(new Set(results.map(r => r.inline)).size, 3, "families derive distinct palettes");
+      assert.equal(new Set(results.map(r => r.gradient)).size, 3, "gradient colors follow the family");
+      assert.ok(results.every(r => r.chrome !== "rgb(63, 185, 80)"), "default chrome tokens are adjusted too");
+      assert.deepEqual(await p.evaluate(async () => {
+        document.querySelector(".inl").style.borderTopColor = "red";
+        document.querySelector(".svgfill").setAttribute("fill", "red");
+        await new Promise(done => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 100));
+        return [getComputedStyle(document.querySelector(".inl")).borderTopColor, getComputedStyle(document.querySelector(".svgfill")).fill];
+      }), ["rgb(255, 0, 0)", "rgb(255, 0, 0)"], "later slide styling is not overridden by captured colors");
+      assert.equal(await p.evaluate(() => /@media \(forced-colors/.test(document.querySelector("#cracktro-color-vision").textContent)), false, "system palette colors are not replaced");
+      const again = await page("?motion=0&scheme=auto", 1280, 720);
+      assert.equal(await again.evaluate(() => CracktroDeck.deck().colorVision()), "tritan");
+      await again.evaluate(() => {
+        const deck = CracktroDeck.deck();
+        deck.colorVision("protan");
+        deck.go(deck.list().find(s => s.id === "light").index);
+      });
+      assert.equal(await again.evaluate(() => document.body.classList.contains("cr-color-vision")), false, "authored light bands are untouched");
+      await p.send("Page.bringToFront");
+      await p.evaluate(() => CracktroDeck.deck().skin("paper"));
+      assert.deepEqual(await p.evaluate(() => [CracktroDeck.deck().scheme(), document.querySelector("#cracktro-color-vision-select").disabled]), ["light", true]);
+      await p.evaluate(async () => {
+        CracktroDeck.deck().skin("plain");
+        CracktroDeck.deck().colorVision("off");
+        await new Promise(done => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 100));
+      });
+      const restored = await p.evaluate(probe);
+      assert.equal(restored.scheme, "light", "turning off restores the original system preference");
+      assert.equal(restored.saved, null);
+      await p.evaluate(async () => {
+        CracktroDeck.deck().scheme("dark");
+        await new Promise(done => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 100));
+      });
+      const original = await p.evaluate(probe);
+      assert.equal(original.inline, "rgb(121, 192, 255)");
+      assert.equal(original.gradient, "linear-gradient(rgb(21, 27, 35), rgb(13, 17, 23))");
+      assert.equal(original.active, false);
+      assert.equal(original.selected, "off");
+      assert.equal(await p.evaluate(() => {
+        try { CracktroDeck.deck().colorVision("unknown"); } catch (error) { return error.message; }
+      }), 'CracktroDeck: unknown color vision family "unknown"');
+      await p.evaluate(() => {
+        localStorage.removeItem("aw-scheme");
+        localStorage.removeItem("aw-color-vision");
+      });
+    });
     await t.test("the break timer is a dock button beside share, in kiosk mode too, and no dock buttons overlap", async () => {
       for (const [width, height] of [[1280, 720], [800, 700], [375, 700]]) {
         const p = await page("?motion=0", width, height);
