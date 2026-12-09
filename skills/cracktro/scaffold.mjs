@@ -112,6 +112,14 @@ export const ENGINE = [
   // Mascot avatars drawn by CracktroDeck.aw person nodes (aw.developer, aw.maintainer, aw.contributor).
   "assets/avatars/mona.jpg",
   "assets/avatars/ducky.jpg",
+  // UAS explorer (#feature-uas-explorer): loaded beside runtime.js on that slide's first entry; see uas-explorer.md.
+  // sim.js hosts the replay worker, uas.js is both the parser and the worker model, uas-modules.js registers the views.
+  "sim.js",
+  "uas.js",
+  "uas-explorer.js",
+  "uas-modules.js",
+  // Synthetic five-agent recording replayed by #feature-uas-explorer (written by uas/synthetic.mjs).
+  "assets/uas/synthetic-fan-out.jsonl",
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

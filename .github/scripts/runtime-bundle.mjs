@@ -17,8 +17,6 @@ export const RUNTIME_FILES = [
   ...ENGINE.map(file => [file, join(ENGINE_DIR, file)]),
   // Brand Grid is opt-in and never scaffolded; hosts load it after runtime.js when a deck uses it.
   ["brand-grid.js", join(ENGINE_DIR, "brand-grid.js")],
-  // Micro-simulators are opt-in too: hosts load sim.js after runtime.js on decks that attach simulators.
-  ["sim.js", join(ENGINE_DIR, "sim.js")],
   ["LICENSE", join(SKILL_DIR, "LICENSE")],
 ].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 

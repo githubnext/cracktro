@@ -339,6 +339,7 @@ Chrome and benchmarks main-thread responsiveness with three heavy simulators
 | `sim/handshake.js` | Event-driven protocol state machine stepped by the presenter |
 | `sim/monte-carlo.js` | Compute-heavy nondeterministic sampling with cooperative yields |
 | `sim/example.js` | Example slides, including three independent simulators on one slide |
+| `engine/uas.js` | Replay of recorded agent sessions: worker-side parsing, indexing and readonly query commands (see `uas-explorer.md`) |
 
 ## Performance and limitations
 

@@ -610,7 +610,9 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `pdf.js` | PDF exporter, loaded by `runtime.js` from beside it |
 | `debug.js` | Diagnostic logger, loaded by `runtime.js` only when debugging is requested |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
-| `sim.js` | Opt-in micro-simulator infrastructure (`window.CracktroSim`); see `simulator.md` |
+| `sim.js` | Micro-simulator infrastructure (`window.CracktroSim`); see `simulator.md` |
+| `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
+| `assets/uas/` | The synthetic recording that slide replays |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |
 | `assets/avatars/` | Mona and Ducky mascots |
 | `LICENSE` | Cracktro's MIT licence |

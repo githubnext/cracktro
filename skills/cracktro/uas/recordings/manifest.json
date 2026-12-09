@@ -1,0 +1,422 @@
+{
+  "format": "cracktro.uas.recordings/v1",
+  "note": "Sanitized UAS presentation copies. Free text is measured and removed; see ../../uas-explorer.md (Recordings).",
+  "updated": "2026-12-09T00:28:35.504Z",
+  "recordings": [
+    {
+      "id": "smoke-copilot-47742106044",
+      "file": "smoke-copilot-47742106044.jsonl",
+      "title": "Smoke Copilot #3975 (success)",
+      "synthetic": false,
+      "source": {
+        "tool": "gh aw version v1.4.4",
+        "command": "printf '%s\\n' 47742106044 47812047778 | gh aw logs --stdin --format jsonl -r github/gh-aw --artifacts usage -o <dir>",
+        "repository": "github/gh-aw",
+        "runId": "47742106044",
+        "url": "https://github.com/github/gh-aw/actions/runs/47742106044",
+        "acquiredAt": "2026-12-09T00:28:35.370Z"
+      },
+      "run": {
+        "run_id": 47742106044,
+        "number": 3975,
+        "workflow_name": "Smoke Copilot",
+        "workflow_path": ".github/workflows/smoke-copilot.lock.yml",
+        "engine_id": "copilot",
+        "model": "gpt-6.2-sol",
+        "requested_model": "auto",
+        "model_selection_source": "tier_fallback",
+        "status": "completed",
+        "conclusion": "success",
+        "duration": "15.5m",
+        "token_usage": 1486077,
+        "aic": 37.03071,
+        "aic_coverage": "available",
+        "turns": 3,
+        "safe_items_count": 11,
+        "created_at": "2026-12-07T03:23:56Z",
+        "updated_at": "2026-12-07T03:39:27Z",
+        "url": "https://github.com/github/gh-aw/actions/runs/47742106044",
+        "event": "workflow_dispatch",
+        "repository": "github/gh-aw",
+        "head_sha": "009eaaa2fdd97eb59692a84bdc6dcca916077ecd",
+        "run_attempt": "1"
+      },
+      "episode": {
+        "kind": "dispatch_workflow",
+        "confidence": "high",
+        "runIds": [
+          "47742106044"
+        ],
+        "roots": [
+          {
+            "runId": "47742035303",
+            "observed": false
+          }
+        ],
+        "coverage": "partial"
+      },
+      "schema": {
+        "specVersion": "2.19.2",
+        "formatVersion": 1,
+        "eventTypes": 70,
+        "unknownTypes": [
+          "instruction.update",
+          "otel.span",
+          "session.context_changed",
+          "session.mode_notice_delivered",
+          "session.permission_grants_recorded",
+          "session.usage_checkpoint",
+          "session.usage_record",
+          "subagent.configured",
+          "system.message",
+          "system.notification"
+        ],
+        "nativeTypes": [
+          "assistant.turn_end",
+          "assistant.turn_start",
+          "session.mode_changed",
+          "session.model_change",
+          "session.tool_baseline",
+          "subagent.completed",
+          "subagent.selected",
+          "subagent.started"
+        ]
+      },
+      "sanitizer": {
+        "version": 1,
+        "lines": 2821,
+        "events": 1210,
+        "malformed": 0,
+        "droppedEvents": 1,
+        "thinned": 1610,
+        "secrets": 0,
+        "measured": 394,
+        "hashed": 73,
+        "dropped": 11,
+        "checkpoint": {
+          "algorithm": "sha256",
+          "digest": "b7e15cd711fe7c1a7ccabf02a29c54d1e5bd17292ac3fae1ee9778d2dbf5f401",
+          "eventCount": 2820
+        }
+      },
+      "sha256": "0bb90cb23a52829e3e48942dbbeaf98244699c931ae197dedb47770b26ec700f",
+      "stats": {
+        "events": 1210,
+        "durationMs": 869545,
+        "sessions": 2,
+        "calls": 38,
+        "tools": 65,
+        "rpc": 30,
+        "network": 308,
+        "security": 20,
+        "safeOutputs": 25,
+        "retries": 3,
+        "routing": 4,
+        "compactions": 0,
+        "resets": 0
+      },
+      "capabilities": [
+        "delegation",
+        "concurrency",
+        "models",
+        "routing",
+        "inference",
+        "cost",
+        "context",
+        "window",
+        "footprint",
+        "tools",
+        "mcp",
+        "definitions",
+        "largePayload",
+        "network",
+        "blocked",
+        "security",
+        "safeOutputs",
+        "retries"
+      ],
+      "gaps": [
+        "nested",
+        "transitions",
+        "compaction",
+        "reset",
+        "longRunning",
+        "incomplete"
+      ]
+    },
+    {
+      "id": "smoke-copilot-47812047778",
+      "file": "smoke-copilot-47812047778.jsonl",
+      "title": "Smoke Copilot #3976 (failure)",
+      "synthetic": false,
+      "source": {
+        "tool": "gh aw version v1.4.4",
+        "command": "printf '%s\\n' 47742106044 47812047778 | gh aw logs --stdin --format jsonl -r github/gh-aw --artifacts usage -o <dir>",
+        "repository": "github/gh-aw",
+        "runId": "47812047778",
+        "url": "https://github.com/github/gh-aw/actions/runs/47812047778",
+        "acquiredAt": "2026-12-09T00:28:35.370Z"
+      },
+      "run": {
+        "run_id": 47812047778,
+        "number": 3976,
+        "workflow_name": "Smoke Copilot",
+        "workflow_path": ".github/workflows/smoke-copilot.lock.yml",
+        "engine_id": "copilot",
+        "model": "gpt-6.2-sol",
+        "requested_model": "auto",
+        "model_selection_source": "tier_fallback",
+        "status": "completed",
+        "conclusion": "failure",
+        "failure_kind": "agent_logic",
+        "duration": "13.7m",
+        "token_usage": 1674775,
+        "aic": 40.87036,
+        "aic_coverage": "available",
+        "turns": 3,
+        "safe_items_count": 9,
+        "created_at": "2026-12-07T11:38:09Z",
+        "updated_at": "2026-12-07T11:51:53Z",
+        "url": "https://github.com/github/gh-aw/actions/runs/47812047778",
+        "event": "schedule",
+        "repository": "github/gh-aw",
+        "head_sha": "ef0a8b0f562c718dbe5ecfe433090f9688302dee",
+        "run_attempt": "1"
+      },
+      "episode": null,
+      "schema": {
+        "specVersion": "2.19.2",
+        "formatVersion": 1,
+        "eventTypes": 69,
+        "unknownTypes": [
+          "instruction.update",
+          "otel.span",
+          "session.context_changed",
+          "session.mode_notice_delivered",
+          "session.permission_grants_recorded",
+          "session.usage_checkpoint",
+          "session.usage_record",
+          "subagent.configured",
+          "system.message",
+          "system.notification"
+        ],
+        "nativeTypes": [
+          "assistant.turn_end",
+          "assistant.turn_start",
+          "session.mode_changed",
+          "session.model_change",
+          "session.tool_baseline",
+          "subagent.completed",
+          "subagent.selected",
+          "subagent.started"
+        ]
+      },
+      "sanitizer": {
+        "version": 1,
+        "lines": 2769,
+        "events": 1174,
+        "malformed": 0,
+        "droppedEvents": 1,
+        "thinned": 1594,
+        "secrets": 0,
+        "measured": 376,
+        "hashed": 71,
+        "dropped": 5,
+        "checkpoint": {
+          "algorithm": "sha256",
+          "digest": "c2ea82ddc8006b4c43b24971d314831b54cab01308a9158c1789e5b13b24a388",
+          "eventCount": 2768
+        }
+      },
+      "sha256": "f4f0789aa95fbb40e953c1eacf8bb265d66af1041e38847909cbad41827cad3a",
+      "stats": {
+        "events": 1174,
+        "durationMs": 777314,
+        "sessions": 2,
+        "calls": 37,
+        "tools": 70,
+        "rpc": 29,
+        "network": 303,
+        "security": 21,
+        "safeOutputs": 24,
+        "retries": 4,
+        "routing": 4,
+        "compactions": 0,
+        "resets": 0
+      },
+      "capabilities": [
+        "delegation",
+        "concurrency",
+        "models",
+        "routing",
+        "inference",
+        "cost",
+        "context",
+        "window",
+        "footprint",
+        "tools",
+        "mcp",
+        "definitions",
+        "largePayload",
+        "network",
+        "blocked",
+        "security",
+        "safeOutputs",
+        "retries"
+      ],
+      "gaps": [
+        "nested",
+        "transitions",
+        "compaction",
+        "reset",
+        "longRunning",
+        "incomplete"
+      ]
+    },
+    {
+      "id": "synthetic-damaged",
+      "file": "synthetic-damaged.jsonl",
+      "title": "SYNTHETIC: damaged recording",
+      "synthetic": true,
+      "purpose": "Robustness: newer format version, unknown event types, untimed and outlier timestamps, malformed lines, a subagent without a recorded delegating call and a truncated tail.",
+      "source": {
+        "tool": "uas/synthetic.mjs",
+        "command": "node uas/synthetic.mjs",
+        "generatedAt": "2026-01-15T10:00:00.000Z"
+      },
+      "schema": {
+        "specVersion": "2.19.2",
+        "formatVersion": 3,
+        "eventTypes": 9,
+        "unknownTypes": [
+          "future.telemetry"
+        ],
+        "nativeTypes": [
+          "subagent.started"
+        ]
+      },
+      "sha256": "235b4f33b0da887ec2fb64c359dd3001fe50b7675832f7a0df175f6f94094447",
+      "stats": {
+        "events": 23,
+        "durationMs": 32635,
+        "sessions": 2,
+        "calls": 5,
+        "tools": 4,
+        "rpc": 0,
+        "network": 0,
+        "security": 0,
+        "safeOutputs": 0,
+        "retries": 0,
+        "routing": 1,
+        "compactions": 0,
+        "resets": 0
+      },
+      "capabilities": [
+        "delegation",
+        "models",
+        "routing",
+        "inference",
+        "cost",
+        "context",
+        "tools",
+        "incomplete"
+      ],
+      "gaps": [
+        "nested",
+        "concurrency",
+        "transitions",
+        "window",
+        "compaction",
+        "reset",
+        "footprint",
+        "mcp",
+        "definitions",
+        "largePayload",
+        "network",
+        "blocked",
+        "security",
+        "safeOutputs",
+        "retries",
+        "longRunning"
+      ]
+    },
+    {
+      "id": "synthetic-fan-out",
+      "file": "synthetic-fan-out.jsonl",
+      "title": "SYNTHETIC: orchestrator fan-out",
+      "synthetic": true,
+      "purpose": "Concurrent and nested subagents, three models with a routing fallback and an unexplained transition, compaction, a context reset, a 186k-character MCP response, tool-definition overhead, firewall denials, a guard block, retries, safe outputs and a 40+ minute run. None of these occur together in the published real runs.",
+      "source": {
+        "tool": "uas/synthetic.mjs",
+        "command": "node uas/synthetic.mjs",
+        "generatedAt": "2026-01-15T10:00:00.000Z"
+      },
+      "schema": {
+        "specVersion": "2.19.2",
+        "formatVersion": 1,
+        "eventTypes": 34,
+        "unknownTypes": [],
+        "nativeTypes": [
+          "session.model_change",
+          "session.tool_baseline",
+          "subagent.completed",
+          "subagent.started"
+        ]
+      },
+      "sha256": "b0cc8156d2bb152bd61c0973cd749867177682c3dec04467bf1e5bd4ae05cfa6",
+      "stats": {
+        "events": 211,
+        "durationMs": 2553753,
+        "sessions": 5,
+        "calls": 34,
+        "tools": 28,
+        "rpc": 24,
+        "network": 5,
+        "security": 6,
+        "safeOutputs": 2,
+        "retries": 7,
+        "routing": 8,
+        "compactions": 1,
+        "resets": 1
+      },
+      "capabilities": [
+        "delegation",
+        "nested",
+        "concurrency",
+        "models",
+        "routing",
+        "transitions",
+        "inference",
+        "cost",
+        "context",
+        "window",
+        "compaction",
+        "reset",
+        "footprint",
+        "tools",
+        "mcp",
+        "definitions",
+        "largePayload",
+        "network",
+        "blocked",
+        "security",
+        "safeOutputs",
+        "retries",
+        "longRunning",
+        "incomplete"
+      ],
+      "gaps": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "smoke-copilot",
+      "title": "smoke-copilot",
+      "recordings": [
+        "smoke-copilot-47742106044",
+        "smoke-copilot-47812047778"
+      ],
+      "relation": "selected together; no causal link is implied unless an episode records one"
+    }
+  ]
+}

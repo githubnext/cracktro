@@ -126,7 +126,8 @@ talk content.
 - `<slides>`: the canonical ordered slide metadata, including generated band
   headers; optional agent-only Frozen, Visualization, Evidence and Rank fields.
 - `<deck>/fonts/`, `assets/avatars/`, `pdf.js`: shipped engine assets and
-  licences. Host-owned diagrams, social cards, voice clips or extensions
+  licences. `sim.js`, `uas*.js` and `assets/uas/` power the UAS explorer
+  (`uas-explorer.md`) and load only on a slide that uses it. Host-owned diagrams, social cards, voice clips or extensions
   follow its own content policy, not gh-aw's asset whitelist.
 - `<skill-dir>/build/`: layout/parser helpers, framework-neutral metadata
   API/CLI, Vite plugin and Astro adapter; see `setup.md` Build integration.

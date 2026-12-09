@@ -170,6 +170,12 @@ onNext() { if (!t0 || done) return false; t0 = Math.min(t0, now - (START + DUR) 
 - **Mechanics:** real `<button type="button">`s built with `h()` (`onclick` attr or `addEventListener`), `aria-pressed` kept in sync, keyboard equivalent through `onNext`/`onKey` (Space/Backspace switch tabs) so presenters never need the mouse; also react on `focus`.
 - **Why:** invites the audience to explore after the talk without breaking the presenter flow.
 
+### Story-driven trace explorer
+
+- **Layout:** one embedded UAS explorer (`CracktroUASExplorer.slide({ embed: true, story })`) filling the board, a one-sentence caption per step above it, and the view switcher, tracks and transport visible but quiet.
+- **Mechanics:** each → press applies the next story step to the *same* explorer and replay worker (mode, focused session, symbolic selection such as "the costliest call", time); audience changes show "Return to story" (`r`); state lives in a `&uas=` deep link. See `uas-explorer.md`.
+- **Why:** a recorded multi-agent run becomes a short sequence of claims (delegation, context pressure, a large tool result, cost, controls) without losing free exploration.
+
 ### Static figure + fact list series
 
 - **Layout:** SVG figure one side, kicker, heading, tag, 3–5 staggered fact rows (`--i`) and one operator note; several slides share the frame and a data object (`window.AW_OPS_VISUALS` from `ops-visuals.js`, also used on the docs landing page).
