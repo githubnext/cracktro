@@ -39,6 +39,113 @@
     },
   });
 
+  // Slider-first comparison: two illustrative batches of eight jobs, with no carryover between batches.
+  window.CracktroDeck.slide({
+    id: "sim-capacity",
+    css: `
+      .sim-capacity-panel { --thumb: 32px; padding: 24px; border: 1px solid #a371f7; border-radius: 12px; background: #151b23; color: #f0f6fc; }
+      .sim-capacity-panel .cr-sim-slider-label { display: grid; grid-template-columns: auto minmax(0, 1fr) 80px; gap: 30px; align-items: center; font-size: 32px; font-weight: 700; }
+      .sim-capacity-panel .cr-sim-slider-hint { display: block; margin-bottom: 8px; font-size: 20px; }
+      .sim-capacity-panel .cr-sim-slider-input { appearance: none; width: 100%; height: 48px; margin: 0; background: transparent; --stop: calc(var(--cr-sim-slider-fill, 0) * (100% - var(--thumb)) + var(--thumb) / 2); --track: linear-gradient(to right, #a371f7 var(--stop), #6e7681 var(--stop)); }
+      .sim-capacity-panel .cr-sim-slider-input::-webkit-slider-runnable-track { height: 8px; background: var(--track); }
+      .sim-capacity-panel .cr-sim-slider-input::-moz-range-track { height: 8px; background: var(--track); }
+      .sim-capacity-panel .cr-sim-slider-input::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: var(--thumb); height: var(--thumb); margin-top: -12px; border: 1px solid white; border-radius: 2px; background: #a371f7; }
+      .sim-capacity-panel .cr-sim-slider-input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 1px solid white; border-radius: 2px; background: #a371f7; }
+      .sim-capacity-panel .cr-sim-slider-input:focus-visible { outline: 3px solid #f0f6fc; outline-offset: 4px; }
+      .sim-capacity-panel .cr-sim-slider-input:disabled { opacity: .45; }
+      .sim-capacity-panel .cr-sim-slider-value { text-align: center; font-size: 48px; color: #d2a8ff; }
+      .sim-capacity-panel .cr-sim-slider-ticks { display: flex; justify-content: space-between; margin: 0 4px; font-size: 18px; }
+      .sim-capacity-panel .cr-sim-slider-tick.selected { color: #d2a8ff; font-weight: 800; }
+      .sim-capacity-results { display: flex; gap: 24px; }
+      .sim-capacity-results[hidden] { display: none; }
+      .sim-capacity-results > div { flex: 1; padding: 24px; border: 1px solid #6e7681; border-radius: 12px; }
+      .sim-capacity-results meter { width: 100%; }
+    `,
+    build({ h }) {
+      const status = h("p", { role: "status" });
+      const controlSlot = h("div", { class: "sim-capacity-slot" }, h("p", {}, "Loading runner slider…"));
+      const fixed = h("meter", { min: "0", max: "8", value: "0", "aria-label": "Fixed peak waiting" });
+      const staggered = h("meter", { min: "0", max: "8", value: "0", "aria-label": "Staggered peak waiting" });
+      const fixedCount = h("b", {}, "–"), staggeredCount = h("b", {}, "–");
+      const results = h("div", { class: "sim-capacity-results", hidden: "" },
+        h("div", {}, h("h2", {}, "Fixed"), h("p", {}, "Eight jobs arrive together"), fixed, h("p", {}, "Peak waiting: ", fixedCount)),
+        h("div", {}, h("h2", {}, "Staggered"), h("p", {}, "Two batches of four"), staggered, h("p", {}, "Peak waiting: ", staggeredCount)));
+      const el = h("section", { class: "slide" },
+        h("h1", {}, "Staggering cuts the queue"),
+        controlSlot,
+        status,
+        h("p", {}, "Illustrative: eight equal jobs; the first staggered batch finishes before the second arrives."),
+        results);
+      let sim = null, control = null, slider = null, active = false;
+      const stop = () => {
+        const old = sim;
+        sim = null;
+        if (control) {
+          control.close();
+          control.input.disabled = true;
+        }
+        old?.close();
+      };
+      const fail = () => {
+        stop();
+        results.hidden = true;
+        status.textContent = "Could not load the simulation. Reload this slide to try again. If using a local preview, restart its server before reloading.";
+      };
+      return {
+        group: "dark", el,
+        async enter() {
+          active = true;
+          stop();
+          control = null;
+          slider = null;
+          controlSlot.replaceChildren(h("p", {}, "Loading runner slider…"));
+          results.hidden = true;
+          status.textContent = "Loading simulation…";
+          let current;
+          try {
+            current = sim = CracktroSim.create({
+              slide: "sim-capacity", name: "queue",
+              model: Sim => Sim.simulator({
+                service: "cracktro.sim.examples.v1.Capacity",
+                model: "fixed-step",
+                types: { State: { fixed: [1, "uint32"], staggered: [2, "uint32"] }, Input: { slots: [1, "uint32"] } },
+                state: "State", input: "Input",
+                inputs: { slots: { label: "Runner slots", min: 3, max: 12, step: 1, default: 3 } },
+                init: () => ({ slots: 3 }),
+                onInput: (s, v) => { if (v.slots !== undefined) s.slots = v.slots; },
+                step() {},
+                publicState: s => ({ fixed: Math.max(0, 8 - s.slots), staggered: Math.max(0, 4 - s.slots) }),
+              }),
+              onError: () => { if (active && sim === current) fail(); },
+            });
+            await current.ready;
+            if (!active || sim !== current) return;
+            control = current.slider("slots", {
+              className: "sim-capacity-panel",
+              hint: "Drag or use the arrow keys",
+              format: n => String(n),
+            });
+            slider = control.input;
+            controlSlot.replaceChildren(control.el);
+            current.onFrame(snapshot => {
+              if (!active || sim !== current) return;
+              if (snapshot.error) { fail(); return; }
+              const { fixed: a, staggered: b } = snapshot.state;
+              fixed.value = a; staggered.value = b;
+              fixedCount.textContent = String(a); staggeredCount.textContent = String(b);
+              status.textContent = a && b ? "Both schedules queue." : a ? "Only the fixed schedule queues." : "Neither schedule queues.";
+              results.hidden = false;
+            });
+            await current.start();
+          } catch {
+            if (active && (!current || sim === current)) fail();
+          }
+        },
+        leave() { active = false; stop(); },
+      };
+    },
+  });
+
   // An event-driven protocol state machine driven entirely by slide steps (autostart off).
   window.CracktroDeck.slide({
     id: "sim-handshake",

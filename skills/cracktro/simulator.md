@@ -259,6 +259,7 @@ for a custom lifecycle and call `close()` yourself.
 | `inputs` | The model's input descriptors (after `ready`) |
 | `input(values, opts)` | Sends the `Input` RPC; while one is in flight, later values coalesce (latest wins); triggers are never coalesced |
 | `control(el, name, {value, format})` | Wires an existing `<input type=range>`, checkbox, `<select>` or `<button>` to an input; reflects `snapshot.inputs` back; returns an unwire function |
+| `slider(name, {className, format, hint, ticks})` | Builds an accessible native range control from a declared `RANGE` input; returns `{el, input, output, ticks, close}` |
 | `widget(names?)` | Builds a labelled `.cr-sim-inputs` panel of controls for the declared inputs |
 | `inspect()`, `stats()` | Worker-side and client-side diagnostics |
 | `close({timeout})` | Cooperative dispose, then terminate after the deadline |
@@ -270,6 +271,29 @@ for a custom lifecycle and call `close()` yourself.
 Bindings are renderer-neutral: `onFrame` and `subscribe` give plain objects that
 DOM, SVG, Canvas or WebGL code can consume. Keep animation in CSS or existing
 slide mechanics; the simulator only supplies numbers.
+
+### Slider-first experiment
+
+The `sim-capacity` slide in `sim/example.js` is a complete range-control example.
+It puts a labelled native slider above an illustrative comparison, with a large
+value, filled track, numbered stops, keyboard hint, and a summary and meters
+drawn from the same snapshot. Its model declares the bounds, step, and default;
+`slider()` creates the range input and synchronizes its formatted readout and
+tick labels, while reusing `control()` for edits, bound reflection, and keyboard
+navigation protection. The unstyled component exposes `.cr-sim-slider`,
+`.cr-sim-slider-label`, `.cr-sim-slider-input`, `.cr-sim-slider-value`,
+`.cr-sim-slider-hint`, `.cr-sim-slider-ticks`, and `.cr-sim-slider-tick` for
+deck-specific styling. It shows every stop for ranges up to 20 steps and only
+the endpoints for wider ranges; set `ticks: false` to omit them. Pass
+`className`, `format`, and `hint` to customize it, and call its `close()` if
+removing it before the simulator closes.
+
+The slider stays disabled while the worker loads. The slide opens a fresh worker
+on entry, unwires the control and closes the worker on exit, and ignores stale
+asynchronous callbacks. If initialization or the worker fails, it hides the
+results and explains how to retry, including restarting a local preview server.
+For other models, adapt the labels, tick formatting, visualization, and summary to
+the declared inputs and the model's actual assumptions.
 
 ## Protocol
 
