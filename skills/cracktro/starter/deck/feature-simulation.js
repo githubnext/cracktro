@@ -1,0 +1,205 @@
+// Add agents and the backlog drains: a live discrete-event queue simulated in a Web Worker (engine/sim.js, simulator.md).
+// The model is illustrative (M/M/c: Poisson arrivals, exponential service); its rates are made up, not measured.
+window.CracktroDeck.slide({
+  id: "feature-simulation",
+  css: `
+    .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; padding: 30px 34px; }
+    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; height: 430px; box-sizing: border-box; padding: 22px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    .ct-sim-svg { width: 100%; height: 100%; min-height: 0; }
+    .ct-sim-svg .grid { stroke: #30363d; stroke-width: 2; }
+    .ct-sim-svg .tick { font: 500 16px var(--mono); fill: #9198a1; }
+    .ct-sim-svg .area { fill: color-mix(in srgb, var(--ac) 18%, transparent); }
+    .ct-sim-svg .line { fill: none; stroke: var(--ac); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+    .ct-sim-agents { display: flex; gap: 12px; align-items: center; color: #9198a1; font: 500 18px var(--mono); letter-spacing: .08em; }
+    .ct-sim-agents i { width: 24px; height: 24px; border: 3px solid #6e7681; border-radius: 50%; transition: background .2s, border-color .2s; }
+    .ct-sim-agents i.busy { border-color: var(--ac); background: var(--ac); }
+    .ct-sim-side { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
+    .ct-sim-metric { padding: 20px 22px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    .ct-sim-metric strong { display: block; margin-top: 10px; color: #f0f6fc; font: 700 50px/1 var(--display); font-variant-numeric: tabular-nums; }
+    .ct-sim-metric.hot strong { color: var(--ac); }
+    .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 23px; }
+  `,
+  build: ({ h, head, em, at, steps }) => {
+    // Agents working the queue at each step: too few, still too few, then enough.
+    const AGENTS = [1, 2, 4];
+    const LIMIT = 80, SPAN = 48;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "ct-sim-svg");
+    svg.setAttribute("viewBox", "0 0 600 320");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = `
+        ${[0, 40, 80].map(n => `<line class="grid" x1="40" x2="600" y1="${300 - (n / LIMIT) * 280}" y2="${300 - (n / LIMIT) * 280}"/><text class="tick" x="30" y="${306 - (n / LIMIT) * 280}" text-anchor="end">${n}</text>`).join("")}
+        <path class="area" d=""/><path class="line" d=""/>
+      `;
+    const slots = h("span", { class: "ct-sim-agents" }, h("span", {}, "BUSY"));
+    const value = () => h("strong", {}, "0");
+    const queued = value(), served = value(), wait = value(), agents = value();
+    const chart = h(
+      "div",
+      { class: "ct-sim-chart", role: "img" },
+      h("div", { class: "ct-demo-label" }, "Illustrative · issues waiting, last 48 sim hours"),
+      svg,
+      slots
+    );
+    const el = h(
+      "section",
+      { class: "slide ct features" },
+      head("Features · live simulation", ["Add agents and the ", em("backlog drains")], "A queue simulated in a worker; press → to add agents."),
+      h(
+        "div",
+        { class: "ct-demo ct-sim-board" },
+        chart,
+        h(
+          "div",
+          { class: "ct-sim-side" },
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Agents"), agents),
+          h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting"), queued),
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Resolved"), served),
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Mean wait"), wait),
+          h("p", { class: "ct-sim-note" }, "3 issues arrive an hour; one agent resolves 1.25. Made-up rates, live seeded model."),
+          at(2, h("p", { class: "ct-sim-note" }, "Four agents outpace arrivals, so the waiting line falls instead of growing."))
+        )
+      )
+    );
+    const aria = [
+      "Illustrative live simulation: with one agent, issues arrive faster than they are resolved and the waiting line climbs.",
+      "Two agents still resolve fewer issues than arrive, so the line keeps growing, only more slowly.",
+      "Four agents resolve more issues than arrive, so the waiting line falls back toward zero.",
+    ];
+    /** @type {any} */
+    let sim = null;
+    const want = () => AGENTS[Number(el.dataset.step) || 0];
+    const paint = () => {
+      chart.setAttribute("aria-label", aria[Number(el.dataset.step) || 0]);
+      if (sim) sim.commands.SetAgents({ agents: want() }).catch(() => {});
+    };
+    const draw = (/** @type {any} */ snap) => {
+      const s = snap.state, hist = s.history;
+      const [area, line] = svg.querySelectorAll("path");
+      const x = (/** @type {number} */ i) => 40 + (i / (SPAN - 1)) * 560, y = (/** @type {number} */ n) => 300 - (Math.min(n, LIMIT) / LIMIT) * 280;
+      const pts = hist.map((/** @type {number} */ n, /** @type {number} */ i) => `${x(i + SPAN - hist.length).toFixed(1)} ${y(n).toFixed(1)}`);
+      line.setAttribute("d", pts.length ? `M${pts.join(" L")}` : "");
+      area.setAttribute("d", pts.length ? `M${x(SPAN - hist.length)} 300 L${pts.join(" L")} L${x(SPAN - 1)} 300Z` : "");
+      while (slots.children.length - 1 < s.agents) slots.append(h("i", {}));
+      while (slots.children.length - 1 > s.agents) slots.lastChild?.remove();
+      [...slots.querySelectorAll("i")].forEach((dot, i) => dot.classList.toggle("busy", i < s.busy));
+    };
+    const st = steps(el, 2, { onStep: paint });
+    // Without sim.js (an older index.html) the slide still shows its frame; the simulator just never starts.
+    const attach = window.CracktroSim ? window.CracktroSim.attach : (/** @type {any} */ slide) => slide;
+    return attach(
+      {
+        id: "feature-simulation",
+        group: "features",
+        reading: { blocks: [
+          { type: "text", text: "An illustrative queue runs live in a Web Worker while the slide is on screen. Three issues arrive an hour and one agent resolves 1.25 an hour, on average. With one agent the waiting line climbs; with two it still grows, more slowly; with four, the agents resolve five an hour and the line drains. The rates are made up; the model is a standard M/M/c queue with seeded randomness." },
+        ] },
+        notes:
+          "What: A live discrete-event simulation (an M/M/c queue) runs in its own Web Worker and publishes its state to this slide; each → sends a SetAgents RPC. Rates are illustrative.\nWhy: When the point is a process, not a fixed picture, computing it shows real dynamics: two agents look like progress but the line still grows.\nWhen: Let the line climb for a few seconds, then press → twice. Leaving the slide stops the worker; see simulator.md to build your own.",
+        el,
+        enter(/** @type {number} */ dir) {
+          st.enter(dir);
+        },
+        leave() {
+          sim = null;
+        },
+        steps: st.steps,
+        onNext: st.onNext,
+        onPrev: st.onPrev,
+      },
+      {
+        autostart: false,
+        sims: {
+          queue: {
+            seed: 42,
+            config: { arrivalRate: 3, serviceRate: 1.25, agents: 1 },
+            // Runs inside the worker: everything it uses is defined here (it cannot see the slide's scope).
+            model: (/** @type {any} */ Sim) => {
+              const exp = (/** @type {() => number} */ random, /** @type {number} */ rate) => -Math.log(1 - random()) / rate;
+              const schedule = (/** @type {any} */ q, /** @type {number} */ t, /** @type {string} */ kind) => {
+                let i = q.events.length;
+                while (i > 0 && q.events[i - 1].t > t) i--;
+                q.events.splice(i, 0, { t, kind });
+              };
+              const begin = (/** @type {any} */ q, /** @type {number} */ arrived, /** @type {number} */ t, /** @type {any} */ ctx) => {
+                q.busy++;
+                q.waitSum += t - arrived;
+                q.started++;
+                schedule(q, t + exp(ctx.random, q.serviceRate), "done");
+              };
+              Sim.simulator({
+                service: "cracktro.starter.v1.AgentQueue",
+                model: "discrete-event",
+                capabilities: { deterministic: true },
+                types: {
+                  Config: { arrivalRate: [1, "double"], serviceRate: [2, "double"], agents: [3, "uint32"] },
+                  State: { queued: [1, "uint32"], busy: [2, "uint32"], agents: [3, "uint32"], served: [4, "uint32"], meanWait: [5, "double"], history: [6, "uint32", "repeated"] },
+                  SetAgentsRequest: { agents: [1, "uint32"] },
+                  SetAgentsResponse: { agents: [1, "uint32"] },
+                },
+                config: "Config",
+                state: "State",
+                speed: 2,
+                init(/** @type {any} */ c, /** @type {any} */ ctx) {
+                  const q = { arrivalRate: c.arrivalRate, serviceRate: c.serviceRate, agents: c.agents, events: [], queue: [], busy: 0, served: 0, started: 0, waitSum: 0, sampleAt: 0, history: [] };
+                  schedule(q, exp(ctx.random, q.arrivalRate), "arrive");
+                  return q;
+                },
+                peek: (/** @type {any} */ q) => q.events[0].t,
+                step(/** @type {any} */ q, /** @type {any} */ ctx) {
+                  const ev = q.events.shift();
+                  // Sample the waiting line once per simulated hour, for the chart.
+                  while (q.sampleAt <= ev.t) {
+                    q.history.push(q.queue.length);
+                    if (q.history.length > 48) q.history.shift();
+                    q.sampleAt++;
+                  }
+                  if (ev.kind === "arrive") {
+                    schedule(q, ev.t + exp(ctx.random, q.arrivalRate), "arrive");
+                    if (q.busy < q.agents) begin(q, ev.t, ev.t, ctx);
+                    else q.queue.push(ev.t);
+                  } else {
+                    q.busy--;
+                    q.served++;
+                    if (q.queue.length && q.busy < q.agents) begin(q, q.queue.shift(), ev.t, ctx);
+                  }
+                  return ev.t;
+                },
+                publicState: (/** @type {any} */ q) => ({
+                  queued: q.queue.length, busy: q.busy, agents: q.agents, served: q.served,
+                  meanWait: q.started ? q.waitSum / q.started : 0, history: q.history,
+                }),
+                commands: {
+                  SetAgents: {
+                    request: "SetAgentsRequest", response: "SetAgentsResponse",
+                    handle(/** @type {any} */ q, /** @type {any} */ req, /** @type {any} */ ctx) {
+                      q.agents = Math.max(1, Math.min(8, req.agents));
+                      while (q.queue.length && q.busy < q.agents) begin(q, q.queue.shift(), ctx.time, ctx);
+                      return { agents: q.agents };
+                    },
+                  },
+                },
+              });
+            },
+          },
+        },
+        async ready(/** @type {any} */ { queue }) {
+          if (!queue.ready) return;
+          sim = queue;
+          queue.bind(agents, "agents");
+          queue.bind(queued, "queued");
+          queue.bind(served, "served");
+          queue.bind(wait, "meanWait", { format: (/** @type {number} */ hrs) => `${hrs.toFixed(1)} h` });
+          queue.onFrame(draw);
+          try {
+            await queue.commands.SetAgents({ agents: want() });
+            await queue.start();
+          } catch {
+            // The slide was left while starting; attach has already closed the simulator.
+          }
+        },
+      }
+    );
+  },
+});

@@ -7,7 +7,12 @@ the slide keeps owning rendering and animation.
 
 Source: `engine/sim.js` (window and worker sides, one file), `engine/sim.proto`
 (generated contract), `sim.mjs` (Node test helper), `sim/` (reference models and
-example slides).
+example slides). The starter deck's `feature-simulation` slide
+(`starter/deck/feature-simulation.js`) is a complete inline-model example.
+
+The scaffold copies `sim.js` into every deck, and a new `index.html` loads it right
+after `runtime.js`. It stays idle until a slide attaches a simulator. On an
+existing page, add `<script defer src="./sim.js"></script>` after the runtime tag.
 
 ## When to use one
 
@@ -60,6 +65,11 @@ reach the others.
 
 A model is a classic worker script that calls `CracktroSim.simulator(def)` once.
 The host injects `CracktroSim`; models do not import anything.
+
+A small model can also live in the slide file: pass a function as `model`, for
+example `model: Sim => Sim.simulator({ ... })`. Its source text is copied into the
+worker, so it cannot use anything from the slide's scope. Define every helper
+inside the function. The starter deck's `feature-simulation` slide works this way.
 
 ```js
 /* global CracktroSim */

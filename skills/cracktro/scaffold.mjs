@@ -11,7 +11,7 @@
 // create({ scheme: "auto" }), whose light mode follows the viewer's prefers-color-scheme or the slide map's switch.
 // --scheme dark keeps it dark for every viewer; --scheme light writes a light skeleton instead: deck.js sets
 // create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto.
-// A new index.html loads every deck/<id>.js in slide-list order before deck.js;
+// A new index.html loads sim.js after runtime.js and every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
 // --voice DIR (default: the layout's `voice` key) names a recorded voice track (index.js plus <id>.webm, built by
@@ -105,6 +105,8 @@ export const ENGINE = [
   "debug.js",
   // Presentation-aware diagnostics for agents (verify/diagnose.mjs): loaded by runtime.js only on controller.diagnose().
   "diagnose.js",
+  // Micro-simulators (window.CracktroSim, simulator.md): idle until a slide attaches one, which runs it in a Worker.
+  "sim.js",
   "fonts/MonaspaceNeonVF.woff",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",
@@ -299,6 +301,7 @@ ${scheme === "dark" ? "" : `${scheme === "light" ? loaderLight : loaderAuto}
     <noscript>This interactive talk requires JavaScript.</noscript>
 ${loaderBody(title)}
     <script defer src="./runtime.js"></script>
+    <script defer src="./sim.js"></script>
     <script defer src="./captions.js"></script>
 ${voice ? `    <script defer src="./voice/index.js"></script>
 ` : ""}${slideScripts(slides)}    <script defer src="./deck.js"></script>
