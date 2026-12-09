@@ -2458,6 +2458,16 @@
   canvas.gridc { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
   .wash.cover + canvas.gridc { z-index: 4; }
   .wash.on { opacity: 1; }
+  /* browser print (Ctrl/Cmd+P, Save as PDF): the current slide on one stage-sized page, unscaled, colours kept;
+     Share > PDF exports every slide; the reader keeps the browser's paper. The stage sits at the page origin, since
+     print fragments its untransformed box, and clips its overflow, which would otherwise shrink the page to fit. */
+  @page cracktro-slide { size: ${W}px ${H}px; margin: 0; }
+  @media print {
+    :root, *, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html:not(.cracktro-reading), body:not(.cracktro-reading) { width: ${W}px; height: ${H}px; overflow: hidden; page: cracktro-slide; }
+    body:not(.cracktro-reading) > :not(canvas.bg, .wash, canvas.gridc, .stage) { display: none !important; }
+    body:not(.cracktro-reading) > .stage { left: 0; top: 0; transform: none !important; transition: none !important; overflow: clip; }
+  }
   .wash::after { content: ""; position: absolute; inset: 0;
     background: radial-gradient(ellipse 55% 60% at 50% 58%, transparent 30%, var(--wash-4, #1c0204b0) 70%, var(--wash-5, #050000f0) 100%); }
   .wash.on::after { animation: omen 7s ease-in-out infinite; }
@@ -4917,14 +4927,27 @@
         else localStorage.removeItem(SCHEME_KEY);
       } catch {}
     };
-    if (SCHEME === "auto")
-      prefersLight.addEventListener("change", () => {
-        if (schemePick) {
-          schemePick = null;
-          savePick();
-        }
-        restyle();
+    // Chromium prints under prefers-color-scheme: light, so a print keeps the scheme on screen: the deck acts only on
+    // a system value it has not acted on, outside a print.
+    let printing = false,
+      systemLight = prefersLight.matches;
+    const onSystemScheme = () => {
+      if (printing || prefersLight.matches === systemLight) return;
+      systemLight = prefersLight.matches;
+      if (schemePick) {
+        schemePick = null;
+        savePick();
+      }
+      restyle();
+    };
+    if (SCHEME === "auto") {
+      prefersLight.addEventListener("change", onSystemScheme);
+      addEventListener("beforeprint", () => (printing = true));
+      addEventListener("afterprint", () => {
+        printing = false;
+        onSystemScheme();
       });
+    }
     // Light mode switch (slide map, controller.scheme(mode)): only scheme "auto" decks switch; a pick that matches the
     // system preference is forgotten so the deck keeps following it.
     /** @param {"dark" | "light" | null} mode */

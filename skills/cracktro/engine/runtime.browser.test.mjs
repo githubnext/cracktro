@@ -810,6 +810,28 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       const fixed = await page("?motion=0&scheme=dark", 1280, 720);
       assert.deepEqual(await fixed.evaluate(() => [!!document.querySelector(".cr-smp-scheme"), CracktroDeck.deck().scheme("light")]), [false, "dark"], "only auto decks switch");
     });
+
+    await t.test("browser print puts the current slide on one stage-sized page and keeps the scheme on screen", async () => {
+      const p = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const { data } = await p.send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
+      const doc = Buffer.from(data, "base64").toString("latin1");
+      assert.equal(doc.match(/\/Type\s*\/Page[^s]/g)?.length, 1, "the stage is not fragmented across pages");
+      assert.deepEqual(doc.match(/\/MediaBox\s*\[([^\]]*)\]/)?.[1].trim().split(/\s+/).map(Math.round), [0, 0, 1200, 675], "a 1600 × 900 px stage page");
+      await p.send("Emulation.setEmulatedMedia", { media: "print" });
+      assert.deepEqual(await p.evaluate(() => {
+        const r = document.querySelector(".stage").getBoundingClientRect();
+        return [r.x, r.y, r.width, r.height, getComputedStyle(document.querySelector(".cr-smb")).display];
+      }), [0, 0, 1600, 900, "none"], "the unscaled stage at the page origin, without the deck chrome");
+      await p.send("Emulation.setEmulatedMedia", { media: "" });
+      // Chromium prints under prefers-color-scheme: light; a change during the print waits until it ends
+      const frames = () => p.evaluate(() => new Promise(done => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 100)));
+      await p.evaluate(() => dispatchEvent(new Event("beforeprint")));
+      await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+      await frames();
+      assert.equal(await p.evaluate(() => document.documentElement.dataset.scheme), "dark");
+      await p.evaluate(() => dispatchEvent(new Event("afterprint")));
+      assert.equal(await p.evaluate(() => document.documentElement.dataset.scheme), "light", "a lasting system change applies after the print");
+    });
     await t.test("accessibility color-vision themes derive dark palettes, persist and restore original colors", async () => {
       const p = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
       const probe = () => {
