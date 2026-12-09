@@ -120,6 +120,8 @@ test("dial, fader, band and switch paint and constrain their values", () => {
   track.fire("pointerdown", { pointerId: 2, clientX: 0, clientY: 0, button: 0 });
   track.fire("pointermove", { pointerId: 2, clientX: 110, clientY: 0 });
   assert.equal(f.value, 75, "jogging 110px of 220 scrubs half the range");
+  const rate = K.fader({ min: 0.5, max: 2.5, step: 0.25, value: 1.25, unit: "/h" });
+  assert.match(rate.el.byRole("slider")[0].attrs["aria-valuetext"], /^1\.25\b/, "readouts keep the step's decimals");
 
   const b = K.band({ label: "Spectrum", min: 380, max: 750, step: 1, value: [450, 600] });
   const [lo, hi] = b.el.byRole("slider");

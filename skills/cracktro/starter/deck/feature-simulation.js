@@ -5,7 +5,12 @@ window.CracktroDeck.slide({
   id: "feature-simulation",
   css: `
     .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; padding: 30px 34px; }
-    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; height: 430px; box-sizing: border-box; padding: 22px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    .ct-sim-left { display: grid; gap: 14px; align-content: start; }
+    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; height: 300px; box-sizing: border-box; padding: 20px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    /* The reader's knob panel (engine/knobs.js), sized in em so one font-size scales it to the slide. */
+    .ct-sim-knobs { min-height: 190px; }
+    .ct-sim-knobs .crk-panel { font-size: 15px; padding: .2em 1em; border-radius: 16px; }
+    .ct-sim-knobs .crk-row { padding: .5em .2em; justify-content: space-between; }
     .ct-sim-plot { min-height: 0; }
     .ct-sim-svg { width: 100%; height: 100%; min-height: 0; }
     .ct-sim-svg .grid { stroke: #30363d; stroke-width: 2; }
@@ -13,19 +18,6 @@ window.CracktroDeck.slide({
     .ct-sim-svg .area { fill: color-mix(in srgb, var(--ac) 18%, transparent); }
     .ct-sim-svg .line { fill: none; stroke: var(--ac); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
     .ct-sim-foot { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .ct-sim-controls { display: flex; gap: 14px; align-items: center; color: #9198a1; font: 500 17px var(--mono); }
-    .ct-sim-controls label { display: flex; gap: 10px; align-items: center; }
-    .ct-sim-controls input { width: 140px; accent-color: var(--ac); }
-    .ct-sim-controls button { padding: 8px 14px; border: 1px solid var(--ac); border-radius: 10px; background: transparent; color: #f0f6fc; font: inherit;
-      transition: background .15s, color .15s, transform .1s, box-shadow .3s; }
-    /* The deck pins the arrow cursor everywhere (!important); live reader controls opt back into the pointer. */
-    .ct-sim-controls button:enabled, .ct-sim-controls input:enabled { cursor: pointer !important; }
-    .ct-sim-controls button:enabled:hover { background: color-mix(in srgb, var(--ac) 18%, transparent); }
-    .ct-sim-controls button:enabled:active { transform: scale(.95); background: color-mix(in srgb, var(--ac) 32%, transparent); }
-    .ct-sim-controls button:focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
-    .ct-sim-controls button.sent { background: var(--ac); color: #0d1117; box-shadow: 0 0 0 6px color-mix(in srgb, var(--ac) 30%, transparent); }
-    .ct-sim-controls button:disabled, .ct-sim-controls input:disabled { opacity: .4; }
-    @media (prefers-reduced-motion: reduce) { .ct-sim-controls button { transition: none; } .ct-sim-controls button:enabled:active { transform: none; } }
     .ct-sim-agents { display: flex; gap: 12px; align-items: center; color: #9198a1; font: 500 18px var(--mono); letter-spacing: .08em; }
     .ct-sim-agents i { width: 24px; height: 24px; border: 3px solid #6e7681; border-radius: 50%; transition: background .2s, border-color .2s; }
     .ct-sim-agents i.busy { border-color: var(--ac); background: var(--ac); }
@@ -51,25 +43,25 @@ window.CracktroDeck.slide({
     const slots = h("span", { class: "ct-sim-agents" }, h("span", {}, "BUSY"));
     const value = () => h("strong", {}, "0");
     const queued = value(), rate = value(), wait = value(), agents = value(), versus = h("small", {}, "");
-    // Reader input: an agents slider and a burst button, wired to the simulator's declared inputs once it is ready.
-    const slider = h("input", { type: "range", min: "1", max: "8", step: "1", value: "1", disabled: "", "aria-label": "Agents" });
-    const burst = h("button", { type: "button", disabled: "" }, "Send 10 issues");
+    // Reader input: a knob panel (agents, arrivals, fix rate, a burst and RESET), built from the simulator's declared
+    // inputs once it and engine/knobs.js are ready. Until then (or without the kit) the slot stays empty.
+    const knobs = h("div", { class: "ct-sim-knobs", role: "group", "aria-label": "Simulation controls" });
     const plot = h("div", { class: "ct-sim-plot", role: "img" }, svg);
     const chart = h(
       "div",
       { class: "ct-sim-chart" },
       h("div", { class: "ct-demo-label" }, "Illustrative · issues waiting, last 48 sim hours"),
       plot,
-      h("div", { class: "ct-sim-foot" }, slots, h("div", { class: "ct-sim-controls" }, h("label", {}, "AGENTS", slider), burst))
+      h("div", { class: "ct-sim-foot" }, slots)
     );
     const el = h(
       "section",
       { class: "slide ct features" },
-      head("Features · live simulation", ["Add agents and the ", em("backlog drains")], "A queue simulated in a worker; press → to add agents."),
+      head("Features · live simulation", ["Add agents and the ", em("backlog drains")], "A queue simulated in a worker; press → to add agents, or turn the knobs."),
       h(
         "div",
         { class: "ct-demo ct-sim-board" },
-        chart,
+        h("div", { class: "ct-sim-left" }, chart, knobs),
         h(
           "div",
           { class: "ct-sim-side" },
@@ -119,7 +111,7 @@ window.CracktroDeck.slide({
           { type: "text", text: "An illustrative queue runs live in a Web Worker while the slide is on screen. Three issues arrive an hour and one agent resolves 1.25 an hour, on average. The waiting line drains only once the agents' combined fix rate exceeds arrivals. With one agent (1.25 an hour) it climbs; with two (2.5) it still grows, more slowly; with four (5) it drains. The rates are made up; the model is a standard M/M/c queue with seeded randomness." },
         ] },
         notes:
-          "What: A live discrete-event simulation (an M/M/c queue) runs in its own Web Worker and publishes its state to this slide; each → (or the slider) sends an Input RPC; “Send 10 issues” injects a burst. Rates are illustrative.\nWhy: A threshold pattern (simulation/SKILL.md): the line drains only once fix rate exceeds arrivals. Two agents look like progress but stay under the threshold.\nWhen: Let the line climb for a few seconds, then press → twice. Invite a prediction, then click “Send 10 issues” at four agents: the spike drains. Leaving the slide stops the worker; see simulator.md to build your own.",
+          "What: A live discrete-event simulation (an M/M/c queue) runs in its own Web Worker and publishes its state to this slide; each → (or the AGENTS knob) sends an Input RPC; “+10 issues” injects a burst. The ARRIVALS dial and FIX RATE fader (engine/knobs.js, chosen by each input's control hint) move the threshold; RESET restores the made-up rates.\nWhy: A threshold pattern (simulation/SKILL.md): the line drains only once fix rate exceeds arrivals. Two agents look like progress but stay under the threshold.\nWhen: Let the line climb for a few seconds, then press → twice. Invite a prediction, then press “+10 issues” at four agents: the spike drains. Then turn ARRIVALS up past 5 an hour and watch it climb again. Leaving the slide stops the worker; see simulator.md to build your own.",
         el,
         enter(/** @type {number} */ dir) {
           st.enter(dir);
@@ -127,8 +119,7 @@ window.CracktroDeck.slide({
         leave() {
           sim = null;
           for (const off of unwire.splice(0)) off();
-          slider.setAttribute("disabled", "");
-          burst.setAttribute("disabled", "");
+          knobs.replaceChildren();
         },
         steps: st.steps,
         onNext: st.onNext,
@@ -160,19 +151,24 @@ window.CracktroDeck.slide({
                 capabilities: { deterministic: true },
                 types: {
                   Config: { arrivalRate: [1, "double"], serviceRate: [2, "double"] },
-                  State: { queued: [1, "uint32"], busy: [2, "uint32"], agents: [3, "uint32"], meanWait: [5, "double"], history: [6, "uint32", "repeated"] },
-                  Input: { agents: [1, "uint32"], burst: [2, "uint32"] },
+                  State: { queued: [1, "uint32"], busy: [2, "uint32"], agents: [3, "uint32"], meanWait: [5, "double"], history: [6, "uint32", "repeated"],
+                    arrivalRate: [7, "double"], serviceRate: [8, "double"] },
+                  Input: { agents: [1, "uint32"], burst: [2, "uint32"], arrivals: [3, "double"], fixRate: [4, "double"] },
                 },
                 config: "Config",
                 state: "State",
-                // What the reader can change: the agents slider and a one-shot burst of arrivals.
+                // What the reader can change; each `control` hint picks a knobs.js component for the panel.
                 input: "Input",
                 inputs: {
-                  agents: { label: "Agents", min: 1, max: 8, default: 1 },
-                  burst: { label: "Send 10 issues", trigger: true, min: 1, max: 50, default: 10 },
+                  agents: { label: "Agents", min: 1, max: 8, default: 1, control: "knob" },
+                  arrivals: { label: "Arrivals", min: 1, max: 6, step: 0.5, default: 3, unit: "/h", control: "dial" },
+                  fixRate: { label: "Fix rate", min: 0.5, max: 2.5, step: 0.25, default: 1.25, unit: "/h", control: "fader" },
+                  burst: { label: "+10 issues", trigger: true, min: 1, max: 50, default: 10 },
                 },
                 onInput(/** @type {any} */ q, /** @type {any} */ v, /** @type {any} */ ctx) {
                   if (v.agents !== undefined) q.agents = v.agents;
+                  if (v.arrivals !== undefined) q.arrivalRate = v.arrivals;
+                  if (v.fixRate !== undefined) q.serviceRate = v.fixRate;
                   for (let i = 0; i < (v.burst || 0); i++) q.queue.push(ctx.time);
                   while (q.queue.length && q.busy < q.agents) begin(q, q.queue.shift(), ctx.time, ctx);
                 },
@@ -204,6 +200,7 @@ window.CracktroDeck.slide({
                 publicState: (/** @type {any} */ q) => ({
                   queued: q.queue.length, busy: q.busy, agents: q.agents,
                   meanWait: q.started ? q.waitSum / q.started : 0, history: q.history,
+                  arrivalRate: q.arrivalRate, serviceRate: q.serviceRate,
                 }),
               });
             },
@@ -215,26 +212,20 @@ window.CracktroDeck.slide({
           queue.bind(agents, "agents");
           queue.bind(queued, "queued");
           // The cause beside the effect: fix capacity against the arrival rate, labelled rather than colour-coded.
-          queue.bind(rate, "agents", { format: (/** @type {number} */ n) => `${n * FIX}/h` });
-          queue.bind(versus, "agents", { format: (/** @type {number} */ n) => `${n * FIX > ARRIVE ? "above" : "below"} ${ARRIVE}/h arriving` });
+          queue.bind(rate, (/** @type {any} */ s) => `${+(s.state.agents * s.state.serviceRate).toFixed(2)}/h`);
+          queue.bind(versus, (/** @type {any} */ s) => {
+            const fix = s.state.agents * s.state.serviceRate, arrive = s.state.arrivalRate;
+            return `${fix > arrive ? "above" : "below"} ${+arrive.toFixed(2)}/h arriving`;
+          });
           queue.bind(wait, "meanWait", { format: (/** @type {number} */ hrs) => `${hrs.toFixed(1)} h` });
           queue.onFrame(draw);
-          // Confirm each burst: the button lights up briefly on every click.
-          /** @type {any} */
-          let flash = 0;
-          const sent = () => {
-            clearTimeout(flash);
-            burst.classList.add("sent");
-            flash = setTimeout(() => burst.classList.remove("sent"), 350);
-          };
-          burst.addEventListener("click", sent);
-          unwire = [
-            queue.control(slider, "agents"),
-            queue.control(burst, "burst"),
-            () => { burst.removeEventListener("click", sent); clearTimeout(flash); burst.classList.remove("sent"); },
-          ];
-          slider.removeAttribute("disabled");
-          burst.removeAttribute("disabled");
+          // Hardware-style panel: the knob, dial and fader come from each input's `control` hint; the trigger is a button.
+          const kit = await window.CracktroSim?.knobs?.().catch(() => null);
+          if (kit && sim === queue) {
+            const panel = queue.panel([["agents", "arrivals", "fixRate", { name: "burst", icon: "bolt" }]]);
+            knobs.replaceChildren(panel.el);
+            unwire = [() => panel.close()];
+          }
           try {
             await queue.input({ agents: want() });
             await queue.start();

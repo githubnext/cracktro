@@ -169,8 +169,9 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
     const q = step > 0 ? min + Math.round((v - min) / step) * step : v;
     return clamp(Number(q.toFixed(10)), min, max);
   };
+  // Shows as many decimals as the step has (0.25 → 2, 0.5 → 1), up to 4.
   const fmtNum = (/** @type {number} */ v, /** @type {number} */ step) => {
-    const d = step > 0 && step < 1 ? Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)) : 0;
+    const d = step > 0 && step < 1 ? Math.min(4, Math.max(1, (String(Number(step.toFixed(4))).split(".")[1] || "").length)) : 0;
     return v.toFixed(d);
   };
   /** Relative pointer drag: calls move(dx, dy, event) from the press point, with pointer capture. */
