@@ -160,7 +160,7 @@ window.CracktroDeck.slide({
         "What: Sound as a declaration for CracktroDeck.synth: band music and named in-slide sounds are lists of voice events. Each step adds one real entry from this deck's sounds (chime, chord, sweep), draws it on a pitch-over-time score and plays it; the peak greys in what the runtime adds: bell overtones, the pad's filter sweep, echo.\nWhy: Data is easy to prompt, review and restyle; the runtime owns the audio graph, mute, skin styling and the in-slide sound window.\nWhen: Add a named sound for a moment that deserves one; set a slide's techno level (0 to 1) for the built-in techno bed, which rolls across slides until one without it; drop to a function of the voice kit only for loops or sequencers.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
         mute();
       },
       tick: mute,

@@ -157,7 +157,7 @@ window.CracktroDeck.slide({
         "What: A live flow whose nodes each carry an evidence config: a few verbatim lines of gh-aw's daily-doc-updater.md bundled in the deck and pinned to a commit. The steps move the proof from a slide-level corner button onto the agent node, open its panel, then close it with Esc. Click any node, or tab to it and press Enter, to open the real panel.\nWhy: A corner button cannot say which claim it backs; on the node, each claim carries its own proof. Readers inspect the exact lines without a network request, and the slide's clock and animations hold while the panel is open, so Esc returns to the same node and step.\nWhen: Pass evidence to the aw.agent, person or aw.box that represents the source whenever a slide makes a verifiable claim; use CracktroDeck.evidence(cfg) beside the claim only when no node represents it. The slide-level evidence field is deprecated.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

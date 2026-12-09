@@ -71,7 +71,7 @@ window.CracktroDeck.slide({
         "What: A code listing beside the preview it builds. head, card and keys come from the runtime; each line and its part share a data-lit list, so reveal lights both on that step. The last step lights reveal's onStep, which has been updating the step counter all along.\nWhy: The step lives in the markup, so a slide needs no paint function to keep highlights and steps in sync, and every deck gets the same heading, card and key caps.\nWhen: Use head, card and keys for any slide's heading, cards and shortcuts; use data-lit for highlights tied to steps and onStep for anything else that follows the step.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

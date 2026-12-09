@@ -208,10 +208,8 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         return [css.opacity, css.outlineStyle, css.transform];
       }));
       await go("feature-data-story");
-      // This slide starts at its still frame in reduced motion. Walk back to its first frame.
-      assert.deepEqual(await step(-1), [2, 3]);
-      assert.deepEqual(await step(-1), [1, 3]);
-      assert.deepEqual(await step(-1), [0, 3]);
+      // Reduced motion removes animation, not steps: entering forward starts at the first frame.
+      assert.deepEqual(await p.evaluate(() => CracktroDeck.deck().state().steps), [0, 3]);
       assert.deepEqual((await metrics()).slice(0, 2), [["1", "solid", "none"], ["0.16", "none", "none"]]);
       assert.deepEqual(await step(1), [1, 3]);
       assert.deepEqual((await metrics()).slice(0, 2), [["1", "none", "none"], ["1", "solid", "none"]]);

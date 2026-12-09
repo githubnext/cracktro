@@ -118,7 +118,7 @@ Rules:
   4. the domain takeaway, matching the title
 
   These are the four levels of Lundgard & Satyanarayan 2022.
-- **Motion and colour.** Follow Chartability (Elavsky et al. 2022): no colour-only encoding, no flashing, and reduced motion renders the final state (`CracktroDeck.reducedMotion()`).
+- **Motion and colour.** Follow Chartability (Elavsky et al. 2022): no colour-only encoding, no flashing, and reduced motion renders each step's final state without the transition (`CracktroDeck.reducedMotion()`) and still starts the story at its first step.
 - **Sound is only ever redundant.** A tick per step or a cue at a threshold crossing is fine; never put a fact only in sound (sonification literature: Flowers et al. 2005).
 
 ## 8. Data story recipes
@@ -152,7 +152,7 @@ Each recipe lists its states in step order; one state is one presenter step. Rec
 6. Animation has a named role; marks keep their identity across steps; compound changes are staged; every step ends on a readable static frame.
 7. Each number is labelled measured (n, period, source, evidence, refresh) or illustrative (a persistent label); big numbers have a perspective. Unknown is not zero: a count no query measured shows as a bound (`≤ 2`) or `?`, with the reason in the notes, never as 0.
 8. The scale kind matches the data (sequential, diverging or categorical), is uniform and colour-blind safe, and status is never colour-only.
-9. Each chart state has a four-level `aria-label`; reduced motion shows the final state; nothing flashes; sound is redundant.
+9. Each chart state has a four-level `aria-label`; reduced motion shows each step's final state, starting from the first step; nothing flashes; sound is redundant.
 10. The voice captions name the Peak number at the step that reveals it.
 
 ## Sources

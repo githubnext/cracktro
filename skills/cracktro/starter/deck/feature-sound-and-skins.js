@@ -68,7 +68,7 @@ window.CracktroDeck.slide({
         "What: An illustrative scheduled run fans out to three agents (research, a fix, the docs), their results rejoin at one maintainer, and the maintainer decides each one: accept, merge or ask for changes. Packets move only on the step that introduces their path. The lanes borrow the swimlane style of the gh-aw deck's event-driven hand-offs.\nWhy: A moving signal draws the eye across a branching flow one hand-off at a time, so the build lands on the human decision instead of showing every path at once.\nWhen: Press → for the fan-out, the return and the decision; with reduced motion the packets stay hidden and the labelled paths carry the flow. Then continue to the interactive scene.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
       },
       steps: st.steps,
       onNext: st.onNext,

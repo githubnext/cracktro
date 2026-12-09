@@ -883,7 +883,7 @@ test("show-evidence pins each flow node's evidence and steps from corner button 
   assert.deepEqual(Array.from(slide.steps()), [0, 3]);
 });
 
-test("starter chart builds an honest, accessible data story and supports reduced motion", () => {
+test("starter chart builds an honest, accessible data story", () => {
   const slide = loadStarter().find(item => item.id === "feature-data-story");
   const nodes = slide.el.descendants();
   const chart = nodes.find(node => node.classList.contains("ct-chart"));
@@ -916,9 +916,19 @@ test("starter chart builds an honest, accessible data story and supports reduced
   slide.enter(1);
   assert.deepEqual(states(), [["current"], ["future"], ["future"], ["future"]]);
 
-  const still = loadStarter(true).find(item => item.id === "feature-data-story");
-  still.enter(1);
-  assert.equal(still.el.dataset.step, "3");
+});
+
+test("starter slides keep their in-slide steps under reduced motion", () => {
+  const ids = ["anatomy-of-a-slide", "data-driven-augmentation", "design-a-theme", "feature-data-story", "feature-sound-and-skins", "feature-stage", "feature-tooltips", "feature-visual-concepts", "how-the-voice-works", "prompt-a-data-story", "prompt-the-skill", "runtime-slide-parts", "show-evidence", "sound-is-data"];
+  const stepped = loadStarter(true).filter(slide => ids.includes(slide.id));
+  assert.equal(stepped.length, ids.length);
+  for (const slide of stepped) {
+    slide.enter(1);
+    const [, last] = slide.steps();
+    assert.deepEqual(Array.from(slide.steps()), [0, last], `${slide.id} enters forward at its first step`);
+    slide.enter(-1);
+    assert.deepEqual(Array.from(slide.steps()), [last, last], `${slide.id} enters backward at its last step`);
+  }
 });
 
 test("starter layered checks add one layer per step before the packet and still frame", () => {
@@ -934,9 +944,6 @@ test("starter layered checks add one layer per step before the packet and still 
   });
   assert.match(svg.innerHTML, /data-step="4"[^>]*><circle class="packet"/);
   assert.equal(parseSlides(starterSlides("Talk")).find(item => item.id === "feature-stage").visualization.status, "classified");
-  const still = loadStarter(true).find(item => item.id === "feature-stage");
-  still.enter(1);
-  assert.equal(still.el.dataset.step, "5");
 });
 
 test("starter agent loop takes two laps before the answer and keeps its beats under reduced motion", () => {
@@ -981,9 +988,6 @@ test("starter visualization demo morphs one dataset through three recorded conce
   assert.equal(record.status, "classified");
   assert.deepEqual(record.techniques, ["bar-chart", "strip-plot", "unit-chart"]);
   for (const technique of record.techniques) assert.match(slide.el.textContent, new RegExp(technique));
-  const still = loadStarter(true).find(item => item.id === "feature-visual-concepts");
-  still.enter(1);
-  assert.equal(still.el.dataset.step, "3");
 });
 
 test("starter data slide redraws only the edited row's card and holds a measured row until it has provenance", () => {
@@ -1010,9 +1014,6 @@ test("starter data slide redraws only the edited row's card and holds a measured
   assert.ok(shown("gh run list") && !shown("held by check"));
   slide.onPrev();
   assert.ok(!slots[3].classList.contains("drawn"));
-  const still = loadStarter(true).find(item => item.id === "data-driven-augmentation");
-  still.enter(1);
-  assert.equal(still.el.dataset.step, "4");
 });
 
 test("starter anatomy slide lights each half, then renames it in both while the id stays lit", () => {
@@ -1034,10 +1035,9 @@ test("starter anatomy slide lights each half, then renames it in both while the 
   assert.ok(lit().some(text => text.startsWith("talk/#anatomy-of-a-slide")));
   slide.onPrev();
   assert.ok(!lit().some(text => text.includes("id:")));
-  const still = loadStarter(true).find(item => item.id === "anatomy-of-a-slide");
-  still.enter(1);
-  assert.equal(still.el.dataset.step, "4");
-  assert.deepEqual(still.el.descendants().filter(node => node.classList.contains("cr-reveal-lit")), []);
+  while (slide.onNext());
+  assert.equal(slide.el.dataset.step, "4");
+  assert.deepEqual(lit(), []);
 });
 
 test("sound demo reopens its cue window before playing a reveal", () => {

@@ -214,7 +214,7 @@ window.CracktroDeck.slide({
         "What: The real Projector entry from SKINS, applied to a miniature of this slide one key at a time: dark changes the background, tokens and type the chrome and text, sound the synth. At the peak the same entry flips every band while no slide code changes; the last step invites T, which cycles the real deck.\nWhy: Rooms differ, from bright projectors to calm kiosks, and data-only skins restyle the whole deck without touching slide code or the runtime.\nWhen: Ask the /cracktro skill (its theme guide) for a new skin with a one-line brief; it checks text contrast of 7:1, muted 4:1, on every band.",
       el,
       enter(dir) {
-        st.enter(CracktroDeck.reducedMotion() ? -1 : dir);
+        st.enter(dir);
         shown = "";
         live();
       },
