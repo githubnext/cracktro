@@ -33,7 +33,7 @@ window.CracktroDeck.slide({
     .ct-ps-tile span { font: 600 13px/1 var(--mono); letter-spacing: .05em; flex: none; text-transform: uppercase; color: var(--ac); opacity: var(--on); }
     @media (prefers-reduced-motion: reduce) { .ct-ps-w { animation: none; } .ct-ps-say, .ct-ps-route, .ct-ps-tile, .ct-ps-seg::after { transition: none; } }
   `,
-  build: ({ h, row, head, em, steps }) => {
+  build: ({ h, s, row, head, em, steps }) => {
     // Shelf rows (top 44 + 62·row); wired guides sit in the left column so wires never cross a tile.
     const shelf = [
       ["mechanics.md", "storytelling.md"],
@@ -48,12 +48,14 @@ window.CracktroDeck.slide({
     const tiles = shelf.flatMap((pair, r) =>
       pair.map((name, c) => h("div", { class: `ct-ps-tile${name.startsWith("+") ? " more" : ""}`, "data-s": lit[name] || "", style: { left: `${1070 + c * 295}px`, top: `${44 + r * 62}px` } }, h("code", {}, name), lit[name] ? h("span", {}, "loaded") : null))
     );
-    const wires = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    wires.setAttribute("class", "ct-ps-wires");
-    wires.setAttribute("viewBox", "0 0 1640 470");
-    wires.setAttribute("aria-hidden", "true");
-    const wire = (row, s) => `<path class="ct-ps-w" data-s="${s}" d="M980 356 C1026 356 1024 ${69 + row * 62} 1070 ${69 + row * 62}"/>`;
-    wires.innerHTML = `<path class="ct-ps-w" data-s="1 2 3 4" d="M470 240 H560"/>${wire(1, "2")}${wire(2, "2")}${wire(3, "2")}${wire(5, "3 4")}`;
+    const wire = (row, steps) => s("path", { class: "ct-ps-w", "data-s": steps, d: `M980 356 C1026 356 1024 ${69 + row * 62} 1070 ${69 + row * 62}` });
+    const wires = s("svg", { class: "ct-ps-wires", viewBox: "0 0 1640 470", "aria-hidden": "true" },
+      s("path", { class: "ct-ps-w", "data-s": "1 2 3 4", d: "M470 240 H560" }),
+      wire(1, "2"),
+      wire(2, "2"),
+      wire(3, "2"),
+      wire(5, "3 4")
+    );
     const seg = (text, tag) => h("span", tag ? { class: "ct-ps-seg", "data-tag": tag } : { class: "ct-ps-seg" }, text);
     const prompt = (s, ...lines) => h("div", { class: "ct-ps-say", "data-s": s }, lines.map(l => h("span", {}, ...[].concat(l))));
     const route = (s, ...kids) => h("div", { class: "ct-ps-route", "data-s": s }, ...kids);

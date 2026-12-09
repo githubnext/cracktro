@@ -495,7 +495,7 @@ Icons: use only names in the runtime's `aw.icons` (check `Object.keys(CracktroDe
 an unknown name throws when the slide builds. See `mechanics.md` for the
 accepted names, `AwIconName` type and reserved CSS namespace. Do not invent
 Octicon names from another library. The runtime `h()` sets attributes as properties when they
-exist on the element; use `innerHTML` for raw SVG markup. Set CSS variables as attributes or inside `style`
+exist on the element; build SVG children with `s(tag, attrs, ...children)`. Set CSS variables as attributes or inside `style`
 (`h("div", { "--w": "40%" })` or `style: { "--w": "40%" }`). `aw.svg` and `aw.iconSvg` output carries no
 width or height: put it in a sized wrapper (`span` with explicit px, inner `svg { width: 100%; height: 100% }`)
 or it fills its container.

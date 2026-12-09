@@ -29,7 +29,7 @@ if (mockWebMcp) {
 }
 </script>
 <script src="/runtime.js"></script><script>
-const {h,aw,evidence}=CracktroDeck;
+const {h,s,aw,evidence}=CracktroDeck;
 let step=0,until=0;
 const first={
   id:"first",group:"dark",el:h("section",{class:"slide fixture"},
@@ -40,8 +40,8 @@ const first={
     h("b",{class:"keep"},"Kept"),h("b",{class:"inl",style:{color:"#79c0ff",border:"1px solid rgba(240, 246, 252, 0.5)"}},"Inline"),
     h("div",{class:"mix-bg",style:{background:"color-mix(in srgb, var(--tan), #0d1117)"}}),
     h("div",{class:"gradient-bg"}),
-    aw.svg("0 0 4 4",'<rect class="svgfill" width="4" height="4" fill="#f0f6fc"/>'),
-    aw.svg("0 0 520 150",aw.pill({x:100,y:75,w:160,label:"Helper"})+aw.box({id:"tipBox",x:320,y:75,icon:"pr",tooltip:{title:"Pull request <draft>",text:"Line one\\nLine two"}})+aw.box({id:"evBox",x:450,y:75,icon:"issue",evidence:{kind:"issue",title:"Node evidence",href:"https://github.com/acme/demo/issues/2",first:1,lines:["Node excerpt"]}})),
+    aw.svg({viewBox:"0 0 4 4"},s("rect",{class:"svgfill",width:4,height:4,fill:"#f0f6fc"})),
+    aw.svg({viewBox:"0 0 520 150"},aw.pill({x:100,y:75,w:160,label:"Helper"}),aw.box({id:"tipBox",x:320,y:75,icon:"pr",tooltip:{title:"Pull request <draft>",text:"Line one\\nLine two"}}),aw.box({id:"evBox",x:450,y:75,icon:"issue",evidence:{kind:"issue",title:"Node evidence",href:"https://github.com/acme/demo/issues/2",first:1,lines:["Node excerpt"]}})),
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
   enter(dir){step=dir<0?2:0;until=0;this.el.querySelector(".snapshot-patch").style.background="blue"},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;this.el.querySelector(".snapshot-patch").style.background=step===1?"red":"lime";until=performance.now()+80;return true},
   onPrev(){if(!step)return false;step--;return true},steps:()=>[step,2],
@@ -577,19 +577,21 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       });
       assert.deepEqual(result, { text: "namevalue0", children: ["name", "value"] });
     });
-    await t.test("public h renders inline SVG markup in the SVG namespace", async () => {
+    await t.test("public DOM helpers compose SVG children and keep markup-like labels literal", async () => {
       const p = await page("?motion=0");
       const result = await p.evaluate(() => {
-        const { h } = window.CracktroDeck;
+        const { h, s, aw } = window.CracktroDeck;
+        const label = "<tspan>hi</tspan> & bye";
         const el = h("svg", { class: "diagram", viewBox: "0 0 100 20", width: 100,
-          role: "img", "aria-label": "Diagram",
-          innerHTML: '<text x="0" y="15">hi</text><rect width="10" height="10"/>' });
+          role: "img", "aria-label": "Diagram" },
+          s("text", { x: 0, y: 15 }, label), [null, [s("rect", { width: 10, height: 10 })]]);
         const host = h("div", { style: { "--probe": "1" } }, [el]);
         document.querySelector(".fixture").append(host);
         const [text, rect] = el.children;
         return {
           svg: el instanceof SVGSVGElement,
           text: text instanceof SVGTextElement && text.textContent,
+          plain: !text.childElementCount && aw.pill({ x: 0, y: 0, w: 100, label }).querySelector("text").firstChild.nodeType === Node.TEXT_NODE,
           rect: rect instanceof SVGRectElement && rect.getBBox().width,
           width: el.getAttribute("width"),
           viewBox: el.getAttribute("viewBox"),
@@ -599,9 +601,34 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         };
       });
       assert.deepEqual(result, {
-        svg: true, text: "hi", rect: 10, width: "100", viewBox: "0 0 100 20",
+        svg: true, text: "<tspan>hi</tspan> & bye", plain: true, rect: 10, width: "100", viewBox: "0 0 100 20",
         className: "diagram", label: "Diagram", html: "1",
       });
+    });
+    await t.test("flow fragments keep wire labels adjacent and race laps append independent SVG marks", async () => {
+      const p = await page("?motion=0");
+      const result = await p.evaluate(() => {
+        const { s, aw } = CracktroDeck;
+        const svg = aw.svg({}, s("defs", {}, aw.arrows("test")), aw.edges([
+          ["edge", "M0 0L10 10", "p", ["<draft>", "A & B"], 5, 6],
+        ], { prefix: "test" }));
+        const edge = svg.querySelector("#edge");
+        const race = aw.race({ slow: { label: "slow", ms: 100 }, fast: { label: "fast", ms: 25 }, delay: 0 });
+        race.tick(1);
+        race.tick(101);
+        return {
+          markers: [...svg.querySelectorAll("defs marker")].map(el => el.id),
+          end: edge.getAttribute("marker-end"),
+          lines: [...edge.nextElementSibling.children].map(el => [el.localName, el.textContent, el.getAttribute("dy")]),
+          laps: [...race.el.querySelectorAll(".cn-tray")].map(tray => tray.querySelectorAll(":scope > svg > path").length),
+          marks: [...race.el.querySelectorAll(".cn-tray")].map(tray => tray.querySelectorAll(":scope > svg").length),
+        };
+      });
+      assert.deepEqual(result.markers, ["testP", "testB"]);
+      assert.equal(result.end, "url(#testP)");
+      assert.deepEqual(result.lines, [["tspan", "<draft>", "0"], ["tspan", "A & B", "26"]]);
+      assert.deepEqual(result.marks, [1, 4]);
+      assert.ok(result.laps.every((count, i) => count >= result.marks[i]));
     });
     await t.test("narrow default keeps mobile media behavior and authored helper classes", async () => {
       const p = await page("?motion=0");
@@ -1169,7 +1196,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         let bad = "";
         try { CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr", tooltip: { title: " ", text: "x" } }); } catch (e) { bad = e.message; }
         const markup = { cls: node.getAttribute("class"), role: node.getAttribute("role"), tab: node.getAttribute("tabindex"), label: node.getAttribute("aria-label"),
-          popup: node.getAttribute("aria-haspopup"), expanded: node.hasAttribute("aria-expanded"), plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("data-aw-tooltip") };
+          popup: node.getAttribute("aria-haspopup"), expanded: node.hasAttribute("aria-expanded"), plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).hasAttribute("data-aw-tooltip") };
         const before = at();
         uiSounds.length = 0;
         node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -1196,7 +1223,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         evd.close();
         await wait(50);
         // a node whose label is the title: the copy alone heads the panel, named by the title
-        node.closest("svg").insertAdjacentHTML("beforeend", CracktroDeck.aw.person({ id: "tipPerson", x: 60, y: 75, w: 160, tooltip: { title: "developer", text: "Writes the workflow" } }));
+        node.closest("svg").append(CracktroDeck.aw.person({ id: "tipPerson", x: 60, y: 75, w: 160, tooltip: { title: "developer", text: "Writes the workflow" } }));
         document.getElementById("tipPerson").dispatchEvent(new MouseEvent("click", { bubbles: true }));
         const own = evd.querySelector("#evd-t");
         const labelled = { kids: [...own.children].map(c => c.tagName.toLowerCase()), role: own.firstElementChild?.getAttribute("role"), name: own.firstElementChild?.getAttribute("aria-label") };
@@ -1231,7 +1258,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         });
         const halo = n => n.firstElementChild?.classList.contains("fm-halo") ? getComputedStyle(n.firstElementChild).opacity : null;
         const markup = { cls: node.getAttribute("class"), label: node.getAttribute("aria-label"), expanded: node.hasAttribute("aria-expanded"),
-          halos: [halo(node), halo(tip)], plain: CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).includes("fm-halo") };
+          halos: [halo(node), halo(tip)], plain: !!CracktroDeck.aw.box({ x: 0, y: 0, icon: "pr" }).querySelector(".fm-halo") };
         uiSounds.length = 0;
         node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         await new Promise(r => setTimeout(r, 300));

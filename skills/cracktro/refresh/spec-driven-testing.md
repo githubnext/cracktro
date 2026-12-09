@@ -31,7 +31,7 @@ Plan only. Follow `"$SKILL_DIR/SKILL.md"` (grep markers, never read deck.js whol
     - `["spec-librarian", "68<i>→38</i>", "audits → merged fixes"]`
     - `["safe-outputs-spec-review", "22", "weekly spec PRs merged"]`
   - `const SDM_TESTS = [` — `[dayOffsetFrom1Apr, TestSpec_count]` pairs; last is `[227, 415]`.
-  - `sdmX`/`sdmY` scale constants `227` (last day offset) and `415` (max), plus `sdmX(227)`, `sdmY(415)`, `>415<` and the `Aug`/`Nov` axis labels in the `spark.innerHTML` template.
+  - `sdmX`/`sdmY` scale constants `227` (last day offset) and `415` (max), plus `sdmX(227)`, `sdmY(415)`, the `415` peak label and the `Aug`/`Nov` axis labels on the sparkline.
   - Fifth card literals: `"0 → 415"`, `"48 spec_test.go"`.
   - Caption: `h("div", { class: "sdm-cap" }, … "all-time · 30 Mar – 14 Nov 2026 (229 days) · snapshot 14 Nov 2026 · …")`.
   - Comment above `SDM_STATS`: `// measured on gh-aw (snapshot 14 Nov 2026)…`.

@@ -159,21 +159,24 @@ test("reveal rejects invalid data-lit lists and onStep before changing classes",
 });
 
 test("HTML and SVG builders append recursively nested children in order", () => {
-  const document = {
-    createElement: tag => ({ tag, append(...children) { this.children = children; } }),
-    createElementNS: (ns, tag) => ({ ns, tag, setAttribute() {}, append(...children) { this.children = children; } }),
-  };
+  const element = tag => ({ tag, append(...children) { this.children = children; }, setAttribute() {}, replaceChildren() {}, remove() {} });
+  const document = { createElement: element, createElementNS: (ns, tag) => ({ ...element(tag), ns }) };
   const html = source.slice(source.indexOf("  // ---------- helpers ----------"), source.indexOf("  // Only runtime chrome"));
   const svgBuilders = [...source.matchAll(/      const s = \(tag, attrs = \{\}, \.\.\.kids\) => \{[\s\S]*?\n      \};/g)];
   assert.equal(svgBuilders.length, 2);
+  const publicBuilders = new Function("document", "DIAGNOSE", `${html} return [h, svgElement];`)(document, false);
   const builders = [
-    new Function("document", "DIAGNOSE", `${html} return h;`)(document, false),
+    ...publicBuilders,
     ...svgBuilders.map(([builder]) => new Function("document", "chromeClasses", `const NS = "svg"; ${builder} return s;`)(document, x => x)),
   ];
   for (const build of builders) {
     const first = { node: 1 }, second = { node: 2 };
     const result = build("div", {}, first, [[null, [second, [0, "", undefined]]]], "end");
     assert.deepEqual(result.children, [first, second, 0, "", "end"]);
+  }
+  for (const build of publicBuilders) for (const key of ["innerHTML", "outerHTML"]) {
+    assert.throws(() => build("a", { [key]: "<b>ignored</b>" }), /Pass DOM children/);
+    assert.doesNotThrow(() => build("a", { [key]: "" }));
   }
 });
 
@@ -313,8 +316,8 @@ test("AwIconName matches every runtime icon exactly and icon APIs use it", () =>
   assert.match(types, /icon\(name: AwIconName,/);
   assert.match(types, /iconSvg\(name: AwIconName,/);
   const paths = source.slice(source.indexOf("  const awPaths ="), source.indexOf("  const awIcon ="));
-  const awPaths = new Function("AW_ICONS", `${paths}\nreturn awPaths;`)({ repo: ["M0 0"] });
-  assert.equal(awPaths("repo"), '<path d="M0 0"/>');
+  const awPaths = new Function("AW_ICONS", "path", `${paths}\nreturn awPaths;`)({ repo: ["M0 0"] }, d => ({ d }));
+  assert.deepEqual(awPaths("repo"), [{ d: "M0 0" }]);
   for (const name of ["not-an-icon", "constructor", "toString"]) assert.throws(() => awPaths(name), /unknown icon/);
 });
 

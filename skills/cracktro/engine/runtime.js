@@ -99,18 +99,35 @@
   const dbgPdf = debugLog("cracktro:pdf");
   // ---------- helpers ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
-  /** @template {HTMLElement | SVGSVGElement} T @param {T} el */
+  /** @template {HTMLElement | SVGElement} T @param {T} el */
   const populateElement = (el, attrs, kids, svg = false) => {
     for (const [k, v] of Object.entries(attrs)) {
       if (k === "style" && typeof v === "object") for (const [p, x] of Object.entries(v)) p.startsWith("--") ? el.style.setProperty(p, x) : (el.style[p] = x);
       else if (k.startsWith("--")) el.style.setProperty(k, v);
-      else if (k === "innerHTML" || k === "textContent" || (!svg && k in el && k !== "class")) el[k] = v;
+      else if (k === "innerHTML" || k === "outerHTML") {
+        if (v !== "") throw new TypeError(`Pass DOM children instead of ${k}`);
+        if (k === "innerHTML") el.replaceChildren();
+        else el.remove();
+      }
+      else if (k === "textContent" || (!svg && k in el && k !== "class")) el[k] = v;
       else el.setAttribute(k, v);
     }
     el.append(...kids.flat(Infinity).filter(k => k != null));
     return el;
   };
   const h = (tag, attrs = {}, ...kids) => populateElement(DIAGNOSE ? diagMark(document.createElement(tag)) : document.createElement(tag), attrs, kids);
+  /** @template {keyof SVGElementTagNameMap} K @param {K} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
+  const svgElement = (tag, attrs = {}, ...kids) => {
+    const el = document.createElementNS(SVG_NS, tag);
+    return populateElement(DIAGNOSE ? diagMark(el) : el, attrs, kids, true);
+  };
+  const fragment = (...nodes) => {
+    const f = document.createDocumentFragment();
+    f.append(...nodes);
+    return f;
+  };
+  const strokeIcon = (attrs, ...kids) => svgElement("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, ...kids);
+  const path = (d, attrs = {}) => svgElement("path", { d, ...attrs });
   // Only runtime chrome uses this builder. Public h(), slide classes and author CSS stay verbatim.
   const chromeClass = name => /^(?:(?:prv|fz|smp|shr|tmr|lby|tourp|awd|evd|evb|cc|kb|ph|ct-a11y)(?:-[\w-]+)?|bg|gridc|wash|progress|skt|dots|drow|stp|vnb|vnb-t|arrows|notes|snd|fzb|smb|ntb|ksb|ccb|vcb|pwb|tmb|wzb|shb|mob|drb|ink|ink-pad|proto|xbadge)$/.test(name) && !["cc-on", "evd-hold", "tmr-vt"].includes(name) ? `cr-${name}` : name;
   const chromeClasses = names => String(names).replace(/\S+/g, chromeClass);
@@ -121,7 +138,7 @@
   /** @overload @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids @returns {HTMLElement | SVGSVGElement} */
   /** @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
   function deckElement(tag, attrs = {}, ...kids) {
-    return tag === "svg" ? populateElement(DIAGNOSE ? diagMark(document.createElementNS(SVG_NS, tag)) : document.createElementNS(SVG_NS, tag), attrs, kids, true) : h(tag, attrs, ...kids);
+    return tag === "svg" ? svgElement(tag, attrs, ...kids) : h(tag, attrs, ...kids);
   }
 
   // A desktop mobile layout viewport, not a change to the deck's authoring coordinates.
@@ -338,8 +355,7 @@
       onclick: e => (e.stopPropagation(), evidenceShow?.(cfg, b)),
     });
     evidenceCfg.set(b, cfg);
-    b.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/><path d="m10 12-2 2 2 2M14 12l2 2-2 2"/></svg>';
+    b.append(strokeIcon({ "aria-hidden": "true" }, path("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"), path("m10 12-2 2 2 2M14 12l2 2-2 2")));
     return b;
   };
 
@@ -610,9 +626,8 @@
 
   // ---------- agentic workflows ----------
   // CracktroDeck.aw: the kit every cracktro deck gets for drawing GitHub Agentic Workflows. It covers agentic engines
-  // (brands, marks, a seeded picker), Octicons, and SVG markup builders for flow nodes: engine agents, people
-  // (developer, maintainer, community), output boxes, pills, chips and wire markers. Builders return markup strings
-  // for an <svg>'s innerHTML, in that SVG's user units. Labels are SVG markup, so pass untrusted text through aw.esc.
+  // (brands, marks, a seeded picker), Octicons, and SVG DOM builders for flow nodes: engine agents, people
+  // (developer, maintainer, community), output boxes, pills, chips and wire markers. Labels are plain text.
   // The base fm-* classes they emit are styled in runtimeCss; a deck's own CSS overrides them.
   // Engines in AW_ENGINES order; the order seeds pickEngine, so append new engines at the end.
   /** @type {CracktroDeck.Engine[]} */
@@ -757,14 +772,15 @@
   const awGrid = n => AW_GRID[n] || 24;
   const awPaths = n => {
     if (!Object.hasOwn(AW_ICONS, n)) throw new Error(`CracktroDeck.aw: unknown icon "${n}"; known: ${Object.keys(AW_ICONS).join(", ")}`);
-    return AW_ICONS[n].map(d => `<path d="${d}"/>`).join("");
+    return AW_ICONS[n].map(d => path(d));
   };
   // fill null or "" omits the attribute so the mark inherits its group's fill.
   /** @param {string} n @param {number} x @param {number} y @param {number} sz @param {string | null} [fill] */
-  const awIcon = (n, x, y, sz, fill = "#f0f6fc") => `<g transform="translate(${x - sz / 2},${y - sz / 2}) scale(${sz / awGrid(n)})"${fill ? ` fill="${fill}"` : ""}>${awPaths(n)}</g>`;
-  const awIconSvg = (n, fill) => `<svg viewBox="0 0 ${awGrid(n)} ${awGrid(n)}"${fill ? ` fill="${fill}"` : ""}>${awPaths(n)}</svg>`;
+  const awIcon = (n, x, y, sz, fill = "#f0f6fc") => svgElement("g", { transform: `translate(${x - sz / 2},${y - sz / 2}) scale(${sz / awGrid(n)})`, ...(fill && { fill }) }, awPaths(n));
+  const awIconSvg = (n, fill) => svgElement("svg", { viewBox: `0 0 ${awGrid(n)} ${awGrid(n)}`, ...(fill && { fill }) }, awPaths(n));
   /** @param {{ x: number, y: number, w: number, label: string, cls?: string }} o */
-  const awPill = ({ x, y, w, label, cls = "" }) => `<g class="fm-pill${cls ? " " + cls : ""}"><rect x="${x}" y="${y - 25}" width="${w}" height="50" rx="25"/><text x="${x + 18 + w / 2}" y="${y + 8}">${label}</text></g>`;
+  const awPill = ({ x, y, w, label, cls = "" }) => svgElement("g", { class: `fm-pill${cls ? " " + cls : ""}` },
+    svgElement("rect", { x, y: y - 25, width: w, height: 50, rx: 25 }), svgElement("text", { x: x + 18 + w / 2, y: y + 8 }, label));
   // A node with `tooltip` or `evidence` becomes a focusable button that opens the Show evidence panel: a tooltip shows
   // its title and explanation, evidence its bundled excerpt, so each node in a flow can carry the concept or source
   // behind it. The entry stays in AW_TOOLTIP (keyed by data-aw-tooltip), out of the markup, so it survives cloning
@@ -775,98 +791,93 @@
   let awTipN = 0;
   /** @param {CracktroDeck.AwTooltip | undefined} tooltip @param {CracktroDeck.Evidence | undefined} ev */
   const awTooltipAttrs = (tooltip, ev) => {
-    if (tooltip == null && ev == null) return "";
+    if (tooltip == null && ev == null) return null;
     if (tooltip != null && ev != null) throw new Error("CracktroDeck.aw: a node takes tooltip or evidence, not both");
     const key = `i${++awTipN}`;
+    const attrs = { "data-aw-tooltip": key, tabindex: 0, role: "button", "aria-haspopup": "dialog" };
     if (ev != null) {
       evidenceCheck(ev, "CracktroDeck.aw: evidence");
       AW_TOOLTIP.set(key, Object.freeze({ title: ev.title, ev }));
-      return ` data-aw-tooltip="${key}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Show evidence: ${awEsc(ev.title)}"`;
+      return { ...attrs, "aria-label": `Show evidence: ${ev.title}` };
     }
     const { title, text } = /** @type {any} */ (tooltip);
     if (typeof title !== "string" || !title.trim() || typeof text !== "string" || !text.trim()) throw new Error("CracktroDeck.aw: tooltip needs a non-empty title and text");
     AW_TOOLTIP.set(key, Object.freeze({ title, text }));
-    return ` data-aw-tooltip="${key}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="About ${awEsc(title)}"`;
+    return { ...attrs, "aria-label": `About ${title}` };
   };
   // halo: the shape's halo element, emitted only for an interactive node
-  /** @param {string} base @param {{ id?: string, cls?: string, tooltip?: CracktroDeck.AwTooltip, evidence?: CracktroDeck.Evidence }} o @param {string} [halo] */
-  const awNode = (base, { id, cls, tooltip, evidence: ev }, halo = "") => {
+  /** @param {string} base @param {{ id?: string, cls?: string, tooltip?: CracktroDeck.AwTooltip, evidence?: CracktroDeck.Evidence }} o @param {SVGElement} halo @param {...CracktroDeck.Child} children */
+  const awNode = (base, { id, cls, tooltip, evidence: ev }, halo, ...children) => {
     const ia = awTooltipAttrs(tooltip, ev);
-    return `<g class="${base}${ia ? " fm-tooltip" : ""}${ia && ev != null ? " fm-evidence" : ""}${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""}${ia}>${ia ? halo : ""}`;
+    return svgElement("g", { class: `${base}${ia ? " fm-tooltip" : ""}${ia && ev != null ? " fm-evidence" : ""}${cls ? " " + cls : ""}`, ...(id && { id }), ...ia }, ia ? halo : null, ...children);
   };
   // a ring around the disc, or a stadium around the disc and its label pill (x-34 .. x+w)
-  const awHaloDisc = (x, y, w) => (w ? `<rect class="fm-halo" x="${x - 48}" y="${y - 48}" width="${w + 62}" height="96" rx="48"/>` : `<circle class="fm-halo" cx="${x}" cy="${y}" r="48"/>`);
+  const awHaloDisc = (x, y, w) => w ? svgElement("rect", { class: "fm-halo", x: x - 48, y: y - 48, width: w + 62, height: 96, rx: 48 }) : svgElement("circle", { class: "fm-halo", cx: x, cy: y, r: 48 });
   // An engine disc with a centred mark: the engine's own mark (nudged 1 down) or any Octicon (centred, white).
   /** @param {CracktroDeck.AwBadge} o */
-  const awBadge = ({ x, y, r = 34, engine = "copilot", icon = engine, size = r + 4, dy = icon === engine ? 1 : 0, fill = icon === engine ? awFg(engine) : "#f0f6fc" }) =>
-    `<circle cx="${x}" cy="${y}" r="${r}" ${awDisc(engine)}/>${awIcon(icon, x, y + dy, size, fill)}`;
+  const awBadge = ({ x, y, r = 34, engine = "copilot", icon = engine, size = r + 4, dy = icon === engine ? 1 : 0, fill = icon === engine ? awFg(engine) : "#f0f6fc" }) => {
+    const { bg, ring } = awBrand(engine);
+    return fragment(svgElement("circle", { cx: x, cy: y, r, fill: bg, ...(ring && { stroke: ring, "stroke-width": 2 }) }), awIcon(icon, x, y + dy, size, fill));
+  };
   /** @param {CracktroDeck.AwAgent} o */
-  const awAgent = ({ id, x, y, w, label, engine = "copilot", cls, tooltip, evidence: ev }) => awNode("fm-task", { id, cls, tooltip, evidence: ev }, awHaloDisc(x, y, w)) + (w ? awPill({ x, y, w, label: label ?? AW_NAMES[engine] ?? engine }) : "") + awBadge({ x, y, engine }) + "</g>";
+  const awAgent = ({ id, x, y, w, label, engine = "copilot", cls, tooltip, evidence: ev }) => awNode("fm-task", { id, cls, tooltip, evidence: ev }, awHaloDisc(x, y, w),
+    w ? awPill({ x, y, w, label: label ?? AW_NAMES[engine] ?? engine }) : null, awBadge({ x, y, engine }));
   let awClipN = 0;
-  const awAvatarClip = id => `<clipPath id="${id}" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>`;
+  const awAvatarClip = id => svgElement("clipPath", { id, clipPathUnits: "objectBoundingBox" }, svgElement("circle", { cx: ".5", cy: ".5", r: ".5" }));
   /** @param {CracktroDeck.AwPerson} o */
   const awPerson = ({ id, x, y, w = 200, label, role = "developer", avatar, clip, cls, tooltip, evidence: ev }) => {
     const r = AW_ROLES[role];
     if (!r) throw new Error(`CracktroDeck.aw: unknown role "${role}"; known: ${Object.keys(AW_ROLES).join(", ")}`);
     const href = AW_AVATARS[avatar || r.avatar];
     if (!href) throw new Error(`CracktroDeck.aw: unknown avatar "${avatar}"; people are only the mascots ${Object.keys(AW_AVATARS).join(", ")}`);
-    const own = clip ? "" : awAvatarClip((clip = `awAvatar${++awClipN}`));
-    return (
-      awNode("fm-task", { id, cls, tooltip, evidence: ev }, awHaloDisc(x, y, w)) +
-      own +
-      (w ? awPill({ x, y, w, label: label ?? r.label, cls: r.pill }) : "") +
-      `<circle cx="${x}" cy="${y}" r="34" fill="#0d1117" stroke="${r.ring}" stroke-width="3"/><image href="${href}" x="${x - 31}" y="${y - 31}" width="62" height="62" clip-path="url(#${clip})"/></g>`
-    );
+    const own = clip ? null : awAvatarClip((clip = `awAvatar${++awClipN}`));
+    return awNode("fm-task", { id, cls, tooltip, evidence: ev }, awHaloDisc(x, y, w), own,
+      w ? awPill({ x, y, w, label: label ?? r.label, cls: r.pill }) : null,
+      svgElement("circle", { cx: x, cy: y, r: 34, fill: "#0d1117", stroke: r.ring, "stroke-width": 3 }),
+      svgElement("image", { href, x: x - 31, y: y - 31, width: 62, height: 62, "clip-path": `url(#${clip})` }));
   };
   /** @param {CracktroDeck.AwNode & { icon: string, fill?: string }} o */
   const awBox = ({ id, x, y, icon, fill, cls, tooltip, evidence: ev }) =>
-    awNode("fm-out", { id, cls, tooltip, evidence: ev }, `<rect class="fm-halo" x="${x - 50}" y="${y - 48}" width="100" height="96" rx="26"/>`) + `<rect x="${x - 36}" y="${y - 34}" width="72" height="68" rx="14"/>${awIcon(icon, x, y, 34, fill)}</g>`;
+    awNode("fm-out", { id, cls, tooltip, evidence: ev }, svgElement("rect", { class: "fm-halo", x: x - 50, y: y - 48, width: 100, height: 96, rx: 26 }),
+      svgElement("rect", { x: x - 36, y: y - 34, width: 72, height: 68, rx: 14 }), awIcon(icon, x, y, 34, fill));
   /** @param {{ cx: number, y: number, w: number, icon: string, label: string }} o */
-  const awChip = ({ cx, y, w, icon, label }) => `<rect x="${cx - w / 2}" y="${y - 26}" width="${w}" height="52" rx="14"/>${awIcon(icon, cx - w / 2 + 26, y, 24)}<text x="${cx - w / 2 + 46}" y="${y + 7}">${label}</text>`;
+  const awChip = ({ cx, y, w, icon, label }) => fragment(svgElement("rect", { x: cx - w / 2, y: y - 26, width: w, height: 52, rx: 14 }),
+    awIcon(icon, cx - w / 2 + 26, y, 24), svgElement("text", { x: cx - w / 2 + 46, y: y + 7 }, label));
   // Arrowhead <marker> for marker-end="url(#<id>)"; arrows(prefix) gives url(#<prefix>P) purple (agent work) and
   // url(#<prefix>B) blue (people and GitHub) for fm-wire edges.
   /** @param {string} id @param {string} fill @param {number} [size] */
-  const awArrow = (id, fill, size = 7) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${size}" markerHeight="${size}" orient="auto"><path d="M0 0L10 5L0 10z" fill="${fill}"/></marker>`;
-  const awArrows = prefix => awArrow(prefix + "P", "#ab7df8") + awArrow(prefix + "B", "#4493f8");
+  const awArrow = (id, fill, size = 7) => svgElement("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: size, markerHeight: size, orient: "auto" }, path("M0 0L10 5L0 10z", { fill }));
+  const awArrows = prefix => fragment(awArrow(prefix + "P", "#ab7df8"), awArrow(prefix + "B", "#4493f8"));
   /** @param {{ id?: string, d: string, color?: "p" | "b", prefix?: string }} o */
-  const awWire = ({ id, d, color = "p", prefix }) => `<path class="fm-wire ${color}"${id ? ` id="${id}"` : ""} d="${d}"${prefix ? ` marker-end="url(#${prefix}${color === "b" ? "B" : "P"})"` : ""}/>`;
-  // An <svg> for a flow: class, viewBox and accessible name set, markup as its children.
-  /** @param {{ cls?: string, viewBox?: string, label?: string }} o @param {string} [markup] */
-  const awSvg = ({ cls = "fm-svg", viewBox, label }, markup = "") => {
-    const svg = document.createElementNS(SVG_NS, "svg");
-    svg.setAttribute("class", cls);
-    if (viewBox) svg.setAttribute("viewBox", viewBox);
-    if (label) {
-      svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", label);
-    }
-    svg.innerHTML = markup;
-    return svg;
-  };
+  const awWire = ({ id, d, color = "p", prefix }) => path(d, { class: `fm-wire ${color}`, ...(id && { id }), ...(prefix && { "marker-end": `url(#${prefix}${color === "b" ? "B" : "P"})` }) });
+  /** @param {{ cls?: string, viewBox?: string, label?: string }} o @param {...CracktroDeck.Child} children */
+  const awSvg = ({ cls = "fm-svg", viewBox, label }, ...children) =>
+    svgElement("svg", { class: cls, ...(viewBox && { viewBox }), ...(label && { role: "img", "aria-label": label }) }, ...children);
 
   // Processes: a swimlane flow whose token (.fm-dot) walks a SEQ of edges, lighting each node (.on) and its lane on arrival.
   // Swimlane header: the band, a title per [x0, x1, title] (id `<id><i>`, .mra-lane lights with .on) and a divider at each inner x0.
   /** @param {readonly CracktroDeck.AwLane[]} rows @param {{ id: string, width: number, height: number }} o */
   const awLanes = (rows, { id, width, height }) => {
-    let g = `<rect class="fm-lane" x="0" y="0" width="${width}" height="60"/>`;
+    const g = fragment(svgElement("rect", { class: "fm-lane", x: 0, y: 0, width, height: 60 }));
     rows.forEach(([x0, x1, t], i) => {
-      g += `<text class="fm-lane-t mra-lane" id="${id}${i}" x="${(x0 + x1) / 2}" y="40">${t}</text>`;
-      if (x0) g += `<line class="fm-div" x1="${x0}" y1="0" x2="${x0}" y2="${height}"/>`;
+      g.append(svgElement("text", { class: "fm-lane-t mra-lane", id: `${id}${i}`, x: (x0 + x1) / 2, y: 40 }, t));
+      if (x0) g.append(svgElement("line", { class: "fm-div", x1: x0, y1: 0, x2: x0, y2: height }));
     });
     return g;
   };
-  // Edges: an .fm-wire per [id, path, class, label, lx, ly, anchor, labelClass], each followed by its .mra-l label (markup;
+  // Edges: an .fm-wire per [id, path, class, label, lx, ly, anchor, labelClass], each followed by its .mra-l label (text;
   // a list stacks tspans 26 apart; null omits it), so `.fm-wire.hot + .mra-l` lights it. `prefix` picks url(#<prefix>P) for classes
   // starting with p, else B; `marker(cls, edgeId)` returns any marker id, or "" for none; `id(edgeId)` maps element ids.
   /** @param {readonly CracktroDeck.AwEdge[]} rows @param {CracktroDeck.AwEdgeOptions} [o] */
   const awEdges = (rows, { prefix, marker, id = x => x } = {}) => {
     const mk = marker || (c => (prefix ? prefix + (c.startsWith("p") ? "P" : "B") : ""));
-    let g = "";
+    const g = fragment();
     for (const [eid, d, c, lab, lx, ly, an = "middle", extra] of rows) {
       const m = mk(c, eid);
-      g += `<path class="fm-wire ${c}" id="${id(eid)}" d="${d}"${m ? ` marker-end="url(#${m})"` : ""}/>`;
+      g.append(path(d, { class: `fm-wire ${c}`, id: id(eid), ...(m && { "marker-end": `url(#${m})` }) }));
       if (lab != null)
-        g += `<text class="mra-l ${c}${extra ? " " + extra : ""}" x="${lx}" y="${ly}" text-anchor="${an}">${typeof lab === "string" ? lab : lab.map((l, k) => `<tspan x="${lx}" dy="${k ? 26 : 0}">${l}</tspan>`).join("")}</text>`;
+        g.append(svgElement("text", { class: `mra-l ${c}${extra ? " " + extra : ""}`, x: lx, y: ly, "text-anchor": an },
+          typeof lab === "string" ? lab : lab.map((l, k) => svgElement("tspan", { x: lx, dy: k ? 26 : 0 }, l))));
     }
     return g;
   };
@@ -1064,7 +1075,7 @@
       const m = typeof mascot === "string" ? { href: mascot } : mascot;
       const { width = 411, height = 565, rotate = 14 } = m;
       lean = h("div", { class: "cn-mascot", "aria-hidden": "true" });
-      lean.innerHTML = `<svg viewBox="0 0 ${width} ${height}"><image href="${awEsc(m.href)}" width="${width}" height="${height}" transform="rotate(${rotate} 120 ${height})"/></svg>`;
+      lean.append(svgElement("svg", { viewBox: `0 0 ${width} ${height}` }, svgElement("image", { href: m.href, width, height, transform: `rotate(${rotate} 120 ${height})` })));
     }
     /** @type {CracktroDeck.Slide} */
     const slide = {
@@ -1103,10 +1114,10 @@
         const g = pick(glyphs);
         c.className = "cn-tile g" + (rand() < grey ? " grey" : "");
         c.style.background = "";
-        c.innerHTML = AW_ICONS[g] ? awIconSvg(g) : `<b>${awEsc(g)}</b>`;
+        c.replaceChildren(AW_ICONS[g] ? awIconSvg(g) : h("b", {}, g));
       } else {
         c.className = "cn-tile";
-        c.innerHTML = "";
+        c.replaceChildren();
         c.style.background = pick(palette);
       }
     };
@@ -1177,12 +1188,12 @@
         b.fill.style.width = `${ls >= slow.ms ? 100 : ((ls % fast.ms) / fast.ms) * 100}%`;
         const f = Math.min(max, Math.floor(ls / fast.ms));
         while (nB < f) {
-          b.tray.insertAdjacentHTML("beforeend", mark);
+          b.tray.append(mark.cloneNode(true));
           if (onFast) onFast(++nB);
           else nB++;
         }
         if (loop >= slow.ms && !nA) {
-          a.tray.insertAdjacentHTML("beforeend", mark);
+          a.tray.append(mark.cloneNode(true));
           nA = 1;
           if (onSlow) onSlow();
         }
@@ -1217,7 +1228,7 @@
   const awFace = (f, cls) => {
     if (f.kind === "engine") {
       const d = h("i", { class: `${cls} eng`, style: awAvatarStyle(f.engine || "copilot") });
-      d.innerHTML = awIconSvg(f.engine || "copilot", awFg(f.engine || "copilot"));
+      d.append(awIconSvg(f.engine || "copilot", awFg(f.engine || "copilot")));
       return d;
     }
     return h("img", { class: cls, src: f.src, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
@@ -1635,8 +1646,8 @@
       weeks = Math.ceil((n + wd) / 7),
       w = weeks * step - gap,
       ht = 7 * step - gap;
-    const rects = counts.map((c, i) => `<rect class="ac-c off" x="${Math.floor((i + wd) / 7) * step}" y="${((i + wd) % 7) * step}" width="${cell}" height="${cell}" rx="2" fill="${colors[level(c)]}"/>`);
-    const svgEl = awSvg({ cls: "ac-g", viewBox: `0 0 ${w} ${ht}` }, rects.join(""));
+    const rects = counts.map((c, i) => svgElement("rect", { class: "ac-c off", x: Math.floor((i + wd) / 7) * step, y: ((i + wd) % 7) * step, width: cell, height: cell, rx: 2, fill: colors[level(c)] }));
+    const svgEl = awSvg({ cls: "ac-g", viewBox: `0 0 ${w} ${ht}` }, rects);
     svgEl.setAttribute("width", String(w));
     svgEl.setAttribute("height", String(ht));
     svgEl.setAttribute("aria-hidden", "true");
@@ -3782,7 +3793,7 @@
     }
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
-    const services = { h: deckElement, letters, resetIndex, reveal, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     if (config.slides && MODULES.length) throw new Error("CracktroDeck.create: pass config.slides or register slides with CracktroDeck.slide, not both");
     // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
@@ -4182,7 +4193,7 @@
           fn();
         },
       });
-      b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+      b.append(strokeIcon({ "stroke-width": 2.5 }, path(d)));
       b._nav = fn;
       return b;
     };
@@ -4265,10 +4276,9 @@
         toggleSound();
       },
     });
-    snd.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></g>' +
-      '<g class="x"><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></g></svg>';
+    snd.append(strokeIcon({}, path("M4 9h4l5-4v14l-5-4H4z", { fill: "currentColor" }),
+      svgElement("g", { class: "waves" }, path("M16 9a4 4 0 0 1 0 6"), path("M18.5 6.5a7.5 7.5 0 0 1 0 11")),
+      svgElement("g", { class: "x" }, path("M16.5 9.5l5 5M21.5 9.5l-5 5"))));
     // search sits left of the sound toggle and opens the full-screen slide search (see ---------- search ----------)
     const fzBtn = h("button", {
       class: "fzb",
@@ -4281,7 +4291,7 @@
         openSearch();
       },
     });
-    fzBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg>';
+    fzBtn.append(strokeIcon({}, svgElement("circle", { cx: 10.5, cy: 10.5, r: 6 }), path("M15 15l5.5 5.5")));
     const accessibilityLauncher = PRESENTER || EMBED ? null : h("button", {
       class: "ct-a11y-launch", type: "button", "aria-haspopup": "dialog", "aria-controls": "cracktro-a11y",
       title: "Open accessibility settings (Enter or Space)", onclick: () => accessibility.showModal(),
@@ -4298,8 +4308,8 @@
         openMap();
       },
     });
-    smBtn.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="16.5" y="4" width="4" height="4" rx="1"/><rect x="3.5" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="3.5" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="16.5" y="16" width="4" height="4" rx="1"/></svg>';
+    smBtn.append(strokeIcon({ "aria-hidden": "true" }, [4, 10, 16].flatMap(y =>
+      (y === 10 ? [3.5, 10] : [3.5, 10, 16.5]).map(x => svgElement("rect", { x, y, width: x === 16.5 ? 4 : 5, height: 4, rx: 1 })))));
     const notes = h("aside", { class: "notes", id: "speaker-notes", "aria-label": "Speaker notes", "aria-live": "polite", tabindex: "0" });
     const notesBtn = h("button", {
       class: "ntb",
@@ -4314,7 +4324,7 @@
         toggleNotes();
       },
     });
-    notesBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';
+    notesBtn.append(strokeIcon({}, svgElement("rect", { x: 4, y: 3, width: 16, height: 18, rx: 2 }), path("M8 8h8M8 12h8M8 16h5")));
     // Notes whose every line is "Label: text" (the What/Why/When convention) render as labelled cue blocks;
     // anything else stays plain text. Built with text nodes only, so notes are never parsed as HTML.
     function renderNotes(text, el) {
@@ -4355,8 +4365,7 @@
         })
       : null;
     if (wzBtn)
-      wzBtn.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>';
+      wzBtn.append(strokeIcon({}, path("M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"), path("M12 6v13.5")));
     function openWizard() {
       if (!wizard || wizOpen()) return;
       if (fz.open) fz.close();
@@ -4378,8 +4387,7 @@
         openShare();
       },
     });
-    shBtn.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg>';
+    shBtn.append(strokeIcon({}, path("M12 14V3M7.5 7.5 12 3l4.5 4.5"), path("M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2")));
     for (const t of ["touchstart", "touchend"]) shBtn.addEventListener(t, e => e.stopPropagation(), { passive: true });
     // animations (Q): sits left of share; pressed while animations play
     // closed captioning (C, CC): kiosk mode as a captioned news TV; its dock button shows only while kiosk mode runs
@@ -4392,8 +4400,7 @@
         toggleCap();
       },
     });
-    ccb.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10.5 10a2.5 2.5 0 1 0 0 4M17.5 10a2.5 2.5 0 1 0 0 4"/></svg>';
+    ccb.append(strokeIcon({}, svgElement("rect", { x: 2, y: 5, width: 20, height: 14, rx: 3 }), path("M10.5 10a2.5 2.5 0 1 0 0 4M17.5 10a2.5 2.5 0 1 0 0 4")));
     // voice (V): the caption lines read aloud in kiosk mode, from the recorded voice track (config.voice) where the
     // browser plays WebM/Opus, else with the browser's speech synthesis
     /** @type {any} */
@@ -4412,8 +4419,7 @@
       },
     });
     vcb.disabled = !VOICE;
-    vcb.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 6.5a4 4 0 0 1 0 5M19.5 4a7.5 7.5 0 0 1 0 10"/></svg>';
+    vcb.append(strokeIcon({}, svgElement("circle", { cx: 9, cy: 8, r: 3.5 }), path("M2.5 20a6.5 6.5 0 0 1 13 0"), path("M17 6.5a4 4 0 0 1 0 5M19.5 4a7.5 7.5 0 0 1 0 10")));
     // presenter view (P): opens the private presenter window; its dock button shows only while kiosk mode runs
     const pwb = h("button", {
       class: "pwb",
@@ -4427,8 +4433,7 @@
         openPresenter();
       },
     });
-    pwb.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="1.5"/><path d="M6 18h5M8.5 14v4"/><rect x="17" y="4" width="5" height="14" rx="1"/><path d="M18.5 8h2M18.5 11h2"/></svg>';
+    pwb.append(strokeIcon({}, svgElement("rect", { x: 2, y: 4, width: 13, height: 10, rx: 1.5 }), path("M6 18h5M8.5 14v4"), svgElement("rect", { x: 17, y: 4, width: 5, height: 14, rx: 1 }), path("M18.5 8h2M18.5 11h2")));
     for (const t of ["touchstart", "touchend"]) pwb.addEventListener(t, e => e.stopPropagation(), { passive: true });
     // break timer (Ctrl+3): a dock button beside share, kept in kiosk mode, which keeps running under the timer
     const tmb = h("button", {
@@ -4443,7 +4448,7 @@
         openTimer();
       },
     });
-    tmb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M12 2v3"/></svg>';
+    tmb.append(strokeIcon({}, svgElement("circle", { cx: 12, cy: 13, r: 8 }), path("M12 9v4l2.5 2.5M10 2h4M12 2v3")));
     for (const t of ["touchstart", "touchend"]) tmb.addEventListener(t, e => e.stopPropagation(), { passive: true });
     // tour pill (top right, only during a tour): the tour title and position open the map; × shows every slide again.
     // After a jump out of a tour it stays as a way back: it resumes the tour where it was left (B); × forgets it.
@@ -4499,7 +4504,13 @@
     let inkTool = null,
       inkColor = INK.y,
       inkDrag = null;
-    const inkBtn = (cls, label, keys, title, svg, fn) => {
+    const inkIcons = {
+      arrow: () => path("M19 19 6 6M6 6h8M6 6v8"),
+      box: () => svgElement("rect", { x: 4, y: 6, width: 16, height: 12, rx: 1 }),
+      zoom: () => [svgElement("circle", { cx: 10.5, cy: 10.5, r: 6.5 }), path("m20 20-4.9-4.9M10.5 7.5v6M7.5 10.5h6")],
+      clear: () => [path("M9 20h11"), path("M4.6 15.4 13.4 6.6a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 20H9.2z"), path("M9 11l5 5")],
+    };
+    const inkBtn = (cls, label, keys, title, icon, fn) => {
       const b = h("button", {
         class: `drb ${cls}`,
         type: "button",
@@ -4511,21 +4522,21 @@
           fn();
         },
       });
-      b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg>`;
+      b.append(strokeIcon({}, icon()));
       for (const t of ["touchstart", "touchend"]) b.addEventListener(t, e => e.stopPropagation(), { passive: true });
       return b;
     };
-    const arBtn = inkBtn("ar", "Draw arrows", "Control+2", "Draw arrows (Ctrl+2; Ctrl+Shift+drag anywhere)", '<path d="M19 19 6 6M6 6h8M6 6v8"/>', () => setInk(inkTool === "arrow" ? null : "arrow"));
-    const bxBtn = inkBtn("bx", "Draw boxes", "Control+2", "Draw boxes (Ctrl+drag anywhere)", '<rect x="4" y="6" width="16" height="12" rx="1"/>', () => setInk(inkTool === "box" ? null : "box"));
+    const arBtn = inkBtn("ar", "Draw arrows", "Control+2", "Draw arrows (Ctrl+2; Ctrl+Shift+drag anywhere)", inkIcons.arrow, () => setInk(inkTool === "arrow" ? null : "arrow"));
+    const bxBtn = inkBtn("bx", "Draw boxes", "Control+2", "Draw boxes (Ctrl+drag anywhere)", inkIcons.box, () => setInk(inkTool === "box" ? null : "box"));
     const zmBtn = inkBtn(
       "zm",
       "Zoom",
       "Control+1",
       "Zoom: magnify around the pointer, click to fix the view and draw, wheel changes the level (Ctrl+1)",
-      '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9M10.5 7.5v6M7.5 10.5h6"/>',
+      inkIcons.zoom,
       () => setZoom(!zoomOn)
     );
-    const clBtn = inkBtn("cl", "Clear drawings", "Escape", "Clear drawings (Esc)", '<path d="M9 20h11"/><path d="M4.6 15.4 13.4 6.6a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 20H9.2z"/><path d="M9 11l5 5"/>', () => inkClear(true));
+    const clBtn = inkBtn("cl", "Clear drawings", "Escape", "Clear drawings (Esc)", inkIcons.clear, () => inkClear(true));
     // draw mode catches the pointer over the whole window (below the dock), so slides never see the drag
     const inkPad = h("div", { class: "ink-pad", "aria-hidden": "true" });
     for (const t of ["touchstart", "touchmove", "touchend"]) inkPad.addEventListener(t, e => e.stopPropagation(), { passive: true });
@@ -5140,9 +5151,9 @@
       ksb.setAttribute("aria-label", `${label} (${keys})`);
       ksb.setAttribute("aria-keyshortcuts", kiosk ? "K Escape" : "K");
       ksb.title = `${label} (${keys})`;
-      ksb.innerHTML = kiosk
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>';
+      ksb.replaceChildren(kiosk
+        ? strokeIcon({}, svgElement("rect", { x: 7, y: 7, width: 10, height: 10, rx: 1.5, fill: "currentColor" }))
+        : strokeIcon({}, path("M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"), path("M10 9l5 3-5 3z", { fill: "currentColor" })));
       document.body.classList.toggle("kiosk", !!kiosk);
     };
     function setKiosk(on) {
@@ -5538,7 +5549,7 @@
       vnb.setAttribute("aria-label", label);
       vnb.setAttribute("aria-keyshortcuts", back ? "U" : "ArrowDown");
       vnb.title = `${label} (${back ? "U" : "↓"})`;
-      vnb.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${back ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7"}"/></svg><span class="cr-vnb-t">${at ? `${at}/${N}` : N}</span>`;
+      vnb.replaceChildren(strokeIcon({ "stroke-width": 2.5 }, path(back ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7")), h("span", { class: "vnb-t" }, at ? `${at}/${N}` : N));
       vnb._nav = back ? () => go(slides.indexOf(col)) : () => vstep(1);
     }
     // Cmd/Alt+Left/Right, the dock arrows and swipes always change slide; Right/Space/Enter and Left/Backspace
@@ -6025,18 +6036,15 @@
       pvNext = h("div", { class: "prv-next", "aria-label": "Next slide" }),
       pvNotes = h("div", { class: "prv-notes", "aria-label": "Speaker notes", tabindex: "0" });
     const PVI = {
-      first: '<path d="M6 5v14M19 5l-9 7 9 7z"/>',
-      back: '<path d="M15 5l-7 7 7 7"/>',
-      step: '<path d="M9 5l7 7-7 7"/>',
-      last: '<path d="M18 5v14M5 5l9 7-9 7z"/>',
-      arrow: '<path d="M19 19 6 6M6 6h8M6 6v8"/>',
-      box: '<rect x="4" y="6" width="16" height="12" rx="1"/>',
-      clear: '<path d="M9 20h11"/><path d="M4.6 15.4 13.4 6.6a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 20H9.2z"/><path d="M9 11l5 5"/>',
+      first: () => path("M6 5v14M19 5l-9 7 9 7z"),
+      back: () => path("M15 5l-7 7 7 7"),
+      step: () => path("M9 5l7 7-7 7"),
+      last: () => path("M18 5v14M5 5l9 7-9 7z"),
+      ...inkIcons,
     };
     const pvBtn = (label, icon, fn, attrs = {}) => {
       const b = h("button", { type: "button", "aria-label": label, title: label, ...attrs, onclick: fn });
-      b.innerHTML = icon ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PVI[icon]}</svg>` : "";
-      if (!icon) b.textContent = label;
+      b.append(icon ? strokeIcon({ "aria-hidden": "true" }, PVI[icon]()) : label);
       return b;
     };
     // elapsed time, from the presenter window's opening; Pause (H) holds it, Reset (Shift+H) restarts it
@@ -6593,7 +6601,8 @@
     // wall-clock end, rounded up to the minute so "back at" is never early
     const tmrWall = t => new Date(Math.ceil(t / TMR_MIN) * TMR_MIN).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     const tmrDial = h("div", { class: "tmr-dial" });
-    tmrDial.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="cr-tmr-tr" cx="50" cy="50" r="46"/><circle class="cr-tmr-arc" cx="50" cy="50" r="46" pathLength="1"/></svg>';
+    tmrDial.append(svgElement("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" },
+      svgElement("circle", { class: "cr-tmr-tr", cx: 50, cy: 50, r: 46 }), svgElement("circle", { class: "cr-tmr-arc", cx: 50, cy: 50, r: 46, pathLength: 1 })));
     const tmrArc = tmrDial.querySelector(".cr-tmr-arc");
     const tmrKind = h("p", { class: "tmr-k" }, "Break");
     const tmrTime = h("p", { class: "tmr-n", role: "timer" });
@@ -8758,9 +8767,9 @@
           startLobby();
         },
       },
+      svgElement("svg", { viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true" }, path("M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z")),
       "Start"
     );
-    lbyGo.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>');
     const lby = h(
       "div",
       { class: "lby", role: "dialog", "aria-modal": "true", "aria-labelledby": "lby-t", "aria-describedby": "lby-s" },
@@ -9831,5 +9840,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

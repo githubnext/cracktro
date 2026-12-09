@@ -51,7 +51,7 @@
         const BG = window.CracktroBrandGrid;
         const POOL = BG.synthetic(5000, { seed: 42 });
         const $ = id => document.getElementById(id);
-        const fill = (el, xs, v) => { el.innerHTML = xs.map(x => `<option>${x}</option>`).join(""); if (v) el.value = v; };
+        const fill = (el, xs, v) => { el.replaceChildren(...xs.map(x => new Option(x))); if (v) el.value = v; };
         fill($("n"), [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 5000], 128);
         fill($("mode"), ["auto", ...BG.MODES.map(m => m.id)], "auto");
         fill($("entrance"), BG.ENTRANCES);

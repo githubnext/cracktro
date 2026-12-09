@@ -78,8 +78,13 @@
         const params = new URLSearchParams(location.search);
         const fontUrl = params.get("font") || "";
         const cat = BG.catalog({ upstream: window.CracktroSimpleIcons, registry: window.CracktroBrandRegistry });
-        const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-        const fill = (el, xs, v) => { el.innerHTML = xs.map(x => `<option>${x}</option>`).join(""); if (v) el.value = v; };
+        const node = (tag, cls, ...children) => {
+          const el = document.createElement(tag);
+          if (cls) el.className = cls;
+          el.append(...children);
+          return el;
+        };
+        const fill = (el, xs) => el.replaceChildren(...xs.map(x => new Option(x)));
         fill($("mode"), ["auto", ...BG.MODES.map(m => m.id)]);
         fill($("entrance"), BG.ENTRANCES);
         fill($("rotation"), ["auto", ...BG.ROTATIONS]);
@@ -87,10 +92,21 @@
         $("size").textContent = `${cat.size} brands: simple-icons-font ${cat.upstream?.version || "?"} + ${Object.keys(cat.registry).length} registry records`;
         const ids = () => [...new Set($("ids").value.split(/[\s,]+/).filter(Boolean))];
         const setIds = xs => { $("ids").value = xs.join(", "); update(); };
-        const badge = st => `<span class="b ${esc(st)}">${esc(st)}</span>`;
-        const item = (e, act) =>
-          `<li><span class="sw" style="background:${esc(e.fill || "#fff")}"></span><span class="nm">${esc(e.name)} <small>${esc(e.id)} · ${esc(e.source)}${e.guidelines ? " · guidelines" : ""}</small></span>${badge(e.status)}<button type="button" data-act="${act}" data-id="${esc(e.id)}">${act === "add" ? "Add" : "×"}</button></li>`;
-        const search = () => ($("results").innerHTML = cat.search($("q").value, 40).map(e => item(e, "add")).join(""));
+        const button = (act, id) => {
+          const b = node("button", "", act === "add" ? "Add" : "×");
+          b.type = "button";
+          b.dataset.act = act;
+          b.dataset.id = id;
+          return b;
+        };
+        const name = (title, detail) => node("span", "nm", `${title} `, node("small", "", detail));
+        const item = (e, act) => {
+          const swatch = node("span", "sw");
+          swatch.style.background = e.fill || "#fff";
+          return node("li", "", swatch, name(e.name, `${e.id} · ${e.source}${e.guidelines ? " · guidelines" : ""}`),
+            node("span", `b ${e.status}`, e.status), button(act, e.id));
+        };
+        const search = () => $("results").replaceChildren(...cat.search($("q").value, 40).map(e => item(e, "add")));
         document.addEventListener("click", e => {
           const b = e.target.closest("button[data-act]");
           if (!b) return;
@@ -112,26 +128,38 @@
         });
         const update = () => {
           const list = ids();
-          $("picked").innerHTML = list.map(id => { const e = cat.get(id); return e ? item(e, "del") : `<li><span class="nm">${esc(id)} <small>not in any catalog</small></span><button type="button" data-act="del" data-id="${esc(id)}">×</button></li>`; }).join("");
+          $("picked").replaceChildren(...list.map(id => {
+            const e = cat.get(id);
+            return e ? item(e, "del") : node("li", "", name(id, "not in any catalog"), button("del", id));
+          }));
           const o = options();
           const anchors = list.slice(0, +$("anchors").value || 0);
           const r = BG.resolve(list, cat, o);
           const cap = BG.capacity(r.brands, o);
           const rec = r.brands.length ? BG.recommend(r.brands.length, cap.capacity, o) : null;
-          $("rec").innerHTML = rec
-            ? `<b>${r.brands.length}</b>&nbsp;shown of ${list.length} · ${cap.capacity} fit at once (${cap.cols}×${cap.rows}) · <b>${esc(rec.label)}</b>&nbsp;(${esc(rec.reason)})`
-            : `<span class="note">No brand passes ${esc(o.compliance)} compliance yet. Strict mode shows verified brands only; switch to draft to preview with flagged fallbacks.</span>`;
+          if (rec)
+            $("rec").replaceChildren(node("b", "", r.brands.length), `\u00a0shown of ${list.length} · ${cap.capacity} fit at once (${cap.cols}×${cap.rows}) · `,
+              node("b", "", rec.label), `\u00a0(${rec.reason})`);
+          else
+            $("rec").replaceChildren(node("span", "note", `No brand passes ${o.compliance} compliance yet. Strict mode shows verified brands only; switch to draft to preview with flagged fallbacks.`));
           const missing = list.filter(id => cat.get(id) && !cat.get(id).record);
           const absent = list.filter(id => !cat.get(id));
           const lines = [];
+          const issue = (label, ...detail) => node("li", "", node("b", "", label), ...detail);
           if (absent.length)
-            lines.push(`<li><b>local asset</b> ${esc(absent.join(", "))}: not in simple-icons; add an approved SVG or PNG as a <code>local</code> entry (see brand-grid.md) and research its guidelines.</li>`);
+            lines.push(issue("local asset", ` ${absent.join(", ")}: not in simple-icons; add an approved SVG or PNG as a `, node("code", "", "local"), " entry (see brand-grid.md) and research its guidelines."));
           if (missing.length)
-            lines.push(`<li><b>research</b> ${missing.length} brand(s) have no guidelines record: run the brand-guidelines-research skill (<code>node .github/skills/brand-guidelines-research/registry.mjs missing --brands ${esc(missing.join(","))}</code>).</li>`);
-          for (const x of r.excluded) lines.push(`<li><b>excluded ${esc(x.id)}</b> (${esc(x.status || "?")}): ${esc(x.reasons.join("; "))}${x.issues?.length ? `<br><small>${esc(x.issues.join(" | "))}</small>` : ""}</li>`);
-          for (const w of r.warnings) lines.push(`<li><b>warning</b> ${esc(w)}</li>`);
-          for (const v of r.review.filter(v => list.includes(v.id))) lines.push(`<li><b>review ${esc(v.id)}</b> ${esc(v.detail)}</li>`);
-          $("issues").innerHTML = lines.join("") || `<li class="note">Select brands to see their compliance status.</li>`;
+            lines.push(issue("research", ` ${missing.length} brand(s) have no guidelines record: run the brand-guidelines-research skill (`,
+              node("code", "", `node .github/skills/brand-guidelines-research/registry.mjs missing --brands ${missing.join(",")}`), ")."));
+          for (const x of r.excluded) {
+            const line = issue(`excluded ${x.id}`, ` (${x.status || "?"}): ${x.reasons.join("; ")}`);
+            if (x.issues?.length) line.append(node("br"), node("small", "", x.issues.join(" | ")));
+            lines.push(line);
+          }
+          for (const w of r.warnings) lines.push(issue("warning", ` ${w}`));
+          for (const v of r.review.filter(v => list.includes(v.id))) lines.push(issue(`review ${v.id}`, ` ${v.detail}`));
+          if (!lines.length) lines.push(node("li", "note", "Select brands to see their compliance status."));
+          $("issues").replaceChildren(...lines);
           const cfg = { brands: list, ...Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== BG.DEFAULTS[k])), ...(anchors.length ? { anchors } : {}) };
           $("snippet").textContent =
             `// deck.js (after catalog.mjs install --dir DECK; load brand-grid.js, simple-icons-index.js and registry.js before deck.js)\n` +
@@ -144,7 +172,7 @@
           s.el.classList.add("active");
           s.enter(1);
           if (!fontUrl && r.brands.some(b => b.render.kind === "glyph"))
-            $("rec").insertAdjacentHTML("beforeend", ` · <span class="note">upstream glyphs need ?font=URL to preview</span>`);
+            $("rec").append(" · ", node("span", "note", "upstream glyphs need ?font=URL to preview"));
         };
         const loop = t => { s?.tick(t); raf = requestAnimationFrame(loop); };
         $("q").addEventListener("input", search);

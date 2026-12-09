@@ -1,0 +1,14 @@
+{
+  "name": "cracktro-dom-lint",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "node lint.mjs",
+    "test": "node --test rule.spec.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "acorn-walk": "8.3.4",
+    "parse5": "7.3.0"
+  }
+}

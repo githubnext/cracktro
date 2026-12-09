@@ -108,9 +108,9 @@
 
   // ---------- slide kit ----------
   // Each slide lives in deck/<id>.js and calls CracktroDeck.slide({ id, css, build }); index.html loads those files
-  // before this one, in slide order. build() receives the runtime services ({ h, reveal, kbd, keys, head, card, ... }) plus
-  // what kit() returns: the shared helpers below and this deck's data.
-  const kit = ({ h, reveal, keys }) => {
+  // before this one, in slide order. build() receives the runtime services (h for HTML, s for SVG, reveal, keys, etc.)
+  // plus what kit() returns: the shared helpers below and this deck's data.
+  const kit = ({ h, s, reveal, keys }) => {
     const runDurations = [3, 4, 5, 5, 6, 7, 8, 14];
     const runTable = {
       type: "table",
@@ -121,9 +121,12 @@
     const row = (ks, text) => h("div", { class: "ct-row" }, keys(...ks), h("span", {}, text));
     const em = t => h("em", {}, t);
     const at = (n, el) => (el.setAttribute("data-step", String(n)), el);
+    const dockIcon = (cls, ...shapes) => h("i", { class: cls }, s("svg", {
+      viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+    }, ...shapes));
     // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
     const steps = (el, n, options) => reveal(el, n, options);
-    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps };
+    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon };
   };
 
   // ---------- sound: the runtime synth (M to mute; starts muted) ----------

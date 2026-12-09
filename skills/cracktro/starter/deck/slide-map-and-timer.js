@@ -64,7 +64,7 @@ window.CracktroDeck.slide({
     .ct-smt-foot kbd { font-size: 18px; padding: 1px 8px; }
     @media (prefers-reduced-motion: reduce) { .ct-smt-svg, .ct-smt-svg :is(.t, .tile, .num, .route, .out, .back, .ring, .tag), .ct-smt-pill, .ct-smt-tmr, .ct-smt-k { transition: none; } }
   `,
-  build: ({ h, BANDS, TOURS, kbd, keys, head, em, at, steps }) => {
+  build: ({ h, s, BANDS, TOURS, kbd, keys, head, em, at, steps }) => {
     const ID = "slide-map-and-timer";
     const tour = TOURS.quick;
     const map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -96,18 +96,22 @@ window.CracktroDeck.slide({
       map.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
       const pos = {},
         end = {};
-      let tiles = "";
+      const tiles = [];
       rows.forEach((r, y) => {
         const label = BANDS[r.group]?.[0] ?? r.group[0].toUpperCase() + r.group.slice(1);
-        tiles += `<text class="lbl" x="0" y="${y * RH + RH / 2}">${label}</text>`;
-        r.items.forEach((s, x) => {
+        tiles.push(s("text", { class: "lbl", x: 0, y: y * RH + RH / 2 }, label));
+        r.items.forEach((slide, x) => {
           const cx = L + x * (TW + GAP) + TW / 2,
             cy = y * RH + RH / 2;
-          pos[s.id] = [cx, cy];
+          pos[slide.id] = [cx, cy];
           end[cy] = cx + TW / 2;
-          const n = stops.indexOf(s.id);
-          const cls = ["t", s.header && "hd", n >= 0 && "stop", s.id === ID && "me"].filter(Boolean).join(" ");
-          tiles += `<g class="${cls}"><rect class="tile" x="${cx - TW / 2}" y="${cy - TH / 2}" width="${TW}" height="${TH}" rx="6"/><text class="num" x="${cx}" y="${cy}">${s.index + 1}</text>${n >= 0 ? `<text class="num sn" x="${cx}" y="${cy}">${n + 1}</text>` : ""}</g>`;
+          const n = stops.indexOf(slide.id);
+          const cls = ["t", slide.header && "hd", n >= 0 && "stop", slide.id === ID && "me"].filter(Boolean).join(" ");
+          tiles.push(s("g", { class: cls },
+            s("rect", { class: "tile", x: cx - TW / 2, y: cy - TH / 2, width: TW, height: TH, rx: 6 }),
+            s("text", { class: "num", x: cx, y: cy }, slide.index + 1),
+            n >= 0 ? s("text", { class: "num sn", x: cx, y: cy }, n + 1) : null
+          ));
         });
       });
       const pts = stops.map(id => pos[id]).filter(Boolean);
@@ -128,26 +132,41 @@ window.CracktroDeck.slide({
           d = Math.hypot(dx, dy) || 1;
         return [a[0] + (dx / d) * gap, a[1] + (dy / d) * gap];
       };
-      let jumps = "",
-        tags = "";
+      let jumps = [], tags = [];
       if (from && me) {
         const o1 = edge(from, me, 30),
           o2 = edge(me, from, 34);
-        jumps = `<path class="out" d="M${o1[0]} ${o1[1] - 18}${bend([o1[0], o1[1] - 18], [o2[0], o2[1] - 18], -0.35)}" marker-end="url(#ct-smt-ah1)"/>
-            <path class="back" d="M${o2[0]} ${o2[1] + 18}${bend([o2[0], o2[1] + 18], [o1[0], o1[1] + 18], -0.35)}" marker-end="url(#ct-smt-ah2)"/>
-            <rect class="ring" x="${from[0] - TW / 2 - 9}" y="${from[1] - TH / 2 - 9}" width="${TW + 18}" height="${TH + 18}" rx="12"/>`;
+        jumps = [
+          s("path", { class: "out", d: `M${o1[0]} ${o1[1] - 18}${bend([o1[0], o1[1] - 18], [o2[0], o2[1] - 18], -0.35)}`, "marker-end": "url(#ct-smt-ah1)" }),
+          s("path", { class: "back", d: `M${o2[0]} ${o2[1] + 18}${bend([o2[0], o2[1] + 18], [o1[0], o1[1] + 18], -0.35)}`, "marker-end": "url(#ct-smt-ah2)" }),
+          s("rect", { class: "ring", x: from[0] - TW / 2 - 9, y: from[1] - TH / 2 - 9, width: TW + 18, height: TH + 18, rx: 12 })
+        ];
         const tag = (cls, target, text) => {
           const w = text.length * 12.2 + 32,
             ty = target[1],
             tx = Math.min(end[ty] + 28, VW - w - 4);
-          return `<g class="tag ${cls}"><path d="M${target[0] + TW / 2 + 4} ${ty}H${tx}"/><rect x="${tx}" y="${ty - 22}" width="${w}" height="44" rx="10"/><text x="${tx + 16}" y="${ty}">${text}</text></g>`;
+          return s("g", { class: `tag ${cls}` },
+            s("path", { d: `M${target[0] + TW / 2 + 4} ${ty}H${tx}` }),
+            s("rect", { x: tx, y: ty - 22, width: w, height: 44, rx: 10 }),
+            s("text", { x: tx + 16, y: ty }, text)
+          );
         };
-        tags = tag("here", me, "You are here") + tag("stop3", from, `On tour · stop ${at3}`) + tag("peak", from, `Back at ${at3}, same step`);
+        tags = [tag("here", me, "You are here"), tag("stop3", from, `On tour · stop ${at3}`), tag("peak", from, `Back at ${at3}, same step`)];
       }
-      map.innerHTML = `<defs>
-            <marker id="ct-smt-ah1" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="out-h" d="M0 0L10 5L0 10Z"/></marker>
-            <marker id="ct-smt-ah2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path class="back-h" d="M0 0L10 5L0 10Z"/></marker>
-          </defs><path class="route" pathLength="1" d="${route}"/>${tiles}${jumps}${tags}`;
+      map.replaceChildren(
+        s("defs", {},
+          s("marker", { id: "ct-smt-ah1", viewBox: "0 0 10 10", refX: 7, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" },
+            s("path", { class: "out-h", d: "M0 0L10 5L0 10Z" })
+          ),
+          s("marker", { id: "ct-smt-ah2", viewBox: "0 0 10 10", refX: 7, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto-start-reverse" },
+            s("path", { class: "back-h", d: "M0 0L10 5L0 10Z" })
+          )
+        ),
+        s("path", { class: "route", pathLength: 1, d: route }),
+        ...tiles,
+        ...jumps,
+        ...tags
+      );
       pillN.textContent = at3;
       backTo.textContent = `stop ${at3}`;
     };

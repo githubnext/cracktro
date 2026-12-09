@@ -126,8 +126,10 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   runInNewContext(readFileSync(join(dir, "deck/deck/title.js"), "utf8"), {
     window: { CracktroDeck: { slide: slide => (titleModule = slide), aw: { icons: { github: ["M0 0Z"] } } } },
   });
+  const element = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
   const title = titleModule.build({
-    h: (tag, attrs, ...children) => new TestElement(tag, attrs, children),
+    h: element,
+    s: element,
     letters: text => text,
     resetIndex: () => {},
     TITLE: "My <talk>",
@@ -136,7 +138,10 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.equal(title.el.descendants().find(element => element.tag === "p").textContent, "A skill to generate an interactive tour of your Agentic Workflows factory rooted in data.");
   const repo = title.el.descendants().find(element => element.tag === "a");
   assert.equal(repo.attrs.href, "https://github.com/githubnext/cracktro");
-  assert.match(repo.attrs.innerHTML, /<svg[^>]*><path d="M0 0Z"\/><\/svg>/);
+  const [icon] = repo.children;
+  assert.equal(icon.tag, "svg");
+  assert.equal(icon.children[0].tag, "path");
+  assert.equal(icon.children[0].getAttribute("d"), "M0 0Z");
   assert.ok(deck.indexOf('group: "features"') < deck.indexOf('group: "build"'));
   // Every slide list section matches a slide object id, or a band header's pinned id in BANDS.
   for (const s of slides) assert.match(deck, new RegExp(`id: "${s.id}"|\\[[^\\]]*"${s.id}"\\],`), s.id);
@@ -740,7 +745,7 @@ class TestElement {
     this.attrs[name] = String(value);
   }
   getAttribute(name) {
-    return this.attrs[name];
+    return this.attrs[name] === undefined ? undefined : String(this.attrs[name]);
   }
   descendants() {
     return this.children.flatMap(child => (child instanceof TestElement ? [child, ...child.descendants()] : []));
@@ -764,9 +769,7 @@ const slideParts = new Function("h", `${runtimeSource.slice(runtimeSource.indexO
 
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
-  // flow nodes record their options and leave a marker, so a test can read the nodes a slide's svg drew
-  const nodes = [];
-  const node = o => (nodes.push(o), `<!--aw:${nodes.length - 1}-->`);
+  const node = options => Object.assign(new TestElement("g"), { options });
   const aw = { icons: { github: ["M0 0Z"] }, agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
@@ -776,10 +779,9 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
   const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
-  const services = { h, letters: text => text, resetIndex: () => {}, reveal, ...slideParts(h) };
+  const services = { h, s: h, letters: text => text, resetIndex: () => {}, reveal, ...slideParts(h) };
   const kit = { ...services, ...config.kit(services) };
-  const slides = modules.map(mod => mod.build(kit));
-  return Object.assign(slides, { nodes });
+  return modules.map(mod => mod.build(kit));
 }
 
 test("new starter skins use non-grid patterns and keep text readable", () => {
@@ -866,7 +868,7 @@ test("show-evidence pins each flow node's evidence and steps from corner button 
   const slide = slides.find(item => item.id === "show-evidence");
   assert.equal(slide.evidence, undefined, "the slide-level evidence field is deprecated");
   const svg = slide.el.descendants().find(child => child.tag === "svg");
-  const drawn = [...svg.innerHTML.matchAll(/<!--aw:(\d+)-->/g)].map(m => slides.nodes[Number(m[1])]);
+  const drawn = svg.descendants().map(node => node.options).filter(Boolean);
   assert.equal(drawn.length, 3);
   const pin = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/blob\/[0-9a-f]{40}\/[^#?\s]+\?plain=1#L(\d+)-L(\d+)$/;
   for (const { evidence: ev } of drawn) {
@@ -942,7 +944,9 @@ test("starter layered checks add one layer per step before the packet and still 
     assert.doesNotMatch(seen[i], new RegExp(text));
     assert.match(seen[i + 1], new RegExp(text));
   });
-  assert.match(svg.innerHTML, /data-step="4"[^>]*><circle class="packet"/);
+  const packet = svg.descendants().find(node => node.getAttribute("data-step") === "4").children[0];
+  assert.equal(packet.tag, "circle");
+  assert.ok(packet.classList.contains("packet"));
   assert.equal(parseSlides(starterSlides("Talk")).find(item => item.id === "feature-stage").visualization.status, "classified");
 });
 

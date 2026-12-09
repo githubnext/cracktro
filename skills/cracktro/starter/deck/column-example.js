@@ -30,16 +30,19 @@ window.CracktroDeck.slide({
     .ct-cx:is([data-step="3"], [data-step="4"]) .ct-cx-tile.here { border-style: dashed; background: #151b23; }
     .ct-cx-out { margin: 0; font-size: 32px; color: #c9d1d9; }
   `,
-  build: ({ h, kbd, head, em, at, steps }) => {
+  build: ({ h, s, kbd, head, em, at, steps }) => {
     const ID = "column-example";
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "ct-cx-svg");
-    svg.setAttribute("viewBox", "0 0 1640 360");
-    svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML = `
-        <g class="ct-cx-kiosk" data-step="3"><path class="ln" d="M210 74H1632"/><path d="M727 60L741 74L727 88M1237 60L1251 74L1237 88M1618 60L1632 74L1618 88"/></g>
-        <g class="ct-cx-exit" data-step="1"><path d="M930 230V142M914 160L930 142L946 160"/></g>
-        <g class="ct-cx-exit" data-step="2"><path d="M1114 294C1330 294 1440 262 1440 142M1424 160L1440 142L1456 160"/><path d="M746 294C530 294 420 262 420 142M404 160L420 142L436 160"/></g>`;
+    const svg = s("svg", { class: "ct-cx-svg", viewBox: "0 0 1640 360", "aria-hidden": "true" },
+      s("g", { class: "ct-cx-kiosk", "data-step": 3 },
+        s("path", { class: "ln", d: "M210 74H1632" }),
+        s("path", { d: "M727 60L741 74L727 88M1237 60L1251 74L1237 88M1618 60L1632 74L1618 88" })
+      ),
+      s("g", { class: "ct-cx-exit", "data-step": 1 }, s("path", { d: "M930 230V142M914 160L930 142L946 160" })),
+      s("g", { class: "ct-cx-exit", "data-step": 2 },
+        s("path", { d: "M1114 294C1330 294 1440 262 1440 142M1424 160L1440 142L1456 160" }),
+        s("path", { d: "M746 294C530 294 420 262 420 142M404 160L420 142L436 160" })
+      )
+    );
     const title = h("b", {}, "This slide");
     const tile = (cls, label, fallback) => {
       const t = h("span", { class: "ct-cx-h" }, fallback);

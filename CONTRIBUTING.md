@@ -73,6 +73,13 @@ Use the test file closest to the change as the first check, for example
 `skills/cracktro/tts/voice.test.mjs` for voice tooling. Tests are named
 `*.test.mjs` and live beside the modules they cover.
 
+Build HTML and SVG with DOM nodes. Do not read `innerHTML` or `outerHTML`
+or use them to insert markup; only direct assignment of an empty string is
+allowed. CI checks JavaScript sources and inline scripts in HTML. To run the
+rule locally, use `npm ci --ignore-scripts && npm test && npm run lint` from
+`.github/scripts/dom-lint/`. Its parser dependencies are isolated from the
+skill and aren't needed to run the built-in Node tests.
+
 ## Find the right layer
 
 | Area | Source of truth | Debugging focus |

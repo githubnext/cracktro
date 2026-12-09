@@ -34,10 +34,9 @@ test("overflow help and argument errors need no browser package", async () => {
 const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url), "utf8");
 const fixture = `<!doctype html><meta charset="utf-8"><body>
 <script>window.errors=[];addEventListener("error",event=>errors.push(event.message));</script>
-<script src="/runtime.js"></script><script>
-const {h}=CracktroDeck;
-const fit=h("section",{class:"slide"});
-fit.innerHTML=\`
+<script src="/runtime.js"></script>
+<template id="slides">
+<section class="slide">
   <div id="fit" style="position:absolute;left:1860px;top:80px;width:60px;height:40px;background:black">Fits</div>
   <div style="width:4000px;height:4000px"></div>
   <div style="display:none;position:absolute;left:2400px">Display none</div>
@@ -62,11 +61,11 @@ fit.innerHTML=\`
   <svg style="position:absolute;left:1600px;top:400px;width:100px;height:100px;overflow:visible;color:black">
     <text x="400" y="40" fill="none" stroke="none">Unpainted, unclipped SVG text</text>
     <text x="400" y="80" fill="black" fill-opacity="0" stroke="black" stroke-opacity="0">Transparent SVG text paint</text>
-  </svg>\`;
-const bad=h("section",{class:"slide"});
-bad.innerHTML=\`
+  </svg>
+</section>
+<section class="slide">
   <div id="long-text" style="position:absolute;left:1840px;top:200px;width:20px;white-space:nowrap;color:black">A long text line overflowing its small box</div>
-  <table id="dense-table" style="position:absolute;left:1700px;top:1000px;color:black"><tbody>\${Array.from({length:6},(_,i)=>'<tr><td style="height:48px">Dense row '+i+'</td></tr>').join('')}</tbody></table>
+  <table id="dense-table" style="position:absolute;left:1700px;top:1000px;color:black"><tbody>${Array.from({length:6},(_,i)=>'<tr><td style="height:48px">Dense row '+i+'</td></tr>').join('')}</tbody></table>
   <div id="negative" style="position:absolute;left:-90px;top:-50px;background:black;width:100px;height:70px">Above and left</div>
   <div id="aria-hidden" aria-hidden="true" style="position:absolute;left:2200px">Visible, not exempt</div>
   <div style="width:100px;height:100px;overflow:hidden">
@@ -81,11 +80,10 @@ bad.innerHTML=\`
     <rect id="svg-shape" x="300" y="100" width="80" height="50" fill="black"/>
     <path id="svg-stroke" d="M218 120L218 180" stroke="black" stroke-width="20" fill="none"/>
     <g data-cracktro-overflow="ignore"><text x="200" y="190">Ignored SVG artwork</text></g>
-  </svg>\`;
-const build=h("section",{class:"slide"});
-build.innerHTML='<div id="late" data-cracktro-overlap="ignore" style="position:absolute;left:100px;top:100px;white-space:nowrap">Appears out of bounds only on step one</div>';
-const overlap=h("section",{class:"slide"});
-overlap.innerHTML=\`
+  </svg>
+</section>
+<section class="slide"><div id="late" data-cracktro-overlap="ignore" style="position:absolute;left:100px;top:100px;white-space:nowrap">Appears out of bounds only on step one</div></section>
+<section class="slide">
   <div id="behind" style="position:absolute;left:90px;top:90px;width:500px;height:180px;background:#eee"></div>
   <div id="subtitle" style="position:absolute;left:100px;top:100px;width:450px;font:32px/42px sans-serif">Prompts, data stories, slides,<br>and publishing</div>
   <div id="card" style="position:absolute;z-index:1;left:100px;top:250px;width:300px;height:100px;background:rgba(255,255,255,.8);border-top:4px solid purple"></div>
@@ -98,7 +96,10 @@ overlap.innerHTML=\`
   <div data-cracktro-overlap="ignore"><div style="position:absolute;left:650px;top:100px">Intentional text effect</div></div>
   <div style="position:absolute;left:0;top:0;width:10px;height:10px;overflow:hidden"><div style="position:absolute;left:650px;top:100px;white-space:nowrap">Clipped label</div></div>
   <div id="touch" style="position:absolute;z-index:1;left:100px;top:176px;width:300px;height:1px;background:red"></div>
-  <div style="position:absolute;left:1100px;top:100px;background:#eee"><span>Unobscured card content</span></div>\`;
+  <div style="position:absolute;left:1100px;top:100px;background:#eee"><span>Unobscured card content</span></div>
+</section></template>
+<script>
+const [fit,bad,build,overlap]=document.getElementById("slides").content.children;
 let step=0;
 let overlapStep=0;
 const slides=[
@@ -205,7 +206,7 @@ test("rendered scaled stages detect overflow and text collisions on actual build
     return ["escaped-absolute", "escaped-descendant", "escaped-fixed"].map(id => {
       const el = document.getElementById(id), rect = el.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + 5, rect.top + 5);
-      return { id, visible: el.contains(hit), hit: hit?.outerHTML.slice(0, 100) };
+      return { id, visible: el.contains(hit), hit: hit && [hit.localName, hit.id] };
     });
   });
   assert.ok(visibleEscapes.every(result => result.visible), `browser hit testing confirms escaped labels are painted: ${JSON.stringify(visibleEscapes)}`);

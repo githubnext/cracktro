@@ -32,7 +32,7 @@ test("a head that misses its shaft end or straddles nothing is reported", () => 
 
 test("source extraction skips placeholders, transforms and opted-out heads", () => {
   const src = `
-    svg.innerHTML = '<path d="M0 50H100"/><path class="tip" d="M88 40L100 50L88 44" data-cracktro-arrow="ignore"/>';
+    const shape = '<path d="M0 50H100"/><path class="tip" d="M88 40L100 50L88 44" data-cracktro-arrow="ignore"/>';
     x = \`<path d="M0 0H\${w}"/><path transform="rotate(9)" d="M88 40L100 50L88 44"/>\`;
     y = '<path class="ln" d="M0 90H100"/>\\n<path d="M88 80L100 90L95 70"/>';`;
   const findings = lintSource(src);
@@ -46,6 +46,14 @@ test("path parsing handles implicit commands and smooth curves", () => {
   assert.deepEqual(b.segs[1].pts[0], [36, 16]);
   assert.deepEqual(b.segs.at(-1).end, [46, 26]);
   assert.match(arrowHead([0, 0], [1, 0], 10, 60), /^M-8\.7 5L0 0L-8\.7 -5$/);
+});
+
+test("source extraction checks literal paths in DOM-built artwork", () => {
+  const src = `s("path", { class: "ln", d: "M0 50H100" });
+s("path", { d: "M88 40L100 50L96 38" })
+s("path", { d: "M88 40L100 50L96 38", "data-cracktro-arrow": "ignore" })
+s("path", { d: "M88 40L100 50L96 38", transform: "rotate(9)" })`;
+  assert.deepEqual(lintSource(src).map(f => f.line), [2]);
 });
 
 test("the starter deck has no broken arrows", async () => {

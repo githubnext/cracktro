@@ -38,29 +38,28 @@ window.CracktroDeck.slide({
     .ct-il-note kbd { font-size: 20px; padding: 1px 9px; }
     @media (prefers-reduced-motion: reduce) { .ct-il-spin { transition: none; } }
   `,
-  build: ({ h, kbd, head, em, at, steps }) => {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "ct-il-svg");
-    svg.setAttribute("viewBox", "0 0 640 500");
-    svg.setAttribute("role", "img");
+  build: ({ h, s, kbd, head, em, at, steps }) => {
     // Ring centre (320, 250), r 170: THINK at -90°, ACT at 30°, OBSERVE at 150°; chevrons sit midway, pointing clockwise.
-    svg.innerHTML = `
-        <circle class="ring" cx="320" cy="250" r="170"/>
-        <circle class="ring hot" cx="320" cy="250" r="170"/>
-        ${[[467.2, 165, 60], [320, 420, 180], [172.8, 165, 300]].map(([x, y, a]) => `<path class="chev" d="M-9 -12 L5 0 L-9 12" transform="translate(${x} ${y}) rotate(${a})"/>`).join("")}
-        <g class="ct-il-spin" aria-hidden="true"><circle class="dot" cx="320" cy="80" r="14"/></g>
-        <path class="exit" d="M374 80 H596 M582 66 L598 80 L582 94"/>
-        <text class="exit-t" x="486" y="62" text-anchor="middle">ANSWER</text>
-        <circle class="stn" cx="320" cy="80" r="54"/><text class="stn-t" x="320" y="87" text-anchor="middle">THINK</text>
-        <text class="sub" x="252" y="62" text-anchor="end">picks a move</text>
-        <text class="tag" x="252" y="114" text-anchor="end">↻ NOT YET</text>
-        <circle class="stn" cx="467.2" cy="335" r="54"/><text class="stn-t" x="467.2" y="342" text-anchor="middle">ACT</text>
-        <text class="sub" x="467.2" y="420" text-anchor="middle">a tool runs</text>
-        <circle class="stn" cx="172.8" cy="335" r="54"/><text class="stn-t" x="172.8" y="342" text-anchor="middle">OBSERVE</text>
-        <text class="sub" x="172.8" y="420" text-anchor="middle">output returns</text>
-        <text class="k" x="320" y="180" text-anchor="middle">LAPS</text>
-        ${[0, 1, 2].map(n => `<text class="lapn${n === 2 ? " hot" : ""}" data-n="${n}" x="320" y="300" text-anchor="middle">${n}</text>`).join("")}
-      `;
+    const svg = s("svg", { class: "ct-il-svg", viewBox: "0 0 640 500", role: "img" },
+      s("circle", { class: "ring", cx: 320, cy: 250, r: 170 }),
+      s("circle", { class: "ring hot", cx: 320, cy: 250, r: 170 }),
+      [[467.2, 165, 60], [320, 420, 180], [172.8, 165, 300]].map(([x, y, a]) => s("path", { class: "chev", d: "M-9 -12 L5 0 L-9 12", transform: `translate(${x} ${y}) rotate(${a})` })),
+      s("g", { class: "ct-il-spin", "aria-hidden": "true" }, s("circle", { class: "dot", cx: 320, cy: 80, r: 14 })),
+      s("path", { class: "exit", d: "M374 80 H596 M582 66 L598 80 L582 94" }),
+      s("text", { class: "exit-t", x: 486, y: 62, "text-anchor": "middle" }, "ANSWER"),
+      s("circle", { class: "stn", cx: 320, cy: 80, r: 54 }),
+      s("text", { class: "stn-t", x: 320, y: 87, "text-anchor": "middle" }, "THINK"),
+      s("text", { class: "sub", x: 252, y: 62, "text-anchor": "end" }, "picks a move"),
+      s("text", { class: "tag", x: 252, y: 114, "text-anchor": "end" }, "↻ NOT YET"),
+      s("circle", { class: "stn", cx: 467.2, cy: 335, r: 54 }),
+      s("text", { class: "stn-t", x: 467.2, y: 342, "text-anchor": "middle" }, "ACT"),
+      s("text", { class: "sub", x: 467.2, y: 420, "text-anchor": "middle" }, "a tool runs"),
+      s("circle", { class: "stn", cx: 172.8, cy: 335, r: 54 }),
+      s("text", { class: "stn-t", x: 172.8, y: 342, "text-anchor": "middle" }, "OBSERVE"),
+      s("text", { class: "sub", x: 172.8, y: 420, "text-anchor": "middle" }, "output returns"),
+      s("text", { class: "k", x: 320, y: 180, "text-anchor": "middle" }, "LAPS"),
+      [0, 1, 2].map(n => s("text", { class: `lapn${n === 2 ? " hot" : ""}`, "data-n": n, x: 320, y: 300, "text-anchor": "middle" }, n))
+    );
     const aria = [
       "Illustrative loop: think, act and observe sit on a ring with an exit marked answer. A user asks why a test failed. Laps: 0.",
       "Lap 1: the agent runs the tests; the tool reports 3 items expected, 2 returned.",

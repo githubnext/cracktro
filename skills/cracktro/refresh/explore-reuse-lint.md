@@ -20,7 +20,7 @@ Recompute → compare with the baseline → edit constants → validate. Never r
 
 - Heading `Explore · Reuse · Lint` (AW factory band, `group: "data"`). Find it with `grep -n "// Explore → Reuse → Lint" "$DECK_DIR/deck.js"`.
 - CSS prefixes: `exr-` for the illustrative grid (do not touch it) and `exm-` for the measured strip (the `.exm-svg` bottom panel).
-- The data lives in the slide block after `svg.innerHTML = g;`:
+- The data lives in the measured strip of the slide block; look for these constants:
   - `FPR`: `[month, findingsPerRun]`. Bar height is `v * 12`, so 0 means no runs that month (shown as `·`).
   - `PRS`: `[dayOffset, kind]`. The offset is from 28 Oct 2026. Kind `v` = cached `paren_unwrap_gap` vein, `o` = other merged, `x` = closed unmerged. x = `480 + d*30`, so the maximum offset that fits is ~17.
   - `CACHE`: `[MM-DD, cached strategy, new strategy]`, 3 short rows.
