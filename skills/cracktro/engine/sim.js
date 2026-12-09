@@ -10,12 +10,12 @@
  *
  * Browser: window.CracktroSim (load after runtime.js). Worker: the same script, loaded by the generated bootstrap.
  * Node: require()/import (tests and tools; see ../sim.mjs). Types: CracktroDeck.Sim in runtime.d.ts.
- * Authoring guide: .github/skills/cracktro/simulator.md.
+ * Authoring guide: simulator.md beside this skill (skills/cracktro/simulator.md in the Cracktro repository).
  */
 (function (root, factory) {
   const api = factory(root, factory);
   if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroSim = api;
+  else /** @type {any} */ (root).CracktroSim = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (root, factory) {
   "use strict";
 
@@ -463,7 +463,7 @@
    * Client half of the transport. `types(path)` resolves { schema, request, response, any, stream }.
    * @param {{ post: (m: string) => void, listen: (fn: (m: any) => void) => () => void }} endpoint
    */
-  function channel(endpoint, { onStale = () => {}, onFatal = (/** @type {any} */ _e) => {} } = {}) {
+  function channel(endpoint, { onStale = (/** @type {any} */ _m) => {}, onFatal = (/** @type {any} */ _e) => {} } = {}) {
     let serial = 0, closed = /** @type {SimError | null} */ (null);
     /** @type {Map<number, any>} */
     const pending = new Map();
@@ -599,6 +599,7 @@
     if (!(dt > 0)) throw fail("INVALID_ARGUMENT", "dt must be positive");
     const slice = def.sliceMs ?? 8, hz = def.publishHz ?? 30, checkpointEvery = def.checkpointEvery ?? 64, maxCheckpoints = def.maxCheckpoints ?? 32;
 
+    /** @type {Record<string, [any, string]>} */
     const domainAny = {
       "InitializeRequest.config": [schema, def.config || "_Empty"], "ResetRequest.config": [schema, def.config || "_Empty"],
       "StateSnapshot.state": [schema, def.state],
@@ -732,7 +733,10 @@
       lastTick = t;
       const effective = Math.min(speed, caps.maxSpeed);
       try {
-        busy = advance({ untilTime: effective === Infinity ? Infinity : time + effective * wall, budget: slice, token });
+        // Logical time owed by the wall clock accumulates across ticks, so fixed steps longer than one tick still
+        // fire; the backlog is capped so a model that cannot keep up does not try to catch up indefinitely.
+        target = effective === Infinity ? Infinity : Math.min(Math.max(target, time) + effective * wall, time + Math.max(effective * 0.25, dt));
+        busy = advance({ untilTime: target, budget: slice, token });
         await busy;
       } catch (e) {
         busy = null;
@@ -743,8 +747,8 @@
       publish(status !== "RUNNING");
       if (status === "RUNNING" && !token.cancelled) loop = setTimeout(tick, effective === Infinity ? 0 : 16);
     };
-    let lastTick = 0;
-    const startLoop = () => { stopLoop(); lastTick = now(); loop = setTimeout(tick, 0); };
+    let lastTick = 0, target = 0;
+    const startLoop = () => { stopLoop(); lastTick = now(); target = time; loop = setTimeout(tick, 0); };
     const settle = async () => { if (busy) try { await busy; } catch { /* reported by its owner */ } };
 
     const doInit = async (/** @type {any} */ cfg, /** @type {number | undefined} */ requestedSeed, /** @type {CancelToken} */ callToken, keepJournal = false) => {
@@ -1312,6 +1316,8 @@
         if (closing) return closing;
         if (closed) return (closing = Promise.resolve());
         const t = o.timeout ?? closeTimeout;
+        // Free the locator at once: a re-entered slide's new instance takes it over while this one shuts down.
+        if (registry.get(address) === handle) registry.delete(address);
         closing = (async () => {
           let graceful = false;
           if (t > 0) try { await ch.call(`/${SERVICE}/Dispose`, base("Dispose"), {}, { timeout: t }); graceful = true; } catch { /* unresponsive: forced */ }

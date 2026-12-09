@@ -84,6 +84,7 @@ Use the test file closest to the change as the first check, for example
 | Accessibility scan | `skills/cracktro/a11y/` and `skills/cracktro/a11y.md` | Rendered slide and dialog checks and manual WCAG review |
 | Performance guard | `skills/cracktro/perf/` and `skills/cracktro/perf.md` | Browser startup, measurements, and performance budgets |
 | Slide staleness | `skills/cracktro/build/staleness.js`, `skills/cracktro/staleness/` and `skills/cracktro/staleness.md` | Evidence field parsing, Git drift collection, score bounds, verification baselines, freshness workflow template |
+| Micro-simulators | `skills/cracktro/engine/sim.js`, `engine/sim.proto`, `skills/cracktro/sim.mjs`, `skills/cracktro/sim/` and `skills/cracktro/simulator.md` | Worker transport, JSON wire contract, clock, backpressure, slide lifecycle |
 | Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
 
@@ -119,6 +120,15 @@ against the self-contained fixture deck in
 
 ```bash
 node --test skills/cracktro/verify/diagnose.test.mjs
+```
+
+Micro-simulators are tested in Node with real worker threads (no browser) and,
+when Chrome is available, against example slides with a main-thread
+responsiveness benchmark (it skips without a browser):
+
+```bash
+node --test skills/cracktro/engine/sim.test.mjs
+node --test skills/cracktro/engine/sim.browser.test.mjs
 ```
 
 To debug a rendering defect at a step or mid-animation, serve a deck and run

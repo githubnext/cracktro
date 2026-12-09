@@ -197,6 +197,18 @@ test("Cancel stops a long cooperative computation promptly; Seek afterwards is r
   await allExited(t.spawned);
 });
 
+test("Start advances a fixed-step clock at speed 1 even when dt is longer than one tick", async () => {
+  const sim = CracktroSim.create({ name: "slowclock", worker: nodeWorker((/** @type {any} */ Sim) => Sim.simulator({
+    service: "test.v1.Tick", model: "fixed-step", dt: 0.1, speed: 1, types: { S: { n: [1, "uint32"] } }, state: "S",
+    init: () => ({ n: 0 }), step(/** @type {any} */ s) { s.n++; }, publicState: (/** @type {any} */ s) => s,
+  })) });
+  await sim.ready;
+  try {
+    await sim.start();
+    await until(() => (sim.latest()?.position.step ?? 0) >= 2, 2000);
+  } finally { await sim.close(); }
+});
+
 test("an unresponsive worker is terminated after the bounded close deadline", async () => {
   const t = tracked((/** @type {any} */ Sim) => Sim.simulator({
     service: "test.v1.Spin", types: { S: {} }, state: "S", speed: 1000,
