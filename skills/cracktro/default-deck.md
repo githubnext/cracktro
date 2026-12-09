@@ -24,7 +24,7 @@ its reference deck, not mandatory paths or content policies for other hosts.
   (`data-refresh.md`); anything else is labelled `ILLUSTRATIVE` and its notes match
   `/illustrative|synthetic|simulated/i`.
 - Scratch goes to an ignored project-local `.cracktro-work/` (never committed): `context.md`, `inventory.json`,
-  `clusters.json`, `raw/` (cached API output shared by child sessions), `brand/` (downloaded social preview,
+  `clusters.json`, `kickoffs/` (child-session briefs), `raw/` (cached API output shared by child sessions), `brand/` (downloaded social preview,
   README images and brand files), `stories/<slide-id>.json` (dossiers)
   and `stories/deck.json` (deck and band arcs). `gh aw logs --json` downloads files:
   use `-o` scratch, bound collection, and clean logs
@@ -52,6 +52,22 @@ Use the phase 4 gate before production. Then read [phase 5](#5-design-the-skin-a
 for the skin and isolated sound, [phase 6](#6-generate-slides) for production and
 [phase 7](#7-review-verify-and-publish) for editorial review, evidence, preview, tests and PR requirements.
 Follow all seven phases. For active trials, use [gh-aw-experiments.md](gh-aw-experiments.md).
+
+Run the phases as a coordinator with child sessions ([child-sessions.md](child-sessions.md)): this session
+keeps the layout, gate, `deck.json`, merges and report; each phase's work runs in the child role the table
+below names, with that role's preload list and a brief in `.cracktro-work/kickoffs/`. Never research, design
+or produce slides inline in the coordinator.
+
+| Phase | Child roles |
+|---|---|
+| Setup | Layout scout (the coordinator asks the user) |
+| 1 | Context researcher |
+| 2 | Inventory researcher |
+| 3 | Intent and Evidence researchers, batched by cluster or about five AWs |
+| 4 | Story architect (the coordinator holds the gate) |
+| 5 | Skin and synth designer |
+| 6 | Shell builder, then one Slide producer per slide, at most two at a time |
+| 7 | Editor and Rank reviewer per band, remake producers for change requests, then the Verifier |
 
 When history or team composition supports the thesis, research public dated milestones and aggregate roles
 with sources, windows and snapshots. Daily activity needs reproducible counts including zero days. Consider

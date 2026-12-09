@@ -55,7 +55,7 @@ deck editor. For large decks, separate research from creation so interpretation 
 | Editor | Stage 7, band and deck coherence | all dossiers, captures | `review`, change requests |
 
 Give each child the dossier path, stage guide, content rules and stop condition ("write the field, run
-`story/check.mjs`, stop"). Cache raw API output in `$TMPDIR/cracktro-default/raw/` and reuse it; if unavailable,
+`story/check.mjs`, stop"). `child-sessions.md` lists each role's exact preload files and the brief template. Cache raw API output in `$TMPDIR/cracktro-default/raw/` and reuse it; if unavailable,
 record exact queries in evidence `source`. The editor must use a fresh context.
 
 ## Dossier (one per workflow slide)

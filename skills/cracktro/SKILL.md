@@ -8,6 +8,12 @@ license: MIT
 
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents.
 
+Creating a deck, remaking slides or a multi-slide update runs as a coordinator
+with child sessions: discovery, research, story, skin, each slide and each
+review run in their own child session that preloads only its role's files
+(`child-sessions.md`). The coordinator plans, gates, merges and reports; it
+never produces slides inline.
+
 A dependency-free browser deck of horizontal bands, published at the layout's
 `url`. The skill implementation is separate from the consuming repository's
 talk content.
@@ -140,6 +146,7 @@ talk content.
 | File | Load when |
 |---|---|
 | `setup.md` | Discovering or changing layout, docs hosting, preview or deployment. |
+| `child-sessions.md` | Creating a deck, remaking slides or a multi-slide update: coordinator rules, child roles, preload lists and brief template. |
 | `update.md` | Updating an existing deck: reviewing releases, applying an upgrade, revising slides or refreshing data. |
 | `default-deck.md` | Researching and producing a repository's agentic-workflow talk. |
 | `storytelling.md` | Workflow-slide intent, evidence, narrative, concepts and review; routes to `story-*.md`. |

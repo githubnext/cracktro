@@ -97,7 +97,7 @@ confirmed rubric score of 0 or 1, starting with the worst and following the
 guide's selection limits per pass. Leave frozen slides alone, and do not
 remake a slide just because it ranked last if its scores are sound.
 
-Follow Story Rank's remake procedure: one child session per selected slide,
+Follow Story Rank's remake procedure (briefs and preloads per `child-sessions.md`): one child session per selected slide,
 targeting the weakest criterion while preserving the slide ID and verified
 evidence. Re-rank the remade slides and store scores with `rank.mjs store`;
 report before and after totals and any remaining weak slides. If the preview
