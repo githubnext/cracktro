@@ -14,6 +14,8 @@
 // A new index.html loads every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
+// When the layout pins a `release`, a small committed cracktro-update skill (UPDATE_SKILL, from
+// starter/update-skill.md) is written only when missing; it bootstraps update.md even without the installed skill.
 // --voice DIR (default: the layout's `voice` key) names a recorded voice track (index.js plus <id>.webm, built by
 // tts/voice.mjs) kept outside the deck; every run copies its new or changed files into <deck>/voice/. A new
 // index.html loads voice/index.js before the slide files whenever the deck has one.
@@ -320,6 +322,9 @@ export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people)
 // the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
 // "dark" reuse the dark-authored starters, naming the scheme in create({ scheme }).
 const STARTER = join(HERE, "starter");
+// Committed bootstrap that teaches agents how to update the deck when the gitignored skill is not installed.
+export const UPDATE_SKILL = ".agents/skills/cracktro-update/SKILL.md";
+export const updateSkill = () => readFileSync(join(STARTER, "update-skill.md"), "utf8");
 export const starterSocial = (title, social = {}, scheme = "auto") => {
   const light = scheme === "light";
   const values = {
@@ -486,6 +491,8 @@ if (isMain) {
       if (write(join(dir, file), text)) wrote.push(relative(root, join(dir, file)));
     }
   }
+  // Its first step reads the layout's `release`, so it is only left for layouts that pin one.
+  if (layout.release && write(join(root, UPDATE_SKILL), updateSkill())) wrote.push(UPDATE_SKILL);
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   const slides = loadReadingSlides();
   if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(slides));
