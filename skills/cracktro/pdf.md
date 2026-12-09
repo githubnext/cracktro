@@ -32,6 +32,15 @@ use a separately supported and verified accessible-PDF workflow; if none is
 available, report the requirement as blocked rather than claiming this export
 meets it.
 
+The browser's own Print / Save as PDF (Ctrl/Cmd+P) on the stage prints only
+the **current slide** on one stage-sized page (1440 × 810 points for the
+default stage), unscaled, without the deck chrome and in the scheme shown on
+screen. That page keeps the browser's vector text, but the current step is
+whatever is on screen and the other slides are not included; use the Share
+exporter for a deck PDF. Reading mode prints with the browser's own paper
+size. macOS Preview can draw large blurred `box-shadow`s in such a page as
+hard boxes; Chrome's PDF viewer renders them as on screen.
+
 ## Export
 
 1. Open the host's local or published deck in a browser. Choose the desired
