@@ -1276,6 +1276,8 @@ declare namespace CracktroDeck.BrandGrid {
   /** A brand that passed resolve(): renderable, with its mechanically enforceable constraints. */
   interface Brand {
     id: string;
+    /** Non-negative prominence score supplied by the slide author; omitted means zero. */
+    priority?: number;
     name: string;
     status: Status;
     variant: string | null;
@@ -1475,7 +1477,8 @@ declare namespace CracktroDeck.BrandGrid {
   }
 
   interface SlideConfig extends Options {
-    brands: (string | { id: string; variant?: string })[];
+    /** Higher priorities claim central slots before lower priorities. Strings have priority zero. */
+    brands: (string | { id: string; variant?: string; priority?: number })[];
     catalog?: Catalog;
     upstream?: unknown;
     local?: LocalBrand[];

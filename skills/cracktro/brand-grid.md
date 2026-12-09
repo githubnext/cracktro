@@ -39,6 +39,25 @@ slides.push(BG.slide({
 
 Give every Brand Grid slide its own `group`, list it in `solo` and set `themes[group] = BG.theme()`. That way the band, letterbox and slide are all white. `title`/`subtitle` exist for other decks but are off by default: logos only.
 
+### Prioritize brands
+
+Set `priority` on individual entries in `brands`, for example
+`brands: ["github", { id: "npm", priority: 10 }, { id: "kubernetes", priority: 5 }]`.
+Use a finite non-negative number. Strings and entries without a score count as zero;
+higher scores join earlier reveal waves and claim cells closer to the centre, with input order
+breaking ties. Explicit `anchors` still take precedence.
+
+When any priority is positive, the grid keeps the highest-ranked brands in place
+from saturation through the final reveal. Turnover uses only unpinned cells on the
+grid's outer edge. If the grid overflows, it leaves at least one such cell available
+when possible; a single visible slot keeps the top brand instead. The throughput
+budget and unshown-brand notes still apply. Priority does not override any brand
+constraints or change the choreography when all scores are zero.
+
+With priorities, `scale: "auto"` uses perimeter turnover even in cohorts mode.
+Set `scale: true` to use the unit-square sequence instead; it retains the pinned
+logos alongside the centre row.
+
 ## Catalog
 
 - Upstream: `simple-icons-font` (pinned version and tarball integrity in `catalog.mjs`). Its icon data is CC0-1.0, but every mark stays its owner's trademark. A glyph is a rendering, never an approved logo variant by itself. Regenerate the index with `catalog.mjs index`; search with `catalog.mjs search QUERY`; read source and guidelines links with `catalog.mjs info SLUG`.
@@ -69,7 +88,7 @@ One continuous plan per slide, sampled deterministically (`sample(plan, t)`) by 
 - **A, recognition**: a few prominent brands, large, near the centre.
 - **B, expansion**: staggered, accelerating waves; existing logos slide to their new cells (FLIP) while the grid zooms out. Logos shrink only while every visible logo still meets its constraints.
 - **C, saturation**: the planner detects that no smaller cell is compliant and stops shrinking.
-- **D, throughput**: brands rotate in coordinated waves without increasing density. Anchors stay put, exposure never drops below `exposureMin`, and turnover accelerates by `rotateAccelerate`. In the cohorts mode the scale sequence replaces rotation (next section).
+- **D, throughput**: brands rotate in coordinated waves without increasing density. Anchors stay put, exposure never drops below `exposureMin`, and turnover accelerates by `rotateAccelerate`. Cohorts use the scale sequence by default unless priorities are set.
 - **E, final reveal**: a stable, representative composition (`final: "current"` or `"prominent"`), held for `timing.final`. → or Space jumps here.
 - **F, departure**: the exit choreography clears the white canvas, then holds it empty for `timing.conclude` before the next slide. → or Space again starts it.
 
@@ -137,8 +156,8 @@ The counter measures distinct brands whose logos have started entering, not new 
 
 Rotating thousands of logos through 81 cells takes minutes and still looks like 81 logos. From the cohorts mode the slide instead says *how many* with space, one square per brand:
 
-1. **Powers of ten** (`dissolve`, `zoom`): the saturated grid condenses into unit squares, outer ring first, and the view pulls back; squares shrink exponentially toward unit size. The grid row nearest the centre stays as readable logos, held still from here to the departure.
-2. **Unit fill** (`fill`, `grow`): the remaining brands fill the grid as squares row by row outward from the logo row, above and below together, each row wiping left to right; rows start ever sooner, so the front is an accelerating stepped diagonal. Then the logo row's band fills in whole rows from the outside in, wiping left to right. The final composition is the logo row surrounded by every other brand as a square: covered area is the scale.
+1. **Powers of ten** (`dissolve`, `zoom`): the saturated grid condenses into unit squares, outer ring first, and the view pulls back; squares shrink exponentially toward unit size. The grid row nearest the centre and any priority-pinned logos stay readable, held still from here to the departure.
+2. **Unit fill** (`fill`, `grow`): the remaining brands fill the grid as squares row by row outward from the logo band, above and below together, each row wiping left to right; rows start ever sooner, so the front is an accelerating stepped diagonal. Then the logo band fills in whole rows from the outside in, wiping left to right. The final composition is the retained logos surrounded by every other brand as a square: covered area is the scale.
 3. **Departure** (`unitsOut`): squares clear first in the exit choreography's order, then the last logos leave.
 
 Each brand is a logo or a square, never both at once, and the final frame holds every brand (`unit-count`). Squares are neutral markers, never logo artwork: `units.color: "brand"` takes each brand's approved primary colour, `"neutral"` one grey. The pitch is the largest of `units.pitchMax` down to `pitchMin` that fits every square outside the final logos' clear space; when none fits, the slide keeps cohort rotation and says so in `plan.notes`. `scale: false` keeps cohort rotation (set `throughput: "auto"` and raise `throughputMax` until `plan.notes` reports no unshown brands); `scale: true` forces the sequence at smaller counts. `plan.scale` reports the pitch, final logo count, squares and phase marks.

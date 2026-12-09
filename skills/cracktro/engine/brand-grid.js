@@ -102,6 +102,10 @@
 
   // ---------- helpers ----------
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const brandPriority = ({ id, priority = 0 }) => {
+    if (!Number.isFinite(priority) || priority < 0) throw new Error(`BrandGrid: priority for "${id}" must be a finite non-negative number`);
+    return priority;
+  };
   const EPS = 1e-6;
   // Keep rotation groups renderably spaced even after acceleration on long queues.
   const OVERLAP_EVERY_MIN = 0.05;
@@ -325,6 +329,7 @@
     const seen = new Set();
     for (const item of list || []) {
       const spec = typeof item === "string" ? { id: item } : item;
+      const priority = brandPriority(spec);
       const reasons = [];
       let entry = cat.get(spec.id);
       // one appearance per brand, whatever the spelling (`acme`, `local:acme` and `si:acme` are the same brand)
@@ -409,6 +414,7 @@
       if (unresolved.length) warnings.push(`${spec.id}: draft fallback for ${unresolved.join("; ")}`);
       brands.push({
         id: spec.id,
+        priority,
         name: entry.name,
         source: entry.source,
         status: rec?.status || "unresearched",
@@ -566,7 +572,7 @@
   const rectAt = (b, cell, h) => ({ x: cell.cx - (b.aspect * h) / 2, y: cell.cy - h / 2, w: b.aspect * h, h, cell });
 
   /** Static layout of brands (prominence order) for a given grid. */
-  function place(bs, g, o, prev, centre) {
+  function place(bs, g, o, prev, centre, pinnedCount) {
     const area = opticalArea(bs, g, o);
     const out = new Map();
     const cellOf = new Map();
@@ -578,14 +584,20 @@
         if (prev.has(b.id)) (oh += prev.get(b.id).h), (nh += sizeIn(b, g, area, o)), n++;
       const z = n ? nh / oh : 1;
       const pairs = [];
-      for (const b of bs) {
+      const used = new Set();
+      for (let i = 0; i < pinnedCount; i++) {
+        cellOf.set(bs[i].id, i);
+        used.add(i);
+      }
+      for (const b of bs.slice(pinnedCount)) {
         const r = prev.get(b.id);
         if (!r) continue;
         const tx = centre.x + (r.x + r.w / 2 - centre.x) * z, ty = centre.y + (r.y + r.h / 2 - centre.y) * z;
-        g.cells.forEach((c, i) => pairs.push([Math.hypot(c.cx - tx, c.cy - ty), b.id, i]));
+        g.cells.forEach((c, i) => {
+          if (i >= pinnedCount) pairs.push([Math.hypot(c.cx - tx, c.cy - ty), b.id, i]);
+        });
       }
       pairs.sort((a, b) => a[0] - b[0] || a[2] - b[2] || (a[1] < b[1] ? -1 : 1));
-      const used = new Set();
       for (const [, id, i] of pairs) if (!cellOf.has(id) && !used.has(i)) cellOf.set(id, i), used.add(i);
       let next = 0;
       for (const b of bs)
@@ -868,7 +880,9 @@
     if (!ENTRANCES.includes(o.entrance)) throw new Error(`BrandGrid: unknown entrance "${o.entrance}"`);
     if (!EXITS.includes(o.exit)) throw new Error(`BrandGrid: unknown exit "${o.exit}"`);
     const anchorSet = new Set((o.anchors || []).filter(id => brands.some(b => b.id === id)));
-    const ordered = [...brands.filter(b => anchorSet.has(b.id)), ...brands.filter(b => !anchorSet.has(b.id))];
+    const priorities = new Map(brands.map(b => [b.id, brandPriority(b)]));
+    const hasPriority = [...priorities.values()].some(p => p > 0);
+    const ordered = brands.slice().sort((a, b) => Number(anchorSet.has(b.id)) - Number(anchorSet.has(a.id)) || priorities.get(b.id) - priorities.get(a.id));
     const byId = new Map(ordered.map(b => [b.id, b]));
     const N = ordered.length;
     const cap = capacity(ordered, o);
@@ -882,6 +896,11 @@
       result.duration = 0;
       return result;
     }
+    // A rotating grid needs a spare slot; a one-logo layout has no perimeter separate from its centre.
+    const pinnedCount = hasPriority
+      ? Math.min(ordered.filter(b => anchorSet.has(b.id) || priorities.get(b.id) > 0).length, N > target ? Math.max(1, target - 1, anchorSet.size) : target)
+      : 0;
+    const pinned = new Set(ordered.slice(0, pinnedCount).map(b => b.id));
     // reveal waves
     let sizes = [];
     if (o.waves?.length) sizes = o.waves.map(n => Math.min(target, Math.max(1, Math.round(n))));
@@ -938,7 +957,7 @@
     sizes.forEach((k, w) => {
       const g = gridFor(k, req, rep, o, f.content);
       const bs = ordered.slice(0, k);
-      const { rects } = place(bs, g, o, cur, centre);
+      const { rects } = place(bs, g, o, cur, centre, Math.min(k, pinnedCount));
       const items = new Map();
       const fresh = bs.filter(b => !cur.has(b.id)).map(b => b.id);
       const moving = bs.filter(b => cur.has(b.id) && !sameRect(cur.get(b.id), rects.get(b.id))).map(b => b.id);
@@ -1011,18 +1030,18 @@
     const scaleSequence = () => {
       const UO = o.units, C = f.content;
       const cx0 = C.x;
-      // the grid row nearest the centre stays as readable logos (the final composition); the rest condense
+      // the grid row nearest the centre and any pinned brands stay readable; the rest condense
       const rowY = new Map();
       for (const r of cur.values()) rowY.set(r.cell.row, r.y + r.h / 2);
       let keepRow = null;
       for (const [row, y] of rowY) if (keepRow == null || Math.abs(y - centre.y) < Math.abs(rowY.get(keepRow) - centre.y) - EPS) keepRow = row;
-      const keep = new Map([...cur].filter(([, r]) => r.cell.row === keepRow));
+      const keep = new Map([...cur].filter(([id, r]) => r.cell.row === keepRow || pinned.has(id)));
       const keepClear = [...keep].map(([id, r]) => {
         const c = clearOf(byId.get(id), r.h);
         return { x: r.x - c, y: r.y - c, w: r.w + 2 * c, h: r.h + 2 * c, right: r.x + r.w + c, bottom: r.y + r.h + c };
       });
       const band = [Math.min(...keepClear.map(r => r.y)), Math.max(...keepClear.map(r => r.bottom))];
-      const unitObstacles = R ? [R, ...keepClear] : [];
+      const unitObstacles = [...(R ? [R] : []), ...keepClear];
       const gridIds = [...cur.keys()].filter(id => !keep.has(id));
       // unit slots: largest pitch where every other brand gets a square; outer slots (O) clear of the logo band take
       // the condensing grid and the row fill, inner slots (I) clear of the logos' clear space fill last
@@ -1136,7 +1155,7 @@
         const [x, y] = g.slot;
         const half = side / 2;
         // A square that cannot pull back safely fades into its slot after the departing logos have cleared it.
-        const jumps = R && (side > Math.min(g.r.w, g.r.h) || unitObstacles.some(ob => sweepHits(ob, g.cx, g.cy, x, y, half, half)));
+        const jumps = (R || hasPriority) && (side > Math.min(g.r.w, g.r.h) || unitObstacles.some(ob => sweepHits(ob, g.cx, g.cy, x, y, half, half)));
         const ta = tD + it.delay + it.dur + 0.005;
         addUnit(byId.get(g.id), 0, jumps ? Math.max(ta, ma) : ta, 0.2, ma, ma + 0.8 * T.zoom, jumps ? x : g.cx, jumps ? y : g.cy, jumps ? S.s : side, g.slot);
       });
@@ -1190,13 +1209,14 @@
       result.marks.C = t;
       push("C", stay(cur), T.saturate);
       result.marks.D = t;
-      scaled = (o.scale === true || (o.scale === "auto" && rec.mode === "cohorts")) && scaleSequence();
+      scaled = (o.scale === true || (o.scale === "auto" && rec.mode === "cohorts" && !hasPriority)) && scaleSequence();
     }
     if (queue.length && !scaled) {
       // Phase D: throughput — rotate groups of cells, never increasing density
       const slotOf = new Map(); // cell index -> id
       for (const [id, r] of cur) slotOf.set(curGrid.cells.indexOf(r.cell), id);
-      const free = [...slotOf.keys()].filter(i => !anchorSet.has(slotOf.get(i)));
+      const edge = hasPriority ? perimeter(curGrid.cells) : null;
+      const free = [...slotOf].filter(([i, id]) => !anchorSet.has(id) && !pinned.has(id) && (!edge || edge.has(curGrid.cells[i]))).map(([i]) => i);
       const groups = rotationGroups(free, curGrid, o.rotation === "auto" ? mode.rotation : o.rotation, rng(o.seed + 7));
       const G = groups.length;
       // turnover accelerates: exposure and swap times shrink per wave down to exposureMin (recognition floor)
@@ -1224,7 +1244,7 @@
         steps.push({ phase: "D", t0: t, t1: until, items: carry(stay(cur)) });
         t = until;
       };
-      // anchors may hold every visible slot: then nothing can rotate (G = 0) and the queue stays unshown
+      // If no rotatable slot remains, the queue stays unshown.
       while (G && queue.length && t < tEnd) {
         const group = groups[gi % G];
         gi++;
@@ -1283,7 +1303,7 @@
         if (tail > t) holdUntil(tail);
       } else if (needed > 0) push("D", stay(cur), needed);
       if (queue.length)
-        notes.push(G ? `${queue.length} brand(s) not shown within the ${budget}s throughput budget` : `${queue.length} brand(s) not shown: anchors occupy every visible slot, so nothing rotates`);
+        notes.push(G ? `${queue.length} brand(s) not shown within the ${budget}s throughput budget` : `${queue.length} brand(s) not shown: ${hasPriority ? "no unpinned perimeter slot, so nothing rotates" : "anchors occupy every visible slot, so nothing rotates"}`);
       // Phase E prep: optionally return to the lead brands. Visible lead brands (anchors included) keep their cells;
       // missing ones replace the non-lead occupants, centre-out
       if (o.final === "prominent") {
@@ -1373,6 +1393,17 @@
   };
   const sameRect = (a, b) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.h - b.h) < 0.01;
   const groupKey = (cell, kind) => (kind === "rows" ? cell.col : kind === "columns" ? cell.row : cell.d);
+
+  function perimeter(cells) {
+    const rows = new Map(), cols = new Map();
+    for (const { row, col } of cells) {
+      const [left, right] = rows.get(row) || [col, col];
+      const [top, bottom] = cols.get(col) || [row, row];
+      rows.set(row, [Math.min(left, col), Math.max(right, col)]);
+      cols.set(col, [Math.min(top, row), Math.max(bottom, row)]);
+    }
+    return new Set(cells.filter(({ row, col }) => rows.get(row).includes(col) || cols.get(col).includes(row)));
+  }
 
   function rotationGroups(slots, g, kind, rand) {
     if (!ROTATIONS.includes(kind)) throw new Error(`BrandGrid: unknown rotation "${kind}" (${ROTATIONS.join(", ")})`);
