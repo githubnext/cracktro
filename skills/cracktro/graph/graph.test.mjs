@@ -79,6 +79,34 @@ test("layoutSync lays out a labelled DAG with arrows, curves and stable keys", (
   assert.throws(() => Graph.layoutSync(msagl(), graph, { direction: "UP" }), /unknown direction/);
 });
 
+test("host MSAGL routing modes pass through to layout and produce packed layouts and tours", () => {
+  const base = msagl(), seen = [];
+  const host = {
+    ...base,
+    EdgeRoutingMode: { ...base.EdgeRoutingMode, Sleeve: 987, FutureMode: 0 },
+    layoutGeomGraph(gg, token) {
+      seen.push(gg.layoutSettings.commonSettings.edgeRoutingSettings.EdgeRoutingMode);
+      gg.layoutSettings.commonSettings.edgeRoutingSettings.EdgeRoutingMode = base.EdgeRoutingMode.Spline;
+      return base.layoutGeomGraph(gg, token);
+    },
+  };
+  const graph = [["a", "b"]], options = { routing: "sleeve" };
+  const layout = Graph.layoutSync(host, graph, options);
+  assert.deepEqual(seen, [987]);
+  assert.equal(layout.engine.routing, "sleeve");
+  assert.equal(layout.key, Graph.graphKey(graph, options));
+  const decoded = Graph.decodeLayout(Graph.encodeLayout(layout));
+  assert.equal(decoded.engine.routing, "sleeve");
+  const tour = Graph.tourSync(host, decoded, [{ path: ["a", "b"] }]);
+  assert.equal(tour.layout, layout.key);
+  assert.ok(tour.stops[0].route.length > 1);
+  Graph.layoutSync(host, graph, { routing: "futuremode" });
+  assert.equal(seen[1], 0);
+  assert.throws(() => Graph.layoutSync(base, graph, { routing: "futuremode" }), /unknown routing futuremode/);
+  assert.throws(() => Graph.layoutSync(host, graph, { routing: "987" }), /unknown routing/);
+  assert.throws(() => Graph.layoutSync(host, graph, { routing: "missing" }), /unknown routing/);
+});
+
 test("avatar and icon nodes size for MSAGL so edges meet the circle, and their fields key, lay out and pack", () => {
   const ev = { kind: "issue", title: "Issue", lines: ["x"], first: 1, href: "https://github.com/o/r/issues/1" };
   const graph = { nodes: [{ id: "mona", image: "https://avatars.githubusercontent.com/u/1?s=96" }, { id: "pr", icon: "pr", evidence: ev }, { id: "bot", icon: "copilot", shape: "circle" }],
