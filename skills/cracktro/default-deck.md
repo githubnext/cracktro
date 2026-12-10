@@ -501,7 +501,9 @@ check whether the AW's mechanism is the story: then it is a flow slide.
 
 Every AW slide carries:
 
-1. Kicker (workflow name, trigger chip, engine) and the thesis headline.
+1. Kicker (workflow name, trigger chip, engine) and the thesis headline. The headline tells the story; the
+   kicker holds the exact workflow or feature name as users would search for it (`data-stories.md` "Kicker
+   names the feature").
 2. Its selected concept's body (archetype from the dossier `layout`), in the AW's cluster accent.
 3. Measured strip: `MEASURED · <WINDOW> · snapshot <date>` plus 2 to 4 numbers, or an `ILLUSTRATIVE` label.
    When the snapshot is the window's end, shorten it to `MEASURED · <start> → <end> (snapshot)` and keep the
