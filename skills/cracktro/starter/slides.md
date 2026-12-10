@@ -432,7 +432,7 @@ illustrative
 
 #### Summary
 
-A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer; each step refocuses the same graph, first on the package 297 others depend on, then on a payments island of 280 packages joined to the rest by only two dependencies.
+A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer; each step refocuses the same graph, first on the four hubs MSAGL's pageRank finds, then on the package 297 others depend on, then on a payments island of 280 packages joined to the rest by only two dependencies.
 
 #### Keywords
 
@@ -441,6 +441,7 @@ graph, network, msagl, layout, webgl, svg, worker, precomputed, dependencies, ma
 #### Captions
 
 - Twenty-four hundred packages and almost four thousand dependencies. Laid out ahead of time, and drawn live.
+- Page rank finds the four core hubs that almost every team leans on: log, config, http and trace.
 - Follow one package. Two hundred ninety-seven others depend on core log, so one change reaches every team.
 - Now the payments team. Two hundred eighty packages, and only two dependencies cross its border.
 

@@ -6,15 +6,18 @@
 //
 //   node <skill-dir>/graph/synthetic.mjs           precomputes its layout with the vendored MSAGL into
 //                                                   engine/assets/graph/synthetic-deps.layout.cgl (packed; the slide loads only that)
-//   node <skill-dir>/graph/synthetic.mjs --check   exits 1 when that layout is missing or stale (its key no longer matches)
-//   import { deps, facts } from "./synthetic.mjs"  (tests)
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+//                                                   when it is missing or stale (--force re-lays out anyway), then compiles
+//                                                   the slide's TOUR into engine/assets/graph/synthetic-deps.tour.json
+//   node <skill-dir>/graph/synthetic.mjs --check   exits 1 when the layout or the tour is missing or stale
+//   import { deps, facts, TOUR } from "./synthetic.mjs"  (tests)
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Graph, msagl, readLayout, serialize } from "./layout.mjs";
 
 export const ASSETS = fileURLToPath(new URL("../engine/assets/graph", import.meta.url));
 export const LAYOUT_FILE = join(ASSETS, "synthetic-deps.layout.cgl");
+export const TOUR_FILE = join(ASSETS, "synthetic-deps.tour.json");
 // Layout options for the precomputed file; the slide reuses them when it has to lay out again. Bundled routing merges
 // parallel dependencies into shared trunks (about a minute offline for this graph, too slow for a live worker), and
 // simplify drops routed points within 2 layout units of the drawn line to keep the file small.
@@ -29,6 +32,20 @@ const WORDS = ["api", "auth", "cache", "cli", "codec", "config", "cron", "diff",
 export const HUBS = ["core/log", "core/config", "core/http", "core/trace"];
 // The only dependencies that cross into or out of payments.
 export const BRIDGES = [["payments/ledger", "core/log"], ["web/checkout", "payments/api"]];
+
+// The #feature-graph tour, one stop per press, precompiled into TOUR_FILE with MSAGL (pageRank, shortest drawn paths
+// and a camera route along the routed edge curves). Its numbers match facts(), MSAGL's pageRank top four are HUBS,
+// and the path crosses both BRIDGES (graph.test.mjs checks all three).
+export const TOUR = [
+  { caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
+  { rank: 4, caption: "MSAGL's pageRank finds the four core hubs that almost every team leans on: log, config, http and trace." },
+  { node: "core/log", neighbors: true, caption: "core/log: 297 packages depend on it directly, so one change here reaches every team." },
+  {
+    group: "payments",
+    path: ["web/checkout", "payments/api", "payments/ledger", "core/log"],
+    caption: "Payments is an island of 280 packages: only two dependencies cross its border.",
+  },
+];
 
 function prng(seed) {
   let a = seed >>> 0;
@@ -84,17 +101,25 @@ export function facts(g = deps()) {
 
 export function main(argv = process.argv.slice(2)) {
   const g = deps();
-  const check = argv.includes("--check");
-  if (check) {
-    const layout = existsSync(LAYOUT_FILE) ? readLayout(LAYOUT_FILE) : null;
-    if (!Graph.isStale(layout, g, OPTIONS)) return 0;
-    console.error(`synthetic: ${LAYOUT_FILE} is missing or stale; run node graph/synthetic.mjs`);
-    return 1;
+  const current = existsSync(LAYOUT_FILE) ? readLayout(LAYOUT_FILE) : null;
+  const stale = Graph.isStale(current, g, OPTIONS);
+  if (argv.includes("--check")) {
+    const tour = existsSync(TOUR_FILE) ? JSON.parse(readFileSync(TOUR_FILE, "utf8")) : null;
+    const bad = [stale && LAYOUT_FILE, !stale && Graph.isTourStale(tour, current, TOUR) && TOUR_FILE].filter(Boolean);
+    for (const f of bad) console.error(`synthetic: ${f} is missing or stale; run node graph/synthetic.mjs`);
+    return bad.length ? 1 : 0;
   }
   mkdirSync(ASSETS, { recursive: true });
-  const layout = Graph.layoutSync(msagl(), g, OPTIONS);
-  writeFileSync(LAYOUT_FILE, serialize(layout, "packed"));
-  console.log(`synthetic: ${g.nodes.length} nodes, ${g.edges.length} edges, ${layout.engine.algorithm}/${layout.engine.routing} in ${layout.engine.ms} ms`);
+  let layout = current;
+  if (stale || argv.includes("--force")) {
+    layout = Graph.layoutSync(msagl(), g, OPTIONS);
+    writeFileSync(LAYOUT_FILE, serialize(layout, "packed"));
+    layout = readLayout(LAYOUT_FILE);
+    console.log(`synthetic: ${g.nodes.length} nodes, ${g.edges.length} edges, ${layout.engine.algorithm}/${layout.engine.routing} in ${layout.engine.ms} ms`);
+  }
+  const tour = Graph.tourSync(msagl(), layout, TOUR);
+  writeFileSync(TOUR_FILE, JSON.stringify(tour) + "\n");
+  console.log(`synthetic: tour of ${tour.stops.length} stops (${tour.stops.filter((/** @type {any} */ t) => t.route).length} routed) -> ${TOUR_FILE}`);
   console.log(`synthetic: ${JSON.stringify(facts(g))}`);
   return 0;
 }

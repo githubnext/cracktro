@@ -41,7 +41,7 @@ The pieces:
 | `graph/bench.mjs` | Measures fetch, decode, viewer build and first frame of layout files in Chrome. |
 | `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
-| `engine/assets/graph/synthetic-deps.layout.cgl` | That demo's precomputed packed layout, written by `graph/synthetic.mjs`. |
+| `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
 | `graph/graph.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
 
 ## Putting a graph on a slide
@@ -87,7 +87,7 @@ captioned. Path stops fly the camera along the routed edge curves from one node 
 
 ```js
 CracktroDeck.slide(G.slide({
-  id: "deps", precomputed: "assets/graphs/deps.layout.json",
+  id: "deps", precomputed: "assets/graphs/deps.layout.cgl",
   tour: [                                       // or { stops: [...], directed: true }, a compiled tour, or a URL
     { caption: "The whole system" },            // no target: overview (fit)
     { rank: 3, caption: "The three hubs" },     // top-k by MSAGL pageRank
@@ -136,16 +136,18 @@ The starter deck's `#feature-graph` slide (`starter/deck/feature-graph.js`) show
 SYNTHETIC package ecosystem of 2,400 nodes and 3,852 edges in eight teams. Every package and team is invented, so
 never present the numbers as measurements. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
 dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily on first entry, embeds
-`CracktroGraph.slide({ embed: true, precomputed })`, and steps from the overview to the most depended-on package
-and then to an island joined by two bridges. Its three steps are a `tour`; the last stop flies over both bridges.
+`CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour. Its four
+stops are `TOUR` in `graph/synthetic.mjs`: the overview, the four hubs MSAGL's pageRank picks (`rank: 4`), the most
+depended-on package with its neighbours, and an island joined by two bridges. The last stop flies over both bridges.
+The slide's `STOPS` constant keeps the step count right before the tour file loads.
 
 ```sh
-node <skill-dir>/graph/synthetic.mjs           # regenerate the data and its precomputed layout
-node <skill-dir>/graph/synthetic.mjs --check   # exits 1 when the committed layout is missing or stale
+node <skill-dir>/graph/synthetic.mjs           # re-lay out when stale (--force: always), then recompile the tour
+node <skill-dir>/graph/synthetic.mjs --check   # exits 1 when the committed layout or tour is missing or stale
 ```
 
-`facts()` recomputes the numbers the captions quote, and `graph/graph.test.mjs` checks that the slide, its
-`slides.md` entry and the committed layout all agree with the generator. Change the seed, sizes or bridges only
+`facts()` recomputes the numbers the captions quote, and `graph/graph.test.mjs` checks that the tour, the slide, its
+`slides.md` entry, the committed layout and the compiled tour all agree with the generator. Change the seed, sizes or bridges only
 together with the story and captions. The voice track then needs rebuilding as well (voice.md).
 
 ## Input

@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import vm from "node:vm";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Graph, msagl, run } from "./layout.mjs";
-import { BRIDGES, deps, facts, HUBS, LAYOUT_FILE, main as synthetic, OPTIONS } from "./synthetic.mjs";
+import { Graph, msagl, readLayout, run } from "./layout.mjs";
+import { BRIDGES, deps, facts, HUBS, LAYOUT_FILE, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
 import { run as tourCli } from "./tour.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
 
@@ -298,31 +297,34 @@ test("the #feature-graph story quotes the synthetic graph's own numbers and ids"
   const ids = new Set(deps().nodes.map(n => n.id));
   for (const id of [...HUBS, ...BRIDGES.flat()]) assert.ok(ids.has(id), id);
   assert.equal(f.paymentsBridges, BRIDGES.length);
-  const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
+  const story = JSON.stringify(TOUR);
   const fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
-  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(slide.includes(fmt(n)), `the story mentions ${fmt(n)}`);
-  assert.match(slide, /only two dependencies cross its border/);
-  assert.match(slide, new RegExp(`"${f.hub}"`));
+  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(story.includes(fmt(n)), `the story mentions ${fmt(n)}`);
+  assert.match(story, /only two dependencies cross its border/);
+  assert.match(story, new RegExp(`"${f.hub}"`));
   const md = read(new URL("../starter/slides.md", import.meta.url));
   const entry = md.slice(md.indexOf("{#feature-graph}"), md.indexOf("{#build-with-the-skill}"));
   for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(entry.includes(fmt(n)), `the summary mentions ${fmt(n)}`);
 });
 
-test("the #feature-graph tour compiles against the committed layout and flies over both payments bridges", () => {
+test("the #feature-graph tour is precompiled against the committed layout and flies over both payments bridges", () => {
+  const layout = readLayout(LAYOUT_FILE);
+  const t = JSON.parse(readFileSync(TOUR_FILE, "utf8"));
+  assert.equal(Graph.isTourStale(t, layout, TOUR), false, "synthetic-deps.tour.json is fresh (run node graph/synthetic.mjs)");
   const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
-  const src = /const TOUR = (\[[\s\S]*?\n  \]);/.exec(slide);
-  assert.ok(src, "feature-graph.js declares const TOUR = [...]");
-  const tourSpec = vm.runInNewContext(`(${src[1]})`);
-  const layout = JSON.parse(readFileSync(LAYOUT_FILE, "utf8"));
-  const t = Graph.tourSync(msagl(), layout, tourSpec);
-  assert.equal(t.stops.length, 3);
+  assert.match(slide, new RegExp(`const STOPS = ${TOUR.length};`));
+  assert.match(slide, /assets\/graph\/synthetic-deps\.tour\.json/);
+  const f = facts(), fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
+  const text = TOUR.map(s => s.caption).join(" ");
+  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(text.includes(fmt(n)), `the tour mentions ${fmt(n)}`);
+  assert.equal(t.stops.length, 4);
   assert.equal(t.stops[0].kind, "overview");
-  assert.equal(t.stops[1].nodes.length, facts().hubDependents + 1);
-  const p = t.stops[2];
+  // MSAGL's own pageRank finds the synthetic hubs.
+  assert.deepEqual([...t.stops[1].nodes].sort(), [...HUBS].sort());
+  assert.equal(t.stops[2].nodes.length, f.hubDependents + 1);
+  const p = t.stops[3];
   assert.equal(p.kind, "path");
   const hops = p.path.slice(1).map((/** @type {string} */ id, /** @type {number} */ i) => [p.path[i], id].sort().join(" "));
   for (const b of BRIDGES) assert.ok(hops.includes([...b].sort().join(" ")), `the route crosses ${b.join(" -> ")}`);
   assert.ok(p.route.length > 8);
-  // MSAGL's own pageRank finds the synthetic hubs.
-  assert.deepEqual(Graph.tourSync(msagl(), layout, [{ rank: HUBS.length }]).stops[0].nodes.sort(), [...HUBS].sort());
 });
