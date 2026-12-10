@@ -468,7 +468,7 @@ illustrative
 
 #### Summary
 
-A synthetic release pipeline of 37 steps and 57 dependencies in four stages, laid out left to right by the vendored MSAGL layered layout and drawn by Cracktro's SVG renderer in the deck's own box style; each step refocuses the same flow, first on the 11 test checks, then on the publish gate that waits on 14 checks, then on one push followed through that gate to production.
+A synthetic release pipeline of 37 steps and 57 dependencies in four stages, laid out left to right by the vendored MSAGL layered layout and drawn by Cracktro's SVG renderer in the deck's own box style. The pipeline builds stage by stage from a precomputed edge split, triggers first, then build, test and ship; then each step refocuses the whole flow, first on the 11 test checks, then on the publish gate that waits on 14 checks, then on one push followed through that gate to production.
 
 #### Keywords
 
@@ -476,7 +476,8 @@ graph, flow, pipeline, msagl, layered, svg, small graph, precomputed, tour, grap
 
 #### Captions
 
-- Not every graph is massive. Thirty-seven pipeline steps, laid out left to right and drawn as crisp SVG.
+- Not every graph is massive. A release pipeline builds stage by stage: triggers, build, tests, then shipping.
+- Thirty-seven pipeline steps, laid out left to right and drawn as crisp SVG.
 - The test stage: eleven checks run side by side once the build is done.
 - Publish waits on fourteen checks, and any one of them can stop a release.
 - One push, followed through the publish gate, staging and a canary, all the way to production.

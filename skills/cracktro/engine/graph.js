@@ -36,7 +36,7 @@
   const SHAPES = ["box", "round", "ellipse", "circle", "diamond", "point"];
   const ALGORITHMS = ["auto", "layered", "mds", "force"];
   const BUNDLED_MAX = 800;
-  const ROUTINGS = ["auto", "spline", "bundled", "straight", "rectilinear", "none"];
+  const ROUTINGS = ["auto", "sugiyama", "spline", "bundled", "straight", "rectilinear", "none"];
   const DIRECTIONS = { TB: 0, LR: 1, BT: 2, RL: 3 };
   // Okabe-Ito: distinguishable under the common color-vision deficiencies.
   const PALETTE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#999999"];
@@ -110,10 +110,13 @@
   function chooseRouting(g, algorithm, routing = "auto") {
     if (routing !== "auto") {
       if (!ROUTINGS.includes(routing)) throw new Error(`CracktroGraph: unknown routing ${routing} (${ROUTINGS.join(", ")})`);
+      if (routing === "sugiyama" && algorithm !== "layered") throw new Error("CracktroGraph: routing sugiyama needs algorithm layered");
       return routing;
     }
     // Spline routing costs grow with obstacles x edges; straight lines keep massive graphs interactive.
-    if (algorithm === "layered") return g.edges.length > 2000 ? "straight" : "spline";
+    // Layered graphs get MSAGL's Sugiyama splines: smooth curves through the layers, where the generic spline router
+    // draws mostly straight shortest paths.
+    if (algorithm === "layered") return g.edges.length > 2000 ? "straight" : "sugiyama";
     // Force and MDS scatter edges across each other; bundling merges them into trunks, at about 3x the spline cost
     // (around 2 s for 800 elements in the worker), so it is the default only while it stays that fast.
     const size = g.nodes.length + g.edges.length;
@@ -235,7 +238,7 @@
 
   /**
    * Lays out a graph with MSAGL. `M` is the msagl namespace (window.msagl / worker global / vm export).
-   * Options: algorithm (auto|layered|mds|force), routing (auto|spline|bundled|straight|rectilinear|none),
+   * Options: algorithm (auto|layered|mds|force), routing (auto|sugiyama|spline|bundled|straight|rectilinear|none),
    * direction (TB|LR|BT|RL, layered only), nodeSep, layerSep, shape (default node shape), fontSize, padding, measure,
    * simplify (edge polyline tolerance in layout units, default 0.5; 0 keeps every routed point).
    */
@@ -274,7 +277,7 @@
     else settings = new M.FastIncrementalLayoutSettings();
     if (opts.nodeSep > 0) settings.commonSettings.NodeSeparation = opts.nodeSep;
     const R = M.EdgeRoutingMode;
-    settings.commonSettings.edgeRoutingSettings.EdgeRoutingMode = ({ spline: R.Spline, bundled: R.SplineBundling, straight: R.StraightLine, rectilinear: R.Rectilinear, none: R.None })[routing];
+    settings.commonSettings.edgeRoutingSettings.EdgeRoutingMode = ({ sugiyama: R.SugiyamaSplines, spline: R.Spline, bundled: R.SplineBundling, straight: R.StraightLine, rectilinear: R.Rectilinear, none: R.None })[routing];
     gg.layoutSettings = settings;
     M.layoutGeomGraph(gg, opts.cancelToken || new M.CancelToken());
 
@@ -744,11 +747,12 @@
     for (let i = 0; i < E; i++) {
       for (let k = coordStart[i]; k < coordStart[i + 1]; k++) { const a = k & 1; px[a] += s(); coords[k] = px[a] / scale; }
       const e = { source: meta.ids[src[i]], target: meta.ids[tgt[i]] };
-      // d is built on first read (the SVG renderer, JSON.stringify); WebGL draws from P without it. Assigning d
-      // replaces it and marks the packed geometry stale.
+      // d is built on first read (the SVG renderer, JSON.stringify); WebGL draws from P without it. Assigning d,
+      // before or after a read, replaces it and marks the packed geometry stale.
+      let d = null;
       Object.defineProperty(e, "d", {
         enumerable: true, configurable: true,
-        get() { const d = packedPath(P, i); Object.defineProperty(e, "d", { value: d, writable: true, enumerable: true, configurable: true }); return d; },
+        get() { return d ??= packedPath(P, i); },
         set(v) { P.dirty = true; Object.defineProperty(e, "d", { value: v, writable: true, enumerable: true, configurable: true }); },
       });
       if (fl[i] & 1) { const a = []; for (let k = 0; k < 4; k++) { px[k & 1] += s(); a.push(px[k & 1] / scale); } e.arrow = a; }

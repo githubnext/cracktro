@@ -3,7 +3,7 @@
 // loads a ready layout instead of laying out in the browser. See graph.md.
 //
 //   node graph/layout.mjs <graph.json> [--out <layout.cgl|layout.json>] [--algorithm auto|layered|mds|force]
-//        [--routing auto|spline|bundled|straight|rectilinear|none] [--direction TB|LR|BT|RL]
+//        [--routing auto|sugiyama|spline|bundled|straight|rectilinear|none] [--direction TB|LR|BT|RL]
 //        [--node-sep <n>] [--layer-sep <n>] [--shape box|round|ellipse|circle|diamond|point] [--font-size <px>]
 //        [--simplify <tolerance>] [--format packed|json] [--precision <units>] [--check]
 //

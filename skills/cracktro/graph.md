@@ -43,7 +43,7 @@ The pieces:
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
 | `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
 | `graph/flow.mjs` | Generator for the starter deck's small SVG demo, a SYNTHETIC release pipeline (see Starter demo). |
-| `engine/assets/graph/flow.layout.cgl`, `…/flow.tour.json` | That demo's precomputed layered layout and compiled tour, written by `graph/flow.mjs`. |
+| `engine/assets/graph/flow.layout.cgl`, `…/flow.tour.json`, `…/flow.split.json` | That demo's precomputed layered layout, compiled tour and stage split, written by `graph/flow.mjs`. |
 | `graph/graph.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
 
 ## Putting a graph on a slide
@@ -190,20 +190,31 @@ together with the story and captions. The voice track then needs rebuilding as w
 
 The next slide, `#feature-graph-flow` (`starter/deck/feature-graph-flow.js`), shows the other end of the scale: a
 SYNTHETIC release pipeline of 37 steps and 57 dependencies in four stages (`graph/flow.mjs`), laid out with
-`algorithm: "layered"`, `routing: "spline"` and `direction: "LR"`, and drawn with `renderer: "svg"`. It uses the same
-lazy `graph.js` load, precomputed `.cgl` layout and precompiled tour (`STOPS` again keeps the step count). The tour
-opens on the whole flow, then has three stops: the test stage (`group`), the publish gate with its neighbours, and
-one push followed along a directed `path` through the gate to production.
+`algorithm: "layered"`, `routing: "auto"` (Sugiyama splines) and `direction: "LR"`, and drawn with `renderer: "svg"`. It uses the same
+lazy `graph.js` load, precomputed `.cgl` layout and precompiled tour (`STOPS` again keeps the step count).
 
-Unlike `#feature-graph`, it is neither `screen` nor `bleed`, and has no scrim: the viewer sits inside the deck's usual
-`.ct-demo` box, so the slide's background is untouched. Its skin extends `deck` with the starter's flow-diagram colors
+The slide first builds the pipeline stage by stage. It opens on the 4 triggers, and each → creates the next stage's
+boxes and wires: build, test, then ship. `flow.mjs` exports this edge split as `flow.split.json`:
+`{ key, nodes, edges, stages: [{ stage, nodes, edges }] }`, where `nodes` and `edges` are indices into the layout's
+arrays. An edge belongs to the later stage of its two ends, so each wire appears with its second box. The SVG
+renderer draws one `.cg-n`/`.cg-t` per layout node and one `.cg-e`/`.cg-a` per layout edge in layout order, so the
+slide fades those elements in by index. If the split is missing or its counts do not match the drawing, the slide
+shows the whole pipeline. `key` is the layout's key, so a re-laid-out graph marks the split stale. Once the
+pipeline is whole, the tour starts from its overview and has three stops: the test stage (`group`), the publish
+gate with its neighbours, and one push followed along a directed `path` through the gate to production.
+
+Like `#feature-graph`, it fills the whole window (`screen: true`, an `inset` keeping fitted views clear of the
+floating header), but it has no scrim: the skin's `bg` is transparent and the `.cg-screen` layer gets no background,
+so the slide's background is untouched. Slide CSS that styles the drawing must also match
+`.cg-screen[data-graph="<id>"]`, and code that queries it must use `viewer.el`, because `screen` moves the viewer
+out of the slide while it is active. Its skin extends `deck` with the starter's flow-diagram colors
 (`.ct-flow-svg .node` and `.wire` in `starter/deck.js`: dark green boxes with a `#3fb950` stroke, `var(--sans)`
 labels) and highlights in the section accent `var(--ac)`. A single-entry palette keeps every stage in that one box
 style. Follow this pattern for small graphs that should look like the rest of the deck.
 
 ```sh
-node <skill-dir>/graph/flow.mjs           # re-lay out when stale (--force: always), then recompile the tour
-node <skill-dir>/graph/flow.mjs --check   # exits 1 when the committed layout or tour is missing or stale
+node <skill-dir>/graph/flow.mjs           # re-lay out when stale (--force: always), then recompile the tour and split
+node <skill-dir>/graph/flow.mjs --check   # exits 1 when the committed layout, tour or split is missing or stale
 ```
 
 ## Input
@@ -221,15 +232,17 @@ node <skill-dir>/graph/flow.mjs --check   # exits 1 when the committed layout or
 | Option | Values | Default (`auto`) |
 |---|---|---|
 | `algorithm` | `layered` (Sugiyama), `mds`, `force` | `layered` when directed, `force` when undirected; `mds` above 2,000 nodes or 4,000 edges |
-| `routing` | `spline`, `bundled`, `straight`, `rectilinear`, `none` | Layered: `spline`, `straight` above 2,000 edges. Force and MDS: `bundled` up to 800 nodes + edges, `spline` up to 1,500, then `straight` |
+| `routing` | `sugiyama` (layered only), `spline`, `bundled`, `straight`, `rectilinear`, `none` | Layered: `sugiyama`, `straight` above 2,000 edges. Force and MDS: `bundled` up to 800 nodes + edges, `spline` up to 1,500, then `straight` |
 | `direction` | `TB`, `LR`, `BT`, `RL` | `TB` (layered only) |
 | `nodeSep`, `layerSep` | numbers | MSAGL defaults |
 | `shape`, `fontSize`, `padding`, `minWidth`, `minHeight` | node sizing | `box`, 14, 10, 24, 20 |
 | `simplify` | number (layout units) | `0.5`: routed polylines drop points closer than this to the drawn line; `0` keeps every point |
 | `signal` | `AbortSignal` | Cancels the worker. |
 
-The defaults follow MSAGL's own scaling advice. Layered layout and spline routing are the right choice for
-hierarchies up to a couple of thousand nodes. Beyond that, MDS with straight edges keeps layout times to seconds.
+The defaults follow MSAGL's own scaling advice. Layered layout is the right choice for hierarchies up to a couple of
+thousand nodes, and `auto` routes it with `sugiyama`: MSAGL's layered splines, smooth curves that follow the layers.
+`spline` is MSAGL's general obstacle-avoiding router; on a layered layout it draws mostly straight shortest paths,
+so pass it only when that look is wanted. Beyond that, MDS with straight edges keeps layout times to seconds.
 Force and MDS layouts scatter edges across each other, so `auto` bundles them while the graph is small enough:
 `bundled` merges edges that travel together into shared trunks, at about three times the spline cost (2 s for 800
 nodes + edges, 30 s for 1,000 nodes and 1,600 edges). For massive graphs:

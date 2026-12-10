@@ -7,8 +7,9 @@
 //   node <skill-dir>/graph/flow.mjs           precomputes its layered layout with the vendored MSAGL into
 //                                              engine/assets/graph/flow.layout.cgl when it is missing or stale
 //                                              (--force re-lays out anyway), then compiles TOUR into flow.tour.json
-//   node <skill-dir>/graph/flow.mjs --check   exits 1 when the layout or the tour is missing or stale
-//   import { flow, facts, TOUR } from "./flow.mjs"  (tests)
+//                                              and the stage split into flow.split.json
+//   node <skill-dir>/graph/flow.mjs --check   exits 1 when the layout, the tour or the split is missing or stale
+//   import { flow, facts, split, TOUR } from "./flow.mjs"  (tests)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,9 +18,10 @@ import { Graph, msagl, readLayout, serialize } from "./layout.mjs";
 export const ASSETS = fileURLToPath(new URL("../engine/assets/graph", import.meta.url));
 export const LAYOUT_FILE = join(ASSETS, "flow.layout.cgl");
 export const TOUR_FILE = join(ASSETS, "flow.tour.json");
-// Layered (Sugiyama) left to right with spline routing: the right layout for a small directed flow, a fraction of a
-// second offline.
-export const OPTIONS = { algorithm: "layered", routing: "spline", direction: "LR", fontSize: 16, layerSep: 24, nodeSep: 8 };
+export const SPLIT_FILE = join(ASSETS, "flow.split.json");
+// Layered (Sugiyama) left to right; auto routing picks Sugiyama splines, smooth curves through the layers. The right
+// layout for a small directed flow, a fraction of a second offline.
+export const OPTIONS = { algorithm: "layered", routing: "auto", direction: "LR", fontSize: 16, layerSep: 24, nodeSep: 8 };
 
 export const STAGES = {
   trigger: ["push", "pull-request", "nightly", "release-tag"],
@@ -61,6 +63,21 @@ export function facts(g = flow()) {
   };
 }
 
+/**
+ * The stage split the slide builds the graph with, one stage per → press before the tour: { key, nodes, edges,
+ * stages: [{ stage, nodes, edges }] }. nodes and edges are indices into the layout's node and edge arrays (the order
+ * the SVG renderer draws .cg-n/.cg-t and .cg-e/.cg-a in); an edge is created with the later stage of its two ends, so
+ * every wire appears together with its second box. key is the layout's, so a re-laid-out graph makes the split stale.
+ */
+export function split(layout) {
+  const order = Object.keys(STAGES), stageOf = new Map(Object.entries(STAGES).flatMap(([st, ids]) => ids.map(id => [id, order.indexOf(st)])));
+  const at = (/** @type {string} */ id) => { const k = stageOf.get(id); if (k == null) throw new Error(`flow: ${id} has no stage`); return k; };
+  const stages = order.map(stage => ({ stage, nodes: /** @type {number[]} */ ([]), edges: /** @type {number[]} */ ([]) }));
+  layout.nodes.forEach((/** @type {any} */ n, i) => stages[at(n.id)].nodes.push(i));
+  layout.edges.forEach((/** @type {any} */ e, i) => stages[Math.max(at(e.source), at(e.target))].edges.push(i));
+  return { key: layout.key, nodes: layout.nodes.length, edges: layout.edges.length, stages };
+}
+
 // The #feature-graph-flow tour, one stop per press, precompiled into TOUR_FILE with MSAGL. Its numbers match facts()
 // and the path runs from a push to production through the gate (graph.test.mjs checks both).
 export const TOUR = {
@@ -79,7 +96,9 @@ export function main(argv = process.argv.slice(2)) {
   const stale = Graph.isStale(current, g, OPTIONS);
   if (argv.includes("--check")) {
     const tour = existsSync(TOUR_FILE) ? JSON.parse(readFileSync(TOUR_FILE, "utf8")) : null;
-    const bad = [stale && LAYOUT_FILE, !stale && Graph.isTourStale(tour, current, TOUR) && TOUR_FILE].filter(Boolean);
+    const cut = existsSync(SPLIT_FILE) ? readFileSync(SPLIT_FILE, "utf8") : null;
+    const bad = [stale && LAYOUT_FILE, !stale && Graph.isTourStale(tour, current, TOUR) && TOUR_FILE,
+      (stale || cut !== JSON.stringify(split(current)) + "\n") && SPLIT_FILE].filter(Boolean);
     for (const f of bad) console.error(`flow: ${f} is missing or stale; run node graph/flow.mjs`);
     return bad.length ? 1 : 0;
   }
@@ -94,6 +113,9 @@ export function main(argv = process.argv.slice(2)) {
   const tour = Graph.tourSync(msagl(), layout, TOUR);
   writeFileSync(TOUR_FILE, JSON.stringify(tour) + "\n");
   console.log(`flow: tour of ${tour.stops.length} stops (${tour.stops.filter((/** @type {any} */ t) => t.route).length} routed) -> ${TOUR_FILE}`);
+  const cut = split(layout);
+  writeFileSync(SPLIT_FILE, JSON.stringify(cut) + "\n");
+  console.log(`flow: ${cut.stages.map(st => `${st.stage} +${st.nodes.length}/+${st.edges.length}`).join(", ")} -> ${SPLIT_FILE}`);
   console.log(`flow: ${JSON.stringify(facts(g))}`);
   return 0;
 }

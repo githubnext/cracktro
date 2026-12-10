@@ -133,6 +133,7 @@ export const ENGINE = [
   // Synthetic release pipeline shown by #feature-graph-flow (SVG renderer), precomputed by graph/flow.mjs.
   "assets/graph/flow.layout.cgl",
   "assets/graph/flow.tour.json",
+  "assets/graph/flow.split.json",
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

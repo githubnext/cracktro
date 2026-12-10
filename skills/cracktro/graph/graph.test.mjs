@@ -50,7 +50,9 @@ test("auto choices follow MSAGL's scaling limits and the renderer threshold", ()
   const big = { nodes: Array.from({ length: Graph.LAYERED_MAX.nodes + 1 }, (_, i) => ({ id: String(i) })), edges: [], directed: true };
   assert.equal(Graph.chooseAlgorithm(big), "mds");
   assert.equal(Graph.chooseRouting(big, "mds"), "straight");
-  assert.equal(Graph.chooseRouting(small, "layered"), "spline");
+  assert.equal(Graph.chooseRouting(small, "layered"), "sugiyama", "layered graphs default to smooth Sugiyama splines");
+  assert.equal(Graph.chooseRouting(small, "layered", "spline"), "spline");
+  assert.throws(() => Graph.chooseRouting(small, "force", "sugiyama"), /needs algorithm layered/);
   assert.equal(Graph.chooseRouting({ ...small, directed: false }, "force"), "bundled");
   const mid = { nodes: Array.from({ length: 500 }, (_, i) => ({ id: String(i) })), edges: Array.from({ length: 500 }), directed: false };
   assert.equal(Graph.chooseRouting(mid, "force"), "spline");
@@ -361,6 +363,7 @@ test("the #feature-graph-flow demo is a small layered flow drawn with the SVG re
   const layout = readLayout(Flow.LAYOUT_FILE);
   assert.equal(Graph.isStale(layout, g, Flow.OPTIONS), false);
   assert.equal(layout.engine.algorithm, "layered");
+  assert.equal(layout.engine.routing, "sugiyama", "auto routing picks Sugiyama splines for a layered flow");
   const t = JSON.parse(readFileSync(Flow.TOUR_FILE, "utf8"));
   assert.equal(Graph.isTourStale(t, layout, Flow.TOUR), false);
   assert.deepEqual([...t.stops[0].nodes].sort(), [...Flow.STAGES.test].sort());
@@ -380,5 +383,25 @@ test("the #feature-graph-flow demo is a small layered flow drawn with the SVG re
   assert.match(slide, /assets\/graph\/flow\.layout\.cgl/);
   assert.match(slide, /assets\/graph\/flow\.tour\.json/);
   assert.match(slide, /class: "ct-demo /, "the graph sits in the deck's themed demo box");
-  assert.doesNotMatch(slide, /screen: true|bleed: true|cg-screen/, "the slide background stays untouched");
+  assert.match(slide, /screen: true/, "the graph fills the window like #feature-graph");
+  assert.doesNotMatch(slide, /\.cg-screen\[data-graph="feature-graph-flow"\]\s*\{[^}]*background/, "no scrim: the slide background stays untouched");
+  assert.match(slide, /inner\.viewer\.el\.querySelectorAll/, "screen moves the drawing out of the slide, so the build queries the viewer");
+  const cut = JSON.parse(readFileSync(Flow.SPLIT_FILE, "utf8"));
+  assert.deepEqual(cut, Flow.split(layout), "re-run node graph/flow.mjs");
+  assert.deepEqual([cut.key, cut.nodes, cut.edges], [layout.key, f.nodes, f.edges]);
+  assert.deepEqual(cut.stages.map((/** @type {any} */ st) => st.stage), Object.keys(Flow.STAGES));
+  const flat = (/** @type {string} */ k) => cut.stages.flatMap((/** @type {any} */ st) => st[k]).sort((a, b) => a - b);
+  assert.deepEqual(flat("nodes"), layout.nodes.map((_, i) => i), "every box is created in exactly one stage");
+  assert.deepEqual(flat("edges"), layout.edges.map((_, i) => i), "every wire is created in exactly one stage");
+  const stageOf = new Map(cut.stages.flatMap((/** @type {any} */ st, k) => st.nodes.map((/** @type {number} */ i) => [layout.nodes[i].id, k])));
+  cut.stages.forEach((/** @type {any} */ st, k) => {
+    for (const i of st.nodes) assert.ok(Flow.STAGES[st.stage].includes(layout.nodes[i].id), `${layout.nodes[i].id} is a ${st.stage} step`);
+    for (const i of st.edges) {
+      const e = layout.edges[i];
+      assert.equal(Math.max(stageOf.get(e.source), stageOf.get(e.target)), k, `${e.source} -> ${e.target} appears with its later box`);
+    }
+  });
+  assert.equal(cut.stages[0].edges.length, 0, "the opening triggers have no wires yet");
+  assert.match(slide, new RegExp(`const STAGES = ${cut.stages.length};`));
+  assert.match(slide, /assets\/graph\/flow\.split\.json/);
 });
