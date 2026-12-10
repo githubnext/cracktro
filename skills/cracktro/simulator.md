@@ -318,7 +318,9 @@ inline code spans; the evidence panel renders these as code without interpreting
 any other Markdown.
 For authored simulator formulas, use Lean 4 to formalize and prove the relevant
 mathematical claims as required by the
-[simulation authoring prompt](simulation/SKILL.md); Lean is not a runtime
+[simulation authoring prompt](simulation/SKILL.md): encode the model's `step`
+rule and each threshold or formula shown in the explanation, then check the
+proof per [Verify slide math with Lean](lean.md). Lean is not a runtime
 dependency.
 `CracktroDeck.math(src, {display})` returns the bare `<math>` element, and
 `aw` node tooltips accept `math` alongside `text`. The starter

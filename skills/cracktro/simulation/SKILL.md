@@ -42,7 +42,8 @@ Worked example: `../starter/deck/feature-simulation.js`.
   step it describes; do not put all equations in one block and all prose after.
 - For each mathematical formula or threshold claim, formalize the assumptions,
   definitions, and claim in a companion Lean 4 file; prove the relevant
-  algebraic result or implication and check it with `lean <file>`. Never use
+  algebraic result or implication, including the model's `step` rule behind
+  any threshold, and check it with `lean <file>` (`../lean.md`). Never use
   `sorry`, `admit`, or an unproved axiom. Keep Lean out of the browser runtime.
   A Lean proof only establishes the encoded statement: state model assumptions
   plainly, and do not present a proof of an algebraic identity as proof that a
