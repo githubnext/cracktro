@@ -178,7 +178,7 @@
 
   // ---------------------------------------------------------------------------------------------- precompute keys
   // Options that change the layout; stored on every layout so a precomputed one can be checked against its source.
-  const KEY_OPTIONS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "fontSize", "padding", "minWidth", "minHeight", "simplify", "mediaSize"];
+  const KEY_OPTIONS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "fontSize", "padding", "minWidth", "minHeight", "simplify", "mediaSize", "arrowLength"];
   function layoutOptions(opts = {}) {
     const o = {};
     for (const k of KEY_OPTIONS) if (opts[k] != null && opts[k] !== "auto") o[k] = opts[k];
@@ -272,7 +272,8 @@
    * Lays out a graph with MSAGL. `M` is the msagl namespace (window.msagl / worker global / vm export).
    * Options: algorithm (auto|layered|mds|force), routing (auto|spline|bundled|straight|rectilinear|none),
    * direction (TB|LR|BT|RL, layered only), nodeSep, layerSep, shape (default node shape), fontSize, padding, measure,
-   * simplify (edge polyline tolerance in layout units, default 0.5; 0 keeps every routed point).
+   * simplify (edge polyline tolerance in layout units, default 0.5; 0 keeps every routed point), arrowLength (the gap
+   * MSAGL leaves between a directed edge's curve end and its target for the arrowhead, default 5).
    */
   function layoutSync(M, input, opts = {}) {
     if (!M || !M.layoutGeomGraph) throw new Error("CracktroGraph.layoutSync: the vendored MSAGL (engine/msagl.js) is not loaded");
@@ -294,7 +295,7 @@
     for (const e of g.edges) {
       const edge = new M.Edge(gnodes.get(e.source).node, gnodes.get(e.target).node);
       const ge = new M.GeomEdge(edge);
-      if (e.directed ?? g.directed) ge.targetArrowhead = new M.Arrowhead();
+      if (e.directed ?? g.directed) { ge.targetArrowhead = new M.Arrowhead(); if (opts.arrowLength > 0) ge.targetArrowhead.length = opts.arrowLength; }
       if (e.label) { edge.label = new M.Label(edge); ge.label = new M.GeomLabel(edge.label, new M.Size(e.lw, e.lh)); }
       gedges.push(ge);
     }

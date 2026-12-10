@@ -2,7 +2,8 @@
 
 `engine/graph.js` (`window.CracktroGraph`) puts node-and-link graphs on slides: dependency graphs, call graphs,
 service maps, package trees, knowledge graphs. It is built for **massive graphs**, meaning thousands to tens of
-thousands of nodes. Small diagrams still work, but a hand-placed SVG is often clearer below about 15 nodes.
+thousands of nodes. Small diagrams still work, but below about 40 nodes a static diagram is often clearer: lay it out at authoring
+time with `graph/diagram.mjs` (`diagram-layout.md`).
 
 The pieces:
 
@@ -38,11 +39,12 @@ The pieces:
 | `engine/msagl-LICENSE.txt` | Licenses for every bundled package (MIT, plus Apache-2.0 for `reliable-random`). |
 | `graph/vendor.mjs` | Rebuilds `msagl.js` reproducibly from pinned versions; `--check` verifies the committed file. |
 | `graph/layout.mjs` | Offline precompute CLI: packed `.cgl` or JSON output, `--check` for CI, re-encodes existing layouts. |
+| `graph/diagram.mjs` | Authoring-time layout of static diagrams into slide SVG (`diagram-layout.md`). |
 | `graph/bench.mjs` | Measures fetch, decode, viewer build and first frame of layout files in Chrome. |
 | `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
 | `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
-| `graph/graph.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
+| `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
 
 ## Putting a graph on a slide
 

@@ -181,8 +181,8 @@ shape (trunks, islands, a single hub) reads at a glance, and each step can zoom 
 Limits: positions are computed, not measured, so distance and area encode nothing; an overview with no story
 steps is a hairball. [A] Draw it with the graph library, not hand-placed SVG: `engine/graph.js` lays out in a
 worker, switches to WebGL for thousands of nodes and edges, bundles edges into trunks and steps through `focus`
-captions (`graph.md`). Below about 15 nodes, hand-place an SVG diagram instead; for flow volume use `sankey`, and
-for strict nesting `tree-diagram` or `treemap`. Examples: the starter's `#feature-graph` (2,400 SYNTHETIC
+captions (`graph.md`). Below about 40 nodes, lay out a static diagram instead (`diagram-layout.md`); for flow
+volume use `sankey`, and for strict nesting `tree-diagram` or `treemap`. Examples: the starter's `#feature-graph` (2,400 SYNTHETIC
 packages: overview → most depended-on package → an island joined by two bridges). Evidence: no direct study [H].
 
 **Timeline** (`timeline`). Data: dated events, durations or milestones. Objective: sequence, gaps and the
