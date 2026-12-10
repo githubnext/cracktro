@@ -1,4 +1,4 @@
-# Cracktro API upgrade notes
+# Cracktro release notes
 
 Use these notes with the [deck update playbook](update.md). Apply entries for
 releases after your current pin through your target release, oldest first.
