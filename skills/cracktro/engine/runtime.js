@@ -3413,7 +3413,7 @@
   .evd-d > * { flex-shrink: 0; }
   .evd-step > .evd-math { margin-top: .45em; }
   /* the math behind a number: native MathML, one display formula per line */
-  .evd-math { display: grid; gap: .5em; padding: .6em .8em; border: 1px solid #3d444d; border-radius: 12px; background: #212830; overflow-x: auto; color: #f0f6fc; font-size: var(--evd-text-size); }
+  .evd-math { display: grid; gap: .5em; padding: .6em .8em; border: 1px solid #30363d; border-radius: 12px; background: #151b23; overflow-x: auto; color: #f0f6fc; font-size: var(--evd-text-size); }
   .evd-math math { margin: 0; font-family: var(--mono); }
   .evd-math mi { text-transform: none; }
   .evd-math mn { color: #79c0ff; }

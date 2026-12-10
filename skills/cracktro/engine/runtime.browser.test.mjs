@@ -1267,6 +1267,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
           formulas: body.querySelectorAll("p + .cr-evd-math > math").length,
           namespace: formula.namespaceURI,
           cardBackground: getComputedStyle(card).backgroundColor,
+          cardBorder: getComputedStyle(card).borderTopColor,
           dialogBackground: getComputedStyle(dialog).backgroundColor,
           formulaFont: identifier.fontFamily,
           codeFont: getComputedStyle(body.querySelector("code")).fontFamily,
@@ -1280,7 +1281,8 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(frame.hasList, false);
       assert.equal(frame.formulas, 12);
       assert.equal(frame.namespace, "http://www.w3.org/1998/Math/MathML");
-      assert.notEqual(frame.cardBackground, "rgba(0, 0, 0, 0)");
+      assert.equal(frame.cardBackground, "rgb(21, 27, 35)");
+      assert.equal(frame.cardBorder, "rgb(48, 54, 61)");
       assert.notEqual(frame.cardBackground, frame.dialogBackground);
       assert.equal(frame.formulaFont, frame.codeFont);
       assert.notEqual(frame.formulaFont, frame.proseFont);
