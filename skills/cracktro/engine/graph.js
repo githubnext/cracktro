@@ -980,6 +980,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg-bar input:focus{outline:none;border-color:var(--ui-accent,#3fb950)}
 .cg-bar small{padding:0 6px;opacity:.8;white-space:nowrap}
 .cg-bar button[aria-pressed=true]{color:var(--ui-accent,#3fb950)}
+.cg-screen{position:fixed;inset:0;display:grid}
 .cg-fs{position:fixed;inset:0;z-index:2147483000;display:flex}
 .cg-fs>.cg{flex:1 1 auto;width:100%;height:100%}
 .cg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -1026,7 +1027,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
   /**
    * Mounts a viewer for `layout` in `el`. Options: renderer (auto|svg|webgl), threshold, skin (name|object),
    * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), onSelect(node|null),
-   * inset ({ top, bottom } in screen px, or a function returning it): bands covered by content overlaid on the viewer
+   * inset ({ top, bottom } in screen px, or a function of the viewer's client rect returning it): bands covered by content overlaid on the viewer
    * (a full-bleed slide's title), kept clear by fitted views and the toolbar; ignored in full screen.
    * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), describe(), resize(), destroy() }.
    */
@@ -1167,7 +1168,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     const scale = () => (host.offsetWidth ? W / host.offsetWidth : 1) || 1;
     const barSpace = () => insets().top + (bar.hidden ? 0 : 44 * scale());
     const insets = () => {
-      const i = fsOverlay ? null : typeof opts.inset === "function" ? opts.inset() : opts.inset;
+      const i = fsOverlay ? null : typeof opts.inset === "function" ? opts.inset(host.getBoundingClientRect()) : opts.inset;
       return { top: Math.max(0, +(i?.top) || 0), bottom: Math.max(0, +(i?.bottom) || 0) };
     };
     // The toolbar sits just inside the overlaid top band.
@@ -1573,7 +1574,8 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
    * o: { id, title, graph | layout | precomputed | src (see resolve()), options (layout options), skin, renderer, threshold, story: [{ focus, neighbors,
    *      caption, zoom }], tour (a tour spec, compiled tour or its URL; see tour(); replaces story),
    *      onStop(stop, index) when the camera settles on a tour stop, onNode(k, count, index) as a stop's path lights node k
-   *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), inset (see
+   *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), screen (while the
+   *      slide is active the viewer fills the whole window, under the slide's content and the deck chrome), inset (see
    *      view(); for content a host overlays on an embedded viewer), controls (default false: the deck's own dock
    *      already zooms, searches and goes full screen; true shows the graph toolbar), notes, group, className, embed }.
    */
@@ -1630,12 +1632,35 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       pending = null;
       if (err.name !== "AbortError") { status.textContent = `Graph failed: ${err.message}`; root.console?.error?.(err); }
     });
+    // screen: while active, the viewer moves to a window-sized layer just under the deck's stage (above its backdrop),
+    // so it fills the screen whatever the slide's letterboxing; the stage lets pointer events through to it.
+    let layer = null, mark = null, held = [];
+    const toScreen = () => {
+      const stage = o.screen && !layer ? el.closest(".stage") : null;
+      if (!stage) return;
+      layer = h("div", { class: `cg-screen${stage.classList.contains("cracktro-stage-only") ? " cracktro-stage-only" : ""}`, "data-graph": o.id });
+      mark = doc.createComment("cracktro-graph-screen");
+      box.before(mark);
+      box.style.height = "100%";
+      layer.appendChild(box);
+      stage.before(layer);
+      held = [stage, el.closest(".slide")].filter(Boolean).map(n => [n, n.style.pointerEvents]);
+      for (const [n] of held) n.style.pointerEvents = "none";
+    };
+    const fromScreen = () => {
+      if (!layer) return;
+      box.style.height = "";
+      mark.replaceWith(box);
+      layer.remove();
+      for (const [n, pe] of held) n.style.pointerEvents = pe;
+      layer = mark = null; held = [];
+    };
     const s = {
       id: o.id, group: o.group || "graph", el, notes: o.notes, reading: o.reading, header: o.header,
       get viewer() { return v; },
       ready: () => ensure(),
-      enter() { ensure(); },
-      leave() { if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); },
+      enter() { toScreen(); ensure(); },
+      leave() { if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); fromScreen(); },
       get tour() { return compiled; },
       onNext() { if (step < count() - 1) { step++; apply(); return true; } return false; },
       onPrev() { if (step > 0) { step--; apply(); return true; } return false; },

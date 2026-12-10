@@ -146,6 +146,28 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
           noCaption: !bs.el.querySelector(".cg-cap") && bs.describe() === "Spoken" && bs.el.querySelector("[aria-live]")?.textContent.includes("Spoken"),
           clear: nodes.length > 0 && nodes.every(n => n.top >= tr.bottom && n.bottom <= vr.bottom),
         };
+        const stage = document.createElement("div");
+        stage.className = "stage";
+        stage.style.cssText = "position:absolute;left:100px;top:100px;width:400px;height:225px";
+        const ss = document.createElement("section");
+        ss.className = "slide active";
+        stage.appendChild(ss);
+        document.body.appendChild(stage);
+        const ws = G.slide({ id: "w", layout: ${JSON.stringify(PRE)}, embed: true, screen: true, inset: r => ({ top: 30 - r.top, bottom: 0 }) });
+        ss.appendChild(ws.el);
+        ws.enter(); await ws.ready();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const wr = ws.viewer.el.getBoundingClientRect(), layer = document.querySelector(".cg-screen");
+        const wn = [...document.querySelectorAll(".cg-screen .cg-n")].map(n => n.getBoundingClientRect());
+        out.screen = {
+          fills: wr.width === innerWidth && wr.height === innerHeight,
+          under: layer?.nextElementSibling === stage,
+          through: getComputedStyle(stage).pointerEvents === "none" && getComputedStyle(ss).pointerEvents === "none",
+          hit: !!document.elementFromPoint(300, 200)?.closest(".cg-screen"),
+          clear: wn.length > 0 && wn.every(n => n.top >= 30),
+        };
+        ws.leave();
+        out.screenLeft = { layers: document.querySelectorAll(".cg-screen").length, back: ws.el.contains(ws.viewer.el), pe: stage.style.pointerEvents + ss.style.pointerEvents };
         out.msaglOnPage = !!window.__msaglOnPage;
         return out;
       })()`,
@@ -178,6 +200,8 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.equal(r.heard.got, r.heard.want, "onNode fires once per path node as it lights, then onArrive once the camera settles");
     assert.deepEqual(r.tourSlide, { steps: [0, 1], first: "One", next: true, second: "Two", lit: 3, end: false, compiled: "msagl" });
     assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
+    assert.deepEqual(r.screen, { fills: true, under: true, through: true, hit: true, clear: true }, "a screen slide's viewer fills the window under the stage, which lets pointer events through, and frames below the inset");
+    assert.deepEqual(r.screenLeft, { layers: 0, back: true, pe: "" }, "leaving puts the viewer back in its slide and restores the stage");
     assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
   } finally {
     await browser.close();

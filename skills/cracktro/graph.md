@@ -143,10 +143,10 @@ dependencies merge into trunks instead of a hairball. The slide loads `graph.js`
 `CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour. Its four
 stops are `TOUR` in `graph/synthetic.mjs`: the overview, the four hubs MSAGL's pageRank picks (`rank: 4`), the most
 depended-on package with its neighbours, and an island joined by two bridges. The last stop flies over both bridges.
-The slide's `STOPS` constant keeps the step count right before the tour file loads. The board is full bleed: it
-fills the slide, the header floats over the graph, and an `inset` function keeps fits and stops below the header. It
-has no graph toolbar; the deck's dock does that job. A dark scrim over the band (spread past the slide edges for
-letterboxed windows) deepens the ground and dims the backdrop grid, so the graph's edges are the only lines that read. With deck sound on (M), each
+The slide's `STOPS` constant keeps the step count right before the tour file loads. The graph fills the entire
+window (`screen: true`), the header floats over it, and an `inset` function keeps fits and stops below the header
+and above the deck dock. It has no graph toolbar; the dock does that job. A dark scrim on the window-sized graph
+layer deepens the ground and dims the backdrop grid, so the graph's edges are the only lines that read. With deck sound on (M), each
 path node pings as the camera lights it (`sound.tourNode`) and each stop chimes when the camera arrives
 (`sound.tourStop`); both are named sounds in `starter/deck.js`.
 
@@ -289,9 +289,14 @@ caption(text), play(stop, opts), camera(), describe(), resize(), fullscreen(on?)
   exits first.
 - **Full bleed** for large graphs: `slide({ bleed: true })` makes the viewer fill the whole slide and floats the
   title over it. `view(el, layout, { inset })` (or `slide({ inset })` for embeds that lay out their own title) takes
-  `{ top, bottom }` in screen px, or a function that returns it. Those bands stay drawable, but the toolbar
+  `{ top, bottom }` in screen px, or a function of the viewer's client rect that returns it. Those bands stay drawable, but the toolbar
   (when shown) moves inside them and fits and tour stops frame the space between, so nothing lands under the title. Full screen
   ignores the insets.
+- **Entire window**: `slide({ screen: true })` goes past the slide's letterboxing. While the slide is active, the viewer
+  moves to a fixed, window-sized `.cg-screen` layer (`data-graph` is the slide id, for styling a scrim) just under the
+  deck's stage and above its backdrop. The slide's own content and the deck chrome stay on top, and the stage and slide
+  let pointer events through to the graph. Leaving the slide puts the viewer back. Outside a deck stage it does
+  nothing.
   The host is `role="application"`, and selections are announced in an `aria-live` region. `describe()` gives a
   text summary for the reading view.
 - `onSelect(node | null)` reports selections.

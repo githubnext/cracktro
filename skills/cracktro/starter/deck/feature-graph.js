@@ -26,14 +26,14 @@
   window.CracktroDeck.slide({
     id: "feature-graph",
     css: `
-    /* A massive graph (#feature-graph), full bleed: the viewer fills the slide and the header floats over it. */
+    /* A massive graph (#feature-graph) that fills the whole window (screen: true); the header floats over it. */
     .ct.ct-graph { padding: 64px 80px 72px; gap: 22px; }
     .ct.ct-graph .cr-head { position: relative; z-index: 1; pointer-events: none; text-shadow: 0 2px 14px #000c; }
     .ct.ct-graph .cr-head h2 { font-size: 56px; }
-    .ct.ct-graph > .ct-graph-board { position: absolute; inset: 0; display: grid; min-height: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0;
-      /* a near-opaque scrim (spread past the slide for letterboxed windows): a darker ground and a faint backdrop grid,
-         so the graph's edges are the only lines that read */
-      background: #010409d0; box-shadow: 0 0 0 100vmax #010409d0; }
+    .ct.ct-graph > .ct-graph-board { position: absolute; inset: 0; display: grid; min-height: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: none; }
+    /* the window-sized graph layer carries a near-opaque scrim: a darker ground and a faint backdrop grid, so the
+       graph's edges are the only lines that read */
+    .cg-screen[data-graph="feature-graph"] { background: #010409d0; }
     .ct-graph-host { position: relative; min-height: 0; }
     .ct-graph-host > .cg-embed { height: 100%; }
     .ct-graph-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
@@ -63,10 +63,11 @@
             skin: "deck",
             tour: new URL("assets/graph/synthetic-deps.tour.json", base()).href,
             embed: true,
-            // Fitted views stay clear of the floating header and the bottom margin.
-            inset: () => {
+            screen: true,
+            // Fitted views stay clear of the floating header (in the scaled slide) and the deck dock (in window px).
+            inset: (/** @type {DOMRect} */ r) => {
               const b = board.getBoundingClientRect(), s = b.height / (board.offsetHeight || b.height || 1);
-              return { top: header.getBoundingClientRect().bottom - b.top + 12 * s, bottom: 48 * s };
+              return { top: header.getBoundingClientRect().bottom - r.top + 12 * s, bottom: 64 };
             },
             // Sound cues (silent while the deck is muted): a ping per lit path node, a chime as each stop settles.
             onNode: () => sound?.tourNode?.(),
