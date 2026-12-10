@@ -1,4 +1,4 @@
-# Cracktro research bibliography
+# Cracktro references and acknowledgements
 
 This bibliography connects sources from Cracktro's planning sessions and guides
 to design choices a deck author can use. The linked guides hold the full
@@ -54,17 +54,18 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 | --- | --- |
 | [GitHub Brand color](https://brand.github.com/foundations/color) and [typography](https://brand.github.com/foundations/typography); Primer [brand colors](https://primer.style/brand/primitives/color) and [product color tokens](https://primer.style/foundations/color) | Inform the [GitHub reference deck's palette and typography](brand.md). Use the consuming project's identity when making a new deck. |
 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Provides the [accessibility review checklist](a11y.md#wcag-22-review-checklist), including keyboard navigation, focus, and contrast. This is a review standard, not a claim of conformance. |
-| Gustavo Machado, Manuel Oliveira, and Leandro Fernandes, [*A Physiologically-based Model for Simulation of Color Vision Deficiency*](https://doi.org/10.1109/TVCG.2009.113) | Provides the color matrices used by the [dark color-vision themes](theme.md#dark-color-vision-themes), which compensate colors rather than simulate deficient vision. |
+| Gustavo Machado, Manuel Oliveira, and Leandro Fernandes, [*A Physiologically-based Model for Simulation of Color Vision Deficiency*](https://doi.org/10.1109/TVCG.2009.113) ([project page and matrices](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)) | Provides the color matrices used by the [dark color-vision themes](theme.md#dark-color-vision-themes), which compensate colors rather than simulate deficient vision. |
 
 ## Runtime precedents, inputs, and dependencies
 
 | Reference | Role in Cracktro |
 | --- | --- |
-| [GitHub Agentic Workflows](https://github.com/github/gh-aw) and its [original Cracktro deck](https://github.github.com/gh-aw/cracktro/) | The original deck supplies [reference slide patterns](slide-patterns.md); its [runner-queue experiment](https://github.com/github/gh-aw/commit/ae50a24902f7bab9c95882435649be945280bdf3) led to the slider-first example. |
+| [GitHub Agentic Workflows](https://github.com/github/gh-aw) and its [original Cracktro deck](https://github.github.com/gh-aw/cracktro/) | The skill started in the original deck, whose diagrams and simulations supply [reference slide patterns](slide-patterns.md). Its [runner-queue experiment](https://github.com/github/gh-aw/commit/ae50a24902f7bab9c95882435649be945280bdf3) led to the slider-first example. |
 | Demoscene crack intros; [Microsoft ZoomIt](https://learn.microsoft.com/en-us/sysinternals/downloads/zoomit) | Demoscene intros inspired [title openings](slide-patterns.md#title-slide-a-demo-opening); ZoomIt is the precedent for [clearing slide ink when leaving zoom](mechanics.md#tours-presentation-and-overlays). |
 | [Git branch graphs](https://git-scm.com/docs/git-log#Documentation/git-log.txt---graph); gh-aw Unified Agent Session recordings | Branch/fork marks inspired the [explorer's lanes](uas-explorer.md). UAS provides the replay data; the [recording guide](refresh/uas-recordings.md) documents `gh aw logs --format jsonl`. |
 | [`debug`](https://github.com/debug-js/debug) | Model for the [namespace logging API](debug.md); not a runtime dependency. |
-| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS); [MSAGL for JavaScript](https://github.com/microsoft/msagljs) | Upstream implementations used for [voice generation](voice.md) and [graph layout](graph.md), respectively. |
+| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) | Upstream implementation used for [voice generation](voice.md). |
+| Microsoft's [MSAGL for JavaScript](https://github.com/microsoft/msagljs) | Supplies [layout for the graph viewer and static diagrams](graph.md). The [companion MSAGL skill](../msagljs/SKILL.md) documents where the engine's defaults need care. |
 | Landon Cox, [*Token Efficiency Is Security*](https://githubnext.com/posts/token-efficiency-is-security/) | Source for a [reference slide's subject](refresh/token-efficiency-is-security.md), not a runtime design source. |
 
 ## Planning references and exclusions
