@@ -37,3 +37,12 @@ See the [skill README](skills/cracktro/README.md) for more information.
 
 For debugging or contributing to Cracktro's implementation, see
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## Acknowledgements
+
+Four projects shaped Cracktro's [interaction design guide](skills/cracktro/interaction-design.md):
+
+- [TensorFlow Playground](https://playground.tensorflow.org/) shows how changing a training parameter affects both intermediate features and the model's output.
+- Nicky Case's [The Evolution of Trust](https://ncase.me/trust/) invites readers to predict an outcome, watch repeated rounds, then test their own rules.
+- [Observable Framework](https://github.com/observablehq/framework) shows how selecting rows in a table can answer a question in a linked chart.
+- [D3 Drag](https://github.com/d3/d3-drag) illustrates when moving an object directly is clearer than adjusting a separate control.
