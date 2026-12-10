@@ -20,7 +20,7 @@
 
   // A precompiled graph tour (TOUR in graph/synthetic.mjs, compiled with MSAGL into synthetic-deps.tour.json: pageRank,
   // shortest drawn paths and a camera route along the routed edge curves). Each press moves the same viewer to the next
-  // stop; STOPS keeps the step count right before the tour file loads (graph.test.mjs checks it).
+  // stop, the first included (the slide opens on the whole graph); STOPS keeps the step count right before the tour file loads (graph.test.mjs checks it).
   const STOPS = 4;
 
   window.CracktroDeck.slide({
@@ -48,6 +48,7 @@
       /** @type {any} */
       let inner = null;
       let active = false;
+      let dir = 1;
       const start = async () => {
         try {
           await load();
@@ -76,23 +77,24 @@
           wait.hidden = true;
           host.appendChild(inner.el);
         }
-        if (active) inner.enter();
+        if (active) inner.enter(dir);
       };
       return {
         id: "feature-graph",
         group: "features",
         notes:
-          "What: A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, then a precompiled four-stop tour: the overview, the four hubs MSAGL's pageRank picks, the most depended-on package, and an island joined by two bridges, where the camera flies in over one bridge, along the shortest drawn path through the island and out over the other. Every package and team is invented by graph/synthetic.mjs.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: Press → for each view and ← to step back; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). With sound on (M), each stop chimes as the camera settles and each path node pings as it lights. ⌘/Alt+→ skips to the next slide.",
+          "What: A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, then a precompiled four-stop tour: a zoomed-in view of its dense middle, the four hubs MSAGL's pageRank picks, the most depended-on package, and an island joined by two bridges, where the camera flies in over one bridge, along the shortest drawn path through the island and out over the other. Every package and team is invented by graph/synthetic.mjs.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: The slide opens on the whole graph; press → for each of the four stops and ← to step back; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). With sound on (M), each stop chimes as the camera settles and each path node pings as it lights. ⌘/Alt+→ skips to the next slide.",
         el,
-        enter() {
+        enter(/** @type {number | undefined} */ d) {
           active = true;
+          dir = d ?? 1;
           start();
         },
         leave() {
           active = false;
           inner?.leave();
         },
-        steps: () => (inner?.steps ? inner.steps() : [0, STOPS - 1]),
+        steps: () => (inner?.steps ? inner.steps() : [0, STOPS]),
         onNext: () => (inner ? inner.onNext() : false),
         onPrev: () => (inner ? inner.onPrev() : false),
         describe: () => inner?.describe?.(),

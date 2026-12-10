@@ -127,7 +127,8 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, embed: true, tour: [{ caption: "One" }, { node: "db", neighbors: true, caption: "Two" }] });
         document.getElementById("t").appendChild(ts.el);
         ts.enter(); await ts.ready();
-        out.tourSlide = { steps: ts.steps(), first: ts.describe(), next: ts.onNext(), second: ts.describe(), lit: ts.el.querySelectorAll(".cg-n.on").length, end: ts.onNext(), compiled: ts.tour.engine.name };
+        out.tourSlide = { steps: ts.steps(), open: /^Graph:/.test(ts.describe()), next: ts.onNext(), first: ts.describe(), again: ts.onNext(), second: ts.describe(), lit: ts.el.querySelectorAll(".cg-n.on").length, end: ts.onNext(), last: ts.steps(), back: (ts.enter(-1), ts.steps()), fwd: (ts.enter(1), ts.steps()) };
+        out.tourSlide.compiled = ts.tour.engine.name;
         const sc = document.createElement("div");
         sc.style.cssText = "position:relative;width:1200px;height:700px;transform:scale(.5);transform-origin:0 0";
         document.body.appendChild(sc);
@@ -143,7 +144,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
           fills: Math.abs(vr.top - sr.top) < 1 && Math.abs(vr.height - sr.height) < 1,
           overlaid: tr.top >= vr.top && tr.bottom <= vr.bottom,
           noBar: getComputedStyle(bs.el.querySelector(".cg-bar")).display === "none",
-          noCaption: !bs.el.querySelector(".cg-cap") && bs.describe() === "Spoken" && bs.el.querySelector("[aria-live]")?.textContent.includes("Spoken"),
+          noCaption: bs.onNext() && !bs.el.querySelector(".cg-cap") && bs.describe() === "Spoken" && bs.el.querySelector("[aria-live]")?.textContent.includes("Spoken"),
           clear: nodes.length > 0 && nodes.every(n => n.top >= tr.bottom && n.bottom <= vr.bottom),
         };
         const stage = document.createElement("div");
@@ -198,7 +199,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.play, { drawn: false, sr: "Stop 2 of 2. API to DB" }, "a stop announces its position and caption to screen readers only");
     assert.deepEqual(r.played, { on: true, framed: true }, "the camera flies the route and ends framing the lit path");
     assert.equal(r.heard.got, r.heard.want, "onNode fires once per path node as it lights, then onArrive once the camera settles");
-    assert.deepEqual(r.tourSlide, { steps: [0, 1], first: "One", next: true, second: "Two", lit: 3, end: false, compiled: "msagl" });
+    assert.deepEqual(r.tourSlide, { steps: [0, 2], open: true, next: true, first: "One", again: true, second: "Two", lit: 3, end: false, last: [2, 2], back: [2, 2], fwd: [0, 2], compiled: "msagl" });
     assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
     assert.deepEqual(r.screen, { fills: true, under: true, through: true, hit: true, clear: true }, "a screen slide's viewer fills the window under the stage, which lets pointer events through, and frames below the inset");
     assert.deepEqual(r.screenLeft, { layers: 0, back: true, pe: "" }, "leaving puts the viewer back in its slide and restores the stage");

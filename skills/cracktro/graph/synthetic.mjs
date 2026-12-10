@@ -37,7 +37,8 @@ export const BRIDGES = [["payments/ledger", "core/log"], ["web/checkout", "payme
 // and a camera route along the routed edge curves). Its numbers match facts(), MSAGL's pageRank top four are HUBS,
 // and the path crosses both BRIDGES (graph.test.mjs checks all three).
 export const TOUR = [
-  { caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
+  // Opens zoomed in on the dense middle of the graph rather than the whole, mostly empty, bounding box.
+  { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
   { rank: 4, caption: "MSAGL's pageRank finds the four core hubs that almost every team leans on: log, config, http and trace." },
   { node: "core/log", neighbors: true, caption: "core/log: 297 packages depend on it directly, so one change here reaches every team." },
   {

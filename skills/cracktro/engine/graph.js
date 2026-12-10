@@ -348,7 +348,7 @@
   // without it (M = null) the same geometry comes from flattened polylines and rank falls back to degree.
   const TOUR_FORMAT = "cracktro-graph-tour";
   const TOUR_VERSION = 1;
-  const STOP_KEYS = ["node", "nodes", "group", "rank", "path", "neighbors", "caption", "zoom", "padding", "overview"];
+  const STOP_KEYS = ["node", "nodes", "group", "rank", "path", "neighbors", "caption", "zoom", "padding", "overview", "view"];
 
   /** Content key of a tour spec against a layout (its key), so a precomputed tour can be checked. */
   function tourKey(layoutData, spec) {
@@ -448,7 +448,8 @@
    * Compiles a tour spec against a layout. `M` is the msagl namespace or null. spec: an array of stops or
    * { stops, directed }; each stop is an object with any of: node, nodes (ids), group, rank (top-k nodes by MSAGL's
    * pageRank, which spreads rank over edges in both directions, so it is undirected centrality), path (ids; the shortest drawn route through them, following edge direction when directed), neighbors,
-   * caption, zoom (max zoom), padding (px); an empty stop (or overview: true) frames the whole graph.
+   * caption, zoom (max zoom), padding (px), view ({ x, y, w, h } in layout units: the camera shows exactly this box, edge to
+   * edge, instead of fitting the stop's nodes, e.g. a zoomed-in opening view); an empty stop (or overview: true) frames the whole graph.
    */
   function tourSync(M, layoutData, spec) {
     const L = validateLayout(layoutData), s = normalizeTourSpec(spec);
@@ -547,6 +548,11 @@
       if (st.caption) out.caption = String(st.caption);
       if (st.zoom > 0) out.zoom = st.zoom;
       if (st.padding >= 0) out.padding = st.padding;
+      if (st.view != null) {
+        const v = st.view, ok = v && typeof v === "object" && ["x", "y", "w", "h"].every(k => Number.isFinite(v[k])) && v.w > 0 && v.h > 0;
+        if (!ok) throw new Error(`CracktroGraph.tour: stop ${k + 1} view must be { x, y, w, h } with a positive width and height`);
+        out.view = { x: r2(v.x), y: r2(v.y), w: r2(v.w), h: r2(v.h) };
+      }
       return out;
     });
     return {
@@ -1029,7 +1035,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
    * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), onSelect(node|null),
    * inset ({ top, bottom } in screen px, or a function of the viewer's client rect returning it): bands covered by content overlaid on the viewer
    * (a full-bleed slide's title), kept clear by fitted views and the toolbar; ignored in full screen.
-   * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), describe(), resize(), destroy() }.
+   * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), camera(), visible(), describe(), resize(), destroy() }.
    */
   function view(el, layoutData, opts = {}) {
     const L = validateLayout(layoutData);
@@ -1098,8 +1104,12 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 
     // camera
     let anim = 0;
-    // Tour moves are slower than direct manipulation so the audience can follow where the camera goes.
-    const TOUR_MOVE = 1400, TOUR_IN = 1200, TOUR_OUT = 1400;
+    // Tour moves are much slower than direct manipulation so the audience can follow where the camera goes: a base
+    // glide plus time per zoom octave and per screen panned (at the wider zoom), so a deep zoom never snaps.
+    const tourDur = (a, c) => {
+      const z = Math.abs(Math.log2(c.k / a.k)), d = Math.hypot(c.x - a.x, c.y - a.y) * Math.min(a.k, c.k) / Math.max(W, H, 1);
+      return clamp(2200 + 900 * z + 600 * d, 2200, 6000);
+    };
     const setCam = (c, animate, dur = 450, done) => {
       root.cancelAnimationFrame?.(anim);
       if (!animate || reduced || !root.requestAnimationFrame) { cam = c; draw(); done?.(); return; }
@@ -1139,11 +1149,13 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       capText = st.caption || "";
       sr.textContent = [o.position, st.caption].filter(Boolean).join(". ");
       const animate = o.animate !== false;
-      if (!ids.length) { focusSet = null; highlight(); fit(animate, TOUR_MOVE, o.onArrive); return; }
-      const end = fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, st.zoom ?? o.zoom ?? 2, barSpace(), insets().bottom);
+      // A stop's view is the whole viewer, overlays included, so it ignores insets and padding.
+      const shown = st.view && fitCamera(st.view, W, H, 0, 64);
+      if (!ids.length) { focusSet = null; highlight(); const c = shown || fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom); setCam(c, animate, tourDur(cam, c), o.onArrive); return; }
+      const end = shown || fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, st.zoom ?? o.zoom ?? 2, barSpace(), insets().bottom);
       // Path nodes first: label culling keeps the earliest labels, so a path's ends stay named inside a large group.
       const all = new Set([...(st.path || []).map(id => index.get(String(id))).filter(i => i != null), ...ids]), route = st.route;
-      if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { focusSet = all; highlight(); setCam(end, animate, TOUR_MOVE, o.onArrive); return; }
+      if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { focusSet = all; highlight(); setCam(end, animate, tourDur(cam, end), o.onArrive); return; }
       const path = (st.path || []).map(id => index.get(String(id))), marks = st.marks || [];
       const near = { x: route[0][0], y: route[0][1], k: clamp(end.k * 3, end.k, Math.max(end.k, st.zoom ?? o.zoom ?? 2)) };
       const at = (u) => { const f = u * (route.length - 1), j = Math.min(route.length - 2, Math.floor(f)), r = f - j; return [route[j][0] + (route[j + 1][0] - route[j][0]) * r, route[j][1] + (route[j + 1][1] - route[j][1]) * r]; };
@@ -1157,9 +1169,9 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       // Constant on-screen speed (about 250 px/s at the follow zoom), clamped so short hops still read and long ones end.
       const ms = clamp((st.length || 0) * near.k / 0.25, 3000, 9000);
       run([
-        { dur: TOUR_IN, at: (e) => { cam = lerpCam(a, near, e); if (lit < 0) light(0); } },
+        { dur: tourDur(a, near), at: (e) => { cam = lerpCam(a, near, e); if (lit < 0) light(0); } },
         { dur: ms, at: (e) => { const [x, y] = at(e); cam = { x, y, k: near.k }; light(e); } },
-        { dur: TOUR_OUT, at: (e) => { cam = lerpCam(near, end, e); if (e === 1) { focusSet = all; R.highlight(all, -1); o.onArrive?.(); } } },
+        { dur: tourDur(near, end), at: (e) => { cam = lerpCam(near, end, e); if (e === 1) { focusSet = all; R.highlight(all, -1); o.onArrive?.(); } } },
       ]);
     }
     const toWorld = (sx, sy) => [(sx - W / 2) / cam.k + cam.x, (sy - H / 2) / cam.k + cam.y];
@@ -1544,6 +1556,8 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       play(stop, o) { playStop(stop, o); },
       caption(text) { capText = text || ""; if (text) sr.textContent = text; },
       camera() { return { ...cam }; },
+      /** The layout box the viewer shows now ({ x, y, w, h }): paste it into a tour stop's view to open there. */
+      visible() { return { x: r2(cam.x - W / 2 / cam.k), y: r2(cam.y - H / 2 / cam.k), w: r2(W / cam.k), h: r2(H / cam.k) }; },
       describe() {
         if (selected >= 0) return describeNode(selected);
         if (capText) return capText;
@@ -1603,13 +1617,14 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
     // Overlaid bands the viewer keeps clear: o.inset, else the floating title's height in a bleed slide.
     const inset = o.inset ?? (bleed && title ? () => ({ top: title.getBoundingClientRect().bottom - box.getBoundingClientRect().top }) : undefined);
     const story = o.story || [];
-    let v = null, step = 0, pending = null, ctrl = null, compiled = null;
+    // A tour opens on the whole graph (step -1), so every stop, the first included, is one → press of the slide.
+    let v = null, step = o.tour ? -1 : 0, pending = null, ctrl = null, compiled = null;
     // Stop count before the tour compiles comes from its spec; a tour URL counts once loaded.
     const count = () => !o.tour ? story.length : compiled ? compiled.stops.length
       : Array.isArray(o.tour) ? o.tour.length : (o.tour.stops || []).length || 1;
     const apply = () => {
       if (!v) return;
-      if (o.tour) { const st = compiled?.stops[step]; if (st) { const i = step; v.play(st, { position: `Stop ${i + 1} of ${compiled.stops.length}`, onNode: o.onNode && ((k, n) => o.onNode(k, n, i)), onArrive: o.onStop && (() => o.onStop(st, i)) }); } return; }
+      if (o.tour) { const st = compiled?.stops[step]; if (step < 0) v.play({ kind: "overview", nodes: [] }, { position: "Whole graph" }); else if (st) { const i = step; v.play(st, { position: `Stop ${i + 1} of ${compiled.stops.length}`, onNode: o.onNode && ((k, n) => o.onNode(k, n, i)), onArrive: o.onStop && (() => o.onStop(st, i)) }); } return; }
       const s = story[step];
       if (!s) { v.focus(null); v.caption(""); return; }
       v.focus(s.focus ?? null, { neighbors: s.neighbors, zoom: s.zoom });
@@ -1659,14 +1674,20 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       id: o.id, group: o.group || "graph", el, notes: o.notes, reading: o.reading, header: o.header,
       get viewer() { return v; },
       ready: () => ensure(),
-      enter() { toScreen(); ensure(); },
+      // Like other stepped slides: entering forward starts before the first step, backward on the last.
+      enter(dir) {
+        toScreen();
+        if (dir != null) { const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; if (v && (!o.tour || compiled)) apply(); }
+        ensure();
+      },
       leave() { if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); fromScreen(); },
       get tour() { return compiled; },
       onNext() { if (step < count() - 1) { step++; apply(); return true; } return false; },
-      onPrev() { if (step > 0) { step--; apply(); return true; } return false; },
+      onPrev() { if (step > (o.tour ? -1 : 0)) { step--; apply(); return true; } return false; },
       describe() { return v?.describe(); },
     };
-    if (o.tour || story.length > 1) s.steps = () => [step, count() - 1];
+    if (o.tour) s.steps = () => [step + 1, count()];
+    else if (story.length > 1) s.steps = () => [step, count() - 1];
     return s;
   }
 

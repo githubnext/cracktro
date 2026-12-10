@@ -82,7 +82,9 @@ instead of a `story` (see Tours).
 
 ## Tours
 
-A tour is an ordered list of stops that the slide steps through with → / ←. Each stop is framed and highlighted, and its
+A tour is an ordered list of stops that the slide steps through with → / ←. The slide opens on the whole graph and
+every stop, the first included, is one → press, so the deck's step pips count all of them; entering the slide backward
+lands on the last stop. Each stop is framed and highlighted, and its
 caption is announced to screen readers (it is never drawn: the slide's title and speaker notes carry the story). Path stops fly the camera along the routed edge curves from one node to the next.
 
 ```js
@@ -99,8 +101,10 @@ CracktroDeck.slide(G.slide({
 ```
 
 Stop fields: `node`, `nodes` (ids), `group`, `rank` (top-k nodes), `neighbors` (add direct neighbors), `path`
-(two or more waypoints, joined by the shortest drawn route between each pair), `caption`, `zoom`, `padding`, and
-`overview: true`. Targets combine; a stop with `group` and `path` frames the whole group while it flies the path.
+(two or more waypoints, joined by the shortest drawn route between each pair), `caption`, `zoom`, `padding`, `view`, and
+`overview: true`. `view: { x, y, w, h }` (layout units) makes the camera show exactly that box, edge to edge and
+ignoring insets, instead of fitting the stop's nodes: a zoomed-in opening stop, for instance. To capture one, zoom and
+pan the viewer by hand and paste `slide.viewer.visible()`. Targets combine; a stop with `group` and `path` frames the whole group while it flies the path.
 `directed: true` on the tour makes paths follow edge direction. Unknown ids or groups and unreachable waypoints
 throw with the stop number.
 
@@ -114,7 +118,7 @@ boxes of the stop's nodes. When workers are unavailable, `tourSync(null, layout,
 in plain JS, with polyline arc lengths and degree ranking, and `engine` records which one was used.
 
 A compiled tour is JSON: `{ format: "cracktro-graph-tour", version, key, layout, spec, engine, stops }`. Each stop has
-`kind` (`overview`, `nodes` or `path`), `nodes`, `frame`, an optional `caption`, `zoom` and `padding`, and, for paths,
+`kind` (`overview`, `nodes` or `path`), `nodes`, `frame`, an optional `caption`, `zoom`, `padding` and `view`, and, for paths,
 `path`, `edges`, `route` (sampled `[x, y]` points), `length` and `marks` (each path node's arc fraction, so nodes
 light up as the camera passes them). Its `key` hashes the layout key, the normalized spec and the MSAGL version.
 A slide reuses a fresh compiled tour and recompiles a stale one from its embedded `spec`. Precompile it like a layout:
@@ -126,7 +130,8 @@ node <skill-dir>/graph/tour.mjs deps.layout.cgl deps.tour-spec.json --out deps.t
 
 `view.play(stop, { position, animate, zoom, padding, onNode, onArrive })` plays one compiled stop on any viewer. The
 fly-through first zooms toward the route start, then follows the route at a constant speed, then settles on the frame.
-Tour moves are deliberately slower than manual zoom and pan (about 1.4 s per move and 250 px/s along a path) so an
+Tour moves are deliberately slower than manual zoom and pan (at least 2.2 s per move, plus about 0.9 s per zoom octave and 0.6 s per screen panned, up to
+6 s, and 250 px/s along a path) so an
 audience can follow the camera. `onNode(k, count)` fires as path node `k` lights up and `onArrive()` once the camera
 settles; a stop interrupted by the next press never arrives. `slide()` forwards them as `onNode(k, count, index)` and
 `onStop(stop, index)`, the hooks for sound cues. With
@@ -141,7 +146,7 @@ SYNTHETIC package ecosystem of 2,400 nodes and 3,852 edges in eight teams. Every
 never present the numbers as measurements. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
 dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily on first entry, embeds
 `CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour. Its four
-stops are `TOUR` in `graph/synthetic.mjs`: the overview, the four hubs MSAGL's pageRank picks (`rank: 4`), the most
+stops are `TOUR` in `graph/synthetic.mjs`: a zoomed-in `view` of the dense middle of the graph, the four hubs MSAGL's pageRank picks (`rank: 4`), the most
 depended-on package with its neighbours, and an island joined by two bridges. The last stop flies over both bridges.
 The slide's `STOPS` constant keeps the step count right before the tour file loads. The graph fills the entire
 window (`screen: true`), the header floats over it, and an `inset` function keeps fits and stops below the header
@@ -265,7 +270,7 @@ and `Z`, which is everything `layoutSync` writes.
 
 `CracktroGraph.view(el, layout, opts)` mounts a viewer and returns
 `{ el, renderer, layout, fit(), zoom(f), select(id), focus(ids, { neighbors, zoom, padding, animate, fit }),
-caption(text), play(stop, opts), camera(), describe(), resize(), fullscreen(on?), isFullscreen(), destroy() }`. `focus` takes node ids and `{ group }` entries.
+caption(text), play(stop, opts), camera(), visible(), describe(), resize(), fullscreen(on?), isFullscreen(), destroy() }`. `focus` takes node ids and `{ group }` entries.
 
 - **Renderer.** `renderer: "auto" | "svg" | "webgl"`. Auto switches to WebGL above `threshold` (default 1,500
   nodes + edges) and falls back to SVG when WebGL is unavailable. SVG is crisp and inspectable. WebGL draws signed
