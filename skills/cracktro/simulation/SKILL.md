@@ -60,6 +60,9 @@ Worked example: `../starter/deck/feature-simulation.js`.
 
 Pick one. Name it in notes.
 
+For the reader's part in that model (what to move, inspect, compare or replay), consult
+[interaction design](../interaction-design.md). The patterns below describe the process, not its controls.
+
 - **What-if**: change parameter, observe outcome.
 - **Comparison**: same workload, different strategies.
 - **Emergence**: simple agent rules → complex collective behavior.

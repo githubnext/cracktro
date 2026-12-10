@@ -21,6 +21,9 @@ least three star levels. Then work backward from the 9 and 11 to features `runti
 support (canvas, SVG flows, steps, `evidence`, explorer patterns, sound, `ink`); keep the selected concept
 within them. No new runtime dependency.
 
+If a concept depends on reader input, use [interaction design](interaction-design.md) to choose the action
+and its visible consequence before scoring it against the noninteractive alternatives.
+
 Each concept: `{ stars, name, metaphor, mechanics, scores, selected }`. Score 0–3 on:
 
 | Score key | Question |
