@@ -89,7 +89,7 @@ branch or an unverified source.
       https://github.com/githubnext/cracktro.git "refs/tags/$release"
     git -C "$checkout" checkout --quiet --detach FETCH_HEAD
   )
-  gh skill install "$checkout" cracktro --from-local --agent universal --force
+  gh skill install "$checkout" cracktro --from-local --agent universal --force </dev/null
 )
 ```
 

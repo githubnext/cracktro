@@ -407,10 +407,12 @@ test("scheme auto is the default: the dark starters follow prefers-color-scheme"
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Dual"], { cwd: dir, encoding: "utf8" });
   const read = file => readFileSync(join(dir, "talk", file), "utf8");
   const deck = read("deck.js");
-  assert.equal(deck, starterDeck("Dual", false, "dark").replace('scheme: "dark",', 'scheme: "auto",'));
+  const darkDeck = starterDeck("Dual", false, "dark");
+  assert.equal(deckConfig(darkDeck).scheme, "dark", "--scheme dark opts out");
+  assert.equal(deck, darkDeck.replace('window.CracktroDeck.create({\n  scheme: "dark",', 'window.CracktroDeck.create({\n  scheme: "auto",'));
   assert.equal(deck, starterDeck("Dual"));
   assert.equal(deckConfig(deck).scheme, "auto");
-  assert.equal(deckConfig(starterDeck("Dual", true, "dark")).scheme, "dark", "--scheme dark opts out");
+  assert.equal(deckConfig(starterDeck("Dual", true, "dark")).scheme, "dark");
   assert.ok(existsSync(join(dir, "talk/deck/title.js")), "the tutorial's slide files");
   assert.equal(deckConfig(starterDeck("Dual", true, "auto")).scheme, "auto");
   const html = read("index.html");
