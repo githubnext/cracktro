@@ -370,6 +370,10 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
   background. It also asks for native browser full screen and falls back to filling the window when that is refused.
   Keys stay inside the overlay, so the deck cannot change slides underneath it, and leaving the slide or `destroy()`
   exits first. In full screen the toolbar (when shown) moves to the top left and drops its own search box.
+  Full screen and the window-sized `screen` layer use the deck's light/dark theme from the moment they open:
+  every resize re-reads the WebGL colors (nodes, edges, palette and a label halo that suits light or dark text),
+  and under `body.light` the toolbar and search use the deck's light chrome. Theme changes while the view
+  is open are not tracked until the next resize.
 - **Node search in full screen** (`search: false` removes it): a compact combobox in the top right corner, shown
   only in full screen with either renderer. `/` focuses it. It matches node labels (and ids, at 0.8 of the score)
   with the same fuzzy matcher as the deck's slide search, `CracktroDeck.fuzzy`: every space-separated term must

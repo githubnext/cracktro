@@ -26,7 +26,8 @@ const EV = { kind: "issue", title: "Tracking issue", lines: ["Ship it"], first: 
 const MEDIA = { nodes: [{ id: "mona", label: "Mona", image: "/avatar.svg" }, { id: "gone", image: "/missing.png" }, { id: "pr", icon: "pr", evidence: EV }, { id: "bot", icon: "copilot", shape: "circle" }, { id: "duck", mascot: "ducky" }],
   edges: [["mona", "pr"], ["gone", "pr"], ["pr", "bot"], ["duck", "pr"]] };
 const HTML = `<!doctype html><meta charset="utf-8">
-<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div><div id="m" style="width:600px;height:400px"></div><div id="n" style="width:600px;height:400px"></div>
+<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div><div id="m" style="width:600px;height:400px"></div><div id="n" style="width:600px;height:400px"></div><div id="q" style="width:600px;height:400px"></div>
+<style>#q { color: #fff; background: #000; } body.light #q { color: #000; background: #fff; }</style>
 <script>
 // Count main-thread MSAGL: the page must never define it.
 Object.defineProperty(window, "msagl", { set() { window.__msaglOnPage = true; }, get() { return undefined; }, configurable: true });
@@ -233,6 +234,18 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
           dashed: sv.el.querySelectorAll(".cg-n.cg-ev").length, below: +monaT.getAttribute("y") > mona.y + mona.h / 2 };
         sv.focus(["pr"], { neighbors: true, animate: false });
         out.svgMedia.lit = sv.el.querySelectorAll(".cg-i.on").length;
+        // A WebGL viewer mounted under a dark theme, opened full screen after the deck turns light, draws in the light theme.
+        const qv = G.view(document.getElementById("q"), ml, { renderer: "webgl", skin: { node: "currentColor" } });
+        qv.select("gone");
+        document.body.classList.add("light");
+        qv.fullscreen(true);
+        await new Promise(r => requestAnimationFrame(r));
+        const qgl = qv.el.querySelector("canvas").getContext("webgl"), qc = qv.camera(), qr = qv.el.getBoundingClientRect(), gone = ml.nodes.find(x => x.id === "gone");
+        const qd = qgl.drawingBufferWidth / qr.width, qp = new Uint8Array(4);
+        qgl.readPixels(Math.round(((gone.x - qc.x) * qc.k + qr.width / 2) * qd), Math.round(qgl.drawingBufferHeight - ((gone.y - qc.y) * qc.k + qr.height / 2) * qd), 1, 1, qgl.RGBA, qgl.UNSIGNED_BYTE, qp);
+        out.light = { node: qp[0] < 60 && qp[1] < 60 && qp[2] < 60 && qp[3] > 200, overlay: getComputedStyle(qv.el.parentElement).backgroundColor, find: getComputedStyle(qv.el.querySelector(".cg-find")).backgroundColor };
+        qv.destroy();
+        document.body.classList.remove("light");
         out.msaglOnPage = !!window.__msaglOnPage;
         return out;
       })()`,
@@ -277,6 +290,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
       "WebGL draws a loaded avatar from the atlas, keeps the plain fill for a failed one, draws the bundled ducky mascot, and an evidence node shows a pointer and opens on Enter");
     assert.match(r.media.describe, /Enter shows evidence/);
     assert.deepEqual(r.svgMedia, { patterns: 3, filled: 3, icons: 2, dashed: 1, below: true, lit: 2 }, "SVG fills image nodes with patterns, draws Octicons, dashes evidence nodes and puts media labels below");
+    assert.deepEqual(r.light, { node: true, overlay: "rgb(255, 255, 255)", find: "rgba(230, 234, 239, 0.933)" }, "full screen draws WebGL nodes, the overlay and the search in the theme current when it opens");
     assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
   } finally {
     await browser.close();

@@ -34,9 +34,13 @@
     /* the window-sized graph layer carries a near-opaque scrim: a darker ground and a faint backdrop grid, so the
        graph's edges are the only lines that read */
     .cg-screen[data-graph="feature-graph"] { background: #010409d0; }
+    /* light bands: a pale scrim and a light halo behind the header, so the graph and title read on the light ground */
+    body.light .cg-screen[data-graph="feature-graph"] { background: #f6f8fad0; }
+    body.light .ct.ct-graph .cr-head { text-shadow: 0 2px 14px #fffc; }
     .ct-graph-host { position: relative; min-height: 0; }
     .ct-graph-host > .cg-embed { height: 100%; }
     .ct-graph-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
+    body.light .ct-graph-wait { color: #59636e; }
     .ct-graph-wait[hidden] { display: none; }
   `,
     build: ({ h, head, em, sound }) => {
