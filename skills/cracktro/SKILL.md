@@ -224,6 +224,10 @@ response so reloads pick up edits. `--port 0` asks the OS for an available port,
 avoiding clashes between concurrent previews. Always open the exact URL printed
 by this server process; it includes the assigned port, so you don't accidentally
 inspect another agent's preview.
+Without a layout, `--dir DIR` serves the deck's parent folder. When the deck loads
+files above it (e.g. `../../engine/`), add `--serve ROOT` with a root that
+contains both, instead of switching to another static server:
+`node <skill-dir>/serve.mjs --dir <skill-dir>/kinetic/examples --serve <skill-dir> --port 0`.
 After replacing a caching server, hard-reload once (and remove any service worker).
 Keep the server running using the host's supported process mechanism. Also
 check the host's integrated dev/build preview, including its deployment base.
