@@ -46,8 +46,8 @@ Run the same selection locally with:
 node --test skills/cracktro/portability.test.mjs skills/cracktro/build/build.test.mjs
 ```
 
-Run all discoverable Node tests directly (including performance tests and without
-the CI runner's consumer-only skips) with:
+Run all discoverable Node tests directly (including performance tests, but
+without generating the demo first) with:
 
 ```bash
 node --test
