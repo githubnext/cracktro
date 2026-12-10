@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Graph, msagl, readLayout, run } from "./layout.mjs";
-import { BRIDGES, deps, facts, HUBS, ICONS, LAYOUT_FILE, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
+import { BRIDGES, deps, facts, HUBS, ICONS, isPerson, LAYOUT_FILE, MAINTAINERS, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
 import * as Flow from "./flow.mjs";
 import { run as tourCli } from "./tour.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
@@ -96,6 +96,11 @@ test("avatar and icon nodes size for MSAGL so edges meet the circle, and their f
   assert.ok(l.bbox.y + l.bbox.h >= n.bot.y + 20 + 22 - 0.01, "the bounding box keeps the label below a media node");
   const base = { nodes: [{ id: "a" }], edges: [] };
   assert.notEqual(Graph.graphKey({ nodes: [{ id: "a", image: "x.png" }], edges: [] }), Graph.graphKey(base));
+  const m = Graph.normalize({ nodes: [{ id: "m", mascot: "mona" }, { id: "d", mascot: "ducky", image: "x.png" }, { id: "z", mascot: "zebra" }], edges: [] });
+  assert.deepEqual(m.nodes.map(n => n.image), [Graph.MASCOTS.mona, "x.png", undefined], "a mascot is the bundled avatar; an explicit image wins");
+  assert.match(m.diagnostics.join("\n"), /unknown mascot zebra/);
+  const aw = read(new URL("../engine/runtime.js", import.meta.url)).match(/const AW_AVATARS = (\{[^}]*\})/)?.[1];
+  assert.deepEqual(Graph.MASCOTS, Function(`return ${aw}`)(), "graph mascots are the deck's aw avatars");
   assert.notEqual(Graph.graphKey({ nodes: [{ id: "a", icon: "pr" }], edges: [] }), Graph.graphKey({ nodes: [{ id: "a", icon: "issue" }], edges: [] }));
   assert.equal(Graph.isStale(l, graph), false);
   assert.equal(Graph.isStale(l, { ...graph, nodes: [{ ...graph.nodes[0], image: "other.png" }, ...graph.nodes.slice(1)] }), true, "a new avatar URL is a new layout");
@@ -338,11 +343,15 @@ test("the #feature-graph demo data is deterministic and its committed layout is 
   assert.equal(layout.nodes.length, g.nodes.length);
   const runtime = read(new URL("../engine/runtime.js", import.meta.url));
   const known = new Set(runtime.slice(runtime.indexOf("const AW_ICONS = {")).match(/^ {4}(\w+): \[/gm)?.map(m => m.trim().slice(0, -3)));
-  const icons = new Set(g.nodes.map(n => n.icon));
+  const icons = new Set(g.nodes.filter(n => !isPerson(n.id)).map(n => n.icon));
   assert.deepEqual([...icons].sort(), [...new Set([...Object.values(ICONS), "star", "branch"])].sort(), "a mix of Octicons: one per team, stars for hubs, branches for bridges");
   for (const i of icons) assert.ok(known.has(i), `${i} is a Cracktro Octicon`);
   assert.ok(HUBS.every(id => g.nodes.find(n => n.id === id)?.icon === "star"));
   assert.deepEqual(layout.nodes.map((/** @type {any} */ n) => n.icon), g.nodes.map(n => n.icon), "the packed layout carries every icon");
+  const people = layout.nodes.filter((/** @type {any} */ n) => isPerson(n.id));
+  assert.deepEqual(people.map((/** @type {any} */ n) => [n.id, n.image, n.shape]), MAINTAINERS.map(m => [m.id, Graph.MASCOTS[m.mascot], "circle"]), "every team has a round mascot maintainer");
+  assert.deepEqual(new Set(MAINTAINERS.map(m => m.mascot)), new Set(["mona", "ducky"]));
+  assert.equal(facts(g).maintainers, 8);
 });
 
 test("the #feature-graph story quotes the synthetic graph's own numbers and ids", () => {
@@ -376,7 +385,8 @@ test("the #feature-graph tour is precompiled against the committed layout and fl
   // MSAGL's own pageRank finds the synthetic hubs.
   assert.deepEqual([...t.stops[0].nodes].sort(), [...HUBS].sort());
   assert.deepEqual([...t.stops[0].select].sort(), [...HUBS].sort());
-  assert.equal(t.stops[1].nodes.length, f.hubDependents + 1);
+  assert.deepEqual(t.stops[1].nodes.filter(isPerson), ["core/@mona"], "the hub's neighbours include its maintainer");
+  assert.equal(t.stops[1].nodes.length, f.hubDependents + 2);
   assert.deepEqual(t.stops[1].select, [f.hub]);
   const p = t.stops[2];
   assert.equal(p.kind, "path");
