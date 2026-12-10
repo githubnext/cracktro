@@ -1046,14 +1046,20 @@
   let awEnginesMode = "";
   /** @returns {CracktroDeck.EnginesMode} */
   const awEnginesPolicy = () => awEnginesMode || (awEnginesMode = document.querySelector('meta[name="cracktro-engines"]')?.getAttribute("content")?.trim() === "random" ? "random" : "workflow");
+  // The engine fixed by the tour the deck was opened on (a config.tours entry's `engine`); create() sets it before
+  // building slides. It overrides both modes, so one deck can tell its story once per engine.
+  /** @type {CracktroDeck.Engine | ""} */
+  let awTourEngine = "";
   // A deterministic engine sequence (mulberry32 over the engine list): the same seed draws the same engines on every
   // load. Each call takes the workflow's declared engine: `workflow` mode returns it (copilot when omitted), `random`
-  // mode ignores it and advances the sequence, so a deck switches policy without changing its slides.
+  // mode ignores it and advances the sequence, so a deck switches policy without changing its slides. A tour's fixed
+  // engine wins over both.
   /** @param {number} [seed] @param {readonly string[]} [list] @returns {(engine?: string) => string} */
   const awPickEngine = (seed = 0x6a77, list = AW_ENGINES) => {
     let a = seed | 0;
     return engine => {
       a = (a + 0x6d2b79f5) | 0;
+      if (awTourEngine) return awTourEngine;
       if (awEnginesPolicy() === "workflow") return engine || "copilot";
       let t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -1994,6 +2000,7 @@
     avatarStyle: awAvatarStyle,
     pickEngine: awPickEngine,
     enginesMode: awEnginesPolicy,
+    tourEngine: () => awTourEngine || null,
     grid: awGrid,
     icon: awIcon,
     iconSvg: awIconSvg,
@@ -4181,6 +4188,22 @@
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
     const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
+    // set before the kit and slides build since they draw their engines once.
+    /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
+    const tourEngineOf = name => {
+      const e = name != null && Object.hasOwn(TOURS, name) ? TOURS[name]?.engine : undefined;
+      return typeof e === "string" && AW_ENGINES.includes(/** @type {CracktroDeck.Engine} */ (e)) ? /** @type {CracktroDeck.Engine} */ (e) : "";
+    };
+    awTourEngine = tourEngineOf(
+      (() => {
+        const m = /[#&]tour=([^&]*)/.exec(location.hash);
+        try {
+          if (m) return decodeURIComponent(m[1]);
+        } catch {}
+        return location.hash.length > 1 ? undefined : new URLSearchParams(location.search).getAll("tour").at(-1);
+      })()
+    );
     if (config.slides && MODULES.length) throw new Error("CracktroDeck.create: pass config.slides or register slides with CracktroDeck.slide, not both");
     // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
@@ -5635,6 +5658,7 @@
       const set = resolveView(t) || new Set(),
         orphans = (t.slides || []).filter(id => slides.some((s, i) => s.id === id && s.parent && !set.has(i)));
       if (orphans.length) console.warn(`CracktroDeck: tour "${name}" lists examples without their pattern slide: ${orphans.join(", ")}`);
+      if (t.engine !== undefined && !tourEngineOf(name)) console.warn(`CracktroDeck: tour "${name}" engine ${JSON.stringify(t.engine)} is not one of ${AW_ENGINES.join(", ")}; its engines are not fixed`);
     }
     const viewFrom = q => {
       if (q.tour && Object.hasOwn(TOURS, q.tour)) {
@@ -5651,6 +5675,8 @@
     };
     /** @type {{ key: string, tour?: string, title: string, set: Set<number>, order: number[] } | null} */
     let view = null;
+    // set once setView starts a reload to change the tour's fixed engine: nothing navigates until the page unloads
+    let rebuilding = false;
     // Where a jump left the tour: its slide is parked as it was (no enter on return, no tick while away, its clock
     // stopped at the jump), so B resumes the exact step it showed, timed steps included.
     /** @type {{ view: NonNullable<typeof view>, n: number, at: number, off: number } | null} */
@@ -5754,7 +5780,7 @@
     // entering a "red" slide forward: the current slide first fades to red, then the red slide enters under the wash
     function go(n, { restart = false } = {}) {
       n = Math.max(0, Math.min(slides.length - 1, n));
-      if (redT) return;
+      if (redT || rebuilding) return;
       if (restart && ret?.n === n) { ret = null; resumed = null; paintTourP(); }
       // coming back to the slide a jump left, by any route, resumes the tour there
       if (!restart && ret && !view && n === ret.n) return (navN++, resumeTour());
@@ -6679,6 +6705,7 @@
       const { id, q } = parseHash(),
         v = viewFrom(q);
       if ((v?.key ?? null) !== (view?.key ?? null)) setView(v);
+      if (rebuilding) return;
       // a link's skin applies like a launch option (an embed never changes the viewer's saved pick)
       if (q.skin) setSkin(q.skin, !EMBED);
       let n = /^\d+$/.test(id) ? Math.max(0, Math.min(slides.length - 1, +id - 1)) : slides.findIndex(s => s.id === id);
@@ -6691,7 +6718,21 @@
     addEventListener("hashchange", () => EMBED || followHash());
     // Start, switch or (with null) leave a tour; dots, band-header tiles and the dock show only its slides.
     // Any call but a jump out of the tour (keep) forgets the return point.
+    // Slides draw their engines once, so starting a tour that fixes another engine, or leaving one that fixed it,
+    // reloads the deck on the new link: a hash already naming that view keeps its slide, else its first slide opens.
     function setView(v, keep = false) {
+      if (rebuilding) return;
+      if (!keep && tourEngineOf(v?.tour) !== awTourEngine) {
+        rebuilding = true;
+        const at = parseHash();
+        let n = v && (at.q.tour === v.tour || (at.q.view && `view=${at.q.view}` === v.key)) ? slides.findIndex(s => s.id === at.id) : -1;
+        if (n < 0 || (v && !v.set.has(n))) n = v ? Math.min(...v.set) : Math.max(cur, 0);
+        view = v && { ...v, order: [...v.set].sort((a, b) => a - b) };
+        syncView();
+        history.replaceState(null, "", hashFor(n));
+        location.reload();
+        return;
+      }
       view = v && { ...v, order: [...v.set].sort((a, b) => a - b) };
       if (!keep) ret = null;
       document.body.classList.toggle("touring", !!view);

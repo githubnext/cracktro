@@ -321,6 +321,26 @@ test("AwIconName matches every runtime icon exactly and icon APIs use it", () =>
   for (const name of ["not-an-icon", "constructor", "toString"]) assert.throws(() => awPaths(name), /unknown icon/);
 });
 
+test("a tour's fixed engine overrides pickEngine in workflow and random modes", () => {
+  const policy = source.slice(source.indexOf("  /** @type {CracktroDeck.EnginesMode | \"\"} */"), source.indexOf("  const awGrid ="));
+  const make = mode =>
+    new Function("document", "AW_ENGINES", `${policy}\nreturn { awPickEngine, fix: e => { awTourEngine = e; } };`)(
+      { querySelector: () => ({ getAttribute: () => mode }) },
+      ["codex", "claude", "copilot", "pi", "agy"]
+    );
+  for (const mode of ["workflow", "random"]) {
+    const free = make(mode).awPickEngine(),
+      fixed = make(mode);
+    fixed.fix("claude");
+    const pick = fixed.awPickEngine();
+    assert.deepEqual([pick("codex"), pick(), pick("pi")], ["claude", "claude", "claude"]);
+    // the sequence still advances, so clearing the tour engine resumes the same draws as an unfixed deck
+    fixed.fix("");
+    const expected = [free("codex"), free(), free("pi"), free("agy")];
+    assert.equal(pick("agy"), expected[3]);
+  }
+});
+
 test("slide modules register once in load order and build with the deck kit", () => {
   const { slide, buildModules, MODULES } = new Function("DIAGNOSE", `${source.slice(source.indexOf("  // ---------- slide modules"), source.indexOf("  // ---------- create"))}
 return { slide, buildModules, MODULES };`)(false);

@@ -484,7 +484,8 @@ Prefer the shared builders to hand-drawn engine discs or clip paths:
 `pill`, `chip`, `wire`, `arrow`/`arrows`, `svg`, `ease` and `esc`.
 Hand-drawn arrowheads must follow their shaft's end tangent; see `arrows.md` and lint them
 with `verify/arrows.mjs`.
-`pickEngine()` follows the layout's workflow/random mode; `who` and `crew`
+`pickEngine()` follows the layout's workflow/random mode unless the open tour
+fixes an `engine` (see Tours); `who` and `crew`
 follow its mascots/GitHub people policy (`content-rules.md`).
 
 ### Animated processes
@@ -564,7 +565,7 @@ with the declared interface.
 
 ## Tours, presentation and overlays
 
-`tours` maps names to `{ title, summary, bands?, slides? }`; list a column
+`tours` maps names to `{ title, summary, bands?, slides?, engine? }`; list a column
 head when including its examples. Unknown ids/groups and orphan examples
 warn. `#id&tour=name` opens a tour; custom views use the share/map builder.
 
@@ -576,6 +577,15 @@ long tours that cover whole bands, where headers help the audience keep
 their place. Build checks warn when a tour lists a band header id, or when
 its `bands` bring headers into a tour of 10 stops or fewer.
 Leaving a tour by a jump parks its current slide; B resumes it, X forgets it.
+
+A tour's optional `engine` (`codex`, `claude`, `copilot`, `pi` or `agy`)
+fixes the agent type while the deck is opened on it: `aw.pickEngine()` returns
+that engine in both workflow and random modes, and `aw.tourEngine()` reports
+it. Explicit engines (e.g. a Copilot coding agent's `engine: "copilot"`) stay.
+Slides draw their engines once, so starting or forgetting a tour whose engine
+differs from the loaded one reloads the deck on the new link; a jump out of
+the tour keeps the loaded engine until X. PDF/video export of another tour
+uses the loaded engine. An unknown engine warns and fixes nothing.
 
 S opens sharing (links, embed, PDF and video). Kiosk launch links open a
 gesture-gated lobby before starting audio/fullscreen. K rotates main-line
