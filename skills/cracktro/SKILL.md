@@ -14,6 +14,10 @@ review run in their own child session that preloads only its role's files
 (`child-sessions.md`). The coordinator plans, gates, merges and reports; it
 never produces slides inline.
 
+Delegate research, graph/layout precomputation and verification early, before
+large outputs fill the coordinator's context; do not wait for compaction to
+split the work. Use the role briefs and fallback rules in `child-sessions.md`.
+
 A dependency-free browser deck of horizontal bands, published at the layout's
 `url`. The skill implementation is separate from the consuming repository's
 talk content.
@@ -35,6 +39,13 @@ talk content.
   Run commands from the consuming repository root unless stated otherwise.
 - Skip unavailable integrations and report them as not run. Generic hosts do
   not inherit gh-aw's voice requirements, asset/URL allowlists or test suite.
+- Before the first commit, even in a single session, check `git config user.name`
+  and `git config user.email`. Preserve a configured identity. If either is
+  missing, use the user's confirmed identity; `gh api user` can supply their name
+  (or login) and `<id>+<login>@users.noreply.github.com` address only when the
+  authenticated account is the intended author. Otherwise ask the user.
+  Use repository-local config or per-commit `git -c user.name=... -c user.email=...`;
+  never borrow another author's identity from Git history.
 
 ## Repository context
 

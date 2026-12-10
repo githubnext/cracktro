@@ -23,7 +23,7 @@ ask your coding agent to follow these steps from the repository root:
 3. Install that `tag_name` as local tooling (do not commit it):
 
    ```sh
-   gh skill install githubnext/cracktro "skills/cracktro@$tag_name" --agent universal --force
+   gh skill install githubnext/cracktro "skills/cracktro@$tag_name" --agent universal --force </dev/null
    ```
 
    Install fails: stop; report. No fallback.

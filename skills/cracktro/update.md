@@ -47,7 +47,7 @@ and any matching CI/build/publishing pins together. Install the exact same
 tag, replacing `<target-tag>` below:
 
 ```sh
-gh skill install githubnext/cracktro "skills/cracktro@<target-tag>" --agent universal --force
+gh skill install githubnext/cracktro "skills/cracktro@<target-tag>" --agent universal --force </dev/null
 node <skill-dir>/scaffold.mjs --version
 node <skill-dir>/scaffold.mjs
 ```

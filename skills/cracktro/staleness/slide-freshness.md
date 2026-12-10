@@ -37,7 +37,7 @@ steps:
     run: |
       # Pin a reviewed immutable release tag.
       gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z \
-        --agent universal --scope project --force
+        --agent universal --scope project --force </dev/null
   - name: Select stale slides
     env:
       BUDGET: ${{ github.event.inputs.budget || '3' }}

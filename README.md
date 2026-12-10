@@ -23,11 +23,12 @@ In the repository where you want the deck, install the Cracktro skill from the
 latest release, then run it in your coding agent.
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro --agent universal --force
+gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 /cracktro create deck
 ```
 
-The explicit skill path installs without a selection prompt. In non-interactive
+The explicit skill path avoids a selection prompt; `</dev/null` prevents waiting
+on stdin in non-interactive agent shells. In non-interactive
 use, bare `gh skill install githubnext/cracktro` only lists skills; it does not
 install one. Without `@version`, the CLI selects the latest tagged release
 (default-branch HEAD if no release exists). Pin a reviewed release for CI;

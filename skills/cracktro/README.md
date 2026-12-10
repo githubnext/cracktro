@@ -12,7 +12,7 @@ Install the skill into the repository where you want the deck, using the latest
 release, without a skill-selection prompt. Keep it out of Git.
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro --agent universal --force
+gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 

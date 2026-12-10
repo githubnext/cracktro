@@ -12,6 +12,27 @@ const workflow = setup.match(/```yaml\n(name: Publish cracktro to Pages[\s\S]*?)
 const preparation = setup.match(/- name: Prepare cracktro\n\s+run: \|\n((?: {10}.+\n)+)/)?.[1]
   .replace(/^ {10}/gm, "");
 
+test("documented skill installs close stdin in agent shells", () => {
+  for (const path of [
+    "../../README.md", "README.md", "../cracktro-setup/SKILL.md",
+    "starter/README.md", "setup.md", "update.md", "staleness/slide-freshness.md",
+  ]) {
+    const text = readFileSync(new URL(path, import.meta.url), "utf8").replace(/\\\r?\n\s*/g, " ");
+    const commands = text.split("\n").filter(line => /^\s*(?:run:\s*)?gh skill install /.test(line));
+    assert.ok(commands.length > 0, `${path}: install examples exist`);
+    for (const command of commands) assert.match(command, /<\/dev\/null\s*$/, `${path}: ${command}`);
+  }
+});
+
+test("common skill guidance covers commit identity and early delegation", () => {
+  const skill = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
+  assert.match(skill, /even in a single session, check `git config user\.name`\s+and `git config user\.email`/);
+  assert.match(skill, /never borrow another author's identity from Git history/);
+  assert.match(skill, /authenticated account is the intended author/);
+  assert.match(skill, /Delegate research, graph\/layout precomputation and verification early/);
+  assert.match(skill, /do not wait for compaction/);
+});
+
 test("layout release is shared by on-demand and CI installs", () => {
   assert.match(setup, /^release: vMAJOR\.MINOR\.PATCH$/m);
   assert.match(setup, /gh skill install githubnext\/cracktro skills\/cracktro@<release> --agent universal --force/);
