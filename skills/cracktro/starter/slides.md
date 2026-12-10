@@ -528,6 +528,42 @@ animation: progressive-reveal
 devices: highlight, direct-labels
 continuity: #feature-graph above draws thousands of nodes live; this example bakes a small graph's bundled layout into the slide
 
+### Code that moves with the story {#feature-kinetic}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+A gh-aw workflow written in Markdown types itself in, then compiles into its lock file in a second panel. Each press links one block to the job it becomes: the prompt to a read-only agent job, and safe outputs to a separate job, the only one allowed to write. The scene is data for engine/kinetic.js, which animates typing, splits, focus, connectors and notes between beats.
+
+#### Keywords
+
+kinetic, code storytelling, code animation, line reveal, typing, focus, connectors, compile, lock file, safe outputs, kinetic.js
+
+#### Captions
+
+- One Markdown file: settings on top, the prompt below.
+- Compiling writes a plain Actions workflow beside it.
+- The prompt becomes a read-only agent job.
+- Safe outputs become a separate job, the only one allowed to write.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: code
+analytical-intent: flow
+narrative-pattern: transformation
+techniques: code-listing
+composition: juxtaposed
+animation: progressive-reveal, staged-transition
+devices: highlight, annotation
+continuity: #feature-diagram drew a flow as boxes; this slide draws the same kind of connectors between lines of code
+
 ### Build with the skill {#build-with-the-skill}
 
 #### Summary
