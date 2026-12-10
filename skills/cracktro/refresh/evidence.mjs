@@ -196,12 +196,15 @@ const report = [];
 const hasSpec = SPEC !== null && existsSync(SPEC);
 let spec = hasSpec ? await readFile(SPEC, "utf8") : "";
 
+// Excerpt lines may carry ANSI colour codes an agent added for highlighting; keep in step with runtime.js ANSI_ESC.
+const ANSI_ESC = /\x1b\[([0-?]*)[ -/]*([@-~])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[@-_]?/g;
+const plain = l => l.replace(ANSI_ESC, "");
 const drift = (lines, first, src, what) =>
-  !src ? [`${what} missing`] : lines.flatMap((l, i) => (l === src[first - 1 + i] ? [] : [`L${first + i}: deck ${JSON.stringify(l)} != source ${JSON.stringify(src[first - 1 + i] ?? null)}`]));
+  !src ? [`${what} missing`] : lines.flatMap((l, i) => (plain(l) === src[first - 1 + i] ? [] : [`L${first + i}: deck ${JSON.stringify(l)} != source ${JSON.stringify(src[first - 1 + i] ?? null)}`]));
 // 1-based start of `lines` in `src` nearest `near`, or 0.
 const locate = (lines, src, near) => {
   let best = 0;
-  if (src) for (let i = 0; i + lines.length <= src.length; i++) if (lines.every((l, k) => src[i + k] === l) && (!best || Math.abs(i + 1 - near) < Math.abs(best - near))) best = i + 1;
+  if (src) for (let i = 0; i + lines.length <= src.length; i++) if (lines.every((l, k) => src[i + k] === plain(l)) && (!best || Math.abs(i + 1 - near) < Math.abs(best - near))) best = i + 1;
   return best;
 };
 // Rewrites the first `first:`, `mark:` and (when given) `href:` of an evidence literal.

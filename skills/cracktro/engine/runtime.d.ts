@@ -8,6 +8,7 @@ declare namespace CracktroDeck {
   type ElementAttrs = Record<string, any> & { innerHTML?: ""; outerHTML?: "" };
 
   type ReadingBlock =
+    /** A `code` block's text may carry ANSI SGR colour codes (see `ansi`); the reading view renders them. */
     | { type: "text" | "code"; text: string }
     | { type: "table"; caption: string; columns: string[]; rows: (string | number)[][] };
   interface ReadingSlide {
@@ -306,6 +307,15 @@ declare namespace CracktroDeck {
     cue(fn: (t: number) => void): void;
     /** Schedule an event list at `t`. */
     schedule(events: SynthEvent[], t: number): void;
+  }
+
+  interface AnsiOptions {
+    /** Number the lines from this 1-based source line; omitted shows no numbers. */
+    first?: number;
+    /** Line numbers to highlight (each within the excerpt; numbered from `first`, or 1). */
+    mark?: number[];
+    /** Accessible name for the code block, e.g. the file name. */
+    label?: string;
   }
 
   interface RevealOptions {
@@ -639,7 +649,7 @@ declare namespace CracktroDeck {
     title: string;
     /** Source shown under the heading, e.g. `.github/workflows/example.md` or `Issue #123 body`. */
     file?: string;
-    /** The excerpt, one string per source line, bundled in the deck so opening the panel makes no network request. A generated item's lines render as light Markdown. */
+    /** The excerpt, one string per source line, bundled in the deck so opening the panel makes no network request. A generated item's lines render as light Markdown; other lines may carry ANSI SGR colour codes (see `ansi`), which `refresh/evidence.mjs` ignores when it compares lines with the source. */
     lines: string[];
     /** 1-based source line number of `lines[0]`. */
     first: number;
@@ -1178,6 +1188,8 @@ declare namespace CracktroDeck {
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
     /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class, and toggle cr-reveal-lit on descendants whose data-lit lists the current step ("1 3"). Mirrors the step on `el.dataset.step` and calls `options.onStep(step, n)` after every change. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts, markers or onStep. */
     reveal(el: HTMLElement, n?: number, options?: RevealOptions): Reveal;
+    /** Agentic source highlighting: renders code the agent coloured with terminal ANSI SGR escape codes (`\x1b[…m`: bold 1, dim 2, italic 3, underline 4, inverse 7, strike 9, their resets, colours 30-37/90-97 and backgrounds 40-47/100-107, `38;5;n` and `38;2;r;g;b`, 39/49 defaults, 0 reset) as a `pre.cr-ansi` of `.cr-ansi-l` lines of styled spans (never markup). Other escape sequences are dropped; SGR state carries across lines. Colours 0-15 use the `--cr-ansi-0`…`--cr-ansi-15` CSS variables (GitHub dark terminal palette). Throws on invalid `src`, `first` or `mark`. `ansi.strip(text)` removes the codes. */
+    ansi: ((src: string | readonly string[], options?: AnsiOptions) => HTMLPreElement) & { strip(text: string): string };
     /** A Show evidence button for a slide: it opens `cfg` in a modal panel and holds the slide (clock, tick, CSS animations) until Esc or Close returns focus to it; a linked presenter or audience window opens and closes the same panel. Throws on an invalid config. */
     evidence(cfg: Evidence): HTMLButtonElement;
     /** A Show the math button for a number on a slide: it opens the same panel as `evidence`, with `cfg.title` and native MathML. Use `steps` to interleave explanatory paragraphs with formulas in result-first order; functions are called when the panel opens, so live values can be shown. Throws on an invalid config or formula. */

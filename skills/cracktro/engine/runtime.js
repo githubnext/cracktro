@@ -236,6 +236,111 @@
     );
   const resetIndex = () => (charIndex = 0);
 
+  // ANSI highlighting: an agent colours source code itself by writing terminal SGR escape codes (ESC[…m: bold, dim,
+  // italic, underline, inverse, strike; 16, 256 and 24-bit colours) into the text, and ansi(src) renders them as styled
+  // spans (DOM nodes, never markup). Other escape sequences are dropped. Colours 0-15 resolve to --cr-ansi-<n> CSS
+  // variables so a theme or the reading view's palette can retune them; 256-colour cube and grey entries and 24-bit
+  // colours become hex. SGR state carries across lines, as in a terminal.
+  const ANSI_ESC = /\x1b\[([0-?]*)[ -/]*([@-~])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[@-_]?/g;
+  const ansiStrip = text => String(text ?? "").replace(ANSI_ESC, "");
+  const ansiHex = (r, g, b) => `#${[r, g, b].map(v => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, "0")).join("")}`;
+  const ansi256 = n => {
+    if (!(n >= 0 && n <= 255)) return null;
+    if (n < 16) return n;
+    if (n >= 232) return ansiHex(8 + (n - 232) * 10, 8 + (n - 232) * 10, 8 + (n - 232) * 10);
+    const c = v => (v ? 55 + v * 40 : 0);
+    return ansiHex(c(Math.floor((n - 16) / 36)), c(Math.floor((n - 16) / 6) % 6), c((n - 16) % 6));
+  };
+  // Lines of styled runs: [{ text, fg?, bg?, bold?, dim?, italic?, underline?, strike?, inverse? }][]; a colour is a
+  // palette index 0-15 or a hex string. Accepts one string (split on newlines) or an array of lines.
+  const ansiParse = src => {
+    const text = Array.isArray(src) ? src.join("\n") : String(src ?? "");
+    /** @type {Record<string, any>} */
+    let st = {};
+    const lines = [[]];
+    const push = t => {
+      const parts = t.split(/\r?\n/);
+      parts.forEach((p, i) => {
+        if (i) lines.push([]);
+        if (!p) return;
+        const line = lines[lines.length - 1], prev = line[line.length - 1], { text: _, ...ps } = prev || {};
+        if (prev && JSON.stringify(ps) === JSON.stringify(st)) prev.text += p;
+        else line.push({ text: p, ...st });
+      });
+    };
+    const sgr = params => {
+      const ps = params === "" ? [0] : params.split(";").map(p => (p === "" ? 0 : +p));
+      st = { ...st };
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i];
+        if (p === 0) st = {};
+        else if (p === 1) st.bold = true;
+        else if (p === 2) st.dim = true;
+        else if (p === 3) st.italic = true;
+        else if (p === 4 || p === 21) st.underline = true;
+        else if (p === 7) st.inverse = true;
+        else if (p === 9) st.strike = true;
+        else if (p === 22) delete st.bold, delete st.dim;
+        else if (p === 23) delete st.italic;
+        else if (p === 24) delete st.underline;
+        else if (p === 27) delete st.inverse;
+        else if (p === 29) delete st.strike;
+        else if (p >= 30 && p <= 37) st.fg = p - 30;
+        else if (p >= 90 && p <= 97) st.fg = p - 82;
+        else if (p >= 40 && p <= 47) st.bg = p - 40;
+        else if (p >= 100 && p <= 107) st.bg = p - 92;
+        else if (p === 39) delete st.fg;
+        else if (p === 49) delete st.bg;
+        else if (p === 38 || p === 48) {
+          const key = p === 38 ? "fg" : "bg";
+          let c = null;
+          if (ps[i + 1] === 5) (c = ansi256(ps[i + 2])), (i += 2);
+          else if (ps[i + 1] === 2) (c = ps.slice(i + 2, i + 5).length === 3 ? ansiHex(ps[i + 2], ps[i + 3], ps[i + 4]) : null), (i += 4);
+          if (c != null) st[key] = c;
+        }
+      }
+      for (const k of Object.keys(st)) if (st[k] == null) delete st[k];
+    };
+    let at = 0;
+    for (const m of text.matchAll(ANSI_ESC)) {
+      push(text.slice(at, m.index));
+      at = /** @type {number} */ (m.index) + m[0].length;
+      if (m[2] === "m") sgr(m[1]);
+    }
+    push(text.slice(at));
+    return lines;
+  };
+  const ansiVar = c => (typeof c === "number" ? `var(--cr-ansi-${c})` : c);
+  // DOM children for one parsed line: plain strings for unstyled runs, spans otherwise.
+  const ansiRuns = runs =>
+    runs.map(({ text, fg, bg, bold, dim, italic, underline, strike, inverse }) => {
+      let f = fg == null ? null : ansiVar(fg),
+        b = bg == null ? null : ansiVar(bg);
+      if (inverse) [f, b] = [b ?? "var(--cr-ansi-bgd)", f ?? "var(--cr-ansi-fgd)"];
+      const cls = [f && "cr-ansi-fg", b && "cr-ansi-bg", bold && "cr-ansi-b", dim && "cr-ansi-d", italic && "cr-ansi-i", underline && "cr-ansi-u", strike && "cr-ansi-s"].filter(Boolean);
+      return cls.length ? h("span", { class: cls.join(" "), ...(f && { "--f": f }), ...(b && { "--b": b }) }, text) : text;
+    });
+  /** @param {string | readonly string[]} src @param {CracktroDeck.AnsiOptions} [options] */
+  const ansi = (src, options = {}) => {
+    if (typeof src !== "string" && !(Array.isArray(src) && src.every(l => typeof l === "string"))) throw new Error("CracktroDeck.ansi: src must be a string or an array of strings");
+    const { first, mark = [], label } = options ?? {};
+    if (first != null && (!Number.isInteger(first) || first < 1)) throw new Error("CracktroDeck.ansi: first must be a 1-based line number");
+    const lines = ansiParse(src),
+      l0 = first ?? 1,
+      last = l0 + lines.length - 1;
+    if (!Array.isArray(mark) || mark.some(n => !Number.isInteger(n) || n < l0 || n > last)) throw new Error(`CracktroDeck.ansi: mark lines must lie in ${l0}-${last}`);
+    return h(
+      "pre",
+      { class: first != null ? "cr-ansi cr-ansi-num" : "cr-ansi", tabIndex: 0, ...(label && { "aria-label": label }) },
+      lines.map((runs, i) => {
+        const n = l0 + i,
+          on = mark.includes(n);
+        return h(on ? "mark" : "span", { class: "cr-ansi-l", "data-line": n }, first != null ? h("span", { class: "cr-ansi-n", "aria-hidden": "true" }, String(n)) : null, runs.length ? ansiRuns(runs) : " ");
+      })
+    );
+  };
+  ansi.strip = ansiStrip;
+
   // Slide parts: key caps, a slide heading and a labelled card. Runtime CSS styles them at zero specificity (:where).
   const kbd = key => h("kbd", { class: "cr-kbd" }, key);
   const keys = (...ks) => h("span", { class: "cr-keys" }, ks.flat(Infinity).map(kbd));
@@ -2554,6 +2659,24 @@
     :where(.cr-keys) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     :where(.cr-kbd) { display: inline-block; min-width: 1.6em; padding: 3px 12px 2px; border: 1px solid #3d444d; border-bottom-width: 4px; border-radius: 10px;
       background: #0d1117; color: #f0f6fc; font: 500 24px/1.3 var(--mono); text-align: center; }
+    /* ANSI highlighting (ansi): GitHub dark terminal palette; --cr-ansi-0..15 retune the 16 colours */
+    :where(:root, .cr-ansi) { --cr-ansi-0: #484f58; --cr-ansi-1: #ff7b72; --cr-ansi-2: #3fb950; --cr-ansi-3: #d29922; --cr-ansi-4: #58a6ff; --cr-ansi-5: #bc8cff;
+      --cr-ansi-6: #39c5cf; --cr-ansi-7: #b1bac4; --cr-ansi-8: #6e7681; --cr-ansi-9: #ffa198; --cr-ansi-10: #56d364; --cr-ansi-11: #e3b341; --cr-ansi-12: #79c0ff;
+      --cr-ansi-13: #d2a8ff; --cr-ansi-14: #56d4dd; --cr-ansi-15: #f0f6fc; --cr-ansi-fgd: #e6edf3; --cr-ansi-bgd: #0d1117; }
+    /* a dark terminal panel in every band: color-scheme keeps derived light-dark() colours on their dark value */
+    :where(.cr-ansi) { color-scheme: dark; margin: 0; padding: 18px 0; border: 1px solid #3d444d; border-radius: 14px; background: var(--cr-ansi-bgd); color: var(--cr-ansi-fgd);
+      font: 500 24px/1.5 var(--mono); tab-size: 2; overflow-x: auto; text-align: start; }
+    :where(.cr-ansi-l) { display: block; padding: 0 1.4ch; white-space: pre; border-left: 6px solid transparent; }
+    :where(mark.cr-ansi-l) { background: #4493f829; border-left-color: #4493f8; color: inherit; }
+    :where(.cr-ansi-n) { display: inline-block; min-width: 3ch; margin-right: 1.5ch; text-align: right; color: #6e7681; user-select: none; }
+    :where(.cr-ansi-fg) { color: var(--f); }
+    :where(.cr-ansi-bg) { background: var(--b); }
+    :where(.cr-ansi-b) { font-weight: 700; }
+    :where(.cr-ansi-d) { opacity: .6; }
+    :where(.cr-ansi-i) { font-style: italic; }
+    :where(.cr-ansi-u) { text-decoration: underline; }
+    :where(.cr-ansi-s) { text-decoration: line-through; }
+    :where(.cr-ansi-u.cr-ansi-s) { text-decoration: underline line-through; }
   /* safe-area insets (notch, home indicator) are 0 unless the page is drawn edge to edge (viewport-fit=cover) */
   :root { --mono: ui-monospace, Menlo, monospace; --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
   /* chrome tokens for dark bands (body.light keeps its own greys); a skin's tokens override them inline on <html> */
@@ -2617,6 +2740,11 @@
   .ct-a11y :is(button:hover, button[aria-pressed="true"]) { background: #30363d; }
   .ct-a11y-state { margin-inline-start: .5em; padding: .1em .3em; border: 1px solid; border-radius: .25em; }
   .cracktro-reader pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75em; border: 1px solid; }
+  /* ANSI colours an agent wrote into a code block, tuned for the light reading palette */
+  .cracktro-reader:not([data-palette="dark"]) { --cr-ansi-0: #24292f; --cr-ansi-1: #cf222e; --cr-ansi-2: #116329; --cr-ansi-3: #4d2d00; --cr-ansi-4: #0969da;
+    --cr-ansi-5: #8250df; --cr-ansi-6: #1b7c83; --cr-ansi-7: #57606a; --cr-ansi-8: #57606a; --cr-ansi-9: #a40e26; --cr-ansi-10: #1a7f37; --cr-ansi-11: #633c01;
+    --cr-ansi-12: #0550ae; --cr-ansi-13: #6639ba; --cr-ansi-14: #1b7c83; --cr-ansi-15: #24292f; --cr-ansi-fgd: var(--read-fg); --cr-ansi-bgd: var(--read-bg); }
+  .cracktro-reader[data-palette="dark"] { --cr-ansi-fgd: var(--read-fg); --cr-ansi-bgd: var(--read-bg); }
   .cracktro-reader table { table-layout: fixed; inline-size: 100%; border-collapse: collapse; }
   .cracktro-reader caption { text-align: start; font-weight: 700; }
   .cracktro-reader :is(th, td) { border: 1px solid; padding: .25em; text-align: start; vertical-align: top; }
@@ -7171,11 +7299,12 @@
         h(
           "pre",
           { class: md ? "evd-code evd-md" : "evd-code", tabIndex: 0, "aria-label": `${label}, ${span(l0, l0 + ls.length - 1)}${marks.length ? `; highlighted: ${marks.join(", ")}` : ""}` },
-          ls.map((text, i) => {
+          // code lines may carry ANSI SGR colours an agent wrote (see ansi); SGR state flows from line to line
+          ((runs) => ls.map((text, i) => {
             const n = l0 + i,
               on = marks.includes(n);
-            return h(on ? "mark" : "span", { class: "evd-l", "data-line": n }, h("span", { class: "evd-n" }, String(n)), h("span", { class: "evd-m", "aria-hidden": "true" }, on ? "▶" : ""), md ? evdMd(text) : text || " ");
-          })
+            return h(on ? "mark" : "span", { class: "evd-l", "data-line": n }, h("span", { class: "evd-n" }, String(n)), h("span", { class: "evd-m", "aria-hidden": "true" }, on ? "▶" : ""), md ? evdMd(ansiStrip(text)) : runs[i]?.length ? h("span", {}, ansiRuns(runs[i])) : " ");
+          }))(md ? [] : ansiParse(ls))
         );
       const pinLink = (src, l0, l1) => {
         const pin = EVIDENCE_PIN.exec(src);
@@ -9670,7 +9799,7 @@
     /** @param {CracktroDeck.ReadingBlock} block */
     function readBlock(block) {
       if (block.type === "text") return h("p", {}, block.text);
-      if (block.type === "code") return h("pre", {}, h("code", {}, block.text));
+      if (block.type === "code") return h("pre", {}, h("code", {}, ansiParse(block.text).flatMap((runs, i) => (i ? ["\n", ...ansiRuns(runs)] : ansiRuns(runs)))));
       if (block.type === "table")
         return h("table", {},
           h("caption", {}, block.caption),
@@ -10054,5 +10183,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();
