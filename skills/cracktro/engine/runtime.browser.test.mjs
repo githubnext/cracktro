@@ -1232,7 +1232,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         return { bad, markup, before, clicked, head, closing, closed, entered, escaped, spaceDown, spaceUp, labelled, sounds: [...uiSounds], errors: window.errors };
       });
       assert.deepEqual(result.errors, []);
-      assert.match(result.bad, /tooltip needs a non-empty title and text/);
+      assert.match(result.bad, /CracktroDeck\.aw: tooltip: title is required/);
       assert.match(result.markup.cls, /\bfm-out fm-tooltip\b/);
       assert.deepEqual({ ...result.markup, cls: undefined }, { cls: undefined, role: "button", tab: "0", label: "About Pull request <draft>", popup: "dialog", expanded: false, plain: false });
       assert.deepEqual(result.clicked, { open: true, tip: true, kicker: false, inBar: true, title: "Pull request <draft>", text: "Line one\nLine two", described: "evd-d",
@@ -1246,6 +1246,71 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.spaceDown, false, "Space opens on keyup, like a native button");
       assert.deepEqual(result.spaceUp, { open: true, state: result.before });
       assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on", "off", "on", "off"]);
+    });
+    await t.test("math evidence uses equation cards and scrolls beneath the header", async () => {
+      const p = await page("?motion=0", 360, 480);
+      const frame = await p.evaluate(() => {
+        const steps = Array.from({ length: 12 }, (_, i) => ({
+          text: "Step " + (i + 1) + ": use `agentCount` to calculate the capacity.",
+          math: "totalFixRate = agentCount * serviceRate",
+        }));
+        const trigger = CracktroDeck.explain({ title: "Fix capacity", steps });
+        document.querySelector(".slide.active").append(trigger);
+        trigger.click();
+        const dialog = document.querySelector("dialog.cr-evd");
+        const body = dialog.querySelector("#evd-d");
+        const card = body.querySelector("p + .cr-evd-math");
+        const formula = card.querySelector("math"), position = body.getBoundingClientRect();
+        const identifier = getComputedStyle(formula.querySelector("mi")), prose = getComputedStyle(body.querySelector("p"));
+        return {
+          hasList: !!body.querySelector("ul, ol, li"),
+          formulas: body.querySelectorAll("p + .cr-evd-math > math").length,
+          namespace: formula.namespaceURI,
+          cardBackground: getComputedStyle(card).backgroundColor,
+          cardBorder: getComputedStyle(card).borderTopColor,
+          dialogBackground: getComputedStyle(dialog).backgroundColor,
+          formulaFont: identifier.fontFamily,
+          codeFont: getComputedStyle(body.querySelector("code")).fontFamily,
+          proseFont: prose.fontFamily,
+          formulaSize: identifier.fontSize,
+          proseSize: prose.fontSize,
+          overflow: body.scrollHeight - body.clientHeight,
+          position: { x: Math.round(position.left + position.width / 2), y: Math.round(position.top + position.height / 2) },
+        };
+      });
+      assert.equal(frame.hasList, false);
+      assert.equal(frame.formulas, 12);
+      assert.equal(frame.namespace, "http://www.w3.org/1998/Math/MathML");
+      assert.equal(frame.cardBackground, "rgb(21, 27, 35)");
+      assert.equal(frame.cardBorder, "rgb(48, 54, 61)");
+      assert.notEqual(frame.cardBackground, frame.dialogBackground);
+      assert.equal(frame.formulaFont, frame.codeFont);
+      assert.notEqual(frame.formulaFont, frame.proseFont);
+      assert.equal(frame.formulaSize, frame.proseSize);
+      assert.ok(frame.overflow > 0);
+
+      const readScroll = (expected, end) => p.evaluate(async ({ expected, end }) => {
+        const body = document.querySelector("#evd-d"), close = document.querySelector(".cr-evd .cr-fz-x");
+        const deadline = performance.now() + 1000;
+        while (expected != null && (end ? body.scrollTop < expected : body.scrollTop <= expected) && performance.now() < deadline) {
+          await new Promise(requestAnimationFrame);
+        }
+        return { top: body.scrollTop, closeTop: close.getBoundingClientRect().top, focused: document.activeElement === body };
+      }, { expected, end });
+      const before = await readScroll();
+      await p.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...frame.position, deltaX: 0, deltaY: 150 });
+      const wheel = await readScroll(before.top);
+      assert.ok(wheel.top > before.top, "the wheel scrolls the explanation");
+      assert.equal(wheel.closeTop, before.closeTop, "Close stays in view while scrolling");
+
+      for (const [key, code] of [["Tab", 9], ["End", 35]]) {
+        await p.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code });
+        await p.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+      }
+      const keyboard = await readScroll(frame.overflow, true);
+      assert.ok(keyboard.focused, "Tab reaches the scroll region");
+      assert.equal(keyboard.top, frame.overflow, "End reaches the end of the explanation");
+      assert.equal(keyboard.closeTop, before.closeTop);
     });
     await t.test("flow node evidence opens the Show evidence panel from the node, and interactive nodes get a halo", async () => {
       const p = await page("?motion=0", 1280, 720);

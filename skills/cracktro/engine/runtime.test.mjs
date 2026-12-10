@@ -378,3 +378,67 @@ test("slide parts build key caps, a heading and a card, omitting empty optional 
   assert.deepEqual(card(null, null, "only").kids, ["only"]);
   assert.match(source, /:where\(\.cr-card\) \{/);
 });
+
+const mathParse = new Function(`${source.slice(source.indexOf("  // Math: math(src)"), source.indexOf("  const mathNode"))} return mathParse;`)();
+const mathLines = new Function(`${source.slice(source.indexOf("  const mathLines ="), source.indexOf("  // Explanations use"))} return mathLines;`)();
+const explanationNodes = new Function("chromeElement", "mathLines", "mathParse", "math", `${source.slice(source.indexOf("  const evidenceText ="), source.indexOf("  /** @param {CracktroDeck.Explain} cfg"))} return { evidenceText, explainSteps, explainStepNodes };`)(
+  (tag, attrs, ...children) => ({ tag, attrs, children: children.flat(Infinity).filter(child => child != null) }),
+  mathLines,
+  mathParse,
+  (src, { display }) => ({ tag: "math", src, display })
+);
+const { evidenceText, explainSteps, explainStepNodes } = explanationNodes;
+
+test("evidence explanations render backtick-delimited variable names as safe inline code", () => {
+  assert.deepEqual(evidenceText("Use `arrivalRate` against `serviceRate`."), [
+    "Use ",
+    { tag: "code", attrs: { class: "evd-inline-code" }, children: ["arrivalRate"] },
+    " against ",
+    { tag: "code", attrs: { class: "evd-inline-code" }, children: ["serviceRate"] },
+    ".",
+  ]);
+  assert.deepEqual(evidenceText("Show `<script>` safely."), [
+    "Show ",
+    { tag: "code", attrs: { class: "evd-inline-code" }, children: ["<script>"] },
+    " safely.",
+  ]);
+  assert.deepEqual(evidenceText("An unmatched ` stays literal."), ["An unmatched ` stays literal."]);
+});
+
+test("math explanation steps validate formulas and preserve paragraph order without a list", () => {
+  const steps = [
+    { text: "Result: capacity is above arrivals.", math: "totalFixRate > arrivalRate" },
+    { text: "Use the current agent count." },
+    { text: "Calculate total capacity.", math: ["totalFixRate = agentCount * serviceRate", "totalFixRate = 4 * 1.25"] },
+  ];
+  assert.deepEqual(explainSteps(steps), steps);
+  assert.deepEqual(explainSteps(() => steps), steps);
+  assert.throws(() => explainSteps([]), /non-empty array/);
+  assert.throws(() => explainSteps([{ text: "No formula here." }]), /at least one formula/);
+  assert.throws(() => explainSteps([{ math: "x = 1" }]), /every step needs explanatory text/);
+  assert.throws(() => explainSteps([{ text: "Broken formula.", math: "x / / y" }]), /CracktroDeck\.math/);
+
+  const rendered = explainStepNodes(steps);
+  assert.equal(rendered.tag, "div");
+  assert.deepEqual(rendered.children.map(step => [step.tag, step.children[0].tag]), [["div", "p"], ["div", "p"], ["div", "p"]]);
+  assert.deepEqual(rendered.children.map(step => step.children[0].children[0] ?? step.children[0]), [
+    "Result: capacity is above arrivals.",
+    "Use the current agent count.",
+    "Calculate total capacity.",
+  ]);
+  assert.deepEqual(rendered.children.map(step => step.children[1]?.children.map(formula => formula.src) ?? []), [
+    ["totalFixRate > arrivalRate"],
+    [],
+    ["totalFixRate = agentCount * serviceRate", "totalFixRate = 4 * 1.25"],
+  ]);
+});
+
+test("math formulas parse to MathML trees with fractions, scripts, limits and glyphs", () => {
+  assert.deepEqual(mathParse("rho = lambda/(c * mu)"), ["mrow", ["mi", "ρ"], ["mo", "="], ["mfrac", ["mi", "λ"], ["mrow", ["mi", "c"], ["mo", "⋅"], ["mi", "μ"]]]]);
+  assert.deepEqual(mathParse("W_q^\"sim\" = (sum_(i=1)^n w_i)/n"), ["mrow",
+    ["msubsup", ["mi", "W"], ["mi", "q"], ["mtext", "sim"]], ["mo", "="],
+    ["mfrac", ["mrow", ["munderover", ["mo", "∑"], ["mrow", ["mi", "i"], ["mo", "="], ["mn", "1"]], ["mi", "n"]], ["msub", ["mi", "w"], ["mi", "i"]]], ["mi", "n"]]]);
+  assert.deepEqual(mathParse("3 <= f(x) -> oo"), ["mrow", ["mn", "3"], ["mo", "≤"], ["mi", "f"], ["mrow", ["mo", "("], ["mi", "x"], ["mo", ")"]], ["mo", "→"], ["mi", "∞"]]);
+  assert.deepEqual(mathParse("sqrt(a - 1.5)"), ["msqrt", ["mrow", ["mi", "a"], ["mo", "−"], ["mn", "1.5"]]]);
+  for (const bad of ["(a", "a)", "x_", "", "a / / b"]) assert.throws(() => mathParse(bad), /CracktroDeck\.math/, bad);
+});

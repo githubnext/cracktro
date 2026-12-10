@@ -359,6 +359,160 @@
     return b;
   };
 
+  // Math: math(src) renders a small AsciiMath-style formula as native MathML (no library, no network). mathParse turns
+  // the source into a tree of [tag, ...children] arrays: numbers become <mn>, words <mi> (Greek names such as lambda,
+  // mu or rho become their letters), "quoted text" <mtext>, other symbols <mo> (* is a centred dot, xx a times sign,
+  // <= >= != ~~ -> => +- their glyphs). a/b is a fraction, x_i and x^2 are scripts (sum and prod take limits below and
+  // above), sqrt x is a root, and ( ) [ ] { } group; a group that is a fraction operand, a script or a root argument
+  // drops its brackets. explain(cfg) returns a button that opens the math behind a number in the Show evidence panel.
+  const MATH_NS = "http://www.w3.org/1998/Math/MathML";
+  const MATH_TOKEN = /\s+|"[^"]*"|\d+(?:\.\d+)?|\.\d+|[A-Za-z]+|<=|>=|!=|~~|->|=>|\+-|\.\.\.|[^\s]/gu;
+  const MATH_GREEK = Object.fromEntries(
+    "alpha α beta β gamma γ delta δ epsilon ε zeta ζ eta η theta θ kappa κ lambda λ mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ phi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω oo ∞ infty ∞"
+      .split(" ")
+      .flatMap((w, i, a) => (i % 2 ? [] : [[w, a[i + 1]]]))
+  );
+  const MATH_OP = { "*": "⋅", xx: "×", "-": "−", "<=": "≤", ">=": "≥", "!=": "≠", "~~": "≈", "->": "→", "=>": "⇒", "+-": "±", "...": "…" };
+  const MATH_BIG = { sum: "∑", prod: "∏" };
+  const MATH_OPEN = { "(": ")", "[": "]", "{": "}" };
+  const MATH_CLOSE = new Set([")", "]", "}"]);
+  /** @param {string} src @returns {any[]} */
+  const mathParse = src => {
+    if (typeof src !== "string" || !src.trim()) throw new Error("CracktroDeck.math: a formula is a non-empty string");
+    const toks = (src.match(MATH_TOKEN) || []).filter(t => t.trim());
+    let i = 0;
+    const fail = why => {
+      throw new Error(`CracktroDeck.math: ${why} in "${src}"`);
+    };
+    const row = ns => (ns.length === 1 ? ns[0] : ["mrow", ...ns]);
+    // one operand: { n: node, bare?: node without its brackets, big?: a large operator taking limits }
+    const simple = () => {
+      const t = toks[i++];
+      if (t == null) fail("the formula ends early");
+      if (t in MATH_OPEN) {
+        const inner = expr();
+        if (toks[i++] !== MATH_OPEN[t]) fail(`missing "${MATH_OPEN[t]}"`);
+        return { n: ["mrow", ["mo", t], ...inner, ["mo", MATH_OPEN[t]]], bare: row(inner) };
+      }
+      if (MATH_CLOSE.has(t) || t === "_" || t === "^" || t === "/") fail(`unexpected "${t}"`);
+      if (t === "sqrt") {
+        const a = simple();
+        return { n: ["msqrt", a.bare ?? a.n] };
+      }
+      if (t[0] === '"') return { n: ["mtext", t.slice(1, -1)] };
+      if (/^\.?\d/.test(t)) return { n: ["mn", t] };
+      if (MATH_BIG[t]) return { n: ["mo", MATH_BIG[t]], big: true };
+      if (MATH_OP[t]) return { n: ["mo", MATH_OP[t]] };
+      if (/^[A-Za-z]+$/.test(t)) return { n: ["mi", MATH_GREEK[t] || t] };
+      if (/^\p{L}$/u.test(t)) return { n: ["mi", t] };
+      return { n: ["mo", t] };
+    };
+    const scripted = () => {
+      const a = simple();
+      let sub = null,
+        sup = null;
+      if (toks[i] === "_") (i++, (sub = simple()));
+      if (toks[i] === "^") (i++, (sup = simple()));
+      if (!sub && !sup) return a;
+      const tag = a.big ? (sub && sup ? "munderover" : sub ? "munder" : "mover") : sub && sup ? "msubsup" : sub ? "msub" : "msup";
+      return { n: [tag, a.n, ...[sub, sup].filter(Boolean).map(s => s.bare ?? s.n)] };
+    };
+    const expr = () => {
+      const out = [];
+      while (i < toks.length && !MATH_CLOSE.has(toks[i])) {
+        let a = scripted();
+        while (toks[i] === "/") {
+          i++;
+          const b = scripted();
+          a = { n: ["mfrac", a.bare ?? a.n, b.bare ?? b.n] };
+        }
+        out.push(a.n);
+      }
+      return out;
+    };
+    const out = expr();
+    if (i < toks.length) fail(`unexpected "${toks[i]}"`);
+    return row(out);
+  };
+  const mathNode = n => {
+    const el = document.createElementNS(MATH_NS, n[0]);
+    for (const k of n.slice(1)) el.append(typeof k === "string" ? k : mathNode(k));
+    return el;
+  };
+  /** @param {string} src @param {{ display?: boolean }} [o] */
+  const math = (src, { display = false } = {}) => {
+    const el = document.createElementNS(MATH_NS, "math");
+    if (display) el.setAttribute("display", "block");
+    el.setAttribute("alttext", src);
+    el.append(mathNode(mathParse(src)));
+    return el;
+  };
+  // A math config's formulas: a string, an array of strings, or a function returning either (called when the panel opens)
+  const mathLines = m => {
+    const v = typeof m === "function" ? m() : m;
+    const ls = Array.isArray(v) ? v : [v];
+    if (!ls.length || ls.some(l => typeof l !== "string" || !l.trim())) throw new Error("CracktroDeck.explain: math is a formula string or a non-empty array of them");
+    return ls;
+  };
+  // Explanations use plain text with optional Markdown-style inline code spans; build nodes, never HTML.
+  const evidenceText = text =>
+    text.split(/(`[^`]+`)/g).map(part =>
+      part.startsWith("`") && part.endsWith("`") ? chromeElement("code", { class: "evd-inline-code" }, part.slice(1, -1)) : part
+    );
+  const explainSteps = value => {
+    const steps = typeof value === "function" ? value() : value;
+    if (!Array.isArray(steps) || !steps.length) throw new Error("CracktroDeck.explain: steps must be a non-empty array");
+    let hasMath = false;
+    for (const step of steps) {
+      if (!step || typeof step.text !== "string" || !step.text.trim()) throw new Error("CracktroDeck.explain: every step needs explanatory text");
+      if (step.math != null) {
+        for (const line of mathLines(step.math)) mathParse(line);
+        hasMath = true;
+      }
+    }
+    if (!hasMath) throw new Error("CracktroDeck.explain: steps must include at least one formula");
+    return steps;
+  };
+  const explainStepNodes = steps =>
+    chromeElement(
+      "div",
+      { class: "evd-steps" },
+      explainSteps(steps).map(({ text, math: formulas }) =>
+        chromeElement(
+          "div",
+          { class: "evd-step" },
+          chromeElement("p", { class: "evd-note" }, evidenceText(text)),
+          formulas != null ? chromeElement("div", { class: "evd-math" }, mathLines(formulas).map(line => math(line, { display: true }))) : null
+        )
+      )
+    );
+  /** @param {CracktroDeck.Explain} cfg @param {string} [who] */
+  const explainCheck = (cfg, who = "CracktroDeck.explain") => {
+    const { title, text, math: m, steps } = cfg || /** @type {any} */ {};
+    if (typeof title !== "string" || !title.trim()) throw new Error(`${who}: title is required`);
+    if (text != null && (typeof text !== "string" || !text.trim())) throw new Error(`${who}: text is a non-empty string`);
+    if (steps != null && (m != null || text != null)) throw new Error(`${who}: steps cannot be combined with math or text`);
+    if (steps == null && m == null && text == null) throw new Error(`${who}: needs math, text or steps`);
+    if (steps != null && typeof steps !== "function") explainSteps(steps);
+    if (m != null && typeof m !== "function") for (const l of mathLines(m)) mathParse(l);
+  };
+  /** @param {CracktroDeck.Explain} cfg */
+  const explain = cfg => {
+    explainCheck(cfg);
+    if (cfg.math == null && cfg.steps == null) throw new Error("CracktroDeck.explain: math or formula steps are required");
+    const b = chromeElement("button", {
+      class: "evb evb-math",
+      type: "button",
+      "aria-haspopup": "dialog",
+      "aria-label": `Show the math: ${cfg.title}`,
+      title: `Show the math: ${cfg.title}`,
+      onclick: e => (e.stopPropagation(), evidenceShow?.(cfg, b)),
+    });
+    evidenceCfg.set(b, cfg);
+    b.append(strokeIcon({ "aria-hidden": "true" }, path("M18 5H6l6 7-6 7h12")));
+    return b;
+  };
+
   // Phone dialog: phone(cfg) opens a full-screen phone (GitHub app chat) showing one user message, e.g. the prompt that
   // started a workflow. The phone slides down over a blue-glow dot-grid backdrop and back up on close before detaching.
   // While open, the rest of the page is inert and a capturing keydown listener swallows deck keys (Esc closes, Tab cycles
@@ -786,7 +940,7 @@
   // behind it. The entry stays in AW_TOOLTIP (keyed by data-aw-tooltip), out of the markup, so it survives cloning
   // without attribute escaping. Either way the node gets a halo (.fm-halo, drawn first so it sits behind) that lights
   // on hover and focus.
-  /** @type {Map<string, Readonly<{ title: string, text?: string, ev?: CracktroDeck.Evidence }>>} */
+  /** @type {Map<string, Readonly<{ title: string, text?: string, math?: CracktroDeck.Explain["math"], ev?: CracktroDeck.Evidence }>>} */
   const AW_TOOLTIP = new Map();
   let awTipN = 0;
   /** @param {CracktroDeck.AwTooltip | undefined} tooltip @param {CracktroDeck.Evidence | undefined} ev */
@@ -800,9 +954,9 @@
       AW_TOOLTIP.set(key, Object.freeze({ title: ev.title, ev }));
       return { ...attrs, "aria-label": `Show evidence: ${ev.title}` };
     }
-    const { title, text } = /** @type {any} */ (tooltip);
-    if (typeof title !== "string" || !title.trim() || typeof text !== "string" || !text.trim()) throw new Error("CracktroDeck.aw: tooltip needs a non-empty title and text");
-    AW_TOOLTIP.set(key, Object.freeze({ title, text }));
+    const { title, text, math: m } = /** @type {any} */ (tooltip);
+    explainCheck({ title, text, math: m }, "CracktroDeck.aw: tooltip");
+    AW_TOOLTIP.set(key, Object.freeze({ title, text, math: m }));
     return { ...attrs, "aria-label": `About ${title}` };
   };
   // halo: the shape's halo element, emitted only for an interactive node
@@ -3235,7 +3389,7 @@
   .evb-slot.evb-low { top: 150px; }
   body.evd-hold .slide.active, body.evd-hold .slide.active * { animation-play-state: paused !important; }
   .evd { width: min(1180px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 2px solid #4493f8; border-radius: 16px; background: #0d1117; color: #f0f6fc;
-    font-family: var(--sans); overflow-y: auto; box-shadow: 0 24px 80px #000c; }
+    --evd-text-size: clamp(16px, 1.45vw, 23px); font-family: var(--sans); overflow-y: auto; box-shadow: 0 24px 80px #000c; }
   .evd::backdrop { background: #0d1117b3; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   /* the panel slides up while the backdrop fades in; .evd-out slides it back down and fades the backdrop out before it closes */
   .evd[open] { animation: evd-up .6s cubic-bezier(.16,1,.3,1) both; }
@@ -3249,7 +3403,21 @@
   @media (prefers-reduced-motion: reduce) { .evd, .evd::backdrop { animation: none !important; } }
   /* a flow node's tooltip: a narrower panel with the title and its explanation */
   .evd.evd-tip { width: min(720px, calc(100% - 32px)); }
+  .evd.evd-tip[open] { display: flex; flex-direction: column; overflow: hidden; }
+  .evd-tip .evd-b { min-height: 0; }
+  .evd-tip .evd-bar { flex: none; }
   .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
+  .evd-d { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .evd-d:focus-visible { outline: 3px solid #ab7df8; outline-offset: 2px; }
+  .evd-d, .evd-steps { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); }
+  .evd-d > * { flex-shrink: 0; }
+  .evd-step > .evd-math { margin-top: .45em; }
+  /* the math behind a number: native MathML, one display formula per line */
+  .evd-math { display: grid; gap: .5em; padding: .6em .8em; border: 1px solid #30363d; border-radius: 12px; background: #151b23; overflow-x: auto; color: #f0f6fc; font-size: var(--evd-text-size); }
+  .evd-math math { margin: 0; font-family: var(--mono); }
+  .evd-math mi { text-transform: none; }
+  .evd-math mn { color: #79c0ff; }
+  .evb-math svg { stroke-width: 2.4; }
   /* a flow node's panel is headed by a copy of the node, shown lit and still */
   .evd-t.evd-tn { display: flex; align-items: center; gap: .45em; }
   .evd-node { flex: none; height: 2.6em; overflow: visible; }
@@ -3278,7 +3446,8 @@
   .evd-o { display: inline-block; margin-right: 1ch; padding: .15em .7em; border-radius: 999px; background: #8957e5; color: #fff; font-weight: 700; }
   .evd-gen { display: flex; flex-direction: column; gap: clamp(8px, 1.2vh, 14px); padding-top: clamp(10px, 1.6vh, 18px); border-top: 1px solid #3d444d; }
   .evd-gen .evd-code { font-size: clamp(14px, 1.3vw, 21px); }
-  .evd-note { margin: 0; font: 500 clamp(16px, 1.45vw, 23px)/1.4 var(--sans); color: #c9d1d9; }
+  .evd-note { margin: 0; font: 500 var(--evd-text-size)/1.4 var(--sans); color: #c9d1d9; }
+  .evd-inline-code { padding: .08em .25em; border-radius: 4px; background: #ffffff14; color: #f0f6fc; font: 600 .9em var(--mono); }
   .evd-src { align-self: flex-start; font: 600 clamp(14px, 1.2vw, 19px)/1.3 var(--mono); color: #79c0ff; text-underline-offset: 4px; }
   .evd-src:focus-visible, .evd .fz-x:focus-visible { outline: 3px solid #ab7df8; outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
@@ -6873,16 +7042,33 @@
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
       const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
-      const tip = typeof cfg.text === "string";
+      const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null;
       evd.classList.toggle(EVD_TIP, tip);
       if (tip) {
+        // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
+        let eqs = null;
+        if (cfg.steps != null) {
+          try {
+            eqs = explainStepNodes(cfg.steps);
+          } catch (e) {
+            console.warn(e);
+            eqs = h("p", { class: "evd-note" }, `Could not render the explanation: ${/** @type {Error} */ (e).message}`);
+          }
+        } else if (cfg.math != null) {
+          try {
+            eqs = h("div", { class: "evd-math" }, mathLines(cfg.math).map(l => math(l, { display: true })));
+          } catch (e) {
+            console.warn(e);
+            eqs = h("p", { class: "evd-note" }, `Could not render the math: ${/** @type {Error} */ (e).message}`);
+          }
+        }
         evd.setAttribute("aria-describedby", "evd-d");
         evd.replaceChildren(
           h(
             "div",
             { class: "evd-b" },
             h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.title), close),
-            h("p", { class: "evd-note", id: "evd-d" }, cfg.text)
+            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": "Explanation" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
           )
         );
       } else {
@@ -9840,5 +10026,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();
