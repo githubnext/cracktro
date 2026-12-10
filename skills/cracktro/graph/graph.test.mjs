@@ -255,6 +255,18 @@ test("tourSync walks reversed edges, honours directed tours and rejects unknown 
   assert.throws(() => Graph.tourSync(M, L, [{}, { group: "nope" }]), /stop 2 names unknown group nope/);
   assert.throws(() => Graph.tourSync(M, L, [{ path: ["a"] }]), /at least two nodes/);
   assert.throws(() => Graph.tourSync(M, L, []), /non-empty stops/);
+  assert.throws(() => Graph.tourSync(M, L, [{ select: "zz" }]), /stop 1 names unknown node zz/);
+  assert.throws(() => Graph.tourSync(M, L, { start: { node: "zz" }, stops: [{}] }), /start names unknown node zz/);
+});
+
+test("tourSync compiles a start state and each stop's selection", () => {
+  const M = msagl(), L = Graph.layoutSync(M, TOUR_GRAPH);
+  const t = Graph.tourSync(M, L, { start: { view: { x: 0, y: 0, w: 40, h: 30 }, select: "d", caption: "in" }, stops: [{ node: "b", neighbors: true, select: ["b", "b"] }, { node: "a" }] });
+  assert.deepEqual(t.start, { kind: "overview", frame: L.bbox, nodes: [], caption: "in", view: { x: 0, y: 0, w: 40, h: 30 }, select: ["d"] });
+  assert.deepEqual(t.stops[0].select, ["b"], "the selection is deduplicated ids");
+  assert.equal(t.stops[1].select, undefined, "a stop without select selects nothing");
+  assert.equal(Graph.tourSync(M, L, [{}]).start, undefined, "a tour without start opens on the whole graph");
+  assert.notEqual(Graph.tourKey(L, { start: { node: "a" }, stops: [{}] }), Graph.tourKey(L, [{}]), "the start state is part of the key");
 });
 
 test("a compiled tour is stale when its layout or spec changes, and graph/tour.mjs precompiles and checks it", () => {
@@ -318,17 +330,20 @@ test("the #feature-graph tour is precompiled against the committed layout and fl
   const t = JSON.parse(readFileSync(TOUR_FILE, "utf8"));
   assert.equal(Graph.isTourStale(t, layout, TOUR), false, "synthetic-deps.tour.json is fresh (run node graph/synthetic.mjs)");
   const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
-  assert.match(slide, new RegExp(`const STOPS = ${TOUR.length};`));
+  assert.match(slide, new RegExp(`const STOPS = ${TOUR.stops.length};`));
   assert.match(slide, /assets\/graph\/synthetic-deps\.tour\.json/);
   const f = facts(), fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
-  const text = TOUR.map(s => s.caption).join(" ");
+  const text = [TOUR.start, ...TOUR.stops].map(s => s.caption).join(" ");
   for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(text.includes(fmt(n)), `the tour mentions ${fmt(n)}`);
-  assert.equal(t.stops.length, 4);
-  assert.equal(t.stops[0].kind, "overview");
+  assert.equal(t.stops.length, 3);
+  assert.equal(t.start.kind, "overview");
+  assert.ok(t.start.view && !t.start.select, "the tour opens zoomed in with nothing selected");
   // MSAGL's own pageRank finds the synthetic hubs.
-  assert.deepEqual([...t.stops[1].nodes].sort(), [...HUBS].sort());
-  assert.equal(t.stops[2].nodes.length, f.hubDependents + 1);
-  const p = t.stops[3];
+  assert.deepEqual([...t.stops[0].nodes].sort(), [...HUBS].sort());
+  assert.deepEqual([...t.stops[0].select].sort(), [...HUBS].sort());
+  assert.equal(t.stops[1].nodes.length, f.hubDependents + 1);
+  assert.deepEqual(t.stops[1].select, [f.hub]);
+  const p = t.stops[2];
   assert.equal(p.kind, "path");
   const hops = p.path.slice(1).map((/** @type {string} */ id, /** @type {number} */ i) => [p.path[i], id].sort().join(" "));
   for (const b of BRIDGES) assert.ok(hops.includes([...b].sort().join(" ")), `the route crosses ${b.join(" -> ")}`);

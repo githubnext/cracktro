@@ -36,17 +36,21 @@ export const BRIDGES = [["payments/ledger", "core/log"], ["web/checkout", "payme
 // The #feature-graph tour, one stop per press, precompiled into TOUR_FILE with MSAGL (pageRank, shortest drawn paths
 // and a camera route along the routed edge curves). Its numbers match facts(), MSAGL's pageRank top four are HUBS,
 // and the path crosses both BRIDGES (graph.test.mjs checks all three).
-export const TOUR = [
-  // Opens zoomed in on the dense middle of the graph rather than the whole, mostly empty, bounding box.
-  { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
-  { rank: 4, caption: "MSAGL's pageRank finds the four core hubs that almost every team leans on: log, config, http and trace." },
-  { node: "core/log", neighbors: true, caption: "core/log: 297 packages depend on it directly, so one change here reaches every team." },
-  {
-    group: "payments",
-    path: ["web/checkout", "payments/api", "payments/ledger", "core/log"],
-    caption: "Payments is an island of 280 packages: only two dependencies cross its border.",
-  },
-];
+export const TOUR = {
+  // The state the slide opens in, before the first press: zoomed in on the dense middle of the graph rather than the
+  // whole, mostly empty, bounding box, with nothing selected.
+  start: { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
+  stops: [
+    { rank: 4, select: HUBS, caption: "MSAGL's pageRank finds the four core hubs that almost every team leans on: log, config, http and trace." },
+    { node: "core/log", neighbors: true, select: "core/log", caption: "core/log: 297 packages depend on it directly, so one change here reaches every team." },
+    {
+      group: "payments",
+      path: ["web/checkout", "payments/api", "payments/ledger", "core/log"],
+      select: BRIDGES.flat(),
+      caption: "Payments is an island of 280 packages: only two dependencies cross its border.",
+    },
+  ],
+};
 
 function prng(seed) {
   let a = seed >>> 0;

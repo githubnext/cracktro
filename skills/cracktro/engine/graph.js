@@ -348,7 +348,7 @@
   // without it (M = null) the same geometry comes from flattened polylines and rank falls back to degree.
   const TOUR_FORMAT = "cracktro-graph-tour";
   const TOUR_VERSION = 1;
-  const STOP_KEYS = ["node", "nodes", "group", "rank", "path", "neighbors", "caption", "zoom", "padding", "overview", "view"];
+  const STOP_KEYS = ["node", "nodes", "group", "rank", "path", "neighbors", "caption", "zoom", "padding", "overview", "view", "select"];
 
   /** Content key of a tour spec against a layout (its key), so a precomputed tour can be checked. */
   function tourKey(layoutData, spec) {
@@ -360,17 +360,19 @@
     if (tourData.layout !== (layoutData?.key || null)) return true;
     return spec ? tourData.key !== tourKey(layoutData, spec) : false;
   }
-  /** An array of stops or { stops, directed } -> { stops, directed } with only the known stop keys. */
+  /** An array of stops or { stops, start, directed } -> { stops, start?, directed } with only the known stop keys. */
   function normalizeTourSpec(spec) {
     const s = Array.isArray(spec) ? { stops: spec } : spec || {};
     if (!Array.isArray(s.stops) || !s.stops.length) throw new Error("CracktroGraph.tour: a tour needs a non-empty stops array");
-    const stops = s.stops.map((st, i) => {
-      if (st == null || typeof st !== "object" || Array.isArray(st)) throw new Error(`CracktroGraph.tour: stop ${i + 1} must be an object`);
+    const pick = (st, what) => {
+      if (st == null || typeof st !== "object" || Array.isArray(st)) throw new Error(`CracktroGraph.tour: ${what} must be an object`);
       const o = {};
       for (const k of STOP_KEYS) if (st[k] !== undefined) o[k] = st[k];
       return o;
-    });
-    return { stops, directed: !!s.directed };
+    };
+    const out = { stops: s.stops.map((st, i) => pick(st, `stop ${i + 1}`)), directed: !!s.directed };
+    if (s.start != null) out.start = pick(s.start, "start");
+    return out;
   }
 
   // Edge geometry: an MSAGL Curve (native arc length and sampling) or a flattened polyline with the same interface.
@@ -449,7 +451,10 @@
    * { stops, directed }; each stop is an object with any of: node, nodes (ids), group, rank (top-k nodes by MSAGL's
    * pageRank, which spreads rank over edges in both directions, so it is undirected centrality), path (ids; the shortest drawn route through them, following edge direction when directed), neighbors,
    * caption, zoom (max zoom), padding (px), view ({ x, y, w, h } in layout units: the camera shows exactly this box, edge to
-   * edge, instead of fitting the stop's nodes, e.g. a zoomed-in opening view); an empty stop (or overview: true) frames the whole graph.
+   * edge, instead of fitting the stop's nodes, e.g. a zoomed-in opening view), select (ids: the stop's selected nodes,
+   * marked over the lit ones; without it nothing is selected); an empty stop (or overview: true) frames the whole graph.
+   * spec.start, a stop with the same keys, is the state the tour opens in before its first stop (default: the whole
+   * graph, nothing lit or selected), e.g. { view, select, caption }.
    */
   function tourSync(M, layoutData, spec) {
     const L = validateLayout(layoutData), s = normalizeTourSpec(spec);
@@ -486,19 +491,20 @@
       }
       return ranking = nodes.map((_, i) => i).sort((a, b) => score[b] - score[a] || a - b);
     };
+    const where = (k) => k < 0 ? "start" : `stop ${k + 1}`;
     const idx = (id, k) => {
       const i = index.get(String(id));
-      if (i == null) throw new Error(`CracktroGraph.tour: stop ${k + 1} names unknown node ${id}`);
+      if (i == null) throw new Error(`CracktroGraph.tour: ${where(k)} names unknown node ${id}`);
       return i;
     };
 
-    const stops = s.stops.map((st, k) => {
+    const compile = (st, k) => {
       const set = new Set(), out = { kind: "overview" };
       for (const id of [].concat(st.node ?? [], st.nodes ?? [])) set.add(idx(id, k));
       for (const g of [].concat(st.group ?? [])) {
         let hit = 0;
         nodes.forEach((n, i) => { if (n.group != null && String(n.group) === String(g)) { set.add(i); hit++; } });
-        if (!hit) throw new Error(`CracktroGraph.tour: stop ${k + 1} names unknown group ${g}`);
+        if (!hit) throw new Error(`CracktroGraph.tour: ${where(k)} names unknown group ${g}`);
       }
       if (st.rank > 0) for (const i of rank().slice(0, st.rank)) set.add(i);
       if (st.neighbors) {
@@ -509,11 +515,11 @@
       if (set.size) out.kind = "nodes";
       if (st.path) {
         const way = [].concat(st.path).map(id => idx(id, k));
-        if (way.length < 2) throw new Error(`CracktroGraph.tour: stop ${k + 1} path needs at least two nodes`);
+        if (way.length < 2) throw new Error(`CracktroGraph.tour: ${where(k)} path needs at least two nodes`);
         const adjacency = graphAdj(), pathNodes = [way[0]], pathEdges = [];
         for (let w = 1; w < way.length; w++) {
           const leg = shortestPath(adjacency, weight, nodes.length, way[w - 1], way[w]);
-          if (!leg) throw new Error(`CracktroGraph.tour: stop ${k + 1} has no ${s.directed ? "directed " : ""}path from ${nodes[way[w - 1]].id} to ${nodes[way[w]].id}`);
+          if (!leg) throw new Error(`CracktroGraph.tour: ${where(k)} has no ${s.directed ? "directed " : ""}path from ${nodes[way[w - 1]].id} to ${nodes[way[w]].id}`);
           pathNodes.push(...leg[0].slice(1)); pathEdges.push(...leg[1]);
         }
         for (const i of pathNodes) set.add(i);
@@ -550,15 +556,18 @@
       if (st.padding >= 0) out.padding = st.padding;
       if (st.view != null) {
         const v = st.view, ok = v && typeof v === "object" && ["x", "y", "w", "h"].every(k => Number.isFinite(v[k])) && v.w > 0 && v.h > 0;
-        if (!ok) throw new Error(`CracktroGraph.tour: stop ${k + 1} view must be { x, y, w, h } with a positive width and height`);
+        if (!ok) throw new Error(`CracktroGraph.tour: ${where(k)} view must be { x, y, w, h } with a positive width and height`);
         out.view = { x: r2(v.x), y: r2(v.y), w: r2(v.w), h: r2(v.h) };
       }
+      if (st.select != null) out.select = [...new Set([].concat(st.select).map(id => idx(id, k)))].map(i => nodes[i].id);
       return out;
-    });
+    };
+    const stops = s.stops.map(compile);
+    const start = s.start ? compile(s.start, -1) : null;
     return {
       format: TOUR_FORMAT, version: TOUR_VERSION, key: tourKey(L, s), layout: L.key || null, spec: s,
       engine: { name: M && M.Curve ? "msagl" : "js", version: MSAGL_VERSION, rank: M && M.pageRank ? "pageRank" : "degree" },
-      stops,
+      stops, ...(start ? { start } : {}),
     };
   }
 
@@ -1055,7 +1064,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     const spatial = spatialIndex(nodes);
     const colorOf = (n) => n.color || (n.group != null ? `var(--cg-p${groups.get(n.group) % (skin.palette || PALETTE).length})` : null);
 
-    let W = 1, H = 1, cam = { x: 0, y: 0, k: 1 }, hover = -1, selected = -1, focusSet = null;
+    let W = 1, H = 1, cam = { x: 0, y: 0, k: 1 }, hover = -1, selected = -1, focusSet = null, picked = null, touring = false;
     let fsOverlay = null, fsMark = null, fsReturn = null;
     const reduced = !!root.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let kind = chooseRenderer(L, opts.renderer, opts.threshold);
@@ -1093,6 +1102,8 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 
     let raf = 0;
     const draw = () => { if (!raf) raf = (root.requestAnimationFrame || (f => setTimeout(f, 16)))(() => { raf = 0; R.draw(); }); };
+    // A tour stop can select several nodes at once, so the renderers take an index or a Set.
+    function isSel(sel, i) { return sel instanceof Set ? sel.has(i) : i === sel; }
     const active = () => {
       if (focusSet) return focusSet;
       const c = selected >= 0 ? selected : hover;
@@ -1100,7 +1111,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const s = new Set([c, ...adj[c]]);
       return s;
     };
-    const highlight = () => { R.highlight(active(), selected); draw(); };
+    const highlight = () => { R.highlight(active(), picked || selected); draw(); };
 
     // camera
     let anim = 0;
@@ -1144,17 +1155,19 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
      */
     function playStop(st, o = {}) {
       root.cancelAnimationFrame?.(anim);
-      selected = -1;
+      selected = -1; hover = -1; touring = true;
       const ids = (st.nodes || []).map(id => index.get(String(id))).filter(i => i != null);
+      const sel = (st.select || []).map(id => index.get(String(id))).filter(i => i != null);
+      picked = sel.length ? new Set(sel) : null;
       capText = st.caption || "";
       sr.textContent = [o.position, st.caption].filter(Boolean).join(". ");
       const animate = o.animate !== false;
       // A stop's view is the whole viewer, overlays included, so it ignores insets and padding.
       const shown = st.view && fitCamera(st.view, W, H, 0, 64);
-      if (!ids.length) { focusSet = null; highlight(); const c = shown || fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom); setCam(c, animate, tourDur(cam, c), o.onArrive); return; }
+      if (!ids.length) { focusSet = picked; highlight(); const c = shown || fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom); setCam(c, animate, tourDur(cam, c), o.onArrive); return; }
       const end = shown || fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, st.zoom ?? o.zoom ?? 2, barSpace(), insets().bottom);
       // Path nodes first: label culling keeps the earliest labels, so a path's ends stay named inside a large group.
-      const all = new Set([...(st.path || []).map(id => index.get(String(id))).filter(i => i != null), ...ids]), route = st.route;
+      const all = new Set([...(st.path || []).map(id => index.get(String(id))).filter(i => i != null), ...ids, ...sel]), route = st.route;
       if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { focusSet = all; highlight(); setCam(end, animate, tourDur(cam, end), o.onArrive); return; }
       const path = (st.path || []).map(id => index.get(String(id))), marks = st.marks || [];
       const near = { x: route[0][0], y: route[0][1], k: clamp(end.k * 3, end.k, Math.max(end.k, st.zoom ?? o.zoom ?? 2)) };
@@ -1163,7 +1176,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const light = (u) => {
         let n = 0;
         while (n < path.length && (marks[n] ?? 1) <= u + 1e-9) n++;
-        if (n !== lit) { for (let k = Math.max(lit, 0); k < n; k++) o.onNode?.(k, path.length); lit = n; focusSet = new Set(path.slice(0, Math.max(1, n))); R.highlight(focusSet, -1); }
+        if (n !== lit) { for (let k = Math.max(lit, 0); k < n; k++) o.onNode?.(k, path.length); lit = n; focusSet = new Set(path.slice(0, Math.max(1, n))); R.highlight(focusSet, picked || -1); }
       };
       const a = { ...cam };
       // Constant on-screen speed (about 250 px/s at the follow zoom), clamped so short hops still read and long ones end.
@@ -1171,7 +1184,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       run([
         { dur: tourDur(a, near), at: (e) => { cam = lerpCam(a, near, e); if (lit < 0) light(0); } },
         { dur: ms, at: (e) => { const [x, y] = at(e); cam = { x, y, k: near.k }; light(e); } },
-        { dur: tourDur(near, end), at: (e) => { cam = lerpCam(near, end, e); if (e === 1) { focusSet = all; R.highlight(all, -1); o.onArrive?.(); } } },
+        { dur: tourDur(near, end), at: (e) => { cam = lerpCam(near, end, e); if (e === 1) { focusSet = all; R.highlight(all, picked || -1); o.onArrive?.(); } } },
       ]);
     }
     const toWorld = (sx, sy) => [(sx - W / 2) / cam.k + cam.x, (sy - H / 2) / cam.k + cam.y];
@@ -1208,14 +1221,14 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
         cam = { ...drag.c, x: drag.c.x - dx / cam.k, y: drag.c.y - dy / cam.k }; draw(); return;
       }
       const h = spatial.pick(...toWorld(...p));
-      if (h !== hover) { hover = h; host.title = h >= 0 ? nodes[h].label : ""; if (selected < 0 && !focusSet) highlight(); }
+      if (h !== hover) { hover = h; host.title = h >= 0 ? nodes[h].label : ""; if (selected < 0 && !focusSet && !touring) highlight(); }
     };
     const onUp = (e) => {
       if (!drag) return;
       drag = null; host.classList.remove("drag");
       if (!moved) select(spatial.pick(...toWorld(...pos(e))));
     };
-    const onLeave = () => { if (hover >= 0) { hover = -1; if (selected < 0) highlight(); } };
+    const onLeave = () => { if (hover >= 0) { hover = -1; if (selected < 0 && !touring) highlight(); } };
     const onKey = (e) => {
       if (e.target !== host) return;
       const step = 60 / cam.k;
@@ -1247,7 +1260,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 
     function select(i, center) {
       selected = i == null ? -1 : i;
-      focusSet = null;
+      focusSet = null; picked = null; touring = false;
       highlight();
       const n = nodes[selected];
       sr.textContent = n ? describeNode(selected) : "";
@@ -1358,7 +1371,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
         highlight(set, sel) {
           host.classList.toggle("hl", !!set);
           const on = (el, v) => el && el.classList.toggle("on", v);
-          nodes.forEach((_, i) => { const v = !!set && set.has(i); on(nEls[i], v); on(tEls[i], v); nEls[i].classList.toggle("sel", i === sel); });
+          nodes.forEach((_, i) => { const v = !!set && set.has(i); on(nEls[i], v); on(tEls[i], v); nEls[i].classList.toggle("sel", isSel(sel, i)); });
           edges.forEach((e, i) => { const v = !!set && set.has(index.get(e.source)) && set.has(index.get(e.target)); on(eEls[i], v); on(aEls[i], v); on(etEls[i], v); });
         },
         destroy() { svg.remove(); },
@@ -1469,7 +1482,7 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
             const eon = new Uint8Array(edges.length);
             for (const i of set) for (const ei of eAdj[i]) { const e = edges[ei]; if (set.has(index.get(e.source)) && set.has(index.get(e.target))) eon[ei] = 1; }
             lineEdge.forEach((ei, j) => { lh[j] = eon[ei]; }); triEdge.forEach((ei, j) => { th[j] = eon[ei]; });
-            for (const i of set) nh.fill(i === sel ? 2 : 1, i * 6, i * 6 + 6);
+            for (const i of set) nh.fill(isSel(sel, i) ? 2 : 1, i * 6, i * 6 + 6);
           }
           gl.bindBuffer(gl.ARRAY_BUFFER, B.lh); gl.bufferSubData(gl.ARRAY_BUFFER, 0, lh);
           gl.bindBuffer(gl.ARRAY_BUFFER, B.th); gl.bufferSubData(gl.ARRAY_BUFFER, 0, th);
@@ -1542,7 +1555,7 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
         const list = (ids == null ? [] : [].concat(ids)).flatMap(id => id && typeof id === "object"
           ? nodes.flatMap((n, i) => n.group != null && String(n.group) === String(id.group) ? [i] : [])
           : [index.get(String(id))]).filter(i => i != null);
-        selected = -1;
+        selected = -1; picked = null; touring = false;
         if (!list.length) { focusSet = null; highlight(); if (o.fit !== false) fit(true); return; }
         const set = new Set(list);
         if (o.neighbors) for (const i of list) for (const j of adj[i]) set.add(j);
@@ -1617,14 +1630,15 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
     // Overlaid bands the viewer keeps clear: o.inset, else the floating title's height in a bleed slide.
     const inset = o.inset ?? (bleed && title ? () => ({ top: title.getBoundingClientRect().bottom - box.getBoundingClientRect().top }) : undefined);
     const story = o.story || [];
-    // A tour opens on the whole graph (step -1), so every stop, the first included, is one → press of the slide.
+    // A tour opens in its start state (step -1), so every stop, the first included, is one → press of the slide.
     let v = null, step = o.tour ? -1 : 0, pending = null, ctrl = null, compiled = null;
     // Stop count before the tour compiles comes from its spec; a tour URL counts once loaded.
     const count = () => !o.tour ? story.length : compiled ? compiled.stops.length
       : Array.isArray(o.tour) ? o.tour.length : (o.tour.stops || []).length || 1;
-    const apply = () => {
+    const apply = (animate = true) => {
       if (!v) return;
-      if (o.tour) { const st = compiled?.stops[step]; if (step < 0) v.play({ kind: "overview", nodes: [] }, { position: "Whole graph" }); else if (st) { const i = step; v.play(st, { position: `Stop ${i + 1} of ${compiled.stops.length}`, onNode: o.onNode && ((k, n) => o.onNode(k, n, i)), onArrive: o.onStop && (() => o.onStop(st, i)) }); } return; }
+      // Step -1 is the tour's start state (spec.start: view, selection, caption), else the whole graph with nothing lit.
+      if (o.tour) { const st = compiled?.stops[step]; if (step < 0) v.play(compiled?.start || { kind: "overview", nodes: [] }, { position: compiled?.start ? "Start" : "Whole graph", animate }); else if (st) { const i = step; v.play(st, { animate, position: `Stop ${i + 1} of ${compiled.stops.length}`, onNode: o.onNode && ((k, n) => o.onNode(k, n, i)), onArrive: o.onStop && (() => o.onStop(st, i)) }); } return; }
       const s = story[step];
       if (!s) { v.focus(null); v.caption(""); return; }
       v.focus(s.focus ?? null, { neighbors: s.neighbors, zoom: s.zoom });
@@ -1641,7 +1655,8 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
         compiled = await tour(data, o.tour, { signal: ctrl?.signal });
         step = Math.min(step, compiled.stops.length - 1);
       }
-      apply();
+      // The first state shows at once: the tour opens in it rather than flying in from the fitted graph.
+      apply(false);
       return v;
     })().catch(err => {
       pending = null;

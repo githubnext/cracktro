@@ -82,18 +82,19 @@ instead of a `story` (see Tours).
 
 ## Tours
 
-A tour is an ordered list of stops that the slide steps through with → / ←. The slide opens on the whole graph and
-every stop, the first included, is one → press, so the deck's step pips count all of them; entering the slide backward
-lands on the last stop. Each stop is framed and highlighted, and its
+A tour is an ordered list of stops that the slide steps through with → / ←. The slide opens in the tour's start
+state, by default the whole graph with nothing highlighted or selected, and every stop, the first included, is one →
+press, so the deck's step pips count all of them; entering the slide backward lands on the last stop. Each stop is
+framed and highlighted, selects only the nodes its `select` lists, and its
 caption is announced to screen readers (it is never drawn: the slide's title and speaker notes carry the story). Path stops fly the camera along the routed edge curves from one node to the next.
 
 ```js
 CracktroDeck.slide(G.slide({
   id: "deps", precomputed: "assets/graphs/deps.layout.cgl",
-  tour: [                                       // or { stops: [...], directed: true }, a compiled tour, or a URL
+  tour: [                                       // or { start, stops: [...], directed: true }, a compiled tour, or a URL
     { caption: "The whole system" },            // no target: overview (fit)
     { rank: 3, caption: "The three hubs" },     // top-k by MSAGL pageRank
-    { node: "api", neighbors: true, caption: "The API and what it touches" },
+    { node: "api", neighbors: true, select: "api", caption: "The API and what it touches" },
     { group: "data", caption: "Every data store" },
     { path: ["web", "api", "db"], caption: "A request, end to end" },
   ],
@@ -101,12 +102,27 @@ CracktroDeck.slide(G.slide({
 ```
 
 Stop fields: `node`, `nodes` (ids), `group`, `rank` (top-k nodes), `neighbors` (add direct neighbors), `path`
-(two or more waypoints, joined by the shortest drawn route between each pair), `caption`, `zoom`, `padding`, `view`, and
+(two or more waypoints, joined by the shortest drawn route between each pair), `select` (ids: the stop's selected
+nodes, marked over the highlighted ones; a stop without it selects nothing), `caption`, `zoom`, `padding`, `view`, and
 `overview: true`. `view: { x, y, w, h }` (layout units) makes the camera show exactly that box, edge to edge and
 ignoring insets, instead of fitting the stop's nodes: a zoomed-in opening stop, for instance. To capture one, zoom and
-pan the viewer by hand and paste `slide.viewer.visible()`. Targets combine; a stop with `group` and `path` frames the whole group while it flies the path.
+pan the viewer by hand and paste `slide.viewer.visible()`.
+
+`{ start, stops }` sets the initial state, shown at once when the slide opens and again on ← from the first stop.
+`start` takes the same fields as a stop, so `view` sets the opening zoom and pan, `node`/`nodes`/`group` frame and
+highlight, `select` selects, and `caption` is announced:
+
+```js
+tour: {
+  start: { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "2,400 packages" },  // zoomed in, nothing selected
+  stops: [{ rank: 4, select: ["core/log"] }, { node: "core/log", neighbors: true }],
+}
+```
+
+Targets combine; a stop with `group` and `path` frames the whole group while it flies the path.
 `directed: true` on the tour makes paths follow edge direction. Unknown ids or groups and unreachable waypoints
-throw with the stop number.
+throw with the stop number (or `start`). While a tour holds the view, hovering does not highlight; clicking a node
+selects it as usual.
 
 **Compilation uses MSAGL's native geometry, never on the page.** `CracktroGraph.tour(layout, spec, { signal })`
 compiles the spec in a dedicated worker (the same one-shot worker as layout, terminated on answer or abort). There,
@@ -117,8 +133,9 @@ which spreads rank over edges in both directions, so it ranks well-connected hub
 boxes of the stop's nodes. When workers are unavailable, `tourSync(null, layout, spec)` computes the same geometry
 in plain JS, with polyline arc lengths and degree ranking, and `engine` records which one was used.
 
-A compiled tour is JSON: `{ format: "cracktro-graph-tour", version, key, layout, spec, engine, stops }`. Each stop has
-`kind` (`overview`, `nodes` or `path`), `nodes`, `frame`, an optional `caption`, `zoom`, `padding` and `view`, and, for paths,
+A compiled tour is JSON: `{ format: "cracktro-graph-tour", version, key, layout, spec, engine, stops, start? }`. Each
+stop (and `start`) has `kind` (`overview`, `nodes` or `path`), `nodes`, `frame`, an optional `caption`, `zoom`,
+`padding`, `view` and `select`, and, for paths,
 `path`, `edges`, `route` (sampled `[x, y]` points), `length` and `marks` (each path node's arc fraction, so nodes
 light up as the camera passes them). Its `key` hashes the layout key, the normalized spec and the MSAGL version.
 A slide reuses a fresh compiled tour and recompiles a stale one from its embedded `spec`. Precompile it like a layout:
@@ -145,9 +162,10 @@ The starter deck's `#feature-graph` slide (`starter/deck/feature-graph.js`) show
 SYNTHETIC package ecosystem of 2,400 nodes and 3,852 edges in eight teams. Every package and team is invented, so
 never present the numbers as measurements. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
 dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily on first entry, embeds
-`CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour. Its four
-stops are `TOUR` in `graph/synthetic.mjs`: a zoomed-in `view` of the dense middle of the graph, the four hubs MSAGL's pageRank picks (`rank: 4`), the most
-depended-on package with its neighbours, and an island joined by two bridges. The last stop flies over both bridges.
+`CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour, `TOUR` in
+`graph/synthetic.mjs`. It starts on a zoomed-in `view` of the dense middle of the graph with nothing selected, then
+has three stops, each selecting its subject: the four hubs MSAGL's pageRank picks (`rank: 4`), the most depended-on
+package with its neighbours, and an island joined by two bridges. The last stop flies over both bridges.
 The slide's `STOPS` constant keeps the step count right before the tour file loads. The graph fills the entire
 window (`screen: true`), the header floats over it, and an `inset` function keeps fits and stops below the header
 and above the deck dock. It has no graph toolbar; the dock does that job. A dark scrim on the window-sized graph

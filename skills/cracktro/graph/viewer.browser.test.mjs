@@ -124,10 +124,11 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         out.heard = { got: heard.join(), want: [...tl.stops[1].path.map((_, k) => k + "/" + tl.stops[1].path.length), "arrive"].join() };
         const fr = tl.stops[1].frame, cm = v.camera();
         out.played = { on: document.querySelectorAll("#a .cg-n.on").length === tl.stops[1].nodes.length, framed: cm.x >= fr.x && cm.x <= fr.x + fr.w && cm.y >= fr.y - 60 / cm.k && cm.y <= fr.y + fr.h };
-        const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, embed: true, tour: [{ caption: "One" }, { node: "db", neighbors: true, caption: "Two" }] });
+        const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, embed: true, tour: { start: { view: { x: 0, y: 0, w: 200, h: 120 }, caption: "Zero" }, stops: [{ caption: "One" }, { node: "db", neighbors: true, select: "db", caption: "Two" }] } });
         document.getElementById("t").appendChild(ts.el);
         ts.enter(); await ts.ready();
-        out.tourSlide = { steps: ts.steps(), open: /^Graph:/.test(ts.describe()), next: ts.onNext(), first: ts.describe(), again: ts.onNext(), second: ts.describe(), lit: ts.el.querySelectorAll(".cg-n.on").length, end: ts.onNext(), last: ts.steps(), back: (ts.enter(-1), ts.steps()), fwd: (ts.enter(1), ts.steps()) };
+        const marks = () => [ts.el.querySelectorAll(".cg-n.on").length, ts.el.querySelectorAll(".cg-n.sel").length];
+        out.tourSlide = { steps: ts.steps(), open: ts.describe(), opened: marks(), next: ts.onNext(), first: ts.describe(), again: ts.onNext(), second: ts.describe(), lit: marks(), end: ts.onNext(), last: ts.steps(), back: (ts.enter(-1), ts.steps()), fwd: (ts.enter(1), ts.steps()) };
         out.tourSlide.compiled = ts.tour.engine.name;
         const sc = document.createElement("div");
         sc.style.cssText = "position:relative;width:1200px;height:700px;transform:scale(.5);transform-origin:0 0";
@@ -199,7 +200,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.play, { drawn: false, sr: "Stop 2 of 2. API to DB" }, "a stop announces its position and caption to screen readers only");
     assert.deepEqual(r.played, { on: true, framed: true }, "the camera flies the route and ends framing the lit path");
     assert.equal(r.heard.got, r.heard.want, "onNode fires once per path node as it lights, then onArrive once the camera settles");
-    assert.deepEqual(r.tourSlide, { steps: [0, 2], open: true, next: true, first: "One", again: true, second: "Two", lit: 3, end: false, last: [2, 2], back: [2, 2], fwd: [0, 2], compiled: "msagl" });
+    assert.deepEqual(r.tourSlide, { steps: [0, 2], open: "Zero", opened: [0, 0], next: true, first: "One", again: true, second: "Two", lit: [3, 1], end: false, last: [2, 2], back: [2, 2], fwd: [0, 2], compiled: "msagl" });
     assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
     assert.deepEqual(r.screen, { fills: true, under: true, through: true, hit: true, clear: true }, "a screen slide's viewer fills the window under the stage, which lets pointer events through, and frames below the inset");
     assert.deepEqual(r.screenLeft, { layers: 0, back: true, pe: "" }, "leaving puts the viewer back in its slide and restores the stage");
