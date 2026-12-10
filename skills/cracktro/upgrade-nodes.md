@@ -20,3 +20,41 @@ Each entry should tell an upgrading agent:
   a short before/after example where it clarifies the change. Distinguish what
   scaffolding regenerates from what must be edited by hand.
 - **How to verify:** give a targeted check and its expected result.
+
+## Unreleased
+
+### Story Rank needs full motion and the runtime's final-frame capture
+
+**What broke and who is affected:** decks ranked with `story-rank.md`.
+`story/rank-extract.js` now reads final frames through the runtime's new
+`controller.capture()` and `controller.motionState()`, so it stops with
+"update the deck runtime" on a deck whose vendored `runtime.js` predates them.
+It also refuses to extract under reduced motion (OS preference or `?motion=0`).
+`rank.mjs signals` exits 1 on an `extract.json` without per-record `motion` and
+`final` state (from the old extractor) or taken under reduced motion.
+`CracktroRank.shoot()` no longer falls back to a mid-build picture: its
+`result()` changed from `{ saved }` to `{ saved, indeterminate }`, and a slide
+whose final frame the runtime cannot confirm (a `tick()` without `still()`) gets
+no JPEG. Stored `#### Rank` fields from earlier passes may have been judged from
+reduced-motion or mid-animation text.
+
+**How to migrate:**
+
+1. Update the vendored runtime with the rest of the skill (`update.md`); nothing
+   in deck code changes.
+2. Open the ranking tab with `?motion=1` and without OS reduced motion (or with
+   `prefers-reduced-motion: no-preference` emulated for that tab), then extract
+   again: `CracktroDeck.deck().motionState().reduced` must be `false`.
+3. Rebuild the baseline once:
+   `node <skill-dir>/story/rank.mjs signals --extract <extract.json> --out <records.json> --fresh`,
+   judge every listed slide, then `rank` and `store`.
+4. Read `result().indeterminate` after `shoot()` and take canvas screenshots
+   for those ids, or give those slides a `still()`.
+5. In coordinator workflows, children stop committing generated `captions.js`
+   and Rank fields; the coordinator regenerates captions after each merge and
+   merges diverged `slides.md` with `story/merge-slides.mjs`
+   (`story-rank.md` §Parallel sessions).
+
+**How to verify:** in the deck page,
+`typeof CracktroDeck.deck().capture === "function"` is `true`, and
+`rank.mjs signals` on the new extract exits 0 and prints `judge:`.

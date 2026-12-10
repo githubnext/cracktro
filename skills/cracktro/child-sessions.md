@@ -19,8 +19,9 @@ its own **child session** that preloads only the files its role needs and replie
   `node <skill-dir>/scaffold.mjs --minimal` itself (setup, not slide work), then commits both on the deck
   branch. The Shell builder replaces the minimal skeleton's slides; never scaffold the tutorial for a
   default deck.
-- Create children with `create_session` (one task each, coordinated with the creator, model
-  `claude-opus-5.5`). Set `base_branch` to the deck branch for every child, and create a committing child
+- Create children with `create_session` (one task each, coordinated with the creator). Leave the model,
+  reasoning effort and context tier unset so children inherit the coordinator's, unless the user chose
+  one for children. Set `base_branch` to the deck branch for every child, and create a committing child
   only after merging every commit it builds on; a worktree from the default branch misses the layout, skin
   and shell. Without `create_session`, use fresh subagents with the same briefs; without either, run the
   roles in order in one session and state that limitation at handoff. Never skip a role's checks.
@@ -40,9 +41,18 @@ its own **child session** that preloads only the files its role needs and replie
 - Children run in their own worktrees, where ignored files are absent. Give every path as an absolute path
   in the coordinator's checkout: the scratch folder, `<skill-dir>` (the installed skill is ignored; a child
   that needs it inside its worktree copies it there and never commits it), and shared `raw/` caches.
-- Merge each finished child branch before starting a child whose slide neighbours it. On a `captions.js`
-  or generated-metadata conflict, take either side and regenerate (`node <skill-dir>/scaffold.mjs
-  --reading` or the host build); never hand-merge generated files.
+- The coordinator is the only writer of tracked generated files (`captions.js`, or `reading.js` in older
+  decks) and of `#### Rank` fields. Children commit their slide code, canonical `slides.md` fields and
+  voice clips; they may regenerate captions locally to preview but never stage them, and never run
+  `rank.mjs store`. After merging a child, regenerate once (`node <skill-dir>/scaffold.mjs --reading` or
+  the host build), check it exits 0 and commit the result with the merge.
+- Merge each finished child branch before starting a child whose slide neighbours it. When `slides.md`
+  conflicts (or already diverged, such as a Rank-only `store` on the deck branch against a child's
+  caption edits), merge it with `story/merge-slides.mjs` (`story-rank.md` §Parallel sessions), never by
+  taking a side: it keeps untouched sections and their ranks, takes the child's changed sections, drops
+  their stale ranks and stops when both sides changed the same slide. On a generated captions conflict,
+  take either side and regenerate; never hand-merge generated files. Store ranks only after every child
+  that touched a ranked slide has merged and its slides were re-extracted and judged.
 - After a child replies, check its stop condition (output file exists, check command exit 0, commit SHA),
   update the plan, and move on. Ask the child a follow-up only for a concrete defect; two round-trips at
   most, then fix it in a new child.
@@ -65,7 +75,7 @@ order. Reading other guides is allowed only when the brief or a preload points t
 | Shell builder | 6 | `default-deck.md` §Execution contract, §6; `mechanics.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, skin commit | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
 | Slide producer | 5–6 | `storytelling.md`; `story-delight.md`; `story-craft.md` §5; `data-stories.md`; `visual-language.md`; `slide-patterns.md`; `mechanics.md`; `content-rules.md`; `speaker-notes.md`; `arrows.md` when it draws arrows; `voice.md` when voice is configured | its dossier, its band from `stories/deck.json`, `context.md` | its `deck/<id>.js`, its `slides.md` section (with Visualization), its `refresh/<slug>.md`, its voice clip, dossier `concepts[]`, `layout`; commit |
 | Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review`, change requests in its reply; read-only for slide code |
-| Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | before the reviewers: `extract.json`, `records.json` and last-step captures of the slides to judge (steps 1, 2); after: rank, confirm, select and store (steps 4 to 7); commits only the Rank fields |
+| Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | before the reviewers: `extract.json`, `records.json` and last-step captures of the slides to judge (steps 1, 2); after: rank, confirm, select and store (steps 4 to 7); commits only the Rank fields, after every child it judged has merged |
 | Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | one band's records and captures, the anchor ids the brief names | JSON scores file; read-only |
 | Verifier | 7 | `SKILL.md` §Preview loop; `default-deck.md` §7; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
 
@@ -81,9 +91,9 @@ order. Reading other guides is allowed only when the brief or a preload points t
 - Batch research children by cluster or by about five AWs each; they share `raw/` and never repeat a query
   another child cached.
 - One slide producer per slide. It owns exactly its `deck/<id>.js` file and its `slides.md` section; it
-  never edits `deck.js`, `index.html`, other slides or `captions.js` by hand. When it needs a shared helper,
-  it defines it locally in its slide file and names it in its reply; the coordinator decides whether a
-  shell child promotes it.
+  never edits `deck.js`, `index.html`, other slides or Rank fields, and never commits `captions.js`. When
+  it needs a shared helper, it defines it locally in its slide file and names it in its reply; the
+  coordinator decides whether a shell child promotes it.
 - In a single-file deck (`deck.js` only), run slide producers one at a time, each rebasing on the last.
 
 ## Brief template

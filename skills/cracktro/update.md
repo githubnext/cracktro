@@ -100,7 +100,9 @@ remake a slide just because it ranked last if its scores are sound.
 
 Follow Story Rank's remake procedure (briefs and preloads per `child-sessions.md`): one child session per selected slide,
 targeting the weakest criterion while preserving the slide ID and verified
-evidence. Re-rank the remade slides and store scores with `rank.mjs store`;
+evidence. The ranking session alone regenerates captions and stores ranks, after
+merging each child (`story-rank.md` §Parallel sessions). Re-rank the remade
+slides from a fresh full-motion extract and store scores with `rank.mjs store`;
 report before and after totals and any remaining weak slides. If the preview
 or ranking prerequisites are unavailable, report the blocker rather than
 guessing scores or remaking slides without evidence.

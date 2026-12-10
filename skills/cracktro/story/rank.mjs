@@ -50,7 +50,21 @@ export function flags(r, slide, kind = r.header ? "header" : "slide") {
     if (slide && overlap(slide.captions, r.text.last) > 0.6) f.push("captions-read-slide");
     if (slide && !slide.visualization && (r.numbers.length >= 3 || r.marks.canvas > 0)) f.push("unclassified-visual");
   }
+  // the runtime could not confirm the final frame (a tick() without still()): its text and image may be mid-animation
+  if (r.final === "indeterminate") f.push("unverified-final");
   return f;
+}
+
+// Why an extract cannot be ranked: records from an extractor before motion checks and runtime capture, or taken under
+// reduced motion (an accessibility review shows the reduced variants, not what a full-motion audience sees).
+export function extractErrors(extract) {
+  const ids = list => (list.length > 8 ? `${list.slice(0, 8).join(", ")} and ${list.length - 8} more` : list.join(", "));
+  const old = extract.filter(r => !r.motion || !r.final).map(r => r.id);
+  const reduced = extract.filter(r => r.motion?.reduced).map(r => r.id);
+  const errors = [];
+  if (old.length) errors.push(`records without motion or final-frame state (${ids(old)}): re-extract with the current story/rank-extract.js on an updated runtime`);
+  if (reduced.length) errors.push(`records taken under reduced motion (${ids(reduced)}): an accessibility review is not a ranking input; re-extract with ?motion=1 and the system reduced-motion setting off`);
+  return errors;
 }
 
 // Slide blocks of the deck source: the outermost `{` ... `}` sections (or bare `out.push({` ... `});` statements and
@@ -116,6 +130,8 @@ export function fingerprint(record, code) {
 // `fresh` ignores every stored Rank (judge all slides again). A stored Rank is cached only when its fingerprint matches,
 // its rubric is the current RUBRIC and the slide's deck block resolved.
 export function signals(extract, slides, deck = "", { fresh = false } = {}) {
+  const errors = extractErrors(extract);
+  if (errors.length) throw new Error(errors.join("; "));
   const blocks = deckBlocks(deck);
   const byId = new Map(slides.map(s => [s.id, s]));
   const missing = slides.filter(s => !extract.some(r => r.id === s.id)).map(s => s.id);
@@ -141,6 +157,7 @@ export function signals(extract, slides, deck = "", { fresh = false } = {}) {
       captions: slide?.captions ?? [],
       visualization: slide?.visualization ?? null,
       text: r.text,
+      final: r.final,
     };
     const code = sourceOf(blocks, r.source, r.id);
     if (r.source && code === null) record.unresolved = true;
@@ -247,7 +264,13 @@ export function main(argv = process.argv.slice(2), log = console.log) {
   if (cmd === "signals") {
     if (!o.extract) throw new Error("signals needs --extract FILE");
     const deck = o.deck ? readFileSync(o.deck, "utf8") : deckSource(loadLayout().deck);
-    const { records, missing } = signals(read(o.extract), load(), deck, { fresh: !!o.fresh });
+    const extract = read(o.extract),
+      invalid = extractErrors(extract);
+    if (invalid.length) {
+      for (const e of invalid) log(`invalid extract: ${e}`);
+      return 1;
+    }
+    const { records, missing } = signals(extract, load(), deck, { fresh: !!o.fresh });
     const out = JSON.stringify(records, null, 2);
     o.out ? writeFileSync(o.out, out + "\n") : log(out);
     const flagged = records.filter(r => r.flags.length);

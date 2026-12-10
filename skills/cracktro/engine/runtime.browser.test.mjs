@@ -1129,6 +1129,56 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.match(result.status, /\(2 pages,/);
       assert.equal(result.id, "first", "export restores the original slide");
     });
+    await t.test("capture returns each slide's final frame, text and themed image, then restores the shown slide", async () => {
+      const p = await page("?motion=1", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const corner = async url => {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = img.width; c.height = img.height;
+          const g = c.getContext("2d");
+          g.drawImage(img, 0, 0);
+          return [img.width, img.height, ...g.getImageData(2, 2, 1, 1).data.slice(0, 3)];
+        };
+        const motion = deck.motionState();
+        const first = await deck.capture("first", { width: 640, height: 360 });
+        const light = await deck.capture(1, { width: 640, height: 360 });
+        const red = await deck.capture("red", { image: false });
+        const s = deck.slides[1], still = s.still;
+        s.still = undefined;
+        const loose = await deck.capture("light").finally(() => (s.still = still));
+        const busy = await Promise.all([deck.capture("first", { image: false }), deck.capture("light").catch(e => e.message)]);
+        return {
+          motion, errors: window.errors, id: deck.state().id,
+          first: { ...first, image: await corner(first.image) },
+          light: { ...light, image: await corner(light.image) },
+          red, loose, busy: busy[1],
+        };
+      });
+      assert.deepEqual(result.motion, { reduced: false, animationsOff: false, prefersReduced: false, source: "none" });
+      assert.equal(result.first.final, "still");
+      assert.equal(result.first.index, 0);
+      assert.match(result.first.text, /Fixture/);
+      assert.deepEqual(result.first.image.slice(0, 2), [640, 360]);
+      assert.equal(result.light.final, "still");
+      assert.match(result.light.text, /safe-outputs: \[add-comment\]/, "the still() frame, not the ticking one");
+      assert.deepEqual(result.light.image.slice(0, 2), [640, 360]);
+      assert.equal(result.red.final, "steps");
+      assert.equal(result.red.image, undefined);
+      assert.equal(result.loose.final, "indeterminate", "a tick() without still() is not a known final frame");
+      assert.equal(result.loose.image, undefined);
+      assert.match(result.busy, /finish the current export or capture/);
+      assert.equal(result.id, "first", "capture restores the shown slide");
+      assert.deepEqual(result.errors, []);
+      const reduced = await page("?motion=1", 1280, 720, [{ name: "prefers-reduced-motion", value: "reduce" }]);
+      assert.deepEqual(await reduced.evaluate(() => CracktroDeck.deck().motionState()),
+        { reduced: true, animationsOff: false, prefersReduced: true, source: "system" });
+      const off = await page("?motion=0", 1280, 720);
+      assert.equal(await off.evaluate(() => CracktroDeck.deck().motionState().source), "deck");
+    });
     await t.test("PDF export reports a missing settling context and releases all export canvases", async () => {
       const p = await page("?motion=0", 1280, 720);
       const result = await p.evaluate(async () => {
