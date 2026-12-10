@@ -75,6 +75,12 @@
       if (o.w > 0) c.w = +o.w;
       if (o.h > 0) c.h = +o.h;
       if (o.data !== undefined) c.data = o.data;
+      if (o.image) c.image = String(o.image);
+      if (o.icon) c.icon = String(o.icon);
+      if (o.evidence) {
+        if (typeof o.evidence === "object" && !Array.isArray(o.evidence)) c.evidence = o.evidence;
+        else diagnostics.push(`node ${id}: evidence must be a CracktroDeck.evidence config object`);
+      }
       return c;
     };
     for (const n of src.nodes || []) add(n);
@@ -128,15 +134,39 @@
   /** Approximate label box when no canvas is available (Node, workers): monospace-ish 0.6em advance. */
   function estimateText(text, px = 14) { return { w: String(text).length * px * 0.6, h: px * 1.2 }; }
 
+  // Media nodes: an avatar `image`, or an `icon` in a circle, ellipse or diamond. They are a fixed size with the label
+  // drawn below, outside the boundary MSAGL clips edges to, so edges meet the circle itself. An icon in a box or round
+  // node is a chip: a leading icon before the label.
+  const MEDIA_SIZE = 40, ICON_PX = 16, ICON_GAP = 6, LABEL_BELOW = 22;
+  /** A node's shape: its own, else circle for an image node, else the layout's default. */
+  const shapeOf = (n, opts = {}) => n.shape || (n.image ? "circle" : opts.shape || "box");
+  const isMedia = (n, shape) => !!n.image || (!!n.icon && shape !== "box" && shape !== "round" && shape !== "point");
+  /**
+   * Where a laid-out node's decorations go (offsets from its center, layout units): media (label below the node),
+   * label dx, and the icon box (ix, iy, half; half 0 when the node draws no icon). An image takes precedence over an icon.
+   */
+  function nodeDecor(n, pad = 10) {
+    const media = isMedia(n, n.shape);
+    if (media) return { media, lx: 0, ix: 0, iy: 0, half: n.icon && !n.image ? Math.min(n.w, n.h) * 0.3 : 0 };
+    if (!n.icon || n.shape === "point") return { media, lx: 0, ix: 0, iy: 0, half: 0 };
+    const half = Math.min(ICON_PX / 2, n.h * 0.35);
+    return { media, lx: (ICON_PX + ICON_GAP) / 2, ix: -n.w / 2 + pad + half, iy: 0, half };
+  }
+
   /** Fills missing node w/h from the label size (measure: (text, px) -> { w, h }). */
   function sizeNodes(g, opts = {}) {
     const px = opts.fontSize || 14, pad = opts.padding ?? 10, measure = opts.measure || estimateText;
     for (const n of g.nodes) {
       if (n.w > 0 && n.h > 0) continue;
-      const shape = n.shape || opts.shape || "box";
+      const shape = shapeOf(n, opts);
       if (shape === "point") { n.w = n.w || 8; n.h = n.h || 8; continue; }
+      if (isMedia(n, shape)) {
+        const s = opts.mediaSize || MEDIA_SIZE, f = shape === "diamond" ? 1.4 : 1;
+        n.w = n.w || r2(s * f * (shape === "ellipse" ? 1.25 : 1)); n.h = n.h || r2(s * f);
+        continue;
+      }
       const m = n.label ? measure(n.label, px) : { w: 0, h: px };
-      let w = m.w + pad * 2, h = m.h + pad;
+      let w = m.w + pad * 2 + (n.icon ? ICON_PX + ICON_GAP : 0), h = m.h + pad;
       if (shape === "circle") w = h = Math.max(w, h);
       if (shape === "ellipse") { w *= 1.25; h *= 1.3; }
       if (shape === "diamond") { w *= 1.6; h *= 1.6; }
@@ -148,7 +178,7 @@
 
   // ---------------------------------------------------------------------------------------------- precompute keys
   // Options that change the layout; stored on every layout so a precomputed one can be checked against its source.
-  const KEY_OPTIONS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "fontSize", "padding", "minWidth", "minHeight", "simplify"];
+  const KEY_OPTIONS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "fontSize", "padding", "minWidth", "minHeight", "simplify", "mediaSize"];
   function layoutOptions(opts = {}) {
     const o = {};
     for (const k of KEY_OPTIONS) if (opts[k] != null && opts[k] !== "auto") o[k] = opts[k];
@@ -165,7 +195,12 @@
     const g = input && input.nodes && input.diagnostics ? input : normalize(input);
     const nv = v => v === undefined ? null : v;
     return fnv(JSON.stringify([FORMAT_VERSION, MSAGL_VERSION, g.directed,
-      g.nodes.map(n => [n.id, n.label, nv(n.group), nv(n.color), nv(n.shape), nv(n.w), nv(n.h), nv(n.data)]),
+      // Media fields are appended only when present, so keys of graphs without them are unchanged.
+      g.nodes.map(n => {
+        const k = [n.id, n.label, nv(n.group), nv(n.color), nv(n.shape), nv(n.w), nv(n.h), nv(n.data)];
+        if (n.image || n.icon || n.evidence) k.push(nv(n.image), nv(n.icon), nv(n.evidence));
+        return k;
+      }),
       g.edges.map(e => [e.source, e.target, nv(e.label), nv(e.group), nv(e.directed)]),
       layoutOptions(opts)]));
   }
@@ -252,7 +287,7 @@
     for (const n of g.nodes) {
       const node = graph.addNode(new M.Node(n.id)) || graph.findNode(n.id);
       const gn = new M.GeomNode(node);
-      gn.boundaryCurve = shapeCurve(M, n, n.shape || opts.shape || "box");
+      gn.boundaryCurve = shapeCurve(M, n, shapeOf(n, opts));
       gnodes.set(n.id, gn);
     }
     const gedges = [];
@@ -280,10 +315,13 @@
 
     const nodes = g.nodes.map(n => {
       const c = gnodes.get(n.id).center;
-      const o = { id: n.id, x: r2(c.x), y: r2(-c.y), w: n.w, h: n.h, shape: n.shape || opts.shape || "box", label: n.label };
+      const o = { id: n.id, x: r2(c.x), y: r2(-c.y), w: n.w, h: n.h, shape: shapeOf(n, opts), label: n.label };
       if (n.group != null) o.group = n.group;
       if (n.color) o.color = n.color;
       if (n.data !== undefined) o.data = n.data;
+      if (n.image) o.image = n.image;
+      if (n.icon) o.icon = n.icon;
+      if (n.evidence) o.evidence = n.evidence;
       return o;
     });
     const edges = g.edges.map((e, i) => {
@@ -305,7 +343,11 @@
 
   function bounds(nodes, edges) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const n of nodes) { x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2); }
+    for (const n of nodes) {
+      // A media node's label hangs below it (nodeDecor), so fitted views keep it on screen.
+      const below = n.label && isMedia(n, n.shape) ? LABEL_BELOW : 0;
+      x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2 + below);
+    }
     for (const e of edges || []) for (const [x, y] of pathPoints(e.d, 2)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     if (!isFinite(x0)) return { x: 0, y: 0, w: 0, h: 0 };
     return { x: r2(x0), y: r2(y0), w: r2(x1 - x0), h: r2(y1 - y0) };
@@ -971,6 +1013,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
   }
 
   // ------------------------------------------------------------------------------------------------------------ viewer
+  let viewSeq = 0; // per-viewer prefix for SVG ids (image patterns)
   const CSS = `
 .cg{position:relative;overflow:hidden;background:var(--cg-bg);color:var(--cg-fg);font-family:var(--cg-font);touch-action:none;outline:none;user-select:none;-webkit-user-select:none;cursor:grab;contain:strict}
 .cg:focus-visible{box-shadow:inset 0 0 0 2px var(--cg-accent)}
@@ -987,6 +1030,14 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg .cg-a.on{fill:var(--cg-accent);fill-opacity:1}
 .cg .cg-n.on{stroke:var(--cg-accent);stroke-width:2.5}
 .cg .cg-n.sel{stroke-width:3.5}
+.cg .cg-n.cg-ev{stroke-dasharray:5 3}
+.cg .cg-pf{fill:var(--cg-node)}
+.cg .cg-i{fill:var(--g,var(--cg-stroke));pointer-events:none}
+.cg .cg-i.on{fill:var(--cg-accent)}
+.cg .cg-tb{paint-order:stroke;stroke:var(--cg-bg);stroke-width:3px}
+.cg.hl .cg-i{opacity:.15}
+.cg.hl .cg-i.on{opacity:1}
+.cg.cg-open:not(.drag){cursor:pointer}
 .cg-bar{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--ui-line,#3d444d);border-radius:8px;background:var(--ui-bg,#151b23cc);color:var(--ui-fg,#9198a1);font:500 12px/1 var(--mono,ui-monospace,monospace);cursor:default;z-index:1}
 .cg-bar[hidden]{display:none}
 .cg-bar button{min-width:28px;height:28px;padding:0 6px;border:1px solid transparent;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer;transition:color .2s,border-color .2s}
@@ -1063,6 +1114,31 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     edges.forEach((e, i) => { const a = index.get(e.source), b = index.get(e.target); if (a == null || b == null) return; adj[a].push(b); adj[b].push(a); eAdj[a].push(i); eAdj[b].push(i); });
     const spatial = spatialIndex(nodes);
     const colorOf = (n) => n.color || (n.group != null ? `var(--cg-p${groups.get(n.group) % (skin.palette || PALETTE).length})` : null);
+    const seq = ++viewSeq;
+    // Decorations (nodeDecor) and Octicons from the runtime's CracktroDeck.aw.icons; an unknown name draws no icon.
+    const decor = nodes.map(n => nodeDecor(n, L.options?.padding ?? 10));
+    const D = ui(), icons = D.aw?.icons || {};
+    const iconOf = nodes.map((n, i) => {
+      if (!n.icon || !decor[i].half) return null;
+      if (Object.hasOwn(icons, n.icon)) return n.icon;
+      root.console?.warn?.(`CracktroGraph: node ${n.id}: unknown icon "${n.icon}" (CracktroDeck.aw.icons)`);
+      return null;
+    });
+    // Evidence nodes: a CracktroDeck.evidence button each, kept in a visually hidden box inside the viewer so the deck's
+    // presenter sync finds it and the panel returns focus here; clicking the node (or Enter on it) presses the button.
+    const evBox = h("div", { class: "cg-sr" });
+    evBox.addEventListener("focusin", () => host.focus({ preventScroll: true }));
+    const evBtn = nodes.map(n => {
+      if (!n.evidence) return null;
+      try {
+        const b = D.evidence(n.evidence);
+        b.tabIndex = -1; b.setAttribute("aria-label", `Show evidence: ${n.label}`);
+        evBox.appendChild(b);
+        return b;
+      } catch (err) { root.console?.warn?.(`CracktroGraph: node ${n.id}: ${err.message}`); return null; }
+    });
+    const openable = (i) => i >= 0 && (!!evBtn[i] || (!!nodes[i].evidence && !!opts.onOpen));
+    const open = (i) => { if (!openable(i)) return false; evBtn[i]?.click(); opts.onOpen?.(nodes[i]); return true; };
 
     let W = 1, H = 1, cam = { x: 0, y: 0, k: 1 }, hover = -1, selected = -1, focusSet = null, picked = null, touring = false;
     let fsOverlay = null, fsMark = null, fsReturn = null;
@@ -1080,7 +1156,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     fsBtn.setAttribute("aria-pressed", "false");
     if (opts.fullscreen !== false) bar.insertBefore(fsBtn, search);
     if (opts.controls === false) bar.hidden = true;
-    host.append(sr, bar);
+    host.append(sr, bar, evBox);
     host.dataset.renderer = kind;
     let lastQuery = "", matchAt = -1;
     search.addEventListener("keydown", (e) => {
@@ -1223,12 +1299,12 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
         cam = { ...drag.c, x: drag.c.x - dx / cam.k, y: drag.c.y - dy / cam.k }; draw(); return;
       }
       const h = spatial.pick(...toWorld(...p));
-      if (h !== hover) { hover = h; host.title = h >= 0 ? nodes[h].label : ""; if (selected < 0 && !focusSet && !touring) highlight(); }
+      if (h !== hover) { hover = h; host.title = h >= 0 ? nodes[h].label : ""; host.classList.toggle("cg-open", openable(h)); if (selected < 0 && !focusSet && !touring) highlight(); }
     };
     const onUp = (e) => {
       if (!drag) return;
       drag = null; host.classList.remove("drag");
-      if (!moved) select(spatial.pick(...toWorld(...pos(e))));
+      if (!moved) { const i = spatial.pick(...toWorld(...pos(e))); select(i); open(i); }
     };
     const onLeave = () => { if (hover >= 0) { hover = -1; if (selected < 0 && !touring) highlight(); } };
     const onKey = (e) => {
@@ -1243,6 +1319,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       else if (k === "ArrowUp") { cam = { ...cam, y: cam.y - step }; draw(); }
       else if (k === "ArrowDown") { cam = { ...cam, y: cam.y + step }; draw(); }
       else if (k === "Escape" && selected >= 0) select(-1);
+      else if ((k === "Enter" || k === " ") && openable(selected)) open(selected);
       else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && opts.fullscreen !== false) setFullscreen(!fsOverlay);
       else if ((k === "]" || k === "[") && nodes.length) {
         // Cycle selection through neighbors of the selected node, else through all nodes in layout order.
@@ -1271,7 +1348,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     }
     const describeNode = (i) => {
       const n = nodes[i], out = adj[i].map(j => nodes[j].label);
-      return `${n.label}${n.group != null ? ` (${n.group})` : ""}: ${out.length} neighbor${out.length === 1 ? "" : "s"}${out.length ? ` — ${out.slice(0, 8).join(", ")}${out.length > 8 ? ", …" : ""}` : ""}`;
+      return `${n.label}${n.group != null ? ` (${n.group})` : ""}: ${out.length} neighbor${out.length === 1 ? "" : "s"}${out.length ? ` — ${out.slice(0, 8).join(", ")}${out.length > 8 ? ", …" : ""}` : ""}${openable(i) ? ". Enter shows evidence." : ""}`;
     };
 
     // resize
@@ -1352,18 +1429,43 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const g = svgEl("g");
       const svg = svgEl("svg", { "aria-hidden": "true" }, g);
       const mk = (tag, attrs, parent, ...kids) => { const e = svgEl(tag, attrs, ...kids); parent.appendChild(e); return e; };
-      const ge = mk("g", {}, g), ga = mk("g", {}, g), gn = mk("g", {}, g), gt = mk("g", {}, g);
+      const defs = mk("defs", {}, g), ge = mk("g", {}, g), ga = mk("g", {}, g), gn = mk("g", {}, g), gt = mk("g", {}, g);
+      // One pattern per image URL: the node's own fill shows until (or unless) the image loads, and the image is
+      // cover-cropped to the node's box and clipped by its shape. SVG images need no CORS.
+      const pats = new Map();
+      const patOf = (url) => {
+        if (!pats.has(url)) {
+          const id = `cg${seq}-img${pats.size}`;
+          mk("pattern", { id, width: 1, height: 1, patternContentUnits: "objectBoundingBox" }, defs,
+            svgEl("rect", { class: "cg-pf", width: 1, height: 1 }),
+            svgEl("image", { href: url, width: 1, height: 1, preserveAspectRatio: "xMidYMid slice" }));
+          pats.set(url, id);
+        }
+        return pats.get(url);
+      };
       const eEls = edges.map(e => mk("path", { class: "cg-e", d: e.d }, ge));
       const aEls = edges.map(e => e.arrow ? mk("polygon", { class: "cg-a", points: arrowPoints(e.arrow).join(" ") }, ga) : null);
-      const nEls = nodes.map(n => {
+      const nEls = nodes.map((n, i) => {
         const x = n.x - n.w / 2, y = n.y - n.h / 2;
-        const c = colorOf(n), base = { class: "cg-n", ...(c ? { style: { "--g": c } } : {}) }, title = svgEl("title", { textContent: n.label });
+        const c = colorOf(n), style = { ...(c ? { "--g": c } : {}), ...(n.image ? { fill: `url(#${patOf(n.image)})` } : {}) };
+        const base = { class: openable(i) ? "cg-n cg-ev" : "cg-n", style }, title = svgEl("title", { textContent: n.label });
         if (n.shape === "ellipse" || n.shape === "circle" || n.shape === "point") return mk("ellipse", { ...base, cx: n.x, cy: n.y, rx: n.w / 2, ry: n.h / 2 }, gn, title);
         if (n.shape === "diamond") return mk("polygon", { ...base, points: `${n.x},${y} ${x + n.w},${n.y} ${n.x},${y + n.h} ${x},${n.y}` }, gn, title);
         const rr = n.shape === "round" ? Math.min(n.h / 2, 12) : 3;
         return mk("rect", { ...base, x, y, width: n.w, height: n.h, rx: rr, ry: rr }, gn, title);
       });
-      const tEls = nodes.map(n => { if (opts.labels === "never" || n.shape === "point" || !n.label) return null; return mk("text", { class: "cg-t", x: n.x, y: n.y, textContent: n.label }, gt); });
+      const iEls = nodes.map((n, i) => {
+        if (!iconOf[i]) return null;
+        const d = decor[i], c = colorOf(n), el = D.aw.icon(iconOf[i], n.x + d.ix, n.y + d.iy, d.half * 2, null);
+        el.setAttribute("class", "cg-i"); if (c) el.style.setProperty("--g", c);
+        gt.appendChild(el);
+        return el;
+      });
+      const tEls = nodes.map((n, i) => {
+        if (opts.labels === "never" || n.shape === "point" || !n.label) return null;
+        const d = decor[i];
+        return mk("text", { class: d.media ? "cg-t cg-tb" : "cg-t", x: n.x + d.lx, y: d.media ? n.y + n.h / 2 + LABEL_BELOW / 2 : n.y, textContent: n.label }, gt);
+      });
       const etEls = edges.map(e => { if (!e.label || e.lx == null || opts.labels === "never") return null; return mk("text", { class: "cg-et", x: e.lx, y: e.ly, textContent: e.label }, gt); });
       host.prepend(svg);
       return {
@@ -1374,7 +1476,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
         highlight(set, sel) {
           host.classList.toggle("hl", !!set);
           const on = (el, v) => el && el.classList.toggle("on", v);
-          nodes.forEach((_, i) => { const v = !!set && set.has(i); on(nEls[i], v); on(tEls[i], v); nEls[i].classList.toggle("sel", isSel(sel, i)); });
+          nodes.forEach((_, i) => { const v = !!set && set.has(i); on(nEls[i], v); on(tEls[i], v); on(iEls[i], v); nEls[i].classList.toggle("sel", isSel(sel, i)); });
           edges.forEach((e, i) => { const v = !!set && set.has(index.get(e.source)) && set.has(index.get(e.target)); on(eEls[i], v); on(aEls[i], v); on(etEls[i], v); });
         },
         destroy() { svg.remove(); },
@@ -1427,37 +1529,46 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 void main(){gl_Position=toClip(a_p);float on=step(.5,a_h);vec3 c=mix(a_c.rgb,u_acc,on);float a=mix(a_c.a*(1.-u_dim*.85),1.,on);v_c=vec4(c*a,a);}`,
         "precision mediump float;varying vec4 v_c;void main(){gl_FragColor=v_c;}");
       // Nodes: one quad each; the fragment shader draws the shape with a signed distance and a pixel-wide border.
-      const nodeProg = compile(`precision highp float;attribute vec2 a_p;attribute vec2 a_uv;attribute vec2 a_sz;attribute float a_s;attribute vec3 a_c;attribute float a_h;${VIEW}uniform float u_dim;uniform vec3 u_acc;
-varying vec2 v_uv;varying vec2 v_sz;varying float v_s;varying vec3 v_c;varying float v_a;varying float v_h;
-void main(){gl_Position=toClip(a_p);v_uv=a_uv;v_sz=a_sz*u_cam.z;v_s=a_s;float on=step(.5,a_h);v_c=mix(a_c,u_acc,on);v_a=mix(1.-u_dim*.8,1.,on);v_h=a_h;}`,
-        `precision mediump float;varying vec2 v_uv;varying vec2 v_sz;varying float v_s;varying vec3 v_c;varying float v_a;varying float v_h;uniform vec3 u_fill;
+      // a_tex: atlas cell (u0, v0, span) and mode (0 none, 1 image, 2 icon); a_ib: icon box (dx, dy, half; layout units)
+      // and the evidence flag, which dashes the border.
+      const nodeProg = compile(`precision highp float;attribute vec2 a_p;attribute vec2 a_uv;attribute vec2 a_sz;attribute float a_s;attribute vec3 a_c;attribute float a_h;attribute vec4 a_tex;attribute vec4 a_ib;${VIEW}uniform float u_dim;uniform vec3 u_acc;
+varying vec2 v_uv;varying vec2 v_sz;varying float v_s;varying vec3 v_c;varying float v_a;varying float v_h;varying vec4 v_tex;varying vec4 v_ib;
+void main(){gl_Position=toClip(a_p);v_uv=a_uv;v_sz=a_sz*u_cam.z;v_s=a_s;float on=step(.5,a_h);v_c=mix(a_c,u_acc,on);v_a=mix(1.-u_dim*.8,1.,on);v_h=a_h;v_tex=a_tex;v_ib=vec4(a_ib.xyz*u_cam.z,a_ib.w);}`,
+        `precision mediump float;varying vec2 v_uv;varying vec2 v_sz;varying float v_s;varying vec3 v_c;varying float v_a;varying float v_h;varying vec4 v_tex;varying vec4 v_ib;uniform vec3 u_fill;uniform sampler2D u_tex;
 float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 void main(){vec2 h=v_sz*.5;vec2 p=v_uv*h;float d;
 if(v_s<.5)d=box(p,h,min(3.,h.y));else if(v_s<1.5)d=box(p,h,min(min(h.x,h.y),12.));
 else if(v_s<2.5){vec2 q=p/h;d=(length(q)-1.)*min(h.x,h.y);}
 else{vec2 q=abs(p)/h;d=(q.x+q.y-1.)*min(h.x,h.y)*.7071;}
 float bw=mix(1.5,3.,step(.5,v_h));float a=1.-smoothstep(-.5,.5,d);if(a<=0.)discard;
-float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
+float border=smoothstep(-bw-.5,-bw+.5,d);vec3 f=u_fill;
+if(v_tex.w>.5&&min(h.x,h.y)>3.){
+if(v_tex.w<1.5){vec4 t=texture2D(u_tex,v_tex.xy+(v_uv*.5+.5)*v_tex.z);f=t.rgb+u_fill*(1.-t.a);}
+else{vec2 q=(p-v_ib.xy)/max(v_ib.z,.001);if(abs(q.x)<1.&&abs(q.y)<1.)f=mix(f,v_c,texture2D(u_tex,v_tex.xy+(q*.5+.5)*v_tex.z).a);}}
+if(v_ib.w>.5)border*=step(.4,fract(atan(p.y,p.x)*min(h.x,h.y)/8.));
+vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
 
       // Geometry
       const { line: lineV, lineEdge, tri: triV, triEdge } = edgeGeometry(L, 8);
       const shapeId = s => s === "round" ? 1 : s === "ellipse" || s === "circle" || s === "point" ? 2 : s === "diamond" ? 3 : 0;
       const QUAD = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+      const atlas = textureAtlas();
       const nV = new Float32Array(nodes.length * 6 * 2), nUV = new Float32Array(nodes.length * 12), nSz = new Float32Array(nodes.length * 12), nS = new Float32Array(nodes.length * 6), nC = new Float32Array(nodes.length * 18);
+      const nT = new Float32Array(nodes.length * 24), nI = new Float32Array(nodes.length * 24);
       nodes.forEach((n, i) => {
-        const c = strokeOf(n), s = shapeId(n.shape);
+        const c = strokeOf(n), s = shapeId(n.shape), t = atlas.cell(i), d = decor[i], ib = [d.ix, d.iy, d.half, openable(i) ? 1 : 0];
         QUAD.forEach(([u, v], k) => {
           const o = i * 6 + k;
           nV[o * 2] = n.x + u * n.w / 2; nV[o * 2 + 1] = n.y + v * n.h / 2;
           nUV[o * 2] = u; nUV[o * 2 + 1] = v; nSz[o * 2] = n.w; nSz[o * 2 + 1] = n.h; nS[o] = s;
-          nC.set(c, o * 3);
+          nC.set(c, o * 3); nT.set(t, o * 4); nI.set(ib, o * 4);
         });
       });
       const buf = (data, usage = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
       const B = {
         lv: buf(lineV), lh: buf(new Float32Array(lineEdge.length), gl.DYNAMIC_DRAW),
         tv: buf(triV), th: buf(new Float32Array(triEdge.length), gl.DYNAMIC_DRAW),
-        nv: buf(nV), nuv: buf(nUV), nsz: buf(nSz), ns: buf(nS), nc: buf(nC), nh: buf(new Float32Array(nodes.length * 6), gl.DYNAMIC_DRAW),
+        nv: buf(nV), nuv: buf(nUV), nsz: buf(nSz), ns: buf(nS), nc: buf(nC), nh: buf(new Float32Array(nodes.length * 6), gl.DYNAMIC_DRAW), nt: buf(nT), ni: buf(nI),
       };
       const attr = (prog, name, b, size) => { const l = gl.getAttribLocation(prog, name); if (l < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); };
       // Every edge vertex shares one color, so it is a constant attribute rather than a per-vertex buffer.
@@ -1502,11 +1613,112 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
           if (triEdge.length) { attr(lineProg, "a_p", B.tv, 2); constant(lineProg, "a_c", triColor); attr(lineProg, "a_h", B.th, 1); gl.drawArrays(gl.TRIANGLES, 0, triEdge.length); }
           uniforms(nodeProg, dim);
           attr(nodeProg, "a_p", B.nv, 2); attr(nodeProg, "a_uv", B.nuv, 2); attr(nodeProg, "a_sz", B.nsz, 2); attr(nodeProg, "a_s", B.ns, 1); attr(nodeProg, "a_c", B.nc, 3); attr(nodeProg, "a_h", B.nh, 1);
+          attr(nodeProg, "a_tex", B.nt, 4); attr(nodeProg, "a_ib", B.ni, 4);
+          atlas.bind(nodeProg);
           gl.drawArrays(gl.TRIANGLES, 0, nodes.length * 6);
           drawLabels();
         },
-        destroy() { canvas.remove(); overlay.remove(); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+        destroy() { atlas.destroy(); canvas.remove(); overlay.remove(); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+        atlas: () => atlas.stats(),
       };
+      /**
+       * One texture for every node image and icon: unique entries (image URL, icon name) get a square cell in a
+       * power-of-two atlas (at most 2048 px or MAX_TEXTURE_SIZE). Cells shrink from 128 to 32 px as entries grow; entries
+       * past that draw without their image. Icons rasterize at once as alpha masks the shader tints; images load with
+       * CORS (crossOrigin anonymous, 8 at a time), are cover-cropped into their cell and uploaded as they arrive. Until
+       * then, or if one fails (no CORS headers, 404), the node keeps its plain fill.
+       */
+      function textureAtlas() {
+        const keys = new Map(), slot = nodes.map((n, i) => {
+          const k = n.image ? `i:${n.image}` : iconOf[i] ? `o:${iconOf[i]}` : null;
+          if (!k) return -1;
+          if (!keys.has(k)) keys.set(k, keys.size);
+          return keys.get(k);
+        });
+        const U = keys.size, maxS = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048);
+        const st = { entries: U, cell: 0, size: 0, loaded: 0, failed: 0, dropped: 0 };
+        const none = { cell: () => [0, 0, 0, 0], bind() {}, destroy() {}, stats: () => ({ ...st }) };
+        if (!U) return none;
+        let cell = 128;
+        while (cell > 32 && (maxS / cell | 0) ** 2 < U) cell /= 2;
+        const per = maxS / cell | 0, cap = per * per;
+        st.dropped = Math.max(0, U - cap);
+        if (st.dropped) root.console?.warn?.(`CracktroGraph: ${st.dropped} node images or icons do not fit the ${maxS} px texture atlas; those nodes draw without them`);
+        const used = Math.min(U, cap), cols = Math.ceil(Math.sqrt(used));
+        let S = cell; while (S < cols * cell) S *= 2;
+        st.cell = cell; st.size = S;
+        const gut = Math.max(2, cell / 32), inner = cell - gut * 2;
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        let mip = true, dead = false;
+        const scratch = h("canvas", { width: cell, height: cell }), sx = scratch.getContext("2d");
+        const put = (j, paint) => {
+          sx.clearRect(0, 0, cell, cell);
+          paint(sx);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, (j % cols) * cell, (j / cols | 0) * cell, gl.RGBA, gl.UNSIGNED_BYTE, scratch);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          mip = true;
+        };
+        // Octicons are path lists on their own grid (24, or 16 for a few); aw.icon's scale gives it without private API.
+        const grid = (name) => { const m = /scale\(([\d.]+)\)/.exec(D.aw.icon(name, 0, 0, 24, null).getAttribute("transform") || ""); return m ? 24 / +m[1] : 24; };
+        const queue = [];
+        for (const [k, j] of keys) {
+          if (j >= cap) continue;
+          const name = k.slice(2);
+          if (k[0] === "o") put(j, (c) => {
+            const g = grid(name);
+            c.save(); c.translate(gut, gut); c.scale(inner / g, inner / g); c.fillStyle = "#fff";
+            for (const d of icons[name]) c.fill(new root.Path2D(d));
+            c.restore();
+          });
+          else queue.push([j, name]);
+        }
+        let active = 0, warned = false;
+        const fail = (url, why) => {
+          st.failed++;
+          if (!warned) { warned = true; root.console?.warn?.(`CracktroGraph: node image ${url} ${why}; nodes keep their plain fill (WebGL needs images served with CORS headers)`); }
+        };
+        const pump = () => {
+          while (!dead && active < 8 && queue.length) {
+            const [j, url] = queue.shift(), img = h("img", { crossOrigin: "anonymous", decoding: "async", alt: "" });
+            active++;
+            img.onload = () => {
+              active--;
+              if (dead) return;
+              try {
+                const w = img.naturalWidth, ht = img.naturalHeight, m = Math.min(w, ht);
+                put(j, (c) => c.drawImage(img, (w - m) / 2, (ht - m) / 2, m, m, gut, gut, inner, inner));
+                st.loaded++; draw();
+              } catch (err) { fail(url, `could not be used (${err.message})`); }
+              pump();
+            };
+            img.onerror = () => { active--; if (!dead) { fail(url, "did not load"); pump(); } };
+            img.src = url;
+          }
+        };
+        pump();
+        return {
+          cell(i) {
+            const j = slot[i];
+            if (j < 0 || j >= cap) return [0, 0, 0, 0];
+            return [((j % cols) * cell + gut) / S, ((j / cols | 0) * cell + gut) / S, inner / S, nodes[i].image ? 1 : 2];
+          },
+          bind(prog) {
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+            if (mip) { gl.generateMipmap(gl.TEXTURE_2D); mip = false; }
+            gl.uniform1i(gl.getUniformLocation(prog, "u_tex"), 0);
+          },
+          destroy() { dead = true; queue.length = 0; gl.deleteTexture(tex); },
+          stats: () => ({ ...st }),
+        };
+      }
       // Labels: only nodes on screen whose box is tall enough to read, capped, highlighted ones first; a label that
       // would overlap one already drawn is skipped, so a large highlighted set stays legible when zoomed out.
       function drawLabels() {
@@ -1535,13 +1747,15 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
         for (const i of list.slice(0, max)) {
           const n = nodes[i]; if (!n.label || n.shape === "point" && !(hlSet && hlSet.has(i))) continue;
           const sx = (n.x - cam.x) * cam.k + W / 2, sy = (n.y - cam.y) * cam.k + H / 2;
-          const big = px >= minPx && n.h * cam.k >= 12;
-          const y = big ? sy : sy - n.h * cam.k / 2 - 9;
+          const big = px >= minPx && n.h * cam.k >= 12, dc = decor[i];
+          // Media labels hang below the node; others sit inside it when it is big enough, else just above it.
+          const y = dc.media ? sy + n.h * cam.k / 2 + fh / 2 + 3 : big ? sy : sy - n.h * cam.k / 2 - 9;
+          const lx = big && !dc.media ? sx + dc.lx * cam.k : sx;
           const hw = ctx.measureText(n.label).width / 2 + 2, hh = fh / 2 + 1;
-          if (taken.some(r => Math.abs(r[0] - sx) < r[2] + hw && Math.abs(r[1] - y) < r[3] + hh)) continue;
-          taken.push([sx, y, hw, hh]);
+          if (taken.some(r => Math.abs(r[0] - lx) < r[2] + hw && Math.abs(r[1] - y) < r[3] + hh)) continue;
+          taken.push([lx, y, hw, hh]);
           ctx.globalAlpha = hlSet && !hlSet.has(i) ? 0.25 : 1;
-          ctx.strokeText(n.label, sx, y); ctx.fillText(n.label, sx, y);
+          ctx.strokeText(n.label, lx, y); ctx.fillText(n.label, lx, y);
         }
         ctx.globalAlpha = 1;
       }
@@ -1572,6 +1786,8 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       play(stop, o) { playStop(stop, o); },
       caption(text) { capText = text || ""; if (text) sr.textContent = text; },
       camera() { return { ...cam }; },
+      /** WebGL texture atlas counters ({ entries, cell, size, loaded, failed, dropped }), or null with the SVG renderer. */
+      textures() { return R.atlas?.() || null; },
       /** The layout box the viewer shows now ({ x, y, w, h }): paste it into a tour stop's view to open there. */
       visible() { return { x: r2(cam.x - W / 2 / cam.k), y: r2(cam.y - H / 2 / cam.k), w: r2(W / cam.k), h: r2(H / cam.k) }; },
       describe() {
