@@ -19,8 +19,7 @@ There is no root package manifest or install step for the Node tests; they use
 Node's built-in test runner. From the repository root, run the fast suite with
 `sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`) and the
 long-running browser performance suite with `sh .github/scripts/test.sh perf`.
-Both generate the configured demo; the runner skips checks requiring a populated
-41-slide deck. The demo's voice track lives outside the skill in `starter-voice/`
+Both generate the configured demo. The demo's voice track lives outside the skill in `starter-voice/`
 (layout `voice: starter-voice`); the scaffold copies it into `demo/voice/` and the
 voice check compares it with the starter captions. Delete `demo/` to regenerate
 the demo after a starter change, and rebuild the track per
@@ -106,10 +105,12 @@ repository itself does not contain a configured deck to preview.
 Some tests exercise Cracktro inside a consuming repository. They need that
 repository's `.github/cracktro.md` layout, which describes its deck, slides,
 and preview paths. The layout in this repository points to a generated demo;
-without that demo, layout-dependent tests (including some scaffold, voice, and
-editorial tests) can fail before reaching the behavior under test. Run those
+without that demo, layout-dependent tests (including some scaffold and voice
+tests) can fail before reaching the behavior under test. Run those
 tests in a configured consuming repository or an isolated fixture that supplies
 the layout and deck, rather than adding guessed layout or deck files here.
+The LinkedIn editorial tests use in-memory slides and an isolated CLI layout
+fixture, so they run without a generated demo or a minimum deck size.
 
 The fast suite's reading-view browser test runs when Chrome or Chromium is
 available. The performance suite requires the browser; its individual browser
