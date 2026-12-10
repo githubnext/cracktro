@@ -567,6 +567,13 @@ with the declared interface.
 `tours` maps names to `{ title, summary, bands?, slides? }`; list a column
 head when including its examples. Unknown ids/groups and orphan examples
 warn. `#id&tour=name` opens a tour; custom views use the share/map builder.
+
+A tour stop should show content, not a band's title. Listing a group in
+`bands` also pulls in its generated header slide, so a tour spends a stop on
+a title card. In a short tour (about 10 stops or fewer) list content slide
+ids in `slides` only: no `bands` entries and no header ids. Keep `bands` for
+long tours that cover whole bands, where headers help the audience keep
+their place.
 Leaving a tour by a jump parks its current slide; B resumes it, X forgets it.
 
 S opens sharing (links, embed, PDF and video). Kiosk launch links open a
