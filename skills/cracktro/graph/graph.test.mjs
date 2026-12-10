@@ -416,4 +416,6 @@ test("the #feature-graph-flow demo is a small layered flow laid out at design ti
   assert.doesNotMatch(slide, /"graph\.js"|\.CracktroGraph|innerHTML|assets\/graph\//, "no layout engine or assets at run time");
   assert.match(slide, /reveal\(/, "stages and stops are reveal steps");
   assert.match(slide, /data-step="4"/, "stops dim everything not lit");
+  assert.match(slide, /stage\.before\(layer\)/, "fills the window like #feature-graph's screen option");
+  assert.match(slide, /leave: fromScreen/, "the drawing returns to the slide on leave");
 });

@@ -327,10 +327,14 @@
     id: "feature-graph-flow",
     css: `
     /* A small static flow (#feature-graph-flow) that fills the whole slide, like #feature-graph; the header and the
-       step caption float over it. No scrim: the deck's own background shows through. */
+       step caption float over it. No scrim: the deck's own background shows through. While the slide is active the
+       drawing moves to a window-sized layer under the stage (.ct-gflow-screen), so it fills the screen whatever the
+       stage's letterboxing, like #feature-graph's screen option. */
     .ct.ct-gflow { padding: 64px 80px 72px; gap: 22px; }
     .ct.ct-gflow .cr-head { position: relative; z-index: 1; pointer-events: none; text-shadow: 0 2px 14px #000c; }
     .ct.ct-gflow > .${P} { position: absolute; left: ${(1920 - FRAME.w) / 2}px; bottom: 56px; width: ${FRAME.w}px; height: ${FRAME.h}px; overflow: visible; font-family: var(--sans); }
+    .ct-gflow-screen { position: fixed; inset: 0; pointer-events: none; }
+    .ct-gflow-screen > .${P} { position: absolute; overflow: visible; font-family: var(--sans); }
     .ct-gflow-cap { position: absolute; z-index: 1; left: 80px; right: 80px; bottom: 18px; margin: 0; color: #9198a1; font: 400 24px var(--sans); text-align: center; }
     /* Boxes and wires in the starter's flow-diagram style (.ct-flow-svg .node, .wire and text in deck.js). */
     .${P}-s { fill: #0d2118; stroke: #3fb950; stroke-width: 2; }
@@ -341,7 +345,7 @@
     .${P} .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
     .${P} .cr-reveal-item.cr-reveal-current { transform: none; outline: none; }
     /* Highlight stops (steps after the build): lit boxes and wires in the accent, the rest dimmed. */
-    .ct-gflow:is([data-step="4"], [data-step="5"], [data-step="6"]) .${P} .cr-reveal-item:not(.cr-reveal-lit) { opacity: .16; }
+    :is(.ct-gflow, .ct-gflow-screen):is([data-step="4"], [data-step="5"], [data-step="6"]) .${P} .cr-reveal-item:not(.cr-reveal-lit) { opacity: .16; }
     .${P} .cr-reveal-lit :is(.${P}-s, .${P}-e, .${P}-h) { stroke: var(--ac); }
     .${P} .cr-reveal-lit .${P}-s { stroke-width: 3; }
     @media (prefers-reduced-motion: reduce) { .${P} .cr-reveal-item { transition: none; } }
@@ -349,14 +353,63 @@
     build: ({ h, s, head, em, reveal }) => {
       const figure = drawing(s);
       const cap = h("p", { class: "ct-gflow-cap", "aria-live": "polite" }, CAPTIONS[0]);
-      const el = h("section", { class: "slide ct features ct-gflow" }, head("Features · graphs", ["Or a ", em("small"), " flow, laid out ahead of time"]), figure, cap);
+      const title = head("Features · graphs", ["Or a ", em("small"), " flow, laid out ahead of time"]);
+      const el = h("section", { class: "slide ct features ct-gflow" }, title, figure, cap);
+      // Full screen: on enter the drawing moves into a fixed layer just before the stage (above the deck's backdrop),
+      // sized to the window between the floating header and the caption; on leave it returns to the slide, so
+      // overviews, print and thumbnails keep the in-slide copy. The layer mirrors the slide's step for the stop CSS.
+      /** @type {HTMLElement | null} */
+      let layer = null;
+      // Measured from the stage's box and the slide's own offsets, never from the slide's rect, which may still be
+      // mid-transition when the slide enters.
+      const below = (/** @type {HTMLElement} */ n) => { let y = 0; for (let p = /** @type {HTMLElement | null} */ (n); p && p !== el; p = /** @type {HTMLElement | null} */ (p.offsetParent)) y += p.offsetTop; return y; };
+      const fit = () => {
+        const stage = el.closest(".stage");
+        if (!layer || !stage) return;
+        const r = stage.getBoundingClientRect(), k = r.width / 1920 || 1;
+        const top = r.top + (below(title) + title.offsetHeight + 16) * k, bottom = innerHeight - (r.top + (below(cap) - 8) * k);
+        // Explicit size: an absolutely positioned SVG keeps its aspect ratio (not the insets) when its size is auto.
+        Object.assign(figure.style, { left: `${40 * k}px`, top: `${top}px`, width: `${Math.max(0, innerWidth - 80 * k)}px`, height: `${Math.max(0, innerHeight - top - bottom)}px` });
+      };
+      let frame = 0;
+      const onResize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+      const toScreen = () => {
+        const stage = el.closest(".stage");
+        if (layer || !stage) return;
+        layer = h("div", { class: `ct-gflow-screen${stage.classList.contains("cracktro-stage-only") ? " cracktro-stage-only" : ""}`, "data-step": el.dataset.step ?? "0" }, figure);
+        // The section accent (--ac) is set on the slide, which the layer sits outside of.
+        layer.style.setProperty("--ac", getComputedStyle(el).getPropertyValue("--ac"));
+        stage.before(layer);
+        fit();
+        addEventListener("resize", onResize);
+      };
+      const fromScreen = () => {
+        if (!layer) return;
+        removeEventListener("resize", onResize);
+        cancelAnimationFrame(frame);
+        figure.removeAttribute("style");
+        title.after(figure);
+        layer.remove();
+        layer = null;
+      };
+      const steps = reveal(el, STEPS, {
+        onStep: (/** @type {number} */ i) => {
+          cap.textContent = CAPTIONS[i] || "";
+          if (layer) layer.dataset.step = String(i);
+        },
+      });
       return {
         id: "feature-graph-flow",
         group: "features",
         notes:
           "What: A synthetic release pipeline of 37 steps and 57 dependencies in four stages, laid out left to right by the vendored MSAGL layered layout at design time (graph/flow.mjs through graph/diagram.mjs) and baked into the slide as plain SVG in the deck's own box style, with smooth Sugiyama-spline wires. It builds stage by stage (trigger, build, test, ship), then lights three stops: the 11 test checks, the publish gate that waits on 14 checks, and one push followed through that gate to production. Every step and stage is invented by graph/flow.mjs.\nWhy: Not every graph needs a live viewer; an agent can run the layout engine while writing the deck and ship ordinary markup that appears instantly, looks the same everywhere and builds with the deck's usual reveal steps.\nWhen: The slide opens on the four triggers; press → three times to add the build, test and ship stages, then once for each of the three stops, and ← to step back. ⌘/Alt+→ skips to the next slide.",
         el,
-        ...reveal(el, STEPS, { onStep: (/** @type {number} */ i) => (cap.textContent = CAPTIONS[i] || "") }),
+        ...steps,
+        enter(/** @type {number} */ dir) {
+          steps.enter(dir);
+          toScreen();
+        },
+        leave: fromScreen,
       };
     },
   });

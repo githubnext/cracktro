@@ -202,8 +202,10 @@ Three highlight stops follow, through `lit` steps (`data-lit`): the test stage, 
 neighbours, and one push followed through the gate to production. Everything else dims. A caption under the drawing
 tracks each step.
 
-The drawing fills the slide (1840×780, with the header floating over it), but it has no scrim, so the slide's
-background is untouched. Its boxes use the starter's flow-diagram colors (`.ct-flow-svg` in `starter/deck.js`) and
+Like `#feature-graph`, it fills the window. While the slide is active, the SVG moves to a fixed `.ct-gflow-screen`
+layer just before the stage, sized to the window between the floating header and the caption, and it returns to the
+slide on leave, so overviews and print keep the in-slide copy. The layer mirrors the slide's `data-step` and section
+accent, so the stop CSS still applies. It has no scrim, so the slide's background is untouched. Its boxes use the starter's flow-diagram colors (`.ct-flow-svg` in `starter/deck.js`) and
 its highlights use the section accent `var(--ac)`. Follow this pattern for small graphs that never change at run
 time.
 
