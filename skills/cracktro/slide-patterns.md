@@ -40,7 +40,7 @@ materially different visualizations.
 | "Here is what the data shows" | Measured chart that animates into evidence | `#fuzzy-schedules` `fzs`, `#week-of-daily-runs` `fzw`, `#continuous-web-accessibility` `a11y`, `#how-prs-land` |
 | "The old way vs the new way" | Side-by-side race / strike-out | `#merge-fast-unslop-daily`, `#its-ok-to-noop` `nop`, Trust the process `tp` |
 | "This scales to a fleet" | Dense canvas grid | `#hyperscale-agentics` `hyp`, `#aw-maintenance` `mnt` |
-| "Everything hangs on this" (dependencies, calls, ownership) | Story-driven graph explorer | No gh-aw reference; starter `#feature-graph` (massive, WebGL), `#feature-graph-flow` (small, SVG) |
+| "Everything hangs on this" (dependencies, calls, ownership) | Story-driven graph explorer | No gh-aw reference; starter `#feature-graph` (massive, WebGL), `#feature-graph-flow` (small, laid out at design time and baked as static SVG) |
 | "Grade the process, not just the output" | Drillable unit chart by question | `#the-grader-catalog` `gcat` |
 | "Explore it yourself" | Clickable explorer | `#for-pms` `pm`, `#continuous-web-accessibility`, `#work-queue-modeled` |
 | "Related facets" | Static figure + fact list series | `ops-visuals.js` panels on the docs landing page (no deck slide uses it now) |

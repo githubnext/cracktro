@@ -58,15 +58,16 @@ the spec, and the next layout overwrites them. The first line of the snippet nam
 | Field | Meaning |
 |---|---|
 | `title` | Accessible name of the SVG (`role="img"`). Required; a missing title is reported as a diagnostic. |
-| `nodes[]` | A bare id, or `{ id, label, shape, group, w, h, step, class }`. `label` defaults to the id and may contain `\n` line breaks. Nodes named only by edges are added automatically. |
+| `nodes[]` | A bare id, or `{ id, label, shape, group, w, h, step, lit, class }`. `label` defaults to the id and may contain `\n` line breaks. Nodes named only by edges are added automatically. |
 | `shape` | `box` (default), `round` (pill corners), `circle`, `diamond` or `point`. **Do not use ellipses**: they look clumsy on slides, so `ellipse` is drawn as `round` and reported. |
 | `w`, `h` | An exact node size in slide pixels at scale 1. Pass them when a label must fit exactly or a node holds more than text. |
-| `edges[]` | `[source, target, label?]` or `{ source, target, label, step, class, directed }`. Edges keep their input order. |
+| `edges[]` | `[source, target, label?]` or `{ source, target, label, step, lit, class, directed }`. Edges keep their input order. |
 | `directed` | Default `true`. Directed edges get arrowheads and a layered layout. |
 | `step`, `class` | Passed through as `data-step` and a class on the node or edge group, for reveals and emphasis. |
+| `lit` | A step number or an array of them, passed through as `data-lit` (space separated): `reveal` marks the item `.cr-reveal-lit` at those steps, for highlight stops after the build. |
 | `options.direction` | `TB` (default), `LR`, `BT`, `RL`. Choose LR for pipelines and request paths on a 16:9 slide; TB for trees and hierarchies. |
 | `options.algorithm` | `auto` (default: `layered` when directed, `force` when undirected), `layered`, `force`, `mds`. |
-| `options.routing` | `auto` (default: `spline` for layered layouts, `bundled` for force layouts), `spline`, `straight`, `rectilinear`, `bundled`. |
+| `options.routing` | `auto` (default: `sugiyama` for layered layouts, `bundled` for force layouts), `sugiyama`, `spline`, `straight`, `rectilinear`, `bundled`. |
 | `options.fontSize` | Label size in px at scale 1 (default 24; edge labels use 0.85 of it). Use the size the slide's body text uses. |
 | `options.charWidth`, `lineHeight` | The label estimate: em per character (default 0.6) and em per line (default 1.2). |
 | `options.padding`, `minWidth`, `minHeight` | Space around labels (default 16) and minimum node size. |
@@ -96,10 +97,10 @@ the back of the room.
 frame, with the origin at the top left:
 
 - `viewBox`, `frame`, `scale`, `fontSize`, `edgeFontSize`, `lineHeight` and `box` (the drawing's bounds in the frame).
-- `nodes[]`: `{ id, label, lines, shape, x, y, w, h, cx, cy, rx?, group?, class?, step? }`. `x` and `y` are the
+- `nodes[]`: `{ id, label, lines, shape, x, y, w, h, cx, cy, rx?, group?, class?, step?, lit? }`. `x` and `y` are the
   top-left corner; `cx` and `cy` the centre; `rx` the corner radius for `box` and `round`.
 - `edges[]`: `{ source, target, d, shaft, head?, start, end, startAngle, endAngle, length, segments, label?, lx?, ly?,
-  class?, step? }`, the routed edge as SVG geometry (see Edge routing below). `lx` and `ly` are the centre of the
+  class?, step?, lit? }`, the routed edge as SVG geometry (see Edge routing below). `lx` and `ly` are the centre of the
   edge label.
 - `groups[]`: `{ group, x, y, w, h }`, padded bounds of each group's nodes, for a tinted zone behind them. Layout does
   not keep groups apart: when a zone overlaps another group's node it is reported, so tint those nodes instead of
@@ -166,7 +167,9 @@ window.CracktroDeck.slide({
 - Use the deck's colours and tokens (`brand.md`, `theme.md`) and one accent hue. Check light mode when the deck
   follows the viewer's colour scheme.
 - `step` values become `data-step`, so `reveal(el, n)` (`mechanics.md`) builds the diagram up one stage per press.
-  Give an edge the step of the later of its two ends.
+  Give an edge the step of the later of its two ends. Add `lit` steps after the build to light one path or
+  neighbourhood and dim the rest. The starter slide `#feature-graph-flow` is a complete example: `graph/flow.mjs`
+  builds its spec, runs `layoutDiagram` and splices the `toJs` output into the slide (`--check` for CI).
 - The SVG's `aria-label` names the diagram. Put the point of the diagram in the slide's notes or reading text too;
   a screen reader does not walk the boxes.
 
@@ -176,7 +179,7 @@ window.CracktroDeck.slide({
   library or a second copy of MSAGL.
 - The slide ships static markup only. Do not load `graph.js` or `msagl.js` for a baked diagram.
 - No ellipses. Use `box` or `round`, and `circle` only for small markers.
-- Prefer `spline` routing. `rectilinear` can leave small jogs beside the nodes in layered layouts; use it only when
+- Keep the `auto` routing (Sugiyama splines in layered layouts). `rectilinear` can leave small jogs beside the nodes in layered layouts; use it only when
   the preview is clean.
 - Build everything with `CracktroDeck.h` / `CracktroDeck.s`, never `innerHTML`.
 - Re-run the tool whenever the spec changes, and run `verify/arrows.mjs` on the result.
