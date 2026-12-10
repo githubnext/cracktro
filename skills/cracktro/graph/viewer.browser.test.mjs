@@ -1,7 +1,7 @@
 // Real-browser check of the graph viewer: MSAGL lays out in a dedicated Worker (never on the page), the viewer is built
 // with the Cracktro UI framework (CracktroDeck.h / .s from runtime.js) in both SVG and WebGL, the toolbar search selects
-// nodes, full screen moves the viewer into a viewport overlay and back, and a slide reuses a fresh precomputed layout
-// but re-lays out a stale one. Needs Chrome or Chromium.
+// nodes, full screen moves the viewer into a viewport overlay and back, a slide reuses a fresh precomputed layout
+// but re-lays out a stale one, and a tour compiles in the worker and plays back along its route. Needs Chrome or Chromium.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -19,7 +19,7 @@ const FILES = new Map([
   ["/pre.json", JSON.stringify(PRE)],
 ]);
 const HTML = `<!doctype html><meta charset="utf-8">
-<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div>
+<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div>
 <script>
 // Count main-thread MSAGL: the page must never define it.
 Object.defineProperty(window, "msagl", { set() { window.__msaglOnPage = true; }, get() { return undefined; }, configurable: true });
@@ -104,6 +104,17 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const d = document.getElementById("d"); d.textContent = ""; d.appendChild(e.el);
         e.enter(); await e.ready();
         out.embed = Math.round(e.el.querySelector(".cg").getBoundingClientRect().height);
+        const tl = await G.tour(l, [{ caption: "Everything" }, { path: ["api", "db"], caption: "API to DB" }]);
+        out.tour = { engine: tl.engine.name, kinds: tl.stops.map(x => x.kind).join(), ends: [tl.stops[1].path[0], tl.stops[1].path.at(-1)].join(), routed: tl.stops[1].route.length > 1 };
+        v.play(tl.stops[1], { position: "Stop 2 of 2" });
+        out.play = { cap: document.querySelector("#a .cg-cap").textContent, sr: document.querySelector("#a .cg-sr").textContent };
+        await new Promise(r => setTimeout(r, 6000));
+        const fr = tl.stops[1].frame, cm = v.camera();
+        out.played = { on: document.querySelectorAll("#a .cg-n.on").length === tl.stops[1].nodes.length, framed: cm.x >= fr.x && cm.x <= fr.x + fr.w && cm.y >= fr.y - 60 / cm.k && cm.y <= fr.y + fr.h };
+        const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, embed: true, tour: [{ caption: "One" }, { node: "db", neighbors: true, caption: "Two" }] });
+        document.getElementById("t").appendChild(ts.el);
+        ts.enter(); await ts.ready();
+        out.tourSlide = { steps: ts.steps(), first: ts.describe(), next: ts.onNext(), second: ts.describe(), lit: ts.el.querySelectorAll(".cg-n.on").length, end: ts.onNext(), compiled: ts.tour.engine.name };
         out.msaglOnPage = !!window.__msaglOnPage;
         return out;
       })()`,
@@ -129,6 +140,10 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.equal(r.abort, "AbortError");
     assert.deepEqual(r.slide, { caption: "The API", steps: [0, 1], next: true, after: [1, 1], title: "Deps" });
     assert.equal(r.embed, 400, "a titleless embed gives the viewer its full height");
+    assert.deepEqual(r.tour, { engine: "msagl", kinds: "overview,path", ends: "api,db", routed: true }, "the tour compiles with MSAGL in the worker");
+    assert.deepEqual(r.play, { cap: "API to DB", sr: "Stop 2 of 2. API to DB" }, "a stop announces its position and caption");
+    assert.deepEqual(r.played, { on: true, framed: true }, "the camera flies the route and ends framing the lit path");
+    assert.deepEqual(r.tourSlide, { steps: [0, 1], first: "One", next: true, second: "Two", lit: 3, end: false, compiled: "msagl" });
     assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
   } finally {
     await browser.close();

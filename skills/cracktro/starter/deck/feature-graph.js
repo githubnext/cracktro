@@ -17,11 +17,17 @@
       document.head.appendChild(s);
     }).catch(e => ((loading = null), Promise.reject(e))));
 
-  // Each press refocuses the same viewer; the numbers match facts() in graph/synthetic.mjs (graph.test.mjs checks them).
-  const STORY = [
-    { focus: null, caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
-    { focus: ["core/log"], neighbors: true, caption: "core/log: 297 packages depend on it directly, so one change here reaches every team." },
-    { focus: [{ group: "payments" }, "core/log", "web/checkout"], caption: "Payments is an island of 280 packages: only two dependencies cross its border." },
+  // A graph tour: each press moves to the next stop of the same viewer. The worker compiles it with MSAGL (pageRank,
+  // shortest drawn paths and a camera route along the routed edge curves); the numbers match facts() in
+  // graph/synthetic.mjs and the bridges are BRIDGES there (graph.test.mjs checks both).
+  const TOUR = [
+    { caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
+    { node: "core/log", neighbors: true, caption: "core/log: 297 packages depend on it directly, so one change here reaches every team." },
+    {
+      group: "payments",
+      path: ["web/checkout", "payments/api", "payments/ledger", "core/log"],
+      caption: "Payments is an island of 280 packages: only two dependencies cross its border.",
+    },
   ];
 
   window.CracktroDeck.slide({
@@ -62,7 +68,7 @@
             group: "features",
             precomputed: new URL("assets/graph/synthetic-deps.layout.json", base()).href,
             skin: "deck",
-            story: STORY,
+            tour: TOUR,
             embed: true,
           });
           wait.hidden = true;
@@ -74,7 +80,7 @@
         id: "feature-graph",
         group: "features",
         notes:
-          "What: A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, then three focused views: the overview, the most depended-on package, and an island joined by two bridges. Every package and team is invented by graph/synthetic.mjs.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: Press → for each view and ← to step back; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). ⌘/Alt+→ skips to the next slide.",
+          "What: A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, then a three-stop tour: the overview, the most depended-on package, and an island joined by two bridges, where the camera flies in over one bridge, along the shortest drawn path through the island and out over the other. Every package and team is invented by graph/synthetic.mjs.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: Press → for each view and ← to step back; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). ⌘/Alt+→ skips to the next slide.",
         el,
         enter() {
           active = true;
@@ -84,7 +90,7 @@
           active = false;
           inner?.leave();
         },
-        steps: () => (inner?.steps ? inner.steps() : [0, STORY.length - 1]),
+        steps: () => (inner?.steps ? inner.steps() : [0, TOUR.length - 1]),
         onNext: () => (inner ? inner.onNext() : false),
         onPrev: () => (inner ? inner.onPrev() : false),
         describe: () => inner?.describe?.(),
