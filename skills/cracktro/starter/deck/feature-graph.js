@@ -2,7 +2,8 @@
 // The data is a SYNTHETIC package ecosystem from graph/synthetic.mjs; its layout is precomputed into
 // engine/assets/graph/synthetic-deps.layout.cgl and its tour into synthetic-deps.tour.json, so the slide only fetches
 // those two files and never runs layout on stage.
-// graph.js loads beside runtime.js on first entry, so decks that never show this slide never fetch it (CSS in .ct-graph-*).
+// Nothing graph-related loads with the deck: graph.js, the layout and the tour load when the deck reaches a neighbouring
+// slide (prefetch) or this one, and the WebGL viewer is built only on entry (graph.md Loading). CSS in .ct-graph-*.
 (() => {
   const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
   // Slides live in deck/<id>.js; runtime.js and the engine files sit one level up.
@@ -49,13 +50,8 @@
       let inner = null;
       let active = false;
       let dir = 1;
-      const start = async () => {
-        try {
-          await load();
-        } catch (e) {
-          wait.textContent = `The graph viewer is unavailable here (${/** @type {Error} */ (e).message}). Serve the deck over http to load it.`;
-          return;
-        }
+      const mount = async () => {
+        await load();
         if (!inner) {
           inner = /** @type {any} */ (window).CracktroGraph.slide({
             id: "feature-graph",
@@ -77,8 +73,24 @@
           wait.hidden = true;
           host.appendChild(inner.el);
         }
+        return inner;
+      };
+      const start = async () => {
+        try {
+          await mount();
+        } catch (e) {
+          wait.textContent = `The graph viewer is unavailable here (${/** @type {Error} */ (e).message}). Serve the deck over http to load it.`;
+          return;
+        }
         if (active) inner.enter(dir);
       };
+      // From a neighbouring slide, load graph.js and prefetch the layout and tour; from then on the graph slide's own
+      // listener prefetches on approach and releases its WebGL viewer when the deck moves away.
+      globalThis.addEventListener?.("cracktro:slide", e => {
+        const all = el.parentElement?.children;
+        if (!inner && all && Math.abs([...all].indexOf(el) - /** @type {CustomEvent} */ (e).detail.index) === 1)
+          mount().then(g => g.prefetch()).catch(() => {});
+      });
       return {
         id: "feature-graph",
         group: "features",
