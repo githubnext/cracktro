@@ -31,9 +31,15 @@ Worked example: `../starter/deck/feature-simulation.js`.
 - Keep explanation beside its visual. Direct labels over legends.
 - Keep math friendly to a reader with high-school algebra or rusty first-year
   graduate math. Prefer descriptive variable names over Greek letters; define
-  every variable and its units in plain language beside the formula. Explain
-  what the result means before introducing notation, and never rely on readers
+  every variable and its units in plain language beside the formula. Use
+  Markdown inline code spans when referring to variables in prose. Explain what
+  the result means before introducing notation, and never rely on readers
   remembering a symbol.
+- Order a math explanation result-first, as in a step-by-step solver: state the
+  answer and what it means, name the given values and assumptions, show the
+  general formula, substitute the current values, simplify, then interpret the
+  result and its limits. Interleave each explanatory bullet with the formula
+  step it describes; do not put all equations in one block and all prose after.
 - For each mathematical formula or threshold claim, formalize the assumptions,
   definitions, and claim in a companion Lean 4 file; prove the relevant
   algebraic result or implication and check it with `lean <file>`. Never use

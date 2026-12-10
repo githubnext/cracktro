@@ -454,18 +454,52 @@
     if (!ls.length || ls.some(l => typeof l !== "string" || !l.trim())) throw new Error("CracktroDeck.explain: math is a formula string or a non-empty array of them");
     return ls;
   };
+  // Explanations use plain text with optional Markdown-style inline code spans; build nodes, never HTML.
+  const evidenceText = text =>
+    text.split(/(`[^`]+`)/g).map(part =>
+      part.startsWith("`") && part.endsWith("`") ? h("code", { class: "evd-inline-code" }, part.slice(1, -1)) : part
+    );
+  const explainSteps = value => {
+    const steps = typeof value === "function" ? value() : value;
+    if (!Array.isArray(steps) || !steps.length) throw new Error("CracktroDeck.explain: steps must be a non-empty array");
+    let hasMath = false;
+    for (const step of steps) {
+      if (!step || typeof step.text !== "string" || !step.text.trim()) throw new Error("CracktroDeck.explain: every step needs explanatory text");
+      if (step.math != null) {
+        for (const line of mathLines(step.math)) mathParse(line);
+        hasMath = true;
+      }
+    }
+    if (!hasMath) throw new Error("CracktroDeck.explain: steps must include at least one formula");
+    return steps;
+  };
+  const explainStepNodes = steps =>
+    h(
+      "ul",
+      { class: "evd-steps" },
+      explainSteps(steps).map(({ text, math: formulas }) =>
+        h(
+          "li",
+          { class: "evd-step" },
+          h("p", { class: "evd-step-text" }, evidenceText(text)),
+          formulas != null ? h("div", { class: "evd-math evd-step-math" }, mathLines(formulas).map(line => math(line, { display: true }))) : null
+        )
+      )
+    );
   /** @param {CracktroDeck.Explain} cfg @param {string} [who] */
   const explainCheck = (cfg, who = "CracktroDeck.explain") => {
-    const { title, text, math: m } = cfg || /** @type {any} */ {};
+    const { title, text, math: m, steps } = cfg || /** @type {any} */ {};
     if (typeof title !== "string" || !title.trim()) throw new Error(`${who}: title is required`);
     if (text != null && (typeof text !== "string" || !text.trim())) throw new Error(`${who}: text is a non-empty string`);
-    if (m == null && text == null) throw new Error(`${who}: needs math, text or both`);
+    if (steps != null && (m != null || text != null)) throw new Error(`${who}: steps cannot be combined with math or text`);
+    if (steps == null && m == null && text == null) throw new Error(`${who}: needs math, text or steps`);
+    if (steps != null && typeof steps !== "function") explainSteps(steps);
     if (m != null && typeof m !== "function") for (const l of mathLines(m)) mathParse(l);
   };
   /** @param {CracktroDeck.Explain} cfg */
   const explain = cfg => {
     explainCheck(cfg);
-    if (cfg.math == null) throw new Error("CracktroDeck.explain: math is required");
+    if (cfg.math == null && cfg.steps == null) throw new Error("CracktroDeck.explain: math or formula steps are required");
     const b = chromeElement("button", {
       class: "evb evb-math",
       type: "button",
@@ -3371,6 +3405,10 @@
   .evd.evd-tip { width: min(720px, calc(100% - 32px)); }
   .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
   .evd-d { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); }
+  .evd-steps { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); margin: 0; padding-left: 1.3em; }
+  .evd-step { padding-left: .2em; }
+  .evd-step-text { margin: 0; }
+  .evd-step-math { margin-top: .45em; }
   /* the math behind a number: native MathML, one display formula per line */
   .evd-math { display: grid; gap: .5em; padding: .6em .8em; border-radius: 12px; background: #151b23; overflow-x: auto; color: #f0f6fc; font-size: clamp(20px, 2vw, 30px); }
   .evd-math math { margin: 0; font-family: math; }
@@ -3405,6 +3443,7 @@
   .evd-gen { display: flex; flex-direction: column; gap: clamp(8px, 1.2vh, 14px); padding-top: clamp(10px, 1.6vh, 18px); border-top: 1px solid #3d444d; }
   .evd-gen .evd-code { font-size: clamp(14px, 1.3vw, 21px); }
   .evd-note { margin: 0; font: 500 clamp(16px, 1.45vw, 23px)/1.4 var(--sans); color: #c9d1d9; }
+  .evd-inline-code { padding: .08em .25em; border-radius: 4px; background: #ffffff14; color: #f0f6fc; font: 600 .9em var(--mono); }
   .evd-src { align-self: flex-start; font: 600 clamp(14px, 1.2vw, 19px)/1.3 var(--mono); color: #79c0ff; text-underline-offset: 4px; }
   .evd-src:focus-visible, .evd .fz-x:focus-visible { outline: 3px solid #ab7df8; outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
@@ -6999,12 +7038,19 @@
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
       const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
-      const tip = typeof cfg.text === "string" || cfg.math != null;
+      const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null;
       evd.classList.toggle(EVD_TIP, tip);
       if (tip) {
         // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
         let eqs = null;
-        if (cfg.math != null) {
+        if (cfg.steps != null) {
+          try {
+            eqs = explainStepNodes(cfg.steps);
+          } catch (e) {
+            console.warn(e);
+            eqs = h("p", { class: "evd-note" }, `Could not render the explanation: ${/** @type {Error} */ (e).message}`);
+          }
+        } else if (cfg.math != null) {
           try {
             eqs = h("div", { class: "evd-math" }, mathLines(cfg.math).map(l => math(l, { display: true })));
           } catch (e) {
@@ -7018,7 +7064,7 @@
             "div",
             { class: "evd-b" },
             h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.title), close),
-            h("div", { class: "evd-d", id: "evd-d" }, eqs, typeof cfg.text === "string" ? h("p", { class: "evd-note" }, cfg.text) : null)
+            h("div", { class: "evd-d", id: "evd-d" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
           )
         );
       } else {

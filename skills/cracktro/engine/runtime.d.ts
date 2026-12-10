@@ -688,24 +688,34 @@ declare namespace CracktroDeck {
     evidence?: Evidence;
   }
 
-  /** Author-written explanation a flow node opens in the Show evidence panel. Give `text`, `math` or both. */
+  /** Author-written explanation a flow node opens in the Show evidence panel. Give `text`, `math` or both; backtick spans in text render as inline code. */
   interface AwTooltip {
     /** Panel heading and the node's accessible name (`About <title>`). */
     title: string;
-    /** Body text; newlines are kept. */
+    /** Body text; newlines and backtick-delimited inline code spans are kept. */
     text?: string;
     /** Formulas shown above the text as native MathML (see `math`); a function is called when the panel opens. */
     math?: Explain["math"];
+  }
+
+  /** One explanatory bullet and its optional formula(s), in the order shown. */
+  interface ExplainStep {
+    /** Plain-language step; backtick-delimited variable names render as inline code. */
+    text: string;
+    /** One or more AsciiMath-style formulas rendered directly below this step. */
+    math?: string | readonly string[];
   }
 
   /** The math behind a number, for `explain(cfg)`. */
   interface Explain {
     /** Panel heading and the button's accessible name (`Show the math: <title>`). */
     title: string;
-    /** One AsciiMath-style formula per display line (see `math`), or a function returning them when the panel opens. */
-    math: string | readonly string[] | (() => string | readonly string[]);
-    /** Plain text under the formulas: what they mean for the slide's claim. */
+    /** One AsciiMath-style formula per display line, or a function returning them when the panel opens. */
+    math?: string | readonly string[] | (() => string | readonly string[]);
+    /** Plain text under the formulas; backtick-delimited inline code spans are supported. */
     text?: string;
+    /** Ordered explanation bullets with their formulas; a function is evaluated when the panel opens. */
+    steps?: readonly ExplainStep[] | (() => readonly ExplainStep[]);
   }
 
   interface AwAgent extends AwNode {
@@ -1168,7 +1178,7 @@ declare namespace CracktroDeck {
     reveal(el: HTMLElement, n?: number, options?: RevealOptions): Reveal;
     /** A Show evidence button for a slide: it opens `cfg` in a modal panel and holds the slide (clock, tick, CSS animations) until Esc or Close returns focus to it; a linked presenter or audience window opens and closes the same panel. Throws on an invalid config. */
     evidence(cfg: Evidence): HTMLButtonElement;
-    /** A Show the math button for a number on a slide: it opens the same panel as `evidence`, with `cfg.title`, its formulas rendered as native MathML and the optional text. A function `math` is called each time the panel opens, so it can show live values (for example a simulator's latest state). Throws on an invalid config or formula. */
+    /** A Show the math button for a number on a slide: it opens the same panel as `evidence`, with `cfg.title` and native MathML. Use `steps` to interleave explanatory bullets with formulas in result-first order; functions are called when the panel opens, so live values can be shown. Throws on an invalid config or formula. */
     explain(cfg: Explain): HTMLButtonElement;
     /** Renders an AsciiMath-style formula as a native MathML `<math>` element (`display: true` for a block). Numbers become `mn`, words `mi` (Greek names such as `lambda`, `mu`, `rho` become their letters), `"quoted text"` `mtext`; `a/b` is a fraction, `x_i` and `x^2` are scripts (`sum` and `prod` take limits), `sqrt x` a root; `*` is a centred dot, `xx` ×, and `<=` `>=` `!=` `~~` `->` `=>` `+-` their glyphs. Brackets group; a group used as a fraction operand, script or root argument drops them. Throws on unbalanced brackets. */
     math(src: string, options?: { display?: boolean }): MathMLElement;

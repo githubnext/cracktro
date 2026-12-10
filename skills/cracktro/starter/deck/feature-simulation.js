@@ -69,54 +69,109 @@ window.CracktroDeck.slide({
     };
     const waitingMath = explain({
       title: "Why the line grows or drains",
-      math: () => {
+      steps: () => {
         const { c, q } = live(), utilization = ARRIVE / (c * FIX);
         return [
-          "utilization = arrivalRate/(agentCount * serviceRate)",
-          `utilization = ${ARRIVE}/(${c} * ${FIX}) = ${num(utilization)}`,
-          utilization < 1 ? `utilization < 1 => "capacity can catch up"` : `utilization >= 1 => "backlog grows"`,
-          `waitingNow = ${q}`,
+          {
+            text: `Result: \`utilization\` is ${num(utilization)}. ${utilization < 1 ? "Total capacity can catch up with arrivals." : "Arrivals meet or exceed total capacity, so the backlog grows."}`,
+            math: `utilization = ${num(utilization)} ${utilization < 1 ? "<" : ">="} 1`,
+          },
+          {
+            text: "`arrivalRate` is new issues per hour; `serviceRate` is issues each agent fixes per hour; `agentCount` is the number of agents.",
+          },
+          {
+            text: "Compare incoming work with the agents' combined capacity.",
+            math: "utilization = arrivalRate/(agentCount * serviceRate)",
+          },
+          {
+            text: "Substitute the current arrival rate, agent count, and service rate.",
+            math: `utilization = ${ARRIVE}/(${c} * ${FIX}) = ${num(utilization)}`,
+          },
+          { text: "`waitingNow` is the current number of issues in the queue.", math: `waitingNow = ${q}` },
         ];
       },
-      text: `arrivalRate is ${ARRIVE} issues per hour. serviceRate is ${FIX} issues per hour for each agent, and agentCount is the number of agents. Utilization is arrivals divided by total capacity: below 1, the agents can catch up; at or above 1, the backlog grows. waitingNow is the current queue size.`,
     });
     const rateMath = explain({
       title: "Fix capacity against arrivals",
-      math: () => {
+      steps: () => {
         const { c } = live(), cap = c * FIX;
         return [
-          `totalFixRate = agentCount * serviceRate = ${c} * ${FIX} = ${num(cap)} "\u00a0issues/hour"`,
-          `${num(cap)} ${cap > ARRIVE ? ">" : "<="} arrivalRate = ${ARRIVE} "\u00a0issues/hour"`,
+          {
+            text: `Result: \`totalFixRate\` ${cap > ARRIVE ? "exceeds" : "does not exceed"} \`arrivalRate\`, so ${cap > ARRIVE ? "the agents can reduce the queue" : "the queue cannot drain"}.`,
+            math: `totalFixRate = ${num(cap)} ${cap > ARRIVE ? ">" : "<="} arrivalRate = ${ARRIVE} "\u00a0issues/hour"`,
+          },
+          {
+            text: "`agentCount` is the number of agents; `serviceRate` is the average issues fixed per hour by each one.",
+            math: "totalFixRate = agentCount * serviceRate",
+          },
+          {
+            text: "Substitute the current values, then compare total capacity with new arrivals.",
+            math: `totalFixRate = ${c} * ${FIX} = ${num(cap)} "\u00a0issues/hour"`,
+          },
         ];
       },
-      text: `Each agent fixes ${FIX} issues per hour on average. Multiply by agentCount to get totalFixRate; compare that with arrivalRate to see whether the queue can shrink.`,
     });
     const waitMath = explain({
       title: "Mean wait, simulated and in theory",
-      math: () => {
-        const { c, n, w } = live(), offeredLoad = ARRIVE / FIX, lines = [
-          `simulatedMeanWait = totalWait/sampleCount = ${num(w * n, 1)}/${n} = ${num(w)} "\u00a0hours"`,
+      steps: () => {
+        const { c, n, w } = live(), offeredLoad = ARRIVE / FIX;
+        const steps = [
+          {
+            text: "Result: this run's average queue wait so far. It measures time before service begins, not the time spent fixing an issue.",
+            math: `simulatedMeanWait = ${num(w)} "\u00a0hours"`,
+          },
+          {
+            text: "`totalWait` is the combined wait of the `sampleCount` issues that have begun service.",
+            math: "simulatedMeanWait = totalWait/sampleCount",
+          },
+          {
+            text: "Substitute the accumulated wait and the number of issues in the sample.",
+            math: `simulatedMeanWait = ${num(w * n, 1)}/${n} = ${num(w)} "\u00a0hours"`,
+          },
+          {
+            text: "`arrivalRate` is new issues per hour; `serviceRate` is issues each agent handles per hour; `agentCount` is the number of agents.",
+          },
+          {
+            text: "`offeredLoad` is how many agents working at `serviceRate` would be needed to match `arrivalRate`.",
+            math: `offeredLoad = arrivalRate/serviceRate = ${num(offeredLoad)}`,
+          },
+          {
+            text: "`totalFixRate` is `agentCount` times `serviceRate`; spare capacity is `totalFixRate` minus `arrivalRate`.",
+            math: "totalFixRate = agentCount * serviceRate",
+          },
         ];
         if (offeredLoad < c) {
           const waitChance = erlangC(c, offeredLoad);
           const spareCapacity = c * FIX - ARRIVE, steadyWait = waitChance / spareCapacity;
-          lines.push(
-            `offeredLoad = arrivalRate/serviceRate = ${num(offeredLoad)}`,
-            `waitChance = ErlangC(agentCount, offeredLoad) = ${num(waitChance, 3)}`,
-            "steadyMeanWait = waitChance/(totalFixRate - arrivalRate)",
-            `steadyMeanWait = ${num(waitChance, 3)}/(${num(c * FIX)} - ${ARRIVE}) = ${num(steadyWait)} "\u00a0hours"`
+          steps.push(
+            {
+              text: "The theoretical average is available here because total capacity is greater than arrivals.",
+              math: `offeredLoad = ${num(offeredLoad)} < agentCount = ${c}`,
+            },
+            {
+              text: "`waitChance` is the chance a new issue must wait, estimated here by the Erlang C queue formula.",
+              math: `waitChance = ErlangC(agentCount, offeredLoad) = ${num(waitChance, 3)}`,
+            },
+            {
+              text: "Divide that chance by spare capacity.",
+              math: "steadyMeanWait = waitChance/(totalFixRate - arrivalRate)",
+            },
+            {
+              text: "`steadyMeanWait` is the queue model's long-run average wait.",
+              math: `steadyMeanWait = ${num(waitChance, 3)}/(${num(c * FIX)} - ${ARRIVE}) = ${num(steadyWait)} "\u00a0hours"`,
+            },
           );
-        } else lines.push(`offeredLoad = arrivalRate/serviceRate = ${num(offeredLoad)} >= agentCount = ${c} => "no steady-state wait"`);
-        return lines;
+        } else {
+          steps.push({
+            text: "There is no finite long-run average wait in this model because arrivals meet or exceed capacity.",
+            math: `offeredLoad = ${num(offeredLoad)} >= agentCount = ${c}`,
+          });
+        }
+        steps.push({
+          text: "This queue model assumes random arrivals and service times. Its theoretical value is a comparison, not a promise about this particular run.",
+        });
+        return steps;
       },
-      text: [
-        "totalWait is the combined waiting time of the sampleCount issues that have begun service; simulatedMeanWait is their average wait before service.",
-        "arrivalRate is new issues per hour; serviceRate is issues each agent handles per hour; agentCount is the number of agents.",
-        "offeredLoad is arrivalRate divided by serviceRate: how many agents working at serviceRate would be needed to match arrivals.",
-        "waitChance is the chance a new issue must wait. totalFixRate is agentCount times serviceRate; spare capacity is totalFixRate minus arrivalRate.",
-        "steadyMeanWait is the model's average wait, calculated from waitChance and spare capacity. It exists only when totalFixRate exceeds arrivalRate.",
-        "This random-arrival queue model is a comparison, not a promise about this run.",
-      ].join(" "),
     });
     // Reader input: an agents slider and a burst button, wired to the simulator's declared inputs once it is ready.
     const slider = h("input", { type: "range", min: "1", max: "8", step: "1", value: "1", disabled: "", "aria-label": "Agents" });

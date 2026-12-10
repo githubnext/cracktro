@@ -275,31 +275,45 @@ slide mechanics; the simulator only supplies numbers.
 ### Showing the math behind a live number
 
 Give each derived metric a "Show the math" button with `CracktroDeck.explain`.
-It opens the Show evidence panel with the formulas rendered as native MathML
-(no library). `math` is an AsciiMath-style string, an array of lines, or a
-function returning either; a function is evaluated when the panel opens, so it
-can substitute the current values from `latest()`:
+It opens the Show evidence panel with formulas rendered as native MathML (no
+library). Use `steps` to interleave explanatory bullets and formulas in a
+reader-friendly, result-first order: answer and meaning, variable definitions
+and assumptions, general formula, substitution, then interpretation and
+limitations. A step has explanatory `text` and optional `math`; `steps` may be
+an array or a function returning one. Functions run when the panel opens, so
+they can use the current values from `latest()`:
 
 ```js
 const waitMath = CracktroDeck.explain({
   title: "Utilization",
-  math: () => {
+  steps: () => {
     const agentCount = q.latest()?.state.agents ?? 1;
     const arrivalRate = 3, serviceRate = 1.25;
+    const utilization = arrivalRate / (agentCount * serviceRate);
     return [
-      "utilization = arrivalRate/(agentCount * serviceRate)",
-      `utilization = ${arrivalRate}/(${agentCount} * ${serviceRate}) = ${(arrivalRate / (agentCount * serviceRate)).toFixed(2)}`,
+      { text: `Result: utilization is ${utilization.toFixed(2)}; ${utilization < 1 ? "capacity can catch up." : "the backlog grows."}`, math: `utilization = ${utilization.toFixed(2)}` },
+      { text: "`arrivalRate` is issues per hour; `serviceRate` is issues per hour per agent; `agentCount` is the number of agents." },
+      { text: "Compare arrivals with the agents' combined capacity.", math: "utilization = arrivalRate/(agentCount * serviceRate)" },
+      { text: "Substitute the live agent count and rates.", math: `utilization = ${arrivalRate}/(${agentCount} * ${serviceRate}) = ${utilization.toFixed(2)}` },
+      { text: "Below 1, capacity can catch up; at or above 1, the backlog grows.", math: `utilization ${utilization < 1 ? "<" : ">="} 1` },
     ];
   },
-  text: "arrivalRate is issues per hour; serviceRate is issues per hour per agent. utilization compares arrivals with total capacity. Below 1 capacity can catch up; at or above 1 the backlog grows.",
 });
 ```
+
+For backward compatibility, `math` plus `text` still renders all formulas above
+one explanatory paragraph. Use `steps` when prose and equations should be
+interleaved. Backtick-delimited variable names in explanation text render as
+inline code; other Markdown is treated as plain text.
 
 The subset covers `a/b` fractions, `x_i`/`x^2` scripts, `sqrt(...)`,
 `sum_(i=1)^n` and `prod`, Greek letter aliases, `*` (⋅), `xx`, `<=`, `>=`,
 `!=`, `~~`, `->`, `=>`, `oo`, and `"quoted text"`; malformed input throws.
 Prefer descriptive variable names over Greek symbols, and explain each
 variable, its units, and the practical meaning of the result in plain language.
+In explanation text, wrap variable names in Markdown-style single-backtick
+inline code spans; the evidence panel renders these as code without interpreting
+any other Markdown.
 For authored simulator formulas, use Lean 4 to formalize and prove the relevant
 mathematical claims as required by the
 [simulation authoring prompt](simulation/SKILL.md); Lean is not a runtime
