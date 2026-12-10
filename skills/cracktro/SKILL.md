@@ -6,8 +6,6 @@ license: MIT
 
 # Cracktro talk deck
 
-## Deck workflow
-
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents.
 
 Creating a deck, remaking slides or a multi-slide update runs as a coordinator
