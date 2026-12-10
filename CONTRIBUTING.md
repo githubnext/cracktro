@@ -303,6 +303,9 @@ Each release attaches a runtime-only bundle, `cracktro-runtime-vMAJOR.MINOR.PATC
 
 ## Changes
 
+For an evidence-backed analysis of issue and pull request workflow patterns,
+use the [GitHub usage mining instructions](.github/github-usage-mining.md).
+
 - Keep the implementation and its tests together; add regression coverage for
   behavior changes.
 - Preserve the boundary between the reusable skill source and generated
