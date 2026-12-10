@@ -33,6 +33,7 @@ The pieces:
 | `engine/msagl-LICENSE.txt` | Licenses for every bundled package (MIT, plus Apache-2.0 for `reliable-random`). |
 | `graph/vendor.mjs` | Rebuilds `msagl.js` reproducibly from pinned versions; `--check` verifies the committed file. |
 | `graph/layout.mjs` | Offline precompute CLI with `--check` for CI. |
+| `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
 | `engine/assets/graph/synthetic-deps.layout.json` | That demo's precomputed layout, written by `graph/synthetic.mjs`. |
 | `graph/graph.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
@@ -66,8 +67,59 @@ The slide lays out, or loads, its graph on first entry, shows a status line whil
 you leave first. Story steps take part in deck navigation: Next advances the step before the slide changes, and
 `steps()` reports progress. Slide options: `id` (required), `title`, `graph` / `layout` / `precomputed` / `src`,
 `options`, `skin`, `renderer`, `threshold`, `labels`, `story`, `notes`, `reading`, `group`, `header`, `className`,
-`embed` (a bare `div` to place inside another slide). A step's `focus` takes node ids and `{ group }` entries,
-which light every node in that group.
+`embed` (a bare `div` to place inside another slide), `tour`. A step's `focus` takes node ids and `{ group }` entries,
+which light every node in that group. To navigate the graph, with routed fly-throughs along paths, use a `tour`
+instead of a `story` (see Tours).
+
+## Tours
+
+A tour is an ordered list of stops that the slide steps through with → / ←. Each stop is framed, highlighted and
+captioned. Path stops fly the camera along the routed edge curves from one node to the next.
+
+```js
+CracktroDeck.slide(G.slide({
+  id: "deps", precomputed: "assets/graphs/deps.layout.json",
+  tour: [                                       // or { stops: [...], directed: true }, a compiled tour, or a URL
+    { caption: "The whole system" },            // no target: overview (fit)
+    { rank: 3, caption: "The three hubs" },     // top-k by MSAGL pageRank
+    { node: "api", neighbors: true, caption: "The API and what it touches" },
+    { group: "data", caption: "Every data store" },
+    { path: ["web", "api", "db"], caption: "A request, end to end" },
+  ],
+}));
+```
+
+Stop fields: `node`, `nodes` (ids), `group`, `rank` (top-k nodes), `neighbors` (add direct neighbors), `path`
+(two or more waypoints, joined by the shortest drawn route between each pair), `caption`, `zoom`, `padding`, and
+`overview: true`. Targets combine; a stop with `group` and `path` frames the whole group while it flies the path.
+`directed: true` on the tour makes paths follow edge direction. Unknown ids or groups and unreachable waypoints
+throw with the stop number.
+
+**Compilation uses MSAGL's native geometry, never on the page.** `CracktroGraph.tour(layout, spec, { signal })`
+compiles the spec in a dedicated worker (the same one-shot worker as layout, terminated on answer or abort). There,
+each routed edge's SVG path is rebuilt as an MSAGL `Curve` of `LineSegment` and `BezierSeg` parts. Shortest paths use
+Dijkstra weighted by each curve's native arc `length`, curves walked against their direction use `reverse()`, and the
+joined route is sampled at equal arc length with `getParameterAtLength` and `value`. `rank` uses MSAGL's `pageRank`,
+which spreads rank over edges in both directions, so it ranks well-connected hubs rather than sinks. Frames are bounding
+boxes of the stop's nodes. When workers are unavailable, `tourSync(null, layout, spec)` computes the same geometry
+in plain JS, with polyline arc lengths and degree ranking, and `engine` records which one was used.
+
+A compiled tour is JSON: `{ format: "cracktro-graph-tour", version, key, layout, spec, engine, stops }`. Each stop has
+`kind` (`overview`, `nodes` or `path`), `nodes`, `frame`, an optional `caption`, `zoom` and `padding`, and, for paths,
+`path`, `edges`, `route` (sampled `[x, y]` points), `length` and `marks` (each path node's arc fraction, so nodes
+light up as the camera passes them). Its `key` hashes the layout key, the normalized spec and the MSAGL version.
+A slide reuses a fresh compiled tour and recompiles a stale one from its embedded `spec`. Precompile it like a layout:
+
+```sh
+node <skill-dir>/graph/tour.mjs deps.layout.json deps.tour-spec.json --out deps.tour.json
+node <skill-dir>/graph/tour.mjs deps.layout.json deps.tour-spec.json --out deps.tour.json --check   # exits 1 when stale
+```
+
+`view.play(stop, { position, animate, zoom, padding })` plays one compiled stop on any viewer. The fly-through first
+zooms toward the route start, then follows the route at a constant speed, then settles on the frame. With
+`prefers-reduced-motion`, or `animate: false`, it jumps straight to the frame. Every stop sets the caption and
+announces "Stop n of N. caption" in the viewer's `aria-live` region. `slide.tour` returns the compiled tour once it
+is loaded.
 
 ## Starter demo
 
@@ -76,7 +128,7 @@ SYNTHETIC package ecosystem of 2,400 nodes and 3,852 edges in eight teams. Every
 never present the numbers as measurements. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
 dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily on first entry, embeds
 `CracktroGraph.slide({ embed: true, precomputed })`, and steps from the overview to the most depended-on package
-and then to an island joined by two bridges.
+and then to an island joined by two bridges. Its three steps are a `tour`; the last stop flies over both bridges.
 
 ```sh
 node <skill-dir>/graph/synthetic.mjs           # regenerate the data and its precomputed layout
@@ -164,7 +216,7 @@ directed, bbox: { x, y, w, h }, nodes, edges, diagnostics }`
 
 `CracktroGraph.view(el, layout, opts)` mounts a viewer and returns
 `{ el, renderer, layout, fit(), zoom(f), select(id), focus(ids, { neighbors, zoom, padding, animate, fit }),
-caption(text), camera(), describe(), resize(), fullscreen(on?), isFullscreen(), destroy() }`. `focus` takes node ids and `{ group }` entries.
+caption(text), play(stop, opts), camera(), describe(), resize(), fullscreen(on?), isFullscreen(), destroy() }`. `focus` takes node ids and `{ group }` entries.
 
 - **Renderer.** `renderer: "auto" | "svg" | "webgl"`. Auto switches to WebGL above `threshold` (default 1,500
   nodes + edges) and falls back to SVG when WebGL is unavailable. SVG is crisp and inspectable. WebGL draws signed
@@ -220,4 +272,4 @@ node --test skills/cracktro/graph/
 
 The browser test runs in headless Chrome with SwiftShader WebGL and skips without Chrome. It checks that the page
 never loads `msagl.js` (layout is worker-only), the SVG and WebGL views, search, focus, a 3,000-node MDS layout,
-cancellation, stale-layout fallback and slide story steps.
+cancellation, stale-layout fallback, slide story steps, and tours compiled in the worker and played along their route.

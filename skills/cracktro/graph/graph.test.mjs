@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import vm from "node:vm";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Graph, msagl, run } from "./layout.mjs";
 import { BRIDGES, deps, facts, HUBS, LAYOUT_FILE, main as synthetic, OPTIONS } from "./synthetic.mjs";
+import { run as tourCli } from "./tour.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
 
 const read = (/** @type {URL} */ u) => readFileSync(u, "utf8");
@@ -156,6 +158,86 @@ test("the worker bootstrap imports only the vendored MSAGL and graph.js", () => 
   const src = Graph.workerSource("http://h/engine/msagl.js", "http://h/engine/graph.js");
   assert.match(src, /^try\{importScripts\("http:\/\/h\/engine\/msagl\.js","http:\/\/h\/engine\/graph\.js"\);/);
   assert.match(src, /self\.CracktroGraph\.layoutSync\(self\.msagl/);
+  assert.match(src, /d\.op==="tour"\?self\.CracktroGraph\.tourSync\(self\.msagl/, "tours compile in the same worker, with MSAGL");
+});
+
+// A short chain a-b-c-d beside a long detour a-x1-x2-x3-x4-d, so the shortest drawn path is unambiguous; d is the hub.
+const TOUR_GRAPH = { nodes: [{ id: "a", group: "g1" }, { id: "b", group: "g1" }, "c", "d", "x1", "x2", "x3", "x4", "y1", "y2"], edges: [["a", "b"], ["b", "c"], ["c", "d"], ["a", "x1"], ["x1", "x2"], ["x2", "x3"], ["x3", "x4"], ["x4", "d"], ["d", "y1"], ["d", "y2"]] };
+
+test("tourSync resolves stops, follows the shortest drawn path and samples the camera route along MSAGL curves", () => {
+  const M = msagl(), L = Graph.layoutSync(M, TOUR_GRAPH);
+  const t = Graph.tourSync(M, L, [{ caption: "all" }, { node: "b", neighbors: true, zoom: 3 }, { group: "g1" }, { rank: 1 }, { path: ["a", "d"], caption: "go" }]);
+  assert.equal(t.format, Graph.TOUR_FORMAT);
+  assert.deepEqual(t.engine, { name: "msagl", version: Graph.MSAGL_VERSION, rank: "pageRank" });
+  assert.equal(t.layout, L.key);
+  assert.deepEqual(t.stops.map((/** @type {any} */ s) => s.kind), ["overview", "nodes", "nodes", "nodes", "path"]);
+  assert.deepEqual(t.stops[0].nodes, []);
+  assert.deepEqual(t.stops[0].frame, L.bbox, "an empty stop frames the whole graph");
+  assert.deepEqual(t.stops[1].nodes.sort(), ["a", "b", "c"]);
+  assert.equal(t.stops[1].zoom, 3);
+  assert.deepEqual(t.stops[2].nodes, ["a", "b"]);
+  assert.deepEqual(t.stops[3].nodes, ["d"], "pageRank ranks the hub first");
+  assert.deepEqual(Graph.tourSync(null, L, [{ rank: 1 }]).stops[0].nodes, ["d"], "degree ranks it first without MSAGL");
+  const p = t.stops[4];
+  // Shortest by drawn length (native MSAGL Curve.length of each routed edge), not by hop count.
+  const len = (/** @type {number[]} */ es) => es.reduce((sum, i) => sum + Graph.edgeCurve(M, L.edges[i].d).length, 0);
+  const routes = { "a b c d": [0, 1, 2], "a x1 x2 x3 x4 d": [3, 4, 5, 6, 7] };
+  assert.deepEqual(p.edges, routes[p.path.join(" ")], `one of the two routes: ${p.path}`);
+  assert.equal(len(p.edges), Math.min(...Object.values(routes).map(len)));
+  assert.equal(p.caption, "go");
+  assert.equal(p.marks.length, p.path.length);
+  assert.equal(p.marks[0], 0); assert.equal(p.marks.at(-1), 1);
+  for (let i = 1; i < p.marks.length; i++) assert.ok(p.marks[i] > p.marks[i - 1]);
+  // Equal arc-length samples: consecutive chords are nearly equal, and the route starts at a and ends at d.
+  const gaps = p.route.slice(1).map((/** @type {number[]} */ q, /** @type {number} */ i) => Math.hypot(q[0] - p.route[i][0], q[1] - p.route[i][1]));
+  assert.ok(Math.max(...gaps) / Math.min(...gaps) < 1.5, `even route spacing ${Math.min(...gaps)}..${Math.max(...gaps)}`);
+  const near = (/** @type {number[]} */ q, /** @type {string} */ id) => { const n = L.nodes.find((/** @type {any} */ m) => m.id === id); return Math.hypot(q[0] - n.x, q[1] - n.y) <= Math.max(n.w, n.h); };
+  assert.ok(near(p.route[0], "a") && near(p.route.at(-1), "d"));
+  for (const [x, y] of p.route) assert.ok(x >= p.frame.x - 1e-6 && y >= p.frame.y - 1e-6 && x <= p.frame.x + p.frame.w + 1e-6 && y <= p.frame.y + p.frame.h + 1e-6, "the frame holds the route");
+  // Without MSAGL (a page that cannot start the worker) the same tour comes from flattened polylines.
+  const js = Graph.tourSync(null, L, [{ path: ["a", "d"] }]);
+  assert.equal(js.engine.name, "js");
+  assert.deepEqual(js.stops[0].path, p.path);
+  assert.ok(Math.abs(js.stops[0].length - p.length) / p.length < 0.02, `${js.stops[0].length} ≈ ${p.length}`);
+});
+
+test("tourSync walks reversed edges, honours directed tours and rejects unknown stops", () => {
+  const M = msagl(), L = Graph.layoutSync(M, TOUR_GRAPH);
+  const back = Graph.tourSync(M, L, [{ path: ["c", "b"] }]).stops[0];
+  assert.deepEqual(back.path, ["c", "b"]);
+  const n = (/** @type {string} */ id) => L.nodes.find((/** @type {any} */ m) => m.id === id);
+  const d0 = (/** @type {string} */ id, /** @type {number[]} */ q) => Math.hypot(q[0] - n(id).x, q[1] - n(id).y);
+  assert.ok(d0("c", back.route[0]) < d0("b", back.route[0]) && d0("b", back.route.at(-1)) < d0("c", back.route.at(-1)), "a reversed edge is walked from its target");
+  assert.throws(() => Graph.tourSync(M, L, { directed: true, stops: [{ path: ["d", "a"] }] }), /no directed path from d to a/);
+  assert.deepEqual(Graph.tourSync(M, L, { directed: true, stops: [{ path: ["a", "c", "d"] }] }).stops[0].path, ["a", "b", "c", "d"]);
+  assert.throws(() => Graph.tourSync(M, L, [{ node: "zz" }]), /stop 1 names unknown node zz/);
+  assert.throws(() => Graph.tourSync(M, L, [{}, { group: "nope" }]), /stop 2 names unknown group nope/);
+  assert.throws(() => Graph.tourSync(M, L, [{ path: ["a"] }]), /at least two nodes/);
+  assert.throws(() => Graph.tourSync(M, L, []), /non-empty stops/);
+});
+
+test("a compiled tour is stale when its layout or spec changes, and graph/tour.mjs precompiles and checks it", () => {
+  const M = msagl(), L = Graph.layoutSync(M, TOUR_GRAPH), spec = [{ node: "a" }, { path: ["a", "d"] }];
+  const t = Graph.tourSync(M, L, spec);
+  assert.equal(Graph.isTourStale(t, L), false);
+  assert.equal(Graph.isTourStale(t, L, spec), false);
+  assert.equal(Graph.isTourStale(t, L, [{ node: "b" }]), true);
+  assert.equal(Graph.isTourStale(JSON.parse(JSON.stringify(t)), L, { stops: spec }), false, "an array spec and { stops } have the same key");
+  const L2 = Graph.layoutSync(M, { ...TOUR_GRAPH, edges: [...TOUR_GRAPH.edges, ["c", "x4"]] });
+  assert.equal(Graph.isTourStale(t, L2), true);
+  assert.deepEqual(t.spec, Graph.normalizeTourSpec(spec), "the tour keeps its spec so a stale one can be recompiled");
+  const dir = mkdtempSync(join(tmpdir(), "cg-tour-"));
+  try {
+    const lf = join(dir, "l.json"), sf = join(dir, "s.json"), out = join(dir, "t.json"), log = /** @type {string[]} */ ([]);
+    writeFileSync(lf, JSON.stringify(L)); writeFileSync(sf, JSON.stringify(spec));
+    assert.equal(tourCli([lf, sf, "--out", out, "--check"], m => log.push(m)), 1, "a missing tour is stale");
+    assert.equal(tourCli([lf, sf, "--out", out], m => log.push(m)), 0);
+    assert.deepEqual(JSON.parse(readFileSync(out, "utf8")), t);
+    assert.equal(tourCli([lf, sf, "--out", out, "--check"], m => log.push(m)), 0);
+    writeFileSync(lf, JSON.stringify(L2));
+    assert.equal(tourCli([lf, sf, "--out", out, "--check"], m => log.push(m)), 1);
+    assert.match(log.join("\n"), /compiled 2 stops \(1 routed\)/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("the #feature-graph demo data is deterministic and its committed layout is current", () => {
@@ -181,4 +263,23 @@ test("the #feature-graph story quotes the synthetic graph's own numbers and ids"
   const md = read(new URL("../starter/slides.md", import.meta.url));
   const entry = md.slice(md.indexOf("{#feature-graph}"), md.indexOf("{#build-with-the-skill}"));
   for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(entry.includes(fmt(n)), `the summary mentions ${fmt(n)}`);
+});
+
+test("the #feature-graph tour compiles against the committed layout and flies over both payments bridges", () => {
+  const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
+  const src = /const TOUR = (\[[\s\S]*?\n  \]);/.exec(slide);
+  assert.ok(src, "feature-graph.js declares const TOUR = [...]");
+  const tourSpec = vm.runInNewContext(`(${src[1]})`);
+  const layout = JSON.parse(readFileSync(LAYOUT_FILE, "utf8"));
+  const t = Graph.tourSync(msagl(), layout, tourSpec);
+  assert.equal(t.stops.length, 3);
+  assert.equal(t.stops[0].kind, "overview");
+  assert.equal(t.stops[1].nodes.length, facts().hubDependents + 1);
+  const p = t.stops[2];
+  assert.equal(p.kind, "path");
+  const hops = p.path.slice(1).map((/** @type {string} */ id, /** @type {number} */ i) => [p.path[i], id].sort().join(" "));
+  for (const b of BRIDGES) assert.ok(hops.includes([...b].sort().join(" ")), `the route crosses ${b.join(" -> ")}`);
+  assert.ok(p.route.length > 8);
+  // MSAGL's own pageRank finds the synthetic hubs.
+  assert.deepEqual(Graph.tourSync(msagl(), layout, [{ rank: HUBS.length }]).stops[0].nodes.sort(), [...HUBS].sort());
 });

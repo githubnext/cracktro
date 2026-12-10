@@ -340,6 +340,230 @@
     return l;
   }
 
+  // ------------------------------------------------------------------------------------------------------------- tours
+  // A tour is an ordered list of stops through a laid-out graph. tourSync compiles a spec against a layout into a
+  // serializable cracktro-graph-tour (resolved node ids, path edges, framing boxes and a camera route sampled at equal
+  // arc length along the routed edge curves), so the viewer only plays it back. With MSAGL (worker, Node) the curves are
+  // rebuilt as native MSAGL Curves (length, getParameterAtLength, value, reverse) and `rank` stops use MSAGL's pageRank;
+  // without it (M = null) the same geometry comes from flattened polylines and rank falls back to degree.
+  const TOUR_FORMAT = "cracktro-graph-tour";
+  const TOUR_VERSION = 1;
+  const STOP_KEYS = ["node", "nodes", "group", "rank", "path", "neighbors", "caption", "zoom", "padding", "overview"];
+
+  /** Content key of a tour spec against a layout (its key), so a precomputed tour can be checked. */
+  function tourKey(layoutData, spec) {
+    return fnv(JSON.stringify([TOUR_VERSION, MSAGL_VERSION, layoutData?.key || null, normalizeTourSpec(spec)]));
+  }
+  /** True when `tour` was not compiled for `layout` (and, when given, from `spec`). */
+  function isTourStale(tourData, layoutData, spec) {
+    if (!tourData || tourData.format !== TOUR_FORMAT || tourData.version !== TOUR_VERSION) return true;
+    if (tourData.layout !== (layoutData?.key || null)) return true;
+    return spec ? tourData.key !== tourKey(layoutData, spec) : false;
+  }
+  /** An array of stops or { stops, directed } -> { stops, directed } with only the known stop keys. */
+  function normalizeTourSpec(spec) {
+    const s = Array.isArray(spec) ? { stops: spec } : spec || {};
+    if (!Array.isArray(s.stops) || !s.stops.length) throw new Error("CracktroGraph.tour: a tour needs a non-empty stops array");
+    const stops = s.stops.map((st, i) => {
+      if (st == null || typeof st !== "object" || Array.isArray(st)) throw new Error(`CracktroGraph.tour: stop ${i + 1} must be an object`);
+      const o = {};
+      for (const k of STOP_KEYS) if (st[k] !== undefined) o[k] = st[k];
+      return o;
+    });
+    return { stops, directed: !!s.directed };
+  }
+
+  // Edge geometry: an MSAGL Curve (native arc length and sampling) or a flattened polyline with the same interface.
+  function edgeCurve(M, d) {
+    if (M && M.Curve) {
+      const c = new M.Curve(), re = /([MLCZ])([^MLCZ]*)/g;
+      let m, cur = null, start = null;
+      while ((m = re.exec(d || ""))) {
+        const v = m[2].trim() ? m[2].trim().split(/[\s,]+/).map(Number) : [];
+        if (m[1] === "M") { cur = start = new M.Point(v[0], v[1]); continue; }
+        const to = m[1] === "Z" ? start : m[1] === "L" ? new M.Point(v[0], v[1]) : new M.Point(v[4], v[5]);
+        if (m[1] === "C") c.addSegment(new M.BezierSeg(cur, new M.Point(v[0], v[1]), new M.Point(v[2], v[3]), to));
+        else if (to.x !== cur.x || to.y !== cur.y) c.addSegment(M.LineSegment.mkPP(cur, to));
+        cur = to;
+      }
+      return c.segs.length ? c : null;
+    }
+    const pts = pathPoints(d, 8);
+    return pts.length > 1 ? pts : null;
+  }
+  const curveLength = (M, c) => !c ? 0 : M && M.Curve ? c.length : c.reduce((s, p, i) => i ? s + Math.hypot(p[0] - c[i - 1][0], p[1] - c[i - 1][1]) : 0, 0);
+
+  /** Joins oriented edge curves (bridging the gaps through nodes) and samples `n + 1` points at equal arc length. */
+  function sampleRoute(M, parts, n) {
+    if (M && M.Curve) {
+      const all = new M.Curve();
+      for (const p of parts) {
+        const c = p.reverse ? p.curve.reverse() : p.curve;
+        if (all.segs.length) { const e = all.end, s = c.start; if (Math.hypot(e.x - s.x, e.y - s.y) > 1e-6) all.addSegment(M.LineSegment.mkPP(e, s)); }
+        for (const s of c.segs) all.addSegment(s);
+      }
+      const total = all.length, out = [];
+      for (let i = 0; i <= n; i++) { const p = all.value(all.getParameterAtLength(total * i / n)); out.push([r2(p.x), r2(p.y)]); }
+      return { total, points: out };
+    }
+    const pts = [];
+    for (const p of parts) for (const q of p.reverse ? [...p.curve].reverse() : p.curve) pts.push(q);
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = cum[cum.length - 1], out = [];
+    for (let i = 0, j = 1; i <= n; i++) {
+      const at = total * i / n;
+      while (j < pts.length - 1 && cum[j] < at) j++;
+      const a = pts[j - 1], b = pts[j], f = cum[j] > cum[j - 1] ? (at - cum[j - 1]) / (cum[j] - cum[j - 1]) : 0;
+      out.push([r2(a[0] + (b[0] - a[0]) * f), r2(a[1] + (b[1] - a[1]) * f)]);
+    }
+    return { total, points: out };
+  }
+
+  /** Dijkstra over the drawn edge lengths, from node index `a` to `b`; returns [nodes, edges] or null. */
+  function shortestPath(adjacency, weight, count, a, b) {
+    const dist = new Float64Array(count).fill(Infinity), via = new Int32Array(count).fill(-1), done = new Uint8Array(count);
+    const heap = [[0, a]];
+    const push = (x) => { heap.push(x); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => {
+      const top = heap[0], last = heap.pop();
+      if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } }
+      return top;
+    };
+    dist[a] = 0;
+    while (heap.length) {
+      const [d, u] = pop();
+      if (done[u]) continue;
+      done[u] = 1;
+      if (u === b) break;
+      for (const [v, ei] of adjacency[u]) { const nd = d + weight[ei]; if (nd < dist[v]) { dist[v] = nd; via[v] = ei; push([nd, v]); } }
+    }
+    if (!done[b]) return null;
+    const nodes = [b], edges = [];
+    for (let u = b; u !== a;) { const ei = via[u]; edges.push(ei); u = adjacency.other(ei, u); nodes.push(u); }
+    return [nodes.reverse(), edges.reverse()];
+  }
+
+  /**
+   * Compiles a tour spec against a layout. `M` is the msagl namespace or null. spec: an array of stops or
+   * { stops, directed }; each stop is an object with any of: node, nodes (ids), group, rank (top-k nodes by MSAGL's
+   * pageRank, which spreads rank over edges in both directions, so it is undirected centrality), path (ids; the shortest drawn route through them, following edge direction when directed), neighbors,
+   * caption, zoom (max zoom), padding (px); an empty stop (or overview: true) frames the whole graph.
+   */
+  function tourSync(M, layoutData, spec) {
+    const L = validateLayout(layoutData), s = normalizeTourSpec(spec);
+    const nodes = L.nodes, index = new Map(nodes.map((n, i) => [n.id, i]));
+    const live = [];
+    L.edges.forEach((e, i) => { const a = index.get(e.source), b = index.get(e.target); if (a != null && b != null) live.push([i, a, b]); });
+    const curves = new Map(), curveOf = (i) => { if (!curves.has(i)) curves.set(i, edgeCurve(M, L.edges[i].d)); return curves.get(i); };
+    const weight = new Float64Array(L.edges.length);
+    let adjacency = null, ranking = null;
+    const ends = (ei) => [index.get(L.edges[ei].source), index.get(L.edges[ei].target)];
+    const graphAdj = () => {
+      if (adjacency) return adjacency;
+      adjacency = nodes.map(() => []);
+      for (const [i, a, b] of live) {
+        // Drawn length, so the route the camera follows is the shortest one on screen; a hair of cost per hop breaks ties.
+        weight[i] = curveLength(M, curveOf(i)) + 1e-3;
+        adjacency[a].push([b, i]);
+        if (!s.directed) adjacency[b].push([a, i]);
+      }
+      adjacency.other = (ei, u) => { const [a, b] = ends(ei); return u === b ? a : b; };
+      return adjacency;
+    };
+    const rank = () => {
+      if (ranking) return ranking;
+      let score;
+      if (M && M.pageRank && M.Graph) {
+        const g = new M.Graph("tour"), gn = nodes.map(n => g.addNode(new M.Node(n.id)) || g.findNode(n.id));
+        for (const [, a, b] of live) new M.Edge(gn[a], gn[b]);
+        const pr = M.pageRank(g, 0.85);
+        score = gn.map(n => pr.get(n) || 0);
+      } else {
+        score = nodes.map(() => 0);
+        for (const [, a, b] of live) { score[a]++; score[b]++; }
+      }
+      return ranking = nodes.map((_, i) => i).sort((a, b) => score[b] - score[a] || a - b);
+    };
+    const idx = (id, k) => {
+      const i = index.get(String(id));
+      if (i == null) throw new Error(`CracktroGraph.tour: stop ${k + 1} names unknown node ${id}`);
+      return i;
+    };
+
+    const stops = s.stops.map((st, k) => {
+      const set = new Set(), out = { kind: "overview" };
+      for (const id of [].concat(st.node ?? [], st.nodes ?? [])) set.add(idx(id, k));
+      for (const g of [].concat(st.group ?? [])) {
+        let hit = 0;
+        nodes.forEach((n, i) => { if (n.group != null && String(n.group) === String(g)) { set.add(i); hit++; } });
+        if (!hit) throw new Error(`CracktroGraph.tour: stop ${k + 1} names unknown group ${g}`);
+      }
+      if (st.rank > 0) for (const i of rank().slice(0, st.rank)) set.add(i);
+      if (st.neighbors) {
+        const adj = nodes.map(() => []);
+        for (const [, a, b] of live) { adj[a].push(b); adj[b].push(a); }
+        for (const i of [...set]) for (const j of adj[i]) set.add(j);
+      }
+      if (set.size) out.kind = "nodes";
+      if (st.path) {
+        const way = [].concat(st.path).map(id => idx(id, k));
+        if (way.length < 2) throw new Error(`CracktroGraph.tour: stop ${k + 1} path needs at least two nodes`);
+        const adjacency = graphAdj(), pathNodes = [way[0]], pathEdges = [];
+        for (let w = 1; w < way.length; w++) {
+          const leg = shortestPath(adjacency, weight, nodes.length, way[w - 1], way[w]);
+          if (!leg) throw new Error(`CracktroGraph.tour: stop ${k + 1} has no ${s.directed ? "directed " : ""}path from ${nodes[way[w - 1]].id} to ${nodes[way[w]].id}`);
+          pathNodes.push(...leg[0].slice(1)); pathEdges.push(...leg[1]);
+        }
+        for (const i of pathNodes) set.add(i);
+        out.kind = "path";
+        out.path = pathNodes.map(i => nodes[i].id);
+        out.edges = pathEdges;
+        const parts = [], lens = [];
+        pathEdges.forEach((ei, j) => {
+          const c = curveOf(ei);
+          if (!c) { lens.push(0); return; }
+          parts.push({ curve: c, reverse: ends(ei)[0] !== pathNodes[j] });
+          lens.push(curveLength(M, c));
+        });
+        if (parts.length) {
+          const steps = clamp(Math.ceil(lens.reduce((a, b) => a + b, 0) / 24), 8, 96);
+          const r = sampleRoute(M, parts, steps), sum = lens.reduce((a, b) => a + b, 0) || 1;
+          out.route = r.points;
+          out.length = r2(r.total);
+          // Arc fraction at which the camera reaches each path node, so playback can light them in order.
+          let acc = 0;
+          out.marks = [0, ...lens.map(l => Math.round((acc += l) / sum * 1e4) / 1e4)];
+        }
+      }
+      const ids = [...set];
+      if (ids.length) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const i of ids) { const n = nodes[i]; x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2); }
+        for (const [x, y] of out.route || []) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+        out.frame = { x: r2(x0), y: r2(y0), w: r2(x1 - x0), h: r2(y1 - y0) };
+      } else out.frame = { ...(L.bbox || bounds(nodes, L.edges)) };
+      out.nodes = ids.sort((a, b) => a - b).map(i => nodes[i].id);
+      if (st.caption) out.caption = String(st.caption);
+      if (st.zoom > 0) out.zoom = st.zoom;
+      if (st.padding >= 0) out.padding = st.padding;
+      return out;
+    });
+    return {
+      format: TOUR_FORMAT, version: TOUR_VERSION, key: tourKey(L, s), layout: L.key || null, spec: s,
+      engine: { name: M && M.Curve ? "msagl" : "js", version: MSAGL_VERSION, rank: M && M.pageRank ? "pageRank" : "degree" },
+      stops,
+    };
+  }
+
+  /** Throws unless `t` is a cracktro-graph-tour v1 object. */
+  function validateTour(t) {
+    if (!t || t.format !== TOUR_FORMAT) throw new Error(`CracktroGraph: not a ${TOUR_FORMAT} object`);
+    if (t.version !== TOUR_VERSION) throw new Error(`CracktroGraph: unsupported tour version ${t.version}`);
+    if (!Array.isArray(t.stops) || !t.stops.length) throw new Error("CracktroGraph: a tour needs stops");
+    return t;
+  }
+
   // ------------------------------------------------------------------------------------------- async (worker) layout
   const scriptUrl = (name) => new URL(name, SELF_URL || root.location?.href || "about:blank").href;
 
@@ -350,10 +574,10 @@
     return (text, px) => { c.font = `${px}px ${font || "ui-monospace, monospace"}`; const m = c.measureText(text); return { w: m.width, h: px * 1.2 }; };
   }
 
-  /** Source of the dedicated layout worker: loads the vendored MSAGL and this file, then answers one request. */
+  /** Source of the dedicated worker: loads the vendored MSAGL and this file, then answers one layout or tour request. */
   function workerSource(msaglUrl, graphUrl) {
     return `try{importScripts(${JSON.stringify(msaglUrl)},${JSON.stringify(graphUrl)});}catch(e){postMessage({boot:String(e&&e.message||e)});}
-onmessage=function(e){try{postMessage({ok:self.CracktroGraph.layoutSync(self.msagl,e.data.g,e.data.o)});}catch(err){postMessage({error:String(err&&err.message||err)});}};`;
+onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.CracktroGraph.tourSync(self.msagl,d.l,d.s):self.CracktroGraph.layoutSync(self.msagl,d.g,d.o)});}catch(err){postMessage({error:String(err&&err.message||err)});}};`;
   }
 
   /**
@@ -369,24 +593,32 @@ onmessage=function(e){try{postMessage({ok:self.CracktroGraph.layoutSync(self.msa
     const g = normalize(input);
     rest.key = graphKey(g, rest);
     sizeNodes(g, { ...rest, measure: measure || canvasMeasure(font) });
+    return runWorker({ g, o: rest }, signal, "layout");
+  }
+
+  /** Posts one message to a fresh worker (terminated when it answers or on abort) and resolves with its answer. */
+  function runWorker(message, signal, what) {
+    const name = `CracktroGraph.${what}`;
+    if (typeof root.Worker !== "function" || !root.Blob || !root.URL?.createObjectURL)
+      return Promise.reject(new Error(`${name}: Web Workers are unavailable; MSAGL never runs on the main thread (precompute with graph/layout.mjs)`));
     return new Promise((resolve, reject) => {
       if (signal?.aborted) return reject(abortError());
       const url = root.URL.createObjectURL(new root.Blob([workerSource(scriptUrl("msagl.js"), scriptUrl("graph.js"))], { type: "text/javascript" }));
       let w;
       try { w = new root.Worker(url, { name: "cracktro-graph" }); }
-      catch (err) { root.URL.revokeObjectURL(url); return reject(new Error(`CracktroGraph.layout: cannot start the layout worker: ${err.message}`)); }
+      catch (err) { root.URL.revokeObjectURL(url); return reject(new Error(`${name}: cannot start the worker: ${err.message}`)); }
       const done = () => { w.terminate(); root.URL.revokeObjectURL(url); signal?.removeEventListener?.("abort", abort); };
       const abort = () => { done(); reject(abortError()); };
       signal?.addEventListener?.("abort", abort);
-      w.onerror = (e) => { e.preventDefault?.(); done(); reject(new Error(`CracktroGraph.layout: worker failed: ${e.message || "unknown error"}`)); };
+      w.onerror = (e) => { e.preventDefault?.(); done(); reject(new Error(`${name}: worker failed: ${e.message || "unknown error"}`)); };
       w.onmessage = (e) => {
         const d = e.data || {};
         done();
-        if (d.boot) reject(new Error(`CracktroGraph.layout: the worker cannot load the vendored MSAGL (${d.boot}); serve the deck over http(s) or precompute with graph/layout.mjs`));
+        if (d.boot) { const err = new Error(`${name}: the worker cannot load the vendored MSAGL (${d.boot}); serve the deck over http(s) or precompute with graph/layout.mjs`); err.boot = true; reject(err); }
         else if (d.error) reject(new Error(d.error));
         else resolve(d.ok);
       };
-      w.postMessage({ g, o: rest });
+      w.postMessage(message);
     });
   }
   const abortError = () => { const e = new Error("CracktroGraph: layout aborted"); e.name = "AbortError"; return e; };
@@ -425,6 +657,31 @@ onmessage=function(e){try{postMessage({ok:self.CracktroGraph.layoutSync(self.msa
     if (!graph && !o.src) throw new Error(`CracktroGraph: no layout available${reason ? ` (${reason})` : ""}`);
     if (reason) (opts.onStale || (r => root.console?.warn?.(`CracktroGraph: ${r}; laying out in the worker`)))(reason);
     return graph ? layout(graph, { ...(pre?.options || {}), ...opts }) : load(o.src, opts);
+  }
+
+  /**
+   * Compiles a tour for a layout in the worker (native MSAGL curves and pageRank). `spec` is a tour spec, a compiled
+   * tour or the URL of one (graph/tour.mjs output). A compiled tour is reused while it matches the layout; a stale one is
+   * reported through opts.onStale (default: console.warn) and recompiled from its stored spec. When the worker cannot run
+   * (no Workers, file://), the tour compiles on the page without MSAGL: polyline geometry and degree ranking.
+   */
+  async function tour(layoutData, spec, opts = {}) {
+    validateLayout(layoutData);
+    if (typeof spec === "string") spec = await fetchJson(spec);
+    if (spec && spec.format === TOUR_FORMAT) {
+      validateTour(spec);
+      if (!isTourStale(spec, layoutData)) return spec;
+      if (!spec.spec) throw new Error("CracktroGraph.tour: the precomputed tour is stale and stores no spec to recompile");
+      (opts.onStale || (r => root.console?.warn?.(`CracktroGraph: ${r}`)))("the precomputed tour is stale (layout changed); recompiling it (re-run graph/tour.mjs)");
+      spec = spec.spec;
+    }
+    const s = normalizeTourSpec(spec);
+    try { return await runWorker({ op: "tour", l: layoutData, s }, opts.signal, "tour"); }
+    catch (err) {
+      if (err.name === "AbortError") throw err;
+      // Spec errors rethrow from here too; only an unavailable worker changes the result (no MSAGL on the page).
+      return tourSync(null, layoutData, s);
+    }
   }
 
   // ------------------------------------------------------------------------------------------------------------ skins
@@ -595,16 +852,62 @@ onmessage=function(e){try{postMessage({ok:self.CracktroGraph.layoutSync(self.msa
     const setCam = (c, animate) => {
       root.cancelAnimationFrame?.(anim);
       if (!animate || reduced || !root.requestAnimationFrame) { cam = c; draw(); return; }
-      const a = { ...cam }, t0 = root.performance.now(), dur = 450;
+      const a = { ...cam };
+      run([{ dur: 450, at: (e) => { cam = lerpCam(a, c, e); } }]);
+    };
+    const ease = (p) => p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+    // Zoom interpolates in log space so a large zoom change feels uniform.
+    const lerpCam = (a, c, e) => ({ x: a.x + (c.x - a.x) * e, y: a.y + (c.y - a.y) * e, k: Math.exp(Math.log(a.k) + (Math.log(c.k) - Math.log(a.k)) * e) });
+    /** Plays eased legs [{ dur (ms), at(e) }] back to back on one animation frame loop; at(1) always runs. */
+    const run = (legs) => {
+      let i = 0, t0 = root.performance.now();
       const step = (t) => {
-        const p = clamp((t - t0) / dur, 0, 1), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
-        const lk = Math.log(a.k) + (Math.log(c.k) - Math.log(a.k)) * e;
-        cam = { x: a.x + (c.x - a.x) * e, y: a.y + (c.y - a.y) * e, k: Math.exp(lk) };
+        let p = (t - t0) / legs[i].dur;
+        while (p >= 1) {
+          legs[i].at(1);
+          if (++i === legs.length) { R.draw(); return; }
+          t0 += legs[i - 1].dur; p = (t - t0) / legs[i].dur;
+        }
+        legs[i].at(ease(clamp(p, 0, 1)));
         R.draw();
-        if (p < 1) anim = root.requestAnimationFrame(step);
+        anim = root.requestAnimationFrame(step);
       };
       anim = root.requestAnimationFrame(step);
     };
+    /**
+     * Plays one compiled tour stop (tourSync / tour): frames its box and lights its nodes. A path stop with a route first
+     * closes in on the route's start, follows the MSAGL edge curves at constant speed while lighting each path node as the
+     * camera reaches it, then pulls back to the stop's frame. Reduced motion (or animate: false) jumps to the final view.
+     */
+    function playStop(st, o = {}) {
+      root.cancelAnimationFrame?.(anim);
+      selected = -1;
+      const ids = (st.nodes || []).map(id => index.get(String(id))).filter(i => i != null);
+      cap.textContent = st.caption || "";
+      sr.textContent = [o.position, st.caption].filter(Boolean).join(". ");
+      const animate = o.animate !== false;
+      if (!ids.length) { focusSet = null; highlight(); fit(animate); return; }
+      const end = fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, st.zoom ?? o.zoom ?? 2, barSpace());
+      const all = new Set(ids), route = st.route;
+      if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { focusSet = all; highlight(); setCam(end, animate); return; }
+      const path = (st.path || []).map(id => index.get(String(id))), marks = st.marks || [];
+      const near = { x: route[0][0], y: route[0][1], k: clamp(end.k * 3, end.k, Math.max(end.k, st.zoom ?? o.zoom ?? 2)) };
+      const at = (u) => { const f = u * (route.length - 1), j = Math.min(route.length - 2, Math.floor(f)), r = f - j; return [route[j][0] + (route[j + 1][0] - route[j][0]) * r, route[j][1] + (route[j + 1][1] - route[j][1]) * r]; };
+      let lit = -1;
+      const light = (u) => {
+        let n = 0;
+        while (n < path.length && (marks[n] ?? 1) <= u + 1e-9) n++;
+        if (n !== lit) { lit = n; focusSet = new Set(path.slice(0, Math.max(1, n))); R.highlight(focusSet, -1); }
+      };
+      const a = { ...cam };
+      // Constant on-screen speed (about 700 px/s at the follow zoom), clamped so short hops still read and long ones end.
+      const ms = clamp((st.length || 0) * near.k / 0.7, 1200, 4500);
+      run([
+        { dur: 500, at: (e) => { cam = lerpCam(a, near, e); if (lit < 0) light(0); } },
+        { dur: ms, at: (e) => { const [x, y] = at(e); cam = { x, y, k: near.k }; light(e); } },
+        { dur: 600, at: (e) => { cam = lerpCam(near, end, e); if (e === 1) { focusSet = all; R.highlight(all, -1); } } },
+      ]);
+    }
     const toWorld = (sx, sy) => [(sx - W / 2) / cam.k + cam.x, (sy - H / 2) / cam.k + cam.y];
     // The toolbar floats over the top edge; fitted views start below it.
     const barSpace = () => (bar.hidden ? 0 : 44);
@@ -970,6 +1273,8 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
         const c = fitCamera({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, W, H, o.padding ?? 80, o.zoom ?? 2, barSpace());
         setCam(c, o.animate !== false);
       },
+      /** Plays a compiled tour stop; o: { animate, position (announced before the caption), zoom, padding }. */
+      play(stop, o) { playStop(stop, o); },
       caption(text) { cap.textContent = text || ""; if (text) sr.textContent = text; },
       camera() { return { ...cam }; },
       describe() {
@@ -1000,7 +1305,7 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
   /**
    * A deck slide that lays out (or loads) a graph on first entry and mounts a viewer.
    * o: { id, title, graph | layout | precomputed | src (see resolve()), options (layout options), skin, renderer, threshold, story: [{ focus, neighbors,
-   *      caption, zoom }], notes, group, className, embed }.
+   *      caption, zoom }], tour (a tour spec, compiled tour or its URL; see tour(); replaces story), notes, group, className, embed }.
    */
   function slide(o) {
     const doc = root.document;
@@ -1015,9 +1320,13 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       style: `display:grid;grid-template-rows:${o.title ? "auto 1fr" : "1fr"};gap:10px;padding:${o.embed ? "0" : "56px 56px 36px"};box-sizing:border-box;height:100%;`,
     }, o.title ? h("h2", { style: "margin:0;font:700 44px/1.1 var(--display, var(--sans));" }, o.title) : null, box);
     const story = o.story || [];
-    let v = null, step = 0, pending = null, ctrl = null;
+    let v = null, step = 0, pending = null, ctrl = null, compiled = null;
+    // Stop count before the tour compiles comes from its spec; a tour URL counts once loaded.
+    const count = () => !o.tour ? story.length : compiled ? compiled.stops.length
+      : Array.isArray(o.tour) ? o.tour.length : (o.tour.stops || []).length || 1;
     const apply = () => {
       if (!v) return;
+      if (o.tour) { const st = compiled?.stops[step]; if (st) v.play(st, { position: `Stop ${step + 1} of ${compiled.stops.length}` }); return; }
       const s = story[step];
       if (!s) { v.focus(null); v.caption(""); return; }
       v.focus(s.focus ?? null, { neighbors: s.neighbors, zoom: s.zoom });
@@ -1030,6 +1339,10 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       const data = await resolve(o, { ...opt, onStale: (r) => { status.textContent = "Laying out graph (precomputed layout is stale)…"; root.console?.warn?.(`CracktroGraph: ${r}`); } });
       status.textContent = "";
       v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels });
+      if (o.tour) {
+        compiled = await tour(data, o.tour, { signal: ctrl?.signal });
+        step = Math.min(step, compiled.stops.length - 1);
+      }
       apply();
       return v;
     })().catch(err => {
@@ -1042,18 +1355,19 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       ready: () => ensure(),
       enter() { ensure(); },
       leave() { if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); },
-      onNext() { if (step < story.length - 1) { step++; apply(); return true; } return false; },
+      get tour() { return compiled; },
+      onNext() { if (step < count() - 1) { step++; apply(); return true; } return false; },
       onPrev() { if (step > 0) { step--; apply(); return true; } return false; },
       describe() { return v?.describe(); },
     };
-    if (story.length > 1) s.steps = () => [step, story.length - 1];
+    if (o.tour || story.length > 1) s.steps = () => [step, count() - 1];
     return s;
   }
 
   return {
     FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
-    layoutSync, layout, workerSource, load, resolve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
+    layoutSync, layout, workerSource, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
     arrowPoints, view, slide, injectCss,
   };
 });
