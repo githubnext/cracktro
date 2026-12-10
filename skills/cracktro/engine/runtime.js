@@ -1178,6 +1178,9 @@
     }
     return g;
   };
+  // Every slide animation loops at most this many times per visit, then holds its finished frame: infinite CSS and Web
+  // Animations in the current slide are capped by the frame loop, and aw.process / aw.race stop after this many cycles.
+  const MAX_LOOPS = 3;
   const awEase = (/** @type {number} */ u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
   // Start time of each step (ms from cycle start) and when the last one ends; a step lasts s[2] or `step`.
   /** @param {readonly CracktroDeck.AwStep[]} seq @param {number} start @param {number} step */
@@ -1207,7 +1210,8 @@
     const sel = clear.map(c => "." + c).join(", ");
     let t0 = 0,
       cyc = -1,
-      popK = -1;
+      popK = -1,
+      held = false;
     /** @param {string | readonly string[]} nids */
     const light = nids => {
       for (const n of [].concat(/** @type {any} */ nids)) {
@@ -1226,7 +1230,13 @@
         return;
       }
       if (!t0) t0 = t;
-      const e = t - t0,
+      // after MAX_LOOPS cycles the flow holds the last frame of the final cycle (every node lit, the dot hidden)
+      const last = MAX_LOOPS * cycle - 1;
+      if (t - t0 >= last) {
+        if (held) return;
+        held = true;
+      }
+      const e = Math.min(t - t0, last),
         c = Math.floor(e / cycle),
         u = e % cycle;
       if (o.onFrame) o.onFrame(e, c);
@@ -1282,6 +1292,7 @@
       reset() {
         t0 = 0;
         cyc = -1;
+        held = false;
       },
       get cycleIndex() {
         return cyc;
@@ -1472,9 +1483,10 @@
       },
       tick(t) {
         if (!t0) t0 = t + delay;
-        const e = t - t0;
+        const lap = slow.ms + rest,
+          e = Math.min(t - t0, MAX_LOOPS * lap - 1); // holds both full trays after MAX_LOOPS laps
         if (e < 0) return;
-        const loop = e % (slow.ms + rest);
+        const loop = e % lap;
         if (loop < 30 && (nA || nB)) {
           nA = nB = 0;
           a.tray.replaceChildren();
@@ -5768,12 +5780,38 @@
       const remaining = slides[cur]?.remaining?.() ?? 0;
       return Number.isFinite(remaining) && remaining > 0;
     };
+    // Infinite CSS and Web Animations in the current slide play MAX_LOOPS iterations per visit, then hold their last
+    // frame. loopCaps remembers the capped ones per slide so entering it again restarts their count; settling and
+    // exports ignore them like the infinite loops they replace.
+    /** @type {WeakSet<Animation>} */
+    const loopCapped = new WeakSet();
+    /** @type {WeakMap<Element, Set<Animation>>} */
+    const loopCaps = new WeakMap();
+    let loopSweep = -Infinity;
+    const capLoops = (/** @type {Element} */ el, /** @type {number} */ t) => {
+      if (t - loopSweep < 400) return;
+      loopSweep = t;
+      for (const a of el.getAnimations?.({ subtree: true }) || []) {
+        const fx = a.effect;
+        if (loopCapped.has(a) || !fx || fx.getTiming().iterations !== Infinity) continue;
+        const { fill } = fx.getTiming();
+        fx.updateTiming({ iterations: MAX_LOOPS, fill: fill === "backwards" ? "both" : fill === "none" || fill === "auto" ? "forwards" : fill });
+        loopCapped.add(a);
+        let set = loopCaps.get(el);
+        if (!set) loopCaps.set(el, (set = new Set()));
+        set.add(a);
+      }
+    };
+    const restartLoops = (/** @type {Element} */ el) => {
+      const set = loopCaps.get(el);
+      if (set) for (const a of set) a.playState === "idle" ? set.delete(a) : (a.currentTime = 0);
+    };
     const settlement = createSettler(
       () => ({ index: cur, id: slides[cur]?.id || "", steps: slideSteps() }),
       () => cur < 0 || !!document.getElementById("cracktro-loader") || document.fonts?.status === "loading" ||
         (!readingMode && (!!redT || timedPending() ||
           [...(slides[cur]?.el.querySelectorAll("img") || [])].some(img => !img.complete) ||
-          [slides[cur]?.el, wash, progress, dots, stp].some(el => (el?.getAnimations?.({ subtree: true }) || []).some(a =>
+          [slides[cur]?.el, wash, progress, dots, stp].some(el => (el?.getAnimations?.({ subtree: true }) || []).some(a => !loopCapped.has(a) &&
             (a.pending || a.playState === "running") && Number.isFinite(a.effect?.getComputedTiming().endTime))))),
       state => dispatchEvent(new CustomEvent("cracktro:settled", { detail: state }))
     );
@@ -5877,6 +5915,7 @@
       else if (r) clockOff = r.off + performance.now() - r.at;
       else {
         clockOff = 0;
+        restartLoops(el);
         slides[n].enter?.(dir);
       }
       chrome(n);
@@ -8693,7 +8732,7 @@
     const pdfSettle = async el => {
       for (const a of el.getAnimations({ subtree: true }))
         try {
-          if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+          if (a.effect?.getComputedTiming().endTime !== Infinity && !loopCapped.has(a)) a.finish();
         } catch {}
       await pdfFrame();
     };
@@ -9912,6 +9951,7 @@
 
       if (capOn) capFrame();
       if (!lobby && !parked() && !evdOpen() && !pdfStill) slides[cur]?.tick?.(clockPin ?? t - clockOff);
+      if (!lobby && cur >= 0) capLoops(slides[cur].el, t);
       paintSteps();
       if (PRESENTER) pvTick();
       settlement.frame();

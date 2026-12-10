@@ -878,12 +878,13 @@ declare namespace CracktroDeck {
     readonly end: number;
     /** Cycle length (end + hold). */
     readonly cycle: number;
-    /** Call from the slide's `tick(t)`. */
+    /** Call from the slide's `tick(t)`. After three cycles it holds the last frame of the third. */
     tick(t: number): void;
     /** Lights node(s) and their lanes. */
     light(nodes: string | readonly string[]): void;
     /** Call from the slide's `enter`: restarts at cycle 0. */
     reset(): void;
+    /** Current cycle, 0 to 2 (cycles stop after three). */
     readonly cycleIndex: number;
   }
 

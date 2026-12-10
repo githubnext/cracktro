@@ -39,7 +39,7 @@ Thresholds are runaway bounds, not tuning targets. Change a default only with me
 
 ## Fix patterns
 
-- Hidden slides stay in the DOM with `visibility: hidden`; the runtime pauses every CSS animation (and `::before`/`::after`) outside `.active`/`.leaving`, so infinite CSS loops need no cleanup. Scope entry effects to `.active` (mechanics.md).
+- Hidden slides stay in the DOM with `visibility: hidden`; the runtime pauses every CSS animation (and `::before`/`::after`) outside `.active`/`.leaving`, and caps every infinite CSS or Web Animation in the current slide at three iterations per visit, so infinite CSS loops need no cleanup. Scope entry effects to `.active` (mechanics.md).
 - Web Animations (`el.animate`), `setInterval`, `setTimeout` chains and rAF loops are not paused: drive them from `tick` (runs only for the current slide), or stop them when `enter` runs again and keep them bounded.
 - The background canvas renders base fill and glows at quarter resolution and repaints the grid only when its size, angle or colour changes; keep any new full-screen drawing cached or low-resolution.
 - Canvas `shadowBlur` re-blurs the shape's whole bounding box on every draw, in software on the main thread. Bake static glows once into an offscreen sprite and `drawImage` it; for moving or rotating outlines draw the glow as faint wider strokes (#supply-chain-hardening does both).
