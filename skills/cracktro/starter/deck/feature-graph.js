@@ -36,7 +36,6 @@
       background: #010409d0; box-shadow: 0 0 0 100vmax #010409d0; }
     .ct-graph-host { position: relative; min-height: 0; }
     .ct-graph-host > .cg-embed { height: 100%; }
-    .ct-graph-host .cg-cap { font-size: 24px; }
     .ct-graph-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     .ct-graph-wait[hidden] { display: none; }
   `,
@@ -64,7 +63,7 @@
             skin: "deck",
             tour: new URL("assets/graph/synthetic-deps.tour.json", base()).href,
             embed: true,
-            // Fitted views, the toolbar and the caption stay clear of the floating header and the bottom margin.
+            // Fitted views stay clear of the floating header and the bottom margin.
             inset: () => {
               const b = board.getBoundingClientRect(), s = b.height / (board.offsetHeight || b.height || 1);
               return { top: header.getBoundingClientRect().bottom - b.top + 12 * s, bottom: 48 * s };

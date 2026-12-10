@@ -972,8 +972,6 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg .cg-a.on{fill:var(--cg-accent);fill-opacity:1}
 .cg .cg-n.on{stroke:var(--cg-accent);stroke-width:2.5}
 .cg .cg-n.sel{stroke-width:3.5}
-.cg-cap{position:absolute;left:12px;bottom:10px;max-width:70%;padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--cg-bg) 80%,transparent);font-size:15px;pointer-events:none}
-.cg-cap:empty{display:none}
 .cg-bar{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--ui-line,#3d444d);border-radius:8px;background:var(--ui-bg,#151b23cc);color:var(--ui-fg,#9198a1);font:500 12px/1 var(--mono,ui-monospace,monospace);cursor:default;z-index:1}
 .cg-bar[hidden]{display:none}
 .cg-bar button{min-width:28px;height:28px;padding:0 6px;border:1px solid transparent;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer;transition:color .2s,border-color .2s}
@@ -1029,7 +1027,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
    * Mounts a viewer for `layout` in `el`. Options: renderer (auto|svg|webgl), threshold, skin (name|object),
    * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), onSelect(node|null),
    * inset ({ top, bottom } in screen px, or a function returning it): bands covered by content overlaid on the viewer
-   * (a full-bleed slide's title), kept clear by fitted views, the toolbar and the caption; ignored in full screen.
+   * (a full-bleed slide's title), kept clear by fitted views and the toolbar; ignored in full screen.
    * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), describe(), resize(), destroy() }.
    */
   function view(el, layoutData, opts = {}) {
@@ -1041,7 +1039,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     const host = h("div", { class: "cg", "data-skin": skin.name, tabindex: "0", role: "application", "aria-roledescription": "graph", style: { width: "100%", height: "100%", ...skinVars(skin) } });
     el.appendChild(host);
     const sr = h("div", { class: "cg-sr", "aria-live": "polite" });
-    const cap = h("div", { class: "cg-cap" });
+    let capText = ""; // the current stop caption: announced to screen readers and returned by describe(), never drawn
 
     const nodes = L.nodes, edges = L.edges, index = new Map(nodes.map((n, i) => [n.id, i]));
     const groups = groupIndex(nodes);
@@ -1066,7 +1064,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     fsBtn.setAttribute("aria-pressed", "false");
     if (opts.fullscreen !== false) bar.insertBefore(fsBtn, search);
     if (opts.controls === false) bar.hidden = true;
-    host.append(sr, cap, bar);
+    host.append(sr, bar);
     host.dataset.renderer = kind;
     let lastQuery = "", matchAt = -1;
     search.addEventListener("keydown", (e) => {
@@ -1137,7 +1135,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       root.cancelAnimationFrame?.(anim);
       selected = -1;
       const ids = (st.nodes || []).map(id => index.get(String(id))).filter(i => i != null);
-      cap.textContent = st.caption || "";
+      capText = st.caption || "";
       sr.textContent = [o.position, st.caption].filter(Boolean).join(". ");
       const animate = o.animate !== false;
       if (!ids.length) { focusSet = null; highlight(); fit(animate, TOUR_MOVE, o.onArrive); return; }
@@ -1172,11 +1170,9 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const i = fsOverlay ? null : typeof opts.inset === "function" ? opts.inset() : opts.inset;
       return { top: Math.max(0, +(i?.top) || 0), bottom: Math.max(0, +(i?.bottom) || 0) };
     };
-    // The toolbar and caption sit just inside the overlaid bands.
+    // The toolbar sits just inside the overlaid top band.
     const place = () => {
-      const i = insets(), k = scale();
-      bar.style.top = `${10 + i.top / k}px`;
-      cap.style.bottom = `${10 + i.bottom / k}px`;
+      bar.style.top = `${10 + insets().top / scale()}px`;
     };
     const fit = (animate, dur, done) => setCam(fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom), animate, dur, done);
     const zoomAt = (f, sx = W / 2, sy = H / 2) => {
@@ -1545,11 +1541,11 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       },
       /** Plays a compiled tour stop; o: { animate, position (announced before the caption), zoom, padding, onNode(k, count), onArrive() }. */
       play(stop, o) { playStop(stop, o); },
-      caption(text) { cap.textContent = text || ""; if (text) sr.textContent = text; },
+      caption(text) { capText = text || ""; if (text) sr.textContent = text; },
       camera() { return { ...cam }; },
       describe() {
         if (selected >= 0) return describeNode(selected);
-        if (cap.textContent) return cap.textContent;
+        if (capText) return capText;
         return `Graph: ${nodes.length} nodes, ${edges.length} edges, ${L.engine?.algorithm || "precomputed"} layout, ${kind} renderer`;
       },
       resize,

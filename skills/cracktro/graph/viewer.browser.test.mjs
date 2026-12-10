@@ -119,7 +119,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         out.tour = { engine: tl.engine.name, kinds: tl.stops.map(x => x.kind).join(), ends: [tl.stops[1].path[0], tl.stops[1].path.at(-1)].join(), routed: tl.stops[1].route.length > 1 };
         const heard = [];
         v.play(tl.stops[1], { position: "Stop 2 of 2", onNode: (k, n) => heard.push(k + "/" + n), onArrive: () => heard.push("arrive") });
-        out.play = { cap: document.querySelector("#a .cg-cap").textContent, sr: document.querySelector("#a .cg-sr").textContent };
+        out.play = { drawn: !!document.querySelector("#a .cg-cap"), sr: document.querySelector("#a .cg-sr").textContent };
         await new Promise(r => setTimeout(r, 8000));
         out.heard = { got: heard.join(), want: [...tl.stops[1].path.map((_, k) => k + "/" + tl.stops[1].path.length), "arrive"].join() };
         const fr = tl.stops[1].frame, cm = v.camera();
@@ -131,7 +131,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const sc = document.createElement("div");
         sc.style.cssText = "position:relative;width:1200px;height:700px;transform:scale(.5);transform-origin:0 0";
         document.body.appendChild(sc);
-        const bs = G.slide({ id: "b", title: "Bleed", layout: ${JSON.stringify(PRE)}, bleed: true });
+        const bs = G.slide({ id: "b", title: "Bleed", layout: ${JSON.stringify(PRE)}, bleed: true, tour: [{ caption: "Spoken" }] });
         bs.el.style.cssText += ";position:absolute;inset:0";
         sc.appendChild(bs.el);
         bs.enter(); await bs.ready();
@@ -143,6 +143,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
           fills: Math.abs(vr.top - sr.top) < 1 && Math.abs(vr.height - sr.height) < 1,
           overlaid: tr.top >= vr.top && tr.bottom <= vr.bottom,
           noBar: getComputedStyle(bs.el.querySelector(".cg-bar")).display === "none",
+          noCaption: !bs.el.querySelector(".cg-cap") && bs.describe() === "Spoken" && bs.el.querySelector("[aria-live]")?.textContent.includes("Spoken"),
           clear: nodes.length > 0 && nodes.every(n => n.top >= tr.bottom && n.bottom <= vr.bottom),
         };
         out.msaglOnPage = !!window.__msaglOnPage;
@@ -172,11 +173,11 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.slide, { caption: "The API", steps: [0, 1], next: true, after: [1, 1], title: "Deps" });
     assert.equal(r.embed, 400, "a titleless embed gives the viewer its full height");
     assert.deepEqual(r.tour, { engine: "msagl", kinds: "overview,path", ends: "api,db", routed: true }, "the tour compiles with MSAGL in the worker");
-    assert.deepEqual(r.play, { cap: "API to DB", sr: "Stop 2 of 2. API to DB" }, "a stop announces its position and caption");
+    assert.deepEqual(r.play, { drawn: false, sr: "Stop 2 of 2. API to DB" }, "a stop announces its position and caption to screen readers only");
     assert.deepEqual(r.played, { on: true, framed: true }, "the camera flies the route and ends framing the lit path");
     assert.equal(r.heard.got, r.heard.want, "onNode fires once per path node as it lights, then onArrive once the camera settles");
     assert.deepEqual(r.tourSlide, { steps: [0, 1], first: "One", next: true, second: "Two", lit: 3, end: false, compiled: "msagl" });
-    assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock and frames the graph below the title");
+    assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
     assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
   } finally {
     await browser.close();

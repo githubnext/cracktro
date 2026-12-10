@@ -11,7 +11,7 @@ The pieces:
 | Layout | [MSAGL](https://github.com/microsoft/msagljs)'s layout engine (`@msagl/core`), vendored as `engine/msagl.js`. It runs only in a dedicated Web Worker, or offline in Node through `graph/layout.mjs`. |
 | Viewer | A Cracktro viewer that can be reskinned. It draws with SVG for small graphs and WebGL for large ones. All DOM is built with the Cracktro UI framework (`CracktroDeck.h` / `CracktroDeck.s`, `--ui-*` tokens). |
 | Precompute | `graph/layout.mjs` writes the layout ahead of time, as a packed `.cgl` file or JSON. The slide draws it on first entry with no layout wait, and lays out again in the worker only when it is stale. **This is the recommended way to ship any graph.** |
-| Slide | `CracktroGraph.slide()`: a deck slide with story steps that focus nodes, show a caption and zoom. |
+| Slide | `CracktroGraph.slide()`: a deck slide with story steps that focus nodes, announce a caption and zoom. |
 
 ## Rules
 
@@ -82,8 +82,8 @@ instead of a `story` (see Tours).
 
 ## Tours
 
-A tour is an ordered list of stops that the slide steps through with → / ←. Each stop is framed, highlighted and
-captioned. Path stops fly the camera along the routed edge curves from one node to the next.
+A tour is an ordered list of stops that the slide steps through with → / ←. Each stop is framed and highlighted, and its
+caption is announced to screen readers (it is never drawn: the slide's title and speaker notes carry the story). Path stops fly the camera along the routed edge curves from one node to the next.
 
 ```js
 CracktroDeck.slide(G.slide({
@@ -130,7 +130,7 @@ Tour moves are deliberately slower than manual zoom and pan (about 1.4 s per mov
 audience can follow the camera. `onNode(k, count)` fires as path node `k` lights up and `onArrive()` once the camera
 settles; a stop interrupted by the next press never arrives. `slide()` forwards them as `onNode(k, count, index)` and
 `onStop(stop, index)`, the hooks for sound cues. With
-`prefers-reduced-motion`, or `animate: false`, it jumps straight to the frame. Every stop sets the caption and
+`prefers-reduced-motion`, or `animate: false`, it jumps straight to the frame. Every stop sets the caption (accessibility only, never drawn) and
 announces "Stop n of N. caption" in the viewer's `aria-live` region. `slide.tour` returns the compiled tour once it
 is loaded.
 
@@ -276,6 +276,8 @@ caption(text), play(stop, opts), camera(), describe(), resize(), fullscreen(on?)
   Escape clears) and a node-count and renderer label. It is styled only with the deck's `--ui-line`, `--ui-bg`,
   `--ui-fg`, `--ui-hi` and `--ui-accent` tokens, so it matches the rest of the deck chrome. Fitted views start below
   the toolbar.
+- **Captions** are for accessibility only: story and tour captions (and `caption(text)`) are announced in the
+  viewer's `aria-live` region and returned by `describe()`, never drawn over the graph.
 - **Interaction:** drag to pan, wheel to zoom, double-click to fit, and click a node to select it and its neighbors.
   Keys on the focused viewer: `+` / `-` zoom, `0` fit, arrow keys pan, `[` / `]` cycle through the selected node's neighbors (or all nodes), `f` full screen, Escape clears.
 - **Full screen** (`fullscreen: false` removes the button and the `f` key): the viewer fills the whole screen at the
@@ -287,8 +289,8 @@ caption(text), play(stop, opts), camera(), describe(), resize(), fullscreen(on?)
   exits first.
 - **Full bleed** for large graphs: `slide({ bleed: true })` makes the viewer fill the whole slide and floats the
   title over it. `view(el, layout, { inset })` (or `slide({ inset })` for embeds that lay out their own title) takes
-  `{ top, bottom }` in screen px, or a function that returns it. Those bands stay drawable, but the toolbar and caption
-  (when shown) move inside them and fits and tour stops frame the space between, so nothing lands under the title. Full screen
+  `{ top, bottom }` in screen px, or a function that returns it. Those bands stay drawable, but the toolbar
+  (when shown) moves inside them and fits and tour stops frame the space between, so nothing lands under the title. Full screen
   ignores the insets.
   The host is `role="application"`, and selections are announced in an `aria-live` region. `describe()` gives a
   text summary for the reading view.
