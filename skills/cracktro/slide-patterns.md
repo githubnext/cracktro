@@ -34,6 +34,7 @@ materially different visualizations.
 | "Agents and people hand work to each other" | Swimlane hand-off loop | `#event-driven-hand-offs`, `#daily-improvers`, `#terminal-stylist`, `#delight` (`polishLoop`) |
 | "Data crosses a trust boundary only here" | Boundary map with travelling packets | `#safety-and-control` `sec`, `#memory-with-a-history` `mhl`, `#distributed-tracing` `dtr`, `#github-app-permissions` |
 | "An attack is tried and stopped" | Scenario console | `#agentic-attacks` `atk`, `#integrity-filtering` `igf` |
+| "Watch the code become the result" (build-up, compile, walkthrough, run) | Kinetic code story (`kinetic.md`): declarative panels and beats, no per-slide animation code | starter `#feature-kinetic`; `kinetic/examples/` scenes |
 | "Layers protect a core" | Physical metaphor on canvas | No current reference slide |
 | "This line triggers this rule and this fix" | Trace across panels | `#actions-linting` `awl` |
 | "Outcomes improve together over time" | Animated dashboard | `#turn-workflow-to-value` `tv` |

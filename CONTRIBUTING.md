@@ -93,6 +93,7 @@ built-in Node tests do not depend on the linter.
 | Slide staleness | `skills/cracktro/build/staleness.js`, `skills/cracktro/staleness/` and `skills/cracktro/staleness.md` | Evidence field parsing, Git drift collection, score bounds, verification baselines, freshness workflow template |
 | Micro-simulators | `skills/cracktro/engine/sim.js`, `engine/sim.proto`, `skills/cracktro/sim.mjs`, `skills/cracktro/sim/` and `skills/cracktro/simulator.md` | Worker transport, JSON wire contract, clock, backpressure, slide lifecycle |
 | Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
+| Kinetic code stories | `skills/cracktro/engine/kinetic.js`, `skills/cracktro/kinetic/` (demo deck, tests, `research.md`) and `skills/cracktro/kinetic.md` | Declarative scenes and beats, FLIP layouts, line diffs and keys, WAAPI timelines, seek and cancel, reduced motion, slide hooks |
 | Graphs | `skills/cracktro/engine/graph.js`, vendored `engine/msagl.js` (from `graph/vendor.mjs`), `skills/cracktro/graph/`, `skills/cracktro/graph.md` and `skills/cracktro/diagram-layout.md` | Worker-only layout, authoring-time static diagrams (`graph/diagram.mjs`), precompute keys and staleness, SVG/WebGL viewer, skins, MSAGL pins and licenses |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
 
@@ -141,6 +142,16 @@ load rather than worker startup. It skips without a browser:
 ```bash
 node --test skills/cracktro/engine/sim.test.mjs
 node --test skills/cracktro/engine/sim.browser.test.mjs
+```
+
+Kinetic code stories are tested in Node for the pure layer (ranges, line diffs,
+layouts, anchors, presets) and, when Chrome is available, against the demo deck
+in `skills/cracktro/kinetic/examples/` (stepping, interruption, seek, replay,
+cleanup, per-beat cost, reduced motion on a narrow viewport):
+
+```bash
+node --test skills/cracktro/kinetic/kinetic.test.mjs
+node --test skills/cracktro/kinetic/kinetic.browser.test.mjs
 ```
 
 To debug a rendering defect at a step or mid-animation, serve a deck and run

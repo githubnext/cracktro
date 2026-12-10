@@ -136,7 +136,8 @@ talk content.
 - `<deck>/fonts/`, `assets/avatars/`, `pdf.js`: shipped engine assets and
   licences. `uas*.js` and `assets/uas/` power the UAS explorer
   (`uas-explorer.md`) and load only on a slide that uses it. `graph.js` with the vendored `msagl.js` layout engine draws
-  graphs, including massive ones (`graph.md`), and loads only on a slide that uses it. Host-owned diagrams, social cards, voice clips or extensions
+  graphs, including massive ones (`graph.md`), and loads only on a slide that uses it. `kinetic.js` animates code stories
+  (`kinetic.md`) and loads only where a deck or slide opts in. Host-owned diagrams, social cards, voice clips or extensions
   follow its own content policy, not gh-aw's asset whitelist.
 - `<skill-dir>/build/`: layout/parser helpers, framework-neutral metadata
   API/CLI, Vite plugin and Astro adapter; see `setup.md` Build integration.
@@ -173,6 +174,7 @@ talk content.
 | `diagnose.md` | Finding, explaining and fixing rendering or step-accessibility defects at any step or animation sub-step; the `verify/diagnose.mjs` CLI. |
 | `simulation/SKILL.md` | Designing a simulation slide: one causal mental model, ideation patterns, rules, self-review, research references. Read before `simulator.md`. |
 | `lean.md` | Formalizing and proving the math in simulators, evidence panels, tooltips, data slides and story ledgers with Lean 4. |
+| `kinetic.md` | Animated code explanations: declarative scenes of code, text, trace and diagram panels with line reveals, typing, focus, morphing, layouts, connectors, transfers and six choreography presets (code-to-execution and others); timing ranges and anti-patterns. Research in `kinetic/research.md`. |
 | `simulator.md` | Simulation-driven slides: authoring a micro-simulator (worker model, gRPC/JSON contract, clock, cancellation) and binding its state to a slide. |
 | `uas-explorer.md` | Story-driven explorers over recorded agent sessions (UAS): acquiring and sanitizing recordings, story steps, views, timeline tracks, new modules. |
 | `graph.md` | Any slide about connections (dependency networks, call graphs, service, org or ownership maps) beyond about 40 nodes, or graphs the audience explores; built for thousands of nodes: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`, packed `.cgl`; precompute so graphs appear instantly), story steps, graph tours with routed fly-throughs (`graph/tour.mjs`), upgrading MSAGL. |
