@@ -1080,6 +1080,9 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg-find li em{margin-left:auto;font-style:normal;opacity:.6;font-size:11px}
 .cg-find li b{color:var(--ui-accent,#3fb950);font-weight:700}
 .cg-find li[aria-selected=true],.cg-find li:hover{background:var(--ui-line,#3d444d)}
+/* light bands: the graph's own toolbar and search match the deck dock's light chrome */
+body.light .cg-bar,body.light .cg-find{--ui-line:#9ea7b3;--ui-bg:#e6eaefee;--ui-fg:#424a53;--ui-hi:#1f2328;--ui-accent:#1a7f37}
+body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{background:#d1d9e0}
 .cg-screen{position:fixed;inset:0;display:grid}
 .cg-fs{position:fixed;inset:0;z-index:2147483000;display:flex}
 .cg-fs>.cg{flex:1 1 auto;width:100%;height:100%}
@@ -1552,11 +1555,21 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       return `${n.label}${n.group != null ? ` (${n.group})` : ""}: ${out.length} neighbor${out.length === 1 ? "" : "s"}${out.length ? ` — ${out.slice(0, 8).join(", ")}${out.length > 8 ? ", …" : ""}` : ""}${openable(i) ? ". Enter shows evidence." : ""}`;
     };
 
+    // theme
+    // The WebGL renderer resolves its colors to numbers, so a viewer mounted under another band's scheme (a slide built
+    // ahead of time) would keep stale colors; each resize (entering or leaving full screen or the window-sized layer)
+    // re-reads them when the host's resolved colors differ. The SVG renderer follows through CSS alone.
+    const CG_VARS = ["--cg-bg", "--cg-fg", "--cg-node", "--cg-stroke", "--cg-edge", "--cg-edge-opacity", "--cg-accent", ...(skin.palette || PALETTE).map((_, i) => `--cg-p${i}`)];
+    const themeSig = () => { const cs = root.getComputedStyle(host); return [cs.color, cs.fontFamily, ...CG_VARS.map(v => cs.getPropertyValue(v))].join("|"); };
+    let themeKey = themeSig();
+    const syncTheme = () => { const k = themeSig(); if (k !== themeKey) { themeKey = k; R.theme?.(); } };
+
     // resize
     const resize = () => {
       const r = host.getBoundingClientRect();
       const first = W === 1 && H === 1, pw = W, ph = H;
       W = Math.max(1, r.width); H = Math.max(1, r.height);
+      syncTheme();
       R.resize(); place();
       if (first) { fit(false); return; }
       // Keep the same part of the graph in view when the viewer grows or shrinks (full screen, window resize).
@@ -1579,19 +1592,25 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     const onFsKey = (e) => { if (e.key === "Escape" && fsOverlay && !e.defaultPrevented && e.target?.tagName !== "INPUT") { e.preventDefault(); e.stopPropagation(); setFullscreen(false); } };
     // The deck listens for navigation keys on the document; the slide underneath must not change while the overlay is up.
     const fsContain = (e) => e.stopPropagation();
+    // The overlay copies the page's look where the viewer sits: its first opaque background up the tree (or a
+    // translucent one made solid), its text color and the deck's type and accent tokens.
+    const FS_VARS = ["--sans", "--mono", "--display", "--c"];
+    const fsStyle = () => {
+      const cs = root.getComputedStyle(el);
+      let bg = "", tint = "";
+      for (let n = el; n && n.nodeType === 1 && !bg; n = n.parentElement) {
+        const b = root.getComputedStyle(n).backgroundColor, a = alpha(b);
+        if (a >= 1) bg = b; else if (a > 0 && !tint) tint = solid(b);
+      }
+      const style = { background: bg || tint || "#0d1117", color: cs.color, fontFamily: cs.fontFamily };
+      for (const v of FS_VARS) { const x = cs.getPropertyValue(v).trim(); if (x) style[v] = x; }
+      return style;
+    };
     function setFullscreen(on) {
       on = !!on;
       if (on === !!fsOverlay) return on;
       if (on) {
-        const cs = root.getComputedStyle(el);
-        let bg = "", tint = "";
-        for (let n = el; n && n.nodeType === 1 && !bg; n = n.parentElement) {
-          const b = root.getComputedStyle(n).backgroundColor, a = alpha(b);
-          if (a >= 1) bg = b; else if (a > 0 && !tint) tint = solid(b);
-        }
-        bg ||= tint || "#0d1117";
-        const style = { background: bg, color: cs.color, fontFamily: cs.fontFamily };
-        for (const v of ["--sans", "--mono", "--display", "--c"]) { const x = cs.getPropertyValue(v).trim(); if (x) style[v] = x; }
+        const style = fsStyle();
         fsReturn = doc.activeElement;
         fsMark = doc.createComment("cracktro-graph");
         host.before(fsMark);
@@ -1705,13 +1724,22 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
         if (s[0] === "#") return [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255);
         const m = s.match(/[\d.]+/g); return m ? m.slice(0, 3).map(x => +x / 255) : fallback;
       };
-      const C = {
-        edge: rgb(css.getPropertyValue("--cg-edge").trim()), node: rgb(css.getPropertyValue("--cg-node").trim(), [0.1, 0.1, 0.1]),
-        stroke: rgb(css.getPropertyValue("--cg-stroke").trim()), accent: rgb(css.getPropertyValue("--cg-accent").trim(), [1, .8, .2]),
-        fg: css.color, font: css.fontFamily, bg: css.getPropertyValue("--cg-bg").trim(),
+      // Colors resolve from the host's live computed style; theme() re-reads them when the deck's scheme, band or skin
+      // changes (currentColor and var(--c) follow the page), so the canvas matches what the SVG renderer gets from CSS.
+      let C, edgeAlpha, palette;
+      const readColors = () => {
+        C = {
+          edge: rgb(css.getPropertyValue("--cg-edge").trim()), node: rgb(css.getPropertyValue("--cg-node").trim(), [0.1, 0.1, 0.1]),
+          stroke: rgb(css.getPropertyValue("--cg-stroke").trim()), accent: rgb(css.getPropertyValue("--cg-accent").trim(), [1, .8, .2]),
+          fg: css.color, font: css.fontFamily, bg: css.getPropertyValue("--cg-bg").trim(),
+        };
+        // Labels get a halo in the skin's background, else one that contrasts with the text (light text, dark halo).
+        const fg = rgb(C.fg, [1, 1, 1]);
+        C.halo = C.bg && C.bg !== "transparent" ? C.bg : 0.2126 * fg[0] + 0.7152 * fg[1] + 0.0722 * fg[2] < 0.5 ? "rgba(255,255,255,.7)" : "rgba(0,0,0,.6)";
+        edgeAlpha = +css.getPropertyValue("--cg-edge-opacity") || 0.45;
+        palette = (skin.palette || PALETTE).map((_, i) => rgb(css.getPropertyValue(`--cg-p${i}`).trim()));
       };
-      const edgeAlpha = +css.getPropertyValue("--cg-edge-opacity") || 0.45;
-      const palette = (skin.palette || PALETTE).map((_, i) => rgb(css.getPropertyValue(`--cg-p${i}`).trim()));
+      readColors();
       const strokeOf = (n) => n.color ? rgb(n.color) : n.group != null ? palette[groups.get(n.group) % palette.length] : C.stroke;
 
       const compile = (vs, fs) => {
@@ -1757,15 +1785,25 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       const atlas = textureAtlas();
       const nV = new Float32Array(nodes.length * 6 * 2), nUV = new Float32Array(nodes.length * 12), nSz = new Float32Array(nodes.length * 12), nS = new Float32Array(nodes.length * 6), nC = new Float32Array(nodes.length * 18);
       const nT = new Float32Array(nodes.length * 24), nI = new Float32Array(nodes.length * 24);
+      // Node stroke colors: one rgb() resolve per distinct color, not per node (thousands of nodes share a few groups).
+      const fillStrokes = () => {
+        const seen = new Map();
+        nodes.forEach((n, i) => {
+          const key = n.color || (n.group != null ? `g${groups.get(n.group)}` : "");
+          let c = seen.get(key); if (!c) seen.set(key, c = strokeOf(n));
+          for (let k = 0; k < 6; k++) nC.set(c, (i * 6 + k) * 3);
+        });
+      };
       nodes.forEach((n, i) => {
-        const c = strokeOf(n), s = shapeId(n.shape), t = atlas.cell(i), d = decor[i], ib = [d.ix, d.iy, d.half, openable(i) ? 1 : 0];
+        const s = shapeId(n.shape), t = atlas.cell(i), d = decor[i], ib = [d.ix, d.iy, d.half, openable(i) ? 1 : 0];
         QUAD.forEach(([u, v], k) => {
           const o = i * 6 + k;
           nV[o * 2] = n.x + u * n.w / 2; nV[o * 2 + 1] = n.y + v * n.h / 2;
           nUV[o * 2] = u; nUV[o * 2 + 1] = v; nSz[o * 2] = n.w; nSz[o * 2 + 1] = n.h; nS[o] = s;
-          nC.set(c, o * 3); nT.set(t, o * 4); nI.set(ib, o * 4);
+          nT.set(t, o * 4); nI.set(ib, o * 4);
         });
       });
+      fillStrokes();
       const buf = (data, usage = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
       const B = {
         lv: buf(lineV), lh: buf(new Float32Array(lineEdge.length), gl.DYNAMIC_DRAW),
@@ -1775,7 +1813,9 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       const attr = (prog, name, b, size) => { const l = gl.getAttribLocation(prog, name); if (l < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); };
       // Every edge vertex shares one color, so it is a constant attribute rather than a per-vertex buffer.
       const constant = (prog, name, v) => { const l = gl.getAttribLocation(prog, name); if (l < 0) return; gl.disableVertexAttribArray(l); gl.vertexAttrib4f(l, ...v); };
-      const lineColor = [...C.edge, edgeAlpha], triColor = [...C.edge, Math.min(1, edgeAlpha + .2)];
+      let lineColor, triColor;
+      const edgeColors = () => { lineColor = [...C.edge, edgeAlpha]; triColor = [...C.edge, Math.min(1, edgeAlpha + .2)]; };
+      edgeColors();
       const uniforms = (prog, dim) => {
         gl.useProgram(prog);
         gl.uniform3f(gl.getUniformLocation(prog, "u_cam"), cam.x, cam.y, cam.k);
@@ -1791,6 +1831,10 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       return {
         canvas,
         resize() { const d = dpr(); for (const c of [canvas, overlay]) { c.width = Math.round(W * d); c.height = Math.round(H * d); } },
+        theme() {
+          readColors(); edgeColors(); fillStrokes();
+          if (!lost) { gl.bindBuffer(gl.ARRAY_BUFFER, B.nc); gl.bufferSubData(gl.ARRAY_BUFFER, 0, nC); }
+        },
         highlight(set, sel) {
           hlSet = set; dim = set ? 1 : 0;
           const lh = new Float32Array(lineEdge.length), th = new Float32Array(triEdge.length), nh = new Float32Array(nodes.length * 6);
@@ -1943,7 +1987,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.font = `${clamp(px, 10, 28)}px ${C.font}`;
         ctx.lineWidth = 3; ctx.lineJoin = "round";
-        ctx.strokeStyle = C.bg && C.bg !== "transparent" ? C.bg : "rgba(0,0,0,.6)";
+        ctx.strokeStyle = C.halo;
         ctx.fillStyle = C.fg;
         const fh = clamp(px, 10, 28), taken = [];
         for (const i of list.slice(0, max)) {
