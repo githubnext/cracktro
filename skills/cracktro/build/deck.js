@@ -154,6 +154,8 @@ export function parseDeckMetadata(source) {
   return metadata;
 }
 
+// Tours with this many stops or fewer should list content slides, not bands with header slides (mechanics.md §Tours).
+const SHORT_TOUR = 10;
 const record = value => value && typeof value === "object" && !Array.isArray(value);
 const strings = value => Array.isArray(value) && value.every(id => typeof id === "string");
 
@@ -164,14 +166,19 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
   const warnings = [];
   const ids = new Set(slides.map(slide => slide.id));
   const groups = new Map(Object.entries(metadata.groups).filter(([id]) => ids.has(id)));
+  const headers = new Set();
   if (record(metadata.bands)) for (const [band, spec] of Object.entries(metadata.bands)) {
     if (Array.isArray(spec) && typeof spec[2] === "string") {
       if (!ids.has(spec[2])) warnings.push(`${source}: band "${band}" names unknown header slide id: ${spec[2]}`);
-      else groups.set(spec[2], band);
+      else {
+        groups.set(spec[2], band);
+        headers.add(spec[2]);
+      }
     }
   }
   for (const slide of slides) {
     const band = /^Band header \(([^)]*)\):/.exec(slide.summary)?.[1];
+    if (band) headers.add(slide.id);
     if (band && !groups.has(slide.id)) groups.set(slide.id, band);
   }
   const bandIds = new Set(groups.values());
@@ -192,6 +199,17 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
         if (missing.length && (key === "slides" || bandIds.size)) warnings.push(`${source}: tour "${name}" names unknown ${key === "slides" ? "slide" : "band"} ids: ${missing.join(", ")}`);
         else if (key === "bands" && !bandIds.size && values.length) warnings.push(`${source}: tour "${name}" band ids cannot be checked statically; no literal slide groups found`);
       }
+    }
+    // A tour stop should show content: a listed header id, or a band that brings its header into a short tour, spends a stop on a title card.
+    const listed = spec.slides ?? spec.s, named = spec.bands ?? spec.b;
+    const tourSlides = strings(listed) ? listed : [], tourBands = strings(named) ? named : [];
+    const listedHeaders = tourSlides.filter(id => headers.has(id));
+    if (listedHeaders.length) warnings.push(`${source}: tour "${name}" stops on band header slides: ${listedHeaders.join(", ")}; list content slide ids instead`);
+    const headed = record(metadata.bands) ? tourBands.filter(band => Object.hasOwn(metadata.bands, band)) : [];
+    if (headed.length) {
+      const stops = new Set(tourSlides);
+      for (const [id, group] of groups) if (tourBands.includes(group)) stops.add(id);
+      if (stops.size <= SHORT_TOUR) warnings.push(`${source}: tour "${name}" has ${stops.size} stops and its bands bring band header slides (${headed.join(", ")}); list content slide ids in slides instead of bands`);
     }
   }
   for (const key of ["bands", "tours"]) if (!record(metadata[key])) warnings.push(`${source}: ${key.toUpperCase()} cannot be checked statically; use a literal object`);

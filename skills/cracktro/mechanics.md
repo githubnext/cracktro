@@ -573,7 +573,8 @@ A tour stop should show content, not a band's title. Listing a group in
 a title card. In a short tour (about 10 stops or fewer) list content slide
 ids in `slides` only: no `bands` entries and no header ids. Keep `bands` for
 long tours that cover whole bands, where headers help the audience keep
-their place.
+their place. Build checks warn when a tour lists a band header id, or when
+its `bands` bring headers into a tour of 10 stops or fewer.
 Leaving a tour by a jump parks its current slide; B resumes it, X forgets it.
 
 S opens sharing (links, embed, PDF and video). Kiosk launch links open a
