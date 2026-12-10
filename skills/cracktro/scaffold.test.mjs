@@ -555,6 +555,31 @@ test("derived light bands of the dark starters keep text readable under every sk
   }
 });
 
+test("--reading warns about the minimal authoring skeleton without changing authored files", t => {
+  const dir = fixture(t);
+  execFileSync("node", [SCAFFOLD, "--dir", "deck", "--minimal"], { cwd: dir, encoding: "utf8" });
+  const slidesPath = join(dir, "deck/slides.md");
+  const deckPath = join(dir, "deck/deck.js");
+  const slides = readFileSync(slidesPath, "utf8");
+  const deck = readFileSync(deckPath, "utf8");
+  const refresh = () => spawnSync("node", [SCAFFOLD, "--dir", "deck", "--reading"], { cwd: dir, encoding: "utf8" });
+  rmSync(join(dir, "deck/captions.js"));
+
+  const warning = refresh();
+  assert.equal(warning.status, 0, warning.stderr);
+  assert.match(warning.stderr, /deck[/\\]slides\.md: still contains the minimal authoring skeleton/);
+  assert.match(warning.stderr, /update the canonical slide descriptions and captions to match the deck/);
+  assert.match(warning.stdout, /generated.*captions\.js/);
+  assert.ok(existsSync(join(dir, "deck/captions.js")));
+  assert.equal(readFileSync(slidesPath, "utf8"), slides);
+  assert.equal(readFileSync(deckPath, "utf8"), deck);
+
+  writeFileSync(slidesPath, slides.replace(/^Minimal authoring skeleton:.*\n/m, ""));
+  const authored = refresh();
+  assert.equal(authored.status, 0, authored.stderr);
+  assert.doesNotMatch(authored.stderr, /minimal authoring skeleton/);
+});
+
 test("--reading refreshes static captions and reading metadata without replacing the deck", t => {
   const dir = fixture(t);
   const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "deck", ...args], { cwd: dir, encoding: "utf8" });

@@ -31,9 +31,9 @@ its own **child session** that preloads only the files its role needs and replie
   open a browser, build voice or load the deck (shell, slide producers, rank runner, verifier). Start the
   next child when one finishes. The Layout scout, Context and Inventory researchers have no dependency on
   each other: start them together.
-- Commit identity: run `git config user.email` once. When it is empty, give every committing brief the
-  exact `git -c user.name=<name> -c user.email=<email> commit` form, using the user's GitHub noreply
-  address (`gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"'`).
+- Commit identity: follow `SKILL.md`'s name/email check before the coordinator's first commit.
+  When either is missing, give every committing brief the exact
+  `git -c user.name=<name> -c user.email=<email> commit` form with the confirmed identity.
 - Write each brief to `.cracktro-work/kickoffs/<role>-<id>.md` and keep the kickoff message short: the
   user's request verbatim, then "read the brief at `<absolute path>` first and follow it exactly". Generate
   many briefs with a script file in `.cracktro-work/` (for example `gen-kickoffs.mjs` reading `stories/deck.json`),

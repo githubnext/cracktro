@@ -435,6 +435,9 @@ if (isMain) {
     return slides;
   };
   if (o.reading) {
+    if (/^Minimal authoring skeleton:/m.test(readFileSync(slidesFile, "utf8"))) {
+      console.warn(`${relative(root, slidesFile)}: still contains the minimal authoring skeleton; update the canonical slide descriptions and captions to match the deck, then remove the "Minimal authoring skeleton:" marker`);
+    }
     const legacy = existsSync(index) && readFileSync(index, "utf8").includes('src="./reading.js"');
     const file = legacy ? join(dir, "reading.js") : captionsFile;
     writeFileSync(file, (legacy ? renderReading : renderCaptions)(loadReadingSlides()));

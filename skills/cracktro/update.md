@@ -51,7 +51,7 @@ read the repository, use the [Git-based install](setup.md#install-with-git)
 with that same tag in place of `gh skill install`.
 
 ```sh
-gh skill install githubnext/cracktro "skills/cracktro@<target-tag>" --agent universal --force
+gh skill install githubnext/cracktro "skills/cracktro@<target-tag>" --agent universal --force </dev/null
 node <skill-dir>/scaffold.mjs --version
 node <skill-dir>/scaffold.mjs
 ```
