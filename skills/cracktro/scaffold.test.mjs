@@ -100,6 +100,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
   assert.match(text, /`release` from `\.github\/cracktro\.md`/);
   assert.match(text, /releases\/latest/);
   assert.match(text, /gh skill install githubnext\/cracktro "skills\/cracktro@\$tag_name" --agent universal --force/);
+  assert.match(text, /githubnext\/cracktro\/blob\/main\/skills\/cracktro\/setup\.md#install-with-git/);
   assert.match(text, /\.agents\/skills\/cracktro\/update\.md/);
   assert.doesNotMatch(text, /gh skill install[^\n]*--pin/);
 

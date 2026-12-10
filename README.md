@@ -33,6 +33,9 @@ install one. Without `@version`, the CLI selects the latest tagged release
 (default-branch HEAD if no release exists). Pin a reviewed release for CI;
 see [setup](skills/cracktro/setup.md#install).
 
+If your enterprise SAML token cannot access the public repository, use the
+[Git-based installation](skills/cracktro/setup.md#install-with-git).
+
 See the [skill README](skills/cracktro/README.md) for more information.
 
 For debugging or contributing to Cracktro's implementation, see
