@@ -70,7 +70,8 @@ Never empty.
 
 - **Assertion-evidence** (Alley): each beat (`narrative.beats[]`) is a full-sentence assertion plus visual
   evidence that proves it, citing ledger ids. No topic headings ("Results"), no text walls, no metric
-  collections without a purpose. The headline is the thesis or the first beat.
+  collections without a purpose. The headline is the thesis or the first beat. The kicker above it names the
+  feature the story is about in its searchable form (`data-stories.md` "Kicker names the feature").
 - **What is / what could be** (Duarte, Resonate): build tension by alternating the repository's reality and
   the desired state; move from the original problem to the ambition to the outcome actually achieved, only
   where evidence supports each point. End on a new bliss only the data earns.
