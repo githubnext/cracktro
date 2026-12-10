@@ -26,8 +26,11 @@ you shrink the labels.
    can change it and run the tool again. Keep it out of the shipped deck folder.
 2. **Preview** it: `node <skill-dir>/graph/diagram.mjs spec.json --emit svg --out /tmp/<id>.svg`. Open the SVG or
    snap it, and fix crossings, crowding and direction in the spec. Read every `cracktro:` diagnostic on stderr.
-3. **Bake** it: `node <skill-dir>/graph/diagram.mjs spec.json --emit js --prefix ct-<slide>-dia`. Paste the
-   printed `s(...)` expression into the slide's `build()`, and add the CSS below to the slide's `css`.
+3. **Bake** it. Choose one emitter:
+   - `--emit layout` prints only positions and routes as a `const L = ...` object. The slide draws its own cards,
+     connectors, labels and motion from it (see Layout only below). Use it for rich, designed slides.
+   - `--emit js --prefix ct-<slide>-dia` prints a ready `s(...)` SVG tree of boxes and text. Paste it into the
+     slide's `build()` and add the CSS below to the slide's `css`. Use it for plain box diagrams.
 4. **Lint and check**: `node <skill-dir>/verify/arrows.mjs <deck>`, then review the slide at every step
    (`diagnose.md`).
 
@@ -72,6 +75,7 @@ the spec, and the next layout overwrites them. The first line of the snippet nam
 | `options.charWidth`, `lineHeight` | The label estimate: em per character (default 0.6) and em per line (default 1.2). |
 | `options.padding`, `minWidth`, `minHeight` | Space around labels (default 16) and minimum node size. |
 | `options.nodeSep`, `layerSep` | Gaps between nodes in a layer and between layers. Defaults scale with `fontSize` (1x and 2.5x). |
+| `options.edgePadding`, `edgeSeparation` | Clearance between routes and node boundaries (MSAGL default 2), and between neighbouring routes inside a bundle (default 0.5). Raise both for `bundled` routing; see Bundled routing. |
 | `options.arrowLength` | Arrowhead length at scale 1 (default 0.6 x `fontSize`). MSAGL leaves this gap before the target. |
 | `frame` | `{ w, h, pad, maxScale, minFont, align }`: the slide area the SVG fills. Default 1600 x 720, `pad` 8, `maxScale` 1, `minFont` 18, `align` `center` (or `start` for top-left). |
 
@@ -99,8 +103,8 @@ frame, with the origin at the top left:
 - `viewBox`, `frame`, `scale`, `fontSize`, `edgeFontSize`, `lineHeight` and `box` (the drawing's bounds in the frame).
 - `nodes[]`: `{ id, label, lines, shape, x, y, w, h, cx, cy, rx?, group?, class?, step?, lit? }`. `x` and `y` are the
   top-left corner; `cx` and `cy` the centre; `rx` the corner radius for `box` and `round`.
-- `edges[]`: `{ source, target, d, shaft, head?, start, end, startAngle, endAngle, length, segments, label?, lx?, ly?,
-  class?, step?, lit? }`, the routed edge as SVG geometry (see Edge routing below). `lx` and `ly` are the centre of the
+- `edges[]`: `{ source, target, d, shaft, head?, start, mid, end, startAngle, midAngle, endAngle, length, segments,
+  label?, lx?, ly?, class?, step?, lit? }`, the routed edge as SVG geometry (see Edge routing below). `lx` and `ly` are the centre of the
   edge label.
 - `groups[]`: `{ group, x, y, w, h }`, padded bounds of each group's nodes, for a tinted zone behind them. Layout does
   not keep groups apart: when a zone overlaps another group's node it is reported, so tint those nodes instead of
@@ -117,6 +121,7 @@ Every edge's route is ready for SVG as it is, in the same slide-pixel space as t
 | `shaft` | `d` without that last straight run: it stops where the arrowhead begins. Use it when you draw your own head or a `<marker>` that has its own length. Equal to `d` for undirected edges. |
 | `head` | Chevron path `M wing L apex L wing`, apex at `end`, aligned with the shaft's last direction; it passes `verify/arrows.mjs`. Absent for undirected edges. |
 | `start`, `end` | `[x, y]` where the route leaves the source and where it reaches the target (the arrow tip). |
+| `mid`, `midAngle` | The point halfway along the route by arc length, and the direction of travel there. Centre a label chip, badge or icon on the route here. |
 | `startAngle`, `endAngle` | Direction of travel at each end in SVG degrees: 0 points along +x, 90 points down. Use them in `rotate()` to place an icon, badge or custom head; `endAngle` is what a marker with `orient="auto"` would use. |
 | `length` | Arc length of `d` in pixels, for `stroke-dasharray` / `stroke-dashoffset` draw-on reveals and for `pathLength`. |
 | `segments` | `d` as command arrays: `["M", x, y]`, `["L", x, y]`, `["C", x1, y1, x2, y2, x, y]`. Joining them gives back `d`, so you can split, shorten or restyle a route without parsing strings. |
@@ -126,8 +131,23 @@ transition the offset to 0 when the edge's step becomes current. Show the head o
 `reveal`, key the CSS on the container's `data-step` (`mechanics.md`) so every frame of the build stays a static
 state.
 
-`graph/diagram.mjs` also exports `edgeRoute(d)`, `pathSegments(d)` and `pathLength(segments)`, so you can measure
-your own path data the same way.
+`graph/diagram.mjs` also exports `edgeRoute(d)`, `pathSegments(d)`, `pathLength(segments)` and
+`pointAlong(segments, frac)` (any fraction of the way along, with its direction), so you can measure your own path
+data the same way.
+
+### Bundled routing
+
+`routing: "bundled"` (MSAGL's spline bundling) merges routes that travel the same way into shared trunks, like
+lines on a metro map. It shows when many edges skip a layer and must thread between the nodes in between; fans
+between adjacent layers stay nearly straight. Give it room: `edgePadding` 8 and `edgeSeparation` 4 at
+`fontSize` 22 to 28 keep the trunk's strands apart and clear of the cards. Keep `edgePadding` below half of
+`nodeSep`: above that, MSAGL's bundler silently gives up (microsoft/msagljs#179).
+
+Two diagnostics guard the routes:
+- `N of M edges were not routed`: MSAGL returned no route, and the edges fall back to straight centre lines
+  without arrowheads. Lower `edgePadding`, or switch to `spline`.
+- `edge a -> b passes through node c`: a route crosses another card. Lower `edgePadding`, widen `nodeSep` or
+  `layerSep`, or switch to `spline`.
 
 `--emit js` turns this output into the static tree below, with classes prefixed by `--prefix` (default `dia`):
 
@@ -173,6 +193,39 @@ window.CracktroDeck.slide({
 - The SVG's `aria-label` names the diagram. Put the point of the diagram in the slide's notes or reading text too;
   a screen reader does not walk the boxes.
 
+## Layout only (`--emit layout`)
+
+`node <skill-dir>/graph/diagram.mjs spec.json --emit layout` prints just the geometry, with no SVG, text or styling:
+
+```js
+// cracktro-layout: layered/bundled, scale 1; generated by graph/diagram.mjs from graph/feature-diagram.json; ...
+{
+  w: 1640,
+  h: 560,
+  nodes: {
+    web: { x: 127, y: 154, w: 180, h: 54, cx: 217, cy: 181 },
+    gate: { x: 907, y: 216, w: 220, h: 128, cx: 1017, cy: 280, step: 2, class: "person" },
+  },
+  edges: [
+    { from: "web", to: "gate", d: "M...", head: "M...", length: 618.6, start: [307, 202.4], mid: [614, 199], end: [907, 271.6], startAngle: 15.1, midAngle: 3.9, endAngle: -0.8, step: 2, class: "human" },
+  ],
+}
+```
+
+Paste it as `const L = <output>;` in `build()` and build the slide from it:
+- A board sized `L.w` x `L.h`, positioned relatively.
+- HTML cards absolutely positioned at each node's `x`, `y`, `w`, `h`, with content from a table keyed by node id.
+  The spec owns only the card sizes; the slide owns the content.
+- One SVG layer for connectors: a path per edge `d` (with `--len: length` for draw-on) and a path per `head`.
+- Chips centred on `mid` with the `translate: -50% -50%` property. Reveal classes reset `transform`, so do not
+  centre them with `transform`.
+- Motion along a route with `offset-path: path("<d>")`, timed from `length` for a constant speed.
+- `step` and `class` from the spec, for reveals and colour.
+
+The starter's `#feature-diagram` slide (`starter/deck/feature-diagram.js`, spec `graph/feature-diagram.json`) is the
+worked example. It uses bundled routing, HTML cards, draw-on connectors, chips and pulses, and a test fails when its
+`L` is stale.
+
 ## Rules
 
 - Lay out only with this tool or `graph/layout.mjs`. Both use the vendored `engine/msagl.js`; never add another graph
@@ -188,9 +241,10 @@ window.CracktroDeck.slide({
 
 | File | Role |
 |---|---|
-| `graph/diagram.mjs` | Spec -> `cracktro-diagram` JSON, static `s(...)` snippet or preview SVG. Module (`layoutDiagram`, `edgeRoute`, `toJs`, `toSvg`) and CLI. |
+| `graph/diagram.mjs` | Spec -> `cracktro-diagram` JSON, a layout-only `L` object, a static `s(...)` snippet or a preview SVG. Module (`layoutDiagram`, `edgeRoute`, `pointAlong`, `toLayout`, `toJs`, `toSvg`) and CLI. |
 | `graph/layout.mjs` | Loads the vendored MSAGL in a Node `vm` context (`msagl()`); `diagram.mjs` reuses it. |
 | `engine/graph.js` | `layoutSync()`, the MSAGL layout `diagram.mjs` wraps (`graph.md`). |
-| `graph/diagram.test.mjs` | Determinism, fitting, arrowheads, edge routing, emitters and CLI tests. |
+| `graph/diagram.test.mjs` | Determinism, fitting, arrowheads, edge routing, bundling, emitters and CLI tests. |
+| `graph/feature-diagram.json`, `starter/deck/feature-diagram.js` | The bundled layout-only example slide and its spec. |
 
 For MSAGL's own settings, see the `msagljs` skill in this repository (`skills/msagljs/SKILL.md`).

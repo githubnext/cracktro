@@ -188,7 +188,7 @@
 
   // ---------------------------------------------------------------------------------------------- precompute keys
   // Options that change the layout; stored on every layout so a precomputed one can be checked against its source.
-  const KEY_OPTIONS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "fontSize", "padding", "minWidth", "minHeight", "simplify", "mediaSize", "arrowLength"];
+  const KEY_OPTIONS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "fontSize", "padding", "minWidth", "minHeight", "simplify", "mediaSize", "arrowLength", "edgePadding", "edgeSeparation"];
   function layoutOptions(opts = {}) {
     const o = {};
     for (const k of KEY_OPTIONS) if (opts[k] != null && opts[k] !== "auto") o[k] = opts[k];
@@ -283,7 +283,8 @@
    * Options: algorithm (auto|layered|mds|force), routing (auto|sugiyama|spline|bundled|straight|rectilinear|none),
    * direction (TB|LR|BT|RL, layered only), nodeSep, layerSep, shape (default node shape), fontSize, padding, measure,
    * simplify (edge polyline tolerance in layout units, default 0.5; 0 keeps every routed point), arrowLength (the gap
-   * MSAGL leaves between a directed edge's curve end and its target for the arrowhead, default 5).
+   * MSAGL leaves between a directed edge's curve end and its target for the arrowhead, default 5), edgePadding (route
+   * clearance around nodes, MSAGL default 2), edgeSeparation (gap between edges inside a bundle, bundled routing only).
    */
   function layoutSync(M, input, opts = {}) {
     if (!M || !M.layoutGeomGraph) throw new Error("CracktroGraph.layoutSync: the vendored MSAGL (engine/msagl.js) is not loaded");
@@ -320,7 +321,11 @@
     else settings = new M.FastIncrementalLayoutSettings();
     if (opts.nodeSep > 0) settings.commonSettings.NodeSeparation = opts.nodeSep;
     const R = M.EdgeRoutingMode;
-    settings.commonSettings.edgeRoutingSettings.EdgeRoutingMode = ({ sugiyama: R.SugiyamaSplines, spline: R.Spline, bundled: R.SplineBundling, straight: R.StraightLine, rectilinear: R.Rectilinear, none: R.None })[routing];
+    const ers = settings.commonSettings.edgeRoutingSettings;
+    ers.EdgeRoutingMode = ({ sugiyama: R.SugiyamaSplines, spline: R.Spline, bundled: R.SplineBundling, straight: R.StraightLine, rectilinear: R.Rectilinear, none: R.None })[routing];
+    // Clearance between routes and node boundaries, and between neighbouring edges inside a bundle.
+    if (opts.edgePadding > 0) ers.Padding = opts.edgePadding;
+    if (opts.edgeSeparation > 0 && ers.bundlingSettings) ers.bundlingSettings.EdgeSeparation = opts.edgeSeparation;
     gg.layoutSettings = settings;
     M.layoutGeomGraph(gg, opts.cancelToken || new M.CancelToken());
 
@@ -345,10 +350,12 @@
       return o;
     });
     const bb = bounds(nodes, edges);
+    const unrouted = routing === "none" ? 0 : gedges.filter(ge => !ge.curve).length;
+    const diagnostics = unrouted ? [...g.diagnostics, `${unrouted} of ${gedges.length} edges were not routed and are drawn as straight center lines (${routing} routing failed${routing === "bundled" ? "; keep edgePadding below nodeSep / 2, see microsoft/msagljs#179" : ""})`] : g.diagnostics;
     return {
       format: FORMAT, version: FORMAT_VERSION, key, options: layoutOptions(opts),
       engine: { name: "msagl", version: MSAGL_VERSION, algorithm, routing, ms: Date.now() - t0 },
-      directed: g.directed, bbox: bb, nodes, edges, diagnostics: g.diagnostics,
+      directed: g.directed, bbox: bb, nodes, edges, diagnostics,
     };
   }
 

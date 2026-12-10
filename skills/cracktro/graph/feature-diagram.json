@@ -1,0 +1,41 @@
+{
+  "title": "Six repositories send work to three agents; agent pull requests and people's pull requests converge on one review gate, which merges them to main or sends them back",
+  "nodes": [
+    { "id": "web", "label": "octo/web", "w": 180, "h": 54 },
+    { "id": "api", "label": "octo/api", "w": 180, "h": 54 },
+    { "id": "mobile", "label": "octo/mobile", "w": 180, "h": 54 },
+    { "id": "infra", "label": "octo/infra", "w": 180, "h": 54 },
+    { "id": "docs", "label": "octo/docs", "w": 180, "h": 54 },
+    { "id": "sdk", "label": "octo/sdk", "w": 180, "h": 54 },
+    { "id": "code", "label": "Coding agent", "class": "agent", "w": 220, "h": 96, "step": 1 },
+    { "id": "sec", "label": "Security agent", "class": "agent", "w": 220, "h": 96, "step": 1 },
+    { "id": "write", "label": "Docs agent", "class": "agent", "w": 220, "h": 96, "step": 1 },
+    { "id": "gate", "label": "Review gate", "class": "person", "w": 220, "h": 128, "step": 2 },
+    { "id": "main", "label": "Merged", "class": "done", "w": 196, "h": 88, "step": 3 },
+    { "id": "back", "label": "Sent back", "class": "loop", "w": 196, "h": 88, "step": 3 }
+  ],
+  "edges": [
+    { "source": "web", "target": "code", "step": 1 },
+    { "source": "web", "target": "write", "step": 1 },
+    { "source": "api", "target": "code", "step": 1 },
+    { "source": "api", "target": "sec", "step": 1 },
+    { "source": "mobile", "target": "code", "step": 1 },
+    { "source": "infra", "target": "sec", "step": 1 },
+    { "source": "docs", "target": "write", "step": 1 },
+    { "source": "sdk", "target": "code", "step": 1 },
+    { "source": "sdk", "target": "sec", "step": 1 },
+    { "source": "web", "target": "gate", "class": "human", "step": 2 },
+    { "source": "api", "target": "gate", "class": "human", "step": 2 },
+    { "source": "mobile", "target": "gate", "class": "human", "step": 2 },
+    { "source": "infra", "target": "gate", "class": "human", "step": 2 },
+    { "source": "docs", "target": "gate", "class": "human", "step": 2 },
+    { "source": "sdk", "target": "gate", "class": "human", "step": 2 },
+    { "source": "code", "target": "gate", "class": "agent", "step": 2 },
+    { "source": "sec", "target": "gate", "class": "agent", "step": 2 },
+    { "source": "write", "target": "gate", "class": "agent", "step": 2 },
+    { "source": "gate", "target": "main", "class": "done", "step": 3 },
+    { "source": "gate", "target": "back", "class": "loop", "step": 3 }
+  ],
+  "options": { "direction": "LR", "routing": "bundled", "fontSize": 22, "nodeSep": 24, "layerSep": 190, "arrowLength": 14, "edgePadding": 8, "edgeSeparation": 4 },
+  "frame": { "w": 1640, "h": 560, "pad": 4 }
+}
