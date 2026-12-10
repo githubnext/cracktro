@@ -82,6 +82,7 @@
       return {
         id: "feature-graph",
         group: "features",
+        key: "graph",
         notes:
           "What: A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, then a precompiled tour that opens zoomed in on its dense middle with nothing selected and has three stops, each selecting its subject: the four hubs MSAGL's pageRank picks, the most depended-on package, and an island joined by two bridges, where the camera flies in over one bridge, along the shortest drawn path through the island and out over the other. Every package and team is invented by graph/synthetic.mjs.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: The slide opens zoomed in on the graph's dense middle; press → for each of the three stops and ← to step back, or use the step buttons in the dock once the graph has focus; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). With sound on (M), each stop chimes as the camera settles and each path node pings as it lights. ⌘/Alt+→ skips to the next slide.",
         el,

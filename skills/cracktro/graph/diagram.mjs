@@ -3,14 +3,15 @@
 // can draw boxes, routed edges and arrowheads as static markup with no graph.js, worker or MSAGL at view time.
 // See diagram-layout.md.
 //
-//   node graph/diagram.mjs <spec.json> [--emit json|js|svg] [--out <file>] [--prefix <class>]
+//   node graph/diagram.mjs <spec.json> [--emit json|layout|js|svg] [--out <file>] [--prefix <class>]
 //
-// --emit json (default) prints the `cracktro-diagram` result; js prints a static CracktroDeck `s(...)` expression to
-// paste into a slide's build(); svg writes a standalone preview to look at before baking.
+// --emit json (default) prints the full `cracktro-diagram` result; layout prints only node boxes and edge routes as a
+// JS object literal, for a slide that draws its own cards and connectors; js prints a ready-made CracktroDeck `s(...)`
+// SVG expression; svg writes a standalone preview to look at before baking.
 //
 // Spec: { title, nodes: [id | { id, label, shape, group, w, h, step, class }],
 //         edges: [[source, target, label?] | { source, target, label, step, class, directed }], directed,
-//         options: { algorithm, routing, direction, nodeSep, layerSep, shape, padding, minWidth, minHeight, simplify,
+//         options: { algorithm, routing, direction, nodeSep, layerSep, shape, padding, minWidth, minHeight, simplify, edgePadding, edgeSeparation,
 //                    arrowLength, fontSize, charWidth, lineHeight },
 //         frame: { w, h, pad, maxScale, minFont, align } }
 // Shapes: box, round, circle, diamond, point; "ellipse" is drawn as round. Labels may contain "\n".
@@ -25,7 +26,7 @@ export const DEFAULTS = {
   frame: { w: 1600, h: 720, pad: 8, maxScale: 1, minFont: 18, align: "center" },
   options: { fontSize: 24, charWidth: 0.6, lineHeight: 1.2, padding: 16 },
 };
-const LAYOUT_KEYS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "padding", "minWidth", "minHeight", "simplify", "arrowLength", "fontSize"];
+const LAYOUT_KEYS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "padding", "minWidth", "minHeight", "simplify", "arrowLength", "edgePadding", "edgeSeparation", "fontSize"];
 const r1 = v => Math.round(v * 10) / 10;
 
 /** Label box estimate: the widest line at `charWidth` em per character, `lineHeight` em per line. */
@@ -68,27 +69,51 @@ export function pathSegments(d) {
   return out;
 }
 
-/** Arc length of SVG command arrays, with cubics flattened into `steps` chords. */
-export function pathLength(segs, steps = 32) {
-  let len = 0, cur = null, first = null;
+/** Polyline of SVG command arrays, with cubics flattened into `steps` chords. */
+function flatten(segs, steps = 32) {
+  const out = [];
+  let cur = null, first = null;
   for (const [c, ...v] of segs) {
-    if (c === "M") { cur = first = [v[0], v[1]]; continue; }
+    if (c === "M") { cur = first = [v[0], v[1]]; out.push(cur); continue; }
     if (!cur) continue;
-    if (c === "Z") { len += Math.hypot(first[0] - cur[0], first[1] - cur[1]); cur = first; continue; }
-    if (c === "L") { len += Math.hypot(v[0] - cur[0], v[1] - cur[1]); cur = [v[0], v[1]]; continue; }
-    let prev = cur;
+    if (c === "Z") { cur = first; out.push(cur); continue; }
+    if (c === "L") { cur = [v[0], v[1]]; out.push(cur); continue; }
     for (let i = 1; i <= steps; i++) {
       const t = i / steps, u = 1 - t, a = u * u * u, b = 3 * u * u * t, q = 3 * u * t * t, e = t * t * t;
-      const pt = [a * cur[0] + b * v[0] + q * v[2] + e * v[4], a * cur[1] + b * v[1] + q * v[3] + e * v[5]];
-      len += Math.hypot(pt[0] - prev[0], pt[1] - prev[1]); prev = pt;
+      out.push([a * cur[0] + b * v[0] + q * v[2] + e * v[4], a * cur[1] + b * v[1] + q * v[3] + e * v[5]]);
     }
     cur = [v[4], v[5]];
   }
+  return out;
+}
+
+/** Arc length of SVG command arrays, with cubics flattened into `steps` chords. */
+export function pathLength(segs, steps = 32) {
+  const pts = flatten(segs, steps);
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   return len;
 }
 
+/** The point `frac` (0..1) of the way along the path by arc length, and the direction of travel there in SVG degrees. */
+export function pointAlong(segs, frac = 0.5) {
+  const pts = flatten(segs);
+  const total = pathLength(segs);
+  let want = total * Math.min(1, Math.max(0, frac));
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (!l) continue;
+    if (want <= l || i === pts.length - 1) {
+      const t = Math.min(1, want / l);
+      return { at: [r1(a[0] + (b[0] - a[0]) * t), r1(a[1] + (b[1] - a[1]) * t)], angle: r1(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) + 0 };
+    }
+    want -= l;
+  }
+  return { at: (pts[0] || [0, 0]).map(r1), angle: 0 };
+}
+
 /**
- * SVG routing for one edge from its path data: start and end points, the direction of travel at each end in SVG
+ * SVG routing for one edge from its path data: start, middle and end points, the direction of travel at each in SVG
  * degrees (0 = +x, clockwise, y down; ready for rotate() or a marker's orient), the arc length for stroke-dasharray
  * draw-on reveals, and the command arrays.
  */
@@ -100,7 +125,8 @@ export function edgeRoute(d) {
   // Tangents use the nearest distinct control point (cubic control points can coincide with their end points).
   const after = pts.find(q => q[0] !== start[0] || q[1] !== start[1]) || start;
   const before = [...pts].reverse().find(q => q[0] !== end[0] || q[1] !== end[1]) || end;
-  return { start: start.map(r1), end: end.map(r1), startAngle: dir(start, after), endAngle: dir(before, end), length: r1(pathLength(segments)), segments: segments.map(([c, ...v]) => [c, ...v.map(r1)]) };
+  const mid = pointAlong(segments, 0.5);
+  return { start: start.map(r1), mid: mid.at, end: end.map(r1), startAngle: dir(start, after), midAngle: mid.angle, endAngle: dir(before, end), length: r1(pathLength(segments)), segments: segments.map(([c, ...v]) => [c, ...v.map(r1)]) };
 }
 
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -176,6 +202,15 @@ export function layoutDiagram(spec, { measure } = {}) {
     return o;
   });
 
+  // Routes that cut through another card (the engine separately reports edges MSAGL left unrouted, which it draws as
+  // straight centre lines); a slide must not show either.
+  const inside = (p, n) => p[0] > n.x + 1 && p[0] < n.x + n.w - 1 && p[1] > n.y + 1 && p[1] < n.y + n.h - 1;
+  for (const e of edges) {
+    const pts = flatten(e.segments.map(([c, ...v]) => [c, ...v]), 8);
+    const hit = nodes.find(n => n.id !== e.source && n.id !== e.target && pts.some(p => inside(p, n)));
+    if (hit) diagnostics.push(`edge ${e.source} -> ${e.target} passes through node ${hit.id}: lower edgePadding, widen nodeSep/layerSep or try routing spline`);
+  }
+
   const groups = [], gpad = fontSize * k * 0.5;
   for (const g of [...new Set(nodes.filter(n => n.group != null).map(n => n.group))]) {
     const ns = nodes.filter(n => n.group === g);
@@ -218,7 +253,8 @@ export function tree(D, prefix = "dia") {
   const p = prefix;
   const step = o => o.step != null ? { "data-step": o.step } : {};
   const edges = D.edges.map(e => {
-    const kids = [["path", { class: `${p}-e`, d: e.d }]];
+    // --len (the arc length) lets slide CSS draw the edge on with stroke-dasharray.
+    const kids = [["path", { class: `${p}-e`, d: e.d, style: `--len: ${e.length}` }]];
     if (e.head) kids.push(["path", { class: `${p}-h`, d: e.head }]);
     if (e.label && e.lx != null) for (const l of textLines(String(e.label).split("\n"), e.lx, e.ly, D.edgeFontSize, D.lineHeight)) kids.push(["text", { class: `${p}-el`, x: l.x, y: l.y }, l.text]);
     return ["g", { class: cls(`${p}-edge`, e.class), "data-from": e.source, "data-to": e.target, ...step(e) }, ...kids];
@@ -246,6 +282,31 @@ export function toJs(D, prefix = "dia", source = "") {
     return `s(${JSON.stringify(tag)}, ${a},\n${kids.map(c => pad + emit(c, ind + 1)).join(",\n")})`;
   };
   return `// cracktro-diagram: ${D.engine.algorithm}/${D.engine.routing}, scale ${D.scale}, labels ${D.fontSize}px; generated by graph/diagram.mjs${source ? ` from ${source}` : ""}; edit the spec and re-run, never the coordinates\n${emit(tree(D, prefix), 0)}\n`;
+}
+
+/**
+ * Positions and routes only, as a JS object literal to paste into a slide's build(): the slide draws its own cards,
+ * connectors and labels from it. nodes: { [id]: { x, y, w, h, cx, cy, step?, class? } }; edges: [{ from, to, d, head?,
+ * length, start, mid, end, startAngle, midAngle, endAngle, label?, step?, class? }] in a w x h frame.
+ */
+export function toLayout(D, source = "") {
+  const lit = o => `{ ${Object.entries(o).map(([k, v]) => `${key(k)}: ${JSON.stringify(v)}`).join(", ")} }`;
+  const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
+  const nodes = D.nodes.map(n => `    ${key(n.id)}: ${lit(pick(n, ["x", "y", "w", "h", "cx", "cy", "step", "class"]))},`);
+  const edges = D.edges.map(e => `    ${lit({ from: e.source, to: e.target, ...pick(e, ["d", "head", "length", "start", "mid", "end", "startAngle", "midAngle", "endAngle", "label", "step", "class"]) })},`);
+  return `// cracktro-layout: ${D.engine.algorithm}/${D.engine.routing}, scale ${D.scale}; generated by graph/diagram.mjs${source ? ` from ${source}` : ""}; edit the spec and re-run, never the coordinates
+` +
+    `{
+  w: ${D.frame.w},
+  h: ${D.frame.h},
+  nodes: {
+${nodes.join("\n")}
+  },
+  edges: [
+${edges.join("\n")}
+  ],
+}
+`;
 }
 
 const esc = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -279,7 +340,7 @@ export function parseArgs(argv) {
     else if (!o.input) o.input = a;
     else throw new Error(`unexpected argument ${a}`);
   }
-  if (!["json", "js", "svg"].includes(o.emit)) throw new Error(`--emit must be json, js or svg, not ${o.emit}`);
+  if (!["json", "layout", "js", "svg"].includes(o.emit)) throw new Error(`--emit must be json, layout, js or svg, not ${o.emit}`);
   if (!/^[a-z][a-z0-9-]*$/i.test(o.prefix)) throw new Error("--prefix must be a CSS class name");
   return o;
 }
@@ -288,7 +349,7 @@ export function run(argv = process.argv.slice(2), log = console.log, warn = cons
   const o = parseArgs(argv);
   if (o.help || !o.input) { log(readFileSync(new URL(import.meta.url), "utf8").split("\n").filter(l => l.startsWith("//")).map(l => l.slice(3)).join("\n")); return o.help ? 0 : 2; }
   const D = layoutDiagram(JSON.parse(readFileSync(o.input, "utf8")));
-  const data = o.emit === "js" ? toJs(D, o.prefix, o.input) : o.emit === "svg" ? toSvg(D, o.prefix) : JSON.stringify(D, null, 1) + "\n";
+  const data = o.emit === "layout" ? toLayout(D, o.input) : o.emit === "js" ? toJs(D, o.prefix, o.input) : o.emit === "svg" ? toSvg(D, o.prefix) : JSON.stringify(D, null, 1) + "\n";
   if (o.out) writeFileSync(o.out, data); else process.stdout.write(data);
   warn(`cracktro: diagram ${D.nodes.length} nodes, ${D.edges.length} edges (${D.engine.algorithm}, ${D.engine.routing}), scale ${D.scale}, labels ${D.fontSize}px${o.out ? ` -> ${o.out}` : ""}`);
   for (const d of D.diagnostics) warn(`cracktro: ${d}`);
