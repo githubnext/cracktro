@@ -70,8 +70,8 @@ compare `routing: "spline"` with the same positions. Fixed placement defaults to
 and also accepts `spline`, `rectilinear` and `straight`. It never fits the drawing to the frame: `frame.w/h` set the
 preview `viewBox`, and flow direction, layout algorithm, fitting options and node shapes do not apply.
 Unknown endpoints, invalid bounds and missing routes are errors; the CLI does not bake fallback center lines.
-`straight` is useful for comparison, but does not avoid obstacles; check any crossing or clipping diagnostics
-before baking.
+`straight` is the last option: useful for comparison, but it does not avoid obstacles; check any crossing or
+clipping diagnostics before baking, and prefer `bundled`, `spline` or (for orthogonal artwork) `rectilinear`.
 
 Once the routes look right, rerun with `--emit layout` and paste the result as `const L = …` in the slide.
 Render only its edges, in a group behind the existing artwork in the **same** SVG coordinate space:
@@ -282,8 +282,11 @@ worked example. It uses bundled routing, HTML cards, draw-on connectors, chips a
   library or a second copy of MSAGL.
 - The slide ships static markup only. Do not load `graph.js` or `msagl.js` for a baked diagram.
 - No ellipses. Use `box` or `round`, and `circle` only for small markers.
-- Keep the `auto` routing (Sugiyama splines in layered layouts). `rectilinear` can leave small jogs beside the nodes in layered layouts; use it only when
-  the preview is clean.
+- Pick the best-looking layout and routing, following the preference order in `graph.md` (Choosing layout and
+  routing): `layered` (Sugiyama) with `auto`/`sugiyama` splines first; `bundled` once edges tangle or the diagram is
+  large; `rectilinear` only for known orthogonal scenarios (circuits, wiring, swimlanes, flowchart or UML-style boxes),
+  and only when the preview has no jogs beside the nodes; `straight` last, never as the baked result when a curved or
+  bundled route works.
 - Build everything with `CracktroDeck.h` / `CracktroDeck.s`, never `innerHTML`.
 - Re-run the tool whenever the spec changes, and run `verify/arrows.mjs` on the result.
 

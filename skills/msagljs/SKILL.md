@@ -51,6 +51,16 @@ The thresholds come from measured timings and visual comparisons:
 
 Timings are Node 26 on an Apple-silicon laptop.
 
+Always pick the best-looking option the time budget allows; when layout can run offline, the time budget rarely
+forces a worse look. Preference order:
+
+1. Layered (Sugiyama) with `SugiyamaSplines` for anything directed or hierarchical.
+2. Splines (`Spline`) for small, sparse force or MDS layouts.
+3. `SplineBundling` for large or dense graphs, where unbundled edges tangle.
+4. `Rectilinear` only for known orthogonal scenarios: circuit, wiring or hardware schematics, swimlane, BPMN or
+   flowchart-style process diagrams, UML-style boxes and grid-aligned panels.
+5. `StraightLine` last: only when nothing else finishes in time, or as the error fallback below.
+
 ### Spacing and shapes
 
 Relative to the median node height `h`:
