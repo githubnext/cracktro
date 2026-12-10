@@ -27,10 +27,10 @@ Browser launch flags may be supplied in CRACKTRO_SHOOT_CHROME_ARGS.
 Do not pass --user-data-dir; Playwright manages profile isolation and cleanup.
 `;
 
-export function parseCLI(args) {
+export function parseCLI(args, { defaultOut = "screenshots" } = {}) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { help: { type: "boolean" }, out: { type: "string", default: "screenshots" }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" } },
+    options: { help: { type: "boolean" }, out: { type: "string", ...(defaultOut && { default: defaultOut }) }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" } },
   });
   if (values.help) return { help: true };
   if (!positionals.length) throw new Error("A deck URL is required. Use --help for usage.");
@@ -38,7 +38,7 @@ export function parseCLI(args) {
   if (!["http:", "https:", "file:"].includes(url.protocol)) throw new Error("Deck URL must use http:, https: or file:.");
   const timeout = Number(values.timeout), maxSteps = Number(values["max-steps"]);
   if (!Number.isSafeInteger(timeout) || timeout <= 0 || !Number.isSafeInteger(maxSteps) || maxSteps <= 0) throw new Error("--timeout and --max-steps must be positive integers.");
-  return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), outDir: resolve(values.out), timeout, maxSteps };
+  return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), outDir: values.out && resolve(values.out), timeout, maxSteps };
 }
 
 function npmGlobalRoot() {
