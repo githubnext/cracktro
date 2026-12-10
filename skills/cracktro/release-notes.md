@@ -23,6 +23,33 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Slide animations loop at most three times
+
+**What broke and who is affected:** decks whose slides rely on endless motion.
+Every infinite CSS animation or Web Animation inside the current slide
+(`animation: … infinite`, `el.animate(…, { iterations: Infinity })`) now plays
+three iterations per visit, then holds its last frame (fill extended forwards);
+re-entering the slide restarts the count. `aw.process` and `aw.race` stop after
+three cycles and hold the final cycle's last frame, so `flow.cycleIndex` never
+exceeds 2. Find affected slides with `rg "infinite|aw\.(process|race)" deck/`.
+Runtime chrome outside slides is unchanged.
+
+**How to migrate:**
+
+1. Update the vendored runtime with the rest of the skill (`update.md`).
+2. Check each looping slide's last keyframe: it is now what the audience sees
+   once the loop ends. If it is blank (for example a packet fading out at
+   `100%`) and the slide needs a visible resting state, add that state to the
+   element's base style or end the keyframes on it.
+3. Clamp custom `tick` loops the same way (`mechanics.md`):
+   `const e = Math.min(t - start, 3 * cycle - 1)`.
+4. Code that counted `aw.process` cycles past 2 (`onCycle`, `cycleIndex`)
+   must stop expecting later cycles.
+
+**How to verify:** on a looping slide, after three cycles
+`document.querySelector(".slide.active").getAnimations({ subtree: true })`
+reports `effect.getTiming().iterations` of `3` and `playState` `"finished"`.
+
 ### Story Rank needs full motion and the runtime's final-frame capture
 
 **What broke and who is affected:** decks ranked with `story-rank.md`.

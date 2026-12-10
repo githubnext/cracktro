@@ -632,6 +632,39 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(result.marks, [1, 4]);
       assert.ok(result.laps.every((count, i) => count >= result.marks[i]));
     });
+    await t.test("slide animations loop at most three times per visit, then hold their last frame", async () => {
+      const p = await page("?motion=1#first", 1280, 720);
+      const helpers = await p.evaluate(() => {
+        const { s, aw } = CracktroDeck;
+        const flow = aw.process({ svg: aw.svg({}, s("circle", { class: "fm-dot" }), s("rect", { id: "n1" })), seq: [[null, "n1"]], start: 100, step: 100, hold: 100 });
+        flow.tick(1);
+        flow.tick(1051); // 3.5 cycles of 300 ms
+        const race = aw.race({ slow: { label: "slow", ms: 100 }, fast: { label: "fast", ms: 50 }, rest: 0, delay: 0 });
+        race.tick(1);
+        race.tick(351); // 3.5 laps of 100 ms
+        return { cycle: flow.cycleIndex, slow: race.el.querySelector(".cn-slow .cn-pill > i").style.width };
+      });
+      assert.deepEqual(helpers, { cycle: 2, slow: "99%" });
+      const css = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck(), wait = ms => new Promise(done => setTimeout(done, ms));
+        document.head.append(Object.assign(document.createElement("style"), { textContent: "@keyframes cr-loop-test { to { opacity: .5 } }" }));
+        const probe = document.createElement("i");
+        probe.style.animation = "cr-loop-test 2s linear infinite";
+        document.querySelector(".slide.active").append(probe);
+        await wait(600);
+        const [a] = probe.getAnimations();
+        const { iterations, fill } = a.effect.getTiming();
+        a.currentTime = 5999;
+        await wait(100);
+        const done = a.playState;
+        deck.go(1);
+        await deck.whenSettled();
+        deck.go(0);
+        await deck.whenSettled();
+        return { iterations, fill, done, again: a.playState, same: probe.getAnimations()[0] === a, errors: window.errors };
+      });
+      assert.deepEqual(css, { iterations: 3, fill: "forwards", done: "finished", again: "running", same: true, errors: [] });
+    });
     await t.test("narrow default keeps mobile media behavior and authored helper classes", async () => {
       const p = await page("?motion=0");
       const result = await p.evaluate(() => {
