@@ -3958,7 +3958,7 @@
     const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "auto" } = config;
     if (SCHEME !== "auto" && !Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark", "light" or "auto", not ${JSON.stringify(SCHEME)}`);
     for (const [name, sk] of Object.entries(config.skins || {}))
-      if (sk?.scheme !== undefined && sk.scheme !== "light") throw new Error(`CracktroDeck.create: skin ${JSON.stringify(name)} scheme must be "light", not ${JSON.stringify(sk.scheme)}`);
+      if (sk?.scheme !== undefined && !Object.hasOwn(SCHEMES, sk.scheme)) throw new Error(`CracktroDeck.create: skin ${JSON.stringify(name)} scheme must be "dark" or "light", not ${JSON.stringify(sk.scheme)}`);
     // Bands start from the authored scheme's theme ("auto" decks are authored dark).
     const SCHEME_THEME = SCHEMES[SCHEME === "light" ? "light" : "dark"];
     const prefersLight = matchMedia("(prefers-color-scheme: light)");
@@ -4014,9 +4014,13 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
-    // Light mode: scheme "light", scheme "auto" while the viewer prefers (or picks) light, or a skin with scheme "light".
+    // Forced-light decks and skins stay light; a dark skin takes precedence over auto mode.
     /** @returns {"dark" | "light"} */
-    const modeFor = (sk, prefLight = prefLightNow()) => (SCHEME === "light" || sk?.scheme === "light" || (colorVision === "off" && SCHEME === "auto" && prefLight) ? "light" : "dark");
+    const modeFor = (sk, prefLight = prefLightNow()) => {
+      if (SCHEME === "light" || sk?.scheme === "light") return "light";
+      if (sk?.scheme === "dark") return "dark";
+      return colorVision === "off" && SCHEME === "auto" && prefLight ? "light" : "dark";
+    };
     // scheme default (DEFAULT_THEME, or LIGHT_THEME for scheme "light") < config.themes[g] < skin.band < skin.dark or
     // skin.light (by the band's own light flag) < skin.bands[g], except the keys a band theme lists in `fixed` (e.g.
     // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
@@ -7821,15 +7825,15 @@
       smpApply.disabled = smpCopy.disabled = !smpSel.size;
     }
     // Light/Dark mode switch for scheme "auto" decks (the break timer has its own dock button): it names the mode it
-    // switches to; a skin that forces light mode disables it.
+    // switches to; a skin that forces a mode disables it.
     const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }) : null;
     const paintScheme = () => {
       paintVisionControl();
       if (!smpScheme) return;
-      const forced = SKINS[skin]?.scheme === "light";
+      const forced = SKINS[skin]?.scheme;
       smpScheme.textContent = MODE === "light" ? "Dark mode" : "Light mode";
-      smpScheme.disabled = forced || colorVision !== "off";
-      smpScheme.title = forced ? "This skin is always light" : colorVision !== "off" ? "Turn off the color-vision theme in Accessibility settings to use light mode" :
+      smpScheme.disabled = !!forced || colorVision !== "off";
+      smpScheme.title = forced ? `This skin is always ${forced}` : colorVision !== "off" ? "Turn off the color-vision theme in Accessibility settings to use light mode" :
         MODE === "light" ? "Switch to dark mode" : "Switch to light mode";
     };
     paintScheme();

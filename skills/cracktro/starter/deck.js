@@ -322,6 +322,20 @@
       tokens: { "--ui-accent": "#c9d1d9" },
       sound: { wave: "sine", echo: 0.3, volume: 0.7 },
     },
+    "all-white": {
+      title: "All White",
+      summary: "solid white canvas with no grid or glows",
+      scheme: "light",
+      band: { pattern: "none", glow: 0 },
+      light: { base: [255, 255, 255] },
+    },
+    "all-dark": {
+      title: "All Dark",
+      summary: "solid charcoal canvas with no grid or glows",
+      scheme: "dark",
+      band: { pattern: "none", glow: 0 },
+      dark: { base: [13, 17, 23] },
+    },
   };
   window.CracktroDeck.create({
     width: W,
