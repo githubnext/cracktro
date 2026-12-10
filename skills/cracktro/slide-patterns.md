@@ -179,7 +179,7 @@ onNext() { if (!t0 || done) return false; t0 = Math.min(t0, now - (START + DUR) 
 
 ### Story-driven graph explorer
 
-- **Layout:** one embedded graph viewer (`CracktroGraph.slide({ embed: true, precomputed, story })`) filling the board, a one-sentence caption per step, the toolbar quiet in a corner. Use it for dependency networks, call graphs, service maps and org or ownership maps with more than about 15 nodes; it stays smooth at thousands of nodes and edges.
+- **Layout:** one embedded graph viewer (`CracktroGraph.slide({ embed: true, precomputed, story })`) filling the board, a one-sentence caption per step, the toolbar quiet in a corner. Use it for dependency networks, call graphs, service maps and org or ownership maps with more than about 40 nodes, or that the audience explores (smaller static ones: `diagram-layout.md`); it stays smooth at thousands of nodes and edges.
 - **Mechanics:** layout is precomputed (`graph/layout.mjs`) or runs in a worker, never on the page; the viewer switches to WebGL for large graphs and bundles edges into trunks. Each → press applies the next `focus` step (overview → hub and neighbors → a cluster or bridge); full screen, search and click-to-select stay available. See `graph.md`.
 - **Why:** the overview shows scale and shape a chart cannot, and the steps turn a would-be hairball into two or three claims about specific nodes.
 
