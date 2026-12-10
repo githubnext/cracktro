@@ -20,7 +20,8 @@ Always uses a 1280x720 viewport, reduced motion and the runtime's settled API.
 Uses an existing optional playwright, @playwright/test or playwright-core install
 resolved from the current project, this script or the global npm root (including
 @playwright/cli). No dependency is installed.
-Set CHROME_PATH for an existing Chromium executable (required by playwright-core).
+If the Playwright browser is missing, tries installed Google Chrome; set
+CHROME_PATH to explicitly select an existing Chromium executable.
 Each launch uses Playwright's temporary profile, including Chrome/Edge overrides.
 Browser launch flags may be supplied in CRACKTRO_SHOOT_CHROME_ARGS.
 Do not pass --user-data-dir; Playwright manages profile isolation and cleanup.
@@ -130,6 +131,15 @@ export async function launchBrowser(chromium, env = process.env) {
       args,
     });
   } catch (error) {
+    if (!env.CHROME_PATH && /Executable doesn't exist|`?executablePath`? or `?channel`? must be specified/i.test(error.message)) {
+      try {
+        const browser = await chromium.launch({ headless: true, channel: "chrome", args });
+        console.error("Playwright Chromium is missing; using installed Google Chrome (channel: chrome).");
+        return browser;
+      } catch (fallbackError) {
+        throw new Error(`Cannot launch Chromium: ${error.message}\nGoogle Chrome fallback failed: ${fallbackError.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
+      }
+    }
     throw new Error(`Cannot launch Chromium: ${error.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
   }
 }
