@@ -68,12 +68,12 @@ const revealSlides = ({h,reveal}) => {
 };
 const scheme=new URLSearchParams(location.search).get("scheme")||"dark",picked=new URLSearchParams(location.search).has("scheme");
 CracktroDeck.create({
-  kit(services){window.connectorKit=services;return {}},
+  kit(services){window.connectorKit=services;window.drawn=aw.pickEngine()("codex");return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
-  themes:{light:{light:true}},tours:{short:{slides:["first","light"]}},
+  themes:{light:{light:true}},tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
   css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
 </script>`;
@@ -430,7 +430,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       }, { name, input });
       const { slides, tours } = await call("list_slides");
       assert.deepEqual(slides.filter(s => !s.header).map(s => s.id), ["first", "light", "red"]);
-      assert.deepEqual(tours.map(tour => [tour.name, tour.slideIds]), [["short", ["first", "light"]]]);
+      assert.deepEqual(tours.map(tour => [tour.name, tour.slideIds]), [["short", ["first", "light"]], ["fixed", ["light", "red"]]]);
       assert.deepEqual(await p.evaluate(() => [...webMcpTools.values()].filter(t => t.annotations.readOnlyHint).map(t => t.name)),
         ["cracktro_list_slides", "cracktro_get_state", "cracktro_snap_slide"]);
       const initial = await call("get_state");
@@ -1273,6 +1273,18 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.parkedReturn, true);
       assert.equal(result.stillParked, false);
       assert.equal(result.consumed, true);
+    });
+    await t.test("a tour's engine fixes pickEngine at load and switching engines reloads on the new tour", async () => {
+      const p = await page("?motion=0#red&tour=fixed");
+      assert.deepEqual(await p.evaluate(() => [window.drawn, CracktroDeck.aw.tourEngine(), CracktroDeck.deck().state().id]), ["claude", "claude", "red"]);
+      // switching to a tour without an engine reloads the page, which drops window.marker
+      await p.evaluate(() => { window.marker = 1; CracktroDeck.deck().tour("short"); });
+      let state;
+      for (let i = 0; i < 100 && !(state && !state.marked && state.ready); i++) {
+        await new Promise(done => setTimeout(done, 100));
+        state = await p.evaluate(() => ({ marked: "marker" in window, ready: !!window.CracktroDeck?.deck(), drawn: window.drawn, hash: location.hash, engine: window.CracktroDeck?.aw.tourEngine() })).catch(() => undefined);
+      }
+      assert.deepEqual(state, { marked: false, ready: true, drawn: "codex", hash: "#first&tour=short", engine: null });
     });
     await t.test("flow node tooltip opens the evidence panel, which slides up over a fading backdrop and back down on close", async () => {
       const p = await page("?motion=1", 1280, 720);

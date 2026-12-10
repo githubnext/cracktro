@@ -386,6 +386,11 @@ declare namespace CracktroDeck {
     summary?: string;
     bands?: string[];
     slides?: string[];
+    /**
+     * Fixes the agent engine while the deck is opened on this tour: `aw.pickEngine()` returns it whatever the
+     * `engines` mode. Slides draw their engines once, so starting or leaving a tour whose engine differs reloads the deck.
+     */
+    engine?: Engine;
   }
 
   /** One slide in its own file (deck/<id>.js), registered with `CracktroDeck.slide` before deck.js calls `create`. */
@@ -1136,10 +1141,12 @@ declare namespace CracktroDeck {
     mark(engine: string): string;
     /** Inline style (`background`, `boxShadow`) for an HTML engine avatar. */
     avatarStyle(engine: string): { background: string; boxShadow: string };
-    /** An engine picker; pass each call the workflow's declared engine. `workflow` mode returns it (copilot when omitted); `random` mode draws the next engine of a seeded sequence (default seed `0x6a77`, all engines). */
+    /** An engine picker; pass each call the workflow's declared engine. `workflow` mode returns it (copilot when omitted); `random` mode draws the next engine of a seeded sequence (default seed `0x6a77`, all engines). A deck opened on a tour with an `engine` returns that engine in either mode. */
     pickEngine(seed?: number, list?: readonly string[]): (engine?: string) => string;
     /** The deck's engines mode, from `<meta name="cracktro-engines">`; anything but `random` is `workflow`. */
     enginesMode(): EnginesMode;
+    /** The engine fixed by the tour the deck was opened on (`Tour.engine`), which `pickEngine` returns; `null` when none. */
+    tourEngine(): Engine | null;
     /** Path grid of an icon (24, `merge` 16). */
     grid(name: AwIconName): number;
     /** An icon centred at `x`,`y`, `size` units square (default fill `#f0f6fc`; `null` or `""` inherits). Throws on an unknown icon. */
