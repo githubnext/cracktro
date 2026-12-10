@@ -229,6 +229,33 @@ test("geometry helpers flatten paths, build arrowheads, fit cameras and hit-test
   assert.equal(idx.pick(50, 0), -1);
 });
 
+test("node search ranks labels with the slide search's fuzzy matcher, and its worker source runs standalone", async () => {
+  // The worker evaluates fuzzy.bounds, fuzzy.score and searchRank from their source alone, so load them the same way.
+  const runtime = read(new URL("../engine/runtime.js", import.meta.url));
+  const fuzzy = new Function(`${runtime.slice(runtime.indexOf("  function fuzzyBounds("), runtime.indexOf("  const h = (tag,"))} return { bounds: fuzzyBounds, score: fuzzyScore };`)();
+  const rank = new Function("return " + String(Graph.searchRank))();
+  const labels = ["Graph renderer", "graph", "Paragraph", "Copilot agent", "GitHub Actions", "gh-aw compiler", "agentic workflows"];
+  const fields = labels.map((l, i) => [l.toLowerCase(), `n${i}`]);
+  const q = (/** @type {string} */ s, limit = 8) => rank(fields, s, limit, fuzzy.bounds, fuzzy.score);
+  assert.deepEqual(q("graph").hits.map((/** @type {any} */ h) => labels[h.i]), ["graph", "Graph renderer", "Paragraph"], "exact and word-start matches rank above a mid-word one; shorter labels break ties");
+  assert.deepEqual(q("grph").hits.map((/** @type {any} */ h) => labels[h.i]).slice(0, 2), ["graph", "Graph renderer"], "letters in order inside a bounded window match");
+  assert.equal(q("rnr").count, 0, "letters scattered past the window never match");
+  assert.deepEqual(q("agent copilot").hits.map((/** @type {any} */ h) => labels[h.i]), ["Copilot agent"], "every term must match");
+  assert.deepEqual(q("graph r").hits[0].marks, [[0, 5], [6, 7]], "marks are label windows");
+  assert.deepEqual(q("n4").hits.map((/** @type {any} */ h) => h.i), [4], "ids match too");
+  assert.deepEqual(q("n4").hits[0].marks, [], "an id-only match marks nothing in the label");
+  assert.equal(q("a", 2).hits.length, 2, "limit caps the hits but not the count");
+  assert.ok(q("a", 2).count > 2);
+  assert.deepEqual(q("  "), { count: 0, hits: [] });
+  // Without Workers (Node) nodeSearch ranks on the page with the same function.
+  const ns = Graph.nodeSearch(labels.map((label, i) => ({ id: `n${i}`, label })), fuzzy);
+  assert.deepEqual((await ns.query("copilot")).hits.map((/** @type {any} */ h) => h.i), [3]);
+  ns.destroy();
+  const big = Array.from({ length: 50000 }, (_, i) => [`node ${i} ${labels[i % labels.length].toLowerCase()}`, null]), t0 = performance.now();
+  assert.ok(rank(big, "agentic wrk", 12, fuzzy.bounds, fuzzy.score).count > 0);
+  assert.ok(performance.now() - t0 < 1500, "50,000 labels rank well within a second");
+});
+
 test("the worker bootstrap imports only the vendored MSAGL and graph.js", () => {
   const src = Graph.workerSource("http://h/engine/msagl.js", "http://h/engine/graph.js");
   assert.match(src, /^try\{importScripts\("http:\/\/h\/engine\/msagl\.js","http:\/\/h\/engine\/graph\.js"\);/);

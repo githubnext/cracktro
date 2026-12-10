@@ -95,6 +95,38 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const w = G.view(document.getElementById("b"), big);
         await new Promise(r => setTimeout(r, 100));
         out.webgl = { renderer: w.renderer, canvases: document.querySelectorAll("#b canvas").length };
+        const named = [], RealWorker = window.Worker;
+        window.Worker = class extends RealWorker { constructor(u, o) { super(u, o); named.push(o?.name); } };
+        const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise(r => setTimeout(r, 20)); return f(); };
+        const fBox = w.el.querySelector(".cg-find"), fq = fBox.querySelector("input[role=combobox]"), fOut = fBox.querySelector("small");
+        out.find = { hiddenBefore: fBox.hidden };
+        w.fullscreen(true);
+        const fRect = fBox.getBoundingClientRect(), fLeak = [], fSpy = e => fLeak.push(e.key);
+        document.addEventListener("keydown", fSpy);
+        out.find.corner = !fBox.hidden && Math.abs(innerWidth - fRect.right - 10) < 2 && Math.abs(fRect.top - 10) < 2;
+        w.el.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
+        out.find.slash = document.activeElement === fq;
+        fq.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true }));
+        fq.value = "n12"; fq.dispatchEvent(new Event("input", { bubbles: true }));
+        await until(() => fOut.textContent);
+        out.find.many = { text: fOut.textContent, options: fBox.querySelectorAll("li[role=option]").length, expanded: fq.getAttribute("aria-expanded"), first: fBox.querySelector("li")?.textContent, mark: fBox.querySelector("li b")?.textContent };
+        fq.value = "n1234"; fq.dispatchEvent(new Event("input", { bubbles: true }));
+        await until(() => /highlighted/.test(fOut.textContent));
+        await new Promise(r => setTimeout(r, 700));
+        const target = big.nodes.find(n => n.id === "n1234"), fc = w.camera();
+        out.find.few = { text: fOut.textContent, framed: Math.hypot(fc.x - target.x, fc.y - target.y) * fc.k < 40 };
+        fq.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        out.find.picked = w.describe().split(":")[0];
+        fq.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        out.find.cleared = fq.value === "" && fOut.textContent === "";
+        fq.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        out.find.stays = { full: w.isFullscreen(), focus: document.activeElement === w.el };
+        document.removeEventListener("keydown", fSpy);
+        out.find.leaked = fLeak.length;
+        w.fullscreen(false);
+        out.find.hiddenAfter = fBox.hidden;
+        out.find.worker = named.includes("cracktro-graph-search");
+        window.Worker = RealWorker;
         const stale = [];
         const fresh = await G.resolve({ graph: small, precomputed: "/pre.json" }, { onStale: r => stale.push(r) });
         out.fresh = { same: fresh.key === ${JSON.stringify(PRE.key)} && fresh.engine.ms === ${PRE.engine.ms}, stale: stale.length };
@@ -221,6 +253,12 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.equal(r.big.routing, "straight");
     assert.equal(r.big.nodes, 3000);
     assert.deepEqual(r.webgl, { renderer: "webgl", canvases: 2 });
+    assert.deepEqual(r.find, {
+      hiddenBefore: true, corner: true, slash: true,
+      many: { text: r.find.many.text, options: 8, expanded: "true", first: "n12", mark: "n12" },
+      few: { text: "1 match, highlighted", framed: true }, picked: "n1234", cleared: true, stays: { full: true, focus: true }, leaked: 0, hiddenAfter: true, worker: true,
+    }, "full screen shows the node search in the top right; it ranks in a worker, lists options, lights and frames a few matches, picks on Enter and keeps keys from the viewer and deck");
+    assert.match(r.find.many.text, /^\d[\d,]* matches, type more to highlight$/);
     assert.deepEqual(r.fresh, { same: true, stale: 0 });
     assert.deepEqual(r.stale, { relaid: true, warned: true, keptOptions: true });
     assert.deepEqual(r.packed, { key: true, typed: true, stale: 0, renderer: "webgl", drawn: true }, "a packed .cgl precomputed layout loads fresh and draws with WebGL");

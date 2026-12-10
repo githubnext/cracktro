@@ -361,7 +361,7 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
 - **Interaction:** drag to pan, wheel to zoom, double-click to fit, and click a node to select it and its neighbors.
   With nothing selected, focused or hovered, every node and edge is drawn in its dimmed, unselected state, so only
   what a selection, hover or tour stop lights stands out.
-  Keys on the focused viewer: `+` / `-` zoom, `0` fit, arrow keys pan, `[` / `]` cycle through the selected node's neighbors (or all nodes), `f` full screen, Escape clears.
+  Keys on the focused viewer: `+` / `-` zoom, `0` fit, arrow keys pan, `[` / `]` cycle through the selected node's neighbors (or all nodes), `f` full screen, `/` (in full screen) node search, Escape clears.
   Because the arrow keys pan, slides with steps set `stepNav`, and the deck dock shows step buttons.
 - **Full screen** (`fullscreen: false` removes the button and the `f` key): the viewer fills the whole screen at the
   same framing and story step, then returns to its slide on Escape, `f`, the ⛶ button or `fullscreen(false)`.
@@ -369,7 +369,18 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
   `.cg-fs` overlay (`role="dialog"`, `aria-modal`) on `<body>` that copies the slide's colors, fonts and an opaque
   background. It also asks for native browser full screen and falls back to filling the window when that is refused.
   Keys stay inside the overlay, so the deck cannot change slides underneath it, and leaving the slide or `destroy()`
-  exits first.
+  exits first. In full screen the toolbar (when shown) moves to the top left and drops its own search box.
+- **Node search in full screen** (`search: false` removes it): a compact combobox in the top right corner, shown
+  only in full screen with either renderer. `/` focuses it. It matches node labels (and ids, at 0.8 of the score)
+  with the same fuzzy matcher as the deck's slide search, `CracktroDeck.fuzzy`: every space-separated term must
+  appear as letters in order inside a window of at most 1.5× its length, and tighter windows, word starts and
+  earlier hits rank higher; ties go to shorter labels. Typing is debounced by 80 ms (`SEARCH_DEBOUNCE`) and ranked
+  in a small Blob Web Worker named `cracktro-graph-search` that loads no scripts, so a 2,400-node graph never
+  blocks the page; without Workers it ranks on the page. The list shows the best 8 matches (`SEARCH_LIST`) with the
+  matched letters in bold, and the count below says how many match. Once 12 or fewer (`SEARCH_LIGHT`) match, they
+  are all lit and framed; more matches or an empty box drop that highlight. Up/Down move through the options,
+  Enter or a click selects a node and zooms to it, and Escape clears the text, then a second Escape returns focus to
+  the viewer (and a third leaves full screen). Keys typed in the box never reach the viewer or the deck.
 - **Full bleed** for large graphs: `slide({ bleed: true })` makes the viewer fill the whole slide and floats the
   title over it. `view(el, layout, { inset })` (or `slide({ inset })` for embeds that lay out their own title) takes
   `{ top, bottom }` in screen px, or a function of the viewer's client rect that returns it. Those bands stay drawable, but the toolbar
@@ -425,5 +436,5 @@ node --test skills/cracktro/graph/
 ```
 
 The browser test runs in headless Chrome with SwiftShader WebGL and skips without Chrome. It checks that the page
-never loads `msagl.js` (layout is worker-only), the SVG and WebGL views, search, focus, a 3,000-node MDS layout,
+never loads `msagl.js` (layout is worker-only), the SVG and WebGL views, search, the full-screen node search (worker, options, highlight, key isolation), focus, a 3,000-node MDS layout,
 cancellation, stale-layout fallback, slide story steps, and tours compiled in the worker and played along their route.

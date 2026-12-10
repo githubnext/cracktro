@@ -1065,6 +1065,21 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg-bar input:focus{outline:none;border-color:var(--ui-accent,#3fb950)}
 .cg-bar small{padding:0 6px;opacity:.8;white-space:nowrap}
 .cg-bar button[aria-pressed=true]{color:var(--ui-accent,#3fb950)}
+.cg-full .cg-bar{right:auto;left:10px}
+.cg-full .cg-bar input{display:none}
+.cg-find{position:absolute;top:10px;right:10px;z-index:2;width:min(320px,calc(100% - 20px));box-sizing:border-box;padding:6px;border:1px solid var(--ui-line,#3d444d);border-radius:8px;background:var(--ui-bg,#151b23cc);color:var(--ui-fg,#9198a1);font:500 13px/1.3 var(--mono,ui-monospace,monospace);cursor:default;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.cg-find[hidden]{display:none}
+.cg-find input{display:block;width:100%;box-sizing:border-box;height:32px;padding:0 10px;border:1px solid var(--ui-line,#3d444d);border-radius:6px;background:none;color:var(--ui-hi,#f0f6fc);font:inherit}
+.cg-find input:focus{outline:none;border-color:var(--ui-accent,#3fb950)}
+.cg-find small{display:block;padding:6px 4px 0;opacity:.85}
+.cg-find small:empty{display:none}
+.cg-find ol{list-style:none;margin:4px 0 0;padding:0;max-height:50vh;overflow:auto}
+.cg-find ol:empty{display:none}
+.cg-find li{display:flex;gap:8px;align-items:baseline;padding:5px 6px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ui-hi,#f0f6fc)}
+.cg-find li span{overflow:hidden;text-overflow:ellipsis}
+.cg-find li em{margin-left:auto;font-style:normal;opacity:.6;font-size:11px}
+.cg-find li b{color:var(--ui-accent,#3fb950);font-weight:700}
+.cg-find li[aria-selected=true],.cg-find li:hover{background:var(--ui-line,#3d444d)}
 .cg-screen{position:fixed;inset:0;display:grid}
 .cg-fs{position:fixed;inset:0;z-index:2147483000;display:flex}
 .cg-fs>.cg{flex:1 1 auto;width:100%;height:100%}
@@ -1103,6 +1118,80 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     };
   }
 
+  /** Matches up to this many light up (and are framed) while typing in the full-screen search. */
+  const SEARCH_LIGHT = 12;
+  /** Results listed under the full-screen search box. */
+  const SEARCH_LIST = 8;
+  /** Typing pause (ms) before the full-screen search queries the worker. */
+  const SEARCH_DEBOUNCE = 80;
+
+  /**
+   * Ranks nodes for a search query with the deck's fuzzy matcher (CracktroDeck.fuzzy, shared with the slide search).
+   * `fields[i]` is [label, id] in lowercase (id null when it equals the label). Every whitespace-separated term (at most
+   * 8) must match the label or the id inside a bounded window; a term scores fuzzy.score on the label, or 0.8 of that on
+   * the id. Returns { count, hits } with the best `limit` hits ({ i, score, marks: label [start, end) windows }), sorted
+   * by score, then shorter label, then layout order. Self-contained (bounds and score are passed in), so the search
+   * worker runs its source as is.
+   */
+  function searchRank(fields, q, limit, bounds, score) {
+    const terms = String(q || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+    if (!terms.length) return { count: 0, hits: [] };
+    const hits = [];
+    for (let i = 0; i < fields.length; i++) {
+      const label = fields[i][0], id = fields[i][1], marks = [];
+      let total = 0;
+      for (const t of terms) {
+        const a = label && bounds(label, t), b = id && bounds(id, t);
+        const sa = a ? score(label, a, t.length) : 0, sb = b ? 0.8 * score(id, b, t.length) : 0;
+        if (!sa && !sb) { total = 0; break; }
+        if (sa) marks.push(a);
+        total += Math.max(sa, sb);
+      }
+      if (total) hits.push({ i, score: total, marks });
+    }
+    hits.sort((x, y) => y.score - x.score || fields[x.i][0].length - fields[y.i][0].length || x.i - y.i);
+    return { count: hits.length, hits: hits.slice(0, Math.max(0, limit)) };
+  }
+
+  /**
+   * Node search for a viewer: query(q, limit) resolves with searchRank's answer. It runs in a dedicated Web Worker
+   * (a Blob holding fuzzy.bounds, fuzzy.score and searchRank, so it loads nothing) that keeps the label index, so the
+   * page never scans thousands of labels; queries answer in order (callers drop stale ones by their own count). Without
+   * Workers (or if the worker fails) it ranks on the page instead. destroy() terminates the worker.
+   */
+  function nodeSearch(nodes, fuzzy) {
+    const fields = nodes.map(n => { const l = String(n.label ?? n.id).toLowerCase(), id = String(n.id).toLowerCase(); return [l, id === l ? null : id]; });
+    const local = (q, limit) => searchRank(fields, q, limit, fuzzy.bounds, fuzzy.score);
+    let w = null, url = null, seq = 0, waiting = new Map(), failed = false;
+    const fail = () => { failed = true; stop(); for (const [, r] of waiting) r.resolve(local(r.q, r.limit)); waiting.clear(); };
+    const stop = () => { w?.terminate(); w = null; if (url) root.URL.revokeObjectURL(url); url = null; };
+    const start = () => {
+      if (w || failed) return w;
+      if (typeof root.Worker !== "function" || !root.Blob || !root.URL?.createObjectURL) { failed = true; return null; }
+      const src = `"use strict";const bounds=${fuzzy.bounds};const score=${fuzzy.score};const rank=${searchRank};let fields=[];
+onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMessage({seq:d.seq,r:rank(fields,d.q,d.limit,bounds,score)});};`;
+      try {
+        url = root.URL.createObjectURL(new root.Blob([src], { type: "text/javascript" }));
+        w = new root.Worker(url, { name: "cracktro-graph-search" });
+      } catch { fail(); return null; }
+      w.onerror = (e) => { e.preventDefault?.(); fail(); };
+      w.onmessage = (e) => {
+        const { seq: s, r } = e.data || {};
+        for (const [k, p] of waiting) if (k <= s) { waiting.delete(k); p.resolve(k === s ? r : null); }
+      };
+      w.postMessage({ fields });
+      return w;
+    };
+    return {
+      query(q, limit = SEARCH_LIST) {
+        if (!start()) return Promise.resolve(local(q, limit));
+        const s = ++seq;
+        return new Promise(resolve => { waiting.set(s, { resolve, q, limit }); w.postMessage({ seq: s, q, limit }); });
+      },
+      destroy() { stop(); for (const [, r] of waiting) r.resolve(null); waiting.clear(); },
+    };
+  }
+
   /** Camera fit: center and scale that show box {x,y,w,h} inside a W x H viewport with `pad` px margins, below `top` px. */
   function fitCamera(box, W, H, pad = 24, maxK = 2, top = 0, bottom = 0) {
     const k = Math.max(Math.min((W - pad * 2) / Math.max(box.w, 1), (H - top - bottom - pad * 2) / Math.max(box.h, 1), maxK), 1e-4);
@@ -1111,7 +1200,8 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 
   /**
    * Mounts a viewer for `layout` in `el`. Options: renderer (auto|svg|webgl), threshold, skin (name|object),
-   * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), onSelect(node|null),
+   * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), search (false removes
+   * the full-screen node search), onSelect(node|null),
    * inset ({ top, bottom } in screen px, or a function of the viewer's client rect returning it): bands covered by content overlaid on the viewer
    * (a full-bleed slide's title), kept clear by fitted views and the toolbar; ignored in full screen.
    * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), camera(), visible(), describe(), resize(), destroy() }.
@@ -1194,6 +1284,88 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       sr.textContent = `No node matches ${search.value.trim()}`;
     });
     host.setAttribute("aria-label", `Graph with ${nodes.length} nodes and ${edges.length} edges (${L.engine?.algorithm || "precomputed"} layout). Arrow keys pan, plus and minus zoom, 0 fits, Tab selects nodes.`);
+
+    // Full-screen node search: a combobox in the top right corner whose options are the best matches. Typing is
+    // debounced and ranked in the search worker (nodeSearch); once SEARCH_LIGHT or fewer nodes match they are all lit
+    // and framed. Keys typed here never reach the viewer or the deck.
+    const finder = opts.search === false ? null : nodeSearch(nodes, D.fuzzy || { bounds: () => null, score: () => 0 });
+    const fq = h("input", { type: "search", placeholder: "Search nodes", autocomplete: "off", spellcheck: false, "aria-label": "Search nodes by label",
+      role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": `cg${seq}-found`, "aria-keyshortcuts": "/" });
+    const fCount = h("small", { "aria-live": "polite" });
+    const fList = h("ol", { id: `cg${seq}-found`, role: "listbox", "aria-label": "Matching nodes" });
+    const findBox = h("div", { class: "cg-find", role: "search" }, fq, fCount, fList);
+    findBox.hidden = true;
+    if (finder) host.append(findBox);
+    let fHits = [], fSel = -1, fTimer = 0, fSeq = 0, fLit = null;
+    const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "es"}`;
+    const unlight = () => { if (fLit && focusSet === fLit) { focusSet = null; picked = null; highlight(); } fLit = null; };
+    const fPaint = () => {
+      [...fList.children].forEach((li, k) => li.setAttribute("aria-selected", String(k === fSel)));
+      const li = fList.children[fSel];
+      if (li) { fq.setAttribute("aria-activedescendant", li.id); li.scrollIntoView?.({ block: "nearest" }); } else fq.removeAttribute("aria-activedescendant");
+    };
+    // Label text with <b>s over the matched windows, built as nodes (never HTML).
+    const fMark = (text, marks) => {
+      const out = [];
+      let at = 0;
+      for (const [b, e] of [...marks].sort((x, y) => x[0] - y[0])) {
+        const s = Math.max(b, at);
+        if (e <= s) continue;
+        if (s > at) out.push(text.slice(at, s));
+        out.push(h("b", {}, text.slice(s, e)));
+        at = e;
+      }
+      if (at < text.length) out.push(text.slice(at));
+      return out;
+    };
+    const fRender = (q, r) => {
+      const count = r?.count || 0;
+      fHits = (r?.hits || []).slice(0, SEARCH_LIST); fSel = fHits.length ? 0 : -1;
+      fList.replaceChildren(...fHits.map((m, k) => {
+        const n = nodes[m.i], text = String(n.label ?? n.id);
+        return h("li", { id: `cg${seq}-found-${k}`, role: "option", onpointerdown: (e) => e.preventDefault(), onclick: () => fPick(k), onmousemove: () => { if (fSel !== k) { fSel = k; fPaint(); } } },
+          h("span", {}, ...fMark(text, text.toLowerCase().length === text.length ? m.marks : [])), n.group != null ? h("em", {}, String(n.group)) : null);
+      }));
+      fq.setAttribute("aria-expanded", String(fHits.length > 0));
+      fCount.textContent = !q.trim() ? "" : !count ? "No nodes match" : count <= SEARCH_LIGHT ? `${plural(count, "match")}, highlighted` : `${plural(count, "match")}, type more to highlight`;
+      fPaint();
+      if (count && count <= SEARCH_LIGHT) {
+        const set = new Set(r.hits.map(m => m.i));
+        if (fLit && focusSet === fLit && set.size === fLit.size && [...set].every(i => fLit.has(i))) return;
+        selected = -1; touring = false; fLit = focusSet = picked = set;
+        highlight(); frame(set, { padding: 120 });
+      } else unlight();
+    };
+    const fRun = () => {
+      clearTimeout(fTimer); fTimer = 0;
+      const q = fq.value, s = ++fSeq;
+      if (!q.trim()) { fRender(q, null); return Promise.resolve(); }
+      return finder.query(q, Math.max(SEARCH_LIST, SEARCH_LIGHT)).then(r => { if (s === fSeq && r) fRender(q, r); });
+    };
+    // Picking an option selects that node (lighting its neighbors) and brings it into view at a readable zoom.
+    function fPick(k) {
+      const m = fHits[k];
+      if (!m) return;
+      fLit = null;
+      select(m.i);
+      const n = nodes[m.i];
+      setCam({ x: n.x, y: n.y, k: clamp(Math.max(cam.k, 28 / Math.max(n.h, 1)), 1e-4, 4) }, true);
+    }
+    fq.addEventListener("input", () => { clearTimeout(fTimer); fTimer = setTimeout(fRun, SEARCH_DEBOUNCE); });
+    fq.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      const k = e.key;
+      if (k === "ArrowDown" || k === "ArrowUp") { if (fHits.length) { fSel = (fSel + (k === "ArrowDown" ? 1 : fHits.length - 1)) % fHits.length; fPaint(); } }
+      else if (k === "Enter") {
+        const typed = fq.value;
+        if (fTimer) fRun().then(() => { if (fq.value === typed) fPick(Math.max(0, fSel)); });
+        else fPick(Math.max(0, fSel));
+      }
+      else if (k === "Escape") { if (fq.value) { fq.value = ""; fRun(); } else host.focus({ preventScroll: true }); }
+      else return;
+      e.preventDefault();
+    });
+    for (const t of ["keyup", "keypress"]) fq.addEventListener(t, (e) => e.stopPropagation());
 
     let raf = 0;
     const draw = () => { if (!raf) raf = (root.requestAnimationFrame || (f => setTimeout(f, 16)))(() => { raf = 0; R.draw(); }); };
@@ -1298,6 +1470,12 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       bar.style.top = `${10 + insets().top / scale()}px`;
     };
     const fit = (animate, dur, done) => setCam(fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom), animate, dur, done);
+    /** Frames the nodes in `set`; o: { padding, zoom, animate }. */
+    const frame = (set, o = {}) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const i of set) { const n = nodes[i]; x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2); }
+      setCam(fitCamera({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, W, H, o.padding ?? 80, o.zoom ?? 2, barSpace(), insets().bottom), o.animate !== false);
+    };
     const zoomAt = (f, sx = W / 2, sy = H / 2) => {
       const [wx, wy] = toWorld(sx, sy), k = clamp(cam.k * f, 1e-4, 64);
       cam = { k, x: wx - (sx - W / 2) / k, y: wy - (sy - H / 2) / k };
@@ -1307,7 +1485,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     // interaction
     const pos = (e) => { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     let drag = null, moved = false;
-    const inBar = (e) => !!e.target?.closest?.(".cg-bar");
+    const inBar = (e) => !!e.target?.closest?.(".cg-bar, .cg-find");
     const onWheel = (e) => { if (inBar(e)) return; e.preventDefault(); const [x, y] = pos(e); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), x, y); };
     const onDown = (e) => { if (e.button || inBar(e)) return; host.setPointerCapture?.(e.pointerId); drag = { p: pos(e), c: { ...cam } }; moved = false; host.classList.add("drag"); };
     const onMove = (e) => {
@@ -1317,6 +1495,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
         if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
         cam = { ...drag.c, x: drag.c.x - dx / cam.k, y: drag.c.y - dy / cam.k }; draw(); return;
       }
+      if (inBar(e)) return;
       const h = spatial.pick(...toWorld(...p));
       if (h !== hover) { hover = h; host.title = h >= 0 ? nodes[h].label : ""; host.classList.toggle("cg-open", openable(h)); if (selected < 0 && !focusSet && !touring) highlight(); }
     };
@@ -1339,6 +1518,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       else if (k === "ArrowDown") { cam = { ...cam, y: cam.y + step }; draw(); }
       else if (k === "Escape" && selected >= 0) select(-1);
       else if ((k === "Enter" || k === " ") && openable(selected)) open(selected);
+      else if (k === "/" && fsOverlay && finder) { fq.focus({ preventScroll: true }); fq.select(); }
       else if ((k === "f" || k === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && opts.fullscreen !== false) setFullscreen(!fsOverlay);
       else if ((k === "]" || k === "[") && nodes.length) {
         // Cycle selection through neighbors of the selected node, else through all nodes in layout order.
@@ -1438,8 +1618,9 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const label = on ? "Exit full screen (f or Escape)" : "Full screen (f)";
       fsBtn.title = label; fsBtn.setAttribute("aria-label", label);
       host.classList.toggle("cg-full", on);
+      findBox.hidden = !on;
       resize();
-      sr.textContent = on ? "Full screen. Press Escape to exit." : "Exited full screen.";
+      sr.textContent = on ? `Full screen. Press Escape to exit${finder ? ", slash to search nodes" : ""}.` : "Exited full screen.";
       return on;
     }
 
@@ -1796,10 +1977,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         const set = new Set(list);
         if (o.neighbors) for (const i of list) for (const j of adj[i]) set.add(j);
         focusSet = set; highlight();
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const i of set) { const n = nodes[i]; x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2); }
-        const c = fitCamera({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, W, H, o.padding ?? 80, o.zoom ?? 2, barSpace(), insets().bottom);
-        setCam(c, o.animate !== false);
+        frame(set, o);
       },
       /** Plays a compiled tour stop; o: { animate, position (announced before the caption), zoom, padding, onNode(k, count), onArrive() }. */
       play(stop, o) { playStop(stop, o); },
@@ -1821,6 +1999,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       destroy() {
         setFullscreen(false);
         root.cancelAnimationFrame?.(anim); root.cancelAnimationFrame?.(raf);
+        clearTimeout(fTimer); finder?.destroy();
         ro?.disconnect(); R.destroy(); host.remove();
       },
     };
@@ -1950,6 +2129,6 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, MASCOTS, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
     layoutSync, layout, workerSource, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
-    arrowPoints, view, slide, injectCss, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
+    arrowPoints, view, slide, injectCss, searchRank, nodeSearch, SEARCH_LIGHT, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
   };
 });
