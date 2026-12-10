@@ -45,6 +45,7 @@ building strings, and wrap costly values in a function or `log.enabled`.
 | `cracktro:nav` | `engine/runtime.js` | Slide navigation targets |
 | `cracktro:pdf` | `engine/runtime.js` | Lazy `pdf.js` loading |
 | `cracktro:scaffold` | `scaffold.mjs` | Engine copy target and each talk file written or kept |
+| `cracktro:serve` | `serve.mjs` | Preview layout or `--dir` resolution, validated root and deck index, bound port and allowed hosts, each request's served file, redirect, or rejection status and reason |
 | `cracktro:voice` | `tts/voice.mjs` | Voice config fingerprint, stale personas and slides, ffmpeg lookup, `voice.py` worker spawn/exit/warnings, per-slide encode timing and orphan removal |
 
 The [daily debug instrumentation workflow](../../.github/workflows/daily-cracktro-debug.md)
