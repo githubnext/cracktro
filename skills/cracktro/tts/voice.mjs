@@ -25,6 +25,7 @@ import { findLayoutRoot, loadLayout } from "../build/layout.js";
 import { captionHash, loadSlides as loadDeckSlides } from "../build/slides.js";
 import { voiceFingerprint } from "../build/voiceFingerprint.js";
 import createDebug from "../debug.mjs";
+import { MODEL_SIZE, SKIP_EXIT, VoiceSkipped, ensureSpace, hfHubCache, modelCached } from "./disk.mjs";
 
 const log = createDebug("cracktro:voice");
 
@@ -178,6 +179,7 @@ async function synthesize(o, slides) {
   if (!todo.length) return;
   const missing = CONFIG.personas.filter(p => REFS[p.id].sha === "missing").map(p => p.ref);
   if (missing.length) throw new Error(`missing persona reference clips: ${missing.join(", ")}`);
+  checkSpace([CONFIG.engine.model], { cache: o.cache });
   const jobs = Math.max(1, Math.min(+o.jobs, todo.length));
   const threads = o.threads || String(Math.max(1, Math.floor(availableParallelism() / jobs)));
   const cache = resolve(o.cache);
@@ -239,6 +241,17 @@ async function synthesize(o, slides) {
   console.log(`synthesized in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }
 
+// Refuse before Python runs when the model download (skipped if the pinned snapshot is cached) and outputs would fill the disk.
+export function checkSpace(models, { cache, env = process.env, ...options } = {}) {
+  const hub = hfHubCache(env);
+  const needs = models
+    .filter(m => !modelCached(hub, m, CONFIG.engine.revisions?.[m]))
+    .map(m => ({ path: hub, bytes: MODEL_SIZE, what: `${m} download` }));
+  if (cache) needs.push({ path: cache, bytes: 256 * 1024 ** 2, what: "clip cache and encodes" });
+  log("disk: hub %s, needs %o", hub, needs);
+  ensureSpace(needs, options);
+}
+
 const readClip = (o, text, p) => new Float32Array(new Uint8Array(readFileSync(clipFile(o, text, p))).buffer);
 
 function runDesign(o, p, seeds, out, format) {
@@ -258,6 +271,7 @@ function voices(o) {
   const unknown = want ? [...want].filter(id => !CONFIG.personas.some(p => p.id === id)) : [];
   if (unknown.length) throw new Error(`unknown personas: ${unknown.join(", ")}`);
   if (o.seeds) {
+    checkSpace([CONFIG.engine.designModel], { cache: o.out });
     for (const p of CONFIG.personas) if (!want || want.has(p.id)) runDesign(o, p, o.seeds, resolve(o.out), "wav");
     console.log(`auditions in ${resolve(o.out)}; set the chosen designSeed in voice.json, then run build`);
     return 0;
@@ -269,6 +283,7 @@ function voices(o) {
         .filter(p => !want || want.has(p.id));
   log("voices: %d to design (force %s)", todo.length, !!o.force);
   if (!todo.length) return 0;
+  checkSpace([CONFIG.engine.designModel]);
   const tmp = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "cracktro-voice-design-"));
   try {
     const index = readVoicesIndex();
@@ -433,6 +448,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (cmd === "voices") process.exitCode = voices(o);
     else throw new Error(`unknown command ${cmd}: use check, build or voices`);
   } catch (e) {
+    if (e instanceof VoiceSkipped) {
+      console.error(e.message);
+      process.exit(SKIP_EXIT);
+    }
     console.error(e.stack || e);
     process.exit(1);
   }

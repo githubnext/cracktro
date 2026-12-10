@@ -109,6 +109,28 @@ venv remains supported; no bootstrap or install is needed for `check`.
 The first build downloads Qwen3-TTS 1.7B Base (Apache-2.0, about 4.2 GB) into the Hugging Face cache. VoiceDesign, another 4.2 GB, downloads only the first time a voice is redesigned. Set
 `HF_HOME="$TMPDIR/hf"` to keep it in scratch.
 
+### Disk space (check before installing or downloading)
+
+Voice tooling must never fill the drive. Before bootstrap or a `build`/`voices`
+run, check the volumes it will write to, for example
+`df -h "${TMPDIR:-/tmp}" "${HF_HOME:-$HOME/.cache/huggingface}"`. Budget about
+6 GB for the bootstrap venv, 4.5 GB per model not already in the Hugging Face
+cache, and always 2 GB left free. If that does not fit, skip voice.
+
+The scripts enforce the same budget (`tts/disk.mjs`) before doing anything:
+`bootstrap.mjs` checks the temporary directory, and `build`/`voices` check the
+Hugging Face hub cache (`HF_HUB_CACHE`, else `HF_HOME/hub`) and the clip cache,
+counting a model as free when its pinned snapshot is already cached. When space
+is short they install and download nothing, print a message starting
+`voice skipped: not enough disk space` with free and needed sizes, and exit 2.
+
+When voice is skipped for disk space, do not retry, delete files or caches to
+make room, or move caches to another volume without the author's request. Tell
+the author why, quoting the reported free and needed sizes, and report recorded
+voice as blocked by disk space (in the PR too). The deck still speaks captions
+through browser speech synthesis; existing clips for changed slides show as
+stale in `check`.
+
 `tts/voice.py` refuses to run unless the installed `qwen-tts` matches `engine.runtime`, and loads each model from the commit in
 `engine.revisions`. To adopt new weights, set the new commit sha there, then rerun `voices` (for VoiceDesign) and `build`:
 both are part of the fingerprint, so `check` reports the affected clips stale.

@@ -109,7 +109,9 @@ talk content.
   first", never as a reading of the heading, summary, notes or on-slide text.
 - When the host has recorded voice, caption or slide changes require its voice
   update too (`voice.md`). Remove/rename matching clips with their slides;
-  run the voice check and report a blocked build explicitly. No voice
+  run the voice check and report a blocked build explicitly. Check free disk
+  space first (`voice.md` "Disk space"); when it is short, or a voice script
+  exits 2 with `voice skipped`, skip voice and tell the author why. No voice
   integration means no mandatory voice generation.
 - When build metadata is wired, `<slides>` generates JSON-LD `hasPart`, the
   `AGENT GUIDE` slide index and `captions.js`; do not maintain a second list
