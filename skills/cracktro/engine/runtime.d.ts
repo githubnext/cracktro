@@ -1205,6 +1205,13 @@ declare namespace CracktroDeck {
     readonly presenter: boolean;
     /** Helpers for drawing agentic workflows: engines, Octicons and flow nodes (agents, people, outputs, wires). */
     readonly aw: AW;
+    /** The deck's fuzzy matcher, shared by the slide search and the graph viewer's node search. Both functions are self-contained so they can be stringified into a worker. */
+    readonly fuzzy: Readonly<{
+      /** Tightest window `[start, end)` of `text` holding the characters of `term` in order (at most 1.5× the term's length), or `null`. */
+      bounds(text: string, term: string): [number, number] | null;
+      /** Score for a window from `bounds`: term length / window width, plus word-start and early-match bonuses. */
+      score(text: string, bounds: [number, number], n: number): number;
+    }>;
     /** The Cracktro release this runtime shipped in, stamped by the runtime bundle or by the scaffold from `gh skill install` metadata; `null` for an unversioned source checkout or copy. */
     readonly release: Release | null;
   }
