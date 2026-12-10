@@ -154,6 +154,12 @@ node --test skills/cracktro/kinetic/kinetic.test.mjs
 node --test skills/cracktro/kinetic/kinetic.browser.test.mjs
 ```
 
+To preview the demos, serve the skill directory so `../../engine/` resolves:
+
+```bash
+node skills/cracktro/serve.mjs --dir skills/cracktro/kinetic/examples --serve skills/cracktro
+```
+
 To debug a rendering defect at a step or mid-animation, serve a deck and run
 `node skills/cracktro/verify/diagnose.mjs <url> scan` (then `explain`) before
 reaching for screenshots. It needs a Playwright install, like `verify/shoot.mjs`.
