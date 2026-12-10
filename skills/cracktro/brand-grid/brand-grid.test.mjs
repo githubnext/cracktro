@@ -18,6 +18,79 @@ test("the plan is deterministic for a given seed", () => {
   for (const t of [0.5, 3, 9.25, a.marks.E, a.marks.F + 0.4]) assert.deepEqual(BG.sample(a, t), BG.sample(b, t));
 });
 
+test("user priority keeps ranked brands at the centre while only perimeter slots turn over", () => {
+  const { local, cat } = deck(42);
+  const ids = local.map(b => b.id);
+  const featured = [ids[40], ids[5], ids[41]];
+  const scores = new Map(featured.map((id, i) => [id, i === 0 ? 10 : 4]));
+  const resolved = BG.resolve(ids.map(id => scores.has(id) ? { id, priority: scores.get(id) } : id), cat);
+  for (const { id, priority } of resolved.brands) assert.equal(priority, scores.get(id) ?? 0);
+  const p = BG.plan(resolved.brands, { maxVisible: 24, final: "prominent" });
+  const cells = p.steps.find(st => st.phase === "C").items;
+  assert.deepEqual([...cells].sort((a, b) => a[1].to.cell.d - b[1].to.cell.d).slice(0, 3).map(([id]) => id), featured);
+  const occupied = [...cells.values()].map(it => it.to.cell);
+  assert.ok(occupied.some(c => occupied.some(o => o.row === c.row && o.col < c.col) && occupied.some(o => o.row === c.row && o.col > c.col)
+    && occupied.some(o => o.col === c.col && o.row < c.row) && occupied.some(o => o.col === c.col && o.row > c.row)), "fixture has interior cells");
+  const swapped = new Set();
+  for (const st of p.steps.filter(st => st.phase === "D" || st.phase === "E")) {
+    for (const id of featured) {
+      assert.equal(st.items.get(id)?.kind, "stay");
+      assert.deepEqual(st.items.get(id).to, cells.get(id).to);
+    }
+    for (const [id, it] of st.items) {
+      if (it.kind !== "enter" && it.kind !== "exit") continue;
+      const { row, col } = (it.to || it.from).cell;
+      const across = occupied.filter(c => c.row === row).map(c => c.col);
+      const down = occupied.filter(c => c.col === col).map(c => c.row);
+      assert.ok(col === Math.min(...across) || col === Math.max(...across) || row === Math.min(...down) || row === Math.max(...down), `${id} swapped in an interior cell`);
+      if (it.kind === "enter") swapped.add(id);
+    }
+  }
+  assert.ok(ids.filter(id => !cells.has(id)).every(id => swapped.has(id)), "every overflow brand enters");
+  assert.deepEqual(BG.validate(p, resolved).errors, []);
+});
+
+test("overflow reserves an edge slot for turnover unless only the centre can fit", () => {
+  const { resolved } = deck(8);
+  const brands = resolved.brands.map((b, i) => ({ ...b, priority: i + 1 }));
+  const lead = brands.at(-1).id, runnerUp = brands.at(-2).id;
+  const p = BG.plan(brands, { maxVisible: 3 });
+  assert.ok(p.steps.filter(st => st.phase === "D").some(st => st.items.get(brands[0].id)?.kind === "enter"));
+  assert.ok(p.steps.filter(st => st.phase === "D").every(st => st.items.get(lead)?.kind === "stay" && st.items.get(runnerUp)?.kind === "stay"));
+  const solo = BG.plan(brands, { maxVisible: 1 });
+  assert.deepEqual(BG.sample(solo, solo.marks.E).logos.map(l => l.id), [lead]);
+  assert.ok(solo.notes.some(note => /7 brand\(s\) not shown: no unpinned perimeter slot/.test(note)));
+});
+
+test("priority chooses turnover for cohorts unless the author forces the scale sequence", () => {
+  const { resolved } = deck(520);
+  const featured = resolved.brands.slice(-8).map(b => b.id);
+  const brands = resolved.brands.map(b => ({ ...b, priority: featured.includes(b.id) ? 1 : 0 }));
+  const p = BG.plan(brands, { reserve: { w: 420, h: 170 } });
+  assert.equal(p.mode, "cohorts");
+  assert.equal(p.scale, undefined);
+  assert.ok(p.steps.some(st => st.phase === "D" && [...st.items.values()].some(it => it.kind === "enter")));
+  for (const reserve of [null, { w: 420, h: 170 }]) {
+    const scale = BG.plan(brands, { reserve, scale: true });
+    assert.ok(scale.scale);
+    const finalIds = new Set(BG.sample(scale, scale.marks.E).logos.map(l => l.id));
+    assert.ok(featured.every(id => finalIds.has(id)));
+    assert.deepEqual(BG.validate(scale, resolved).errors, []);
+  }
+});
+
+test("invalid priority is rejected and zero keeps the existing choreography", () => {
+  const { local, cat, p, resolved } = deck(12, { maxVisible: 8 });
+  const id = local[0].id;
+  for (const priority of [-1, Infinity, NaN, "2", null]) {
+    const error = /BrandGrid: priority .* must be a finite non-negative number/;
+    assert.throws(() => BG.resolve([{ id, priority }], cat), error);
+    assert.throws(() => BG.plan([{ ...resolved.brands[0], priority }]), error);
+  }
+  const zero = BG.resolve(local.map(b => ({ id: b.id, priority: 0 })), cat);
+  assert.deepEqual(BG.plan(zero.brands, { maxVisible: 8 }).steps, p.steps);
+});
+
 test("auto mode follows the thresholds; explicit modes override; unknown modes throw", () => {
   const cases = { 8: "spotlight", 16: "grid", 32: "reveal", 128: "mosaic", 512: "wall", 1024: "cohorts" };
   for (const [n, mode] of Object.entries(cases)) assert.equal(deck(+n).p.mode, mode, `n=${n}`);
