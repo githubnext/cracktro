@@ -22,6 +22,8 @@ paths are relative to `modules/core/src/` (msagljs `51ec8f71`).
 
 ## CancelToken is ignored
 
+Tracked upstream in [microsoft/msagljs#176](https://github.com/microsoft/msagljs/issues/176).
+
 - **What happens:** a `CancelToken` whose `canceled` was already `true`
   before the call did not stop layered layout (a 66 s run completed) or force
   layout.
@@ -29,6 +31,8 @@ paths are relative to `modules/core/src/` (msagljs `51ec8f71`).
   [performance-and-workers](performance-and-workers.md#run-layout-in-a-web-worker)).
 
 ## PivotMDS overwrites the scale
+
+Tracked upstream in [microsoft/msagljs#177](https://github.com/microsoft/msagljs/issues/177).
 
 - **What happens:** `PivotMDS.run` sets `settings.ScaleX = settings.ScaleY =
   200` (`layout/mds/pivotMDS.ts:51`), so whatever you configure, layouts come
@@ -78,6 +82,8 @@ paths are relative to `modules/core/src/` (msagljs `51ec8f71`).
 
 ## `AspectRatio` is a no-op
 
+Tracked upstream in [microsoft/msagljs#178](https://github.com/microsoft/msagljs/issues/178).
+
 - **What happens:** `SugiyamaLayoutSettings.AspectRatio` is stored but never
   applied. `StretchToDesiredAspectRatio`
   (`layout/layered/layeredLayout.ts:504`) has no caller.
@@ -95,6 +101,8 @@ paths are relative to `modules/core/src/` (msagljs `51ec8f71`).
   acyclic graphs with up to about 1000 nodes.
 
 ## `EdgeRoutingSettings` JSON loses `Sleeve`
+
+Tracked upstream in [microsoft/msagljs#175](https://github.com/microsoft/msagljs/issues/175).
 
 - **What happens:** `EdgeRoutingSettings.toJSON()` with `Sleeve` serialises
   `edgeRoutingMode: 0`, and `fromJSON` restores `Spline`.
