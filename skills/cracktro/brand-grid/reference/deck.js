@@ -74,38 +74,22 @@
       { label: "Local override" }
     )
   );
-  const counter = h("div", { class: "bgr-counter" }, h("span", {}), "Fictional brands shown");
-  const value = counter.firstElementChild;
-  let enterTimes;
   const counted = make(512, {
     group: row("centre-counter", "Centre counter"),
-    notes: "The counter counts the first entrance of each fictional brand, not new customer acquisitions.",
+    notes: "The counter shows the independently supplied total of fictional brands, not how many are on screen.",
     options: {
-      reserve: { w: 420, h: 170 },
+      counter: { total: 1500, label: "Fictional brands", approximate: true },
+      rotation: "scatter",
       timing: { rotateEvery: 0.2, overlap: true },
-      onRender(t, plan) {
-        const text = String(enterTimes.filter(start => start <= t).length);
-        if (value.textContent !== text) value.textContent = text;
-        counter.hidden = t >= plan.marks.conclude;
-      },
     },
   });
-  const firstEnter = new Map();
-  for (const step of counted.plan.steps) for (const [id, item] of step.items) if (item.kind === "enter" && !firstEnter.has(id)) firstEnter.set(id, step.t0 + item.delay);
-  enterTimes = [...firstEnter.values()];
-  const reserve = counted.plan.frame.obstacles.find(ob => ob.kind === "reserve");
-  Object.assign(counter.style, { left: `${reserve.x}px`, top: `${reserve.y}px`, width: `${reserve.w}px`, height: `${reserve.h}px` });
-  counted.el.appendChild(counter);
   slides.push(Object.assign(counted, { label: "Centre counter" }));
 
   window.CracktroDeck.create({
     width: 1920,
     height: 1080,
     css: `.bgr { display: grid; place-content: center; text-align: center; color: #f0f6fc; font: 400 34px/1.4 var(--sans); }
-      .bgr h1 { margin: 0 0 24px; font: 700 96px/1 var(--display); } .bgr p { margin: 0; color: #9198a1; }
-      .bgr-counter:not([hidden]) { position: absolute; display: grid; place-content: center; gap: 8px; text-align: center; font: 400 24px/1.2 var(--sans); }
-      .bgr-counter span { font: 600 80px/1 var(--mono); }
-      .slide.bgd:is(.fadeout, .leaving) .bgr-counter { visibility: hidden; }`,
+      .bgr h1 { margin: 0 0 24px; font: 700 96px/1 var(--display); } .bgr p { margin: 0; color: #9198a1; }`,
     slides,
     solo,
     themes,

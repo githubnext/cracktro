@@ -1330,7 +1330,6 @@ declare namespace CracktroDeck.BrandGrid {
 
   interface Timing {
     fade: number;
-    move: number;
     stagger: number;
     waveSpread: number;
     hold: number;
@@ -1354,27 +1353,15 @@ declare namespace CracktroDeck.BrandGrid {
     exitFade: number;
     exitSpread: number;
     conclude: number;
-    /** Scale sequence: grid logos condense into unit squares, outer ring first, over this span. */
-    dissolve: number;
-    /** Scale sequence: pull-back, the squares contract to unit size (powers of ten). */
-    zoom: number;
-    /** Scale sequence: unit squares fill the grid row by row outward from the centre row of logos, each row wiping left to right. */
-    fill: number;
-    /** Scale sequence: the logo band fills with the remaining unit squares, left to right. */
-    grow: number;
-    /** Departure: squares clear before the final logos leave. */
-    unitsOut: number;
   }
 
-  /** Unit squares: one per brand, neutral markers, never logo artwork. */
-  interface Units {
-    /** "brand": the brand's approved primary colour; "neutral": one grey. */
-    color: "brand" | "neutral";
-    neutral: string;
-    pitchMax: number;
-    pitchMin: number;
-    /** Square side as a share of the pitch. */
-    size: number;
+  interface CounterOptions {
+    total: number;
+    label: string;
+    /** Count-up duration in seconds (default 12); the final reveal always shows the full value. */
+    duration?: number;
+    /** Round down to one significant digit and append + for totals of 10 or more. */
+    approximate?: boolean;
   }
 
   /** Layout and choreography options (all optional; seconds for timing, stage px for sizes). */
@@ -1393,19 +1380,16 @@ declare namespace CracktroDeck.BrandGrid {
     fallback?: { minHeight: number; clear: number };
     mode?: ModeId | "auto";
     maxVisible?: number;
-    /** Overlay area at the centre of the content rect (stage px), kept free of logos and unit squares. */
+    /** Overlay area at the centre of the content rect (stage px), kept free of logos. Defaults to 480 x 240 when a counter is set. */
     reserve?: { w: number; h: number } | null;
+    counter?: CounterOptions | null;
     anchors?: string[];
     waves?: number[] | null;
     entrance?: Entrance;
     rotation?: Rotation | "auto";
     exit?: Exit;
     final?: "current" | "prominent";
-    /** Scale sequence (powers of ten, unit fill): "auto" for large-scale cohorts, true or false to force. */
-    scale?: boolean | "auto";
-    units?: Partial<Units>;
     easing?: string | [number, number, number, number];
-    drift?: number;
     seed?: number;
     samples?: number;
     timing?: Partial<Timing>;
@@ -1427,16 +1411,10 @@ declare namespace CracktroDeck.BrandGrid {
     content: Rect;
   }
 
-  /** Offset an entering logo starts from, or an exiting logo ends at (stage px); null when it fades in place. */
-  type Drift = { x: number; y: number } | null;
-
   type StepItem =
     | { kind: "stay"; to: Rect }
-    | { kind: "enter"; to: Rect; delay: number; dur: number; drift: Drift }
-    | { kind: "exit"; from: Rect; delay: number; dur: number; drift: Drift }
-    | { kind: "move"; from: Rect; to: Rect; delay: number; dur: number }
-    /** Fade out at from for out seconds, then fade in at to over the last in seconds of dur. */
-    | { kind: "swap"; from: Rect; to: Rect; delay: number; dur: number; out: number; in: number };
+    | { kind: "enter"; to: Rect; delay: number; dur: number }
+    | { kind: "exit"; from: Rect; delay: number; dur: number };
 
   interface Step {
     phase: Frame["phase"];
@@ -1456,25 +1434,13 @@ declare namespace CracktroDeck.BrandGrid {
     maxPresent: number;
     options: Required<Options> & { timing: Timing };
     byId: Map<string, Brand>;
-    /** Scale sequence summary (absent when it is off or cannot fit). */
-    scale?: {
-      pitch: number;
-      side: number;
-      /** Logos in the final composition (the grid row nearest the centre, held still throughout). */
-      final: number;
-      /** Unit squares: final + squares = brand count. */
-      squares: number;
-      slots: number;
-      marks: { condense: number; pullback: number; fill: number; band: number };
-    };
-    /** Unit square timeline (struct of typed arrays); read it with unitsAt. */
-    units?: { n: number; ids: string[]; colors: string[]; col: Uint16Array; first: number; last: number };
     [k: string]: unknown;
   }
 
   interface Frame {
     t: number;
     phase: "A" | "B" | "C" | "D" | "E" | "F";
+    counter?: { text: string; label: string; opacity: number };
     logos: { id: string; x: number; y: number; w: number; h: number; opacity: number }[];
   }
 
@@ -1544,8 +1510,6 @@ declare namespace CracktroDeck.BrandGrid {
     recommend(count: number, capacity: number, options?: Options): { mode: ModeId; preferred: ModeId; label: string; reason: string };
     plan(brands: Brand[], options?: Options): Plan;
     sample(plan: Plan, t: number): Frame;
-    /** Unit squares present at t (centres, sides, alphas; i indexes plan.units). Buffers are reused: copy before awaiting. */
-    unitsAt(plan: Plan, t: number): { n: number; i: Int32Array; x: Float64Array; y: Float64Array; s: Float64Array; a: Float64Array };
     validate(plan: Plan, resolved?: Resolved, options?: { labelled?: boolean; /** Stage-to-CSS-pixel scale the slide is shown at; warns when logos fall below their minimums. */ displayScale?: number }): Report;
     /** Fictional, clearly labelled demonstration brands with verified synthetic metadata. */
     synthetic(count: number, options?: { seed?: number }): LocalBrand[];

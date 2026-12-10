@@ -28,7 +28,7 @@
       <label>rotation <select id="rotation"></select></label>
       <label>exit <select id="exit"></select></label>
       <label>final <select id="final"><option>current</option><option>prominent</option></select></label>
-      <label>scale <select id="scale"><option>auto</option><option>on</option><option>off</option></select></label>
+      <label><input id="counter" type="checkbox"> Centre counter</label>
       <label><input type="checkbox" id="anchors"> anchors</label>
       <label><input type="checkbox" id="reduced"> reduced motion</label>
       <label>seed <input id="seed" type="number" value="7" style="width: 4em"></label>
@@ -75,7 +75,7 @@
             rotation: $("rotation").value,
             exit: $("exit").value,
             final: $("final").value,
-            scale: { auto: "auto", on: true, off: false }[$("scale").value],
+            counter: $("counter").checked ? { total: n, label: "Fictional brands" } : null,
             anchors: $("anchors").checked ? POOL.slice(0, 4).map(b => b.id) : [],
             seed: +$("seed").value,
           });
@@ -95,8 +95,6 @@
             `plan ${p.planMs.toFixed(1)} ms · validate ${r.stats.ms.toFixed(1)} ms over ${r.stats.frames} frames · build ${buildMs.toFixed(1)} ms · ` +
             `validation ${r.ok ? "OK" : r.errors.length + " error(s)"}\n` +
             (r.errors.slice(0, 5).map(e => `ERROR ${e.code} ${e.id} @${e.t.toFixed(2)}s ${e.detail}`).join("\n") + "\n") +
-            (p.scale ? `scale: pitch ${p.scale.pitch.toFixed(1)}px · ${p.scale.squares} squares · ${p.scale.final} final logos · ` +
-              `condense ${p.scale.marks.condense.toFixed(1)} pull-back ${p.scale.marks.pullback.toFixed(1)} fill ${p.scale.marks.fill.toFixed(1)} band ${p.scale.marks.band.toFixed(1)}\n` : "") +
             p.notes.map(x => "note: " + x).join("\n");
         };
         const loop = t => {
@@ -139,17 +137,25 @@
             g.fillStyle = "#fff";
             g.fillRect(0, 0, c.width, c.height);
             g.scale(k, k);
-            const u = BG.unitsAt(p, t);
-            for (let j = 0; j < u.n; j++) {
-              g.globalAlpha = u.a[j];
-              g.fillStyle = p.units.colors[p.units.col[u.i[j]]];
-              g.fillRect(u.x[j] - u.s[j] / 2, u.y[j] - u.s[j] / 2, u.s[j], u.s[j]);
-            }
             for (const l of fr.logos) {
               const img = await art(p.byId.get(l.id));
               if (!img) continue;
               g.globalAlpha = l.opacity;
               g.drawImage(img, l.x, l.y, l.w, l.h);
+            }
+            if (fr.counter) {
+              const { x, y, w, h } = p.frame.obstacles.find(ob => ob.kind === "reserve");
+              g.save();
+              g.globalAlpha = fr.counter.opacity;
+              g.textAlign = "center";
+              g.textBaseline = "middle";
+              g.font = `800 ${h * 0.63}px system-ui, sans-serif`;
+              g.fillStyle = "#1f2328";
+              g.fillText(fr.counter.text, x + w / 2, y + h * 0.43, w);
+              g.font = `600 ${Math.min(h * 0.10, w * 0.05)}px monospace`;
+              g.fillStyle = "#59636e";
+              g.fillText(fr.counter.label.toUpperCase(), x + w / 2, y + h * 0.82, w);
+              g.restore();
             }
             g.globalAlpha = 1;
             // burned in: a downloaded still or video leaves the page's notice and accessible name behind
@@ -200,7 +206,7 @@
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         };
-        for (const id of ["n", "mode", "entrance", "rotation", "exit", "final", "scale", "anchors", "seed"]) $(id).addEventListener("change", build);
+        for (const id of ["n", "mode", "entrance", "rotation", "exit", "final", "counter", "anchors", "seed"]) $(id).addEventListener("change", build);
         $("reduced").addEventListener("change", () => s.enter(1));
         $("replay").onclick = () => { paused = false; s.enter(1); };
         $("next").onclick = () => { paused = false; s.onNext(); };

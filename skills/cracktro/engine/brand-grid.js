@@ -1,10 +1,8 @@
 /* Cracktro Brand Grid: a scale-adaptive, constraint-aware logo showcase for Cracktro decks.
  *
- * One slide tells Recognition -> Expansion -> Saturation -> Throughput -> Scale -> Departure: a few prominent logos
- * appear large near the centre, the grid zooms out in waves while every logo keeps its brand's minimum size and
- * clear space, then (once the slide is saturated) more brands arrive by turnover instead of shrinking, and the slide
- * settles on a representative composition before the logos depart. The slide shows logos only: no numbers, no text;
- * space (zoom-out to saturation) and time (turnover) carry the scale, and each brand is one customer.
+ * Prominent logos appear first, then the remaining slots fill in waves. Once the grid is full, more brands arrive
+ * by carousel turnover before the slide settles on a representative composition. Logos never move or resize
+ * while visible. An optional centre counter shows an independently supplied total.
  *
  * Everything is a pure function of the configuration and the slide clock: plan() builds a timeline, sample() reads any
  * instant of it, validate() checks sampled frames (intermediate animation states, not only endpoints) and slide() draws
@@ -28,7 +26,7 @@
     { id: "spotlight", max: 8, label: "Large, prominent logos", recognition: 3, growth: 3, visible: 8, rotation: "regions" },
     { id: "grid", max: 16, label: "Spacious traditional grid", recognition: 4, growth: 4, visible: 16, rotation: "regions" },
     { id: "reveal", max: 32, label: "Progressive reveal", recognition: 4, growth: 2, visible: 32, rotation: "regions" },
-    { id: "zoom", max: 64, label: "Progressive zoom-out", recognition: 4, growth: 2, visible: 64, rotation: "regions" },
+    { id: "zoom", max: 64, label: "Progressive grid reveal", recognition: 4, growth: 2, visible: 64, rotation: "regions" },
     { id: "mosaic", max: 128, label: "Expanding mosaic", recognition: 6, growth: 2, visible: 128, rotation: "regions" },
     { id: "wall", max: 512, label: "Rotating logo wall", recognition: 6, growth: 2.2, visible: 96, rotation: "rows" },
     { id: "cohorts", max: Infinity, label: "Large-scale rotating cohorts", recognition: 6, growth: 2.5, visible: 120, rotation: "cohorts" },
@@ -54,25 +52,18 @@
     mode: "auto",
     maxVisible: Infinity,
     reserve: null, // { w, h } stage px kept clear at the centre of the content rect
+    counter: null,
     anchors: [], // brand ids kept on screen from recognition to the end (never rotated)
     waves: null, // explicit reveal group sizes, e.g. [3, 8, 24]
     entrance: "universe",
     rotation: "auto",
     exit: "cascade",
     final: "current", // current: settle where throughput ended; prominent: return to the lead brands
-    // Scale sequence (replaces grid rotation): powers of ten (the saturated grid pulls back and every logo but the
-    // centre row condenses into its unit square) and a unit fill (one square per brand fills the slide: the covered
-    // area is the scale). "auto": on for the large-scale mode (513+ brands); true / false force it.
-    scale: "auto",
-    // Unit squares are neutral markers (never logo artwork): "brand" takes the brand's approved primary colour.
-    units: { color: "brand", neutral: "#8c959f", pitchMax: 40, pitchMin: 5, size: 0.72 },
     easing: "inOutCubic", // name or [x1, y1, x2, y2] cubic-bezier
-    drift: 28, // entrance/exit drift distance (only for brands that permit movement)
     seed: 1,
     samples: 30, // validation samples per second of animation (the planner and the validator share them)
     timing: {
       fade: 0.55, // logo fade in
-      move: 0.9, // FLIP reposition during zoom-out
       stagger: 0.07, // per-logo stagger inside a wave
       waveSpread: 0.9, // max stagger span of one wave
       hold: 1.5, // first hold; later waves accelerate
@@ -88,11 +79,6 @@
       rotateAccelerate: 0.93,
       throughput: "auto", // throughput seconds, or "auto": until every brand has been shown, capped by throughputMax
       throughputMax: 180, // brands beyond the budget are reported in notes, never shrunk to fit or skipped silently
-      dissolve: 0.9, // scale: grid logos condense into unit squares, outer ring first, over this span
-      zoom: 1.8, // scale: pull-back, the squares contract to unit size around the centre
-      fill: 10, // scale: unit squares fill the grid row by row outward from the centre row of logos, each row wiping left to right
-      grow: 1.2, // scale: the logo band fills with the remaining unit squares, left to right
-      unitsOut: 1.4, // departure: squares clear before the final logos leave
       final: 2.6, // hold of the representative composition before the departure
       exitFade: 0.45,
       exitSpread: 1.2,
@@ -162,13 +148,11 @@
     outExpo: t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
     inCubic: t => t * t * t,
   };
-  const easing = e => (Array.isArray(e) ? bezier(...e) : EASINGS[e] || EASINGS.inOutCubic);
-  const timelineEase = o => {
-    const ease = easing(o.easing);
-    // A custom curve can overshoot the reserved layout's swept bounds.
-    return o.reserve != null && Array.isArray(o.easing) ? t => clamp(ease(t), 0, 1) : ease;
+  const easing = e => {
+    if (!Array.isArray(e)) return EASINGS[e] || EASINGS.inOutCubic;
+    const curve = bezier(...e);
+    return t => clamp(curve(t), 0, 1);
   };
-
   /** WCAG contrast ratio of a #RRGGBB colour against white. */
   const contrast = (hex, bg = "#FFFFFF") => {
     const lum = h => {
@@ -470,9 +454,6 @@
     return { x: content.x + (content.w - r.w) / 2, y: content.y + (content.h - r.h) / 2, w: r.w, h: r.h };
   };
   const hitsRect = (R, x0, y0, x1, y1) => !!R && x0 <= R.x + R.w && x1 >= R.x && y0 <= R.y + R.h && y1 >= R.y;
-  // The centre and size may ease independently, so bound the path at the larger of the two sizes.
-  const sweepHits = (R, ax, ay, bx, by, hw, hh) => hitsRect(R, Math.min(ax, bx) - hw, Math.min(ay, by) - hh, Math.max(ax, bx) + hw, Math.max(ay, by) + hh);
-
   const centredGrid = (content, cols, rows, cw, ch) => ({
     cols,
     rows,
@@ -493,7 +474,7 @@
 
   /** Requirement cell and simultaneous capacity for a brand pool inside the content rect. */
   function capacity(brands, options = {}) {
-    const o = merge(DEFAULTS, options);
+    const o = layoutOptions(options);
     const f = frame(o);
     let rw = 0, rh = 0;
     for (const b of brands) {
@@ -549,7 +530,15 @@
       }
     // centre-out: the first brands (the most prominent) take the cells closest to the centre
     cells.sort((a, b) => a.d - b.d || a.ang - b.ang);
-    return { cols, rows, cw, ch, cells: cells.slice(0, k), all: cells };
+    let occupied = cells.slice(0, k);
+    if (k >= 4 && rows > 1 && cols > 1 && cells.length > k) {
+      // Fill the available corners before dropping any peripheral cells, without changing prominence order.
+      const corners = new Set(cells.filter(c => (c.row === 0 || c.row === rows - 1) && (c.col === 0 || c.col === cols - 1)));
+      const inner = cells.filter(c => !corners.has(c)).slice(0, k - corners.size);
+      const selected = new Set([...corners, ...inner]);
+      occupied = cells.filter(c => selected.has(c));
+    }
+    return { cols, rows, cw, ch, cells: occupied };
   }
 
   /** Optical sizing: equal visual area where the cell allows it, never below the brand minimum. */
@@ -570,46 +559,6 @@
     return areas[Math.floor(areas.length * 0.3)] || 0;
   };
   const rectAt = (b, cell, h) => ({ x: cell.cx - (b.aspect * h) / 2, y: cell.cy - h / 2, w: b.aspect * h, h, cell });
-
-  /** Static layout of brands (prominence order) for a given grid. */
-  function place(bs, g, o, prev, centre, pinnedCount) {
-    const area = opticalArea(bs, g, o);
-    const out = new Map();
-    const cellOf = new Map();
-    if (prev?.size) {
-      // zoom-out continuity: logos already on screen take the free cell nearest their position scaled towards the
-      // centre, so the composition contracts without logos crossing paths; newcomers fill the rest centre-out
-      let oh = 0, nh = 0, n = 0;
-      for (const b of bs)
-        if (prev.has(b.id)) (oh += prev.get(b.id).h), (nh += sizeIn(b, g, area, o)), n++;
-      const z = n ? nh / oh : 1;
-      const pairs = [];
-      const used = new Set();
-      for (let i = 0; i < pinnedCount; i++) {
-        cellOf.set(bs[i].id, i);
-        used.add(i);
-      }
-      for (const b of bs.slice(pinnedCount)) {
-        const r = prev.get(b.id);
-        if (!r) continue;
-        const tx = centre.x + (r.x + r.w / 2 - centre.x) * z, ty = centre.y + (r.y + r.h / 2 - centre.y) * z;
-        g.cells.forEach((c, i) => {
-          if (i >= pinnedCount) pairs.push([Math.hypot(c.cx - tx, c.cy - ty), b.id, i]);
-        });
-      }
-      pairs.sort((a, b) => a[0] - b[0] || a[2] - b[2] || (a[1] < b[1] ? -1 : 1));
-      for (const [, id, i] of pairs) if (!cellOf.has(id) && !used.has(i)) cellOf.set(id, i), used.add(i);
-      let next = 0;
-      for (const b of bs)
-        if (!cellOf.has(b.id)) {
-          while (used.has(next)) next++;
-          cellOf.set(b.id, next);
-          used.add(next);
-        }
-    } else bs.forEach((b, i) => cellOf.set(b.id, i));
-    for (const b of bs) out.set(b.id, rectAt(b, g.cells[cellOf.get(b.id)], sizeIn(b, g, area, o)));
-    return { rects: out, area, cellOf };
-  }
 
   // ---------- mode selection ----------
   function recommend(count, cap, options = {}) {
@@ -674,147 +623,35 @@
   // ---------- timeline ----------
   // A step holds an item per brand present during it; brands without an item are absent. Item kinds:
   //   stay  {to}                         full opacity at a fixed rect
-  //   move  {from, to, delay, dur}       FLIP-style interpolation (centre and height; the width follows the aspect ratio)
-  //   swap  {from, to, delay, dur, out, in}  leaves from, returns at to (a move the brand or the clear space forbids)
-  //   enter {to, delay, dur, drift}      appears (fade where permitted, else instantly) with an optional drift
-  //   exit  {from, delay, dur, drift}    departs likewise
+  //   enter {to, delay, dur}            appears (fade where permitted, else instantly)
+  //   exit  {from, delay, dur}          departs likewise
   function sampleItem(it, b, u, ease) {
     const op = b.allow.opacity;
-    const mv = b.allow.move;
     switch (it.kind) {
       case "stay":
         return { r: it.to, opacity: 1 };
-      case "move": {
-        // FLIP-style: shrink first then travel (zoom-out), travel first then grow, so clear space contracts before
-        // neighbours approach; both run on transform only
-        const q = clamp((u - it.delay) / it.dur, 0, 1);
-        const shrink = it.to.h <= it.from.h;
-        const ps = ease(clamp(shrink ? q / 0.7 : (q - 0.3) / 0.7, 0, 1));
-        const pm = ease(clamp(shrink ? (q - 0.2) / 0.8 : q / 0.8, 0, 1));
-        return { r: lerpRect(it.from, it.to, ps, pm, b.aspect), opacity: 1 };
-      }
-      case "swap": {
-        const s = u - it.delay;
-        if (s < it.out) return { r: it.from, opacity: op ? 1 - ease(s / it.out) : 1 };
-        const inAt = it.dur - it.in;
-        if (s < inAt) return null;
-        return { r: it.to, opacity: op ? ease(clamp((s - inAt) / it.in, 0, 1)) : 1 };
-      }
       case "enter": {
         const s = u - it.delay;
         if (s < 0) return null;
-        const p = clamp(s / it.dur, 0, 1);
-        const r = it.drift && mv ? shift(it.to, it.drift, 1 - ease(p)) : it.to;
-        return { r, opacity: op ? ease(p) : 1 };
+        const p = it.dur ? Math.min(s / it.dur, 1) : 1;
+        return { r: it.to, opacity: op ? ease(p) : 1 };
       }
       case "exit": {
         const s = u - it.delay;
         if (s >= it.dur) return null;
         if (s < 0) return { r: it.from, opacity: 1 };
-        const p = clamp(s / it.dur, 0, 1);
+        const p = s / it.dur;
         if (!op) return { r: it.from, opacity: 1 };
-        const r = it.drift && mv ? shift(it.from, it.drift, ease(p)) : it.from;
-        return { r, opacity: 1 - ease(p) };
+        return { r: it.from, opacity: 1 - ease(p) };
       }
     }
     return null;
   }
-  // ---------- unit squares ----------
-  // One neutral square per brand (never logo artwork): the covered area is the scale. Struct of typed arrays:
-  //   ta appear, fi fade-in, ma/mb move window, (x0,y0,s0) start and (x1,y1,s1) slot centre and side, to departure,
-  //   k 0 = condensed from a grid logo (travels and shrinks exponentially), 1 = grows in place.
-  const UNIT_OUT = 0.35;
-  const outCubic = t => 1 - Math.pow(1 - t, 3);
-  const inOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  function newUnits(n) {
-    const F = () => new Float64Array(n);
-    return { n, ids: new Array(n), idx: new Map(), ta: F(), fi: F(), ma: F(), mb: F(), x0: F(), y0: F(), s0: F(), x1: F(), y1: F(), s1: F(), to: F().fill(Infinity), k: new Uint8Array(n), col: new Uint16Array(n), colors: [] };
-  }
-  /** State of unit i at time t into out ({x, y, s, a}); false when absent. */
-  function unitState(u, i, t, out) {
-    const ta = u.ta[i];
-    if (t < ta) return false;
-    const to = u.to[i];
-    if (t >= to + UNIT_OUT) return false;
-    const ma = u.ma[i], mb = u.mb[i];
-    const q = mb > ma ? clamp((t - ma) / (mb - ma), 0, 1) : 1;
-    let x, y, s;
-    if (u.k[i] === 0) {
-      const e = inOutCubic(q);
-      x = u.x0[i] + (u.x1[i] - u.x0[i]) * e;
-      y = u.y0[i] + (u.y1[i] - u.y0[i]) * e;
-      s = u.s0[i] * Math.pow(u.s1[i] / u.s0[i], e); // powers of ten: exponential pull-back
-    } else {
-      const e = outCubic(q);
-      x = u.x1[i];
-      y = u.y1[i];
-      s = u.s0[i] + (u.s1[i] - u.s0[i]) * e;
-    }
-    let a = Math.min(1, (t - ta) / u.fi[i]);
-    if (t > to) {
-      const p = (t - to) / UNIT_OUT;
-      a *= 1 - p;
-      s *= 1 - 0.5 * p;
-    }
-    out.x = x;
-    out.y = y;
-    out.s = s;
-    out.a = a;
-    return a > 0;
-  }
-  /** Present unit squares at time t: { n, i, x, y, s, a } (typed arrays reused per plan). */
-  function unitsAt(p, t) {
-    const u = p.units;
-    if (!u) return { n: 0, i: new Int32Array(0), x: new Float64Array(0), y: new Float64Array(0), s: new Float64Array(0), a: new Float64Array(0) };
-    const b = (u._buf ??= { i: new Int32Array(u.n), x: new Float64Array(u.n), y: new Float64Array(u.n), s: new Float64Array(u.n), a: new Float64Array(u.n) });
-    const st = {};
-    let n = 0;
-    if (t >= u.first && t < u.last)
-      for (let i = 0; i < u.n; i++)
-        if (unitState(u, i, t, st)) (b.i[n] = i), (b.x[n] = st.x), (b.y[n] = st.y), (b.s[n] = st.s), (b.a[n] = st.a), n++;
-    return { n, ...b };
-  }
-  /** Merged [start, end] spans where any unit changes; between them the squares are a still image. */
-  function unitSpans(u) {
-    const sp = [];
-    for (let i = 0; i < u.n; i++) {
-      sp.push([u.ta[i], u.ta[i] + u.fi[i]]);
-      if (u.mb[i] > u.ma[i]) sp.push([u.ma[i], u.mb[i]]);
-      if (u.to[i] < Infinity) sp.push([u.to[i], u.to[i] + UNIT_OUT]);
-    }
-    sp.sort((a, b) => a[0] - b[0]);
-    const out = [];
-    for (const s of sp) {
-      const last = out[out.length - 1];
-      if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1]);
-      else out.push(s.slice());
-    }
-    return out;
-  }
-  /** Whether any unit changes between times a and b (inclusive). */
-  const unitsChange = (spans, a, b) => {
-    if (a > b) [a, b] = [b, a];
-    let lo = 0, hi = spans.length - 1, k = -1;
-    while (lo <= hi) {
-      const m = (lo + hi) >> 1;
-      if (spans[m][0] <= b) (k = m), (lo = m + 1);
-      else hi = m - 1;
-    }
-    return k >= 0 && spans[k][1] >= a;
-  };
-  /** Departure order key in [0, 1]-ish units for the exit presets (shared by logos and unit squares). */
   const exitKey = (kind, nx, ny, rank) => {
     const dc = Math.hypot(nx - 0.5, ny - 0.5);
     const q = (nx < 0.5 ? 0 : 1) + (ny < 0.5 ? 0 : 2);
     return kind === "cascade" ? nx + ny : kind === "reverse" ? -rank - dc : kind === "collapse" ? q + Math.hypot(nx - (q & 1 ? 0.75 : 0.25), ny - (q & 2 ? 0.75 : 0.25)) : nx;
   };
-  const lerpRect = (a, b, ps, p, aspect) => {
-    const h = a.h + (b.h - a.h) * ps;
-    const cx = a.x + a.w / 2 + (b.x + b.w / 2 - a.x - a.w / 2) * p;
-    const cy = a.y + a.h / 2 + (b.y + b.h / 2 - a.y - a.h / 2) * p;
-    return { x: cx - (aspect * h) / 2, y: cy - h / 2, w: aspect * h, h };
-  };
-  const shift = (r, d, k) => ({ x: r.x + d.x * k, y: r.y + d.y * k, w: r.w, h: r.h });
   const itemEnd = it => (it.kind === "stay" ? 0 : it.delay + it.dur);
 
   function sampleStep(step, u, byId, ease) {
@@ -827,16 +664,6 @@
     return logos;
   }
 
-  /** Validate one step at sampled instants; returns the set of brand ids involved in violations. */
-  function stepViolations(step, byId, f, ease, samples) {
-    const bad = new Set();
-    const out = (_ctx, _code, id, _d, other) => {
-      bad.add(id);
-      if (other) bad.add(other);
-    };
-    for (const u of stepTimes(step, samples)) checkFrame(sampleStep(step, u, byId, ease), byId, f, out, null);
-    return bad;
-  }
   // Sample instants of a step: at least `fps` per second over its active span (the hold after it is a still frame),
   // plus every item boundary. The planner and the validator use the same instants.
   const stepTimes = (step, fps) => {
@@ -847,11 +674,10 @@
     const n = Math.max(1, Math.ceil(active * fps));
     const ts = new Set([d]);
     for (let i = 0; i <= n; i++) ts.add((active * i) / n);
-    // item boundaries: swap and fade edges are where states change
+    // Item boundaries are where states change.
     for (const it of step.items.values()) {
       if (it.kind === "stay") continue;
-      if (it.leave != null) for (const t of [it.leave, it.leave + 1e-3, it.leave + it.leaveDur - 1e-3]) if (t >= 0 && t <= d) ts.add(t);
-      for (const t of [it.delay, it.delay + 1e-3, it.delay + (it.out ?? 0), it.delay + it.dur - (it.in ?? 0), it.delay + it.dur - 1e-3])
+      for (const t of [it.delay, it.delay + 1e-3, it.delay + it.dur - 1e-3, it.delay + it.dur])
         if (t >= 0 && t <= d) ts.add(t);
     }
     return [...ts].sort((a, b) => a - b);
@@ -864,18 +690,28 @@
     return new Map(ids.map((id, i) => [id, i * step]));
   };
 
+  const layoutOptions = options => {
+    const o = merge(DEFAULTS, options);
+    if (o.counter != null) {
+      const { total, label, duration = 12, approximate = false } = o.counter;
+      if (!isObj(o.counter) || !Number.isSafeInteger(total) || total < 0 || typeof label !== "string" || !label.trim() || !isSize(duration) || typeof approximate !== "boolean")
+        throw new Error("BrandGrid: counter requires a non-negative integer total, a label, and optional positive duration and boolean approximate");
+      o.counter = { total, label, duration, approximate };
+      if (o.reserve == null) o.reserve = { w: 480, h: 240 };
+    }
+    return o;
+  };
+
   /**
    * Build the full A-F timeline. Returns marks (phase start times, seconds) and steps.
    * @param {any[]} brands resolved brands (prominence order)
    */
   function plan(brands, options = {}) {
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const o = merge(DEFAULTS, options);
+    const o = layoutOptions(options);
     o.synthetic = brands.some(b => b.synthetic);
     const T = o.timing;
-    const ease = timelineEase(o);
     const f = frame(o);
-    const R = reserveRect(o, f.content);
     const notes = [];
     if (!ENTRANCES.includes(o.entrance)) throw new Error(`BrandGrid: unknown entrance "${o.entrance}"`);
     if (!EXITS.includes(o.exit)) throw new Error(`BrandGrid: unknown exit "${o.exit}"`);
@@ -892,7 +728,7 @@
     const result = { options: o, mode: rec.mode, recommendation: rec, capacity: cap, count: N, visible: target, steps: [], marks: {}, notes, frame: f, byId };
     if (!N || !target) {
       if (N) notes.push("no brand fits the content area at its minimum size and clear space");
-      result.marks = { A: 0, B: 0, C: null, D: null, E: 0, F: 0, end: 0 };
+      result.marks = { A: 0, B: 0, C: null, D: null, E: 0, F: 0, conclude: 0, end: 0 };
       result.duration = 0;
       return result;
     }
@@ -915,11 +751,11 @@
     sizes = [...new Set(sizes)].sort((a, b) => a - b);
     if (sizes[sizes.length - 1] !== target) sizes.push(target);
     const rep = { ...ordered[0], aspect: median(ordered.map(b => b.aspect)) };
-    const req = cap.cell;
+    const curGrid = gridFor(target, cap.cell, rep, o, f.content);
+    const lastArea = opticalArea(ordered.slice(0, target), curGrid, o);
     const steps = result.steps;
     let t = 0;
     let cur = new Map(); // id -> rect
-    let curGrid = null;
     const push = (phase, items, extra) => {
       let end = 0;
       for (const it of items.values()) end = Math.max(end, itemEnd(it));
@@ -929,13 +765,6 @@
       return step;
     };
     const centre = { x: f.content.x + f.content.w / 2, y: f.content.y + f.content.h / 2 };
-    const crossesReserve = (b, a, z) => {
-      if (!R) return false;
-      const h = Math.max(a.h, z.h),
-        c = clearOf(b, h);
-      return sweepHits(R, a.x + a.w / 2, a.y + a.h / 2, z.x + z.w / 2, z.y + z.h / 2, (b.aspect * h) / 2 + c, h / 2 + c);
-    };
-    const safeDrift = (id, r, drift) => (R && drift && crossesReserve(byId.get(id), r, shift(r, drift, 1)) ? null : drift);
     const entranceDelays = (ids, rects, rand) => {
       const keys = new Map();
       for (const id of ids) {
@@ -945,273 +774,36 @@
       }
       return orderDelays(keys, T.waveSpread, T.stagger);
     };
-    const entranceDrift = r => {
-      if (!o.drift) return null;
-      if (o.entrance === "rows") return { x: 0, y: -o.drift };
-      if (o.entrance === "scatter") return null;
-      const dx = r.x + r.w / 2 - centre.x, dy = r.y + r.h / 2 - centre.y, d = Math.hypot(dx, dy) || 1;
-      return { x: (-dx / d) * o.drift, y: (-dy / d) * o.drift }; // starts nearer the centre: the universe expands
-    };
     const rand = rng(o.seed);
-    // Phases A and B: recognition, then expansion waves (zoom out while every logo stays compliant)
+    const stay = m => new Map([...m].map(([id, r]) => [id, { kind: "stay", to: r }]));
+    // Reveal waves fill one fixed grid; existing logos never move or resize.
+    let shown = 0;
     sizes.forEach((k, w) => {
-      const g = gridFor(k, req, rep, o, f.content);
-      const bs = ordered.slice(0, k);
-      const { rects } = place(bs, g, o, cur, centre, Math.min(k, pinnedCount));
-      const items = new Map();
-      const fresh = bs.filter(b => !cur.has(b.id)).map(b => b.id);
-      const moving = bs.filter(b => cur.has(b.id) && !sameRect(cur.get(b.id), rects.get(b.id))).map(b => b.id);
-      const moveDur = moving.length ? T.move : 0;
-      for (const b of bs) {
-        if (!cur.has(b.id)) continue;
-        const from = cur.get(b.id), to = rects.get(b.id);
-        if (sameRect(from, to)) items.set(b.id, { kind: "stay", to });
-        else if (b.allow.move && (b.allow.scale || Math.abs(from.h - to.h) < 0.01) && !crossesReserve(b, from, to)) items.set(b.id, { kind: "move", from, to, delay: 0, dur: T.move });
-        else items.set(b.id, { kind: "swap", from, to, delay: 0, dur: T.move + 0.2, out: Math.min(T.swapOut, T.move / 2), in: Math.min(T.swapIn, T.move / 2) });
+      const fresh = ordered.slice(shown, k);
+      const rects = new Map(fresh.map((b, i) => [b.id, rectAt(b, curGrid.cells[shown + i], sizeIn(b, curGrid, lastArea, o))]));
+      const delays = entranceDelays([...rects.keys()], rects, rand);
+      const items = stay(cur);
+      for (const [id, to] of rects) {
+        items.set(id, { kind: "enter", to, delay: delays.get(id), dur: T.fade });
+        cur.set(id, to);
       }
-      const delays = entranceDelays(fresh, rects, rand);
-      let enterAt = moveDur * 0.45;
-      const addEnters = at => {
-        for (const id of fresh) {
-          const r = rects.get(id);
-          items.set(id, { kind: "enter", to: r, delay: at + delays.get(id), dur: T.fade, drift: safeDrift(id, r, entranceDrift(r)) });
-        }
-      };
-      addEnters(enterAt);
-      const draft = { phase: w === 0 ? "A" : "B", t0: 0, t1: 0, items };
-      const end = () => Math.max(...[...items.values()].map(itemEnd), 0);
-      // resolve intermediate violations deterministically, escalating: drop the entrance drift, enter after the
-      // zoom-out, turn conflicting movers into out-then-in swaps, finally swap every mover
-      const swapOf = it => ({ kind: "swap", from: it.from, to: it.to, delay: 0, dur: T.move + 0.2, out: Math.min(T.swapOut, T.move / 2), in: Math.min(T.swapIn, T.move / 2) });
-      let swapped = 0;
-      for (let pass = 0; ; pass++) {
-        draft.t1 = end();
-        const bad = stepViolations(draft, byId, f, ease, o.samples);
-        if (!bad.size) break;
-        if (fresh.some(id => bad.has(id) && items.get(id).drift)) {
-          for (const id of fresh) items.get(id).drift = null;
-          notes.push(`wave ${w + 1}: entrance drift removed (clear space)`);
-          continue;
-        }
-        if (fresh.some(id => bad.has(id)) && enterAt < moveDur + 0.2) {
-          enterAt = moveDur + 0.2;
-          addEnters(enterAt);
-          for (const id of fresh) items.get(id).drift = null;
-          notes.push(`wave ${w + 1}: new logos wait for the zoom-out (clear space)`);
-          continue;
-        }
-        let movers = [...bad].filter(id => items.get(id)?.kind === "move");
-        if (!movers.length || pass > 8) movers = [...items.keys()].filter(id => items.get(id).kind === "move");
-        if (!movers.length) {
-          notes.push(`wave ${w + 1}: unresolved intermediate violation`);
-          break;
-        }
-        for (const id of movers) items.set(id, swapOf(items.get(id)));
-        swapped += movers.length;
-      }
-      if (swapped) notes.push(`wave ${w + 1}: ${swapped} of ${moving.length} moving logo(s) fade out and in instead of sliding (clear space)`);
+      shown = k;
       if (w === 0) result.marks.A = t;
       if (w === 1) result.marks.B = t;
       const hold = Math.max(T.holdMin, T.hold * Math.pow(T.accelerate, w));
       push(w === 0 ? "A" : "B", items, hold);
-      cur = rects;
-      curGrid = g;
     });
     if (result.marks.B == null) result.marks.B = result.marks.A;
-    const lastArea = opticalArea(ordered.slice(0, target), curGrid, o);
-    const stay = m => new Map([...m].map(([id, r]) => [id, { kind: "stay", to: r }]));
-    // Phase C: saturation (more brands than fit) — stop shrinking
-    let queue = ordered.slice(target);
+    // Phase C: saturation (more brands than fit).
+    const queue = ordered.slice(target);
     result.marks.C = null;
     result.marks.D = null;
 
-    // Scale sequence (D-E): powers of ten -> unit fill. Returns false (nothing pushed) when the squares cannot fit, so
-    // the grid rotation takes over.
-    const scaleSequence = () => {
-      const UO = o.units, C = f.content;
-      const cx0 = C.x;
-      // the grid row nearest the centre and any pinned brands stay readable; the rest condense
-      const rowY = new Map();
-      for (const r of cur.values()) rowY.set(r.cell.row, r.y + r.h / 2);
-      let keepRow = null;
-      for (const [row, y] of rowY) if (keepRow == null || Math.abs(y - centre.y) < Math.abs(rowY.get(keepRow) - centre.y) - EPS) keepRow = row;
-      const keep = new Map([...cur].filter(([id, r]) => r.cell.row === keepRow || pinned.has(id)));
-      const keepClear = [...keep].map(([id, r]) => {
-        const c = clearOf(byId.get(id), r.h);
-        return { x: r.x - c, y: r.y - c, w: r.w + 2 * c, h: r.h + 2 * c, right: r.x + r.w + c, bottom: r.y + r.h + c };
-      });
-      const band = [Math.min(...keepClear.map(r => r.y)), Math.max(...keepClear.map(r => r.bottom))];
-      const unitObstacles = [...(R ? [R] : []), ...keepClear];
-      const gridIds = [...cur.keys()].filter(id => !keep.has(id));
-      // unit slots: largest pitch where every other brand gets a square; outer slots (O) clear of the logo band take
-      // the condensing grid and the row fill, inner slots (I) clear of the logos' clear space fill last
-      const k = keep.size, need = N - k, G = gridIds.length;
-      const slots = (p, build) => {
-        const cols = Math.floor(C.w / p + EPS), rows = Math.floor(C.h / p + EPS);
-        const x0 = C.x + (C.w - cols * p) / 2 + p / 2, y0 = C.y + (C.h - rows * p) / 2 + p / 2, hs = (p * UO.size) / 2;
-        let nO = 0, nI = 0;
-        const O = [], I = [];
-        for (let j = 0; j < rows; j++) {
-          const sy = y0 + j * p;
-          const inBand = sy + hs > band[0] && sy - hs < band[1];
-          for (let i = 0; i < cols; i++) {
-            const sx = x0 + i * p;
-            if (R && hitsRect(R, sx - hs, sy - hs, sx + hs, sy + hs)) continue;
-            if (!inBand) {
-              nO++;
-              if (build) O.push([sx, sy]);
-            } else if (!keepClear.some(r => sx + hs > r.x && sx - hs < r.right && sy + hs > r.y && sy - hs < r.bottom)) {
-              nI++;
-              if (build) I.push([sx, sy]);
-            }
-          }
-        }
-        return { nO, nI, O, I, s: 2 * hs, p };
-      };
-      const fits = p => {
-        const s = slots(p);
-        return s.nO >= G && s.nO + s.nI >= need;
-      };
-      let lo = UO.pitchMin, hi = UO.pitchMax;
-      if (!fits(lo)) {
-        notes.push(`scale: ${need} unit squares do not fit at the minimum pitch ${lo}px; grid rotation instead`);
-        return false;
-      }
-      if (fits(hi)) lo = hi;
-      else
-        for (let i = 0; i < 24; i++) {
-          const m = (lo + hi) / 2;
-          if (fits(m)) lo = m;
-          else hi = m;
-        }
-      const S = slots(lo, true);
-      const rad = s => Math.hypot((s[0] - centre.x) / C.w, (s[1] - centre.y) / C.h);
-      S.O.sort((a, b) => rad(a) - rad(b));
-      // powers of ten: each grid logo condenses into its square, which travels to the free outer slot nearest its
-      // zoomed-out position (centre + offset * pitch / cell)
-      const z = S.p / Math.max(curGrid.cw, curGrid.ch);
-      const takenO = new Uint8Array(S.O.length);
-      const gOrder = gridIds
-        .map(id => {
-          const r = cur.get(id);
-          return { id, r, cx: r.x + r.w / 2, cy: r.y + r.h / 2 };
-        })
-        .sort((a, b) => Math.hypot(a.cx - centre.x, a.cy - centre.y) - Math.hypot(b.cx - centre.x, b.cy - centre.y) || (a.id < b.id ? -1 : 1));
-      for (const g of gOrder) {
-        const tx = centre.x + (g.cx - centre.x) * z, ty = centre.y + (g.cy - centre.y) * z;
-        let best = -1, bd = Infinity;
-        for (let i = 0; i < S.O.length; i++)
-          if (!takenO[i]) {
-            const d = (S.O[i][0] - tx) ** 2 + (S.O[i][1] - ty) ** 2;
-            if (d < bd) (bd = d), (best = i);
-          }
-        takenO[best] = 1;
-        g.slot = S.O[best];
-      }
-      const freeO = S.O.filter((_, i) => !takenO[i]);
-      // every grid logo keeps its exposure floor before it condenses
-      const expMin = Math.min(T.exposure, T.exposureMin ?? T.exposure);
-      let ready = 0;
-      for (const st of steps) for (const [id, it] of st.items) if (it.kind !== "stay" && cur.has(id)) ready = Math.max(ready, st.t0 + itemEnd(it) + expMin);
-      if (ready > t + EPS) push("D", stay(cur), ready - t);
-      // D1 condense (outer ring first), D2 pull-back, D3 row fill
-      const tD = t;
-      const dKeys = new Map(gOrder.map(g => [g.id, -Math.hypot((g.cx - centre.x) / C.w, (g.cy - centre.y) / C.h)]));
-      const dd = orderDelays(dKeys, T.dissolve, T.stagger);
-      const dItems = stay(keep);
-      for (const g of gOrder) dItems.set(g.id, { kind: "exit", from: g.r, delay: dd.get(g.id), dur: T.exitFade, drift: null });
-      push("D", dItems, 0);
-      const tZ = t;
-      push("D", stay(keep), T.zoom);
-      const tR = t;
-      // unit squares: one per brand that does not end as a logo, shown only once its logo (if any) has left
-      const units = newUnits(need);
-      const colorIdx = new Map();
-      let ui = 0;
-      const grow = 0.3;
-      const addUnit = (b, kind, ta, fi, ma, mb, x0, y0, s0, slot) => {
-        const i = ui++;
-        units.ids[i] = b.id;
-        units.idx.set(b.id, i);
-        units.ta[i] = ta;
-        units.fi[i] = fi;
-        units.ma[i] = ma;
-        units.mb[i] = mb;
-        units.x0[i] = x0;
-        units.y0[i] = y0;
-        units.s0[i] = s0;
-        units.x1[i] = slot[0];
-        units.y1[i] = slot[1];
-        units.s1[i] = S.s;
-        units.k[i] = kind;
-        const colr = UO.color === "brand" && /^#[0-9a-f]{6}$/i.test(b.fill || "") ? b.fill : UO.neutral;
-        if (!colorIdx.has(colr)) colorIdx.set(colr, colorIdx.size), units.colors.push(colr);
-        units.col[i] = colorIdx.get(colr);
-      };
-      gOrder.forEach((g, n) => {
-        const it = dItems.get(g.id);
-        const ma = tZ + 0.2 * T.zoom * (n / Math.max(1, gOrder.length - 1));
-        const side = Math.max(S.s, Math.min(g.r.w, g.r.h) * 0.5);
-        const [x, y] = g.slot;
-        const half = side / 2;
-        // A square that cannot pull back safely fades into its slot after the departing logos have cleared it.
-        const jumps = (R || hasPriority) && (side > Math.min(g.r.w, g.r.h) || unitObstacles.some(ob => sweepHits(ob, g.cx, g.cy, x, y, half, half)));
-        const ta = tD + it.delay + it.dur + 0.005;
-        addUnit(byId.get(g.id), 0, jumps ? Math.max(ta, ma) : ta, 0.2, ma, ma + 0.8 * T.zoom, jumps ? x : g.cx, jumps ? y : g.cy, jumps ? S.s : side, g.slot);
-      });
-      // the rest fill the grid row by row outward from the logo band (above and below together), each row wiping
-      // left to right; rows start ever sooner after one another, so the front is a stepped diagonal that accelerates
-      const bulk = queue;
-      const rowOf = sl => Math.round((sl[1] < band[0] ? band[0] - sl[1] : sl[1] - band[1]) / S.p);
-      freeO.sort((a, b) => rowOf(a) - rowOf(b) || a[0] - b[0] || a[1] - b[1]);
-      const mo = Math.min(freeO.length, bulk.length);
-      const a0 = tZ + 0.35 * T.zoom, a1 = tR + T.fill;
-      const wipe = Math.min(T.grow, (a1 - a0) / 2);
-      const dMax = mo ? rowOf(freeO[mo - 1]) : 0;
-      for (let j = 0; j < mo; j++) {
-        const sl = freeO[j];
-        const ta = a0 + (a1 - wipe - a0) * Math.sqrt(dMax ? rowOf(sl) / dMax : 0) + wipe * clamp((sl[0] - cx0) / C.w, 0, 1);
-        addUnit(bulk[j], 1, ta, grow, ta, ta + grow, 0, 0, S.s * 0.15, sl);
-      }
-      push("D", stay(keep), Math.max(0, a1 + grow - t));
-      // E: the logo band fills in whole rows from the outside in (the last partial row centred: clean edges against
-      // the logos), wiping left to right
-      const tE = t;
-      const late = bulk.slice(mo);
-      const pool = [...S.I, ...freeO.slice(mo)]
-        .sort((a, b) => Math.abs(b[1] - centre.y) - Math.abs(a[1] - centre.y) || Math.abs(a[0] - centre.x) - Math.abs(b[0] - centre.x))
-        .slice(0, late.length);
-      late.forEach((b, j) => {
-        const sl = pool[j];
-        const ta = tE + T.grow * clamp((sl[0] - cx0) / C.w, 0, 1);
-        addUnit(b, 1, ta, grow, ta, ta + grow, 0, 0, S.s * 0.15, sl);
-      });
-      if (ui !== need) throw new Error(`BrandGrid: unit fill placed ${ui} of ${need} squares`);
-      push("E", stay(keep), (late.length ? T.grow + grow : 0) + T.final);
-      result.marks.E = tE;
-      cur = keep;
-      queue = [];
-      result.units = units;
-      result.scale = {
-        pitch: S.p,
-        side: S.s,
-        final: k,
-        squares: need,
-        slots: S.nO + S.nI,
-        marks: { condense: tD, pullback: tZ, fill: tR, band: tE },
-      };
-      notes.push(`scale: ${G} grid logos condense into squares, ${k} remain; ${need} squares at ${S.p.toFixed(1)}px pitch`);
-      return true;
-    };
-
-    let scaled = false;
     if (queue.length) {
       result.marks.C = t;
       push("C", stay(cur), T.saturate);
       result.marks.D = t;
-      scaled = (o.scale === true || (o.scale === "auto" && rec.mode === "cohorts" && !hasPriority)) && scaleSequence();
-    }
-    if (queue.length && !scaled) {
+
       // Phase D: throughput — rotate groups of cells, never increasing density
       const slotOf = new Map(); // cell index -> id
       for (const [id, r] of cur) slotOf.set(curGrid.cells.indexOf(r.cell), id);
@@ -1230,7 +822,7 @@
       let gi = 0;
       // when each visible logo became fully visible (expansion entrants included), so no rotation cuts its exposure
       const fullAt = new Map();
-      for (const st of steps) for (const [id, it] of st.items) if (it.kind === "enter" || it.kind === "move" || (T.overlap && it.kind === "swap")) fullAt.set(id, st.t0 + (it.delay || 0) + (it.dur || 0));
+      for (const st of steps) for (const [id, it] of st.items) if (it.kind === "enter") fullAt.set(id, st.t0 + (it.delay || 0) + (it.dur || 0));
       const budget = T.throughput === "auto" || T.throughput == null ? (T.throughputMax ?? 180) : T.throughput;
       const tEnd = t + budget;
       let running = [];
@@ -1249,8 +841,8 @@
         const group = groups[gi % G];
         gi++;
         const ready = Math.max(0, ...group.map(i => (fullAt.get(slotOf.get(i)) ?? 0) + exp));
-        // overlap: a group that is not ready before the budget ends never starts; the tail hold finishes current exposures
-        if (T.overlap && ready >= tEnd) break;
+        // A group that is not ready before the budget ends never starts.
+        if (ready >= tEnd) break;
         if (ready > t + EPS) {
           if (T.overlap) holdUntil(ready);
           else push("D", stay(cur), ready - t);
@@ -1275,8 +867,8 @@
           const oldR = cur.get(oldId);
           const nr = rectAt(nb, curGrid.cells[i], sizeIn(nb, curGrid, lastArea, o));
           const d = n * stag;
-          items.set(oldId, { kind: "exit", from: oldR, delay: d, dur: T.swapOut * k, drift: null });
-          items.set(nb.id, { kind: "enter", to: nr, delay: d + T.swapOut * k + 0.05, dur: T.swapIn * k, drift: null });
+          items.set(oldId, { kind: "exit", from: oldR, delay: d, dur: T.swapOut * k });
+          items.set(nb.id, { kind: "enter", to: nr, delay: d + T.swapOut * k + 0.05, dur: T.swapIn * k });
           if (T.overlap) started.push(oldId, nb.id);
           cur.delete(oldId);
           cur.set(nb.id, nr);
@@ -1322,43 +914,19 @@
           const nb = missing.shift();
           const nr = rectAt(nb, curGrid.cells[i], sizeIn(nb, curGrid, lastArea, o));
           const d = n++ * Math.min(T.stagger * 0.5, 0.02);
-          items.set(id, { kind: "exit", from: cur.get(id), delay: d, dur: T.swapOut, drift: null });
-          items.set(nb.id, { kind: "enter", to: nr, delay: d + T.swapOut + 0.05, dur: T.swapIn, drift: null });
+          items.set(id, { kind: "exit", from: cur.get(id), delay: d, dur: T.swapOut });
+          items.set(nb.id, { kind: "enter", to: nr, delay: d + T.swapOut + 0.05, dur: T.swapIn });
           want.set(nb.id, nr);
         }
         push("D", items, 0.2);
         cur = want;
       }
     }
-    // Phase E: final reveal (stable representative composition); the scale sequence already held it
-    if (!scaled) {
-      result.marks.E = t;
-      push("E", stay(cur), T.final);
-    }
+    // Phase E: final reveal (stable representative composition).
+    result.marks.E = t;
+    push("E", stay(cur), T.final);
     // Phase F: departure, then a short empty white beat
     result.marks.F = t;
-    if (scaled) {
-      // the squares leave first, in the exit's own order (later arrivals first for reverse), then the logos
-      const u = result.units, C = f.content, n = u.ids.length;
-      const span = Math.max(0, T.unitsOut - UNIT_OUT);
-      let lo = Infinity, hi = -Infinity;
-      const raw = new Float64Array(n);
-      for (let i = 0; i < n; i++) {
-        raw[i] = exitKey(o.exit, (u.x1[i] - C.x) / C.w, (u.y1[i] - C.y) / C.h, u.ta[i] / Math.max(1, t));
-        lo = Math.min(lo, raw[i]);
-        hi = Math.max(hi, raw[i]);
-      }
-      let first = Infinity, last = 0;
-      for (let i = 0; i < n; i++) {
-        u.to[i] = t + (hi > lo ? ((raw[i] - lo) / (hi - lo)) * span : 0);
-        first = Math.min(first, u.ta[i]);
-        last = Math.max(last, u.to[i] + UNIT_OUT);
-      }
-      u.first = first;
-      u.last = last;
-      u.spans = unitSpans(u);
-      push("F", stay(cur), T.unitsOut);
-    }
     const exitItems = new Map();
     const keys = new Map();
     const order = new Map(ordered.map((b, i) => [b.id, i]));
@@ -1367,16 +935,7 @@
       keys.set(id, exitKey(o.exit, nx, ny, order.get(id)));
     }
     const ed = orderDelays(keys, T.exitSpread, 0.08);
-    for (const [id, r] of cur) {
-      const cx = r.x + r.w / 2 - centre.x, cy = r.y + r.h / 2 - centre.y, d = Math.hypot(cx, cy) || 1;
-      const drift = !o.drift ? null : o.exit === "cascade" ? { x: o.drift * 0.5, y: o.drift } : o.exit === "sweep" ? { x: o.drift * 1.5, y: 0 } : { x: (cx / d) * o.drift, y: (cy / d) * o.drift };
-      exitItems.set(id, { kind: "exit", from: r, delay: ed.get(id), dur: T.exitFade, drift: safeDrift(id, r, drift) });
-    }
-    const exitDraft = { phase: "F", t0: 0, t1: Math.max(...[...exitItems.values()].map(itemEnd), 0), items: exitItems };
-    if (stepViolations(exitDraft, byId, f, ease, o.samples).size) {
-      for (const it of exitItems.values()) it.drift = null;
-      notes.push("departure: drift removed (clear space)");
-    }
+    for (const [id, from] of cur) exitItems.set(id, { kind: "exit", from, delay: ed.get(id), dur: T.exitFade });
     push("F", exitItems, 0);
     result.marks.conclude = t;
     push("F", new Map(), T.conclude);
@@ -1391,7 +950,6 @@
     const s = xs.slice().sort((a, b) => a - b);
     return s.length ? s[Math.floor(s.length / 2)] : 1;
   };
-  const sameRect = (a, b) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.h - b.h) < 0.01;
   const groupKey = (cell, kind) => (kind === "rows" ? cell.col : kind === "columns" ? cell.row : cell.d);
 
   function perimeter(cells) {
@@ -1436,7 +994,7 @@
   /** The frame at time t (seconds): present logos. Pure: the renderer and the validator share it. */
   function sample(p, t) {
     const steps = p.steps;
-    const ease = timelineEase(p.options);
+    const ease = easing(p.options.easing);
     let lo = 0, hi = steps.length - 1, idx = -1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
@@ -1445,7 +1003,22 @@
     }
     const step = steps[Math.max(0, idx)];
     const logos = step && t >= 0 ? sampleStep(step, Math.min(t, step.t1) - step.t0, p.byId, ease) : [];
-    return { t, phase: phaseAt(p, t), logos };
+    const frame = { t, phase: phaseAt(p, t), logos };
+    const c = p.options.counter, m = p.marks;
+    if (c && t >= m.A && t < m.conclude) {
+      const approximate = c.approximate && c.total >= 10;
+      const magnitude = approximate ? 10 ** Math.floor(Math.log10(c.total)) : 1;
+      const peak = Math.floor(c.total / magnitude) * magnitude;
+      const end = Math.min(m.A + c.duration, m.E);
+      const first = Math.min(1, peak);
+      const value = t >= end ? peak : first + Math.floor((peak - first) * ((t - m.A) / (end - m.A)) ** 2);
+      frame.counter = {
+        text: `${value}${t >= end && approximate ? "+" : ""}`,
+        label: c.label,
+        opacity: t < m.F ? 1 : 1 - (t - m.F) / (m.conclude - m.F),
+      };
+    }
+    return frame;
   }
   const phaseAt = (p, t) => {
     const m = p.marks;
@@ -1458,41 +1031,9 @@
   };
 
   /**
-   * Validate a plan: every sampled frame of every phase (entrance, zoom-out moves, rotation, departure), plus exposure.
+   * Validate a plan: every sampled frame of every phase, plus exposure.
    * Mechanical checks only; legal permission and trademark authorization are listed under `review`.
    */
-  /** Unit squares never coexist with their brand's logo, overlap its clear space or enter the reserve. */
-  function checkUnits(p, logos, t, out, ctx) {
-    const u = p.units;
-    if (t < u.first || t >= u.last) return;
-    const us = unitsAt(p, t);
-    if (!us.n) return;
-    const cs = 128, grid = new Map();
-    for (const l of logos) {
-      const i = u.idx.get(l.id);
-      if (i != null && u.ta[i] <= t && t < u.to[i] + UNIT_OUT) out(ctx, "unit-duplicate", l.id, "logo and its unit square shown at once");
-      const c = clearOf(p.byId.get(l.id), l.h);
-      const r = [l.x - c, l.y - c, l.x + l.w + c, l.y + l.h + c, l.id];
-      for (let a = Math.floor(r[0] / cs); a <= Math.floor(r[2] / cs); a++)
-        for (let b = Math.floor(r[1] / cs); b <= Math.floor(r[3] / cs); b++) {
-          const k = a * 4096 + b;
-          if (!grid.has(k)) grid.set(k, []);
-          grid.get(k).push(r);
-        }
-    }
-    const R = p.frame.obstacles.find(ob => ob.kind === "reserve");
-    if (!R && !grid.size) return;
-    for (let j = 0; j < us.n; j++) {
-      const h = us.s[j] / 2, x = us.x[j], y = us.y[j];
-      if (R && hitsRect(R, x - h, y - h, x + h, y + h)) out(ctx, "unit-reserve", u.ids[us.i[j]], "square intersects the reserve");
-      for (let a = Math.floor((x - h) / cs); a <= Math.floor((x + h) / cs); a++)
-        for (let b = Math.floor((y - h) / cs); b <= Math.floor((y + h) / cs); b++)
-          for (const r of grid.get(a * 4096 + b) || [])
-            if (x + h > r[0] + 0.01 && x - h < r[2] - 0.01 && y + h > r[1] + 0.01 && y - h < r[3] - 0.01)
-              out(ctx, "unit-clear-space", r[4], `square for ${u.ids[us.i[j]]} enters the clear space`);
-    }
-  }
-
   function validate(p, resolved, options = {}) {
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     const o = p.options;
@@ -1505,7 +1046,7 @@
       seen.add(k);
       errors.push({ code, id, phase: ctx.phase, t: +ctx.t.toFixed(3), detail });
     };
-    const ease = timelineEase(o);
+    const ease = easing(o.easing);
     // minima are stage pixels (o.stage, 1920x1080 by default); the runtime scales the stage to the viewport, so the
     // smallest compliant display scale is the largest minH / h over every sampled logo
     let minScale = 0, minScaleAt = null;
@@ -1521,13 +1062,6 @@
           if (need > minScale) (minScale = need), (minScaleAt = l);
         }
         checkFrame(logos, p.byId, p.frame, out, { phase: step.phase, t: step.t0 + u });
-        if (p.units) checkUnits(p, logos, step.t0 + u, out, { phase: step.phase, t: step.t0 + u });
-      }
-      // movement and scaling only where permitted (checked on the items: a frame pair cannot tell a move from a swap)
-      for (const [id, it] of step.items) {
-        const b = p.byId.get(id);
-        if (it.kind === "move" && !b.allow.move) out({ phase: step.phase, t: step.t0 }, "move", id, "moves a brand that does not permit movement");
-        if (it.kind === "move" && Math.abs(it.from.h - it.to.h) > 0.01 && !b.allow.scale) out({ phase: step.phase, t: step.t0 }, "scale", id, "animates the size of a brand that does not permit scaling");
       }
     }
     // exposure during throughput: each logo that leaves before the final reveal stays fully visible long enough
@@ -1551,16 +1085,8 @@
         if (r.closed && r.end - r.start + dt < floorExp - 0.1 && r.end < p.marks.E)
           warnings.push(`${id}: visible ${(r.end - r.start + dt).toFixed(2)}s during throughput, below the ${floorExp}s exposure floor`);
     }
-    if (p.units) {
-      // every brand ends either as a final logo or as exactly one square
-      const t = p.marks.F - 1e-6, fr = sample(p, t), us = unitsAt(p, t);
-      if (fr.logos.length + us.n !== p.count)
-        errors.push({ code: "unit-count", id: "", phase: "E", t: +t.toFixed(3), detail: `${fr.logos.length} logos + ${us.n} squares != ${p.count} brands` });
-    }
     if (p.options.synthetic && !options.labelled && options.labelled !== undefined)
       errors.push({ code: "synthetic-label", id: "", phase: "", t: 0, detail: "synthetic brands need a visible synthetic-data label" });
-    if (p.options.counter != null)
-      errors.push({ code: "counter", id: "", phase: "", t: 0, detail: "counter is not supported: the slide shows logos only and conveys scale through space and turnover (each brand is one customer)" });
     const ds = options.displayScale;
     if (ds != null && minScaleAt && ds < minScale - 1e-9) {
       const b = p.byId.get(minScaleAt.id), W = p.frame.W, H = p.frame.H;
@@ -1678,18 +1204,11 @@
   const CSS = `
   .slide.bgd { background: #fff !important; color: #1f2328; color-scheme: light; overflow: hidden; }
   .slide.bgd.active, .slide.bgd.leaving { filter: none; }
-  /* concept-slide template (The factory mindset): no band push or fade; the slide's own choreography carries the motion.
-     Leaving mid-sequence, the field slides out to the left like concept copy, only when every brand permits moving,
-     fading and clipping (bgd-mv); otherwise logos that permit opacity fade out and the rest disappear instantly (nf).
-     A leaving slide turns transparent and sits on top, so the next (white) slide shows through. */
   .slide.bgd:is(.up-in, .down-in, .leaving) { animation: none; }
   .slide.bgd.fadeout { opacity: 1; }
   .slide.bgd:is(.fadeout, .leaving) { z-index: 3; background: transparent !important; }
-  .slide.bgd:is(.fadeout, .leaving) .bgd-field.bgd-mv { animation: bgd-lo .55s cubic-bezier(.6,0,.85,.3) both; }
-  .slide.bgd:is(.fadeout, .leaving) .bgd-field:not(.bgd-mv) .bgd-l { opacity: 0 !important; transition: opacity .45s ease-in; }
-  .slide.bgd:is(.fadeout, .leaving) .bgd-field:not(.bgd-mv) .bgd-u { opacity: 0; transition: opacity .45s ease-in; }
-  .slide.bgd:is(.fadeout, .leaving) .bgd-field:not(.bgd-mv) .bgd-l.nf, .slide.bgd:is(.fadeout, .leaving) .bgd-tag { visibility: hidden !important; transition: none; }
-  @keyframes bgd-lo { to { opacity: 0; transform: translateX(-1500px); } }
+  .slide.bgd:is(.fadeout, .leaving) :is(.bgd-l, .bgd-counter) { opacity: 0 !important; transition: opacity .45s ease-in; }
+  .slide.bgd:is(.fadeout, .leaving) :is(.bgd-l.nf, .bgd-tag) { visibility: hidden !important; transition: none; }
   @media (prefers-reduced-motion: reduce) { .slide.bgd:is(.fadeout, .leaving) .bgd-field { animation: none; visibility: hidden; } }
   .bgd-title { position: absolute; left: var(--bgd-m); right: var(--bgd-m); top: calc(var(--bgd-m) * .5); height: var(--bgd-tb); display: flex;
     flex-direction: column; justify-content: center; align-items: center; text-align: center; margin: 0; }
@@ -1698,7 +1217,11 @@
   .bgd-field { position: absolute; inset: 0; contain: strict; }
   .bgd-l { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; visibility: hidden; }
   .bgd-l > * { display: block; width: 100%; height: 100%; }
-  .bgd-u { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .bgd-counter { position: absolute; display: grid; place-content: center; container-type: size;
+    overflow: hidden; text-align: center; pointer-events: none; }
+  .bgd-counter[hidden] { display: none; }
+  .bgd-counter-value { font: 800 min(63cqh, var(--bgd-value-width))/1 var(--display, sans-serif); font-variant-numeric: tabular-nums; }
+  .bgd-counter-label { margin-top: 3cqh; font: 600 min(10cqh, 5cqw)/1.2 var(--mono, monospace); text-transform: uppercase; color: #59636e; overflow-wrap: anywhere; }
   .bgd-l img { object-fit: fill; }
   .bgd-wait .bgd-l.g { visibility: hidden !important; }
   .bgd-tag { position: absolute; right: 28px; bottom: 18px; font: 500 20px/1 var(--mono, monospace); color: #59636e; background: #f6f8fa;
@@ -1748,7 +1271,20 @@
     // every brand, not just those on stage at one instant: the logos themselves are aria-hidden while they rotate
     field.setAttribute("aria-label", `${names.length} logos${o.synthetic ? " (synthetic demonstration data)" : ""}: ${names.join(", ")}`);
     el.appendChild(field);
-    if (!reserveRect(o, p.frame.content) && resolved.brands.length && resolved.brands.every(b => b.allow.move && b.allow.opacity && b.allow.clip)) field.classList.add("bgd-mv");
+    let counter, counterValue;
+    if (o.counter) {
+      const { x, y, w, h } = p.frame.obstacles.find(ob => ob.kind === "reserve");
+      counter = document.createElement("div");
+      counter.className = "bgd-counter";
+      counter.hidden = true;
+      Object.assign(counter.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+      const digits = String(o.counter.total).length + Number(o.counter.approximate && o.counter.total >= 10);
+      counter.style.setProperty("--bgd-value-width", `${145 / digits}cqw`);
+      counterValue = Object.assign(document.createElement("div"), { className: "bgd-counter-value" });
+      counter.appendChild(counterValue);
+      counter.appendChild(Object.assign(document.createElement("div"), { className: "bgd-counter-label", textContent: o.counter.label }));
+      el.appendChild(counter);
+    }
     // logos only by default: the synthetic-data label lives in the accessible name and notes unless asked on stage
     if (o.synthetic && config.syntheticLabel) el.appendChild(Object.assign(document.createElement("div"), { className: "bgd-tag", textContent: config.syntheticLabel }));
     if (resolved.brands.some(b => b.draft) || o.compliance === "draft")
@@ -1759,41 +1295,10 @@
     const pool = [];
     const slotOf = new Map(); // id -> slot
     let built = false;
-    let cv = null, cx = null, uOrder = null, unitT = NaN;
-    const ust = {};
-    const drawUnits = t => {
-      const u = p.units;
-      if (!cx || (unitT === unitT && !unitsChange(u.spans, unitT, t) && (unitT < u.first) === (t < u.first) && (unitT < u.last) === (t < u.last))) return;
-      unitT = t;
-      cx.clearRect(0, 0, cv.width, cv.height);
-      if (t < u.first || t >= u.last) return;
-      let col = -1;
-      for (let j = 0; j < uOrder.length; j++) {
-        const i = uOrder[j];
-        if (!unitState(u, i, t, ust)) continue;
-        if (u.col[i] !== col) (col = u.col[i]), (cx.fillStyle = u.colors[col]);
-        cx.globalAlpha = ust.a;
-        cx.fillRect(ust.x - ust.s / 2, ust.y - ust.s / 2, ust.s, ust.s);
-      }
-      cx.globalAlpha = 1;
-    };
     const build = () => {
       if (built) return;
       built = true;
       ensureCss();
-      if (p.units) {
-        // unit squares (one per brand beyond the logos on stage): a single canvas under the logos, redrawn only
-        // while some square changes
-        cv = document.createElement("canvas");
-        cv.className = "bgd-u";
-        cv.width = p.frame.W;
-        cv.height = p.frame.H;
-        cv.setAttribute("aria-hidden", "true");
-        field.prepend(cv);
-        cx = cv.getContext("2d");
-        // colour-sorted draw order batches fillStyle changes
-        uOrder = Int32Array.from({ length: p.units.n }, (_, i) => i).sort((a, b) => p.units.col[a] - p.units.col[b]);
-      }
       for (let i = 0; i < (p.maxPresent || 0); i++) {
         const d = document.createElement("div");
         d.className = "bgd-l";
@@ -1859,8 +1364,14 @@
       if (t === lastT) return;
       lastT = t;
       config.onRender?.(t, p);
-      if (p.units) drawUnits(t);
       const fr = sample(p, t);
+      if (counter) {
+        counter.hidden = !fr.counter;
+        if (fr.counter) {
+          if (counterValue.textContent !== fr.counter.text) counterValue.textContent = fr.counter.text;
+          counter.style.opacity = String(fr.counter.opacity);
+        }
+      }
       const live = new Set();
       for (const l of fr.logos) live.add(l.id);
       for (const s of pool)
@@ -1912,7 +1423,6 @@
       enter(dir) {
         build();
         lastT = NaN;
-        unitT = NaN;
         departing = false;
         limit = p.marks.F;
         if (dir < 0 || reduced()) showFinal();
@@ -2010,13 +1520,12 @@
     recommend,
     plan,
     sample,
-    unitsAt,
     validate,
     synthetic,
     loadFont,
     slide,
     contrast,
     easing,
-    _internal: { fitHeight, minBox, clearOf, gridFor, checkFrame, checkUnits, unitSpans, unitsChange },
+    _internal: { fitHeight, minBox, clearOf, gridFor, checkFrame },
   };
 });
