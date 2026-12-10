@@ -284,16 +284,26 @@ can substitute the current values from `latest()`:
 const waitMath = CracktroDeck.explain({
   title: "Utilization",
   math: () => {
-    const c = q.latest()?.state.agents ?? 1;
-    return ["rho = lambda/(c * mu)", `rho = 3/(${c} * 1.25) = ${(3 / (c * 1.25)).toFixed(2)}`];
+    const agentCount = q.latest()?.state.agents ?? 1;
+    const arrivalRate = 3, serviceRate = 1.25;
+    return [
+      "utilization = arrivalRate/(agentCount * serviceRate)",
+      `utilization = ${arrivalRate}/(${agentCount} * ${serviceRate}) = ${(arrivalRate / (agentCount * serviceRate)).toFixed(2)}`,
+    ];
   },
-  text: "Below 1 the queue is stable; at or above 1 it grows without bound.",
+  text: "arrivalRate is issues per hour; serviceRate is issues per hour per agent. utilization compares arrivals with total capacity. Below 1 capacity can catch up; at or above 1 the backlog grows.",
 });
 ```
 
 The subset covers `a/b` fractions, `x_i`/`x^2` scripts, `sqrt(...)`,
-`sum_(i=1)^n` and `prod`, Greek letter names, `*` (⋅), `xx`, `<=`, `>=`, `!=`,
-`~~`, `->`, `=>`, `oo`, and `"quoted text"`; malformed input throws.
+`sum_(i=1)^n` and `prod`, Greek letter aliases, `*` (⋅), `xx`, `<=`, `>=`,
+`!=`, `~~`, `->`, `=>`, `oo`, and `"quoted text"`; malformed input throws.
+Prefer descriptive variable names over Greek symbols, and explain each
+variable, its units, and the practical meaning of the result in plain language.
+For authored simulator formulas, use Lean 4 to formalize and prove the relevant
+mathematical claims as required by the
+[simulation authoring prompt](simulation/SKILL.md); Lean is not a runtime
+dependency.
 `CracktroDeck.math(src, {display})` returns the bare `<math>` element, and
 `aw` node tooltips accept `math` alongside `text`. The starter
 `#feature-simulation` slide puts one on each metric card.

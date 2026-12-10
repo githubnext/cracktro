@@ -60,7 +60,7 @@ window.CracktroDeck.slide({
       return { c: st ? st.agents : want(), n: st ? st.started : 0, w: st ? st.meanWait : 0, q: st ? st.queued : 0 };
     };
     const num = (/** @type {number} */ x, /** @type {number} */ d = 2) => String(+x.toFixed(d));
-    // Erlang C: the chance an arriving issue waits, for c agents and offered load a = λ/μ (needs a < c).
+    // Erlang C: the chance an arriving issue waits, when offered load is below the agent count.
     const erlangC = (/** @type {number} */ c, /** @type {number} */ a) => {
       let term = 1, sum = 0;
       for (let k = 0; k < c; k++) (sum += term), (term *= a / (k + 1));
@@ -70,35 +70,53 @@ window.CracktroDeck.slide({
     const waitingMath = explain({
       title: "Why the line grows or drains",
       math: () => {
-        const { c, q } = live(), rho = ARRIVE / (c * FIX);
+        const { c, q } = live(), utilization = ARRIVE / (c * FIX);
         return [
-          "rho = lambda/(c * mu)",
-          `rho = ${ARRIVE}/(${c} * ${FIX}) = ${num(rho)}`,
-          rho < 1 ? `rho < 1 => "the line drains"` : `rho >= 1 => "the line grows"`,
-          `L_q = ${q} "waiting now"`,
+          "utilization = arrivalRate/(agentCount * serviceRate)",
+          `utilization = ${ARRIVE}/(${c} * ${FIX}) = ${num(utilization)}`,
+          utilization < 1 ? `utilization < 1 => "capacity can catch up"` : `utilization >= 1 => "backlog grows"`,
+          `waitingNow = ${q}`,
         ];
       },
-      text: `Utilization ρ compares arrivals (λ = ${ARRIVE}/h) with fix capacity (c agents × μ = ${FIX}/h each). Below 1 the queue is stable; at or above 1 it grows without bound.`,
+      text: `arrivalRate is ${ARRIVE} issues per hour. serviceRate is ${FIX} issues per hour for each agent, and agentCount is the number of agents. Utilization is arrivals divided by total capacity: below 1, the agents can catch up; at or above 1, the backlog grows. waitingNow is the current queue size.`,
     });
     const rateMath = explain({
       title: "Fix capacity against arrivals",
       math: () => {
         const { c } = live(), cap = c * FIX;
-        return [`c * mu = ${c} * ${FIX} = ${num(cap)} "\u00a0/h"`, `${num(cap)} ${cap > ARRIVE ? ">" : "<="} lambda = ${ARRIVE} "\u00a0/h"`];
+        return [
+          `totalFixRate = agentCount * serviceRate = ${c} * ${FIX} = ${num(cap)} "\u00a0issues/hour"`,
+          `${num(cap)} ${cap > ARRIVE ? ">" : "<="} arrivalRate = ${ARRIVE} "\u00a0issues/hour"`,
+        ];
       },
-      text: "Each agent fixes μ issues an hour on average (exponential service), so c agents fix c·μ.",
+      text: `Each agent fixes ${FIX} issues per hour on average. Multiply by agentCount to get totalFixRate; compare that with arrivalRate to see whether the queue can shrink.`,
     });
     const waitMath = explain({
       title: "Mean wait, simulated and in theory",
       math: () => {
-        const { c, n, w } = live(), a = ARRIVE / FIX, lines = [`W_q^"sim" = (sum_(i=1)^n w_i)/n = ${num(w * n, 1)}/${n} = ${num(w)} "\u00a0h"`];
-        if (a < c) {
-          const pw = erlangC(c, a);
-          lines.push(`W_q^"M/M/c" = (C(c, a))/(c * mu - lambda) = ${num(pw, 3)}/(${num(c * FIX)} - ${ARRIVE}) = ${num(pw / (c * FIX - ARRIVE))} "\u00a0h"`);
-        } else lines.push(`a = lambda/mu = ${num(a)} >= c = ${c} => W_q -> oo`);
+        const { c, n, w } = live(), offeredLoad = ARRIVE / FIX, lines = [
+          `simulatedMeanWait = totalWait/sampleCount = ${num(w * n, 1)}/${n} = ${num(w)} "\u00a0hours"`,
+        ];
+        if (offeredLoad < c) {
+          const waitChance = erlangC(c, offeredLoad);
+          const spareCapacity = c * FIX - ARRIVE, steadyWait = waitChance / spareCapacity;
+          lines.push(
+            `offeredLoad = arrivalRate/serviceRate = ${num(offeredLoad)}`,
+            `waitChance = ErlangC(agentCount, offeredLoad) = ${num(waitChance, 3)}`,
+            "steadyMeanWait = waitChance/(totalFixRate - arrivalRate)",
+            `steadyMeanWait = ${num(waitChance, 3)}/(${num(c * FIX)} - ${ARRIVE}) = ${num(steadyWait)} "\u00a0hours"`
+          );
+        } else lines.push(`offeredLoad = arrivalRate/serviceRate = ${num(offeredLoad)} >= agentCount = ${c} => "no steady-state wait"`);
         return lines;
       },
-      text: "The first line averages the waits of the n issues started so far in this run. The second is the M/M/c steady state, with Erlang C giving the chance an issue waits at all; it exists only while c·μ > λ.",
+      text: [
+        "totalWait is the combined waiting time of the sampleCount issues that have begun service; simulatedMeanWait is their average wait before service.",
+        "arrivalRate is new issues per hour; serviceRate is issues each agent handles per hour; agentCount is the number of agents.",
+        "offeredLoad is arrivalRate divided by serviceRate: how many agents working at serviceRate would be needed to match arrivals.",
+        "waitChance is the chance a new issue must wait. totalFixRate is agentCount times serviceRate; spare capacity is totalFixRate minus arrivalRate.",
+        "steadyMeanWait is the model's average wait, calculated from waitChance and spare capacity. It exists only when totalFixRate exceeds arrivalRate.",
+        "This random-arrival queue model is a comparison, not a promise about this run.",
+      ].join(" "),
     });
     // Reader input: an agents slider and a burst button, wired to the simulator's declared inputs once it is ready.
     const slider = h("input", { type: "range", min: "1", max: "8", step: "1", value: "1", disabled: "", "aria-label": "Agents" });
