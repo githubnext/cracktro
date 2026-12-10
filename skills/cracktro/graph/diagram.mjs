@@ -8,8 +8,8 @@
 // --emit json (default) prints the `cracktro-diagram` result; js prints a static CracktroDeck `s(...)` expression to
 // paste into a slide's build(); svg writes a standalone preview to look at before baking.
 //
-// Spec: { title, nodes: [id | { id, label, shape, group, w, h, step, class }],
-//         edges: [[source, target, label?] | { source, target, label, step, class, directed }], directed,
+// Spec: { title, nodes: [id | { id, label, shape, group, w, h, step, lit, class }],
+//         edges: [[source, target, label?] | { source, target, label, step, lit, class, directed }], directed,
 //         options: { algorithm, routing, direction, nodeSep, layerSep, shape, padding, minWidth, minHeight, simplify,
 //                    arrowLength, fontSize, charWidth, lineHeight },
 //         frame: { w, h, pad, maxScale, minFont, align } }
@@ -103,13 +103,15 @@ export function edgeRoute(d) {
   return { start: start.map(r1), end: end.map(r1), startAngle: dir(start, after), endAngle: dir(before, end), length: r1(pathLength(segments)), segments: segments.map(([c, ...v]) => [c, ...v.map(r1)]) };
 }
 
+// A lit field (a step or a list of steps) as the space-separated list reveal() reads from data-lit.
+const litSteps = v => (Array.isArray(v) ? v : [v]).join(" ");
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /**
  * Spec (see the header) -> { format, version, title, frame, viewBox, scale, fontSize, edgeFontSize, lineHeight, box,
- * nodes: [{ id, label, lines, shape, x, y, w, h, cx, cy, rx?, group?, class?, step? }],
+ * nodes: [{ id, label, lines, shape, x, y, w, h, cx, cy, rx?, group?, class?, step?, lit? }],
  * edges: [{ source, target, d, shaft, head?, start, end, startAngle, endAngle, length, segments, label?, lx?, ly?,
- * class?, step? }], groups: [{ group, x, y, w, h }],
+ * class?, step?, lit? }], groups: [{ group, x, y, w, h }],
  * engine, diagnostics }. All coordinates are slide pixels inside the frame (0, 0)-(frame.w, frame.h).
  * `measure(text, px) -> { w, h }` replaces the character estimate (for example a canvas measure in a browser).
  */
@@ -157,6 +159,7 @@ export function layoutDiagram(spec, { measure } = {}) {
     const x = extras.get(n.id);
     if (x?.class) o.class = String(x.class);
     if (x?.step != null) o.step = x.step;
+    if (x?.lit != null) o.lit = litSteps(x.lit);
     return o;
   });
   const edges = L.edges.map((e, i) => {
@@ -173,6 +176,7 @@ export function layoutDiagram(spec, { measure } = {}) {
     const x = edgeIn[i];
     if (x?.class) o.class = String(x.class);
     if (x?.step != null) o.step = x.step;
+    if (x?.lit != null) o.lit = litSteps(x.lit);
     return o;
   });
 
@@ -216,7 +220,7 @@ function textLines(lines, x, y, px, lh) {
 /** Abstract element tree shared by the js and svg emitters: [tag, attrs, ...children | text]. */
 export function tree(D, prefix = "dia") {
   const p = prefix;
-  const step = o => o.step != null ? { "data-step": o.step } : {};
+  const step = o => ({ ...(o.step != null ? { "data-step": o.step } : {}), ...(o.lit ? { "data-lit": o.lit } : {}) });
   const edges = D.edges.map(e => {
     const kids = [["path", { class: `${p}-e`, d: e.d }]];
     if (e.head) kids.push(["path", { class: `${p}-h`, d: e.head }]);

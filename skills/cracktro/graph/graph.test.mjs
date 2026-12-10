@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { Graph, msagl, readLayout, run } from "./layout.mjs";
 import { BRIDGES, deps, facts, HUBS, ICONS, isPerson, LAYOUT_FILE, MAINTAINERS, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
 import * as Flow from "./flow.mjs";
+import { layoutDiagram } from "./diagram.mjs";
 import { run as tourCli } from "./tour.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
 
@@ -395,55 +396,36 @@ test("the #feature-graph tour is precompiled against the committed layout and fl
   assert.ok(p.route.length > 8);
 });
 
-test("the #feature-graph-flow demo is a small layered flow drawn with the SVG renderer, its layout and tour current", () => {
+test("the #feature-graph-flow demo is a small layered flow laid out at design time and baked into the slide as static SVG", () => {
   const g = Flow.flow(), f = Flow.facts(g);
   const ids = new Set(g.nodes.map(n => n.id));
   assert.equal(ids.size, g.nodes.length, "step ids are unique");
   for (const [a, b] of g.edges) assert.ok(ids.has(a) && ids.has(b), `${a} -> ${b} joins known steps`);
-  assert.ok(f.nodes + f.edges < Graph.WEBGL_THRESHOLD, "small enough that auto would pick SVG too");
+  assert.ok(f.nodes + f.edges < Graph.WEBGL_THRESHOLD, "small enough for SVG");
   assert.equal(Flow.main(["--check"]), 0, "re-run node graph/flow.mjs");
-  const layout = readLayout(Flow.LAYOUT_FILE);
-  assert.equal(Graph.isStale(layout, g, Flow.OPTIONS), false);
-  assert.equal(layout.engine.algorithm, "layered");
-  assert.equal(layout.engine.routing, "sugiyama", "auto routing picks Sugiyama splines for a layered flow");
-  const t = JSON.parse(readFileSync(Flow.TOUR_FILE, "utf8"));
-  assert.equal(Graph.isTourStale(t, layout, Flow.TOUR), false);
-  assert.deepEqual([...t.stops[0].nodes].sort(), [...Flow.STAGES.test].sort());
-  assert.equal(t.stops[1].nodes.length, f.gateInputs + 2, "the gate, its checks and the deploy it feeds");
-  const p = t.stops[2];
-  assert.equal(p.kind, "path");
-  assert.deepEqual([p.path[0], p.path.at(-1)], ["push", "deploy-prod"]);
-  assert.ok(p.path.includes(Flow.GATE));
-  const text = [Flow.TOUR.start, ...Flow.TOUR.stops].map(s => s.caption).join(" ");
-  for (const n of [f.nodes, f.edges, f.tests, f.gateInputs]) assert.ok(text.includes(String(n)), `the tour mentions ${n}`);
+  const spec = Flow.spec(g), order = Object.keys(Flow.STAGES);
+  const step = new Map(spec.nodes.map(n => [n.id, n.step]));
+  for (const n of spec.nodes) assert.equal(n.step, order.indexOf(/** @type {string} */ (n.group)), `${n.id} joins with its stage`);
+  for (const e of spec.edges) assert.equal(e.step, Math.max(step.get(e.source), step.get(e.target)), `${e.source} -> ${e.target} appears with its later box`);
+  assert.equal(spec.edges.filter(e => e.step === 0).length, 0, "the opening triggers have no wires yet");
+  const D = layoutDiagram(spec);
+  assert.equal(D.engine.algorithm, "layered");
+  assert.equal(D.engine.routing, "sugiyama", "auto routing picks Sugiyama splines for a layered flow");
+  const [tests, gate, path] = Flow.stops(g);
+  assert.deepEqual([...tests.nodes].sort(), [...Flow.STAGES.test].sort());
+  assert.equal(gate.nodes.length, f.gateInputs + 2, "the gate, its checks and the deploy it feeds");
+  assert.deepEqual([path.nodes[0], path.nodes.at(-1)], ["push", "deploy-prod"]);
+  assert.ok(path.nodes.includes(Flow.GATE));
+  const caps = Flow.captions(g);
+  assert.equal(caps.length, order.length + 3, "one caption per reveal step");
+  for (const n of [f.nodes, f.edges, f.tests, f.gateInputs]) assert.ok(caps.join(" ").includes(String(n)), `the captions mention ${n}`);
   const md = read(new URL("../starter/slides.md", import.meta.url));
   const entry = md.slice(md.indexOf("{#feature-graph-flow}"), md.indexOf("{#build-with-the-skill}"));
   for (const n of [f.nodes, f.edges, f.tests, f.gateInputs]) assert.ok(entry.includes(String(n)), `the summary mentions ${n}`);
   const slide = read(new URL("../starter/deck/feature-graph-flow.js", import.meta.url));
-  assert.match(slide, new RegExp(`const STOPS = ${Flow.TOUR.stops.length};`));
-  assert.match(slide, /renderer: "svg"/);
-  assert.match(slide, /assets\/graph\/flow\.layout\.cgl/);
-  assert.match(slide, /assets\/graph\/flow\.tour\.json/);
-  assert.match(slide, /class: "ct-demo /, "the graph sits in the deck's themed demo box");
-  assert.match(slide, /screen: true/, "the graph fills the window like #feature-graph");
-  assert.doesNotMatch(slide, /\.cg-screen\[data-graph="feature-graph-flow"\]\s*\{[^}]*background/, "no scrim: the slide background stays untouched");
-  assert.match(slide, /inner\.viewer\.el\.querySelectorAll/, "screen moves the drawing out of the slide, so the build queries the viewer");
-  const cut = JSON.parse(readFileSync(Flow.SPLIT_FILE, "utf8"));
-  assert.deepEqual(cut, Flow.split(layout), "re-run node graph/flow.mjs");
-  assert.deepEqual([cut.key, cut.nodes, cut.edges], [layout.key, f.nodes, f.edges]);
-  assert.deepEqual(cut.stages.map((/** @type {any} */ st) => st.stage), Object.keys(Flow.STAGES));
-  const flat = (/** @type {string} */ k) => cut.stages.flatMap((/** @type {any} */ st) => st[k]).sort((a, b) => a - b);
-  assert.deepEqual(flat("nodes"), layout.nodes.map((_, i) => i), "every box is created in exactly one stage");
-  assert.deepEqual(flat("edges"), layout.edges.map((_, i) => i), "every wire is created in exactly one stage");
-  const stageOf = new Map(cut.stages.flatMap((/** @type {any} */ st, k) => st.nodes.map((/** @type {number} */ i) => [layout.nodes[i].id, k])));
-  cut.stages.forEach((/** @type {any} */ st, k) => {
-    for (const i of st.nodes) assert.ok(Flow.STAGES[st.stage].includes(layout.nodes[i].id), `${layout.nodes[i].id} is a ${st.stage} step`);
-    for (const i of st.edges) {
-      const e = layout.edges[i];
-      assert.equal(Math.max(stageOf.get(e.source), stageOf.get(e.target)), k, `${e.source} -> ${e.target} appears with its later box`);
-    }
-  });
-  assert.equal(cut.stages[0].edges.length, 0, "the opening triggers have no wires yet");
-  assert.match(slide, new RegExp(`const STAGES = ${cut.stages.length};`));
-  assert.match(slide, /assets\/graph\/flow\.split\.json/);
+  assert.doesNotMatch(slide, /"graph\.js"|\.CracktroGraph|innerHTML|assets\/graph\//, "no layout engine or assets at run time");
+  assert.match(slide, /reveal\(/, "stages and stops are reveal steps");
+  assert.match(slide, /data-step="4"/, "stops dim everything not lit");
+  assert.match(slide, /stage\.before\(layer\)/, "fills the window like #feature-graph's screen option");
+  assert.match(slide, /leave: fromScreen/, "the drawing returns to the slide on leave");
 });

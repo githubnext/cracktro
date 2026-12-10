@@ -130,10 +130,6 @@ export const ENGINE = [
   // Synthetic dependency graph shown by #feature-graph, with its layout and tour precomputed (written by graph/synthetic.mjs).
   "assets/graph/synthetic-deps.layout.cgl",
   "assets/graph/synthetic-deps.tour.json",
-  // Synthetic release pipeline shown by #feature-graph-flow (SVG renderer), precomputed by graph/flow.mjs.
-  "assets/graph/flow.layout.cgl",
-  "assets/graph/flow.tour.json",
-  "assets/graph/flow.split.json",
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

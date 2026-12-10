@@ -136,3 +136,15 @@ test("graph/diagram.mjs writes json, js and svg", () => {
     assert.throws(() => run([spec, "--emit", "png"], quiet, quiet), /--emit/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("lit steps pass through to data-lit on nodes and edges for reveal()", () => {
+  const spec = clone(SPEC);
+  spec.nodes[2].lit = [3, 4];
+  spec.edges[1].lit = 4;
+  const calls = [];
+  const s = (tag, attrs, ...kids) => { const el = { tag, attrs, kids }; calls.push(el); return el; };
+  new Function("s", `return ${toJs(layoutDiagram(spec), "ct-x-dia").replace(/^\/\/.*\n/, "")}`)(s);
+  assert.equal(calls.find(c => c.attrs["data-id"] === "auth").attrs["data-lit"], "3 4");
+  assert.equal(calls.find(c => c.attrs["data-from"] === "gw" && c.attrs["data-to"] === "auth").attrs["data-lit"], "4");
+  assert.ok(!("data-lit" in calls.find(c => c.attrs["data-id"] === "web").attrs), "unlit items carry no data-lit");
+});

@@ -44,8 +44,7 @@ The pieces:
 | `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
 | `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
-| `graph/flow.mjs` | Generator for the starter deck's small SVG demo, a SYNTHETIC release pipeline (see Starter demo). |
-| `engine/assets/graph/flow.layout.cgl`, `…/flow.tour.json`, `…/flow.split.json` | That demo's precomputed layered layout, compiled tour and stage split, written by `graph/flow.mjs`. |
+| `graph/flow.mjs` | Design-time generator for the starter deck's small static demo, a SYNTHETIC release pipeline baked into its slide (see Starter demo). |
 | `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
 
 ## Putting a graph on a slide
@@ -188,35 +187,31 @@ node <skill-dir>/graph/synthetic.mjs --check   # exits 1 when the committed layo
 `slides.md` entry, the committed layout and the compiled tour all agree with the generator. Change the seed, sizes or bridges only
 together with the story and captions. The voice track then needs rebuilding as well (voice.md).
 
-### Small SVG demo
+### Small static demo
 
 The next slide, `#feature-graph-flow` (`starter/deck/feature-graph-flow.js`), shows the other end of the scale: a
-SYNTHETIC release pipeline of 37 steps and 57 dependencies in four stages (`graph/flow.mjs`), laid out with
-`algorithm: "layered"`, `routing: "auto"` (Sugiyama splines) and `direction: "LR"`, and drawn with `renderer: "svg"`. It uses the same
-lazy `graph.js` load, precomputed `.cgl` layout and precompiled tour (`STOPS` again keeps the step count).
+SYNTHETIC release pipeline of 37 steps and 57 dependencies in four stages (`graph/flow.mjs`). It does not use this
+viewer at all. The layout runs at design time through `graph/diagram.mjs` (`diagram-layout.md`):
+`algorithm: "layered"`, `routing: "auto"` (Sugiyama splines) and `direction: "LR"`. `flow.mjs` then splices the
+`toJs` output into a generated block of the slide as ordinary `CracktroDeck.s(...)` calls. The slide loads no
+`graph.js`, worker, MSAGL or layout asset.
 
-The slide first builds the pipeline stage by stage. It opens on the 4 triggers, and each → creates the next stage's
-boxes and wires: build, test, then ship. `flow.mjs` exports this edge split as `flow.split.json`:
-`{ key, nodes, edges, stages: [{ stage, nodes, edges }] }`, where `nodes` and `edges` are indices into the layout's
-arrays. An edge belongs to the later stage of its two ends, so each wire appears with its second box. The SVG
-renderer draws one `.cg-n`/`.cg-t` per layout node and one `.cg-e`/`.cg-a` per layout edge in layout order, so the
-slide fades those elements in by index. If the split is missing or its counts do not match the drawing, the slide
-shows the whole pipeline. `key` is the layout's key, so a re-laid-out graph marks the split stale. Once the
-pipeline is whole, the tour starts from its overview and has three stops: the test stage (`group`), the publish
-gate with its neighbours, and one push followed along a directed `path` through the gate to production.
+Every box carries its stage as `data-step`, and every wire carries the later stage of its two ends, so
+`reveal()` builds the pipeline stage by stage. It opens on the 4 triggers, and each → adds build, test, then ship.
+Three highlight stops follow, through `lit` steps (`data-lit`): the test stage, the publish gate with its
+neighbours, and one push followed through the gate to production. Everything else dims. A caption under the drawing
+tracks each step.
 
-Like `#feature-graph`, it fills the whole window (`screen: true`, an `inset` keeping fitted views clear of the
-floating header), but it has no scrim: the skin's `bg` is transparent and the `.cg-screen` layer gets no background,
-so the slide's background is untouched. Slide CSS that styles the drawing must also match
-`.cg-screen[data-graph="<id>"]`, and code that queries it must use `viewer.el`, because `screen` moves the viewer
-out of the slide while it is active. Its skin extends `deck` with the starter's flow-diagram colors
-(`.ct-flow-svg .node` and `.wire` in `starter/deck.js`: dark green boxes with a `#3fb950` stroke, `var(--sans)`
-labels) and highlights in the section accent `var(--ac)`. A single-entry palette keeps every stage in that one box
-style. Follow this pattern for small graphs that should look like the rest of the deck.
+Like `#feature-graph`, it fills the window. While the slide is active, the SVG moves to a fixed `.ct-gflow-screen`
+layer just before the stage, sized to the window between the floating header and the caption, and it returns to the
+slide on leave, so overviews and print keep the in-slide copy. The layer mirrors the slide's `data-step` and section
+accent, so the stop CSS still applies. It has no scrim, so the slide's background is untouched. Its boxes use the starter's flow-diagram colors (`.ct-flow-svg` in `starter/deck.js`) and
+its highlights use the section accent `var(--ac)`. Follow this pattern for small graphs that never change at run
+time.
 
 ```sh
-node <skill-dir>/graph/flow.mjs           # re-lay out when stale (--force: always), then recompile the tour and split
-node <skill-dir>/graph/flow.mjs --check   # exits 1 when the committed layout, tour or split is missing or stale
+node <skill-dir>/graph/flow.mjs           # re-lay out and splice the generated block into the slide
+node <skill-dir>/graph/flow.mjs --check   # exits 1 when the slide's generated block is stale
 ```
 
 ## Input
