@@ -2,9 +2,10 @@
  *
  * Rotary knobs with lit tick rings, stepped selector knobs, colour dials, ribbed jog faders, two-thumb spectrum
  * bands, LED segmented switches and round push buttons, mounted in a dark enclosure with a speaker grille. Every
- * control is keyboard operable (role=slider/radiogroup, arrows, PageUp/PageDown, Home/End), pointer draggable,
- * keeps its own keys away from deck navigation and is themed by the deck: the accent is the slide group's --ac/--ac2,
- * labels use --mono. Double-click a knob or fader to restore its default.
+ * control is keyboard operable (role=slider/radiogroup, arrows, PageUp/PageDown, Home/End), pointer operable (a knob
+ * points at the mouse while dragged and steps one tick per click left or right of centre), sounds like the part it
+ * models through the deck's ui sound, keeps its own keys away from deck navigation and is themed by the deck: the
+ * accent is the slide group's --ac/--ac2, labels use --mono. Double-click a knob or fader to restore its default.
  *
  * Standalone: CracktroKnobs.knob({ label, min, max, value }).on(v => ...).
  * Simulators: CracktroKnobs.bind(handle, "rate") or handle.knob("rate") renders a declared input as the control its
@@ -22,6 +23,16 @@
   const SWEEP = 270, START = -135;
   const now = () => (typeof performance === "object" && performance && performance.now ? performance.now() : Date.now());
   const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.min(hi, Math.max(lo, v));
+  // Mechanical feedback through the running deck's sound (CracktroDeck.uiSound: muted decks, embeds and presenter
+  // views stay silent). Each kind is the part's own noise, rate-limited per control so a fast drag stays a ratchet.
+  const GAP = /** @type {Record<string, number>} */ ({ knob: 28, dial: 40, fader: 45, band: 45, stop: 140 });
+  const sound = (/** @type {any} */ o, /** @type {any} */ last, /** @type {string} */ kind, /** @type {any} */ opts) => {
+    if (o.sound === false) return;
+    const t = now();
+    if (t - (last[kind] ?? -Infinity) < (GAP[kind] ?? 0)) return;
+    last[kind] = t;
+    root.CracktroDeck?.uiSound?.(kind, opts || {});
+  };
   const doc = () => {
     if (!root.document) throw new Error("CracktroKnobs needs a document");
     return root.document;
@@ -174,20 +185,26 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
     const d = step > 0 && step < 1 ? Math.min(4, Math.max(1, (String(Number(step.toFixed(4))).split(".")[1] || "").length)) : 0;
     return v.toFixed(d);
   };
-  /** Relative pointer drag: calls move(dx, dy, event) from the press point, with pointer capture. */
-  function drag(/** @type {any} */ el, /** @type {(dx: number, dy: number, e: any) => void} */ move, /** @type {(e: any) => void} */ start = () => {}) {
+  /** Relative pointer drag: calls move(dx, dy, event) from the press point, with pointer capture; end(event) on release. */
+  function drag(/** @type {any} */ el, /** @type {(dx: number, dy: number, e: any) => void} */ move, /** @type {(e: any) => void} */ start = () => {},
+    /** @type {(e: any) => void} */ end = () => {}) {
     /** @type {{ id: number, x: number, y: number } | null} */
     let p = null;
     const down = (/** @type {any} */ e) => {
       if (e.button > 0) return;
       p = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      el.setPointerCapture?.(e.pointerId);
+      try { el.setPointerCapture?.(e.pointerId); } catch {}
       el.focus?.();
       e.preventDefault?.();
       start(e);
     };
     const mv = (/** @type {any} */ e) => { if (p && e.pointerId === p.id) move(e.clientX - p.x, e.clientY - p.y, e); };
-    const up = (/** @type {any} */ e) => { if (p && e.pointerId === p.id) { el.releasePointerCapture?.(e.pointerId); p = null; } };
+    const up = (/** @type {any} */ e) => {
+      if (!p || e.pointerId !== p.id) return;
+      try { el.releasePointerCapture?.(e.pointerId); } catch {}
+      p = null;
+      if (e.type !== "pointercancel") end(e);
+    };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", mv);
     el.addEventListener("pointerup", up);
@@ -211,6 +228,8 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
     const offs = [];
     let value = coerce(init);
     let editedAt = -Infinity;
+    /** @type {Record<string, number>} */
+    const heard = {};
     const lbl = h("div", "crk-lbl");
     lbl.textContent = o.label || "";
     const val = h("output", "crk-val", { "aria-live": "off" });
@@ -223,12 +242,27 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
       set(/** @type {any} */ v, /** @type {{ silent?: boolean }} */ so = {}) {
         const next = coerce(v);
         const changed = JSON.stringify(next) !== JSON.stringify(value);
+        const prev = value;
         value = next;
         render(value);
         if (o.readout !== false) val.textContent = text(value);
-        if (changed && !so.silent) { editedAt = now(); ev.emit(value); }
+        if (changed && !so.silent) {
+          editedAt = now();
+          const sd = ctl.voice(prev, value);
+          sound(o, heard, sd.kind, sd);
+          ev.emit(value);
+        }
         return ctl;
       },
+      /** A user step (key or click): sets the value, or bumps the end stop when it cannot move further. */
+      nudge(/** @type {any} */ v) {
+        const before = JSON.stringify(value);
+        ctl.set(v);
+        if (JSON.stringify(value) === before) sound(o, heard, "stop", {});
+        return ctl;
+      },
+      /** @internal the sound a change makes: { kind, dir?, f?, on? }. */
+      voice: (/** @type {any} */ _prev, /** @type {any} */ _next) => /** @type {any} */ ({ kind }),
       /** Listens for user edits. Returns an unsubscribe function. */
       on: ev.on,
       /** True while the user is dragging or changed the value in the last `ms` (default 500). */
@@ -250,7 +284,7 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
         if (next === undefined) return;
         e.stopPropagation();
         e.preventDefault?.();
-        ctl.set(next);
+        ctl.nudge(next);
       };
       focus.addEventListener("keydown", kd);
       offs.push(() => focus.removeEventListener("keydown", kd));
@@ -324,10 +358,49 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
     if (ring === "spectrum") ctl.val.append(h("span", "crk-swatch"));
     ctl.el.append(ctl.lbl);
     if (o.readout !== false) ctl.el.append(ctl.val);
-    let from = 0;
-    // Drag up or right to turn clockwise; `sensitivity` px for the full sweep (stepped knobs click through detents).
+    let from = 0, moved = false, sx = 0, /** @type {number | undefined} */ aimed;
+    // The pointer turns the knob: drag and its pointer follows the mouse around the centre (never jumping across the
+    // dead zone at the bottom); a click without a drag steps one tick, left of centre down, right of centre up.
+    // `drag: "linear"` turns by distance instead: up or right is clockwise, `sensitivity` px for the full sweep.
+    const linear = o.drag === "linear";
     const px = o.sensitivity ?? 180;
-    const d = drag(dial, (dx, dy) => ctl.set(out(snap(from + ((dx - dy) / px) * (max - min), min, max, step))), () => { from = idx(ctl.value); });
+    const tick = choices ? 1 : Math.max(step, (max - min) / Math.max(1, n - 1));
+    const centre = () => {
+      const r = dial.getBoundingClientRect?.();
+      if (!r || !r.width) return undefined;
+      return { x: r.left + r.width / 2, y: (r.top ?? 0) + (r.height || r.width) / 2, r: r.width / 2 };
+    };
+    const aim = (/** @type {any} */ e) => {
+      const c = centre();
+      if (!c) return undefined;
+      const dx = e.clientX - c.x, dy = e.clientY - c.y;
+      if (Math.hypot(dx, dy) < c.r * 0.12) return undefined;
+      const f = clamp(((Math.atan2(dx, -dy) * 180) / Math.PI - START) / SWEEP, 0, 1);
+      aimed = aimed !== undefined && Math.abs(f - aimed) > 0.5 ? (aimed < 0.5 ? 0 : 1) : f;
+      return aimed;
+    };
+    const d = drag(dial, (dx, dy, e) => {
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      moved = true;
+      if (linear) return ctl.set(out(snap(from + ((dx - dy) / px) * (max - min), min, max, step)));
+      const f = aim(e);
+      if (f !== undefined) ctl.set(out(snap(min + f * (max - min), min, max, step)));
+    }, e => {
+      from = idx(ctl.value);
+      moved = false;
+      aimed = undefined;
+      sx = e.clientX;
+    }, () => {
+      if (moved || o.clickStep === false) return;
+      const c = centre();
+      if (!c || Math.abs(sx - c.x) < c.r * 0.12) return;
+      ctl.nudge(out(snap(idx(ctl.value) + (sx < c.x ? -tick : tick), min, max, step)));
+    });
+    ctl.voice = (/** @type {any} */ a, /** @type {any} */ b) => ({
+      kind: choices ? "dial" : "knob",
+      dir: Math.sign(idx(b) - idx(a)),
+      f: frac(idx(b)),
+    });
     ctl.wire(dial, (key, v) => {
       const next = keyStep(key, idx(v), min, max, step);
       return next === undefined ? undefined : out(snap(next, min, max, step));
@@ -361,6 +434,7 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
     let from = 0;
     const px = o.sensitivity ?? 220;
     const d = drag(track, dx => ctl.set(from + (dx / px) * (max - min)), () => { from = ctl.value; });
+    ctl.voice = (/** @type {number} */ a, /** @type {number} */ b) => ({ kind: "fader", dir: Math.sign(b - a), f: (b - min) / (max - min) });
     ctl.wire(track, (key, v) => keyStep(key, v, min, max, step), d);
     ctl.set(ctl.value, { silent: true });
     return ctl;
@@ -418,7 +492,7 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
         e.preventDefault?.();
         const v = cur.slice();
         v[i] = clamp(next, i ? cur[0] : min, i ? max : cur[1]);
-        ctl.set(v);
+        ctl.nudge(v);
       };
       t.addEventListener("keydown", kd);
       ctl.offs.push(() => t.removeEventListener("keydown", kd));
@@ -447,6 +521,10 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
       ctl.set(n);
     });
     ctl.wire(track, () => undefined, d);
+    ctl.voice = (/** @type {number[]} */ a, /** @type {number[]} */ b) => {
+      const i = b[1] !== a[1] ? 1 : 0;
+      return { kind: "band", dir: Math.sign(b[i] - a[i]), f: (b[i] - min) / (max - min) };
+    };
     ctl.el.append(track, ctl.lbl);
     if (o.readout !== false) ctl.el.append(ctl.val);
     ctl.set(ctl.value, { silent: true });
@@ -490,6 +568,7 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
     });
     ctl.el.append(ledRow, seg, ctl.lbl);
     if (o.readout === true) ctl.el.append(ctl.val);
+    ctl.voice = (/** @type {any} */ a, /** @type {any} */ b) => ({ kind: "switch", on: b === false ? false : idx(b) >= idx(a), dir: Math.sign(idx(b) - idx(a)) });
     ctl.wire(seg, (key, v) => {
       const k = idx(v);
       const next = key === "ArrowRight" || key === "ArrowDown" ? k + 1 : key === "ArrowLeft" || key === "ArrowUp" ? k - 1
@@ -514,8 +593,10 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
     lbl.textContent = o.label || "";
     el.append(b, lbl);
     const press = () => ev.emit(o.value);
+    const heard = {};
+    const clicked = () => { sound(o, heard, "button", {}); press(); };
     const kd = (/** @type {any} */ e) => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); };
-    b.addEventListener("click", press);
+    b.addEventListener("click", clicked);
     b.addEventListener("keydown", kd);
     const ctl = {
       el, button: b,
@@ -526,7 +607,7 @@ html[data-scheme=light] .crk-panel{--crk-body:#eef1f4;--crk-edge:#d1d9e0;--crk-i
       /** Presses the button programmatically (fires listeners). */
       press,
       disable(off = true) { b.disabled = !!off; el.setAttribute("aria-disabled", String(!!off)); return ctl; },
-      close() { b.removeEventListener("click", press); b.removeEventListener("keydown", kd); el.remove?.(); },
+      close() { b.removeEventListener("click", clicked); b.removeEventListener("keydown", kd); el.remove?.(); },
     };
     return ctl;
   }

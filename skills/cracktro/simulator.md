@@ -374,9 +374,22 @@ labels, a light variant under `data-scheme="light"`), respects
 Every control is focusable and keyboard operable (arrows, PageUp/PageDown,
 Home/End; Space/Enter on switches), exposes `role="slider"` or
 `role="radiogroup"` with value text, keeps its own keys from deck navigation,
-and is pointer draggable (drag up or right to turn). Double-click a knob, fader
+and is pointer operable. Dragging a knob points it at the mouse (swinging
+through the dead zone at the bottom pins the nearer end rather than jumping
+across; `drag: "linear"` turns by drag distance instead); a click left or right
+of a knob's centre steps one tick down or up (`clickStep: false` turns that
+off). Faders and bands drag sideways. Double-click a knob, fader
 or band to restore its default. Each returns `{ el, value, default, set(v,
 {silent}), on(fn), editing(), disable(), close() }`.
+
+Controls sound like the parts they model, through the deck's own sound (so
+they stay silent while the deck is muted, embedded or in the presenter view):
+a knob clicks through detents, a stepped knob ratchets, a fader rubs with a
+pitch that follows its position, a band thumb slides, a switch snaps, a button
+clacks, and pushing past either end bumps a dull stop. Only user edits sound,
+never values reflected from the model. `sound: false` silences one control; a
+skin or `synth({ ui })` can replace any of the `knob`, `dial`, `fader`, `band`,
+`switch`, `button` and `stop` kinds.
 
 A model can suggest a control per input with `control`: `slider`, `knob`,
 `dial` or `fader` for `RANGE`; `checkbox` or `switch` for `TOGGLE`; `select`,

@@ -189,7 +189,7 @@ declare namespace CracktroDeck {
     /** Optional: create or resume the audio context; kiosk mode calls it from the starting gesture while sound is on. */
     unlock?(): unknown;
     /** Optional: button-click feedback; create() calls it after a trusted click on a control that made no other sound. */
-    ui?(kind?: SynthUiKind): void;
+    ui?(kind?: SynthUiKind, opts?: SynthUiOptions): void;
     /** Optional: count of sounds requested so far; create() compares it around a click so feedback never doubles. */
     readonly played?: number;
     /** Optional: apply the active skin's sound style; called on load and on every skin change. */
@@ -250,8 +250,14 @@ declare namespace CracktroDeck {
         always?: boolean;
       };
 
-  /** Button feedback kinds: a press, or a toggle (aria-pressed, aria-checked, checkbox) turned on or off. */
-  type SynthUiKind = "press" | "on" | "off";
+  /**
+   * Button feedback kinds: a press, or a toggle (aria-pressed, aria-checked, checkbox) turned on or off; and the
+   * simulator controls' hardware voices (CracktroKnobs): a knob's detent click, a stepped selector's ratchet (`dial`),
+   * a fader's sliding rub, a band thumb's slide, a toggle switch's snap, a push button's clack and an end stop's thud.
+   */
+  type SynthUiKind = "press" | "on" | "off" | "knob" | "dial" | "fader" | "band" | "switch" | "button" | "stop";
+  /** What moved: `dir` ±1 (up or down), `f` the new position as a fraction of the range, `on` a switch's new state. */
+  interface SynthUiOptions { dir?: number; f?: number; on?: boolean }
 
   /** Declaration for CracktroDeck.synth. */
   interface SynthDef {
@@ -265,7 +271,7 @@ declare namespace CracktroDeck {
     storage?: string;
     /** Set false to drop the slide-change whoosh. */
     whoosh?: boolean;
-    /** Button-click feedback per kind (event lists or `(t, kind)` functions, played on the ui bus; a missing kind uses `press`), or false for none. Default: a soft tick, toggles blip up or down. */
+    /** Button-click feedback per kind (event lists or `(t, kind, opts)` functions, played on the ui bus; a missing kind uses `press`), or false for none. Default: a soft tick, toggles blip up or down, and a mechanical voice per simulator control. */
     ui?: false | Partial<Record<SynthUiKind, SynthBody>>;
     /** Set false to drop the built-in break-timer sounds (`clock.tick`, a tick-tock every second, and `clock.ring`, a chime at zero); `extend` may replace them. */
     clock?: false;
@@ -1235,6 +1241,8 @@ declare namespace CracktroDeck {
     create(config?: Config): Controller;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */
     synth(def?: SynthDef | ((kit: SynthKit) => SynthDef)): Sound & Record<string, any>;
+    /** Plays a ui sound through the running deck's `config.sound` (silent before `create`, when muted, embedded or in the presenter view); simulator controls use it for their mechanical feedback. */
+    uiSound(kind: SynthUiKind, opts?: SynthUiOptions): void;
     /** The controller the last `create()` returned, or `null` before one ran; scripts and tests reach the running deck here. */
     deck(): Controller | null;
     /** The resolved family list for a type role, for canvas text (ctx.font cannot read CSS variables). */
@@ -1764,11 +1772,15 @@ declare namespace CracktroDeck.Knobs {
     disable(off?: boolean): Control<V>;
     close(): void;
   }
-  interface Common { label?: string; className?: string; unit?: string; readout?: boolean; resettable?: boolean }
+  interface Common {
+    label?: string; className?: string; unit?: string; readout?: boolean; resettable?: boolean;
+    /** Set false to silence the control's mechanical sound (played through CracktroDeck.uiSound). */
+    sound?: boolean;
+  }
   interface RangeOptions extends Common {
     min?: number; max?: number; step?: number; value?: number; default?: number;
     format?(v: number): string;
-    /** Pixels of drag for the full range. */
+    /** Pixels of drag for the full range (faders, and knobs with `drag: "linear"`). */
     sensitivity?: number;
   }
   interface KnobOptions extends Omit<RangeOptions, "value" | "default" | "format"> {
@@ -1779,6 +1791,10 @@ declare namespace CracktroDeck.Knobs {
     ticks?: number;
     size?: "lg" | "sm";
     ends?: boolean;
+    /** "angle" (default): dragging points the knob at the pointer. "linear": drag up or right turns clockwise. */
+    drag?: "angle" | "linear";
+    /** Set false to stop a click left or right of centre stepping one tick down or up. */
+    clickStep?: boolean;
   }
   interface BandOptions extends Omit<RangeOptions, "value" | "default"> {
     value?: [number, number]; default?: [number, number];

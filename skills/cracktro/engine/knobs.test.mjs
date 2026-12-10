@@ -61,7 +61,7 @@ const load = () => {
     document: { head, createElement: (/** @type {string} */ t) => new Element(t), createElementNS: (/** @type {string} */ _ns, /** @type {string} */ t) => new Element(t) },
   };
   runInNewContext(SRC, ctx, { filename: "knobs.js" });
-  return { K: ctx.CracktroKnobs, head };
+  return { K: ctx.CracktroKnobs, head, ctx };
 };
 const key = (/** @type {any} */ el, /** @type {string} */ k) => el.fire("keydown", { key: k });
 
@@ -91,7 +91,7 @@ test("knob: keys step the value, keep their keys from deck navigation, and publi
   assert.equal(k.value, 3, "double-click restores the initial value");
 });
 
-test("stepped knob: choices click through detents with end labels; dragging turns it", () => {
+test("stepped knob: choices click through detents with end labels; the pointer turns it", () => {
   const { K } = load();
   const k = K.knob({ label: "Style", choices: ["PIXAR", "STYLE", "REAL"], value: "STYLE" });
   assert.deepEqual([...k.el.find("crk-ends").children].map((/** @type {any} */ c) => c.textContent), ["PIXAR", "REAL"]);
@@ -103,7 +103,7 @@ test("stepped knob: choices click through detents with end labels; dragging turn
   assert.equal(dial.attrs["aria-valuetext"], "REAL");
   dial.fire("pointerdown", { pointerId: 1, clientX: 0, clientY: 0, button: 0 });
   dial.fire("pointermove", { pointerId: 1, clientX: 0, clientY: 200 });
-  assert.equal(k.value, "PIXAR", "dragging down turns counter-clockwise");
+  assert.equal(k.value, "PIXAR", "pointing the knob at the lower left turns it to the first detent");
   assert.equal(k.editing(), true, "a drag in progress counts as editing");
   dial.fire("pointerup", { pointerId: 1 });
 });
@@ -144,6 +144,61 @@ test("dial, fader, band and switch paint and constrain their values", () => {
   assert.equal(key(radios[1], "ArrowLeft").stopped, true);
   assert.equal(s.value, false);
   assert.throws(() => K.button({ icon: "nope" }), /unknown icon/);
+});
+
+test("knob pointer: dragging aims the pointer at the mouse, a click steps one tick left or right of centre", () => {
+  const { K } = load();
+  const k = K.knob({ label: "Agents", min: 0, max: 10, step: 1, value: 3 });
+  const dial = k.el.byRole("slider")[0];
+  const click = (/** @type {number} */ x) => {
+    dial.fire("pointerdown", { pointerId: 4, clientX: x, clientY: 100, button: 0 });
+    dial.fire("pointerup", { type: "pointerup", pointerId: 4, clientX: x, clientY: 100 });
+  };
+  click(150);
+  assert.equal(k.value, 4, "a click right of centre steps up");
+  click(40);
+  click(40);
+  assert.equal(k.value, 2, "a click left of centre steps down");
+  dial.fire("pointerdown", { pointerId: 5, clientX: 100, clientY: 20, button: 0 });
+  dial.fire("pointermove", { pointerId: 5, clientX: 100, clientY: 10 });
+  assert.equal(k.value, 5, "pointing straight up is mid-sweep");
+  dial.fire("pointermove", { pointerId: 5, clientX: 190, clientY: 100 });
+  assert.equal(k.value, 8, "pointing right is three quarters of the 270° sweep");
+  dial.fire("pointermove", { pointerId: 5, clientX: 0, clientY: 190 });
+  assert.equal(k.value, 10, "swinging through the dead zone at the bottom pins the near end instead of jumping across");
+  dial.fire("pointerup", { type: "pointerup", pointerId: 5, clientX: 0, clientY: 190 });
+  assert.equal(k.value, 10, "releasing after a drag does not also step");
+});
+
+test("sounds: each control asks the deck for its own mechanical voice on user edits, never on model reflection", () => {
+  const { K, ctx } = load();
+  /** @type {any[]} */
+  const heard = [];
+  const last = () => JSON.parse(JSON.stringify(heard.pop()));
+  ctx.CracktroDeck = { uiSound: (/** @type {string} */ k, /** @type {any} */ o) => heard.push([k, o]) };
+  const k = K.knob({ min: 0, max: 10, step: 1, value: 3 });
+  key(k.el.byRole("slider")[0], "ArrowRight");
+  assert.deepEqual(last(), ["knob", { kind: "knob", dir: 1, f: 0.4 }]);
+  const sel = K.knob({ choices: ["A", "B"], value: "B" });
+  key(sel.el.byRole("slider")[0], "ArrowLeft");
+  assert.equal(heard.pop()[0], "dial", "a stepped selector ratchets");
+  key(sel.el.byRole("slider")[0], "Home");
+  assert.equal(heard.pop()[0], "stop", "pushing past the end bumps the stop");
+  const f = K.fader({ min: 0, max: 100, step: 1, value: 50 });
+  key(f.el.byRole("slider")[0], "ArrowLeft");
+  assert.deepEqual(last(), ["fader", { kind: "fader", dir: -1, f: 0.49 }]);
+  const s = K.switch({});
+  s.el.byRole("radio")[1].fire("click");
+  assert.deepEqual(last(), ["switch", { kind: "switch", on: true, dir: 1 }]);
+  const b = K.button({ label: "Go" });
+  b.button.fire("click");
+  assert.equal(heard.pop()[0], "button");
+  k.set(9, { silent: true });
+  b.press();
+  assert.equal(heard.length, 0, "silent sets and programmatic presses stay quiet");
+  const quiet = K.knob({ sound: false });
+  key(quiet.el.byRole("slider")[0], "ArrowRight");
+  assert.equal(heard.length, 0, "sound: false opts out");
 });
 
 /** A sky toy: clouds, style, hue, a visible band, stars, day/night and a gust trigger. */

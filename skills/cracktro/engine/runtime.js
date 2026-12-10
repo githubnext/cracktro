@@ -889,6 +889,11 @@
   };
   /** @type {CracktroDeck.Sound} */
   const SILENT = { cut() {}, techno() {}, slide() {}, touch() {}, step() {}, toggle: () => true, muted: true };
+  // The running deck's sound, so simulator controls (knobs.js) can play their mechanical feedback through it.
+  let activeSound = SILENT;
+  const uiSound = (kind, opts) => {
+    if (typeof activeSound.ui === "function") activeSound.ui(kind, opts);
+  };
   // Embed links (?slide=<id>&embed=1, or #<id>&embed=1) show one slide inside an iframe (see ---------- embed ----------).
   // Read once at load, before the deck script runs, so a deck can keep its sound silent (CracktroDeck.embed).
   const loadParam = name => {
@@ -2339,9 +2344,32 @@
       })();
     const run = (x, t, args) => (typeof x === "function" ? x(t, ...args) : schedule(x, t));
     const MUSIC = spec.music || {};
-    // Button feedback (sfx.ui(kind)): subtle by default, a soft tick for a press and a short blip up or down for a
-    // toggle turned on or off. `spec.ui` replaces kinds (event lists or (t, kind) functions) or, false, drops them;
-    // events land on the echo-free ui bus, which outlives slide changes and follows the skin's `ui` and `volume`.
+    // Filtered noise burst with its own decay: the raw material of mechanical clicks, rubs and ratchets.
+    const rub = (t, f, vol, q, rel, type = "bandpass", f1 = f) => {
+      const src = ac.createBufferSource(),
+        bp = ac.createBiquadFilter(),
+        g = ac.createGain();
+      src.buffer = noise();
+      bp.type = type;
+      bp.frequency.setValueAtTime(f, t);
+      if (f1 !== f) bp.frequency.exponentialRampToValueAtTime(f1, t + rel);
+      bp.Q.value = q;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(ui);
+      env(g, t, 0.001, vol, rel);
+      src.start(t, Math.random() * 0.5);
+      src.stop(t + rel + 0.03);
+    };
+    const thump = (t, f0, f1, dur, vol) => osc("sine", f0, t, dur, vol, { f1, dest: ui, a: 0.001 });
+    const jit = (n = 1) => 1 + (Math.random() - 0.5) * 0.12 * n;
+    // Button feedback (sfx.ui(kind, opts)): subtle by default, a soft tick for a press and a short blip up or down for
+    // a toggle turned on or off. Simulator controls (knobs.js) add hardware voices, each modelled on the real part:
+    // a knob's crisp detent, a rotary selector's chunky ratchet, a fader's sliding rub (pitch follows its position
+    // `opts.f`), a band thumb's lighter slide, a toggle switch's snap (`opts.on`), a push button's clack and an end
+    // stop's dull thud. `opts.dir` (±1) tilts detents up or down. `spec.ui` replaces kinds (event lists or
+    // (t, kind, opts) functions) or, false, drops them; events land on the echo-free ui bus, which outlives slide
+    // changes and follows the skin's `ui` and `volume`.
     const UI =
       spec.ui === false
         ? null
@@ -2349,6 +2377,38 @@
             press: [{ voice: "click", hz: 2400, vol: 0.03, q: 5 }],
             on: t => (click(t, 2600, 0.025, 5, ui), osc(sk.wave || "triangle", 1320, t, 0.05, 0.012, { f1: 1760, dest: ui })),
             off: t => (click(t, 1800, 0.025, 5, ui), osc(sk.wave || "triangle", 1320, t, 0.05, 0.012, { f1: 990, dest: ui })),
+            knob: (t, _k, o = {}) => {
+              rub(t, (o.dir < 0 ? 3000 : 3600) * jit(), 0.05, 7, 0.012);
+              thump(t, 160 * jit(), 90, 0.02, 0.025);
+            },
+            dial: (t, _k, o = {}) => {
+              rub(t, 1300 * jit(), 0.07, 3, 0.02);
+              rub(t + 0.011, (o.dir < 0 ? 2200 : 2700) * jit(), 0.035, 6, 0.012);
+              thump(t, 120 * jit(), 65, 0.05, 0.045);
+            },
+            fader: (t, _k, o = {}) => {
+              const f = 500 + 2200 * Math.max(0, Math.min(1, o.f ?? 0.5));
+              rub(t, f * jit(), 0.03, 1.4, 0.045, "bandpass", f * (o.dir < 0 ? 0.85 : 1.15));
+              rub(t, 5200 * jit(2), 0.008, 2, 0.01, "highpass");
+            },
+            band: (t, _k, o = {}) => {
+              const f = 800 + 2600 * Math.max(0, Math.min(1, o.f ?? 0.5));
+              rub(t, f * jit(), 0.02, 2, 0.03);
+            },
+            switch: (t, _k, o = {}) => {
+              rub(t, 4800 * jit(), 0.08, 9, 0.008);
+              rub(t + 0.006, o.on === false ? 900 : 1300, 0.05, 2.5, 0.025);
+              thump(t + 0.004, o.on === false ? 140 : 190, 80, 0.04, 0.04);
+            },
+            button: (t, _k, o = {}) => {
+              rub(t, 2100 * jit(), 0.05, 4, 0.014);
+              thump(t, 230, 120, 0.03, 0.03);
+              if (o.up !== false) rub(t + 0.07, 2900 * jit(), 0.02, 5, 0.01);
+            },
+            stop: t => {
+              thump(t, 95, 50, 0.09, 0.06);
+              rub(t, 650, 0.03, 1.5, 0.03, "lowpass");
+            },
             ...(spec.ui || {}),
           };
     // Built-in Berlin techno bed, driven by a slide's `techno` level: 4/4 kick, off-beat hats, acid line, claps and
@@ -2498,13 +2558,13 @@
           tone(dir > 0 ? m : m - 5, t, { type: "square", dur: 0.18, vol: 0.06, cutoff: 4200, detune: 4 });
           tone(dir > 0 ? m + 12 : m - 17, t + 0.06, { type: "triangle", dur: 0.25, vol: 0.05, cutoff: 5000, detune: 2 });
         }),
-      ui(kind = "press") {
+      ui(kind = "press", opts = {}) {
         const body = UI && (UI[kind] || UI.press);
         if (!body || sk.ui === 0 || sk.ui === false) return;
         play(t => {
           bus = ui;
           try {
-            run(body, t, [kind]);
+            run(body, t, [kind, opts || {}]);
           } finally {
             bus = null;
           }
@@ -4119,6 +4179,7 @@
     }
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
+    activeSound = sfx;
     const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     if (config.slides && MODULES.length) throw new Error("CracktroDeck.create: pass config.slides or register slides with CracktroDeck.slide, not both");
     // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
@@ -10256,5 +10317,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, evidence, explain, math, phone, slide, create, synth, uiSound, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();
