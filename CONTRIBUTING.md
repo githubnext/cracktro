@@ -94,6 +94,7 @@ built-in Node tests do not depend on the linter.
 | Slide staleness | `skills/cracktro/build/staleness.js`, `skills/cracktro/staleness/` and `skills/cracktro/staleness.md` | Evidence field parsing, Git drift collection, score bounds, verification baselines, freshness workflow template |
 | Micro-simulators | `skills/cracktro/engine/sim.js`, `engine/sim.proto`, `skills/cracktro/sim.mjs`, `skills/cracktro/sim/` and `skills/cracktro/simulator.md` | Worker transport, JSON wire contract, clock, backpressure, slide lifecycle |
 | Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
+| Graphs | `skills/cracktro/engine/graph.js`, vendored `engine/msagl.js` (from `graph/vendor.mjs`), `skills/cracktro/graph/` and `skills/cracktro/graph.md` | Worker-only layout, precompute keys and staleness, SVG/WebGL viewer, skins, MSAGL pins and licenses |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
 
 When diagnosing a browser-only issue, separate the runtime from the deck:

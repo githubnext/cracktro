@@ -1,0 +1,137 @@
+// Real-browser check of the graph viewer: MSAGL lays out in a dedicated Worker (never on the page), the viewer is built
+// with the Cracktro UI framework (CracktroDeck.h / .s from runtime.js) in both SVG and WebGL, the toolbar search selects
+// nodes, full screen moves the viewer into a viewport overlay and back, and a slide reuses a fresh precomputed layout
+// but re-lays out a stale one. Needs Chrome or Chromium.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { test } from "node:test";
+import { findChrome, launch } from "../perf/perf.mjs";
+import { msagl, Graph } from "./layout.mjs";
+
+const file = (/** @type {string} */ p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const SMALL = { nodes: [{ id: "api", group: "svc" }, { id: "db", shape: "ellipse", group: "data" }, { id: "cache", shape: "diamond" }], edges: [["api", "db", "reads"], ["api", "cache"], ["cache", "db"]] };
+const PRE = Graph.layoutSync(msagl(), SMALL, { direction: "LR" });
+const FILES = new Map([
+  ["/runtime.js", file("../engine/runtime.js")],
+  ["/msagl.js", file("../engine/msagl.js")],
+  ["/graph.js", file("../engine/graph.js")],
+  ["/pre.json", JSON.stringify(PRE)],
+]);
+const HTML = `<!doctype html><meta charset="utf-8">
+<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div>
+<script>
+// Count main-thread MSAGL: the page must never define it.
+Object.defineProperty(window, "msagl", { set() { window.__msaglOnPage = true; }, get() { return undefined; }, configurable: true });
+</script>
+<script src="/runtime.js"></script><script src="/graph.js"></script>`;
+
+const chrome = findChrome();
+test("the graph viewer lays out in a worker, renders SVG and WebGL with CracktroDeck.h, searches, and reuses only fresh precomputed layouts", {
+  skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)",
+  timeout: 90000,
+}, async () => {
+  const server = createServer((req, res) => {
+    const body = FILES.get(String(req.url));
+    res.setHeader("Content-Type", body ? (String(req.url).endsWith(".js") ? "text/javascript" : "application/json") : "text/html");
+    res.end(body ?? HTML);
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", () => done(undefined)));
+  const browser = launch(/** @type {string} */ (chrome), ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]);
+  try {
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+    const send = (/** @type {string} */ m, /** @type {any} */ p) => browser.send(m, p, sessionId);
+    await send("Page.enable");
+    const loaded = new Promise(done => browser.on((/** @type {any} */ e) => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(undefined); }));
+    await send("Page.navigate", { url: `http://127.0.0.1:${/** @type {any} */ (server.address()).port}/` });
+    await loaded;
+    const { result, exceptionDetails } = await send("Runtime.evaluate", {
+      awaitPromise: true, returnByValue: true,
+      expression: `(async () => {
+        const G = CracktroGraph, small = ${JSON.stringify(SMALL)};
+        const out = { deckUi: typeof CracktroDeck?.h === "function" };
+        const l = await G.layout(small, { direction: "LR" });
+        out.small = { algorithm: l.engine.algorithm, arrows: l.edges.filter(e => e.arrow).length, key: l.key === G.graphKey(small, { direction: "LR" }) };
+        const v = G.view(document.getElementById("a"), l);
+        out.svg = { renderer: v.renderer, nodes: document.querySelectorAll("#a .cg-n").length, bar: !!document.querySelector("#a .cg-bar[role=toolbar]") };
+        const input = document.querySelector("#a .cg-bar input");
+        input.value = "cache";
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        out.search = v.describe();
+        v.focus(["db"], { neighbors: true, animate: false });
+        out.focused = document.querySelectorAll("#a .cg-n.on").length;
+        v.focus([{ group: "data" }], { animate: false });
+        out.group = document.querySelectorAll("#a .cg-n.on").length;
+        const fsBtn = document.querySelector("#a .cg-bar button[aria-pressed]");
+        const k0 = v.camera().k, leaked = [];
+        const spy = e => leaked.push(e.key);
+        document.addEventListener("keydown", spy);
+        fsBtn.click();
+        const fsHost = v.el.getBoundingClientRect();
+        fsBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        out.full = { on: v.isFullscreen(), inOverlay: v.el.parentElement?.matches(".cg-fs[role=dialog][aria-modal=true]"), pressed: fsBtn.getAttribute("aria-pressed"),
+          fills: Math.round(fsHost.width) === innerWidth && Math.round(fsHost.height) === innerHeight, zoomed: v.camera().k > k0 * 1.1, leaked: leaked.length };
+        v.el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        document.removeEventListener("keydown", spy);
+        out.exit = { on: v.isFullscreen(), back: v.el.parentElement?.id, overlays: document.querySelectorAll(".cg-fs").length, k: Math.abs(v.camera().k - k0) < k0 * 1e-6, pressed: fsBtn.getAttribute("aria-pressed") };
+        v.el.focus();
+        v.el.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true }));
+        out.key = v.isFullscreen();
+        out.toggled = v.fullscreen();
+        const edges = [];
+        for (let i = 1; i < 3000; i++) edges.push(["n" + Math.floor(i / 4), "n" + i]);
+        const t0 = performance.now();
+        const big = await G.layout({ edges, directed: false });
+        out.big = { algorithm: big.engine.algorithm, routing: big.engine.routing, nodes: big.nodes.length, ms: Math.round(performance.now() - t0) };
+        const w = G.view(document.getElementById("b"), big);
+        await new Promise(r => setTimeout(r, 100));
+        out.webgl = { renderer: w.renderer, canvases: document.querySelectorAll("#b canvas").length };
+        const stale = [];
+        const fresh = await G.resolve({ graph: small, precomputed: "/pre.json" }, { onStale: r => stale.push(r) });
+        out.fresh = { same: fresh.key === ${JSON.stringify(PRE.key)} && fresh.engine.ms === ${PRE.engine.ms}, stale: stale.length };
+        const changed = { ...small, edges: [...small.edges, ["db", "api"]] };
+        const re = await G.resolve({ graph: changed, precomputed: "/pre.json" }, { onStale: r => stale.push(r) });
+        out.stale = { relaid: re.edges.length === 4, warned: stale.length === 1, keptOptions: re.options.direction === "LR" };
+        const ctrl = new AbortController();
+        const p = G.layout({ edges }, { signal: ctrl.signal }); ctrl.abort();
+        out.abort = await p.then(() => "resolved", e => e.name);
+        const s = G.slide({ id: "g", title: "Deps", graph: small, story: [{ focus: "api", caption: "The API" }, { focus: "db", neighbors: true }] });
+        document.getElementById("c").appendChild(s.el);
+        s.enter(); await s.ready();
+        out.slide = { caption: s.describe(), steps: s.steps(), next: s.onNext(), after: s.steps(), title: s.el.querySelector("h2")?.textContent };
+        const e = G.slide({ id: "e", layout: ${JSON.stringify(PRE)}, embed: true });
+        const d = document.getElementById("d"); d.textContent = ""; d.appendChild(e.el);
+        e.enter(); await e.ready();
+        out.embed = Math.round(e.el.querySelector(".cg").getBoundingClientRect().height);
+        out.msaglOnPage = !!window.__msaglOnPage;
+        return out;
+      })()`,
+    });
+    assert.equal(exceptionDetails, undefined, JSON.stringify(exceptionDetails?.exception?.description || exceptionDetails));
+    const r = result.value;
+    assert.equal(r.deckUi, true);
+    assert.deepEqual(r.small, { algorithm: "layered", arrows: 3, key: true });
+    assert.deepEqual(r.svg, { renderer: "svg", nodes: 3, bar: true });
+    assert.match(r.search, /^cache: 2 neighbors/);
+    assert.equal(r.focused, 3);
+    assert.equal(r.group, 1, "a { group } focus entry lights that group's nodes");
+    assert.deepEqual(r.full, { on: true, inOverlay: true, pressed: "true", fills: true, zoomed: true, leaked: 0 }, "full screen fills the viewport, keeps the framing and keeps keys from the deck");
+    assert.deepEqual(r.exit, { on: false, back: "a", overlays: 0, k: true, pressed: "false" }, "Escape restores the viewer in place at its old zoom");
+    assert.equal(r.key, true, "f toggles full screen");
+    assert.equal(r.toggled, false);
+    assert.equal(r.big.algorithm, "mds");
+    assert.equal(r.big.routing, "straight");
+    assert.equal(r.big.nodes, 3000);
+    assert.deepEqual(r.webgl, { renderer: "webgl", canvases: 2 });
+    assert.deepEqual(r.fresh, { same: true, stale: 0 });
+    assert.deepEqual(r.stale, { relaid: true, warned: true, keptOptions: true });
+    assert.equal(r.abort, "AbortError");
+    assert.deepEqual(r.slide, { caption: "The API", steps: [0, 1], next: true, after: [1, 1], title: "Deps" });
+    assert.equal(r.embed, 400, "a titleless embed gives the viewer its full height");
+    assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

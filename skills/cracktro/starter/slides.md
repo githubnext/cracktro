@@ -424,6 +424,41 @@ animation: progressive-reveal, custom:live-simulation
 devices: direct-labels, annotation
 continuity: the agents who join the crew in #feature-crew now share a backlog that only drains once there are enough of them
 
+### Draw thousands of nodes, live {#feature-graph}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer; each step refocuses the same graph, first on the package 297 others depend on, then on a payments island of 280 packages joined to the rest by only two dependencies.
+
+#### Keywords
+
+graph, network, msagl, layout, webgl, svg, worker, precomputed, dependencies, massive, graph.js
+
+#### Captions
+
+- Twenty-four hundred packages and almost four thousand dependencies. Laid out ahead of time, and drawn live.
+- Follow one package. Two hundred ninety-seven others depend on core log, so one change reaches every team.
+- Now the payments team. Two hundred eighty packages, and only two dependencies cross its border.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: data
+analytical-intent: flow, hierarchy
+narrative-pattern: overview-to-detail
+techniques: network-graph
+composition: single
+animation: semantic-zoom, staged-transition
+devices: highlight, annotation
+continuity: the queue in #feature-simulation showed one system over time; this graph shows how thousands of parts of one system depend on each other
+
 ### Build with the skill {#build-with-the-skill}
 
 #### Summary
