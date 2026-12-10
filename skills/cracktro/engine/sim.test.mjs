@@ -172,7 +172,7 @@ const INPUTS = (/** @type {any} */ Sim) => Sim.simulator({
     Input: { rate: [1, "double"], on: [2, "bool"], mode: [3, "Mode"], kick: [4, "uint32"] } },
   enums: { Mode: ["SLOW", "FAST"] },
   state: "State", input: "Input",
-  inputs: { rate: { label: "Rate", min: 0, max: 10, default: 2, unit: "/s" }, on: { label: "On", default: true },
+  inputs: { rate: { label: "Rate", min: 0, max: 10, default: 2, unit: "/s", control: "knob" }, on: { label: "On", default: true },
     mode: { label: "Mode" }, kick: { label: "Kick", trigger: true, min: 1, max: 100, default: 5 } },
   init: () => ({ total: 0, rate: 0, on: false, kicks: 0, applies: 0 }),
   onInput(/** @type {any} */ s, /** @type {any} */ v) {
@@ -191,6 +191,7 @@ test("Input: declared widgets, typed and range-checked values, defaults, trigger
   assert.equal(info.inputType, "Input");
   assert.deepEqual(info.inputs.map((/** @type {any} */ d) => [d.name, d.kind]), [["rate", "RANGE"], ["on", "TOGGLE"], ["mode", "CHOICE"], ["kick", "TRIGGER"]]);
   assert.deepEqual(info.inputs[2].choices, ["SLOW", "FAST"]);
+  assert.deepEqual(info.inputs.map((/** @type {any} */ d) => d.control), ["knob", "", "", ""], "control hints travel in the descriptor");
   await until(() => sim.latest()?.inputs);
   assert.deepEqual(sim.latest()?.inputs, { rate: 2, on: true, mode: "SLOW" }, "defaults applied at init; triggers are not state");
   await assert.rejects(sim.input({ rate: 11 }), (/** @type {any} */ e) => e.codeName === "OUT_OF_RANGE");
@@ -229,6 +230,8 @@ test("Input: a dragged control coalesces latest-wins while a request is in fligh
   assert.throws(() => CracktroSim.host({ ...base, input: "I", onInput() {}, inputs: {} }), /needs an inputs entry/);
   assert.throws(() => CracktroSim.host({ ...base, input: "I", onInput() {}, inputs: { n: { max: 5 } } }), /min < max/);
   assert.throws(() => CracktroSim.host({ ...base, inputs: { n: {} } }), /input message type/);
+  assert.throws(() => CracktroSim.host({ ...base, input: "I", onInput() {}, inputs: { n: { min: 0, max: 5, control: "switch" } } }),
+    /control "switch" does not fit a RANGE input/);
 });
 
 test("instrumented clients emit User Timing perf markers per RPC", async () => {

@@ -8,6 +8,10 @@ For gh-aw executions, first follow [the execution-data playbook](gh-aw-data.md):
 bounded logs/audit queries, delivery versus adoption, outcomes, episodes, graders and value contracts.
 GitHub API output counts alone are insufficient; reuse the playbook's evidence without replaying graders.
 
+For issue and PR lifecycle signals (merge time, first human review, issue closure, backlog),
+use [the GitHub mining guide](github-usage-mining.md) for cohorts and calculations.
+Repository-wide signals are context, not workflow impact without attribution.
+
 ## Select, then collect
 
 Pick the 2 to 6 signals that answer `intent.questions[]`; do not collect the same metric set for every

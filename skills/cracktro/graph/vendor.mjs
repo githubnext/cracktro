@@ -26,7 +26,7 @@ export const PINNED = {
 export const EXPORTS = [
   "Graph", "Node", "Edge", "Label", "GeomGraph", "GeomNode", "GeomEdge", "GeomLabel", "Arrowhead",
   "CurveFactory", "Point", "Size", "Rectangle", "Curve", "LineSegment", "BezierSeg", "Ellipse", "Polyline",
-  "layoutGeomGraph", "pageRank", "SugiyamaLayoutSettings", "MdsLayoutSettings", "FastIncrementalLayoutSettings",
+  "layoutGeomGraph", "routeEdges", "pageRank", "SugiyamaLayoutSettings", "MdsLayoutSettings", "FastIncrementalLayoutSettings",
   "EdgeRoutingMode", "LayerDirectionEnum", "CancelToken",
 ];
 

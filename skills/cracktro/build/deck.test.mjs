@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { inspectDeck, parseDeckMetadata } from "./deck.js";
 import { loadSlides } from "./slides.js";
 import { fileURLToPath } from "node:url";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 test("extracts literals without treating comments or quoted examples as source", () => {
   const parsed = parseDeckMetadata(`
@@ -82,6 +85,31 @@ test("direct slide/module ids take precedence over nested DOM/data ids and group
     });
   `);
   assert.deepEqual(parsed.groups, { opening: "intro", ending: "finale", result: "core" });
+});
+
+test("warns when a short tour stops on band header slides", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-tours-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const core = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"];
+  writeFileSync(join(dir, "deck.js"), `
+    const BANDS = { core: ["Core", "", "core-header"], more: ["More", "", "more-header"] };
+    const TOURS = {
+      headed: { slides: ["opening", "core-header", "c1"] },
+      banded: { bands: ["core"] },
+      content: { slides: ["opening", "c1", "m1"] },
+      intro: { bands: ["intro"] },
+      long: { slides: ["opening", ${core.map(id => `"${id}"`).join(", ")}], bands: ["more"] },
+    };
+    out.push({ id: "opening", group: "intro" });
+    ${core.map(id => `out.push({ id: "${id}", group: "core" });`).join("\n    ")}
+    out.push({ id: "m1", group: "more" });
+    out.push({ id: "m2", group: "more" });
+  `);
+  const ids = ["opening", "core-header", ...core, "more-header", "m1", "m2"];
+  const text = inspectDeck(dir, ids.map(id => ({ id, summary: "" }))).warnings.join("\n");
+  assert.match(text, /tour "headed" stops on band header slides: core-header; list content slide ids instead/);
+  assert.match(text, /tour "banded" has 9 stops and its bands bring band header slides \(core\); list content slide ids/);
+  assert.doesNotMatch(text, /tour "(content|intro|long)"/, "content-only, header-less and long band tours pass");
 });
 
 test("the shipped starter resolves band headers and slide groups in canonical order", () => {

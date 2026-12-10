@@ -13,6 +13,7 @@ coordinates by hand whenever a slide needs more than a few connected boxes.
 | Slide | Use |
 |---|---|
 | 2 to 5 boxes in a row or a simple fork | Hand-placed markup (`arrows.md`); a layout engine adds nothing. |
+| Existing SVG cards, illustrations, or panels that must stay where they are | **Fixed placement**: MSAGL routes around their bounds without moving the artwork. |
 | About 5 to 40 connected boxes known when the deck is built, shown rather than explored: architecture maps, request paths, pipelines, flowcharts, dependency or ownership trees, state machines | **This guide.** |
 | More than about 40 nodes, or a graph the audience pans, zooms, searches or tours | The live viewer (`graph.md`). |
 | A graph built or edited while the deck runs | The live viewer with worker layout (`graph.md`). |
@@ -36,6 +37,55 @@ you shrink the labels.
 
 To change the diagram later, edit the spec and bake again. Never hand-edit the generated coordinates: they drift from
 the spec, and the next layout overwrites them. The first line of the snippet names the spec it came from.
+
+## Route between existing SVG elements
+
+Compose the slide first. In the shared SVG `viewBox`, record each item's top-left `x`, `y`, and positive `w`, `h`.
+Use authored coordinates when available. If measuring a rendered SVG, take `getBBox()` and map all four corners
+through the element's transform into the connector SVG's coordinate system, then take their enclosing rectangle.
+Don't pass viewport coordinates from `getBoundingClientRect()` directly. Include occupied areas such as labels as
+nodes even if no edges connect to them. Use one box per item, covering visible art rather than transparent margins.
+
+```json
+{
+  "title": "Three inputs share a route around the central panel",
+  "placement": "fixed",
+  "frame": { "w": 800, "h": 440 },
+  "nodes": [
+    { "id": "a", "x": 30, "y": 60, "w": 100, "h": 48 },
+    { "id": "b", "x": 30, "y": 185, "w": 100, "h": 48 },
+    { "id": "c", "x": 30, "y": 310, "w": 100, "h": 48 },
+    { "id": "panel", "x": 260, "y": 100, "w": 250, "h": 240 },
+    { "id": "out", "x": 660, "y": 185, "w": 110, "h": 48 }
+  ],
+  "edges": [["a", "out"], ["b", "out"], ["c", "out"]],
+  "options": { "routing": "bundled", "edgePadding": 8, "edgeSeparation": 4 }
+}
+```
+
+Run `node <skill-dir>/graph/diagram.mjs routes.json --emit svg --out /tmp/routes.svg`. The SVG shows proxy
+rectangles, not the artwork. Read stderr, inspect where strands converge and split, and adjust the artwork bounds
+or routing settings. Leave more than twice `edgePadding` between nearby boxes; if a bundle clutters the story,
+compare `routing: "spline"` with the same positions. Fixed placement defaults to `bundled` with `edgeSeparation: 2`
+and also accepts `spline`, `rectilinear` and `straight`. It never fits the drawing to the frame: `frame.w/h` set the
+preview `viewBox`, and flow direction, layout algorithm, fitting options and node shapes do not apply.
+Unknown endpoints, invalid bounds and missing routes are errors; the CLI does not bake fallback center lines.
+`straight` is useful for comparison, but does not avoid obstacles; check any crossing or clipping diagnostics
+before baking.
+
+Once the routes look right, rerun with `--emit layout` and paste the result as `const L = …` in the slide.
+Render only its edges, in a group behind the existing artwork in the **same** SVG coordinate space:
+
+```js
+const connectors = s("g", { "aria-hidden": "true", "pointer-events": "none" },
+  ...L.edges.map(e => s("g", { ...(e.step != null ? { "data-step": e.step } : {}) },
+    s("path", { d: e.d, fill: "none", stroke: "#8b949e", "stroke-width": 2, "stroke-linecap": "round" }),
+    ...(e.head ? [s("path", { d: e.head, fill: "none", stroke: "#8b949e", "stroke-width": 2, "stroke-linejoin": "round" })] : []))));
+```
+
+Describe meaningful connections in the slide's accessible text. Use `length` for draw-on reveals or `d` for pulses
+that follow the same route. Review the connectors over the actual artwork at every reveal step. Keep the spec beside
+the slide source and rerun it when artwork moves; Node callers can use `layoutDiagram(spec)` with the same spec.
 
 ## Spec
 

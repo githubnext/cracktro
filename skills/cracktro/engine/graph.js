@@ -291,19 +291,53 @@
    * clearance around nodes, MSAGL default 2), edgeSeparation (gap between edges inside a bundle, bundled routing only).
    */
   function layoutSync(M, input, opts = {}) {
+    return solveGraph(M, input, opts);
+  }
+
+  /** Routes existing rectangular bounds (top-left x/y in slide space), without placing or fitting nodes. */
+  function routeFixedSync(M, input, opts = {}) {
+    if (!M?.routeEdges) throw new Error("CracktroGraph.routeFixedSync: the vendored MSAGL routing API is not loaded");
+    if (!Array.isArray(input?.nodes) || !Array.isArray(input.edges)) throw new Error("fixed routing needs nodes and edges arrays");
+    const boxes = new Map();
+    for (const n of input.nodes) {
+      if (typeof n?.id !== "string" || !n.id.trim()) throw new Error("fixed routing: every node needs a nonempty string id");
+      if (boxes.has(n.id)) throw new Error(`fixed routing: duplicate node ${n.id}`);
+      if (![n.x, n.y, n.w, n.h].every(Number.isFinite) || n.w <= 0 || n.h <= 0) {
+        throw new Error(`fixed routing: node ${n.id} needs finite x/y and positive w/h`);
+      }
+      boxes.set(n.id, n);
+    }
+    for (const e of input.edges) {
+      const [source, target] = Array.isArray(e) ? e : [e?.source, e?.target];
+      for (const id of [source, target]) if (!boxes.has(id)) throw new Error(`fixed routing: unknown endpoint ${id}`);
+    }
+    const routing = opts.routing ?? "bundled";
+    if (!["bundled", "spline", "straight", "rectilinear"].includes(routing)) throw new Error(`fixed routing: unsupported routing ${routing}`);
+    for (const k of ["edgePadding", "edgeSeparation", "arrowLength", "simplify"]) {
+      if (opts[k] != null && !(Number.isFinite(opts[k]) && (k === "simplify" ? opts[k] >= 0 : opts[k] > 0))) {
+        throw new Error(`fixed routing: ${k} must be a finite ${k === "simplify" ? "nonnegative" : "positive"} number`);
+      }
+    }
+    return solveGraph(M, input, { ...opts, routing }, boxes);
+  }
+
+  function solveGraph(M, input, opts, boxes) {
     if (!M || !M.layoutGeomGraph) throw new Error("CracktroGraph.layoutSync: the vendored MSAGL (engine/msagl.js) is not loaded");
     const t0 = Date.now();
-    const g = input && input.nodes && input.diagnostics ? input : normalize(input);
-    const key = opts.key || graphKey(g, opts);
+    const g = !boxes && input && input.nodes && input.diagnostics ? input : normalize(input);
+    const key = boxes ? null : opts.key || graphKey(g, opts);
     sizeNodes(g, opts);
-    const algorithm = chooseAlgorithm(g, opts.algorithm || "auto");
-    const routing = chooseRouting(g, algorithm, opts.routing || "auto", M.EdgeRoutingMode);
+    const algorithm = boxes ? "fixed" : chooseAlgorithm(g, opts.algorithm || "auto");
+    const routing = boxes ? opts.routing : chooseRouting(g, algorithm, opts.routing || "auto", M.EdgeRoutingMode);
     const graph = new M.Graph("g"), gg = new M.GeomGraph(graph);
     const gnodes = new Map();
     for (const n of g.nodes) {
       const node = graph.addNode(new M.Node(n.id)) || graph.findNode(n.id);
       const gn = new M.GeomNode(node);
-      gn.boundaryCurve = shapeCurve(M, n, shapeOf(n, opts));
+      const box = boxes?.get(n.id);
+      gn.boundaryCurve = box
+        ? M.CurveFactory.createRectangle(n.w, n.h, new M.Point(box.x + n.w / 2, -(box.y + n.h / 2)))
+        : shapeCurve(M, n, shapeOf(n, opts));
       gnodes.set(n.id, gn);
     }
     const gedges = [];
@@ -332,11 +366,25 @@
     if (opts.edgePadding > 0) ers.Padding = opts.edgePadding;
     if (opts.edgeSeparation > 0 && ers.bundlingSettings) ers.bundlingSettings.EdgeSeparation = opts.edgeSeparation;
     gg.layoutSettings = settings;
-    M.layoutGeomGraph(gg, opts.cancelToken || new M.CancelToken());
+    const token = opts.cancelToken || new M.CancelToken();
+    if (boxes) {
+      if (gedges.length) {
+        gg.pumpTheBoxToTheGraphWithMargins();
+        try {
+          M.routeEdges(gg, gedges, token);
+        } catch (cause) {
+          throw new Error(`fixed routing: MSAGL ${routing} failed; check box clearance or try spline (${cause.message})`, { cause });
+        }
+        const missing = gedges.filter(e => !e.curve).length;
+        if (missing) throw new Error(`fixed routing: ${missing} of ${gedges.length} edges were not routed (${routing}); give the boxes more clearance, lower edgePadding, or try spline`);
+      }
+    } else M.layoutGeomGraph(gg, token);
 
     const nodes = g.nodes.map(n => {
       const c = gnodes.get(n.id).center;
-      const o = { id: n.id, x: r2(c.x), y: r2(-c.y), w: n.w, h: n.h, shape: shapeOf(n, opts), label: n.label };
+      const box = boxes?.get(n.id);
+      const o = { id: n.id, x: box ? box.x + n.w / 2 : r2(c.x), y: box ? box.y + n.h / 2 : r2(-c.y),
+        w: n.w, h: n.h, shape: box ? "box" : shapeOf(n, opts), label: n.label };
       if (n.group != null) o.group = n.group;
       if (n.color) o.color = n.color;
       if (n.data !== undefined) o.data = n.data;
@@ -355,11 +403,13 @@
       return o;
     });
     const bb = bounds(nodes, edges);
+    const engine = { name: "msagl", version: MSAGL_VERSION, algorithm, routing, ms: Date.now() - t0 };
+    if (boxes) return { engine, bbox: bb, nodes, edges, diagnostics: g.diagnostics };
     const unrouted = routing === "none" ? 0 : gedges.filter(ge => !ge.curve).length;
     const diagnostics = unrouted ? [...g.diagnostics, `${unrouted} of ${gedges.length} edges were not routed and are drawn as straight center lines (${routing} routing failed${routing === "bundled" ? "; keep edgePadding below nodeSep / 2, see microsoft/msagljs#179" : ""})`] : g.diagnostics;
     return {
       format: FORMAT, version: FORMAT_VERSION, key, options: layoutOptions(opts),
-      engine: { name: "msagl", version: MSAGL_VERSION, algorithm, routing, ms: Date.now() - t0 },
+      engine,
       directed: g.directed, bbox: bb, nodes, edges, diagnostics,
     };
   }
@@ -2209,7 +2259,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
   return {
     FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, MASCOTS, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
-    layoutSync, layout, workerSource, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
+    layoutSync, routeFixedSync, layout, workerSource, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
     arrowPoints, view, slide, injectCss, searchRank, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
   };
 });

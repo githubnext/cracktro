@@ -547,7 +547,9 @@ For every slide, in the same change:
 - Voice clip when the layout marks voice available (`voice.md`).
 - `TOURS`: `short` (title, the product band's what-it-is slide and one feature, context, inventory,
   inspiration, the flow explainer, one AW per band, finale) and
-  `full`; include the solo title and inspiration groups explicitly in `full`.
+  `full`; include the solo title and inspiration groups explicitly in `full`. List `short` stops as
+  content slide ids in `slides`, never `bands` or band header ids: a band named in `bands` brings its
+  header slide along, and a short tour should not spend stops on band titles (`mechanics.md` §Tours).
 
 Replace the scaffold's starter slides; keep `index.html` meta pointing at the layout's `url`.
 

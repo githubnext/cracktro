@@ -40,7 +40,7 @@ The pieces:
 | `engine/msagl-LICENSE.txt` | Licenses for every bundled package (MIT, plus Apache-2.0 for `reliable-random`). |
 | `graph/vendor.mjs` | Rebuilds `msagl.js` reproducibly from pinned versions; `--check` verifies the committed file. |
 | `graph/layout.mjs` | Offline precompute CLI: packed `.cgl` or JSON output, `--check` for CI, re-encodes existing layouts. |
-| `graph/diagram.mjs` | Authoring-time layout of static diagrams into slide SVG (`diagram-layout.md`). |
+| `graph/diagram.mjs` | Authoring-time layout of static diagrams or bundled routing between fixed SVG bounds (`diagram-layout.md`). |
 | `graph/bench.mjs` | Measures fetch, decode, viewer build and first frame of layout files in Chrome. |
 | `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |

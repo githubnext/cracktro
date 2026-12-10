@@ -9,6 +9,16 @@ import createDebug from "./debug.mjs";
 
 const log = createDebug("cracktro:serve");
 
+export const HELP = `Usage: node <skill-dir>/serve.mjs [options]
+
+Preview a deck on loopback using the nearest .github/cracktro.md layout.
+
+  --dir <directory>    Deck directory (overrides the layout)
+  --serve <directory>  Preview root (requires --dir; default: deck parent)
+  --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
+  --help               Show help without starting a server
+`;
+
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -137,14 +147,17 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { values } = parseArgs({ options: { dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" } } });
-    const { server, url, root } = await startPreview({ dir: values.dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) });
-    console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
-    server.on("error", error => {
-      console.error(`serve: ${error.message}`);
-      process.exitCode = 1;
-      server.close();
-    });
+    const { values } = parseArgs({ options: { dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" } } });
+    if (values.help) console.log(HELP);
+    else {
+      const { server, url, root } = await startPreview({ dir: values.dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) });
+      console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
+      server.on("error", error => {
+        console.error(`serve: ${error.message}`);
+        process.exitCode = 1;
+        server.close();
+      });
+    }
   } catch (error) {
     console.error(`serve: ${error.message}`);
     process.exitCode = 1;

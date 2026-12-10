@@ -396,7 +396,7 @@ illustrative
 
 #### Summary
 
-A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through a typed SetAgents RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals.
+A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through a typed SetAgents RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals. A hardware-style knob panel (agents knob, arrivals dial, fix-rate fader, burst button, reset) lets the reader move the threshold.
 
 #### Keywords
 
@@ -544,10 +544,10 @@ kinetic, code storytelling, code animation, line reveal, typing, focus, connecto
 
 #### Captions
 
-- One Markdown file: settings on top, the prompt below.
-- Compiling writes a plain Actions workflow beside it.
-- The prompt becomes a read-only agent job.
-- Safe outputs become a separate job, the only one allowed to write.
+- Why show the Markdown and the compiled workflow side by side?
+- So you can see where the prompt lands. It becomes a read-only agent job.
+- If the agent can't write, what happens when it proposes a change?
+- Safe outputs handle that in a separate job. Only that job gets write access.
 
 #### Reading
 

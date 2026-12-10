@@ -11,22 +11,103 @@ Install a reviewed immutable [release](https://github.com/githubnext/cracktro/re
 keep `.agents/skills/cracktro/` out of Git:
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force
+gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force </dev/null
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
+
+Use `</dev/null` in agent shells so installation cannot hang waiting for stdin,
+even with an explicit skill path and `--force`.
 
 On demand instead: commit the `cracktro-setup` skill; it installs `release` from `.github/cracktro.md` when
 missing. Choose a release containing `cracktro-setup`:
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro-setup@vX.Y.Z --agent universal --force
+gh skill install githubnext/cracktro skills/cracktro-setup@vX.Y.Z --agent universal --force </dev/null
 ```
 
 Brand Grid research:
 
 ```bash
-gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main
+gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main </dev/null
 ```
+
+### Install with GitHub Actions
+
+Reference this repository as an action in a workflow, such as the Copilot
+cloud agent's `copilot-setup-steps.yml`. The action ref selects the release;
+pin a reviewed tag or its commit SHA. The action installs from its own
+download with `gh skill install --from-local` (no API access or token needed)
+and records `github-repo` and `github-ref` metadata, so
+`node .agents/skills/cracktro/scaffold.mjs --version` reports the tag.
+
+```yaml
+steps:
+  - uses: actions/checkout@v5
+  - id: cracktro
+    uses: githubnext/cracktro@vX.Y.Z
+    # with:
+    #   skill: cracktro        # or cracktro-setup
+    #   agent: universal       # any gh skill install --agent value
+    #   scope: project         # or user
+    #   dir: ""                # custom directory; overrides agent and scope
+  - run: node "${{ steps.cracktro.outputs.path }}/scaffold.mjs" --version
+```
+
+Run it after `actions/checkout` so the project-scope install lands in the
+repository. The `path` output is the installed skill directory. A SHA or
+branch ref installs an unversioned skill whose metadata records that ref.
+
+### Install with Git
+
+Use this explicit alternative when your enterprise SAML token cannot read the
+public repository through `gh skill install`. If your organization permits
+anonymous access, open the [public releases page](https://github.com/githubnext/cracktro/releases)
+in a browser without the restricted account. Choose a reviewed, immutable
+release and replace `vX.Y.Z` below with its exact tag. For a reinstall, use
+the release pinned in `.github/cracktro.md`; for an upgrade, use the reviewed
+target tag.
+
+Run this from the consuming repository root in a POSIX shell. The temporary
+Git checkout ignores inherited Git configuration (including URL-scoped
+credential headers) and disables credential prompts. `gh` then installs from
+that checkout, not from the GitHub API.
+If the fetch or install fails, stop and report the error; don't substitute a
+branch or an unverified source.
+
+```sh
+(
+  set -eu
+  release=vX.Y.Z
+  checkout=$(mktemp -d)
+  trap 'rm -rf -- "$checkout"' EXIT
+  (
+    unset GIT_CONFIG_PARAMETERS GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+    export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=
+    git -C "$checkout" init --quiet --template=
+    git -C "$checkout" fetch --quiet --depth=1 \
+      https://github.com/githubnext/cracktro.git "refs/tags/$release"
+    git -C "$checkout" checkout --quiet --detach FETCH_HEAD
+  )
+  gh skill install "$checkout" cracktro --from-local --agent universal --force </dev/null
+)
+```
+
+In the installed `.agents/skills/cracktro/SKILL.md` front matter, add these
+two entries to the existing `metadata:` mapping, using the tag you fetched:
+
+```yaml
+metadata:
+    github-repo: githubnext/cracktro
+    github-ref: refs/tags/vX.Y.Z
+```
+
+The local installer doesn't record the upstream release. These entries let
+`node .agents/skills/cracktro/scaffold.mjs --version` report the tag and let
+the scaffold stamp it into the deck. Check that the command prints the expected
+tag before continuing. Keep `.agents/skills/cracktro/` gitignored, and repeat
+this procedure for future Git installs rather than updating from the temporary
+local path.
 
 ## 1. Find the docs system
 
@@ -128,6 +209,8 @@ Optional; mark available only with evidence.
   source-side `captions.js`. For static preview after slide-list edits, run
   `node <skill-dir>/scaffold.mjs --reading` to regenerate the loaded source metadata script
   (`captions.js`, or `reading.js` on older pages) without changing authored talk files.
+  It warns if the slide list still contains the `Minimal authoring skeleton:` marker.
+  Replace the placeholder descriptions and captions to match the deck, then remove the marker.
 - Voice track: needs `voice.md` and its parser import.
 - Deck tests: optional `tests` points to an existing host browser spec. Record runner and prerequisites;
   never assume `docs/tests/talk.spec.ts` exists.
@@ -202,7 +285,7 @@ Generated by the cracktro skill (setup.md); update when the docs or deployment c
 
 Gitignored; reinstall after a fresh clone (`cracktro-setup` does this on demand):
 
-    gh skill install githubnext/cracktro skills/cracktro@<release> --agent universal --force
+    gh skill install githubnext/cracktro skills/cracktro@<release> --agent universal --force </dev/null
 
 CI pins the same `release` (<workflow file and step, or "none">). To upgrade, change `release` here
 and in CI, reinstall, rerun the scaffold and commit refreshed engine files. The deck's `README.md`
@@ -398,7 +481,7 @@ jobs:
         run: |
           # Layout release: immutable tag that supports --validate-sources.
           gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z \
-            --agent universal --scope project --force
+            --agent universal --scope project --force </dev/null
       - name: Prepare cracktro
         run: |
           if [ -e _cracktro-site ] || [ -L _cracktro-site ]; then
@@ -459,7 +542,7 @@ Every build environment installs the layout's `release` first. In CI, install be
 
 ```yaml
 - name: Install Cracktro skill
-  run: gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force
+  run: gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force </dev/null
   env:
     GH_TOKEN: ${{ github.token }}
 ```
@@ -468,7 +551,7 @@ For the framework-neutral CLI, install outside the checkout with `--dir`:
 
 ```yaml
 - name: Install Cracktro build tooling
-  run: gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --dir "$RUNNER_TEMP/skills" --force
+  run: gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --dir "$RUNNER_TEMP/skills" --force </dev/null
   env:
     GH_TOKEN: ${{ github.token }}
 - run: npm run build
@@ -541,8 +624,9 @@ node .agents/skills/cracktro/build/cli.mjs --root . --out-dir website/output --b
 `--root` (nearest layout above cwd, otherwise cwd, when omitted). `--site https://example.com` plus
 `--base /project/` can derive an absolute URL without layout `url`.
 
-CLI `--check`, normal builds and the build API automatically warn about stale source `captions.js`
-and unknown `TOURS`/`BANDS` references. Checks read static literals without evaluating deck code;
+CLI `--check`, normal builds and the build API automatically warn about stale source `captions.js`,
+unknown `TOURS`/`BANDS` references, and tours that stop on band header slides (a listed header id, or
+`bands` that bring headers into a tour of 10 stops or fewer; see `mechanics.md` §Tours). Checks read static literals without evaluating deck code;
 dynamic declarations are reported as uncheckable, not proven valid. The CLI also prints canonical
 band → stable-ID order; confirm runtime order in preview when groups are dynamic.
 These warnings do not fail a valid build. Source captions stay unchanged: use
@@ -615,6 +699,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `debug.js` | Diagnostic logger, loaded by `runtime.js` only when debugging is requested |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
 | `sim.js` | Micro-simulator infrastructure (`window.CracktroSim`), idle until a slide attaches a simulator; see `simulator.md` |
+| `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
 | `kinetic.js` | Kinetic code-storytelling scenes (`window.CracktroKinetic`); loaded by a `<script defer src="./kinetic.js">` tag after `runtime.js` in decks that use it; see `kinetic.md` |
 | `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
 | `graph.js`, `msagl.js`, `msagl-LICENSE.txt` | Graph viewer (`window.CracktroGraph`) and the vendored MSAGL layout engine its dedicated worker imports; loaded only by a slide that shows a graph; see `graph.md` |

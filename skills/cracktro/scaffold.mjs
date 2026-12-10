@@ -108,6 +108,8 @@ export const ENGINE = [
   "diagnose.js",
   // Micro-simulators (window.CracktroSim, simulator.md): idle until a slide attaches one, which runs it in a Worker.
   "sim.js",
+  // Hardware-style simulator controls (window.CracktroKnobs): loaded by CracktroSim.knobs() from beside sim.js on first use.
+  "knobs.js",
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   "kinetic.js",
   "fonts/MonaspaceNeonVF.woff",
@@ -435,6 +437,9 @@ if (isMain) {
     return slides;
   };
   if (o.reading) {
+    if (/^Minimal authoring skeleton:/m.test(readFileSync(slidesFile, "utf8"))) {
+      console.warn(`${relative(root, slidesFile)}: still contains the minimal authoring skeleton; update the canonical slide descriptions and captions to match the deck, then remove the "Minimal authoring skeleton:" marker`);
+    }
     const legacy = existsSync(index) && readFileSync(index, "utf8").includes('src="./reading.js"');
     const file = legacy ? join(dir, "reading.js") : captionsFile;
     writeFileSync(file, (legacy ? renderReading : renderCaptions)(loadReadingSlides()));
