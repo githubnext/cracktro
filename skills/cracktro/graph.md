@@ -272,20 +272,21 @@ point (`graph/layout.mjs`, `graph/diagram.mjs`, `CracktroGraph.layout()`):
 1. **Layout: prefer `layered` (Sugiyama)** for any graph with a direction or hierarchy: dependencies, call graphs,
    pipelines, request paths, ownership and org trees, state machines. Use `force` only for genuinely undirected
    networks, and `mds` only when the graph is too large for layered layout to finish.
-2. **Routing: prefer curves.** With `layered`, use `sugiyama` (layered splines that follow the layers). With `force`
-   or `mds`, use `spline` for small, sparse graphs.
-3. **Large or dense graphs: prefer `bundled`.** Once edges start to tangle (roughly 100+ edges, or more than about two
-   edges per node), bundle them into shared trunks. Precompute with `simplify: 2` so bundling stays affordable on
-   thousands of edges.
-4. **`rectilinear` only for known orthogonal scenarios**: circuit, wiring, network-rack or hardware schematics,
+2. **Routing: edge bundling is always on.** Pass `routing: "bundled"` explicitly for every graph and diagram, with
+   any layout and at any size: it merges edges that travel together into shared smooth trunks. Precompute with
+   `simplify: 2` so bundling stays affordable on thousands of edges. If the bundler reports unrouted edges, fix the
+   spacing (raise `nodeSep` / `layerSep`, adjust `edgePadding` / `edgeSeparation`) rather than turning bundling off.
+3. **`rectilinear` only for known orthogonal scenarios**: circuit, wiring, network-rack or hardware schematics,
    swimlane, BPMN or flowchart-style process diagrams, UML-style class or component boxes, and grid-aligned panels
    where right-angle connectors are the expected visual language. Check the preview for jogs beside nodes.
+4. **Unbundled curves (`sugiyama`, `spline`) only as a fallback** when bundling cannot route the graph even after
+   spacing fixes.
 5. **`straight` is the last option.** Use it only when nothing else finishes in an acceptable time and precomputing is
    impossible (a graph built or edited live), or for comparison while debugging. Never ship straight lines when a
-   precomputed curved or bundled layout is possible.
+   precomputed bundled layout is possible.
 
-Set `algorithm` and `routing` explicitly when the `auto` defaults below would fall back to `straight` for a graph
-you can precompute.
+The `auto` defaults below do not always bundle (layered layouts route with `sugiyama`, and large graphs fall back to
+`straight`), so always set `routing: "bundled"` explicitly.
 
 ## Layout options and massive graphs
 
