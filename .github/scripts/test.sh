@@ -34,6 +34,4 @@ fi
 
 node skills/cracktro/scaffold.mjs
 
-# The demo is not a populated 41-slide deck.
-find skills .github/scripts -name '*.test.mjs' "$@" -exec node --test \
-  --test-skip-pattern='encode the exact slide collection in deck order as the runtime decodes it' {} +
+find skills .github/scripts -name '*.test.mjs' "$@" -exec node --test {} +

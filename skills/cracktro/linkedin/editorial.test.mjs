@@ -1,17 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, test } from "node:test";
+import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { loadLayout } from "../build/layout.js";
-import { loadSlides } from "../build/slides.js";
 import { check, contentSlides, decodeView, deepLink, inventory, LEDGER, readLedger, record, select, setStatus, similarity } from "./editorial.mjs";
 
-const layout = loadLayout();
-const deck = inventory(loadSlides(layout.slides));
 const URL_ = "https://example.test/deck/";
 
 /** @param {string} id @param {string} heading @param {string} summary @param {string[]} keywords @param {boolean} [header] */
@@ -45,15 +41,15 @@ const entry = (/** @type {Partial<import("./editorial.mjs").Entry>} */ e) => ({
 
 describe("selection", () => {
   test("is deterministic per seed and never features band headers, the title or the finale", () => {
-    const a = select(deck, [], { seed: "2026-01-06" }),
-      b = select(deck, [], { seed: "2026-01-06" });
+    const a = select(items, [], { seed: "2026-01-06" }),
+      b = select(items, [], { seed: "2026-01-06" });
     assert.deepEqual(a, b);
-    const banned = new Set([deck[0].id, deck.at(-1)?.id, ...deck.filter(it => it.header).map(it => it.id)]);
+    const banned = new Set([items[0].id, items.at(-1)?.id, ...items.filter(it => it.header).map(it => it.id)]);
     for (const seed of ["a", "b", "c", "d", "e", "f"]) {
-      const res = select(deck, [], { seed });
+      const res = select(items, [], { seed });
       assert.ok(res.slides.length <= 12);
       for (const s of res.slides) assert.ok(!banned.has(s.id), `${seed}: ${s.id}`);
-      const idx = res.slides.map(s => deck.findIndex(it => it.id === s.id));
+      const idx = res.slides.map(s => items.findIndex(it => it.id === s.id));
       assert.deepEqual(
         idx,
         [...idx].sort((x, y) => x - y),
@@ -172,7 +168,15 @@ describe("selection", () => {
 
 describe("selection CLI", () => {
   const script = fileURLToPath(new URL("./editorial.mjs", import.meta.url));
-  const run = (...args) => spawnSync(process.execPath, [script, "select", "--ledger", `${script}.missing`, ...args], { encoding: "utf8" });
+  let dir;
+  before(() => {
+    dir = mkdtempSync(join(tmpdir(), "editorial-cli-"));
+    mkdirSync(join(dir, ".github"));
+    writeFileSync(join(dir, ".github", "cracktro.md"), `---\ndeck: deck\nslides: slides.md\nserve: .\nurl: ${URL_}\n---\n`);
+    writeFileSync(join(dir, "slides.md"), items.map(s => `### ${s.heading} {#${s.id}}\n\n#### Summary\n\n${s.summary}\n\n#### Keywords\n\n${s.keywords.join(", ")}\n\n#### Captions\n\n- ${s.heading}.\n- ${s.summary}\n`).join("\n"));
+  });
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  const run = (...args) => spawnSync(process.execPath, [script, "select", "--ledger", join(dir, "missing.jsonl"), ...args], { cwd: dir, encoding: "utf8" });
 
   test("rejects malformed, out-of-range and inconsistent bounds", () => {
     for (const flag of ["--min", "--max"]) {
@@ -280,14 +284,15 @@ describe("deduplication", () => {
 
 describe("deep links", () => {
   test("encode the exact slide collection in deck order as the runtime decodes it", () => {
-    const ids = [deck[40].id, deck[12].id, deck[25].id];
-    const link = deepLink(deck, ids, "  Safe outputs, end to end  ", layout.url);
+    const ids = ["cache", "firewall", "threat-detection"];
+    const link = deepLink(items, ids, "  Safe outputs, end to end  ", URL_);
     const u = new URL(link.url);
-    assert.equal(`${u.origin}${u.pathname}`, layout.url.split(/[?#]/)[0]);
-    assert.equal(u.searchParams.get("slide"), deck[12].id);
-    assert.deepEqual(decodeView(link.url), { t: "Safe outputs, end to end", s: [deck[12].id, deck[25].id, deck[40].id] });
+    assert.equal(`${u.origin}${u.pathname}`, URL_);
+    assert.equal(u.searchParams.get("slide"), "firewall");
+    assert.deepEqual(link.slides, ["firewall", "threat-detection", "cache"]);
+    assert.deepEqual(decodeView(link.url), { t: "Safe outputs, end to end", s: ["firewall", "threat-detection", "cache"] });
     assert.doesNotMatch(u.searchParams.get("view") || "", /[+/=]/, "base64url without padding");
-    assert.equal(deepLink(deck, ids, "Safe outputs, end to end", layout.url).url, link.url, "deterministic");
+    assert.equal(deepLink(items, ids, "Safe outputs, end to end", URL_).url, link.url, "deterministic");
   });
 
   test("truncates the title like the runtime and keeps non-ASCII text", () => {
