@@ -28,6 +28,32 @@ Brand Grid research:
 gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main
 ```
 
+### Install with GitHub Actions
+
+Reference this repository as an action in a workflow, such as the Copilot
+cloud agent's `copilot-setup-steps.yml`. The action ref selects the release;
+pin a reviewed tag or its commit SHA. The action installs from its own
+download with `gh skill install --from-local` (no API access or token needed)
+and records `github-repo` and `github-ref` metadata, so
+`node .agents/skills/cracktro/scaffold.mjs --version` reports the tag.
+
+```yaml
+steps:
+  - uses: actions/checkout@v5
+  - id: cracktro
+    uses: githubnext/cracktro@vX.Y.Z
+    # with:
+    #   skill: cracktro        # or cracktro-setup
+    #   agent: universal       # any gh skill install --agent value
+    #   scope: project         # or user
+    #   dir: ""                # custom directory; overrides agent and scope
+  - run: node "${{ steps.cracktro.outputs.path }}/scaffold.mjs" --version
+```
+
+Run it after `actions/checkout` so the project-scope install lands in the
+repository. The `path` output is the installed skill directory. A SHA or
+branch ref installs an unversioned skill whose metadata records that ref.
+
 ### Install with Git
 
 Use this explicit alternative when your enterprise SAML token cannot read the

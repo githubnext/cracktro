@@ -29,6 +29,23 @@ jobs:
       - name: Run fast tests
         run: sh .github/scripts/test.sh fast
 
+  action:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: cracktro
+        uses: ./
+      - name: Check installed skill
+        env:
+          SKILL_PATH: ${{ steps.cracktro.outputs.path }}
+        run: |
+          test "$SKILL_PATH" = "$GITHUB_WORKSPACE/.agents/skills/cracktro"
+          node "$SKILL_PATH/scaffold.mjs" --version
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 10

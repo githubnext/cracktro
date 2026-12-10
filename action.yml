@@ -1,0 +1,44 @@
+name: Install Cracktro skill
+description: Install the Cracktro agent skill into the workspace (or user scope) at the release pinned by the action ref.
+author: githubnext
+branding:
+  icon: film
+  color: purple
+
+inputs:
+  skill:
+    description: Skill to install, `cracktro` or `cracktro-setup`.
+    required: false
+    default: cracktro
+  agent:
+    description: Target agent for `gh skill install --agent` (for example `universal`, `github-copilot`, `claude-code`).
+    required: false
+    default: universal
+  scope:
+    description: Installation scope, `project` (repository root) or `user` (home directory).
+    required: false
+    default: project
+  dir:
+    description: Custom install directory; overrides `agent` and `scope`.
+    required: false
+    default: ""
+
+outputs:
+  path:
+    description: Directory of the installed skill.
+    value: ${{ steps.install.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        INPUT_SKILL: ${{ inputs.skill }}
+        INPUT_AGENT: ${{ inputs.agent }}
+        INPUT_SCOPE: ${{ inputs.scope }}
+        INPUT_DIR: ${{ inputs.dir }}
+        CRACKTRO_ACTION_PATH: ${{ github.action_path }}
+        CRACKTRO_ACTION_REPOSITORY: ${{ github.action_repository }}
+        CRACKTRO_ACTION_REF: ${{ github.action_ref }}
+      run: node "$CRACKTRO_ACTION_PATH/.github/scripts/action-install.mjs"
