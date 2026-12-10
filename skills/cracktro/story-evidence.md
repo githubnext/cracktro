@@ -60,6 +60,8 @@ not adoption; adoption is not value.
 - **Absence**: searched and not found is evidence. Record the query in `source`, `"value": "unknown"` (never
   0) with its window, and say what would count.
 - **Derived**: a total or rate combining entries cites them in `derived_from: [ids]`; its window spans theirs.
+  Formalize its formula and arithmetic in Lean, check the proof, and name the file in an optional `proof`
+  field (`lean.md`). A proof verifies the math, not the counts it combines.
 - **Agent-declared**: reasons a workflow writes about itself (`report_incomplete`, noop messages) are
   self-reports; say so in `uncertainty`. A red run is often a declared incomplete, not a crash: classify
   failures with `gh run view <run> -R "$REPO" --log-failed` (or `gh aw audit`) before calling them crashes.
