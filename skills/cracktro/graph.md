@@ -399,9 +399,9 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
   earlier hits rank higher; ties go to shorter labels. Typing is debounced by 80 ms (`SEARCH_DEBOUNCE`) and ranked
   in a small Blob Web Worker named `cracktro-graph-search` that loads no scripts, so a 2,400-node graph never
   blocks the page; without Workers it ranks on the page. The list shows the best 8 matches (`SEARCH_LIST`) with the
-  matched letters in bold, and the count below says how many match. Once 12 or fewer (`SEARCH_LIGHT`) match, they
-  are all lit and framed; more matches or an empty box drop that highlight. Up/Down move through the options,
-  Enter or a click selects a node and zooms to it, and Escape clears the text, then a second Escape returns focus to
+  matched letters in bold, and the count below says how many match. The listed nodes light up and are framed as
+  the results update, with no selection needed, and the active option (Up/Down or the pointer) is also marked
+  selected so it stands out; no match or an empty box drops that highlight. Enter or a click selects a node and zooms to it, and Escape clears the text, then a second Escape returns focus to
   the viewer (and a third leaves full screen). Keys typed in the box never reach the viewer or the deck.
 - **Full bleed** for large graphs: `slide({ bleed: true })` makes the viewer fill the whole slide and floats the
   title over it. `view(el, layout, { inset })` (or `slide({ inset })` for embeds that lay out their own title) takes

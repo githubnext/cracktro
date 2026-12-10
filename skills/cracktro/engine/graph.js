@@ -1118,9 +1118,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     };
   }
 
-  /** Matches up to this many light up (and are framed) while typing in the full-screen search. */
-  const SEARCH_LIGHT = 12;
-  /** Results listed under the full-screen search box. */
+  /** Results listed under the full-screen search box; the listed nodes light up (and are framed) as you type. */
   const SEARCH_LIST = 8;
   /** Typing pause (ms) before the full-screen search queries the worker. */
   const SEARCH_DEBOUNCE = 80;
@@ -1286,8 +1284,9 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     host.setAttribute("aria-label", `Graph with ${nodes.length} nodes and ${edges.length} edges (${L.engine?.algorithm || "precomputed"} layout). Arrow keys pan, plus and minus zoom, 0 fits, Tab selects nodes.`);
 
     // Full-screen node search: a combobox in the top right corner whose options are the best matches. Typing is
-    // debounced and ranked in the search worker (nodeSearch); once SEARCH_LIGHT or fewer nodes match they are all lit
-    // and framed. Keys typed here never reach the viewer or the deck.
+    // debounced and ranked in the search worker (nodeSearch); the listed options are lit and framed as the results
+    // update, and the active option (Up/Down or the pointer) is also marked selected. Keys typed here never reach the
+    // viewer or the deck.
     const finder = opts.search === false ? null : nodeSearch(nodes, D.fuzzy || { bounds: () => null, score: () => 0 });
     const fq = h("input", { type: "search", placeholder: "Search nodes", autocomplete: "off", spellcheck: false, "aria-label": "Search nodes by label",
       role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": `cg${seq}-found`, "aria-keyshortcuts": "/" });
@@ -1303,6 +1302,10 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       [...fList.children].forEach((li, k) => li.setAttribute("aria-selected", String(k === fSel)));
       const li = fList.children[fSel];
       if (li) { fq.setAttribute("aria-activedescendant", li.id); li.scrollIntoView?.({ block: "nearest" }); } else fq.removeAttribute("aria-activedescendant");
+      if (fLit && focusSet === fLit) {
+        const i = fHits[fSel]?.i;
+        if (!(picked && picked.size === 1 && picked.has(i))) { picked = i == null ? null : new Set([i]); highlight(); }
+      }
     };
     // Label text with <b>s over the matched windows, built as nodes (never HTML).
     const fMark = (text, marks) => {
@@ -1327,20 +1330,19 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
           h("span", {}, ...fMark(text, text.toLowerCase().length === text.length ? m.marks : [])), n.group != null ? h("em", {}, String(n.group)) : null);
       }));
       fq.setAttribute("aria-expanded", String(fHits.length > 0));
-      fCount.textContent = !q.trim() ? "" : !count ? "No nodes match" : count <= SEARCH_LIGHT ? `${plural(count, "match")}, highlighted` : `${plural(count, "match")}, type more to highlight`;
-      fPaint();
-      if (count && count <= SEARCH_LIGHT) {
-        const set = new Set(r.hits.map(m => m.i));
-        if (fLit && focusSet === fLit && set.size === fLit.size && [...set].every(i => fLit.has(i))) return;
-        selected = -1; touring = false; fLit = focusSet = picked = set;
-        highlight(); frame(set, { padding: 120 });
+      fCount.textContent = !q.trim() ? "" : !count ? "No nodes match" : count <= SEARCH_LIST ? `${plural(count, "match")}, highlighted` : `${plural(count, "match")}, top ${SEARCH_LIST} highlighted`;
+      if (fHits.length) {
+        const set = new Set(fHits.map(m => m.i));
+        const same = fLit && focusSet === fLit && set.size === fLit.size && [...set].every(i => fLit.has(i));
+        if (!same) { selected = -1; touring = false; fLit = focusSet = set; picked = null; frame(set, { padding: 120 }); }
       } else unlight();
+      fPaint();
     };
     const fRun = () => {
       clearTimeout(fTimer); fTimer = 0;
       const q = fq.value, s = ++fSeq;
       if (!q.trim()) { fRender(q, null); return Promise.resolve(); }
-      return finder.query(q, Math.max(SEARCH_LIST, SEARCH_LIGHT)).then(r => { if (s === fSeq && r) fRender(q, r); });
+      return finder.query(q, SEARCH_LIST).then(r => { if (s === fSeq && r) fRender(q, r); });
     };
     // Picking an option selects that node (lighting its neighbors) and brings it into view at a readable zoom.
     function fPick(k) {
@@ -2159,6 +2161,6 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, MASCOTS, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
     layoutSync, layout, workerSource, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
-    arrowPoints, view, slide, injectCss, searchRank, nodeSearch, SEARCH_LIGHT, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
+    arrowPoints, view, slide, injectCss, searchRank, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
   };
 });

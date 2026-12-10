@@ -87,6 +87,19 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         v.el.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true }));
         out.key = v.isFullscreen();
         out.toggled = v.fullscreen();
+        v.fullscreen(true);
+        const sq = v.el.querySelector(".cg-find input[role=combobox]"), wait = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise(r => setTimeout(r, 20)); return f(); };
+        const litIds = () => [...document.querySelectorAll(".cg-n.on title")].map(t => t.textContent).sort().join();
+        const selId = () => document.querySelector(".cg-n.sel title")?.textContent;
+        sq.value = "a"; sq.dispatchEvent(new Event("input", { bubbles: true }));
+        await wait(() => sq.getAttribute("aria-expanded") === "true");
+        const opts = () => [...v.el.querySelectorAll(".cg-find li[role=option] span")].map(x => x.textContent);
+        out.lit = { listed: opts().sort().join(), lit: litIds(), active: selId() === opts()[0] };
+        sq.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+        out.lit.moved = selId() === opts()[1] && litIds() === out.lit.lit;
+        sq.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        out.lit.cleared = litIds() === "" && !selId();
+        v.fullscreen(false);
         const edges = [];
         for (let i = 1; i < 3000; i++) edges.push(["n" + Math.floor(i / 4), "n" + i]);
         const t0 = performance.now();
@@ -249,6 +262,8 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.exit, { on: false, back: "a", overlays: 0, k: true, pressed: "false" }, "Escape restores the viewer in place at its old zoom");
     assert.equal(r.key, true, "f toggles full screen");
     assert.equal(r.toggled, false);
+    assert.deepEqual(r.lit, { listed: "api,cache", lit: "api,cache", active: true, moved: true, cleared: true },
+      "the full-screen search lights every listed option as it types, marks the active option and clears both with the text");
     assert.equal(r.big.algorithm, "mds");
     assert.equal(r.big.routing, "straight");
     assert.equal(r.big.nodes, 3000);
@@ -258,7 +273,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
       many: { text: r.find.many.text, options: 8, expanded: "true", first: "n12", mark: "n12" },
       few: { text: "1 match, highlighted", framed: true }, picked: "n1234", cleared: true, stays: { full: true, focus: true }, leaked: 0, hiddenAfter: true, worker: true,
     }, "full screen shows the node search in the top right; it ranks in a worker, lists options, lights and frames a few matches, picks on Enter and keeps keys from the viewer and deck");
-    assert.match(r.find.many.text, /^\d[\d,]* matches, type more to highlight$/);
+    assert.match(r.find.many.text, /^\d[\d,]* matches, top 8 highlighted$/);
     assert.deepEqual(r.fresh, { same: true, stale: 0 });
     assert.deepEqual(r.stale, { relaid: true, warned: true, keptOptions: true });
     assert.deepEqual(r.packed, { key: true, typed: true, stale: 0, renderer: "webgl", drawn: true }, "a packed .cgl precomputed layout loads fresh and draws with WebGL");
