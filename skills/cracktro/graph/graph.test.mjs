@@ -123,6 +123,48 @@ test("graph/layout.mjs precomputes a layout and --check fails only when it is mi
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("packed layouts round-trip exactly, stay stale-checkable and give the same WebGL geometry as JSON", () => {
+  const graph = { nodes: [{ id: "api", group: "svc", data: { owner: "web" } }, { id: "db", shape: "ellipse", label: "Database", color: "#f00" }, "cache"],
+    edges: [["api", "db", "reads"], ["api", "cache"], ["cache", "db"], ["db", "db"]] };
+  const layout = Graph.layoutSync(msagl(), graph, { direction: "LR" });
+  layout.edges.push({ source: "cache", target: "api", d: "M-1.5,2L3,-4.25C5,6 7,8 9,10Z" });
+  const bytes = Graph.encodeLayout(layout);
+  assert.equal(Graph.isPacked(bytes), true);
+  assert.equal(Graph.isPacked(new TextEncoder().encode(JSON.stringify(layout))), false);
+  const back = Graph.decodeLayout(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  assert.equal(JSON.stringify(back), JSON.stringify(layout), "lossless at the default precision");
+  assert.equal(Graph.isStale(back, graph, { direction: "LR" }), false);
+  assert.equal(Graph.isStale(back, { edges: [["api", "db"]] }), true);
+  assert.deepEqual(Graph.edgeGeometry(back), Graph.edgeGeometry(layout), "typed paths flatten exactly like the path strings");
+  back.edges[0].d = "M0,0L1,1";
+  assert.equal(Graph.edgeGeometry(back).line.length, Graph.edgeGeometry({ ...layout, edges: [{ ...layout.edges[0], d: "M0,0L1,1" }, ...layout.edges.slice(1)] }).line.length, "editing d falls back to the strings");
+  assert.deepEqual(Graph.decodeLayout(JSON.stringify(graph)), graph, "anything else decodes as JSON");
+  const coarse = Graph.decodeLayout(Graph.encodeLayout(layout, { precision: 0.5 }));
+  assert.ok(Math.abs(coarse.nodes[0].x - layout.nodes[0].x) <= 0.25);
+  assert.throws(() => Graph.encodeLayout({ ...layout, edges: [{ source: "api", target: "db", d: "M0,0Q1,1 2,2" }] }), /unsupported path command Q/);
+  const bad = bytes.slice(); bad[4] = 9;
+  assert.throws(() => Graph.decodeLayout(bad), /container version 9/);
+  assert.throws(() => Graph.decodeLayout(bytes.slice(0, bytes.length - 3)), /truncated/);
+});
+
+test("graph/layout.mjs writes, checks and re-encodes packed .cgl layouts", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-graph-"));
+  try {
+    const input = join(dir, "g.json"), cgl = join(dir, "l.cgl"), json = join(dir, "l.json"), log = /** @type {string[]} */ ([]);
+    writeFileSync(input, JSON.stringify({ edges: [["a", "b"], ["b", "c"]] }));
+    assert.equal(run([input, "--out", cgl], m => log.push(m)), 0);
+    assert.equal(Graph.isPacked(readFileSync(cgl)), true);
+    assert.equal(run([input, "--out", cgl, "--check"], m => log.push(m)), 0);
+    assert.equal(run([cgl, "--out", json], m => log.push(m)), 0, "a layout input is re-encoded");
+    assert.equal(JSON.stringify(JSON.parse(readFileSync(json, "utf8"))), JSON.stringify(Graph.decodeLayout(readFileSync(cgl))));
+    assert.equal(run([json, "--out", join(dir, "m.bin"), "--format", "packed", "--precision", "0.1"], m => log.push(m)), 0);
+    assert.equal(Graph.isPacked(readFileSync(join(dir, "m.bin"))), true);
+    writeFileSync(input, JSON.stringify({ edges: [["a", "b"]] }));
+    assert.equal(run([input, "--out", cgl, "--check"], m => log.push(m)), 1);
+    assert.throws(() => run([input, "--format", "xml"]), /--format/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("skins resolve by name or extend a base, and become --cg-* custom properties", () => {
   assert.equal(Graph.resolveSkin().name, "deck");
   assert.equal(Graph.resolveSkin("neon").edge, "#25f4ee");
@@ -162,7 +204,8 @@ test("the #feature-graph demo data is deterministic and its committed layout is 
   const g = deps();
   assert.deepEqual(deps(), g, "the same seed gives the same graph");
   assert.notDeepEqual(deps(1).edges, g.edges);
-  const layout = JSON.parse(readFileSync(LAYOUT_FILE, "utf8"));
+  assert.match(LAYOUT_FILE, /\.cgl$/, "the demo ships its layout packed");
+  const layout = Graph.decodeLayout(readFileSync(LAYOUT_FILE));
   assert.equal(Graph.isStale(layout, g, OPTIONS), false, "re-run node graph/synthetic.mjs");
   assert.equal(synthetic(["--check"]), 0);
   assert.equal(layout.nodes.length, g.nodes.length);

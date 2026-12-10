@@ -172,7 +172,7 @@ talk content.
 | `simulation/SKILL.md` | Designing a simulation slide: one causal mental model, ideation patterns, rules, self-review, research references. Read before `simulator.md`. |
 | `simulator.md` | Simulation-driven slides: authoring a micro-simulator (worker model, gRPC/JSON contract, clock, cancellation) and binding its state to a slide. |
 | `uas-explorer.md` | Story-driven explorers over recorded agent sessions (UAS): acquiring and sanitizing recordings, story steps, views, timeline tracks, new modules. |
-| `graph.md` | Graphs, including massive ones: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`), story steps, upgrading MSAGL. |
+| `graph.md` | Graphs, including massive ones: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`, packed `.cgl`; precompute so graphs appear instantly), story steps, upgrading MSAGL. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 | `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
 | `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |

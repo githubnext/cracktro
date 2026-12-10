@@ -5,16 +5,16 @@
 // everything reaches, and a payments island joined to the rest by exactly two bridges.
 //
 //   node <skill-dir>/graph/synthetic.mjs           precomputes its layout with the vendored MSAGL into
-//                                                   engine/assets/graph/synthetic-deps.layout.json (the slide loads only that)
+//                                                   engine/assets/graph/synthetic-deps.layout.cgl (packed; the slide loads only that)
 //   node <skill-dir>/graph/synthetic.mjs --check   exits 1 when that layout is missing or stale (its key no longer matches)
 //   import { deps, facts } from "./synthetic.mjs"  (tests)
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Graph, msagl } from "./layout.mjs";
+import { Graph, msagl, readLayout, serialize } from "./layout.mjs";
 
 export const ASSETS = fileURLToPath(new URL("../engine/assets/graph", import.meta.url));
-export const LAYOUT_FILE = join(ASSETS, "synthetic-deps.layout.json");
+export const LAYOUT_FILE = join(ASSETS, "synthetic-deps.layout.cgl");
 // Layout options for the precomputed file; the slide reuses them when it has to lay out again. Bundled routing merges
 // parallel dependencies into shared trunks (about a minute offline for this graph, too slow for a live worker), and
 // simplify drops routed points within 2 layout units of the drawn line to keep the file small.
@@ -82,20 +82,18 @@ export function facts(g = deps()) {
   };
 }
 
-const text = (/** @type {any} */ v) => JSON.stringify(v) + "\n";
-
 export function main(argv = process.argv.slice(2)) {
   const g = deps();
   const check = argv.includes("--check");
   if (check) {
-    const layout = existsSync(LAYOUT_FILE) ? JSON.parse(readFileSync(LAYOUT_FILE, "utf8")) : null;
+    const layout = existsSync(LAYOUT_FILE) ? readLayout(LAYOUT_FILE) : null;
     if (!Graph.isStale(layout, g, OPTIONS)) return 0;
     console.error(`synthetic: ${LAYOUT_FILE} is missing or stale; run node graph/synthetic.mjs`);
     return 1;
   }
   mkdirSync(ASSETS, { recursive: true });
   const layout = Graph.layoutSync(msagl(), g, OPTIONS);
-  writeFileSync(LAYOUT_FILE, text(layout));
+  writeFileSync(LAYOUT_FILE, serialize(layout, "packed"));
   console.log(`synthetic: ${g.nodes.length} nodes, ${g.edges.length} edges, ${layout.engine.algorithm}/${layout.engine.routing} in ${layout.engine.ms} ms`);
   console.log(`synthetic: ${JSON.stringify(facts(g))}`);
   return 0;

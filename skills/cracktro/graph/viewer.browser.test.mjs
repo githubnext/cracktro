@@ -1,6 +1,6 @@
 // Real-browser check of the graph viewer: MSAGL lays out in a dedicated Worker (never on the page), the viewer is built
 // with the Cracktro UI framework (CracktroDeck.h / .s from runtime.js) in both SVG and WebGL, the toolbar search selects
-// nodes, full screen moves the viewer into a viewport overlay and back, and a slide reuses a fresh precomputed layout
+// nodes, full screen moves the viewer into a viewport overlay and back, and a slide reuses a fresh precomputed layout (JSON or packed .cgl)
 // but re-lays out a stale one. Needs Chrome or Chromium.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,6 +17,7 @@ const FILES = new Map([
   ["/msagl.js", file("../engine/msagl.js")],
   ["/graph.js", file("../engine/graph.js")],
   ["/pre.json", JSON.stringify(PRE)],
+  ["/pre.cgl", Buffer.from(Graph.encodeLayout(PRE))],
 ]);
 const HTML = `<!doctype html><meta charset="utf-8">
 <div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div>
@@ -93,6 +94,16 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const changed = { ...small, edges: [...small.edges, ["db", "api"]] };
         const re = await G.resolve({ graph: changed, precomputed: "/pre.json" }, { onStale: r => stale.push(r) });
         out.stale = { relaid: re.edges.length === 4, warned: stale.length === 1, keptOptions: re.options.direction === "LR" };
+        const warned = stale.length;
+        const packed = await G.resolve({ graph: small, precomputed: "/pre.cgl" }, { onStale: r => stale.push(r) });
+        const pv = G.view(document.getElementById("b"), packed, { renderer: "webgl" });
+        const gl = pv.el.querySelector("canvas").getContext("webgl");
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); pv.resize(); await new Promise(r => requestAnimationFrame(r));
+        const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+        gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let lit = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) lit++;
+        out.packed = { key: packed.key === ${JSON.stringify(PRE.key)}, typed: !!packed.paths, stale: stale.length - warned, renderer: pv.renderer, drawn: lit > 100 };
+        pv.destroy();
         const ctrl = new AbortController();
         const p = G.layout({ edges }, { signal: ctrl.signal }); ctrl.abort();
         out.abort = await p.then(() => "resolved", e => e.name);
@@ -126,6 +137,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.webgl, { renderer: "webgl", canvases: 2 });
     assert.deepEqual(r.fresh, { same: true, stale: 0 });
     assert.deepEqual(r.stale, { relaid: true, warned: true, keptOptions: true });
+    assert.deepEqual(r.packed, { key: true, typed: true, stale: 0, renderer: "webgl", drawn: true }, "a packed .cgl precomputed layout loads fresh and draws with WebGL");
     assert.equal(r.abort, "AbortError");
     assert.deepEqual(r.slide, { caption: "The API", steps: [0, 1], next: true, after: [1, 1], title: "Deps" });
     assert.equal(r.embed, 400, "a titleless embed gives the viewer its full height");

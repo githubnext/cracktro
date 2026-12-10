@@ -340,6 +340,244 @@
     return l;
   }
 
+  // ------------------------------------------------------------------------------------------ packed (.cgl) layouts
+  // The same layout in a compact binary container that decodes straight into typed edge geometry (graph.md):
+  //   bytes 0-3 "CGLB", byte 4 container version, bytes 5-7 zero, bytes 8-11 meta length (u32 LE), the meta JSON
+  //   (UTF-8: every non-numeric field, the key and options, strings and section lengths), then four sections of
+  //   LEB128 varints: node columns, edge columns, path ops (M L C Z, one byte each) and path coordinates (zigzag deltas).
+  // Coordinates are integers in 1/scale layout units; scale 100 is the 0.01 precision layoutSync rounds to, so the
+  // default round trip is lossless.
+  const PACKED_MAGIC = [0x43, 0x47, 0x4c, 0x42];
+  const PACKED_VERSION = 1;
+  const PATH_OPS = "MLCZ", OP_ARGS = [2, 2, 6, 0];
+  const NODE_KEYS = ["id", "x", "y", "w", "h", "shape", "label", "group"], EDGE_KEYS = ["source", "target", "d", "arrow"];
+
+  const asBytes = (b) => b instanceof Uint8Array ? b : b instanceof ArrayBuffer ? new Uint8Array(b) : ArrayBuffer.isView(b) ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : null;
+  /** True when `data` (ArrayBuffer or byte view) starts with the packed layout magic. */
+  function isPacked(data) {
+    const b = asBytes(data);
+    return !!b && b.length >= 12 && PACKED_MAGIC.every((m, i) => b[i] === m);
+  }
+
+  function varintWriter() {
+    let a = new Uint8Array(4096), n = 0;
+    const w = {
+      u(v) {
+        if (n + 10 > a.length) { const b = new Uint8Array(a.length * 2); b.set(a); a = b; }
+        while (v >= 128) { a[n++] = (v % 128) | 128; v = Math.floor(v / 128); }
+        a[n++] = v;
+      },
+      s(v) { w.u(v < 0 ? -2 * v - 1 : 2 * v); },
+      bytes: () => a.subarray(0, n),
+    };
+    return w;
+  }
+
+  /** Splits our path subset (M, L, C, Z with absolute coordinates) into op codes and numbers, or throws. */
+  function pathOps(d, at) {
+    const ops = [], nums = [], re = /([A-DF-Za-df-z])([^A-DF-Za-df-z]*)/g;
+    let m;
+    while ((m = re.exec(d || ""))) {
+      const op = PATH_OPS.indexOf(m[1]), v = m[2].trim() ? m[2].trim().split(/[\s,]+/).map(Number) : [];
+      if (op < 0) throw new Error(`CracktroGraph.encodeLayout: ${at}: unsupported path command ${m[1]} (only M, L, C and Z)`);
+      if (v.length !== OP_ARGS[op] || !v.every(isFinite)) throw new Error(`CracktroGraph.encodeLayout: ${at}: malformed ${m[1]} segment`);
+      ops.push(op); for (const x of v) nums.push(x);
+    }
+    return { ops, nums };
+  }
+
+  /**
+   * Layout -> packed bytes (Uint8Array). opts.precision (layout units, default 0.01) quantizes coordinates and sizes;
+   * coarser precision gives smaller files. Edge paths must use absolute M, L, C and Z commands (layoutSync output does).
+   */
+  function encodeLayout(l, opts = {}) {
+    validateLayout(l);
+    const precision = opts.precision ?? 0.01, scale = Math.round(1 / precision);
+    if (!(scale >= 1) || !isFinite(scale)) throw new Error("CracktroGraph.encodeLayout: precision must be a positive number no larger than 1");
+    const q = (v) => Math.round(v * scale);
+    const index = new Map(l.nodes.map((n, i) => [n.id, i]));
+    const groups = [], shapes = [], gi = new Map(), si = new Map();
+    const slot = (v, list, m) => { if (v == null) return 0; if (!m.has(v)) { m.set(v, list.length); list.push(v); } return m.get(v) + 1; };
+    const extra = (o, keys) => { let x = null; for (const k of Object.keys(o)) if (!keys.includes(k) && o[k] !== undefined) (x ||= {})[k] = o[k]; return x; };
+    const N = varintWriter(), nodeExtra = {};
+    let p = 0;
+    for (const n of l.nodes) { N.s(q(n.x) - p); p = q(n.x); }
+    p = 0;
+    for (const n of l.nodes) { N.s(q(n.y) - p); p = q(n.y); }
+    for (const n of l.nodes) N.s(q(n.w));
+    for (const n of l.nodes) N.s(q(n.h));
+    for (const n of l.nodes) N.u(slot(n.shape, shapes, si));
+    for (const n of l.nodes) N.u(slot(n.group, groups, gi));
+    l.nodes.forEach((n, i) => { const x = extra(n, NODE_KEYS); if (x) nodeExtra[i] = x; });
+    const E = varintWriter(), ops = [], C = varintWriter(), edgeExtra = {};
+    const px = [0, 0];
+    const coord = (v, axis) => { const k = q(v); C.s(k - px[axis]); px[axis] = k; };
+    const paths = l.edges.map((e, i) => {
+      for (const end of ["source", "target"]) if (!index.has(e[end])) throw new Error(`CracktroGraph.encodeLayout: edge ${i}: unknown ${end} ${e[end]}`);
+      return pathOps(e.d, `edge ${i}`);
+    });
+    for (const e of l.edges) E.u(index.get(e.source));
+    for (const e of l.edges) E.u(index.get(e.target));
+    for (const e of l.edges) E.u(e.arrow ? 1 : 0);
+    paths.forEach(pp => E.u(pp.ops.length));
+    l.edges.forEach((e, i) => {
+      const pp = paths[i];
+      for (const op of pp.ops) ops.push(op);
+      pp.nums.forEach((v, k) => coord(v, k & 1));
+      if (e.arrow) e.arrow.forEach((v, k) => coord(v, k & 1));
+      const x = extra(e, EDGE_KEYS); if (x) edgeExtra[i] = x;
+    });
+    const sections = [N.bytes(), E.bytes(), Uint8Array.from(ops), C.bytes()];
+    const top = {};
+    for (const k of Object.keys(l)) if (k !== "paths") top[k] = k === "nodes" || k === "edges" ? null : l[k];
+    const meta = { layout: top, scale, nodes: l.nodes.length, edges: l.edges.length, ids: l.nodes.map(n => n.id),
+      labels: l.nodes.map(n => n.label === n.id ? 0 : n.label ?? null), groups, shapes, nodeExtra, edgeExtra, sections: sections.map(s => s.length) };
+    const head = new TextEncoder().encode(JSON.stringify(meta));
+    const out = new Uint8Array(12 + head.length + sections.reduce((a, s) => a + s.length, 0));
+    out.set(PACKED_MAGIC); out[4] = PACKED_VERSION;
+    new DataView(out.buffer).setUint32(8, head.length, true);
+    out.set(head, 12);
+    let at = 12 + head.length;
+    for (const s of sections) { out.set(s, at); at += s.length; }
+    return out;
+  }
+
+  /** Packed edge path -> SVG path data, using the same number formatting as layoutSync. */
+  function packedPath(P, i) {
+    const C = P.coords;
+    let s = "", c = P.coordStart[i];
+    for (let k = P.opStart[i]; k < P.opStart[i + 1]; k++) {
+      const op = P.ops[k];
+      if (op === 3) s += "Z";
+      else if (op === 2) { s += `C${C[c]},${C[c + 1]} ${C[c + 2]},${C[c + 3]} ${C[c + 4]},${C[c + 5]}`; c += 6; }
+      else { s += `${op ? "L" : "M"}${C[c]},${C[c + 1]}`; c += 2; }
+    }
+    return s;
+  }
+
+  function unpack(data) {
+    const b = asBytes(data), fail = (m) => { throw new Error(`CracktroGraph: packed layout: ${m}`); };
+    if (!isPacked(b)) fail("bad magic");
+    if (b[4] !== PACKED_VERSION) fail(`unsupported container version ${b[4]} (this graph.js reads ${PACKED_VERSION})`);
+    const len = new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(8, true);
+    if (12 + len > b.length) fail("truncated header");
+    const meta = JSON.parse(new TextDecoder().decode(b.subarray(12, 12 + len)));
+    const scale = meta.scale, N = meta.nodes, E = meta.edges;
+    let pos = 12 + len, end = pos;
+    const section = (k) => { pos = end; end = pos + meta.sections[k]; if (end > b.length) fail("truncated section"); };
+    const u = () => {
+      let v = 0, mul = 1, c;
+      do { if (pos >= end) fail("truncated varint"); c = b[pos++]; v += (c & 127) * mul; mul *= 128; } while (c & 128);
+      return v;
+    };
+    const s = () => { const v = u(); return v % 2 ? -(v + 1) / 2 : v / 2; };
+    section(0);
+    const col = (delta) => { const a = new Float64Array(N); let p = 0; for (let i = 0; i < N; i++) { p = delta ? p + s() : s(); a[i] = p / scale; } return a; };
+    const xs = col(true), ys = col(true), ws = col(false), hs = col(false);
+    const sh = new Uint32Array(N), gr = new Uint32Array(N);
+    for (let i = 0; i < N; i++) sh[i] = u();
+    for (let i = 0; i < N; i++) gr[i] = u();
+    const nodes = new Array(N);
+    for (let i = 0; i < N; i++) {
+      const id = meta.ids[i], lb = meta.labels[i];
+      const n = { id, x: xs[i], y: ys[i], w: ws[i], h: hs[i] };
+      if (sh[i]) n.shape = meta.shapes[sh[i] - 1];
+      n.label = lb === 0 || lb === null ? id : lb;
+      if (gr[i]) n.group = meta.groups[gr[i] - 1];
+      const x = meta.nodeExtra?.[i]; if (x) Object.assign(n, x);
+      nodes[i] = n;
+    }
+    section(1);
+    const src = new Uint32Array(E), tgt = new Uint32Array(E), fl = new Uint8Array(E), opStart = new Uint32Array(E + 1);
+    for (let i = 0; i < E; i++) src[i] = u();
+    for (let i = 0; i < E; i++) tgt[i] = u();
+    for (let i = 0; i < E; i++) fl[i] = u();
+    for (let i = 0; i < E; i++) opStart[i + 1] = opStart[i] + u();
+    section(2);
+    if (meta.sections[2] !== opStart[E]) fail("op count mismatch");
+    const ops = b.slice(pos, end), coordStart = new Uint32Array(E + 1);
+    let total = 0;
+    for (let i = 0; i < E; i++) { for (let k = opStart[i]; k < opStart[i + 1]; k++) total += OP_ARGS[ops[k]] ?? fail(`bad op ${ops[k]}`); coordStart[i + 1] = total; }
+    section(3);
+    const coords = new Float64Array(total), px = [0, 0];
+    const P = { ops, opStart, coords, coordStart, dirty: false };
+    const edges = new Array(E);
+    for (let i = 0; i < E; i++) {
+      for (let k = coordStart[i]; k < coordStart[i + 1]; k++) { const a = k & 1; px[a] += s(); coords[k] = px[a] / scale; }
+      const e = { source: meta.ids[src[i]], target: meta.ids[tgt[i]] };
+      // d is built on first read (the SVG renderer, JSON.stringify); WebGL draws from P without it. Assigning d
+      // replaces it and marks the packed geometry stale.
+      Object.defineProperty(e, "d", {
+        enumerable: true, configurable: true,
+        get() { const d = packedPath(P, i); Object.defineProperty(e, "d", { value: d, writable: true, enumerable: true, configurable: true }); return d; },
+        set(v) { P.dirty = true; Object.defineProperty(e, "d", { value: v, writable: true, enumerable: true, configurable: true }); },
+      });
+      if (fl[i] & 1) { const a = []; for (let k = 0; k < 4; k++) { px[k & 1] += s(); a.push(px[k & 1] / scale); } e.arrow = a; }
+      const x = meta.edgeExtra?.[i]; if (x) Object.assign(e, x);
+      edges[i] = e;
+    }
+    const out = meta.layout;
+    out.nodes = nodes; out.edges = edges;
+    Object.defineProperty(out, "paths", { value: P, enumerable: false, configurable: true });
+    return validateLayout(out);
+  }
+
+  /**
+   * Bytes or text of a layout file -> its value: a packed layout is decoded (auto-detected by its magic), anything
+   * else is parsed as JSON (a JSON layout, or a graph for layout()). Objects pass through unchanged.
+   */
+  function decodeLayout(data) {
+    if (typeof data === "string") return JSON.parse(data);
+    if (isPacked(data)) return unpack(data);
+    const b = asBytes(data);
+    return b ? JSON.parse(new TextDecoder().decode(b)) : data;
+  }
+
+  /**
+   * Edge geometry for the WebGL renderer as typed arrays: `line` holds two vertices (x, y) per segment with the owning
+   * edge in `lineEdge`, `tri` three vertices per arrowhead with `triEdge`. Cubics are flattened into `steps` segments.
+   * Packed layouts are read from their typed paths; JSON ones are parsed from each edge's path data.
+   */
+  function edgeGeometry(L, steps = 8) {
+    const edges = L.edges, P = L.paths && !L.paths.dirty ? L.paths : null;
+    const flat = P ? null : edges.map(e => pathPoints(e.d, steps));
+    let segs = 0, arrows = 0;
+    for (let i = 0; i < edges.length; i++) {
+      let n = 0;
+      if (P) for (let k = P.opStart[i]; k < P.opStart[i + 1]; k++) n += P.ops[k] === 2 ? steps : 1;
+      else n = flat[i].length;
+      if (n > 1) segs += n - 1;
+      if (edges[i].arrow) arrows++;
+    }
+    const line = new Float32Array(segs * 4), lineEdge = new Uint32Array(segs * 2), tri = new Float32Array(arrows * 6), triEdge = new Uint32Array(arrows * 3);
+    let v = 0, a = 0, px = 0, py = 0, has = false, ei = 0;
+    const emit = (x, y) => {
+      if (has) { const o = v * 2; line[o] = px; line[o + 1] = py; line[o + 2] = x; line[o + 3] = y; lineEdge[v] = lineEdge[v + 1] = ei; v += 2; }
+      px = x; py = y; has = true;
+    };
+    for (ei = 0; ei < edges.length; ei++) {
+      has = false; px = py = 0;
+      if (P) {
+        const C = P.coords;
+        let c = P.coordStart[ei], sx = 0, sy = 0;
+        for (let k = P.opStart[ei]; k < P.opStart[ei + 1]; k++) {
+          const op = P.ops[k];
+          if (op === 3) emit(sx, sy);
+          else if (op === 2) {
+            const x0 = px, y0 = py;
+            for (let j = 1; j <= steps; j++) {
+              const t = j / steps, u = 1 - t;
+              emit(u * u * u * x0 + 3 * u * u * t * C[c] + 3 * u * t * t * C[c + 2] + t * t * t * C[c + 4], u * u * u * y0 + 3 * u * u * t * C[c + 1] + 3 * u * t * t * C[c + 3] + t * t * t * C[c + 5]);
+            }
+            c += 6;
+          } else { if (op === 0) { sx = C[c]; sy = C[c + 1]; } emit(C[c], C[c + 1]); c += 2; }
+        }
+      } else for (const p of flat[ei]) emit(p[0], p[1]);
+      if (edges[ei].arrow) for (const [x, y] of arrowPoints(edges[ei].arrow)) { tri[a * 2] = x; tri[a * 2 + 1] = y; triEdge[a++] = ei; }
+    }
+    return { line, lineEdge, tri, triEdge };
+  }
+
   // ------------------------------------------------------------------------------------------- async (worker) layout
   const scriptUrl = (name) => new URL(name, SELF_URL || root.location?.href || "about:blank").href;
 
@@ -391,15 +629,16 @@ onmessage=function(e){try{postMessage({ok:self.CracktroGraph.layoutSync(self.msa
   }
   const abortError = () => { const e = new Error("CracktroGraph: layout aborted"); e.name = "AbortError"; return e; };
 
-  async function fetchJson(src) {
+  /** Fetches a layout file, packed (.cgl) or JSON (detected from its bytes), and decodes it with decodeLayout. */
+  async function fetchLayout(src) {
     const res = await root.fetch(new URL(src, root.location?.href || "about:blank").href);
     if (!res.ok) throw new Error(`CracktroGraph: ${src}: HTTP ${res.status}`);
-    return res.json();
+    return decodeLayout(await res.arrayBuffer());
   }
 
-  /** Fetches a JSON graph (laid out in the worker) or a precomputed layout (graph/layout.mjs output). */
+  /** Fetches a JSON graph (laid out in the worker) or a precomputed layout, packed or JSON (graph/layout.mjs output). */
   async function load(src, opts = {}) {
-    const data = await fetchJson(src);
+    const data = await fetchLayout(src);
     return data && data.format === FORMAT ? validateLayout(data) : layout(data, opts);
   }
 
@@ -412,7 +651,7 @@ onmessage=function(e){try{postMessage({ok:self.CracktroGraph.layoutSync(self.msa
     const graph = o.graph || null;
     let pre = o.layout || null, reason = "";
     if (!pre && o.precomputed) {
-      try { pre = await fetchJson(o.precomputed); }
+      try { pre = await fetchLayout(o.precomputed); }
       catch (err) { reason = `cannot load ${o.precomputed}: ${err.message}`; }
     }
     if (pre) {
@@ -845,12 +1084,7 @@ float bw=mix(1.5,3.,step(.5,v_h));float a=1.-smoothstep(-.5,.5,d);if(a<=0.)disca
 float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
 
       // Geometry
-      const lineV = [], lineC = [], lineEdge = [], triV = [], triC = [], triEdge = [];
-      edges.forEach((e, i) => {
-        const pts = pathPoints(e.d, 8);
-        for (let j = 1; j < pts.length; j++) { lineV.push(...pts[j - 1], ...pts[j]); for (let k = 0; k < 2; k++) { lineC.push(...C.edge, edgeAlpha); lineEdge.push(i); } }
-        if (e.arrow) { const a = arrowPoints(e.arrow); for (const [x, y] of a) { triV.push(x, y); triC.push(...C.edge, Math.min(1, edgeAlpha + .2)); triEdge.push(i); } }
-      });
+      const { line: lineV, lineEdge, tri: triV, triEdge } = edgeGeometry(L, 8);
       const shapeId = s => s === "round" ? 1 : s === "ellipse" || s === "circle" || s === "point" ? 2 : s === "diamond" ? 3 : 0;
       const QUAD = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
       const nV = new Float32Array(nodes.length * 6 * 2), nUV = new Float32Array(nodes.length * 12), nSz = new Float32Array(nodes.length * 12), nS = new Float32Array(nodes.length * 6), nC = new Float32Array(nodes.length * 18);
@@ -865,11 +1099,14 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       });
       const buf = (data, usage = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
       const B = {
-        lv: buf(new Float32Array(lineV)), lc: buf(new Float32Array(lineC)), lh: buf(new Float32Array(lineEdge.length), gl.DYNAMIC_DRAW),
-        tv: buf(new Float32Array(triV)), tc: buf(new Float32Array(triC)), th: buf(new Float32Array(triEdge.length), gl.DYNAMIC_DRAW),
+        lv: buf(lineV), lh: buf(new Float32Array(lineEdge.length), gl.DYNAMIC_DRAW),
+        tv: buf(triV), th: buf(new Float32Array(triEdge.length), gl.DYNAMIC_DRAW),
         nv: buf(nV), nuv: buf(nUV), nsz: buf(nSz), ns: buf(nS), nc: buf(nC), nh: buf(new Float32Array(nodes.length * 6), gl.DYNAMIC_DRAW),
       };
       const attr = (prog, name, b, size) => { const l = gl.getAttribLocation(prog, name); if (l < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); };
+      // Every edge vertex shares one color, so it is a constant attribute rather than a per-vertex buffer.
+      const constant = (prog, name, v) => { const l = gl.getAttribLocation(prog, name); if (l < 0) return; gl.disableVertexAttribArray(l); gl.vertexAttrib4f(l, ...v); };
+      const lineColor = [...C.edge, edgeAlpha], triColor = [...C.edge, Math.min(1, edgeAlpha + .2)];
       const uniforms = (prog, dim) => {
         gl.useProgram(prog);
         gl.uniform3f(gl.getUniformLocation(prog, "u_cam"), cam.x, cam.y, cam.k);
@@ -904,9 +1141,9 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
           gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
           gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
           uniforms(lineProg, dim);
-          attr(lineProg, "a_p", B.lv, 2); attr(lineProg, "a_c", B.lc, 4); attr(lineProg, "a_h", B.lh, 1);
+          attr(lineProg, "a_p", B.lv, 2); constant(lineProg, "a_c", lineColor); attr(lineProg, "a_h", B.lh, 1);
           gl.drawArrays(gl.LINES, 0, lineEdge.length);
-          if (triEdge.length) { attr(lineProg, "a_p", B.tv, 2); attr(lineProg, "a_c", B.tc, 4); attr(lineProg, "a_h", B.th, 1); gl.drawArrays(gl.TRIANGLES, 0, triEdge.length); }
+          if (triEdge.length) { attr(lineProg, "a_p", B.tv, 2); constant(lineProg, "a_c", triColor); attr(lineProg, "a_h", B.th, 1); gl.drawArrays(gl.TRIANGLES, 0, triEdge.length); }
           uniforms(nodeProg, dim);
           attr(nodeProg, "a_p", B.nv, 2); attr(nodeProg, "a_uv", B.nuv, 2); attr(nodeProg, "a_sz", B.nsz, 2); attr(nodeProg, "a_s", B.ns, 1); attr(nodeProg, "a_c", B.nc, 3); attr(nodeProg, "a_h", B.nh, 1);
           gl.drawArrays(gl.TRIANGLES, 0, nodes.length * 6);
@@ -1054,6 +1291,6 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
     FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
     layoutSync, layout, workerSource, load, resolve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
-    arrowPoints, view, slide, injectCss,
+    arrowPoints, view, slide, injectCss, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
   };
 });

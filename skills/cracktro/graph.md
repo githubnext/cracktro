@@ -10,7 +10,7 @@ The pieces:
 |---|---|
 | Layout | [MSAGL](https://github.com/microsoft/msagljs)'s layout engine (`@msagl/core`), vendored as `engine/msagl.js`. It runs only in a dedicated Web Worker, or offline in Node through `graph/layout.mjs`. |
 | Viewer | A Cracktro viewer that can be reskinned. It draws with SVG for small graphs and WebGL for large ones. All DOM is built with the Cracktro UI framework (`CracktroDeck.h` / `CracktroDeck.s`, `--ui-*` tokens). |
-| Precompute | `graph/layout.mjs` writes a layout JSON ahead of time. The slide uses it while it is fresh and lays out again in the worker when it is stale. |
+| Precompute | `graph/layout.mjs` writes the layout ahead of time, as a packed `.cgl` file or JSON. The slide draws it on first entry with no layout wait, and lays out again in the worker only when it is stale. **This is the recommended way to ship any graph.** |
 | Slide | `CracktroGraph.slide()`: a deck slide with story steps that focus nodes, show a caption and zoom. |
 
 ## Rules
@@ -22,6 +22,11 @@ The pieces:
 - **Layout never runs on the page.** `CracktroGraph.layout()` starts a dedicated worker (`new Worker(…, { name:
   "cracktro-graph" })`) that imports `msagl.js` and `graph.js`. There is no main-thread fallback. For a host that
   cannot start that worker, such as a deck opened from `file://`, precompute the layout.
+- **Precompute every graph whose data is known when the deck is built.** A precomputed layout appears instantly:
+  the slide fetches one small file and draws it, with no worker, no `msagl.js` download and no layout wait. A live
+  layout costs from a fraction of a second for small graphs to minutes for bundled massive ones, and it can differ
+  between rehearsal and stage. Keep the graph beside the layout (`precomputed` + `graph`) so a stale layout is caught
+  (see Precomputed layouts). Lay out live only for graphs that are built or edited while the deck runs.
 - Build any extra graph UI with `CracktroDeck.h` / `CracktroDeck.s`, never `innerHTML`.
 
 ## Files
@@ -32,21 +37,25 @@ The pieces:
 | `engine/msagl.js` | Vendored `@msagl/core` IIFE bundle (global `msagl`), generated. The first line records its provenance. |
 | `engine/msagl-LICENSE.txt` | Licenses for every bundled package (MIT, plus Apache-2.0 for `reliable-random`). |
 | `graph/vendor.mjs` | Rebuilds `msagl.js` reproducibly from pinned versions; `--check` verifies the committed file. |
-| `graph/layout.mjs` | Offline precompute CLI with `--check` for CI. |
+| `graph/layout.mjs` | Offline precompute CLI: packed `.cgl` or JSON output, `--check` for CI, re-encodes existing layouts. |
+| `graph/bench.mjs` | Measures fetch, decode, viewer build and first frame of layout files in Chrome. |
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
-| `engine/assets/graph/synthetic-deps.layout.json` | That demo's precomputed layout, written by `graph/synthetic.mjs`. |
+| `engine/assets/graph/synthetic-deps.layout.cgl` | That demo's precomputed packed layout, written by `graph/synthetic.mjs`. |
 | `graph/graph.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
 
 ## Putting a graph on a slide
 
 Load `graph.js` after `runtime.js`. `msagl.js` is loaded by the worker, not by the page, so it needs no
-`<script>` tag; it must sit beside `graph.js`.
+`<script>` tag; it must sit beside `graph.js`. Precompute the layout (Precomputed layouts) and pass it as
+`precomputed`, so the slide shows the graph instantly; the inline `graph` below then only guards against a stale
+layout.
 
 ```js
 const G = window.CracktroGraph;
 CracktroDeck.slide(G.slide({
   id: "deps", title: "Who depends on the API",
-  graph: {                                     // or: precomputed: "assets/graphs/deps.layout.json", src: "deps.json"
+  precomputed: "assets/graphs/deps.layout.cgl", // node <skill-dir>/graph/layout.mjs deps.json --out …/deps.layout.cgl
+  graph: {                                     // the source graph, checked against the layout's key (or src: "deps.json")
     nodes: [{ id: "api", group: "svc" }, { id: "db", shape: "ellipse", group: "data" }, "cache"],
     edges: [["api", "db", "reads"], ["api", "cache"], ["cache", "db"]],
   },
@@ -115,7 +124,7 @@ Force and MDS layouts scatter edges across each other, so `auto` bundles them wh
 `bundled` merges edges that travel together into shared trunks, at about three times the spline cost (2 s for 800
 nodes + edges, 30 s for 1,000 nodes and 1,600 edges). For massive graphs:
 
-1. **Precompute** (next section) so the audience never waits for layout. Precomputing also makes `routing:
+1. **Precompute** (next section) so the audience never waits for layout and the graph appears instantly. Precomputing also makes `routing:
    "bundled"` affordable on thousands of nodes: the starter demo bundles 3,852 edges offline in about a minute.
    Pass `simplify: 2` (or `--simplify 2`) to keep the bundled file small; dense bundles otherwise carry thousands of
    points per edge.
@@ -126,27 +135,46 @@ nodes + edges, 30 s for 1,000 nodes and 1,600 edges). For massive graphs:
 
 ## Precomputed layouts
 
+Precompute by default. A precomputed layout makes the graph appear instantly: the slide skips the worker, the
+`msagl.js` download and the layout itself, and only fetches and draws one file. Write it as a packed `.cgl` file:
+
 ```sh
-node <skill-dir>/graph/layout.mjs graphs/deps.json --out <deck>/assets/graphs/deps.layout.json --direction LR
-node <skill-dir>/graph/layout.mjs graphs/deps.json --out <deck>/assets/graphs/deps.layout.json --check   # CI
+node <skill-dir>/graph/layout.mjs graphs/deps.json --out <deck>/assets/graphs/deps.layout.cgl --direction LR
+node <skill-dir>/graph/layout.mjs graphs/deps.json --out <deck>/assets/graphs/deps.layout.cgl --check   # CI
+node <skill-dir>/graph/layout.mjs old.layout.json --out <deck>/assets/graphs/deps.layout.cgl            # re-encode, no re-layout
 ```
+
+The output format follows the `--out` extension (`.cgl` packed, anything else JSON) or `--format packed|json`.
+Packed layouts are about a quarter of the JSON size, and the WebGL viewer builds its geometry from them directly
+instead of parsing SVG path strings. `--precision <units>` (default `0.01`, lossless) quantizes packed coordinates;
+`0.1` is about 13% smaller again and still sub-pixel at normal zoom. Measured on the starter demo (2,400 nodes, 3,852
+bundled edges; `node graph/bench.mjs`, Chrome with SwiftShader, median of 9 runs, gzip transfer):
+
+| Layout | Bytes | Gzip | Viewer build | Fetch to first frame, loopback | Fetch to first frame, 40 Mbit/s |
+|---|---|---|---|---|---|
+| JSON, before packed support | 2,608,220 | 936,953 | 48 ms | 60 ms | 266 ms |
+| Packed `.cgl` | 703,467 | 502,769 | 10 ms | 37 ms | 144 ms |
+
+The same graph laid out live takes about a minute, which is why it ships precomputed.
 
 Every layout records `key`, a content hash of the format version, the MSAGL version, the graph and the layout
 options, together with the `options` it was made with. Use it on a slide in one of two ways:
 
-- `precomputed: "…layout.json"` alone: the layout is used as it is.
+- `precomputed: "…layout.cgl"` (or `.json`) alone: the layout is used as it is.
 - `precomputed` **and** `graph`: the layout is used while `isStale(layout, graph)` is false. When the graph or
   options have changed, the slide warns (`onStale`), shows "precomputed layout is stale" and lays out again in the
   worker, keeping the precomputed options.
 
 `--check` recomputes only the key and exits 1 when the file is missing or stale. It reuses the stored options unless
 you pass different ones. Run it in CI next to the deck's other checks. The key is computed before label sizing, so a
-layout made in Node matches the browser even though the browser measures text with a canvas. Precompute when the
-graph has more than a few thousand elements, when the deck must work from `file://`, or when the layout must not
-change between rehearsal and stage.
+layout made in Node matches the browser even though the browser measures text with a canvas. Precompute every graph
+that is known when the deck is built. It is required when the deck must work from `file://` (no worker), and it is
+the only way to keep the layout identical between rehearsal and stage.
 
 API equivalents: `graphKey(graph, opts)`, `isStale(layout, graph, opts?)`, `resolve({ graph, layout, precomputed,
-src }, opts)` and `load(url, opts)` (a layout JSON is used as is; anything else is laid out in the worker).
+src }, opts)` and `load(url, opts)` (a packed or JSON layout is used as is; anything else is laid out in the worker).
+`fetchLayout(url)` and `decodeLayout(bytes | text)` read either format, detecting packed files by their magic;
+`encodeLayout(layout, { precision })` writes one.
 
 ## Layout format
 
@@ -159,6 +187,16 @@ directed, bbox: { x, y, w, h }, nodes, edges, diagnostics }`
   `Z`. `arrow` is `[baseX, baseY, tipX, tipY]`.
 
 `validateLayout()` rejects anything else. A layout is plain JSON, so other tools can produce one.
+
+**Packed (`.cgl`)** is the same layout in binary: the bytes `CGLB`, a container version byte (1), three zero bytes, a
+little-endian u32 length and a JSON header holding every non-numeric field (the `key`, `options`, `engine`, ids,
+labels, groups and section sizes), followed by four sections of LEB128 varints: node columns (x, y as deltas, w, h,
+shape, group), edge columns (source, target, arrow flag, op count), path ops (`M`, `L`, `C`, `Z`, one byte each) and
+path coordinates (zigzag deltas, arrowheads included). Coordinates are integers in units of the precision, so the
+default round trip reproduces the JSON exactly, and `isStale` reads the same `key`. `decodeLayout` returns an
+ordinary layout object whose edges build `d` on first read, plus typed `paths` that `edgeGeometry()` turns into
+WebGL buffers without touching strings. A packed file only holds layouts whose paths use absolute `M`, `L`, `C`
+and `Z`, which is everything `layoutSync` writes.
 
 ## Viewer
 
