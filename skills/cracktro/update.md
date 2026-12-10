@@ -27,7 +27,7 @@ scaffolding a replacement talk.
   Replace `<target-tag>` with the returned tag. Check that the release is
   immutable, then review the notes for **all** releases between the current pin
   (exclusive) and the target (inclusive), not just the latest. Check the target
-  release's [API upgrade notes](upgrade-nodes.md) for migration steps, and use
+  release's [release notes](release-notes.md) for migration steps, and use
   linked changelogs or PRs for missing details. Look for new visualizations,
   slide patterns, runtime or build changes, and breaking changes. If the pin
   is already current, skip the version bump. If no suitable release can be
@@ -100,7 +100,9 @@ remake a slide just because it ranked last if its scores are sound.
 
 Follow Story Rank's remake procedure (briefs and preloads per `child-sessions.md`): one child session per selected slide,
 targeting the weakest criterion while preserving the slide ID and verified
-evidence. Re-rank the remade slides and store scores with `rank.mjs store`;
+evidence. The ranking session alone regenerates captions and stores ranks, after
+merging each child (`story-rank.md` §Parallel sessions). Re-rank the remade
+slides from a fresh full-motion extract and store scores with `rank.mjs store`;
 report before and after totals and any remaining weak slides. If the preview
 or ranking prerequisites are unavailable, report the blocker rather than
 guessing scores or remaking slides without evidence.

@@ -325,6 +325,13 @@ that frame without ticking. Looping and typewriter slides must provide a
 synchronous, deterministic `still()` that populates the complete code, map
 and cards; fast-forwarding their clock can land in an erase/retype phase.
 Reuse an entry/reset helper only if it paints the fully populated frame.
+`controller.capture(id, { width, height, image, quality })` prepares the same
+final frame for tools (Story Rank) and returns `{ id, index, final, text,
+image? }`: `final` is `"still"`, `"steps"` (steps and finite timers ran out)
+or `"indeterminate"` (a `tick()` without `still()`), and `image` (a data URL,
+omitted when indeterminate or `image: false`) is painted like a PDF page. It
+restores the shown slide. `controller.motionState()` reports `{ reduced,
+animationsOff, prefersReduced, source }` without changing any preference.
 Prefer batched SVG paths for dense static maps instead of large duplicate
 canvas backing stores. If PDF picture settlement cannot allocate either
 scratch context, export reports an error rather than saving a partial picture;

@@ -487,6 +487,34 @@ declare namespace CracktroDeck {
 
   type ColorVision = "off" | "protan" | "deutan" | "tritan";
 
+  interface MotionState {
+    reduced: boolean;
+    animationsOff: boolean;
+    prefersReduced: boolean;
+    source: "deck" | "system" | "none";
+  }
+
+  interface CaptureOptions {
+    /** Image size in px; default the stage size. */
+    width?: number;
+    height?: number;
+    /** Image MIME type for `canvas.toDataURL`, or false for text only (no pdf.js load). Default "image/png". */
+    image?: string | false;
+    /** Encoder quality for lossy types; default 0.9. */
+    quality?: number;
+  }
+
+  interface Capture {
+    id: string;
+    index: number;
+    /** How the frame is known final: the slide's `still()` drew it, no clock-driven drawing remains after its steps, or neither. */
+    final: "still" | "steps" | "indeterminate";
+    /** The slide element's visible text (`innerText`) at that frame. */
+    text: string;
+    /** Data URL of the painted frame (theme background, grid, red wash and slide), absent when indeterminate or `image` is false. */
+    image?: string;
+  }
+
   interface Controller {
     slides: Slide[];
     rows: Row[];
@@ -533,6 +561,10 @@ declare namespace CracktroDeck {
     voice(on?: boolean): boolean;
     /** Turn animations on (`true`), off (`false`) or toggle them (Q); the choice is remembered. Off applies the deck's reduced-motion rules and finishes CSS animations and transitions at once. Returns whether animations are on. */
     motion(on?: boolean): boolean;
+    /** Read-only: why slide code sees reduced motion. `reduced` is what `reducedMotion()` returns; `animationsOff` is the deck's own setting (Q, a link's motion param, `motion()`); `prefersReduced` is the browser's `prefers-reduced-motion: reduce`; `source` names the cause ("deck" wins over "system"). */
+    motionState(): MotionState;
+    /** Brings one slide (id or index) to the frame a forward viewer ends on, the same way PDF export does: entered from its start, every step taken, timed autoplay run out on an advanced slide clock, a looping or clock-driven slide held at its `still()`, finite animations finished. Returns its visible text and, unless `image` is false, an image data URL; an `indeterminate` frame (a `tick()` without `still()`, or steps or autoplay that never run out) gets no image. The shown slide is restored after; rejects in the reading view or during an export or another capture. */
+    capture(id: string | number, options?: CaptureOptions): Promise<Capture>;
     /** Loads engine/diagnose.js beside runtime.js and attaches it; open the deck with `?diagnose` for source locations and early errors. See diagnose.md. */
     diagnose(): Promise<Diagnostics>;
     /** The step descriptions announced so far (last 50), oldest first. */

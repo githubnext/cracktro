@@ -2,7 +2,7 @@
 
 Rank every slide by storytelling quality, then pick the N worst for a remake. The rubric distils `story-review.md`, the `data-stories.md` review checklist and `visual-language.md` into criteria judged from what the audience sees, without a story dossier. Ranking never replaces stage 7 review of a remade slide.
 
-Tools in `story/`: `rank-extract.js` (page-side extractor and capturer, `window.CracktroRank`), `receive.mjs` (loopback receiver saving what the page POSTs) and `rank.mjs` (`signals`, `rank` and `store` CLI; tests in `rank.test.mjs`). `build/rank.js` holds the rubric criteria and the `#### Rank` field parser.
+Tools in `story/`: `rank-extract.js` (page-side extractor and capturer, `window.CracktroRank`; tests in `rank-extract.test.mjs`), `receive.mjs` (loopback receiver saving what the page POSTs), `rank.mjs` (`signals`, `rank` and `store` CLI; tests in `rank.test.mjs`) and `merge-slides.mjs` (slide-by-slide `slides.md` merge for child branches; see Parallel sessions). The extractor needs a runtime with `controller.capture()` and `controller.motionState()`; with an older runtime it stops and asks for an update (`update.md`). `build/rank.js` holds the rubric criteria and the `#### Rank` field parser.
 
 **Child sessions (mandatory)**: the ranking session only ranks, plans the arc and coordinates. Never remake a slide in it: every remake runs in its own child session (`create_session`, one slide per session; see Remaking the selected slides), even for one slide or in autopilot. A remake reads `deck.js` code, research docs, screenshots and voice-build logs; done inline, several remakes bloat the ranking session's context until it is compacted and loses its ranking state. Reviewers are fresh subagents for the same reason.
 
@@ -20,7 +20,7 @@ re-rank after changes before storing the passing score. Missing or stale
 scores do not pass. The worst-slide selection in step 6 is for remake passes,
 not new slides.
 
-1. **Extract** what each slide shows at its first and last step. From the repository root, start the deck server with the repository as its explicit serve root (so the extractor is fetchable), then open the printed preview URL in the browser canvas:
+1. **Extract** what each slide shows at its first step and at its final frame. From the repository root, start the deck server with the repository as its explicit serve root (so the extractor is fetchable), then open the printed preview URL with `?motion=1` in a dedicated browser-canvas tab used only for ranking (remove any `motion=` from the URL hash, which wins over the query):
 
    ```bash
    node <skill-dir>/serve.mjs --dir <deck> --serve . --port 0                  # run async, attached
@@ -30,22 +30,27 @@ not new slides.
    `<deck>` and `<skill-dir>` are paths relative to the served root. `<rx>` is a free local receiver
    port (for example 4330). Only use this serve root if its files are safe to expose to local clients.
 
+   **Full motion (mandatory)**: ranking judges what a full-motion audience sees. Slides that honour `reducedMotion()` collapse their steps and animation (a four-step build can show one static frame), which would score them as `static`. Before extracting, check `CracktroDeck.deck().motionState()`: `reduced` must be `false`. When `source` is `"deck"`, reload with `?motion=1`; when it is `"system"`, the OS or browser asks for reduced motion and `motion=1` cannot override it: turn the setting off for the ranking browser, or emulate `prefers-reduced-motion: no-preference` for that tab (CDP `Emulation.setEmulatedMedia`, or the browser's rendering emulation), never the viewer's own browser. Do not toggle the deck's animations (Q, `controller.motion`): that persists the viewer's preference. The extractor refuses reduced motion, records the motion state on every record and stops if it changes mid-run. `CracktroRank.start({ accessibility: true })` extracts the reduced variants for a separate accessibility check; `signals` rejects that extract, so it never feeds a rank.
+
    In the page (keep each call short; poll, never block):
 
    ```js
    (0, eval)(await (await fetch("/<skill-dir>/story/rank-extract.js")).text());
-   CracktroRank.start();   // options: { settle, step, maxSteps, cap, only: [ids] }
+   CracktroDeck.deck().motionState(); // { reduced: false, ... } or fix it first
+   CracktroRank.start();   // options: { settle, step, maxSteps, cap, only: [ids], accessibility }
    CracktroRank.state();   // poll until done (about 2 s per slide)
    fetch("http://127.0.0.1:<rx>/extract.json", { method: "POST", body: JSON.stringify(CracktroRank.result()) });
    ```
 
    A full deck is a few hundred KB: always POST it to the receiver (`$TMPDIR/rank/extract.json`), never route it through the agent's context.
-2. **Signals**: `node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --out $TMPDIR/rank/records.json [--fresh]`. It joins each slide with its `slides.md` Summary, Captions, Visualization and stored Rank, marks band headers and the title slide (`kind`), fingerprints each slide, sets `cached` where the stored Rank is current (never with `--fresh`, which ignores stored ranks), adds deterministic flags (below) and prints `judge: <ids>`, the slides to judge. Flags direct attention; they never score.
+
+   `text.first` is the slide entered forwards; `text.last`, `numbers` and `words.last` come from `controller.capture()`, the runtime's PDF final-frame path (every step taken, timed autoplay run out, a looping or clock-driven slide held at its `still()`), so they match what the audience ends on. Each record's `final` says how that frame is known: `still`, `steps`, or `indeterminate` (a `tick()` without `still()`, or steps that never run out); `signals` flags the last `unverified-final`.
+2. **Signals**: `node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --out $TMPDIR/rank/records.json [--fresh]`. It joins each slide with its `slides.md` Summary, Captions, Visualization and stored Rank, marks band headers and the title slide (`kind`), fingerprints each slide, sets `cached` where the stored Rank is current (never with `--fresh`, which ignores stored ranks), adds deterministic flags (below) and prints `judge: <ids>`, the slides to judge. Flags direct attention; they never score. It exits 1 on an extract without motion and final-frame state (taken by an older extractor or runtime) or one taken under reduced motion: re-extract as in step 1. Stored ranks judged before this check may come from reduced-motion or mid-animation text; run one `--fresh` pass (and `store`) to set a verified baseline.
 3. **Judge** every `kind: "slide"` record the `judge:` line lists (all of them with `--fresh`, used when asked to rerank); skip cached ones and give their stored scores to the reviewer only as band context. Use the rubric. Bands are separate (`storytelling.md` "Deck inventory"): batch by band, one band (all its slides, in band order, with each slide's heading and Summary) per fresh reviewer subagent, splitting only bands above about 25 slides, never mixing bands. Give each reviewer this file and the calibration anchors. Each returns a JSON array of `{ id, scores, why, fix }`. One reviewer per batch, never one per criterion.
 4. **Rank**: concatenate the arrays into `scores.json` and run `rank.mjs rank --records records.json --scores scores.json [--worst N] [--json out.json]` (omit `--scores` when every slide is cached). It adds the stored scores of cached slides (`Stored` column: their `ranked` date), rejects unknown, duplicate or missing ids, out-of-range scores and low scores without a `why`, then sorts worst first.
-5. **Confirm** the bottom 1.5×N (and the anchors) with captures of their last step. Use `CracktroRank.shoot([ids])` (poll `state()`), not canvas screenshots: it renders each slide's DOM with the deck's own PDF engine (`CracktroPdf.picture`, lazy-loaded from `pdf.js` beside `runtime.js`) after stepping to the end, calling `still()` and finishing finite animations, and POSTs a 1920×1080 JPEG to the receiver (`$TMPDIR/rank/<id>.jpg`, about 1 s per slide; no repaint waits, stale or mid-transition frames). Then view the files. Pictures omit the deck background and grid; a `tick`-built slide without `still()` may render mid-build, so check it in the canvas. Rescore a slide whose capture contradicts its text-only score (a strong chart the text hides, or a slide that reads well but renders broken), then rerun step 4.
+5. **Confirm** the bottom 1.5×N (and the anchors) with captures of their final frame. Use `CracktroRank.shoot([ids])` (poll `state()`), not canvas screenshots: it calls `controller.capture()`, which brings each slide to its final frame exactly as PDF export does and paints it with the slide's theme background, grid and red wash (`pdf.js`, lazy-loaded beside `runtime.js`), then POSTs a 1920×1080 JPEG to the receiver (`$TMPDIR/rank/<id>.jpg`, about 1 s per slide; no repaint waits, stale or mid-transition frames). `result()` is then `{ saved, indeterminate }`: a slide without a known final frame (a `tick()` without `still()`) gets no JPEG rather than a guessed one; screenshot it in the canvas once its build visibly ends, or ask its author for a `still()`. Then view the files. Rescore a slide whose capture contradicts its text-only score (a strong chart the text hides, or a slide that reads well but renders broken), then rerun step 4.
 6. **Select** the N worst `slide` rows. Take at most three from one band; when a band holds more, keep its three lowest, take the next slide from elsewhere and record the skipped ids.
-7. **Store**: `rank.mjs store --records records.json --scores scores.json` writes a `#### Rank` field (last in the section) for every freshly scored slide and revalidates `slides.md`. Commit it with the change that ranked or remade the slides; a Rank-only diff needs no voice rebuild (Captions are untouched).
+7. **Store**: `rank.mjs store --records records.json --scores scores.json` writes a `#### Rank` field (last in the section) for every freshly scored slide and revalidates `slides.md`. Only the ranking (coordinating) session stores, and only from an extract of the merged deck: never store scores judged before a child's change to that slide landed. Commit it with the change that ranked or remade the slides; a Rank-only diff needs no voice rebuild (Captions are untouched).
 
 Keep records, scores and the ranked table in the session's files folder, never in the repository; `slides.md` keeps only the Rank fields.
 
@@ -81,7 +86,7 @@ fix: Recipe, archetype or technique to apply, plus a new action title.
 
 Total = weighted sum ÷ weighted maximum × 100 (`null` leaves the denominator). Ties: lower `thesis + arc`, then more flags, then id. Scores of 0 or 1 need a one-line `why`; give every slide a one-line `fix` naming the `data-stories.md` §8 recipe, `slide-patterns.md` archetype or `visual-language.md` technique to apply, plus a new action title.
 
-Judge from the record (`text.first`, `text.last`, `steps`, `marks`, `numbers`, `summary`, `captions`, `visualization`, `flags`) plus step 5 captures. Unknown is not zero: when the record cannot show a criterion (a canvas animation with no text), score from a capture rather than guessing low. Use the full range; a decent slide is mostly 2s.
+Judge from the record (`text.first`, `text.last`, `steps`, `marks`, `numbers`, `summary`, `captions`, `visualization`, `flags`, `final`) plus step 5 captures. Unknown is not zero: when the record cannot show a criterion (a canvas animation with no text), score from a capture rather than guessing low. Use the full range; a decent slide is mostly 2s.
 
 **Calibration anchors**: score `#how-prs-land`, `#fuzzy-schedules` and `#week-of-daily-runs` (strong per `data-stories.md`) before each batch and expect totals ≥ 80; otherwise recalibrate. Starter deck: `#feature-data-story`, `#feature-visual-concepts` and `#feature-interaction`. Other decks: three slides the author names as exemplary. A deck's first build has none: score against the rubric alone and say so in the ranked table.
 
@@ -97,6 +102,7 @@ Judge from the record (`text.first`, `text.last`, `steps`, `marks`, `numbers`, `
 | `illustrative-label-hidden` | Notes say illustrative but no label is visible on the slide |
 | `captions-read-slide` | Over 60% of caption vocabulary is printed on the slide |
 | `unclassified-visual` | Numbers or a canvas but no `#### Visualization` field |
+| `unverified-final` | The runtime could not confirm the final frame (`final: "indeterminate"`): `text.last` may be mid-animation; judge from a canvas screenshot of the ended build |
 
 ## Band arc pass
 
@@ -113,3 +119,20 @@ Record the arc (thesis, roles, transitions) with the ranked table in the session
 ## Remaking the selected slides
 
 One child session per slide (`create_session`, one slide each, so the remakes stay independent and each slide's code, research and logs stay out of the ranking session's context; never remake inline, never batch slides into one session). The ranking session reads back only each child's summary (changed ids, Visualization, before and after notes), not its transcript. Run at most two child sessions at a time: each loads the ~2 MB deck, a browser and the voice model, and more exhaust the machine's memory. Start the next session only when one finishes, and merge each finished remake before starting one whose slide neighbours it. Each kickoff gives the slide id, its row (scores, why, fix, flags) and, for continuity, the other slides of its band in band order (id, heading, Summary, Visualization; never slides from another band), and tells the session to follow, in order: `storytelling.md` (stages 3–7 for workflow slides; keep what is true), `data-stories.md` (recipes, review checklist), `visual-language.md` (≥ 3 materially different concepts, then classify the shipped slide in `#### Visualization`), `slide-patterns.md`, `content-rules.md`. Keep the slide's id; update its `slides.md` section and voice clip in the same change; never invent data (keep measured numbers measured, label illustrative ones). Write each kickoff as a brief file with the Slide producer preload list and template in `child-sessions.md`. After the remakes land, rerun steps 1–4 (`signals` lists exactly the changed ids) and step 7, and record the before and after totals.
+
+### Parallel sessions
+
+The ranking session owns every `#### Rank` field and the tracked generated captions (`captions.js`, or `reading.js` in older decks); remake children own their slides' code, canonical `slides.md` fields and voice clips. A child may regenerate captions locally to preview, but never stages or commits them, and never runs `store`. The coordinator merges each child branch, then regenerates captions once (`node <skill-dir>/scaffold.mjs --reading`, or the configured host build) and commits them with the merge.
+
+When `slides.md` already diverged (a Rank-only `store` on the coordinator's branch, slide edits on the child's), merge it slide by slide instead of by hand. During the conflicted or uncommitted `git merge <child>`:
+
+```bash
+f=<slides.md path>; b=$(git merge-base HEAD MERGE_HEAD)
+git show "$b:$f" > "$TMPDIR/base.md"; git show "HEAD:$f" > "$TMPDIR/ours.md"; git show "MERGE_HEAD:$f" > "$TMPDIR/theirs.md"
+node <skill-dir>/story/merge-slides.mjs --base "$TMPDIR/base.md" --ours "$TMPDIR/ours.md" --theirs "$TMPDIR/theirs.md" \
+  [--changed <ids whose deck code the child changed>] --out "$f"
+git checkout --theirs -- <captions.js path>   # either side: it is regenerated next
+node <skill-dir>/scaffold.mjs --reading && git add "$f" <captions.js path>
+```
+
+The tool keeps the coordinator's version and Rank of every slide the child left alone, takes the child's fields for each slide it changed and drops that slide's Rank (stale; the next rank pass judges it again), then validates the result with the `slides.md` parser. It exits 1 without writing when both sides changed the same slide's fields, or both added, removed or reordered slides differently: resolve those sections by hand from the two versions, never by picking a side wholesale. Never hand-edit the generated captions file. Re-extract and re-judge the changed slides before the next `store`.

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RUBRIC, deckBlocks, flags, merge, overlap, rank, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
+import { RUBRIC, deckBlocks, extractErrors, flags, merge, overlap, rank, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -22,6 +22,8 @@ const rec = over => ({
   marks: { svg: 100, canvas: 0, img: 0, code: 0, list: 0 },
   numbers: [],
   text: { first: "", last: "budget meter turns orange at ninety percent" },
+  final: "steps",
+  motion: { reduced: false, animationsOff: false, prefersReduced: false, source: "none" },
   ...over,
 });
 const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
@@ -225,4 +227,14 @@ test("a split deck's source has one block per deck/<id>.js slide file", t => {
   assert.equal(blocks.length, 2);
   assert.match(sourceOf(blocks, null, "b"), /b\(\);/);
   assert.match(sourceOf(blocks, "enter() { a(); }"), /id: "a"/);
+});
+
+test("signals refuses old and reduced-motion extracts and flags unverified final frames", () => {
+  const slides = [{ id: "t", heading: "T", captions: [] }, { id: "s", heading: "S", captions: [] }];
+  assert.deepEqual(extractErrors([rec({ id: "t" }), rec()]), []);
+  assert.throws(() => signals([rec({ motion: undefined })], slides), /without motion or final-frame state \(s\)/);
+  assert.throws(() => signals([rec({ final: undefined })], slides), /re-extract/);
+  assert.throws(() => signals([rec({ motion: { reduced: true, source: "system" } })], slides), /accessibility review is not a ranking input/);
+  const { records } = signals([rec({ id: "t", index: 0, final: "indeterminate" }), rec({ final: "indeterminate", animated: true })], slides);
+  assert.deepEqual(records.map(r => [r.final, r.flags.includes("unverified-final")]), [["indeterminate", true], ["indeterminate", true]]);
 });

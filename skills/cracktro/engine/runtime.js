@@ -8595,26 +8595,92 @@
         } catch {}
       await pdfFrame();
     };
-    async function pdfPage(lib, n, out) {
+    // Brings slide n to the frame a forward viewer ends on: entered from its start, every step taken and timed
+    // autoplay run out on an advanced slide clock, a looping or clock-driven slide held at its still(). Says how that
+    // frame is known to be final: "still" (the slide drew it), "steps" (no clock-driven drawing remains) or
+    // "indeterminate" (a tick() without still(), or steps or autoplay that never ran out).
+    /** @returns {Promise<"still" | "steps" | "indeterminate">} */
+    async function finishSlide(n) {
       const s = slides[n];
       pdfStill = false;
-      show(n, true);
+      show(n, true, 1);
       await pdfFrame();
-      for (let k = 0; k < 60 && s.onNext?.(); k++) {
-        clockOff -= 4000;
+      let done = false;
+      for (let k = 0; k < 120; k++) {
+        const r = s.remaining?.() || 0;
+        if (Number.isFinite(r) && r > 0) clockOff -= r + 50;
+        else if (s.onNext?.()) clockOff -= 4000;
+        else {
+          done = true;
+          break;
+        }
         await pdfFrame();
       }
+      /** @type {"still" | "steps" | "indeterminate"} */
+      let final = done && !s.tick ? "steps" : "indeterminate";
       // a looping slide would wrap past its end: it shows its finished frame itself
       if (s.still) {
         s.still();
         pdfStill = true;
-      } else clockOff -= 60000; // timed steps and tick-driven builds run to their end
+        if (done) final = "still";
+      }
       await pdfFrame();
       await pdfSettle(s.el);
       await pdfSettle(wash);
       await pdfFrame(); // the background repaints with the slide's theme
+      return final;
+    }
+    async function pdfPage(lib, n, out) {
+      const s = slides[n];
+      if ((await finishSlide(n)) === "indeterminate" && !s.still) {
+        clockOff -= 60000; // best effort: tick-driven builds run a minute ahead
+        await pdfFrame();
+        await pdfSettle(s.el);
+      }
       await paintSlideFrame(lib, s, out);
       return { jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) };
+    }
+    // controller.capture: one slide's final frame, text and optional image, with the shown slide restored after.
+    let capBusy = false;
+    /** @type {CracktroDeck.Controller["capture"]} */
+    async function captureSlide(id, opts = {}) {
+      const { width = W, height = H, image = "image/png", quality = 0.9 } = opts;
+      const n = typeof id === "number" ? id : slides.findIndex(s => s.id === id);
+      if (!slides[n]) throw new Error(`CracktroDeck: no slide ${typeof id === "number" ? id : `#${id}`}`);
+      if (readingMode) throw new Error("CracktroDeck: switch to stage mode to capture a slide");
+      if (capBusy || pdfBusy || vidRun) throw new Error("CracktroDeck: finish the current export or capture first");
+      capBusy = true;
+      const back = cur,
+        loud = config.sound && !sfx.muted;
+      /** @type {HTMLCanvasElement | null} */
+      let out = null;
+      try {
+        const lib = image ? await loadSlideRenderer() : null;
+        if (kiosk) setKiosk(false);
+        setInk(null);
+        setZoom(false);
+        if (loud) applySound(false);
+        pdfBusy = true;
+        const final = await finishSlide(n),
+          s = slides[n];
+        /** @type {CracktroDeck.Capture} */
+        const res = { id: s.id || "", index: n, final, text: s.el.innerText || "" };
+        if (lib && final !== "indeterminate") {
+          out = /** @type {HTMLCanvasElement} */ (h("canvas", { width, height }));
+          await paintSlideFrame(lib, s, out);
+          res.image = out.toDataURL(String(image), quality);
+        }
+        return res;
+      } finally {
+        if (out) out.width = out.height = 0;
+        pdfStill = false;
+        if (pdfBusy) {
+          pdfBusy = false;
+          if (back >= 0) show(back, true);
+        }
+        if (loud) applySound(true);
+        capBusy = false;
+      }
     }
     /**
      * @param {NonNullable<Window["CracktroPdf"]>} lib
@@ -9962,6 +10028,13 @@
       captions: on => setCap((capPref = on ?? !capOn)),
       voice: on => setVoice((voicePref = (on ?? !voiceOn) && VOICE)),
       motion: on => setMotion(on ?? motionOff),
+      motionState: () => ({
+        reduced: reducedMotion(),
+        animationsOff: motionOff,
+        prefersReduced: osReduced.matches,
+        source: motionOff ? "deck" : osReduced.matches ? "system" : "none",
+      }),
+      capture: captureSlide,
       diagnose: () => (diagnoseApi ??= loadDiagnose().catch(e => { diagnoseApi = null; throw e; })),
       announcements: () => stepLog.map(d => ({ ...d, shown: [...d.shown], hidden: [...d.hidden] })),
     };
