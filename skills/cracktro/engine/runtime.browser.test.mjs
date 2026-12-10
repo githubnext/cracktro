@@ -138,7 +138,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   const workspace = resolve(tmpdir(), `.crb-${randomBytes(4).toString("hex")}`);
   mkdirSync(workspace);
   const starter = new Map([
-    ["/starter.js", starterDeck("Reveal tutorial", false, "dark")],
+    ["/starter.js", starterDeck("Reveal tutorial")],
     ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
   ]);
   const server = createServer((req, res) => {
@@ -194,7 +194,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   }
   try {
     await t.test("default starter uses reveal while preserving its chart and live map steps", async () => {
-      const p = await page("tutorial?motion=off", 1600, 900);
+      const p = await page("tutorial?motion=off", 1600, 900, [{ name: "prefers-color-scheme", value: "dark" }]);
       const go = id => p.evaluate(async id => {
         const deck = CracktroDeck.deck();
         deck.go(deck.list().find(slide => slide.id === id).index, { restart: true });
@@ -708,6 +708,43 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.zoomed, true);
       assert.equal(result.ctrl4, false);
       assert.equal(result.spot, false);
+    });
+    await t.test("classic starter skins render solid canvases and temporarily override auto mode", async () => {
+      const p = await page("tutorial?motion=off&skin=all-white", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const probe = () => p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        await deck.whenSettled();
+        const pixels = selector => {
+          const canvas = document.querySelector(selector);
+          return canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+        };
+        const bg = pixels("canvas.cr-bg");
+        const pixel = [...bg.slice(0, 4)];
+        return {
+          skin: deck.skin(), scheme: deck.scheme(), pixel,
+          solid: bg.every((channel, i) => channel === pixel[i % 4]),
+          gridless: pixels("canvas.cr-gridc").every(channel => channel === 0),
+          switchDisabled: document.querySelector(".cr-smp-scheme").disabled,
+        };
+      });
+      assert.deepEqual(await probe(), {
+        skin: "all-white", scheme: "light", pixel: [255, 255, 255, 255], solid: true, gridless: true, switchDisabled: true,
+      });
+      await p.evaluate(() => {
+        const deck = CracktroDeck.deck();
+        deck.scheme("light");
+        deck.skin("all-dark");
+        deck.go(deck.list().find(slide => slide.id === "design-a-theme").index);
+      });
+      assert.deepEqual(await probe(), {
+        skin: "all-dark", scheme: "dark", pixel: [13, 17, 23, 255], solid: true, gridless: true, switchDisabled: true,
+      });
+      await p.evaluate(() => CracktroDeck.deck().skin("night"));
+      assert.equal(await p.evaluate(() => CracktroDeck.deck().scheme()), "light", "leaving the classic skin restores the viewer's pick");
+      await p.evaluate(() => {
+        CracktroDeck.deck().scheme(null);
+        localStorage.removeItem("aw-skin");
+      });
     });
     await t.test("the author's scheme picks light or dark bands; the viewer's preference and skins never switch it", async () => {
       const probe = () => {

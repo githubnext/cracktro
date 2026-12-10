@@ -146,8 +146,8 @@ declare namespace CracktroDeck {
   /** A data-only look (T, ?skin=<name>): theme overlays in order band < dark or light (by the band's own flag) < bands[group]; `light` itself never changes. In light mode a band authored dark takes its derived light theme, then `light`. A dual skin sets both `dark` and `light`; omit `light` to derive it. */
   interface Skin {
     title?: string;
-    /** "light" forces light mode while the skin is active, in any deck scheme (e.g. a projector or print look). */
-    scheme?: "light";
+    /** "light" forces light mode in any deck; "dark" forces dark mode in an auto deck without changing authored light bands. */
+    scheme?: "dark" | "light";
     /** One line shown in the switch toast and the share dialog. */
     summary?: string;
     band?: Partial<Theme>;
@@ -507,7 +507,7 @@ declare namespace CracktroDeck {
     skin(name?: string): string;
     skins(): string[];
     /**
-     * The colour mode in effect: "light" under scheme "light", scheme "auto" while the viewer prefers (or picks) light, or a skin with scheme "light"; else
+     * The colour mode in effect: "light" under scheme "light", a skin with scheme "light", or scheme "auto" while the viewer prefers (or picks) light and the skin does not force dark; else
      * "dark". Under scheme "auto", `scheme("light")` or `scheme("dark")` picks a mode like the slide map's switch and `scheme(null)` follows the system again;
      * other schemes ignore the argument. A color-vision enhancement forces dark in auto decks unless the skin forces light. Returns the mode now in effect.
      */
