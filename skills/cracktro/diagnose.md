@@ -118,7 +118,7 @@ the element, or the slide module file) and `hint`.
 | `overlap` | Two legible text elements share space. Mid-animation findings carry `transient`, `cause` (the animation, its keyframes and timing) and `duration`. | Error when settled, or when transient for ≥100 ms with a cause; otherwise warning. |
 | `covered` | An opaque painted box sits in front of text (stacking order). | As `overlap`. |
 | `clipped` | `by` is the ancestor whose `overflow`/`clip-path` cuts the text; `visibleFraction` gives how much is still visible. | Error when settled and the ancestor does not scroll. |
-| `text-overflow` | Text spills out of its own box (`spill` in design pixels). | Error when settled. |
+| `text-overflow` | HTML text spills out of its own box (`spill` in design pixels). SVG text has no equivalent layout box; clipping is reported separately. | Error when settled. |
 | `offstage` | A visible element extends beyond the 1920×1080 stage. | Error when settled; warning mid-animation (entrances often start off-stage). |
 | `flicker` | An element is visible, disappears between consecutive sub-steps, then returns. `visibleAt`, `firstSeen` and `reappears` give the addresses. | Error. |
 | `missing-asset` | An image failed to load, or the slide's network request returned 4xx/5xx. | Error. |
@@ -240,6 +240,9 @@ conclusive.
 - Source locations need `?diagnose` from page load. For decks built with a
   bundler, they point at the served file, without source maps.
 - Diagnostics assume the 1920×1080 stage of the default layout.
+- SVG text is not checked for overflow against a surrounding shape, since SVG
+  shapes do not define text layout boxes. Actual ancestor clipping can still
+  be reported.
 - `scan` does not report an element that is clipped away completely, because
   it only checks elements that are still visible. Use `explain` on the element to get the
   clipping ancestor.
