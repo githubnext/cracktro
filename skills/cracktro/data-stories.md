@@ -38,7 +38,7 @@ Default idioms per audience task below; for materially different alternatives pe
 | Flow through stages | Sorted horizontal bars with conversion labels; alluvial only if outcomes branch | Design judgement (alluvial: Rosvall & Bergstrom 2010). |
 | Counts people should feel | Unit chart (one identical icon or cell per item) | Icons that represent data cost nothing and engage (Haroz et al. 2015). |
 | Compare several states precisely | Small multiples or overlaid traces | More accurate than animation (Robertson et al. 2008). |
-| Who depends on, calls or owns what | Network graph with `focus` steps (`graph.md`); a hand-placed SVG below about 15 nodes | Design judgement. Node position is computed and carries no value; put the measure on group, size or a caption. |
+| Who depends on, calls or owns what | Network graph with `focus` steps (`graph.md`); a static diagram (`diagram-layout.md`) below about 40 nodes | Design judgement. Node position is computed and carries no value; put the measure on group, size or a caption. |
 | Trend shape in a sentence | Sparkline | Sparklines have a minimum useful height (Heer et al. 2009). |
 
 Rules:

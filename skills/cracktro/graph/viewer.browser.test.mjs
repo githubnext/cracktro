@@ -1,7 +1,8 @@
 // Real-browser check of the graph viewer: MSAGL lays out in a dedicated Worker (never on the page), the viewer is built
 // with the Cracktro UI framework (CracktroDeck.h / .s from runtime.js) in both SVG and WebGL, the toolbar search selects
 // nodes, full screen moves the viewer into a viewport overlay and back, a slide reuses a fresh precomputed layout
-// (JSON or packed .cgl) but re-lays out a stale one, and a tour compiles in the worker and plays back along its route. Needs Chrome or Chromium.
+// (JSON or packed .cgl) but re-lays out a stale one, a tour compiles in the worker and plays back along its route, and
+// avatar, Octicon and evidence nodes draw in both renderers. Needs Chrome or Chromium.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -18,9 +19,13 @@ const FILES = new Map([
   ["/graph.js", file("../engine/graph.js")],
   ["/pre.json", JSON.stringify(PRE)],
   ["/pre.cgl", Buffer.from(Graph.encodeLayout(PRE))],
+  ["/avatar.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#ff0000"/></svg>'],
 ]);
+const EV = { kind: "issue", title: "Tracking issue", lines: ["Ship it"], first: 1, href: "https://github.com/o/r/issues/1" };
+const MEDIA = { nodes: [{ id: "mona", label: "Mona", image: "/avatar.svg" }, { id: "gone", image: "/missing.png" }, { id: "pr", icon: "pr", evidence: EV }, { id: "bot", icon: "copilot", shape: "circle" }],
+  edges: [["mona", "pr"], ["gone", "pr"], ["pr", "bot"]] };
 const HTML = `<!doctype html><meta charset="utf-8">
-<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div>
+<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div><div id="m" style="width:600px;height:400px"></div><div id="n" style="width:600px;height:400px"></div>
 <script>
 // Count main-thread MSAGL: the page must never define it.
 Object.defineProperty(window, "msagl", { set() { window.__msaglOnPage = true; }, get() { return undefined; }, configurable: true });
@@ -34,7 +39,8 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
 }, async () => {
   const server = createServer((req, res) => {
     const body = FILES.get(String(req.url));
-    res.setHeader("Content-Type", body ? (String(req.url).endsWith(".js") ? "text/javascript" : "application/json") : "text/html");
+    const u = String(req.url);
+    res.setHeader("Content-Type", body ? (u.endsWith(".js") ? "text/javascript" : u.endsWith(".svg") ? "image/svg+xml" : "application/json") : "text/html");
     res.end(body ?? HTML);
   });
   await new Promise(done => server.listen(0, "127.0.0.1", () => done(undefined)));
@@ -170,6 +176,29 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         };
         ws.leave();
         out.screenLeft = { layers: document.querySelectorAll(".cg-screen").length, back: ws.el.contains(ws.viewer.el), pe: stage.style.pointerEvents + ss.style.pointerEvents };
+        const ml = await G.layout(${JSON.stringify(MEDIA)}), opened = [];
+        const mv = G.view(document.getElementById("m"), ml, { renderer: "webgl", onOpen: n => opened.push(n.id) });
+        for (let i = 0; i < 100 && mv.textures().loaded + mv.textures().failed < 2; i++) await new Promise(r => setTimeout(r, 50));
+        const mgl = mv.el.querySelector("canvas").getContext("webgl"), mc = mv.camera(), mr = mv.el.getBoundingClientRect();
+        const at = id => { const n = ml.nodes.find(x => x.id === id); return [(n.x - mc.x) * mc.k + mr.width / 2, (n.y - mc.y) * mc.k + mr.height / 2]; };
+        mv.select("mona"); mv.resize(); await new Promise(r => requestAnimationFrame(r));
+        const pixel = id => { const [x, y] = at(id), d = mgl.drawingBufferWidth / mr.width, p = new Uint8Array(4); mgl.readPixels(Math.round(x * d), Math.round(mgl.drawingBufferHeight - y * d), 1, 1, mgl.RGBA, mgl.UNSIGNED_BYTE, p); return [...p]; };
+        const red = p => p[0] > 200 && p[1] < 60 && p[2] < 60 && p[3] > 200;
+        out.media = { textures: mv.textures(), avatar: red(pixel("mona")), fallback: !red(pixel("gone")) && pixel("gone")[3] > 0, evb: mv.el.querySelectorAll(".cr-evb").length };
+        const [px0, py0] = at("pr");
+        mv.el.dispatchEvent(new PointerEvent("pointermove", { clientX: mr.left + px0, clientY: mr.top + py0, bubbles: true }));
+        out.media.pointer = mv.el.classList.contains("cg-open");
+        mv.select("pr"); mv.el.focus();
+        mv.el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        out.media.opened = opened.join();
+        out.media.describe = mv.describe();
+        mv.destroy();
+        const sv = G.view(document.getElementById("n"), ml, { renderer: "svg" }), mona = ml.nodes.find(x => x.id === "mona");
+        const monaT = [...sv.el.querySelectorAll(".cg-t")].find(t => t.textContent === "Mona");
+        out.svgMedia = { patterns: sv.el.querySelectorAll("pattern image").length, filled: sv.el.querySelectorAll('.cg-n[style*="url("]').length, icons: sv.el.querySelectorAll(".cg-i").length,
+          dashed: sv.el.querySelectorAll(".cg-n.cg-ev").length, below: +monaT.getAttribute("y") > mona.y + mona.h / 2 };
+        sv.focus(["pr"], { neighbors: true, animate: false });
+        out.svgMedia.lit = sv.el.querySelectorAll(".cg-i.on").length;
         out.msaglOnPage = !!window.__msaglOnPage;
         return out;
       })()`,
@@ -204,6 +233,10 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
     assert.deepEqual(r.screen, { fills: true, under: true, through: true, hit: true, clear: true }, "a screen slide's viewer fills the window under the stage, which lets pointer events through, and frames below the inset");
     assert.deepEqual(r.screenLeft, { layers: 0, back: true, pe: "" }, "leaving puts the viewer back in its slide and restores the stage");
+    assert.deepEqual(r.media, { textures: { entries: 4, cell: 128, size: 256, loaded: 1, failed: 1, dropped: 0 }, avatar: true, fallback: true, evb: 1, pointer: true, opened: "pr", describe: r.media.describe },
+      "WebGL draws a loaded avatar from the atlas, keeps the plain fill for a failed one, and an evidence node shows a pointer and opens on Enter");
+    assert.match(r.media.describe, /Enter shows evidence/);
+    assert.deepEqual(r.svgMedia, { patterns: 2, filled: 2, icons: 2, dashed: 1, below: true, lit: 2 }, "SVG fills image nodes with patterns, draws Octicons, dashes evidence nodes and puts media labels below");
     assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
   } finally {
     await browser.close();

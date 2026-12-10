@@ -2,7 +2,8 @@
 
 `engine/graph.js` (`window.CracktroGraph`) puts node-and-link graphs on slides: dependency graphs, call graphs,
 service maps, package trees, knowledge graphs. It is built for **massive graphs**, meaning thousands to tens of
-thousands of nodes. Small diagrams still work, but a hand-placed SVG is often clearer below about 15 nodes.
+thousands of nodes. Small diagrams still work, but below about 40 nodes a static diagram is often clearer: lay it out at authoring
+time with `graph/diagram.mjs` (`diagram-layout.md`).
 
 The pieces:
 
@@ -38,13 +39,14 @@ The pieces:
 | `engine/msagl-LICENSE.txt` | Licenses for every bundled package (MIT, plus Apache-2.0 for `reliable-random`). |
 | `graph/vendor.mjs` | Rebuilds `msagl.js` reproducibly from pinned versions; `--check` verifies the committed file. |
 | `graph/layout.mjs` | Offline precompute CLI: packed `.cgl` or JSON output, `--check` for CI, re-encodes existing layouts. |
+| `graph/diagram.mjs` | Authoring-time layout of static diagrams into slide SVG (`diagram-layout.md`). |
 | `graph/bench.mjs` | Measures fetch, decode, viewer build and first frame of layout files in Chrome. |
 | `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
 | `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
 | `graph/flow.mjs` | Generator for the starter deck's small SVG demo, a SYNTHETIC release pipeline (see Starter demo). |
 | `engine/assets/graph/flow.layout.cgl`, `…/flow.tour.json`, `…/flow.split.json` | That demo's precomputed layered layout, compiled tour and stage split, written by `graph/flow.mjs`. |
-| `graph/graph.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
+| `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
 
 ## Putting a graph on a slide
 
@@ -221,8 +223,21 @@ node <skill-dir>/graph/flow.mjs --check   # exits 1 when the committed layout, t
 
 `{ nodes?, edges, directed? }` or a bare edge list `[[source, target, label?], …]`.
 
-- Node: an id string, or `{ id, label?, group?, color?, shape?, w?, h?, data? }`. Shapes: `box` (default), `round`,
-  `ellipse`, `circle`, `diamond`, `point`. `group` picks a palette color and `color` overrides it.
+- Node: an id string, or `{ id, label?, group?, color?, shape?, image?, icon?, evidence?, w?, h?, data? }`. Shapes:
+  `box` (default), `round`, `ellipse`, `circle`, `diamond`, `point`. `group` picks a palette color and `color`
+  overrides it.
+- **Avatar nodes.** `image` is a URL, for example `https://avatars.githubusercontent.com/u/<id>?s=96`. A node with an
+  image defaults to `shape: "circle"`. Its picture is cropped to cover the shape, and its label sits below the shape.
+  Media nodes are `mediaSize` (default 40) layout units square, so MSAGL routes edges to the circle itself. Labels
+  below a node are not layout obstacles, so leave `layerSep` room for them.
+- **Octicon nodes.** `icon` names a Cracktro Octicon (`CracktroDeck.aw.icons`, for example `pr`, `issue`, `repo`,
+  `person`, `copilot`). In a `box` or `round` node, the icon sits before the label and widens the node. In a
+  `circle`, `ellipse` or `diamond` node, it fills the centre like an avatar. Unknown names warn and draw nothing.
+  When a node has both `image` and `icon`, the image wins.
+- **Evidence nodes.** `evidence` is a `CracktroDeck.evidence` config (`{ kind, title, lines, first, href, … }`). The
+  node draws with a dashed border and a pointer cursor. Clicking it, or pressing Enter on the selected node, opens
+  the deck's Show evidence panel. An invalid config warns and the node stays plain. `normalize` drops a non-object
+  `evidence` with a diagnostic.
 - Edge: `[source, target, label?]` or `{ source, target, label?, group?, directed? }`. Edges to unknown ids create
   those nodes unless `strict: true`.
 - `normalize()` never throws on bad input. It drops or merges entries and lists what it changed in `diagnostics`.
@@ -236,6 +251,7 @@ node <skill-dir>/graph/flow.mjs --check   # exits 1 when the committed layout, t
 | `direction` | `TB`, `LR`, `BT`, `RL` | `TB` (layered only) |
 | `nodeSep`, `layerSep` | numbers | MSAGL defaults |
 | `shape`, `fontSize`, `padding`, `minWidth`, `minHeight` | node sizing | `box`, 14, 10, 24, 20 |
+| `mediaSize` | side of image and centred-icon nodes, in layout units | `40` |
 | `simplify` | number (layout units) | `0.5`: routed polylines drop points closer than this to the drawn line; `0` keeps every point |
 | `signal` | `AbortSignal` | Cancels the worker. |
 
@@ -278,6 +294,10 @@ bundled edges; `node graph/bench.mjs`, Chrome with SwiftShader, median of 9 runs
 | JSON, before packed support | 2,608,220 | 936,953 | 48 ms | 60 ms | 266 ms |
 | Packed `.cgl` | 703,467 | 502,769 | 10 ms | 37 ms | 144 ms |
 
+These numbers were measured before the demo's nodes gained Octicon chips. The icon names add 58 kB (8 kB gzipped),
+and the wider chips re-route the bundles. The current file is 914,980 bytes (642,525 gzipped) and takes 25 ms from
+fetch to first frame on loopback, or 177 ms at 40 Mbit/s.
+
 The same graph laid out live takes about a minute, which is why it ships precomputed.
 
 Every layout records `key`, a content hash of the format version, the MSAGL version, the graph and the layout
@@ -304,8 +324,9 @@ src }, opts)` and `load(url, opts)` (a packed or JSON layout is used as is; anyt
 `{ format: "cracktro-graph-layout", version: 1, key, options, engine: { name, version, algorithm, routing, ms },
 directed, bbox: { x, y, w, h }, nodes, edges, diagnostics }`
 
-- Node: `{ id, x, y, w, h, shape, label, group?, color?, data? }`, where `x` and `y` are the center and y grows
-  downward.
+- Node: `{ id, x, y, w, h, shape, label, group?, color?, image?, icon?, evidence?, data? }`, where `x` and `y` are
+  the center and y grows downward. In packed files, `image`, `icon` and `evidence` travel in the header with the
+  other per-node extras. They are part of `key` only when a graph uses them, so existing keys do not change.
 - Edge: `{ source, target, d, arrow?, label?, lx?, ly?, group? }`. `d` is an SVG path using only `M`, `L`, `C` and
   `Z`. `arrow` is `[baseX, baseY, tipX, tipY]`.
 
@@ -325,7 +346,7 @@ and `Z`, which is everything `layoutSync` writes.
 
 `CracktroGraph.view(el, layout, opts)` mounts a viewer and returns
 `{ el, renderer, layout, fit(), zoom(f), select(id), focus(ids, { neighbors, zoom, padding, animate, fit }),
-caption(text), play(stop, opts), camera(), visible(), describe(), resize(), fullscreen(on?), isFullscreen(), destroy() }`. `focus` takes node ids and `{ group }` entries.
+caption(text), play(stop, opts), camera(), visible(), describe(), resize(), fullscreen(on?), isFullscreen(), textures(), destroy() }`. `focus` takes node ids and `{ group }` entries.
 
 - **Renderer.** `renderer: "auto" | "svg" | "webgl"`. Auto switches to WebGL above `threshold` (default 1,500
   nodes + edges) and falls back to SVG when WebGL is unavailable. SVG is crisp and inspectable. WebGL draws signed
@@ -362,7 +383,16 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
   nothing.
   The host is `role="application"`, and selections are announced in an `aria-live` region. `describe()` gives a
   text summary for the reading view.
-- `onSelect(node | null)` reports selections.
+- `onSelect(node | null)` reports selections. `onOpen(node)` runs when an `evidence` node is clicked or opened with
+  Enter. Outside a deck built with `CracktroDeck.create()`, there is no evidence panel, so this is the hook.
+- **Images and icons.** SVG fills a media shape with one `<pattern>` per URL. WebGL packs every distinct image and
+  icon into one texture atlas, with 128 px cells (32 px when there are many) in a texture of at most 2,048 px, then
+  samples it in the node shader. The shape's fill shows until a picture loads, and stays if the picture fails.
+  Entries past the atlas's capacity keep their plain fill and warn. Images load at most 8 at a time with
+  `crossOrigin="anonymous"`, so they must come from the deck's origin, a `data:` URL, or a host that sends CORS
+  headers. GitHub avatars do. `textures()` returns the atlas counters `{ entries, cell, size, loaded, failed,
+  dropped }`, or `null` with the SVG renderer. Selection, focus and dimming apply to pictures and icons the same way
+  as to plain fills.
 
 ## Skins
 

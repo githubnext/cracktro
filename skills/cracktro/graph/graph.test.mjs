@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Graph, msagl, readLayout, run } from "./layout.mjs";
-import { BRIDGES, deps, facts, HUBS, LAYOUT_FILE, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
+import { BRIDGES, deps, facts, HUBS, ICONS, LAYOUT_FILE, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
 import * as Flow from "./flow.mjs";
 import { run as tourCli } from "./tour.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
@@ -76,6 +76,31 @@ test("layoutSync lays out a labelled DAG with arrows, curves and stable keys", (
   assert.equal(typeof l.edges[0].lx, "number");
   assert.ok(l.bbox.w > 0 && l.bbox.h > 0);
   assert.throws(() => Graph.layoutSync(msagl(), graph, { direction: "UP" }), /unknown direction/);
+});
+
+test("avatar and icon nodes size for MSAGL so edges meet the circle, and their fields key, lay out and pack", () => {
+  const ev = { kind: "issue", title: "Issue", lines: ["x"], first: 1, href: "https://github.com/o/r/issues/1" };
+  const graph = { nodes: [{ id: "mona", image: "https://avatars.githubusercontent.com/u/1?s=96" }, { id: "pr", icon: "pr", evidence: ev }, { id: "bot", icon: "copilot", shape: "circle" }],
+    edges: [["mona", "pr"], ["pr", "bot"]] };
+  const l = Graph.layoutSync(msagl(), graph);
+  const n = Object.fromEntries(l.nodes.map((/** @type {any} */ x) => [x.id, x]));
+  assert.deepEqual([n.mona.shape, n.mona.w, n.mona.h, n.mona.image], ["circle", 40, 40, graph.nodes[0].image], "an image node defaults to a 40 px circle");
+  assert.deepEqual([n.bot.w, n.bot.h, n.bot.icon], [40, 40, "copilot"], "an icon in a circle is a media node too");
+  const plain = Graph.layoutSync(msagl(), { nodes: [{ id: "pr" }], edges: [] }).nodes[0];
+  assert.equal(n.pr.w - plain.w, 22, "an icon in a box widens it by the icon and its gap");
+  assert.deepEqual([n.pr.shape, n.pr.evidence], ["box", ev]);
+  const [mx, my] = /** @type {number[]} */ (l.edges[0].d.match(/^M([-\d.]+),([-\d.]+)/).slice(1).map(Number));
+  assert.ok(Math.abs(Math.hypot(mx - n.mona.x, my - n.mona.y) - 20) < 0.6, "the edge leaves the avatar from its circle");
+  const [, , tx, ty] = l.edges[1].arrow;
+  assert.ok(Math.abs(Math.hypot(tx - n.bot.x, ty - n.bot.y) - 20) < 0.6, "the arrow tip lands on the icon circle");
+  assert.ok(l.bbox.y + l.bbox.h >= n.bot.y + 20 + 22 - 0.01, "the bounding box keeps the label below a media node");
+  const base = { nodes: [{ id: "a" }], edges: [] };
+  assert.notEqual(Graph.graphKey({ nodes: [{ id: "a", image: "x.png" }], edges: [] }), Graph.graphKey(base));
+  assert.notEqual(Graph.graphKey({ nodes: [{ id: "a", icon: "pr" }], edges: [] }), Graph.graphKey({ nodes: [{ id: "a", icon: "issue" }], edges: [] }));
+  assert.equal(Graph.isStale(l, graph), false);
+  assert.equal(Graph.isStale(l, { ...graph, nodes: [{ ...graph.nodes[0], image: "other.png" }, ...graph.nodes.slice(1)] }), true, "a new avatar URL is a new layout");
+  assert.equal(JSON.stringify(Graph.decodeLayout(Graph.encodeLayout(l))), JSON.stringify(l), ".cgl keeps image, icon and evidence (node extras)");
+  assert.match(Graph.normalize({ nodes: [{ id: "a", evidence: "yes" }] }).diagnostics[0], /evidence must be/);
 });
 
 test("small undirected graphs bundle their edges into simplified single-move paths", () => {
@@ -311,6 +336,13 @@ test("the #feature-graph demo data is deterministic and its committed layout is 
   assert.equal(Graph.isStale(layout, g, OPTIONS), false, "re-run node graph/synthetic.mjs");
   assert.equal(synthetic(["--check"]), 0);
   assert.equal(layout.nodes.length, g.nodes.length);
+  const runtime = read(new URL("../engine/runtime.js", import.meta.url));
+  const known = new Set(runtime.slice(runtime.indexOf("const AW_ICONS = {")).match(/^ {4}(\w+): \[/gm)?.map(m => m.trim().slice(0, -3)));
+  const icons = new Set(g.nodes.map(n => n.icon));
+  assert.deepEqual([...icons].sort(), [...new Set([...Object.values(ICONS), "star", "branch"])].sort(), "a mix of Octicons: one per team, stars for hubs, branches for bridges");
+  for (const i of icons) assert.ok(known.has(i), `${i} is a Cracktro Octicon`);
+  assert.ok(HUBS.every(id => g.nodes.find(n => n.id === id)?.icon === "star"));
+  assert.deepEqual(layout.nodes.map((/** @type {any} */ n) => n.icon), g.nodes.map(n => n.icon), "the packed layout carries every icon");
 });
 
 test("the #feature-graph story quotes the synthetic graph's own numbers and ids", () => {

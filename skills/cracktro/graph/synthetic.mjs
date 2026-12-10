@@ -32,6 +32,10 @@ const WORDS = ["api", "auth", "cache", "cli", "codec", "config", "cron", "diff",
 export const HUBS = ["core/log", "core/config", "core/http", "core/trace"];
 // The only dependencies that cross into or out of payments.
 export const BRIDGES = [["payments/ledger", "core/log"], ["web/checkout", "payments/api"]];
+// A Cracktro Octicon per team (CracktroDeck.aw.icons), drawn in each package's node chip before its label; the core
+// hubs are stars and the packages at either end of a payments bridge are branches.
+export const ICONS = { core: "package", web: "globe", data: "file", search: "tag", mobile: "person", infra: "shieldCheck", ml: "copilot", payments: "lock" };
+const iconOf = (/** @type {string} */ id) => HUBS.includes(id) ? "star" : BRIDGES.flat().includes(id) ? "branch" : ICONS[/** @type {keyof typeof ICONS} */ (id.split("/")[0])];
 
 // The #feature-graph tour, one stop per press, precompiled into TOUR_FILE with MSAGL (pageRank, shortest drawn paths
 // and a camera route along the routed edge curves). Its numbers match facts(), MSAGL's pageRank top four are HUBS,
@@ -39,7 +43,7 @@ export const BRIDGES = [["payments/ledger", "core/log"], ["web/checkout", "payme
 export const TOUR = {
   // The state the slide opens in, before the first press: zoomed in on the dense middle of the graph rather than the
   // whole, mostly empty, bounding box, with nothing selected.
-  start: { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
+  start: { view: { x: 10664, y: -6900, w: 5104, h: 5626 }, caption: "2,400 synthetic packages and 3,852 dependencies, in eight teams: one precomputed layout, drawn with WebGL." },
   stops: [
     { rank: 4, select: HUBS, caption: "MSAGL's pageRank finds the four core hubs that almost every team leans on: log, config, http and trace." },
     { node: "core/log", neighbors: true, select: "core/log", caption: "core/log: 297 packages depend on it directly, so one change here reaches every team." },
@@ -57,7 +61,7 @@ function prng(seed) {
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-/** The synthetic graph: { directed, nodes: [{ id, label, group }], edges: [[dependent, dependency]] }. */
+/** The synthetic graph: { directed, nodes: [{ id, label, group, icon }], edges: [[dependent, dependency]] }. */
 export function deps(seed = 20261215) {
   const rnd = prng(seed);
   const pick = (/** @type {any[]} */ a) => a[Math.floor(rnd() * a.length)];
@@ -65,7 +69,7 @@ export function deps(seed = 20261215) {
   const node = (/** @type {string} */ team, /** @type {string} */ name) => {
     const id = `${team}/${name}`;
     if (seen.has(id)) return null;
-    seen.add(id); nodes.push({ id, label: name, group: team }); (byTeam[team] ||= []).push(id);
+    seen.add(id); nodes.push({ id, label: name, group: team, icon: iconOf(id) }); (byTeam[team] ||= []).push(id);
     return id;
   };
   const edge = (/** @type {string} */ a, /** @type {string} */ b) => { const k = `${a}>${b}`; if (a !== b && !seen.has(k)) { seen.add(k); edges.push([a, b]); } };
