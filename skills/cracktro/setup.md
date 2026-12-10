@@ -624,8 +624,9 @@ node .agents/skills/cracktro/build/cli.mjs --root . --out-dir website/output --b
 `--root` (nearest layout above cwd, otherwise cwd, when omitted). `--site https://example.com` plus
 `--base /project/` can derive an absolute URL without layout `url`.
 
-CLI `--check`, normal builds and the build API automatically warn about stale source `captions.js`
-and unknown `TOURS`/`BANDS` references. Checks read static literals without evaluating deck code;
+CLI `--check`, normal builds and the build API automatically warn about stale source `captions.js`,
+unknown `TOURS`/`BANDS` references, and tours that stop on band header slides (a listed header id, or
+`bands` that bring headers into a tour of 10 stops or fewer; see `mechanics.md` §Tours). Checks read static literals without evaluating deck code;
 dynamic declarations are reported as uncheckable, not proven valid. The CLI also prints canonical
 band → stable-ID order; confirm runtime order in preview when groups are dynamic.
 These warnings do not fail a valid build. Source captions stay unchanged: use
