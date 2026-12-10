@@ -22,8 +22,10 @@ long-running browser performance suite with `sh .github/scripts/test.sh perf`.
 Both generate the configured demo. The demo's voice track lives outside the skill in `starter-voice/`
 (layout `voice: starter-voice`); the scaffold copies it into `demo/voice/` and the
 voice check compares it with the starter captions. Delete `demo/` to regenerate
-the demo after a starter change, and rebuild the track per
-[voice.md](skills/cracktro/voice.md#voice-folder-outside-the-deck) when captions change. Performance test files are named
+the demo after a starter change. When adding a captioned starter slide or changing
+its captions, rebuild the affected clip and commit it with the updated voice index
+as described in [voice.md](skills/cracktro/voice.md#voice-folder-outside-the-deck).
+Performance test files are named
 `perf.test.mjs` or `*.perf.test.mjs`; all other `*.test.mjs` files belong to
 the fast suite.
 

@@ -544,10 +544,10 @@ kinetic, code storytelling, code animation, line reveal, typing, focus, connecto
 
 #### Captions
 
-- One Markdown file: settings on top, the prompt below.
-- Compiling writes a plain Actions workflow beside it.
-- The prompt becomes a read-only agent job.
-- Safe outputs become a separate job, the only one allowed to write.
+- Why show the Markdown and the compiled workflow side by side?
+- So you can see where the prompt lands. It becomes a read-only agent job.
+- If the agent can't write, what happens when it proposes a change?
+- Safe outputs handle that in a separate job. Only that job gets write access.
 
 #### Reading
 
