@@ -133,7 +133,8 @@ talk content.
   headers; optional agent-only Frozen, Visualization, Evidence and Rank fields.
 - `<deck>/fonts/`, `assets/avatars/`, `pdf.js`: shipped engine assets and
   licences. `uas*.js` and `assets/uas/` power the UAS explorer
-  (`uas-explorer.md`) and load only on a slide that uses it. Host-owned diagrams, social cards, voice clips or extensions
+  (`uas-explorer.md`) and load only on a slide that uses it. `graph.js` with the vendored `msagl.js` layout engine draws
+  graphs, including massive ones (`graph.md`), and loads only on a slide that uses it. Host-owned diagrams, social cards, voice clips or extensions
   follow its own content policy, not gh-aw's asset whitelist.
 - `<skill-dir>/build/`: layout/parser helpers, framework-neutral metadata
   API/CLI, Vite plugin and Astro adapter; see `setup.md` Build integration.
@@ -171,6 +172,8 @@ talk content.
 | `simulation/SKILL.md` | Designing a simulation slide: one causal mental model, ideation patterns, rules, self-review, research references. Read before `simulator.md`. |
 | `simulator.md` | Simulation-driven slides: authoring a micro-simulator (worker model, gRPC/JSON contract, clock, cancellation) and binding its state to a slide. |
 | `uas-explorer.md` | Story-driven explorers over recorded agent sessions (UAS): acquiring and sanitizing recordings, story steps, views, timeline tracks, new modules. |
+| `graph.md` | Any slide about connections (dependency networks, call graphs, service, org or ownership maps) beyond about 40 nodes, or graphs the audience explores; built for thousands of nodes: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`, packed `.cgl`; precompute so graphs appear instantly), story steps, graph tours with routed fly-throughs (`graph/tour.mjs`), upgrading MSAGL. |
+| `diagram-layout.md` | Static diagrams of about 5 to 40 connected boxes (architecture maps, request paths, pipelines, flowcharts, trees): lay them out with MSAGL at authoring time (`graph/diagram.mjs`) and bake the boxes and routed arrows into plain slide SVG, with no viewer or worker at runtime. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 | `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
 | `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |
@@ -283,6 +286,7 @@ slides.push({
   onNext() {},            // true only when an in-slide step was consumed
   onPrev() {},
   steps() { return [done, total]; }, // required when onNext is supplied
+  stepNav: true,          // optional: dock step buttons, for content that keeps ←/→ when focused
   still() {},             // optional finished frame for export
 });
 ```

@@ -115,6 +115,33 @@
     el.append(...kids.flat(Infinity).filter(k => k != null));
     return el;
   };
+  // Fuzzy matching shared by the slide search and the graph viewer's node search (CracktroDeck.fuzzy). Both functions
+  // are self-contained (no outer references) so CracktroGraph can stringify them into its search worker.
+  // fuzzyBounds: tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
+  // The window is at most one and a half times the term, so scattered letters never match.
+  function fuzzyBounds(text, term) {
+    const n = term.length,
+      max = n + Math.ceil(n / 2);
+    /** @type {[number, number] | null} */
+    let best = null;
+    for (let i = text.indexOf(term[0]); i >= 0; i = text.indexOf(term[0], i + 1)) {
+      let j = i,
+        k = 0;
+      for (; j < text.length && k < n && j - i < max; j++) if (text[j] === term[k]) k++;
+      if (k < n) continue;
+      let b = j - 1;
+      for (k = n - 1; k >= 0; b--) if (text[b] === term[k]) k--;
+      b++;
+      if (!best || j - b < best[1] - best[0] || (j - b === best[1] - best[0] && /\W/.test(text[b - 1] || " ") && !/\W/.test(text[best[0] - 1] || " "))) best = [b, j];
+      if (j - b === n && (b === 0 || /\W/.test(text[b - 1]))) break; // contiguous at a word start: cannot do better
+      i = Math.max(i, b);
+    }
+    return best;
+  }
+  // fuzzyScore: term length / window width, plus a word-start bonus and a small bonus for matching early.
+  function fuzzyScore(text, [b, e], n) {
+    return n / (e - b) + (b === 0 || /\W/.test(text[b - 1]) ? 0.5 : 0) + 0.25 * (1 - Math.min(b, 400) / 400);
+  }
   const h = (tag, attrs = {}, ...kids) => populateElement(DIAGNOSE ? diagMark(document.createElement(tag)) : document.createElement(tag), attrs, kids);
   /** @template {keyof SVGElementTagNameMap} K @param {K} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
   const svgElement = (tag, attrs = {}, ...kids) => {
@@ -2779,7 +2806,7 @@
   .arrows button:disabled { opacity: .35; cursor: default; }
   .arrows svg { width: 100%; height: 100%; display: block; }
   body.compact-nav .dots { display: none; }
-  body.compact-nav .arrows { display: flex; }
+  body:is(.compact-nav, .step-nav) .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it. */
   body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
@@ -4371,7 +4398,12 @@
     const prevBtn = arrowBtn("Previous slide", "⌘/Alt+←", "Meta+ArrowLeft Alt+ArrowLeft", "M15 5l-7 7 7 7", () => prev());
     const nextBtn = arrowBtn("Next slide", "⌘/Alt+→", "Meta+ArrowRight Alt+ArrowRight", "M9 5l7 7-7 7", () => next());
     const bandNextBtn = arrowBtn("Next band", "PgDn or Shift+↓", "PageDown Shift+ArrowDown", "M18 5v14M6 6l7 6-7 6", () => band(1));
-    const arrows = h("div", { class: "arrows" }, lineStartBtn, bandPrevBtn, prevBtn, nextBtn, bandNextBtn);
+    // In-slide step buttons, shown for a slide with stepNav: true (its content keeps ←/→ once focused, e.g. a graph):
+    // the same steps as ← and →, disabled at either end so they never change slide.
+    const stepPrevBtn = arrowBtn("Previous step", "←", "ArrowLeft", "M16 6L7 12l9 6z", () => stepPrev());
+    const stepNextBtn = arrowBtn("Next step", "→", "ArrowRight", "M8 6l9 6-9 6z", () => stepNext());
+    stepPrevBtn.hidden = stepNextBtn.hidden = true;
+    const arrows = h("div", { class: "arrows" }, lineStartBtn, bandPrevBtn, prevBtn, stepPrevBtn, stepNextBtn, nextBtn, bandNextBtn);
     // In-slide step indicator: a slide's optional steps() returns [done, total], the → presses it consumes from its
     // start and how many have run, so the presenter sees whether → steps inside the slide or moves to the next one.
     // Polled once a frame after tick (time-driven slides advance on their own); the DOM changes only when it does.
@@ -4389,6 +4421,11 @@
       const key = s ? `${cur}:${s[0]}/${s[1]}` : "";
       if (key === stpKey) return;
       stpKey = key;
+      const nav = !!(s && slides[cur]?.stepNav);
+      document.body.classList.toggle("step-nav", nav);
+      stepPrevBtn.hidden = stepNextBtn.hidden = !nav;
+      stepPrevBtn.disabled = !s || s[0] <= 0;
+      stepNextBtn.disabled = !s || s[0] >= s[1];
       stp.classList.toggle("on", !!s);
       stp.classList.toggle("end", !!s && s[0] >= s[1]);
       stpText = !s ? "" : s[0] >= s[1] ? `Last step shown (${s[1]} of ${s[1]}) · → next slide` : `Step ${s[0]} of ${s[1]} shown · → runs the next step`;
@@ -6549,27 +6586,8 @@
         };
       });
     };
-    // Tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
-    const fzBounds = (text, term) => {
-      const n = term.length,
-        max = n + Math.ceil(n / 2);
-      /** @type {[number, number] | null} */
-      let best = null;
-      for (let i = text.indexOf(term[0]); i >= 0; i = text.indexOf(term[0], i + 1)) {
-        let j = i,
-          k = 0;
-        for (; j < text.length && k < n && j - i < max; j++) if (text[j] === term[k]) k++;
-        if (k < n) continue;
-        let b = j - 1;
-        for (k = n - 1; k >= 0; b--) if (text[b] === term[k]) k--;
-        b++;
-        if (!best || j - b < best[1] - best[0] || (j - b === best[1] - best[0] && /\W/.test(text[b - 1] || " ") && !/\W/.test(text[best[0] - 1] || " "))) best = [b, j];
-        if (j - b === n && (b === 0 || /\W/.test(text[b - 1]))) break; // contiguous at a word start: cannot do better
-        i = Math.max(i, b);
-      }
-      return best;
-    };
-    const fzScore = (text, [b, e], n) => n / (e - b) + (b === 0 || /\W/.test(text[b - 1]) ? 0.5 : 0) + 0.25 * (1 - Math.min(b, 400) / 400);
+    const fzBounds = fuzzyBounds,
+      fzScore = fuzzyScore;
     const fzSearch = q => {
       const terms = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
       if (!terms.length) return fzIndex.map(r => ({ r, score: 0, marks: {} }));
@@ -10026,5 +10044,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

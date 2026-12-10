@@ -181,7 +181,10 @@ Every slide with `onNext` must supply `steps(): [done, total]`. `total` is the
 number of **consumable presses**, not the count of nodes, cards, edges or
 events. Keep `done < total` exactly while `onNext()` would return `true`;
 the next press after completion navigates. The toolbar pips (or `done/total`
-above 12) and presenter readout use this hook.
+above 12) and presenter readout use this hook. A stepped slide whose own
+content keeps ←/→ once focused (a graph viewer pans with them) sets
+`stepNav: true`: the dock then shows previous and next step buttons beside the
+slide arrows. They run the same steps as ←/→ and are disabled at either end.
 When spreading or wrapping a stepped slide, preserve its `steps` hook alongside
 `onNext`/`onPrev`; overriding navigation also requires updating the reported count.
 Helpers with differently named methods need explicit wiring, as below.

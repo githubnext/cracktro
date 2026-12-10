@@ -139,6 +139,11 @@
     chord: [{ voice: "pad", note: [59, 62, 66], dur: 1.6, vol: 0.05 }],
     sweep: [{ voice: "osc", type: "triangle", hz: 220, to: 880, dur: 0.5, vol: 0.06, pan: 0.6 }],
   };
+  // The #feature-graph tour: a ping as the camera lights each path node, a rising chime when it settles on a stop.
+  const TOUR_SOUNDS = {
+    tourNode: { events: [{ voice: "bell", note: 88, dur: 0.5, vol: 0.035 }], gap: 0.08 },
+    tourStop: [{ voice: "bell", note: [79, 86], every: 0.07, vol: 0.055 }],
+  };
   const sound = window.CracktroDeck.synth({
     muted: true,
     music: {
@@ -149,7 +154,7 @@
       build: arp([59, 62, 66, 71]),
       finale: [...arp([60, 64, 67, 76], 0.07), { voice: "pad", note: [48, 55, 64, 72], dur: 3, vol: 0.035 }],
     },
-    sounds: SOUNDS,
+    sounds: { ...SOUNDS, ...TOUR_SOUNDS },
   });
 
   // ---------- band themes ----------

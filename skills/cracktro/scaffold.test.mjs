@@ -111,7 +111,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(30 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(33 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -154,6 +154,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-interaction",
     "feature-uas-explorer",
     "feature-data-story",
+    "feature-graph",
+    "feature-graph-flow",
     "prompt-the-skill",
     "prompt-a-data-story",
     "data-driven-augmentation",
@@ -175,7 +177,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 30);
+  assert.equal(ids.length, 33);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");

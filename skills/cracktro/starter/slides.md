@@ -424,6 +424,110 @@ animation: progressive-reveal, custom:live-simulation
 devices: direct-labels, annotation
 continuity: the agents who join the crew in #feature-crew now share a backlog that only drains once there are enough of them
 
+### Draw thousands of nodes, live {#feature-graph}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, with each package showing its team's Octicon and each team's maintainer a round Mona or Ducky avatar; each step refocuses the same graph, first on the four hubs MSAGL's pageRank finds, then on the package 297 others depend on, then on a payments island of 280 packages joined to the rest by only two dependencies.
+
+#### Keywords
+
+graph, network, msagl, layout, webgl, svg, worker, precomputed, dependencies, massive, graph.js
+
+#### Captions
+
+- Twenty-four hundred packages and almost four thousand dependencies. Laid out ahead of time, and drawn live.
+- Page rank finds the four core hubs that almost every team leans on: log, config, http and trace.
+- Follow one package. Two hundred ninety-seven others depend on core log, so one change reaches every team.
+- Now the payments team. Two hundred eighty packages, and only two dependencies cross its border.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: data
+analytical-intent: flow, hierarchy
+narrative-pattern: overview-to-detail
+techniques: network-graph
+composition: single
+animation: semantic-zoom, staged-transition
+devices: highlight, annotation
+continuity: the queue in #feature-simulation showed one system over time; this graph shows how thousands of parts of one system depend on each other
+
+### Or a small flow, laid out ahead of time {#feature-graph-flow}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+A synthetic release pipeline of 37 steps and 57 dependencies in four stages, laid out left to right by the vendored MSAGL layered layout at design time (graph/diagram.mjs) and baked into the slide as static SVG in the deck's own box style, with no graph.js at run time. The pipeline builds stage by stage, triggers first, then build, test and ship; then each step refocuses the whole flow, first on the 11 test checks, then on the publish gate that waits on 14 checks, then on one push followed through that gate to production.
+
+#### Keywords
+
+graph, flow, pipeline, msagl, layered, svg, small graph, design-time layout, static svg, diagram.mjs
+
+#### Captions
+
+- Not every graph is massive. Thirty-seven pipeline steps, laid out left to right and drawn as crisp SVG.
+- The test stage: eleven checks run side by side once the build is done.
+- Publish waits on fourteen checks, and any one of them can stop a release.
+- One push, followed through the publish gate, staging and a canary, all the way to production.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: data
+analytical-intent: flow, hierarchy
+narrative-pattern: overview-to-detail
+techniques: network-graph
+composition: single
+animation: semantic-zoom, staged-transition
+devices: highlight, annotation
+continuity: #feature-graph drew thousands of packages with WebGL; the same tools draw a few dozen pipeline steps as SVG boxes in the deck's own style
+
+### MSAGL bundles it, Cracktro draws it {#feature-diagram}
+
+#### Summary
+
+Six repositories, three agents and one review gate, laid out once at authoring time by the vendored MSAGL engine with bundled edge routing: people's pull requests share metro-style trunks that thread between the agents, agent pull requests join them at the gate, and the gate merges or sends back. MSAGL supplied only positions and routes; the slide draws its own cards, connectors, chips and pulses.
+
+#### Keywords
+
+diagram, flowchart, static layout, precomputed, msagl, edge bundling, bundled routing, authoring time, diagram.mjs, emit layout, offset-path, draw-on, no graph.js
+
+#### Captions
+
+- Six repositories. This layout was computed once, when the deck was written.
+- Each repository hands work to a coding, a security or a docs agent.
+- Every pull request heads for one review gate. People's pull requests share trunks that thread between the agents.
+- The gate merges them, or sends them back. The slide drew every card and arrow; no layout engine runs here.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: diagram
+analytical-intent: flow
+narrative-pattern: accumulation
+techniques: custom:edge-bundling, flow-diagram
+composition: single
+animation: progressive-reveal
+devices: highlight, direct-labels
+continuity: #feature-graph above draws thousands of nodes live; this example bakes a small graph's bundled layout into the slide
+
 ### Build with the skill {#build-with-the-skill}
 
 #### Summary
