@@ -128,7 +128,7 @@ test("graph/diagram.mjs writes json, js and svg", () => {
     assert.equal(run([spec, "--out", join(dir, "d.json")], quiet, quiet), 0);
     assert.equal(JSON.parse(readFileSync(join(dir, "d.json"), "utf8")).nodes.length, 4);
     assert.equal(run([spec, "--emit", "js", "--prefix", "ct-a", "--out", join(dir, "d.js")], quiet, quiet), 0);
-    assert.match(readFileSync(join(dir, "d.js"), "utf8"), /^\/\/ cracktro-diagram: layered\/spline/);
+    assert.match(readFileSync(join(dir, "d.js"), "utf8"), /^\/\/ cracktro-diagram: layered\/sugiyama/);
     assert.equal(run([spec, "--emit", "svg", "--out", join(dir, "d.svg")], quiet, quiet), 0);
     const svg = readFileSync(join(dir, "d.svg"), "utf8");
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);

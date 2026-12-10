@@ -66,7 +66,7 @@ the spec, and the next layout overwrites them. The first line of the snippet nam
 | `step`, `class` | Passed through as `data-step` and a class on the node or edge group, for reveals and emphasis. |
 | `options.direction` | `TB` (default), `LR`, `BT`, `RL`. Choose LR for pipelines and request paths on a 16:9 slide; TB for trees and hierarchies. |
 | `options.algorithm` | `auto` (default: `layered` when directed, `force` when undirected), `layered`, `force`, `mds`. |
-| `options.routing` | `auto` (default: `spline` for layered layouts, `bundled` for force layouts), `spline`, `straight`, `rectilinear`, `bundled`. |
+| `options.routing` | `auto` (default: `sugiyama` for layered layouts, `bundled` for force layouts), `sugiyama` (layered only), `spline`, `straight`, `rectilinear`, `bundled`. |
 | `options.fontSize` | Label size in px at scale 1 (default 24; edge labels use 0.85 of it). Use the size the slide's body text uses. |
 | `options.charWidth`, `lineHeight` | The label estimate: em per character (default 0.6) and em per line (default 1.2). |
 | `options.padding`, `minWidth`, `minHeight` | Space around labels (default 16) and minimum node size. |
@@ -176,7 +176,7 @@ window.CracktroDeck.slide({
   library or a second copy of MSAGL.
 - The slide ships static markup only. Do not load `graph.js` or `msagl.js` for a baked diagram.
 - No ellipses. Use `box` or `round`, and `circle` only for small markers.
-- Prefer `spline` routing. `rectilinear` can leave small jogs beside the nodes in layered layouts; use it only when
+- Prefer the default `sugiyama` routing for layered layouts, or `spline` otherwise. `rectilinear` can leave small jogs beside the nodes in layered layouts; use it only when
   the preview is clean.
 - Build everything with `CracktroDeck.h` / `CracktroDeck.s`, never `innerHTML`.
 - Re-run the tool whenever the spec changes, and run `verify/arrows.mjs` on the result.
