@@ -5,7 +5,8 @@
 // stage's boxes and wires created from the split, before the tour starts on the whole pipeline.
 // Like #feature-graph, the graph fills the whole window (screen: true) with the header floating over it, but with no
 // scrim: the transparent skin leaves the slide's background untouched, and the skin reuses the starter's flow-diagram
-// colors (.ct-flow-svg). graph.js loads beside runtime.js on first entry (CSS in .ct-gflow-*).
+// colors (.ct-flow-svg). Like #feature-graph, graph.js and the graph files load only from a neighbouring slide
+// (prefetch) or on entry, never with the deck (graph.md Loading). CSS in .ct-gflow-*.
 (() => {
   const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
   // Slides live in deck/<id>.js; runtime.js and the engine files sit one level up.
@@ -93,13 +94,11 @@
         // The full pipeline is the tour's start state: replay it for its caption and view.
         if (built === total() && was < built && active) inner?.enter(1);
       };
-      const start = async () => {
-        try {
-          await load();
-        } catch (e) {
-          wait.textContent = `The graph viewer is unavailable here (${/** @type {Error} */ (e).message}). Serve the deck over http to load it.`;
-          return;
-        }
+      /** @type {Promise<any> | null} */
+      let split = null;
+      let wired = false;
+      const mount = async () => {
+        await load();
         if (!inner) {
           inner = /** @type {any} */ (window).CracktroGraph.slide({
             id: "feature-graph-flow",
@@ -120,7 +119,20 @@
           });
           wait.hidden = true;
           host.appendChild(inner.el);
-          const split = fetch(new URL("assets/graph/flow.split.json", base()).href).then(r => (r.ok ? r.json() : null)).catch(() => null);
+          split = fetch(new URL("assets/graph/flow.split.json", base()).href).then(r => (r.ok ? r.json() : null)).catch(() => null);
+        }
+        return inner;
+      };
+      const start = async () => {
+        try {
+          await mount();
+        } catch (e) {
+          wait.textContent = `The graph viewer is unavailable here (${/** @type {Error} */ (e).message}). Serve the deck over http to load it.`;
+          return;
+        }
+        if (!wired) {
+          // The viewer is built on entry only (ready()), so the split is matched against it then.
+          wired = true;
           Promise.all([inner.ready(), split]).then(([, data]) => {
             // The viewer's own element: with screen it lives in the window-sized layer, outside the slide.
             const q = (/** @type {string} */ c) => [...inner.viewer.el.querySelectorAll(c)];
@@ -141,6 +153,12 @@
           showBuilt();
         }
       };
+      // From a neighbouring slide, load graph.js and prefetch the layout, tour and split (no viewer until entry).
+      globalThis.addEventListener?.("cracktro:slide", e => {
+        const all = el.parentElement?.children;
+        if (!inner && all && Math.abs([...all].indexOf(el) - /** @type {CustomEvent} */ (e).detail.index) === 1)
+          mount().then(g => g.prefetch()).catch(() => {});
+      });
       return {
         id: "feature-graph-flow",
         group: "features",

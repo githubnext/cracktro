@@ -46,7 +46,7 @@ The pieces:
 | `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
 | `graph/flow.mjs` | Generator for the starter deck's small SVG demo, a SYNTHETIC release pipeline (see Starter demo). |
 | `engine/assets/graph/flow.layout.cgl`, `…/flow.tour.json`, `…/flow.split.json` | That demo's precomputed layered layout, compiled tour and stage split, written by `graph/flow.mjs`. |
-| `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
+| `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs`, `graph/lazy.browser.test.mjs` | Node and browser tests. The browser tests skip when Chrome is missing. |
 
 ## Putting a graph on a slide
 
@@ -77,12 +77,34 @@ CracktroDeck.slide(G.slide({
 ```
 
 The slide lays out, or loads, its graph on first entry, shows a status line while it works, and cancels the worker if
-you leave first. Story steps take part in deck navigation: Next advances the step before the slide changes, and
+you leave first. When a neighbouring slide is shown it fetches the data ahead of time, and it releases its WebGL
+viewer once you move two slides away (see Loading). Story steps take part in deck navigation: Next advances the step before the slide changes, and
 `steps()` reports progress. Slide options: `id` (required), `title`, `graph` / `layout` / `precomputed` / `src`,
 `options`, `skin`, `renderer`, `threshold`, `labels`, `story`, `notes`, `reading`, `group`, `header`, `className`,
-`embed` (a bare `div` to place inside another slide), `tour`. A step's `focus` takes node ids and `{ group }` entries,
+`embed` (a bare `div` to place inside another slide), `tour`, `release`. A step's `focus` takes node ids and `{ group }` entries,
 which light every node in that group. To navigate the graph, with routed fly-throughs along paths, use a `tour`
 instead of a `story` (see Tours).
+
+## Loading
+
+A graph never costs the deck's initial load or unrelated slides. `graph/lazy.browser.test.mjs` enforces this
+contract on the starter deck:
+
+- **Deck load.** Only the small slide script runs. No `graph.js`, `msagl.js`, `.cgl` layout, tour, avatar atlas,
+  worker or WebGL context is requested or created. Load `graph.js` from the slide (as the starter slides do), never
+  from `index.html`.
+- **Neighbour (one slide away).** On the runtime's `cracktro:slide` event the slide loads `graph.js` and calls
+  `prefetch()`. That fetches and decodes the layout and tour once, with no DOM, avatars or WebGL.
+- **Entry.** The viewer, WebGL context and avatar/icon texture atlas are built only now, from the prefetched data.
+  A layout that is not precomputed runs in a dedicated worker, which is terminated when it finishes or when you leave.
+  A precomputed layout never loads `msagl.js`.
+- **Two or more slides away.** `release()` destroys the viewer (it loses the WebGL context, deletes the atlas texture
+  and removes the DOM) but keeps the decoded data, so re-entry rebuilds the viewer without fetching again. By default
+  only WebGL viewers are released. Set `release: true` to release SVG viewers too, or `release: false` to keep a
+  WebGL viewer alive. `release()` does nothing while the slide is active.
+
+An embedding slide that creates `CracktroGraph.slide({ embed: true, ... })` itself should do the same: create it from
+a neighbour's `cracktro:slide` event, call its `prefetch()`, and forward `enter` and `leave`.
 
 ## Tours
 
@@ -167,7 +189,7 @@ is loaded.
 The starter deck's `#feature-graph` slide (`starter/deck/feature-graph.js`) shows the workflow end to end. It uses a
 SYNTHETIC package ecosystem of 2,400 nodes and 3,852 edges in eight teams. Every package and team is invented, so
 never present the numbers as measurements. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
-dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily on first entry, embeds
+dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily, from a neighbouring slide or on entry (see Loading), embeds
 `CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour, `TOUR` in
 `graph/synthetic.mjs`. It starts on a zoomed-in `view` of the dense middle of the graph with nothing selected, then
 has three stops, each selecting its subject: the four hubs MSAGL's pageRank picks (`rank: 4`), the most depended-on
@@ -432,3 +454,6 @@ node --test skills/cracktro/graph/
 The browser test runs in headless Chrome with SwiftShader WebGL and skips without Chrome. It checks that the page
 never loads `msagl.js` (layout is worker-only), the SVG and WebGL views, search, focus, a 3,000-node MDS layout,
 cancellation, stale-layout fallback, slide story steps, and tours compiled in the worker and played along their route.
+`lazy.browser.test.mjs` drives the starter deck and checks the Loading contract: no graph asset, worker or WebGL
+context on deck load, prefetch from the neighbour slide, viewer and atlas only on entry, release two slides away, and
+rebuilding without fetching again.

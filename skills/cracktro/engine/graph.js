@@ -1862,7 +1862,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     const inset = o.inset ?? (bleed && title ? () => ({ top: title.getBoundingClientRect().bottom - box.getBoundingClientRect().top }) : undefined);
     const story = o.story || [];
     // A tour opens in its start state (step -1), so every stop, the first included, is one → press of the slide.
-    let v = null, step = o.tour ? -1 : 0, pending = null, ctrl = null, compiled = null;
+    let v = null, step = o.tour ? -1 : 0, pending = null, ctrl = null, compiled = null, prep = null, active = false;
     // Stop count before the tour compiles comes from its spec; a tour URL counts once loaded.
     const count = () => !o.tour ? story.length : compiled ? compiled.stops.length
       : Array.isArray(o.tour) ? o.tour.length : (o.tour.stops || []).length || 1;
@@ -1875,23 +1875,48 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       v.focus(s.focus ?? null, { neighbors: s.neighbors, zoom: s.zoom });
       v.caption(s.caption || "");
     };
-    const ensure = () => pending ||= (async () => {
+    // Loading is lazy and split in two: prefetch() fetches and decodes the layout and compiles the tour (no DOM, no
+    // WebGL), and ensure() builds the viewer from that data on entry. release() destroys the viewer (WebGL context,
+    // textures, DOM) but keeps the data, so the next entry rebuilds it without fetching again.
+    const prefetch = () => {
+      if (prep) return prep;
       ctrl = root.AbortController ? new root.AbortController() : null;
-      status.textContent = "Laying out graph…";
-      const opt = { ...o.options, signal: ctrl?.signal };
-      const data = await resolve(o, { ...opt, onStale: (r) => { status.textContent = "Laying out graph (precomputed layout is stale)…"; root.console?.warn?.(`CracktroGraph: ${r}`); } });
+      const signal = ctrl?.signal;
+      return prep = (async () => {
+        const data = await resolve(o, { ...o.options, signal, onStale: (r) => { status.textContent = "Laying out graph (precomputed layout is stale)…"; root.console?.warn?.(`CracktroGraph: ${r}`); } });
+        const t = o.tour ? await tour(data, o.tour, { signal }) : null;
+        if (t) { compiled = t; step = Math.min(step, compiled.stops.length - 1); }
+        return data;
+      })().catch(err => { prep = null; throw err; });
+    };
+    const ensure = () => pending ||= (async () => {
+      if (!v) status.textContent = "Laying out graph…";
+      const data = await prefetch();
       status.textContent = "";
-      v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false });
-      if (o.tour) {
-        compiled = await tour(data, o.tour, { signal: ctrl?.signal });
-        step = Math.min(step, compiled.stops.length - 1);
-      }
+      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false });
       // The first state shows at once: the tour opens in it rather than flying in from the fitted graph.
       apply(false);
       return v;
     })().catch(err => {
       pending = null;
       if (err.name !== "AbortError") { status.textContent = `Graph failed: ${err.message}`; root.console?.error?.(err); }
+    });
+    const release = () => {
+      if (!v || active) return false;
+      v.destroy();
+      v = null; pending = null;
+      return true;
+    };
+    // The deck announces every slide change (cracktro:slide): a neighbour of this slide prefetches its data, and once
+    // the deck is two or more slides away a WebGL viewer is released (o.release: true releases any viewer, false none).
+    const distance = (i) => {
+      const own = el.closest?.(".slide"), all = own?.parentElement?.children;
+      return all && typeof i === "number" ? Math.abs(Array.prototype.indexOf.call(all, own) - i) : -1;
+    };
+    root.addEventListener?.("cracktro:slide", (e) => {
+      const d = distance(e.detail?.index);
+      if (d === 1) prefetch().catch(() => {});
+      else if (d > 1 && (o.release ?? v?.renderer === "webgl")) release();
     });
     // screen: while active, the viewer moves to a window-sized layer just under the deck's stage (above its backdrop),
     // so it fills the screen whatever the slide's letterboxing; the stage lets pointer events through to it.
@@ -1922,11 +1947,16 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       ready: () => ensure(),
       // Like other stepped slides: entering forward starts before the first step, backward on the last.
       enter(dir) {
+        active = true;
         toScreen();
         if (dir != null) { const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; if (v && (!o.tour || compiled)) apply(); }
         ensure();
       },
-      leave() { if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); fromScreen(); },
+      leave() { active = false; if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); fromScreen(); },
+      // Fetches and decodes the layout and tour without building the viewer; the deck calls it from a neighbouring slide.
+      prefetch: () => prefetch().then(() => undefined),
+      // Destroys an idle viewer (WebGL context, textures, DOM) and keeps its data; false while active or not built.
+      release,
       get tour() { return compiled; },
       onNext() { if (step < count() - 1) { step++; apply(); return true; } return false; },
       onPrev() { if (step > (o.tour ? -1 : 0)) { step--; apply(); return true; } return false; },
