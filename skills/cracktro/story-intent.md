@@ -20,6 +20,8 @@ once the fields are filled with confidence; combine sources when they disagree, 
    `gh api "repos/$REPO/commits?path=.github/workflows/<id>.md&per_page=100"`), linked issues, and the docs that mention it
    (`source: "inferred"`). It returns the fields below with the evidence for each and a confidence note.
 
+Plain Actions (`.github/workflows/*.yml`): no `intent:` front matter, no agent prompt. Skip sources 1, 2.
+Infer from YAML, comments, scripts it runs, history, docs (`github-actions.md` §3).
 ## Fields
 
 | Field | Question | Not this |

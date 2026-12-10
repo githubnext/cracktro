@@ -1,6 +1,6 @@
 ---
 name: cracktro
-description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows. Mine GitHub issues and pull requests for workflow metrics such as time to merge.
+description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows, or of its GitHub Actions CI/CD when it has none. Mine GitHub issues and pull requests for workflow metrics such as time to merge.
 license: MIT
 ---
 
@@ -166,7 +166,8 @@ talk content.
 | `setup.md` | Discovering or changing layout, docs hosting, preview or deployment. |
 | `child-sessions.md` | Creating a deck, remaking slides or a multi-slide update: coordinator rules, child roles, preload lists and brief template. |
 | `update.md` | Updating an existing deck: reviewing releases, applying an upgrade, revising slides or refreshing data. |
-| `default-deck.md` | Researching and producing a repository's agentic-workflow talk. |
+| `default-deck.md` | Researching and producing a repository's default talk: its agentic workflows, or its GitHub Actions CI/CD when it has none. |
+| `github-actions.md` | Understanding and explaining GitHub Actions CI/CD: Actions-only decks, pipeline, release or deploy slides. |
 | `storytelling.md` | Workflow-slide intent, evidence, narrative, concepts and review; routes to `story-*.md`. |
 | `mechanics.md` | Bands, stable header ids, steps, navigation, transitions, CSS, sound or workflow diagrams. |
 | `content-rules.md` | Public copy, data, people, images or links; links to the separate gh-aw-only historical appendix. |
