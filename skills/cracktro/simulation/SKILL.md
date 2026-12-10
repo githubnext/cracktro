@@ -38,7 +38,7 @@ Worked example: `../starter/deck/feature-simulation.js`.
 - Order a math explanation result-first, as in a step-by-step solver: state the
   answer and what it means, name the given values and assumptions, show the
   general formula, substitute the current values, simplify, then interpret the
-  result and its limits. Interleave each explanatory bullet with the formula
+  result and its limits. Interleave each explanatory paragraph with the formula
   step it describes; do not put all equations in one block and all prose after.
 - For each mathematical formula or threshold claim, formalize the assumptions,
   definitions, and claim in a companion Lean 4 file; prove the relevant

@@ -457,7 +457,7 @@
   // Explanations use plain text with optional Markdown-style inline code spans; build nodes, never HTML.
   const evidenceText = text =>
     text.split(/(`[^`]+`)/g).map(part =>
-      part.startsWith("`") && part.endsWith("`") ? h("code", { class: "evd-inline-code" }, part.slice(1, -1)) : part
+      part.startsWith("`") && part.endsWith("`") ? chromeElement("code", { class: "evd-inline-code" }, part.slice(1, -1)) : part
     );
   const explainSteps = value => {
     const steps = typeof value === "function" ? value() : value;
@@ -474,15 +474,15 @@
     return steps;
   };
   const explainStepNodes = steps =>
-    h(
-      "ul",
+    chromeElement(
+      "div",
       { class: "evd-steps" },
       explainSteps(steps).map(({ text, math: formulas }) =>
-        h(
-          "li",
+        chromeElement(
+          "div",
           { class: "evd-step" },
-          h("p", { class: "evd-step-text" }, evidenceText(text)),
-          formulas != null ? h("div", { class: "evd-math evd-step-math" }, mathLines(formulas).map(line => math(line, { display: true }))) : null
+          chromeElement("p", { class: "evd-note" }, evidenceText(text)),
+          formulas != null ? chromeElement("div", { class: "evd-math" }, mathLines(formulas).map(line => math(line, { display: true }))) : null
         )
       )
     );
@@ -3389,7 +3389,7 @@
   .evb-slot.evb-low { top: 150px; }
   body.evd-hold .slide.active, body.evd-hold .slide.active * { animation-play-state: paused !important; }
   .evd { width: min(1180px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 2px solid #4493f8; border-radius: 16px; background: #0d1117; color: #f0f6fc;
-    font-family: var(--sans); overflow-y: auto; box-shadow: 0 24px 80px #000c; }
+    --evd-text-size: clamp(16px, 1.45vw, 23px); font-family: var(--sans); overflow-y: auto; box-shadow: 0 24px 80px #000c; }
   .evd::backdrop { background: #0d1117b3; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   /* the panel slides up while the backdrop fades in; .evd-out slides it back down and fades the backdrop out before it closes */
   .evd[open] { animation: evd-up .6s cubic-bezier(.16,1,.3,1) both; }
@@ -3403,15 +3403,19 @@
   @media (prefers-reduced-motion: reduce) { .evd, .evd::backdrop { animation: none !important; } }
   /* a flow node's tooltip: a narrower panel with the title and its explanation */
   .evd.evd-tip { width: min(720px, calc(100% - 32px)); }
+  .evd.evd-tip[open] { display: flex; flex-direction: column; overflow: hidden; }
+  .evd-tip .evd-b { min-height: 0; }
+  .evd-tip .evd-bar { flex: none; }
   .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
-  .evd-d { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); }
-  .evd-steps { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); margin: 0; padding-left: 1.3em; }
-  .evd-step { padding-left: .2em; }
-  .evd-step-text { margin: 0; }
-  .evd-step-math { margin-top: .45em; }
+  .evd-d { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .evd-d:focus-visible { outline: 3px solid #ab7df8; outline-offset: 2px; }
+  .evd-d, .evd-steps { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); }
+  .evd-d > * { flex-shrink: 0; }
+  .evd-step > .evd-math { margin-top: .45em; }
   /* the math behind a number: native MathML, one display formula per line */
-  .evd-math { display: grid; gap: .5em; padding: .6em .8em; border-radius: 12px; background: #151b23; overflow-x: auto; color: #f0f6fc; font-size: clamp(20px, 2vw, 30px); }
-  .evd-math math { margin: 0; font-family: math; }
+  .evd-math { display: grid; gap: .5em; padding: .6em .8em; border: 1px solid #3d444d; border-radius: 12px; background: #212830; overflow-x: auto; color: #f0f6fc; font-size: var(--evd-text-size); }
+  .evd-math math { margin: 0; font-family: var(--mono); }
+  .evd-math mi { text-transform: none; }
   .evd-math mn { color: #79c0ff; }
   .evb-math svg { stroke-width: 2.4; }
   /* a flow node's panel is headed by a copy of the node, shown lit and still */
@@ -3442,7 +3446,7 @@
   .evd-o { display: inline-block; margin-right: 1ch; padding: .15em .7em; border-radius: 999px; background: #8957e5; color: #fff; font-weight: 700; }
   .evd-gen { display: flex; flex-direction: column; gap: clamp(8px, 1.2vh, 14px); padding-top: clamp(10px, 1.6vh, 18px); border-top: 1px solid #3d444d; }
   .evd-gen .evd-code { font-size: clamp(14px, 1.3vw, 21px); }
-  .evd-note { margin: 0; font: 500 clamp(16px, 1.45vw, 23px)/1.4 var(--sans); color: #c9d1d9; }
+  .evd-note { margin: 0; font: 500 var(--evd-text-size)/1.4 var(--sans); color: #c9d1d9; }
   .evd-inline-code { padding: .08em .25em; border-radius: 4px; background: #ffffff14; color: #f0f6fc; font: 600 .9em var(--mono); }
   .evd-src { align-self: flex-start; font: 600 clamp(14px, 1.2vw, 19px)/1.3 var(--mono); color: #79c0ff; text-underline-offset: 4px; }
   .evd-src:focus-visible, .evd .fz-x:focus-visible { outline: 3px solid #ab7df8; outline-offset: 3px; }
@@ -7064,7 +7068,7 @@
             "div",
             { class: "evd-b" },
             h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.title), close),
-            h("div", { class: "evd-d", id: "evd-d" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
+            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": "Explanation" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
           )
         );
       } else {

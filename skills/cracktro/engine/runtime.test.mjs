@@ -381,7 +381,7 @@ test("slide parts build key caps, a heading and a card, omitting empty optional 
 
 const mathParse = new Function(`${source.slice(source.indexOf("  // Math: math(src)"), source.indexOf("  const mathNode"))} return mathParse;`)();
 const mathLines = new Function(`${source.slice(source.indexOf("  const mathLines ="), source.indexOf("  // Explanations use"))} return mathLines;`)();
-const explanationNodes = new Function("h", "mathLines", "mathParse", "math", `${source.slice(source.indexOf("  const evidenceText ="), source.indexOf("  /** @param {CracktroDeck.Explain} cfg"))} return { evidenceText, explainSteps, explainStepNodes };`)(
+const explanationNodes = new Function("chromeElement", "mathLines", "mathParse", "math", `${source.slice(source.indexOf("  const evidenceText ="), source.indexOf("  /** @param {CracktroDeck.Explain} cfg"))} return { evidenceText, explainSteps, explainStepNodes };`)(
   (tag, attrs, ...children) => ({ tag, attrs, children: children.flat(Infinity).filter(child => child != null) }),
   mathLines,
   mathParse,
@@ -405,7 +405,7 @@ test("evidence explanations render backtick-delimited variable names as safe inl
   assert.deepEqual(evidenceText("An unmatched ` stays literal."), ["An unmatched ` stays literal."]);
 });
 
-test("math explanation steps validate formulas and preserve their bullet order", () => {
+test("math explanation steps validate formulas and preserve paragraph order without a list", () => {
   const steps = [
     { text: "Result: capacity is above arrivals.", math: "totalFixRate > arrivalRate" },
     { text: "Use the current agent count." },
@@ -419,7 +419,8 @@ test("math explanation steps validate formulas and preserve their bullet order",
   assert.throws(() => explainSteps([{ text: "Broken formula.", math: "x / / y" }]), /CracktroDeck\.math/);
 
   const rendered = explainStepNodes(steps);
-  assert.equal(rendered.tag, "ul");
+  assert.equal(rendered.tag, "div");
+  assert.deepEqual(rendered.children.map(step => [step.tag, step.children[0].tag]), [["div", "p"], ["div", "p"], ["div", "p"]]);
   assert.deepEqual(rendered.children.map(step => step.children[0].children[0] ?? step.children[0]), [
     "Result: capacity is above arrivals.",
     "Use the current agent count.",

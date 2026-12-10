@@ -698,7 +698,7 @@ declare namespace CracktroDeck {
     math?: Explain["math"];
   }
 
-  /** One explanatory bullet and its optional formula(s), in the order shown. */
+  /** One explanatory paragraph and its optional formula(s), in the order shown. */
   interface ExplainStep {
     /** Plain-language step; backtick-delimited variable names render as inline code. */
     text: string;
@@ -714,7 +714,7 @@ declare namespace CracktroDeck {
     math?: string | readonly string[] | (() => string | readonly string[]);
     /** Plain text under the formulas; backtick-delimited inline code spans are supported. */
     text?: string;
-    /** Ordered explanation bullets with their formulas; a function is evaluated when the panel opens. */
+    /** Ordered explanation paragraphs with their formulas; a function is evaluated when the panel opens. */
     steps?: readonly ExplainStep[] | (() => readonly ExplainStep[]);
   }
 
@@ -1178,7 +1178,7 @@ declare namespace CracktroDeck {
     reveal(el: HTMLElement, n?: number, options?: RevealOptions): Reveal;
     /** A Show evidence button for a slide: it opens `cfg` in a modal panel and holds the slide (clock, tick, CSS animations) until Esc or Close returns focus to it; a linked presenter or audience window opens and closes the same panel. Throws on an invalid config. */
     evidence(cfg: Evidence): HTMLButtonElement;
-    /** A Show the math button for a number on a slide: it opens the same panel as `evidence`, with `cfg.title` and native MathML. Use `steps` to interleave explanatory bullets with formulas in result-first order; functions are called when the panel opens, so live values can be shown. Throws on an invalid config or formula. */
+    /** A Show the math button for a number on a slide: it opens the same panel as `evidence`, with `cfg.title` and native MathML. Use `steps` to interleave explanatory paragraphs with formulas in result-first order; functions are called when the panel opens, so live values can be shown. Throws on an invalid config or formula. */
     explain(cfg: Explain): HTMLButtonElement;
     /** Renders an AsciiMath-style formula as a native MathML `<math>` element (`display: true` for a block). Numbers become `mn`, words `mi` (Greek names such as `lambda`, `mu`, `rho` become their letters), `"quoted text"` `mtext`; `a/b` is a fraction, `x_i` and `x^2` are scripts (`sum` and `prod` take limits), `sqrt x` a root; `*` is a centred dot, `xx` ×, and `<=` `>=` `!=` `~~` `->` `=>` `+-` their glyphs. Brackets group; a group used as a fraction operand, script or root argument drops them. Throws on unbalanced brackets. */
     math(src: string, options?: { display?: boolean }): MathMLElement;

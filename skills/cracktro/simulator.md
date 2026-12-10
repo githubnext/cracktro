@@ -276,12 +276,14 @@ slide mechanics; the simulator only supplies numbers.
 
 Give each derived metric a "Show the math" button with `CracktroDeck.explain`.
 It opens the Show evidence panel with formulas rendered as native MathML (no
-library). Use `steps` to interleave explanatory bullets and formulas in a
+library). Use `steps` to interleave explanatory paragraphs and formulas in a
 reader-friendly, result-first order: answer and meaning, variable definitions
 and assumptions, general formula, substitution, then interpretation and
 limitations. A step has explanatory `text` and optional `math`; `steps` may be
 an array or a function returning one. Functions run when the panel opens, so
-they can use the current values from `latest()`:
+they can use the current values from `latest()`. Formulas use a monospace font
+at the same size as the explanation text, on a separate background. Long
+explanations scroll below the title and Close button:
 
 ```js
 const waitMath = CracktroDeck.explain({
