@@ -281,6 +281,12 @@ test("a compiled tour is stale when its layout or spec changes, and graph/tour.m
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("tour() fetches a precompiled tour from its URL and reuses it while fresh", async () => {
+  const M = msagl(), L = Graph.layoutSync(M, TOUR_GRAPH), t = Graph.tourSync(M, L, [{ node: "a" }, { path: ["a", "d"] }]);
+  const url = `data:application/json,${encodeURIComponent(JSON.stringify(t))}`;
+  assert.deepEqual(await Graph.tour(L, url), t);
+});
+
 test("the #feature-graph demo data is deterministic and its committed layout is current", () => {
   const g = deps();
   assert.deepEqual(deps(), g, "the same seed gives the same graph");

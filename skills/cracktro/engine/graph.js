@@ -861,6 +861,13 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
   }
   const abortError = () => { const e = new Error("CracktroGraph: layout aborted"); e.name = "AbortError"; return e; };
 
+  /** Fetches a JSON file (a compiled tour or its spec). */
+  async function fetchJson(src) {
+    const res = await root.fetch(new URL(src, root.location?.href || "about:blank").href);
+    if (!res.ok) throw new Error(`CracktroGraph: ${src}: HTTP ${res.status}`);
+    return res.json();
+  }
+
   /** Fetches a layout file, packed (.cgl) or JSON (detected from its bytes), and decodes it with decodeLayout. */
   async function fetchLayout(src) {
     const res = await root.fetch(new URL(src, root.location?.href || "about:blank").href);
@@ -1127,7 +1134,8 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const animate = o.animate !== false;
       if (!ids.length) { focusSet = null; highlight(); fit(animate); return; }
       const end = fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, st.zoom ?? o.zoom ?? 2, barSpace());
-      const all = new Set(ids), route = st.route;
+      // Path nodes first: label culling keeps the earliest labels, so a path's ends stay named inside a large group.
+      const all = new Set([...(st.path || []).map(id => index.get(String(id))).filter(i => i != null), ...ids]), route = st.route;
       if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { focusSet = all; highlight(); setCam(end, animate); return; }
       const path = (st.path || []).map(id => index.get(String(id))), marks = st.marks || [];
       const near = { x: route[0][0], y: route[0][1], k: clamp(end.k * 3, end.k, Math.max(end.k, st.zoom ?? o.zoom ?? 2)) };
@@ -1454,7 +1462,8 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
         },
         destroy() { canvas.remove(); overlay.remove(); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
       };
-      // Labels: only nodes on screen whose box is tall enough to read, capped, highlighted ones first.
+      // Labels: only nodes on screen whose box is tall enough to read, capped, highlighted ones first; a label that
+      // would overlap one already drawn is skipped, so a large highlighted set stays legible when zoomed out.
       function drawLabels() {
         const d = dpr();
         ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -1477,11 +1486,15 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
         ctx.lineWidth = 3; ctx.lineJoin = "round";
         ctx.strokeStyle = C.bg && C.bg !== "transparent" ? C.bg : "rgba(0,0,0,.6)";
         ctx.fillStyle = C.fg;
+        const fh = clamp(px, 10, 28), taken = [];
         for (const i of list.slice(0, max)) {
           const n = nodes[i]; if (!n.label || n.shape === "point" && !(hlSet && hlSet.has(i))) continue;
           const sx = (n.x - cam.x) * cam.k + W / 2, sy = (n.y - cam.y) * cam.k + H / 2;
           const big = px >= minPx && n.h * cam.k >= 12;
           const y = big ? sy : sy - n.h * cam.k / 2 - 9;
+          const hw = ctx.measureText(n.label).width / 2 + 2, hh = fh / 2 + 1;
+          if (taken.some(r => Math.abs(r[0] - sx) < r[2] + hw && Math.abs(r[1] - y) < r[3] + hh)) continue;
+          taken.push([sx, y, hw, hh]);
           ctx.globalAlpha = hlSet && !hlSet.has(i) ? 0.25 : 1;
           ctx.strokeText(n.label, sx, y); ctx.fillText(n.label, sx, y);
         }
