@@ -42,6 +42,8 @@ The pieces:
 | `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
 | `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
+| `graph/flow.mjs` | Generator for the starter deck's small SVG demo, a SYNTHETIC release pipeline (see Starter demo). |
+| `engine/assets/graph/flow.layout.cgl`, `…/flow.tour.json` | That demo's precomputed layered layout and compiled tour, written by `graph/flow.mjs`. |
 | `graph/graph.test.mjs`, `graph/viewer.browser.test.mjs` | Node and browser tests. The browser test skips when Chrome is missing. |
 
 ## Putting a graph on a slide
@@ -183,6 +185,26 @@ node <skill-dir>/graph/synthetic.mjs --check   # exits 1 when the committed layo
 `facts()` recomputes the numbers the captions quote, and `graph/graph.test.mjs` checks that the tour, the slide, its
 `slides.md` entry, the committed layout and the compiled tour all agree with the generator. Change the seed, sizes or bridges only
 together with the story and captions. The voice track then needs rebuilding as well (voice.md).
+
+### Small SVG demo
+
+The next slide, `#feature-graph-flow` (`starter/deck/feature-graph-flow.js`), shows the other end of the scale: a
+SYNTHETIC release pipeline of 37 steps and 57 dependencies in four stages (`graph/flow.mjs`), laid out with
+`algorithm: "layered"`, `routing: "spline"` and `direction: "LR"`, and drawn with `renderer: "svg"`. It uses the same
+lazy `graph.js` load, precomputed `.cgl` layout and precompiled tour (`STOPS` again keeps the step count). The tour
+opens on the whole flow, then has three stops: the test stage (`group`), the publish gate with its neighbours, and
+one push followed along a directed `path` through the gate to production.
+
+Unlike `#feature-graph`, it is neither `screen` nor `bleed`, and has no scrim: the viewer sits inside the deck's usual
+`.ct-demo` box, so the slide's background is untouched. Its skin extends `deck` with the starter's flow-diagram colors
+(`.ct-flow-svg .node` and `.wire` in `starter/deck.js`: dark green boxes with a `#3fb950` stroke, `var(--sans)`
+labels) and highlights in the section accent `var(--ac)`. A single-entry palette keeps every stage in that one box
+style. Follow this pattern for small graphs that should look like the rest of the deck.
+
+```sh
+node <skill-dir>/graph/flow.mjs           # re-lay out when stale (--force: always), then recompile the tour
+node <skill-dir>/graph/flow.mjs --check   # exits 1 when the committed layout or tour is missing or stale
+```
 
 ## Input
 
