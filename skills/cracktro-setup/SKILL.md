@@ -11,7 +11,7 @@ Before any Cracktro deck task:
 2. Unless `.agents/skills/cracktro/SKILL.md` has `metadata.github-ref: refs/tags/$release`, run:
 
    ```sh
-   gh skill install githubnext/cracktro "skills/cracktro@$release" --agent universal --force
+   gh skill install githubnext/cracktro "skills/cracktro@$release" --agent universal --force </dev/null
    ```
 
 3. Install fails: stop; report. No fallback.

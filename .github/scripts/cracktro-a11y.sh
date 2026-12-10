@@ -10,7 +10,7 @@ case "${1:-}" in
   start)
     test -f "$root/before/index.html" || { echo "Scaffold $root/before first." >&2; exit 1; }
     test ! -e "$state/server.pid" || { echo "Stop the previous accessibility server first." >&2; exit 1; }
-    python3 -m http.server 4329 --bind 127.0.0.1 --directory "$root" > "$state/server.log" 2>&1 &
+    node skills/cracktro/serve.mjs --dir "$root/before" --port 4329 > "$state/server.log" 2>&1 &
     pid=$!
     if ! curl --fail --silent --show-error --connect-timeout 2 --max-time 5 \
         --retry 5 --retry-connrefused --retry-max-time 15 "$base/before/" > /dev/null ||
@@ -39,7 +39,7 @@ case "${1:-}" in
     pid=$(cat "$state/server.pid")
     case "$pid" in ''|0*|*[!0-9]*) echo "Invalid accessibility server PID." >&2; exit 1;; esac
     case "$(ps -p "$pid" -o args=)" in
-      *" -m http.server 4329 --bind 127.0.0.1 --directory $root") kill "$pid";;
+      *" skills/cracktro/serve.mjs --dir $root/before --port 4329") kill "$pid";;
     esac
     rm "$state/server.pid"
     ;;

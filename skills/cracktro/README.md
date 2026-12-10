@@ -12,7 +12,7 @@ Install the skill into the repository where you want the deck, using the latest
 release, without a skill-selection prompt. Keep it out of Git.
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro --agent universal --force
+gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
@@ -20,6 +20,9 @@ This installs the skill in the agent-neutral `.agents/skills/cracktro/`.
 `node .agents/skills/cracktro/scaffold.mjs --version` prints the installed
 release; [githubnext/cracktro](https://github.com/githubnext/cracktro) is the
 canonical source, and other copies may lag behind it.
+
+If `gh skill install` gets HTTP 403 because your enterprise SAML token cannot
+read the public repository, see [Install with Git](setup.md#install-with-git).
 
 The installed skill is local tooling: do not commit or vendor it. Rerun the
 same command (`--force` makes it idempotent) after a fresh clone, in a new

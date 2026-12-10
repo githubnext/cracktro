@@ -13,6 +13,13 @@ import { startPreview } from "./serve.mjs";
 const CLI = fileURLToPath(new URL("./serve.mjs", import.meta.url));
 const scaffold = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
 
+test("server help works without a layout or starting a server", () => {
+  const result = spawnSync(process.execPath, [CLI, "--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 5000 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Usage:.*serve\.mjs/);
+  for (const option of ["--dir", "--serve", "--port", "--help"]) assert.ok(result.stdout.includes(option));
+});
+
 function fixture(t, deck = "public/talk", serve = "public") {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), "cracktro-preview-")));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -144,6 +151,20 @@ test("file, directory and index symlinks are confined to the resolved root", asy
   assert.equal((await get(url, "/internal/")).status, 200);
   writeFileSync(join(cwd, ".github/cracktro.md"), "---\ndeck: public/escape\nserve: public\n---\n");
   await assert.rejects(startPreview({ cwd, port: 0 }), /deck symlink escapes/);
+});
+
+test("an explicit preview root serves shared files outside the deck's parent", async t => {
+  const cwd = fixture(t, "public/nested/talk");
+  writeFileSync(join(cwd, "public/shared.js"), "// shared asset");
+  const { url } = await preview(t, { cwd, dir: "public/nested/talk", serve: "public" });
+  assert.equal(new URL(url).pathname, "/nested/talk/");
+  assert.equal((await get(url, "/nested/talk/")).status, 200);
+  assert.equal((await get(url, "/shared.js")).body, "// shared asset");
+  assert.equal((await get(url, "/.github/cracktro.md")).status, 404);
+  await assert.rejects(startPreview({ cwd, dir: "public/nested/talk", serve: ".github", port: 0 }), /outside preview root/);
+  const missingDir = spawnSync(process.execPath, [CLI, "--serve", "public"], { cwd, encoding: "utf8" });
+  assert.equal(missingDir.status, 1);
+  assert.match(missingDir.stderr, /--serve requires --dir/);
 });
 
 test("startup reports invalid layouts, missing files, bad ports and occupied ports", async t => {

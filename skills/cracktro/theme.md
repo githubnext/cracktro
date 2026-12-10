@@ -11,7 +11,7 @@ Viewers choose skins in three ways:
 - The last pick persists in `localStorage["aw-skin"]`, keyed with the repo path
   like every saved viewer preference (see `mechanics.md`).
 
-The starter ships nine built-in skins, in this cycle order:
+The tutorial starter ships these built-in skins, in this cycle order:
 
 | Name | Look |
 |---|---|
@@ -24,8 +24,11 @@ The starter ships nine built-in skins, in this cycle order:
 | `terminal` | Vertical green stripes, monospace titles and dry tones. |
 | `studio` | Plain charcoal, no pattern or glows, and no background music. |
 | `graphite` | A brighter neutral grey with subtle dark dots and no glow. |
+| `all-white` | Classic solid white canvas with no grid or glows. |
+| `all-dark` | Classic solid charcoal canvas with no grid or glows, even when the viewer prefers light. |
 
-These skins overlay dark bands only, preserving light-band readability. The
+The classic skins turn off the pattern and glows across the tutorial deck.
+The patterned skins overlay dark bands only, preserving light-band readability. The
 `graphite` canvas is deliberately near the minimum text-contrast threshold:
 its `#2c2c2c` base gives `#8b949e` muted text about 4.54:1 and `#e6edf3`
 body text about 11.82:1. Keep its dots dark and glows disabled; brighter
@@ -50,6 +53,8 @@ The author picks the deck's scheme in `create({ scheme })` (or `scaffold.mjs --s
   (`aw-scheme`) until the viewer's preference changes, and the scaffold's first-paint loader honours it.
 
 A skin with `scheme: "light"` forces light mode while it is active, in any deck (a projector or print look).
+A skin with `scheme: "dark"` forces dark mode in an `auto` deck without changing the saved
+preference. It does not darken a forced-light deck or a band authored light.
 `<html data-scheme>`, `controller.scheme()` and the window event `cracktro:scheme` (`detail.scheme`) report the
 mode in effect.
 

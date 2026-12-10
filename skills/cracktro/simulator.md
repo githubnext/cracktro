@@ -275,6 +275,60 @@ Bindings are renderer-neutral: `onFrame` and `subscribe` give plain objects that
 DOM, SVG, Canvas or WebGL code can consume. Keep animation in CSS or existing
 slide mechanics; the simulator only supplies numbers.
 
+### Showing the math behind a live number
+
+Give each derived metric a "Show the math" button with `CracktroDeck.explain`.
+It opens the Show evidence panel with formulas rendered as native MathML (no
+library). Use `steps` to interleave explanatory paragraphs and formulas in a
+reader-friendly, result-first order: answer and meaning, variable definitions
+and assumptions, general formula, substitution, then interpretation and
+limitations. A step has explanatory `text` and optional `math`; `steps` may be
+an array or a function returning one. Functions run when the panel opens, so
+they can use the current values from `latest()`. Formulas use a monospace font
+at the same size as the explanation text, on a separate background. Long
+explanations scroll below the title and Close button:
+
+```js
+const waitMath = CracktroDeck.explain({
+  title: "Utilization",
+  steps: () => {
+    const agentCount = q.latest()?.state.agents ?? 1;
+    const arrivalRate = 3, serviceRate = 1.25;
+    const utilization = arrivalRate / (agentCount * serviceRate);
+    return [
+      { text: `Result: utilization is ${utilization.toFixed(2)}; ${utilization < 1 ? "capacity can catch up." : "the backlog grows."}`, math: `utilization = ${utilization.toFixed(2)}` },
+      { text: "`arrivalRate` is issues per hour; `serviceRate` is issues per hour per agent; `agentCount` is the number of agents." },
+      { text: "Compare arrivals with the agents' combined capacity.", math: "utilization = arrivalRate/(agentCount * serviceRate)" },
+      { text: "Substitute the live agent count and rates.", math: `utilization = ${arrivalRate}/(${agentCount} * ${serviceRate}) = ${utilization.toFixed(2)}` },
+      { text: "Below 1, capacity can catch up; at or above 1, the backlog grows.", math: `utilization ${utilization < 1 ? "<" : ">="} 1` },
+    ];
+  },
+});
+```
+
+For backward compatibility, `math` plus `text` still renders all formulas above
+one explanatory paragraph. Use `steps` when prose and equations should be
+interleaved. Backtick-delimited variable names in explanation text render as
+inline code; other Markdown is treated as plain text.
+
+The subset covers `a/b` fractions, `x_i`/`x^2` scripts, `sqrt(...)`,
+`sum_(i=1)^n` and `prod`, Greek letter aliases, `*` (⋅), `xx`, `<=`, `>=`,
+`!=`, `~~`, `->`, `=>`, `oo`, and `"quoted text"`; malformed input throws.
+Prefer descriptive variable names over Greek symbols, and explain each
+variable, its units, and the practical meaning of the result in plain language.
+In explanation text, wrap variable names in Markdown-style single-backtick
+inline code spans; the evidence panel renders these as code without interpreting
+any other Markdown.
+For authored simulator formulas, use Lean 4 to formalize and prove the relevant
+mathematical claims as required by the
+[simulation authoring prompt](simulation/SKILL.md): encode the model's `step`
+rule and each threshold or formula shown in the explanation, then check the
+proof per [Verify slide math with Lean](lean.md). Lean is not a runtime
+dependency.
+`CracktroDeck.math(src, {display})` returns the bare `<math>` element, and
+`aw` node tooltips accept `math` alongside `text`. The starter
+`#feature-simulation` slide puts one on each metric card.
+
 ### Slider-first experiment
 
 The `sim-capacity` slide in `sim/example.js` is a complete range-control example.

@@ -8,7 +8,7 @@ Every reference slide, prefix and helper below comes from the **GitHub Agentic W
 
 - Watch it: https://github.github.com/gh-aw/cracktro/ ; open a reference as `https://github.github.com/gh-aw/cracktro/#<id>` (→/Space steps through it).
 - Read it: `docs/public/cracktro/deck.js` in https://github.com/github/gh-aw (slide list `.github/skills/cracktro/slides.md`). Grep for the `// <Title>:` comment or the anchor in backticks; never read the file whole.
-- Runtime vs deck code: `h`, `letters`, `resetIndex`, `font`, `evidence`, the slide parts `kbd`, `keys`, `head` and `card` (`.cr-kbd`, `.cr-keys`, `header.cr-head` with `.kicker`/`h2`/`.cr-lede`, `.cr-card` with `.cr-card-label`/`h3`; default styles at zero specificity, so deck CSS overrides them), `CracktroDeck.now()`, `CracktroDeck.reducedMotion()` and the agentic workflow kit `CracktroDeck.aw` (engines, Octicons, flow nodes, processes, concept slides and the base `fm-`/`cn-` CSS) come from `runtime.js` and exist in every deck. Everything else named here (`octicon`, `polishLoop`, `xSvg`/`xStage`/`xEsc`, `sfx`, the `.slide-head`/`gd-`/`xsv`/`du-grow` CSS) is gh-aw deck code: reimplement the idea in your own `deck.js` under your own prefixes.
+- Runtime vs deck code: `h`, `letters`, `resetIndex`, `font`, `evidence`, the slide parts `kbd`, `keys`, `head` and `card`, the ANSI code panel `ansi` (`pre.cr-ansi`, `mechanics.md` "Agentic source highlighting") (`.cr-kbd`, `.cr-keys`, `header.cr-head` with `.kicker`/`h2`/`.cr-lede`, `.cr-card` with `.cr-card-label`/`h3`; default styles at zero specificity, so deck CSS overrides them), `CracktroDeck.now()`, `CracktroDeck.reducedMotion()` and the agentic workflow kit `CracktroDeck.aw` (engines, Octicons, flow nodes, processes, concept slides and the base `fm-`/`cn-` CSS) come from `runtime.js` and exist in every deck. Everything else named here (`octicon`, `polishLoop`, `xSvg`/`xStage`/`xEsc`, `sfx`, the `.slide-head`/`gd-`/`xsv`/`du-grow` CSS) is gh-aw deck code: reimplement the idea in your own `deck.js` under your own prefixes.
 - Inside gh-aw, the reference slides are also your local `slides.md` rows; link them as `#<id>`.
 
 ## What every strong slide shares
@@ -34,12 +34,14 @@ materially different visualizations.
 | "Agents and people hand work to each other" | Swimlane hand-off loop | `#event-driven-hand-offs`, `#daily-improvers`, `#terminal-stylist`, `#delight` (`polishLoop`) |
 | "Data crosses a trust boundary only here" | Boundary map with travelling packets | `#safety-and-control` `sec`, `#memory-with-a-history` `mhl`, `#distributed-tracing` `dtr`, `#github-app-permissions` |
 | "An attack is tried and stopped" | Scenario console | `#agentic-attacks` `atk`, `#integrity-filtering` `igf` |
+| "Watch the code become the result" (build-up, compile, walkthrough, run) | Kinetic code story (`kinetic.md`): declarative panels and beats, no per-slide animation code | starter `#feature-kinetic`; `kinetic/examples/` scenes |
 | "Layers protect a core" | Physical metaphor on canvas | No current reference slide |
 | "This line triggers this rule and this fix" | Trace across panels | `#actions-linting` `awl` |
 | "Outcomes improve together over time" | Animated dashboard | `#turn-workflow-to-value` `tv` |
 | "Here is what the data shows" | Measured chart that animates into evidence | `#fuzzy-schedules` `fzs`, `#week-of-daily-runs` `fzw`, `#continuous-web-accessibility` `a11y`, `#how-prs-land` |
 | "The old way vs the new way" | Side-by-side race / strike-out | `#merge-fast-unslop-daily`, `#its-ok-to-noop` `nop`, Trust the process `tp` |
 | "This scales to a fleet" | Dense canvas grid | `#hyperscale-agentics` `hyp`, `#aw-maintenance` `mnt` |
+| "Everything hangs on this" (dependencies, calls, ownership) | Story-driven graph explorer | No gh-aw reference; starter `#feature-graph` (massive, WebGL), `#feature-graph-flow` (small, laid out at design time and baked as static SVG) |
 | "Grade the process, not just the output" | Drillable unit chart by question | `#the-grader-catalog` `gcat` |
 | "Explore it yourself" | Clickable explorer | `#for-pms` `pm`, `#continuous-web-accessibility`, `#work-queue-modeled` |
 | "Related facets" | Static figure + fact list series | `ops-visuals.js` panels on the docs landing page (no deck slide uses it now) |
@@ -52,7 +54,7 @@ materially different visualizations.
 
 ### Code ↔ consequence split
 
-- **Layout:** file panel left (tab with filename, numbered lines, syntax spans), resulting run/diagram right; optional footer strip (`gha-foot`) tying it to gh-aw.
+- **Layout:** file panel left (tab with filename, numbered lines, syntax spans; `CracktroDeck.ansi` renders agent-coloured code), resulting run/diagram right; optional footer strip (`gha-foot`) tying it to gh-aw.
 - **Mechanics:** tag each code line *and* each diagram part with `data-lit="<stages>"` (space-separated, so one line can light several stages). `reveal(el, LAST)` toggles `cr-reveal-lit` on matching parts and mirrors the stage on `el.dataset.step`; CSS dims everything else. No `show(s)` or hook wrapping needed (`mechanics.md` "Opt-in per-step emphasis").
 - **Why:** the eye jumps between cause and effect with no narration needed.
 
@@ -176,6 +178,12 @@ onNext() { if (!t0 || done) return false; t0 = Math.min(t0, now - (START + DUR) 
 - **Mechanics:** each → press applies the next story step to the *same* explorer and replay worker (mode, focused session, symbolic selection such as "the costliest call", time); audience changes show "Return to story" (`r`); state lives in a `&uas=` deep link. See `uas-explorer.md`.
 - **Why:** a recorded multi-agent run becomes a short sequence of claims (delegation, context pressure, a large tool result, cost, controls) without losing free exploration.
 
+### Story-driven graph explorer
+
+- **Layout:** one embedded graph viewer (`CracktroGraph.slide({ embed: true, precomputed, story })`) filling the board, a one-sentence caption per step, the toolbar quiet in a corner. Use it for dependency networks, call graphs, service maps and org or ownership maps with more than about 40 nodes, or that the audience explores (smaller static ones: `diagram-layout.md`); it stays smooth at thousands of nodes and edges.
+- **Mechanics:** layout is precomputed (`graph/layout.mjs`) or runs in a worker, never on the page; the viewer switches to WebGL for large graphs and bundles edges into trunks. Each → press applies the next `focus` step (overview → hub and neighbors → a cluster or bridge); full screen, search and click-to-select stay available. See `graph.md`.
+- **Why:** the overview shows scale and shape a chart cannot, and the steps turn a would-be hairball into two or three claims about specific nodes.
+
 ### Static figure + fact list series
 
 - **Layout:** SVG figure one side, kicker, heading, tag, 3–5 staggered fact rows (`--i`) and one operator note; several slides share the frame and a data object (`window.AW_OPS_VISUALS` from `ops-visuals.js`, also used on the docs landing page).
@@ -199,7 +207,7 @@ The title slide opens the talk like a demoscene intro: the name lands with a ban
 - **Build SVG** with `s("svg", { viewBox }, ...nodes)` or `aw.svg`, then query nodes by id. Use `s()` for graphic children too (`s("rect", attrs)`); pass labels as plain text children. Prefix ids per slide (`${P}Lane0`) so several instances can coexist.
 - **Icons:** `aw.icon(name, x, y, size, fill)` (runtime) emits `<g transform="translate(...) scale(size / grid)">` from `aw.icons` (Octicons plus engine marks; add paths there when a slide needs another); gh-aw slides alias it as `ico` and its table as `OCTI`. Canvases use the deck code `octicon(ctx, "repo-16", …)`.
 - **Agents** (runtime `aw`): draw one engine per slide from `aw.pickEngine()` (gh-aw: `pickAgent()`), calling it with the workflow's declared engine (`pick(row.engine)`): the default layout `engines: workflow` returns that engine, `engines: random` (gh-aw) a seeded draw for engine diversity; as `aw.agent({ id, x, y, w, label, engine })` (a bare disc and mark, or disc plus icon, via `aw.badge`); nodes for the Copilot coding agent itself (assignee, PR author) keep `engine: "copilot"`. **People:** `aw.developer`/`aw.maintainer`/`aw.contributor` draw only the mascots `assets/avatars/{mona,ducky}.jpg`, clipped to a circle (pass `clip` to share one `aw.avatarClip(id)`); output boxes `aw.box`, edges `aw.wire` with `aw.arrows(prefix)` markers (a single custom marker: `aw.arrow(id, fill, size)`).
-- **Tooltips:** pass `tooltip: { title, text }` (plain text, newlines kept) to `aw.agent`, a person or `aw.box` to make that node a button: a halo rings it and it lifts and glows on hover or focus, and a click, Enter or Space opens the Show evidence panel with the title and explanation, with the deck's UI click sound when sound is on. A copy of the node heads the panel; when the node's label is the title, the copy stands in for it. The panel slides up over a fading backdrop and slides back down when Esc, Close or a backdrop click closes it, returning focus to the node; while it is open the slide's tick and CSS animations hold. Write one or two sentences about what the node *is* in this flow; don't repeat the slide's headline. **Node evidence:** pass `evidence: { kind, title, ... }` (the same config as `CracktroDeck.evidence(cfg)`, validated the same way) instead of `tooltip` to attach a source excerpt to the node it backs: the same panel shows the excerpt instead (dashed halo). This is the preferred place for evidence; the slide `evidence` field is deprecated. A node takes one or the other (starter deck `#feature-tooltips`).
+- **Tooltips:** pass `tooltip: { title, text, math }` (plain text, newlines kept; optional `math` renders MathML formulas as in `CracktroDeck.explain`, see simulator.md; prove each in Lean per lean.md) to `aw.agent`, a person or `aw.box` to make that node a button: a halo rings it and it lifts and glows on hover or focus, and a click, Enter or Space opens the Show evidence panel with the title and explanation, with the deck's UI click sound when sound is on. A copy of the node heads the panel; when the node's label is the title, the copy stands in for it. The panel slides up over a fading backdrop and slides back down when Esc, Close or a backdrop click closes it, returning focus to the node; while it is open the slide's tick and CSS animations hold. Write one or two sentences about what the node *is* in this flow; don't repeat the slide's headline. **Node evidence:** pass `evidence: { kind, title, ... }` (the same config as `CracktroDeck.evidence(cfg)`, validated the same way) instead of `tooltip` to attach a source excerpt to the node it backs: the same panel shows the excerpt instead (dashed halo). This is the preferred place for evidence; the slide `evidence` field is deprecated. A node takes one or the other (starter deck `#feature-tooltips`).
 - **Travelling dot:** cache `len ||= path.getTotalLength()`, then `getPointAtLength(u * len)` each tick.
 - **Timing:** drive everything from `tick(t)` (absolute slide-clock milliseconds, not elapsed time). Capture `start = CracktroDeck.now()` on entry and subtract it for elapsed time; tour parks and evidence dialogs hold that clock (`mechanics.md`). Hidden slides are not ticked. Throttle discrete changes (`if (t - last < 110) return;`). Phase tables (`PH`, `SEQ`, `STEPS`) beat nested timeouts; if you must `setTimeout`, guard with a generation counter.
 - **Typing effect:** store `{ el, text, start, n }`, and in `tick` reveal `text.slice(0, (now - start) / msPerChar)`.
@@ -217,6 +225,7 @@ The title slide opens the talk like a demoscene intro: the name lands with a ban
 - Numbers without an `ILLUSTRATIVE`/`MEASURED` label, or measured data without a refresh path.
 - Real people, handles or avatars; copying another slide's content instead of its technique.
 - Hard-coded stage positions computed from `getBoundingClientRect` without converting from the scaled stage (draw overlays in a `viewBox 0 0 1920 1080` SVG instead).
+- Hand-placing dozens of nodes in SVG, or writing a force layout in the slide; use `graph.js` (`graph.md`), and never show a large graph without focus steps.
 
 ## From pattern to slide
 

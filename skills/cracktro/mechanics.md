@@ -181,7 +181,10 @@ Every slide with `onNext` must supply `steps(): [done, total]`. `total` is the
 number of **consumable presses**, not the count of nodes, cards, edges or
 events. Keep `done < total` exactly while `onNext()` would return `true`;
 the next press after completion navigates. The toolbar pips (or `done/total`
-above 12) and presenter readout use this hook.
+above 12) and presenter readout use this hook. A stepped slide whose own
+content keeps ←/→ once focused (a graph viewer pans with them) sets
+`stepNav: true`: the dock then shows previous and next step buttons beside the
+slide arrows. They run the same steps as ←/→ and are disabled at either end.
 When spreading or wrapping a stepped slide, preserve its `steps` hook alongside
 `onNext`/`onPrev`; overriding navigation also requires updating the reported count.
 Helpers with differently named methods need explicit wiring, as below.
@@ -322,6 +325,13 @@ that frame without ticking. Looping and typewriter slides must provide a
 synchronous, deterministic `still()` that populates the complete code, map
 and cards; fast-forwarding their clock can land in an erase/retype phase.
 Reuse an entry/reset helper only if it paints the fully populated frame.
+`controller.capture(id, { width, height, image, quality })` prepares the same
+final frame for tools (Story Rank) and returns `{ id, index, final, text,
+image? }`: `final` is `"still"`, `"steps"` (steps and finite timers ran out)
+or `"indeterminate"` (a `tick()` without `still()`), and `image` (a data URL,
+omitted when indeterminate or `image: false`) is painted like a PDF page. It
+restores the shown slide. `controller.motionState()` reports `{ reduced,
+animationsOff, prefersReduced, source }` without changing any preference.
 Prefer batched SVG paths for dense static maps instead of large duplicate
 canvas backing stores. If PDF picture settlement cannot allocate either
 scratch context, export reports an error rather than saving a partial picture;
@@ -358,6 +368,40 @@ palettes, authored captions, and labeled navigation. It keeps the current
 slide and tour and pauses stage animation, audio and kiosk rotation without
 changing the motion preference. Presenter windows and embeds stay in stage
 mode. See `slides.md` for authoring equivalent reading content.
+
+## Agentic source highlighting
+
+Cracktro ships no syntax highlighter. You colour code yourself, as the agent,
+by writing ANSI SGR escape codes (the codes a terminal uses) into the text, and
+`CracktroDeck.ansi` renders them:
+
+```js
+const R = "\x1b[0m", K = "\x1b[38;5;203m", S = "\x1b[32m", C = "\x1b[2;3m";
+const code = CracktroDeck.ansi([
+  `${C}# runs on every push${R}`,
+  `${K}on${R}: ${S}push${R}`,
+  `${K}permissions${R}: ${S}read-all${R}`,
+].join("\n"), { first: 12, mark: [13], label: "workflow.yml, lines 12-14" });
+```
+
+- Returns `pre.cr-ansi` with one `.cr-ansi-l[data-line]` per line. `first` adds
+  line numbers (`.cr-ansi-n`) starting there; `mark` lists absolute line
+  numbers rendered as `<mark>`; `label` sets an `aria-label`.
+- Supported: `0` reset, `1` bold, `2` dim, `3` italic, `4`/`21` underline,
+  `7` inverse, `9` strike-through, `22`-`29` resets, `30`-`37`/`90`-`97`
+  foreground, `40`-`47`/`100`-`107` background, `39`/`49` default colours,
+  `38;5;n`/`48;5;n` (256 colours) and `38;2;r;g;b`/`48;2;r;g;b` (truecolor).
+  Style carries across lines until reset. Other escape sequences are dropped.
+- The 16 base colours are `--cr-ansi-0` to `--cr-ansi-15` (GitHub dark);
+  `--cr-ansi-fgd`/`--cr-ansi-bgd` are the default text and panel colours.
+  Rules have zero specificity, so deck CSS overrides them. The panel stays
+  dark in light bands.
+- `CracktroDeck.ansi.strip(text)` removes the codes, for example to copy
+  plain text.
+- Evidence `lines` and reading-view `code` blocks may carry the same codes:
+  both render them, and `refresh/evidence.mjs` ignores them when it compares
+  lines with the pinned source.
+- Build output text with DOM nodes only; never interpolate code into HTML.
 
 ## Reserved runtime CSS classes
 

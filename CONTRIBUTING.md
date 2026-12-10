@@ -19,8 +19,7 @@ There is no root package manifest or install step for the Node tests; they use
 Node's built-in test runner. From the repository root, run the fast suite with
 `sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`) and the
 long-running browser performance suite with `sh .github/scripts/test.sh perf`.
-Both generate the configured demo; the runner skips checks requiring a populated
-41-slide deck. The demo's voice track lives outside the skill in `starter-voice/`
+Both generate the configured demo. The demo's voice track lives outside the skill in `starter-voice/`
 (layout `voice: starter-voice`); the scaffold copies it into `demo/voice/` and the
 voice check compares it with the starter captions. Delete `demo/` to regenerate
 the demo after a starter change, and rebuild the track per
@@ -47,8 +46,8 @@ Run the same selection locally with:
 node --test skills/cracktro/portability.test.mjs skills/cracktro/build/build.test.mjs
 ```
 
-Run all discoverable Node tests directly (including performance tests and without
-the CI runner's consumer-only skips) with:
+Run all discoverable Node tests directly (including performance tests, but
+without generating the demo first) with:
 
 ```bash
 node --test
@@ -94,6 +93,8 @@ built-in Node tests do not depend on the linter.
 | Slide staleness | `skills/cracktro/build/staleness.js`, `skills/cracktro/staleness/` and `skills/cracktro/staleness.md` | Evidence field parsing, Git drift collection, score bounds, verification baselines, freshness workflow template |
 | Micro-simulators | `skills/cracktro/engine/sim.js`, `engine/sim.proto`, `skills/cracktro/sim.mjs`, `skills/cracktro/sim/` and `skills/cracktro/simulator.md` | Worker transport, JSON wire contract, clock, backpressure, slide lifecycle |
 | Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
+| Kinetic code stories | `skills/cracktro/engine/kinetic.js`, `skills/cracktro/kinetic/` (demo deck, tests, `research.md`) and `skills/cracktro/kinetic.md` | Declarative scenes and beats, FLIP layouts, line diffs and keys, WAAPI timelines, seek and cancel, reduced motion, slide hooks |
+| Graphs | `skills/cracktro/engine/graph.js`, vendored `engine/msagl.js` (from `graph/vendor.mjs`), `skills/cracktro/graph/`, `skills/cracktro/graph.md` and `skills/cracktro/diagram-layout.md` | Worker-only layout, authoring-time static diagrams (`graph/diagram.mjs`), precompute keys and staleness, SVG/WebGL viewer, skins, MSAGL pins and licenses |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
 
 When diagnosing a browser-only issue, separate the runtime from the deck:
@@ -106,10 +107,12 @@ repository itself does not contain a configured deck to preview.
 Some tests exercise Cracktro inside a consuming repository. They need that
 repository's `.github/cracktro.md` layout, which describes its deck, slides,
 and preview paths. The layout in this repository points to a generated demo;
-without that demo, layout-dependent tests (including some scaffold, voice, and
-editorial tests) can fail before reaching the behavior under test. Run those
+without that demo, layout-dependent tests (including some scaffold and voice
+tests) can fail before reaching the behavior under test. Run those
 tests in a configured consuming repository or an isolated fixture that supplies
 the layout and deck, rather than adding guessed layout or deck files here.
+The LinkedIn editorial tests use in-memory slides and an isolated CLI layout
+fixture, so they run without a generated demo or a minimum deck size.
 
 The fast suite's reading-view browser test runs when Chrome or Chromium is
 available. The performance suite requires the browser; its individual browser
@@ -132,11 +135,29 @@ node --test skills/cracktro/verify/diagnose.test.mjs
 
 Micro-simulators are tested in Node with real worker threads (no browser) and,
 when Chrome is available, against example slides with a main-thread
-responsiveness benchmark (it skips without a browser):
+responsiveness benchmark. The benchmark starts after all three Monte Carlo
+workers publish their first computed batch, so it measures responsiveness under
+load rather than worker startup. It skips without a browser:
 
 ```bash
 node --test skills/cracktro/engine/sim.test.mjs
 node --test skills/cracktro/engine/sim.browser.test.mjs
+```
+
+Kinetic code stories are tested in Node for the pure layer (ranges, line diffs,
+layouts, anchors, presets) and, when Chrome is available, against the demo deck
+in `skills/cracktro/kinetic/examples/` (stepping, interruption, seek, replay,
+cleanup, per-beat cost, reduced motion on a narrow viewport):
+
+```bash
+node --test skills/cracktro/kinetic/kinetic.test.mjs
+node --test skills/cracktro/kinetic/kinetic.browser.test.mjs
+```
+
+To preview the demos, serve the skill directory so `../../engine/` resolves:
+
+```bash
+node skills/cracktro/serve.mjs --dir skills/cracktro/kinetic/examples --serve skills/cracktro
 ```
 
 To debug a rendering defect at a step or mid-animation, serve a deck and run
@@ -157,7 +178,7 @@ enable Actions token access for Copilot inference.
 
 For an installed skill, follow the [accessibility guide](skills/cracktro/a11y.md).
 To reproduce the daily workflow on a fresh starter deck in this checkout, use
-Python 3, `jq`, and Playwright CLI:
+Node.js, npm, `jq`, and Playwright CLI:
 
 ```bash
 npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund axe-core@4.11.1 @playwright/cli@0.1.25
@@ -182,8 +203,9 @@ The [daily debug instrumentation workflow](.github/workflows/daily-cracktro-debu
 adds `CracktroDebug` logging to one under-instrumented area per run and opens at
 most one `[debug]`-titled, `debug`-labeled draft PR. It skips while one is open,
 shares the `cracktro-factory-coding` concurrency group but not the factory's
-admission capacity check, records covered areas on the `memory/cracktro-debug`
-branch, and never edits `build/`, starter or generated decks, or workflow files.
+admission capacity check. A queued Debug run does not block factory admission or
+finisher checks. The workflow records covered areas on the `memory/cracktro-debug`
+branch and never edits `build/`, starter or generated decks, or workflow files.
 Recompile edits with `gh aw compile daily-cracktro-debug`.
 
 ## Cracktro repository factory
@@ -193,10 +215,13 @@ The organization must enable Actions token access to Copilot inference, and the
 repository must allow Actions to create pull requests. No Copilot assignment
 token or assignment to the Copilot coding agent is required.
 
-The researcher proposes a reproducible, nonduplicate issue; the Dreamer proposes
-an evidence-backed factory improvement. Neither starts implementation. A
-repository writer can authorize consideration of a specific issue with the
-`cracktro:implement` label. Create it and the optional pause label if missing:
+The researcher uses read-only GitHub MCP searches to check issue and PR history
+before proposing a reproducible, nonduplicate issue. The Dreamer uses read-only
+Actions run metadata and past improvement issues to propose one evidence-backed
+factory improvement; it does not need shell access or workflow log downloads.
+Neither starts implementation. A repository writer can authorize consideration
+of a specific issue with the `cracktro:implement` label. Create it and the
+optional pause label if missing:
 
 ```bash
 gh label create 'cracktro:implement' --color 0E8A16 \

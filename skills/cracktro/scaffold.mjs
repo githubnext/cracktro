@@ -110,6 +110,9 @@ export const ENGINE = [
   "sim.js",
   // Hardware-style simulator controls (window.CracktroKnobs): loaded by CracktroSim.knobs() from beside sim.js on first use.
   "knobs.js",
+  // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
+  "kinetic.js",
+  "fonts/MonaspaceNeonVF.woff",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",
   "fonts/MonaSans-LICENSE.txt",
@@ -123,6 +126,14 @@ export const ENGINE = [
   "uas-modules.js",
   // Synthetic five-agent recording replayed by #feature-uas-explorer (written by uas/synthetic.mjs).
   "assets/uas/synthetic-fan-out.jsonl",
+  // Graphs (window.CracktroGraph, graph.md): graph.js is loaded by a slide that shows a graph; its dedicated layout
+  // worker imports the vendored MSAGL layout core (msagl.js, written by graph/vendor.mjs) from beside it.
+  "graph.js",
+  "msagl.js",
+  "msagl-LICENSE.txt",
+  // Synthetic dependency graph shown by #feature-graph, with its layout and tour precomputed (written by graph/synthetic.mjs).
+  "assets/graph/synthetic-deps.layout.cgl",
+  "assets/graph/synthetic-deps.tour.json",
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -426,6 +437,9 @@ if (isMain) {
     return slides;
   };
   if (o.reading) {
+    if (/^Minimal authoring skeleton:/m.test(readFileSync(slidesFile, "utf8"))) {
+      console.warn(`${relative(root, slidesFile)}: still contains the minimal authoring skeleton; update the canonical slide descriptions and captions to match the deck, then remove the "Minimal authoring skeleton:" marker`);
+    }
     const legacy = existsSync(index) && readFileSync(index, "utf8").includes('src="./reading.js"');
     const file = legacy ? join(dir, "reading.js") : captionsFile;
     writeFileSync(file, (legacy ? renderReading : renderCaptions)(loadReadingSlides()));

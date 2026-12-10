@@ -14,6 +14,10 @@ review run in their own child session that preloads only its role's files
 (`child-sessions.md`). The coordinator plans, gates, merges and reports; it
 never produces slides inline.
 
+Delegate research, graph/layout precomputation and verification early, before
+large outputs fill the coordinator's context; do not wait for compaction to
+split the work. Use the role briefs and fallback rules in `child-sessions.md`.
+
 A dependency-free browser deck of horizontal bands, published at the layout's
 `url`. The skill implementation is separate from the consuming repository's
 talk content.
@@ -35,6 +39,13 @@ talk content.
   Run commands from the consuming repository root unless stated otherwise.
 - Skip unavailable integrations and report them as not run. Generic hosts do
   not inherit gh-aw's voice requirements, asset/URL allowlists or test suite.
+- Before the first commit, even in a single session, check `git config user.name`
+  and `git config user.email`. Preserve a configured identity. If either is
+  missing, use the user's confirmed identity; `gh api user` can supply their name
+  (or login) and `<id>+<login>@users.noreply.github.com` address only when the
+  authenticated account is the intended author. Otherwise ask the user.
+  Use repository-local config or per-commit `git -c user.name=... -c user.email=...`;
+  never borrow another author's identity from Git history.
 
 ## Repository context
 
@@ -45,7 +56,8 @@ talk content.
   the `origin` remote. Use `-R "$REPO"`, `repos/$REPO/...`, `repo:$REPO`.
 - Installed skill paths vary by agent. The examples below use
   `.agents/skills/cracktro`; do not assume `.github/skills/cracktro` exists.
-  If it is missing, rerun the pinned command in the layout's Skill section.
+  If it is missing, rerun the pinned command in the layout's Skill section or
+  use the same tag with the [Git install](setup.md#install-with-git).
 - Published URLs come from layout `url` and the host's deployment settings.
   A reference-deck example is not evidence for the current host's layout.
 
@@ -56,15 +68,17 @@ talk content.
   are the only versions. Copies elsewhere (vendored or mirrored skill trees)
   may lag: reinstall from upstream rather than trusting their age.
 - An installed skill's version is the `metadata.github-ref` release tag that
-  `gh skill install` writes into this file's front matter, with
-  `metadata.github-repo` naming githubnext/cracktro.
+  the install records in this file's front matter, with `metadata.github-repo`
+  naming githubnext/cracktro.
   `node <skill-dir>/scaffold.mjs --version` prints it, or `unversioned` for a
   source checkout, a copy without that metadata, a branch, a SHA or another
   repository. Never infer a version from HEAD or the latest release.
 - The scaffold stamps that tag into the deck's `runtime.js`; the runtime-only
   release bundle stamps its own tag. Pages read it as `CracktroDeck.release`
-  (`{ repo, tag }`, `null` when unversioned); `grep cracktro-release
-  <deck>/runtime.js` shows it without a browser.
+  (`{ repo, tag }`, `null` when unversioned); the slide map (G) shows it beside
+  its heading as `cracktro <tag>`, linked to the release, or
+  `cracktro unversioned`; `grep cracktro-release <deck>/runtime.js` shows it
+  without a browser.
 
 ## Agent navigation and maintenance
 
@@ -133,7 +147,9 @@ talk content.
   headers; optional agent-only Frozen, Visualization, Evidence and Rank fields.
 - `<deck>/fonts/`, `assets/avatars/`, `pdf.js`: shipped engine assets and
   licences. `uas*.js` and `assets/uas/` power the UAS explorer
-  (`uas-explorer.md`) and load only on a slide that uses it. Host-owned diagrams, social cards, voice clips or extensions
+  (`uas-explorer.md`) and load only on a slide that uses it. `graph.js` with the vendored `msagl.js` layout engine draws
+  graphs, including massive ones (`graph.md`), and loads only on a slide that uses it. `kinetic.js` animates code stories
+  (`kinetic.md`) and loads only where a deck or slide opts in. Host-owned diagrams, social cards, voice clips or extensions
   follow its own content policy, not gh-aw's asset whitelist.
 - `<skill-dir>/build/`: layout/parser helpers, framework-neutral metadata
   API/CLI, Vite plugin and Astro adapter; see `setup.md` Build integration.
@@ -169,8 +185,12 @@ talk content.
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan, light/dark slide contrast lint and manual WCAG checks. |
 | `diagnose.md` | Finding, explaining and fixing rendering or step-accessibility defects at any step or animation sub-step; the `verify/diagnose.mjs` CLI. |
 | `simulation/SKILL.md` | Designing a simulation slide: one causal mental model, ideation patterns, rules, self-review, research references. Read before `simulator.md`. |
+| `lean.md` | Formalizing and proving the math in simulators, evidence panels, tooltips, data slides and story ledgers with Lean 4. |
+| `kinetic.md` | Animated code explanations: declarative scenes of code, text, trace and diagram panels with line reveals, typing, focus, morphing, layouts, connectors, transfers and six choreography presets (code-to-execution and others); timing ranges and anti-patterns. Research in `kinetic/research.md`. |
 | `simulator.md` | Simulation-driven slides: authoring a micro-simulator (worker model, gRPC/JSON contract, clock, cancellation) and binding its state to a slide. |
 | `uas-explorer.md` | Story-driven explorers over recorded agent sessions (UAS): acquiring and sanitizing recordings, story steps, views, timeline tracks, new modules. |
+| `graph.md` | Any slide about connections (dependency networks, call graphs, service, org or ownership maps) beyond about 40 nodes, or graphs the audience explores; built for thousands of nodes: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`, packed `.cgl`; precompute so graphs appear instantly), story steps, graph tours with routed fly-throughs (`graph/tour.mjs`), upgrading MSAGL. |
+| `diagram-layout.md` | Static diagrams and connectors between already-positioned SVG artwork. Use `graph/diagram.mjs` at design time: for existing artwork, turn its bounds and any obstacles into fixed nodes, preview and refine the bundled paths, then bake the routes into plain slide SVG. No viewer or worker at runtime. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 | `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
 | `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |
@@ -216,6 +236,10 @@ response so reloads pick up edits. `--port 0` asks the OS for an available port,
 avoiding clashes between concurrent previews. Always open the exact URL printed
 by this server process; it includes the assigned port, so you don't accidentally
 inspect another agent's preview.
+Without a layout, `--dir DIR` serves the deck's parent folder. When the deck loads
+files above it (e.g. `../../engine/`), add `--serve ROOT` with a root that
+contains both, instead of switching to another static server:
+`node <skill-dir>/serve.mjs --dir <skill-dir>/kinetic/examples --serve <skill-dir> --port 0`.
 After replacing a caching server, hard-reload once (and remove any service worker).
 Keep the server running using the host's supported process mechanism. Also
 check the host's integrated dev/build preview, including its deployment base.
@@ -251,7 +275,8 @@ evaluation calls or run long blocking loops.
 For a narrow preview pane, `create({ forceDesktop: true })` or
 `?viewport=1920x1080` opts into virtual desktop CSS media dimensions without
 changing the design canvas. See `mechanics.md` for limits and the optional
-`verify/shoot.mjs` step-aware screenshot CLI.
+`verify/shoot.mjs` step-aware screenshot CLI. Use `verify/walk.mjs` to
+visit every consumed step and check browser errors (`verify/smoke.md`).
 
 ## Tests and pull requests
 
@@ -283,6 +308,7 @@ slides.push({
   onNext() {},            // true only when an in-slide step was consumed
   onPrev() {},
   steps() { return [done, total]; }, // required when onNext is supplied
+  stepNav: true,          // optional: dock step buttons, for content that keeps ←/→ when focused
   still() {},             // optional finished frame for export
 });
 ```

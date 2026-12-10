@@ -3,6 +3,8 @@
 A broken arrow reads as a mistake from the back row: a head bent off its line,
 floating beside it, or pointing somewhere the line does not go. Use this guide
 whenever a slide draws an arrow, wire, jump arc or callout pointer in SVG.
+Node-link graphs beyond a handful of nodes are not drawn by hand: `graph.js`
+routes their edges and draws their arrowheads (`graph.md`).
 
 ## Prefer markers
 

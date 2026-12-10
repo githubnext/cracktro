@@ -8,6 +8,7 @@ declare namespace CracktroDeck {
   type ElementAttrs = Record<string, any> & { innerHTML?: ""; outerHTML?: "" };
 
   type ReadingBlock =
+    /** A `code` block's text may carry ANSI SGR colour codes (see `ansi`); the reading view renders them. */
     | { type: "text" | "code"; text: string }
     | { type: "table"; caption: string; columns: string[]; rows: (string | number)[][] };
   interface ReadingSlide {
@@ -44,6 +45,8 @@ declare namespace CracktroDeck {
     onKey?(event: KeyboardEvent): boolean | void;
     /** In-slide steps for the toolbar indicator: `[done, total]`, the → presses the slide consumes from its start and how many have run. Keep `done < total` exactly while `onNext()` would return true; a slide without it shows no indicator. */
     steps?(): [number, number];
+    /** Show previous/next step buttons in the dock, for content that keeps ←/→ once focused. */
+    stepNav?: boolean;
     /** Text announced (polite live region) when in-slide step `step` of `total` settles; overrides slides.md Steps and the derived summary. Return nothing to fall back. */
     describe?(step: number, total: number, direction: number): string | void;
     /** Milliseconds a timed slide's autoplay still runs before its next step is due (0 when it rests); settlement, screenshot/video export and embeds wait for a finite positive value to finish, while a manual Next still skips ahead. */
@@ -144,8 +147,8 @@ declare namespace CracktroDeck {
   /** A data-only look (T, ?skin=<name>): theme overlays in order band < dark or light (by the band's own flag) < bands[group]; `light` itself never changes. In light mode a band authored dark takes its derived light theme, then `light`. A dual skin sets both `dark` and `light`; omit `light` to derive it. */
   interface Skin {
     title?: string;
-    /** "light" forces light mode while the skin is active, in any deck scheme (e.g. a projector or print look). */
-    scheme?: "light";
+    /** "light" forces light mode in any deck; "dark" forces dark mode in an auto deck without changing authored light bands. */
+    scheme?: "dark" | "light";
     /** One line shown in the switch toast and the share dialog. */
     summary?: string;
     band?: Partial<Theme>;
@@ -304,6 +307,15 @@ declare namespace CracktroDeck {
     cue(fn: (t: number) => void): void;
     /** Schedule an event list at `t`. */
     schedule(events: SynthEvent[], t: number): void;
+  }
+
+  interface AnsiOptions {
+    /** Number the lines from this 1-based source line; omitted shows no numbers. */
+    first?: number;
+    /** Line numbers to highlight (each within the excerpt; numbered from `first`, or 1). */
+    mark?: number[];
+    /** Accessible name for the code block, e.g. the file name. */
+    label?: string;
   }
 
   interface RevealOptions {
@@ -475,6 +487,34 @@ declare namespace CracktroDeck {
 
   type ColorVision = "off" | "protan" | "deutan" | "tritan";
 
+  interface MotionState {
+    reduced: boolean;
+    animationsOff: boolean;
+    prefersReduced: boolean;
+    source: "deck" | "system" | "none";
+  }
+
+  interface CaptureOptions {
+    /** Image size in px; default the stage size. */
+    width?: number;
+    height?: number;
+    /** Image MIME type for `canvas.toDataURL`, or false for text only (no pdf.js load). Default "image/png". */
+    image?: string | false;
+    /** Encoder quality for lossy types; default 0.9. */
+    quality?: number;
+  }
+
+  interface Capture {
+    id: string;
+    index: number;
+    /** How the frame is known final: the slide's `still()` drew it, no clock-driven drawing remains after its steps, or neither. */
+    final: "still" | "steps" | "indeterminate";
+    /** The slide element's visible text (`innerText`) at that frame. */
+    text: string;
+    /** Data URL of the painted frame (theme background, grid, red wash and slide), absent when indeterminate or `image` is false. */
+    image?: string;
+  }
+
   interface Controller {
     slides: Slide[];
     rows: Row[];
@@ -505,7 +545,7 @@ declare namespace CracktroDeck {
     skin(name?: string): string;
     skins(): string[];
     /**
-     * The colour mode in effect: "light" under scheme "light", scheme "auto" while the viewer prefers (or picks) light, or a skin with scheme "light"; else
+     * The colour mode in effect: "light" under scheme "light", a skin with scheme "light", or scheme "auto" while the viewer prefers (or picks) light and the skin does not force dark; else
      * "dark". Under scheme "auto", `scheme("light")` or `scheme("dark")` picks a mode like the slide map's switch and `scheme(null)` follows the system again;
      * other schemes ignore the argument. A color-vision enhancement forces dark in auto decks unless the skin forces light. Returns the mode now in effect.
      */
@@ -521,6 +561,10 @@ declare namespace CracktroDeck {
     voice(on?: boolean): boolean;
     /** Turn animations on (`true`), off (`false`) or toggle them (Q); the choice is remembered. Off applies the deck's reduced-motion rules and finishes CSS animations and transitions at once. Returns whether animations are on. */
     motion(on?: boolean): boolean;
+    /** Read-only: why slide code sees reduced motion. `reduced` is what `reducedMotion()` returns; `animationsOff` is the deck's own setting (Q, a link's motion param, `motion()`); `prefersReduced` is the browser's `prefers-reduced-motion: reduce`; `source` names the cause ("deck" wins over "system"). */
+    motionState(): MotionState;
+    /** Brings one slide (id or index) to the frame a forward viewer ends on, the same way PDF export does: entered from its start, every step taken, timed autoplay run out on an advanced slide clock, a looping or clock-driven slide held at its `still()`, finite animations finished. Returns its visible text and, unless `image` is false, an image data URL; an `indeterminate` frame (a `tick()` without `still()`, or steps or autoplay that never run out) gets no image. The shown slide is restored after; rejects in the reading view or during an export or another capture. */
+    capture(id: string | number, options?: CaptureOptions): Promise<Capture>;
     /** Loads engine/diagnose.js beside runtime.js and attaches it; open the deck with `?diagnose` for source locations and early errors. See diagnose.md. */
     diagnose(): Promise<Diagnostics>;
     /** The step descriptions announced so far (last 50), oldest first. */
@@ -637,7 +681,7 @@ declare namespace CracktroDeck {
     title: string;
     /** Source shown under the heading, e.g. `.github/workflows/example.md` or `Issue #123 body`. */
     file?: string;
-    /** The excerpt, one string per source line, bundled in the deck so opening the panel makes no network request. A generated item's lines render as light Markdown. */
+    /** The excerpt, one string per source line, bundled in the deck so opening the panel makes no network request. A generated item's lines render as light Markdown; other lines may carry ANSI SGR colour codes (see `ansi`), which `refresh/evidence.mjs` ignores when it compares lines with the source. */
     lines: string[];
     /** 1-based source line number of `lines[0]`. */
     first: number;
@@ -688,12 +732,34 @@ declare namespace CracktroDeck {
     evidence?: Evidence;
   }
 
-  /** Author-written explanation a flow node opens in the Show evidence panel. Both fields are plain text. */
+  /** Author-written explanation a flow node opens in the Show evidence panel. Give `text`, `math` or both; backtick spans in text render as inline code. */
   interface AwTooltip {
     /** Panel heading and the node's accessible name (`About <title>`). */
     title: string;
-    /** Body text; newlines are kept. */
+    /** Body text; newlines and backtick-delimited inline code spans are kept. */
+    text?: string;
+    /** Formulas shown above the text as native MathML (see `math`); a function is called when the panel opens. */
+    math?: Explain["math"];
+  }
+
+  /** One explanatory paragraph and its optional formula(s), in the order shown. */
+  interface ExplainStep {
+    /** Plain-language step; backtick-delimited variable names render as inline code. */
     text: string;
+    /** One or more AsciiMath-style formulas rendered directly below this step. */
+    math?: string | readonly string[];
+  }
+
+  /** The math behind a number, for `explain(cfg)`. */
+  interface Explain {
+    /** Panel heading and the button's accessible name (`Show the math: <title>`). */
+    title: string;
+    /** One AsciiMath-style formula per display line, or a function returning them when the panel opens. */
+    math?: string | readonly string[] | (() => string | readonly string[]);
+    /** Plain text under the formulas; backtick-delimited inline code spans are supported. */
+    text?: string;
+    /** Ordered explanation paragraphs with their formulas; a function is evaluated when the panel opens. */
+    steps?: readonly ExplainStep[] | (() => readonly ExplainStep[]);
   }
 
   interface AwAgent extends AwNode {
@@ -1154,8 +1220,14 @@ declare namespace CracktroDeck {
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
     /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class, and toggle cr-reveal-lit on descendants whose data-lit lists the current step ("1 3"). Mirrors the step on `el.dataset.step` and calls `options.onStep(step, n)` after every change. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts, markers or onStep. */
     reveal(el: HTMLElement, n?: number, options?: RevealOptions): Reveal;
+    /** Agentic source highlighting: renders code the agent coloured with terminal ANSI SGR escape codes (`\x1b[…m`: bold 1, dim 2, italic 3, underline 4, inverse 7, strike 9, their resets, colours 30-37/90-97 and backgrounds 40-47/100-107, `38;5;n` and `38;2;r;g;b`, 39/49 defaults, 0 reset) as a `pre.cr-ansi` of `.cr-ansi-l` lines of styled spans (never markup). Other escape sequences are dropped; SGR state carries across lines. Colours 0-15 use the `--cr-ansi-0`…`--cr-ansi-15` CSS variables (GitHub dark terminal palette). Throws on invalid `src`, `first` or `mark`. `ansi.strip(text)` removes the codes. */
+    ansi: ((src: string | readonly string[], options?: AnsiOptions) => HTMLPreElement) & { strip(text: string): string };
     /** A Show evidence button for a slide: it opens `cfg` in a modal panel and holds the slide (clock, tick, CSS animations) until Esc or Close returns focus to it; a linked presenter or audience window opens and closes the same panel. Throws on an invalid config. */
     evidence(cfg: Evidence): HTMLButtonElement;
+    /** A Show the math button for a number on a slide: it opens the same panel as `evidence`, with `cfg.title` and native MathML. Use `steps` to interleave explanatory paragraphs with formulas in result-first order; functions are called when the panel opens, so live values can be shown. Throws on an invalid config or formula. */
+    explain(cfg: Explain): HTMLButtonElement;
+    /** Renders an AsciiMath-style formula as a native MathML `<math>` element (`display: true` for a block). Numbers become `mn`, words `mi` (Greek names such as `lambda`, `mu`, `rho` become their letters), `"quoted text"` `mtext`; `a/b` is a fraction, `x_i` and `x^2` are scripts (`sum` and `prod` take limits), `sqrt x` a root; `*` is a centred dot, `xx` ×, and `<=` `>=` `!=` `~~` `->` `=>` `+-` their glyphs. Brackets group; a group used as a fraction operand, script or root argument drops them. Throws on unbalanced brackets. */
+    math(src: string, options?: { display?: boolean }): MathMLElement;
     /** Opens `cfg` in a modal phone dialog over the deck (replacing an open one) and returns its close function. While open the page is inert and deck keys, clicks and swipes are swallowed; Esc, Done or a backdrop click closes it and returns focus. */
     phone: ((cfg: Phone) => () => void) & { close(): void; isOpen(): boolean };
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
@@ -1177,6 +1249,13 @@ declare namespace CracktroDeck {
     readonly presenter: boolean;
     /** Helpers for drawing agentic workflows: engines, Octicons and flow nodes (agents, people, outputs, wires). */
     readonly aw: AW;
+    /** The deck's fuzzy matcher, shared by the slide search and the graph viewer's node search. Both functions are self-contained so they can be stringified into a worker. */
+    readonly fuzzy: Readonly<{
+      /** Tightest window `[start, end)` of `text` holding the characters of `term` in order (at most 1.5× the term's length), or `null`. */
+      bounds(text: string, term: string): [number, number] | null;
+      /** Score for a window from `bounds`: term length / window width, plus word-start and early-match bonuses. */
+      score(text: string, bounds: [number, number], n: number): number;
+    }>;
     /** The Cracktro release this runtime shipped in, stamped by the runtime bundle or by the scaffold from `gh skill install` metadata; `null` for an unversioned source checkout or copy. */
     readonly release: Release | null;
   }
@@ -1276,6 +1355,8 @@ declare namespace CracktroDeck.BrandGrid {
   /** A brand that passed resolve(): renderable, with its mechanically enforceable constraints. */
   interface Brand {
     id: string;
+    /** Non-negative prominence score supplied by the slide author; omitted means zero. */
+    priority?: number;
     name: string;
     status: Status;
     variant: string | null;
@@ -1302,7 +1383,6 @@ declare namespace CracktroDeck.BrandGrid {
 
   interface Timing {
     fade: number;
-    move: number;
     stagger: number;
     waveSpread: number;
     hold: number;
@@ -1326,27 +1406,15 @@ declare namespace CracktroDeck.BrandGrid {
     exitFade: number;
     exitSpread: number;
     conclude: number;
-    /** Scale sequence: grid logos condense into unit squares, outer ring first, over this span. */
-    dissolve: number;
-    /** Scale sequence: pull-back, the squares contract to unit size (powers of ten). */
-    zoom: number;
-    /** Scale sequence: unit squares fill the grid row by row outward from the centre row of logos, each row wiping left to right. */
-    fill: number;
-    /** Scale sequence: the logo band fills with the remaining unit squares, left to right. */
-    grow: number;
-    /** Departure: squares clear before the final logos leave. */
-    unitsOut: number;
   }
 
-  /** Unit squares: one per brand, neutral markers, never logo artwork. */
-  interface Units {
-    /** "brand": the brand's approved primary colour; "neutral": one grey. */
-    color: "brand" | "neutral";
-    neutral: string;
-    pitchMax: number;
-    pitchMin: number;
-    /** Square side as a share of the pitch. */
-    size: number;
+  interface CounterOptions {
+    total: number;
+    label: string;
+    /** Count-up duration in seconds (default 12); the final reveal always shows the full value. */
+    duration?: number;
+    /** Round down to one significant digit and append + for totals of 10 or more. */
+    approximate?: boolean;
   }
 
   /** Layout and choreography options (all optional; seconds for timing, stage px for sizes). */
@@ -1365,19 +1433,16 @@ declare namespace CracktroDeck.BrandGrid {
     fallback?: { minHeight: number; clear: number };
     mode?: ModeId | "auto";
     maxVisible?: number;
-    /** Overlay area at the centre of the content rect (stage px), kept free of logos and unit squares. */
+    /** Overlay area at the centre of the content rect (stage px), kept free of logos. Defaults to 480 x 240 when a counter is set. */
     reserve?: { w: number; h: number } | null;
+    counter?: CounterOptions | null;
     anchors?: string[];
     waves?: number[] | null;
     entrance?: Entrance;
     rotation?: Rotation | "auto";
     exit?: Exit;
     final?: "current" | "prominent";
-    /** Scale sequence (powers of ten, unit fill): "auto" for large-scale cohorts, true or false to force. */
-    scale?: boolean | "auto";
-    units?: Partial<Units>;
     easing?: string | [number, number, number, number];
-    drift?: number;
     seed?: number;
     samples?: number;
     timing?: Partial<Timing>;
@@ -1399,16 +1464,10 @@ declare namespace CracktroDeck.BrandGrid {
     content: Rect;
   }
 
-  /** Offset an entering logo starts from, or an exiting logo ends at (stage px); null when it fades in place. */
-  type Drift = { x: number; y: number } | null;
-
   type StepItem =
     | { kind: "stay"; to: Rect }
-    | { kind: "enter"; to: Rect; delay: number; dur: number; drift: Drift }
-    | { kind: "exit"; from: Rect; delay: number; dur: number; drift: Drift }
-    | { kind: "move"; from: Rect; to: Rect; delay: number; dur: number }
-    /** Fade out at from for out seconds, then fade in at to over the last in seconds of dur. */
-    | { kind: "swap"; from: Rect; to: Rect; delay: number; dur: number; out: number; in: number };
+    | { kind: "enter"; to: Rect; delay: number; dur: number }
+    | { kind: "exit"; from: Rect; delay: number; dur: number };
 
   interface Step {
     phase: Frame["phase"];
@@ -1428,25 +1487,13 @@ declare namespace CracktroDeck.BrandGrid {
     maxPresent: number;
     options: Required<Options> & { timing: Timing };
     byId: Map<string, Brand>;
-    /** Scale sequence summary (absent when it is off or cannot fit). */
-    scale?: {
-      pitch: number;
-      side: number;
-      /** Logos in the final composition (the grid row nearest the centre, held still throughout). */
-      final: number;
-      /** Unit squares: final + squares = brand count. */
-      squares: number;
-      slots: number;
-      marks: { condense: number; pullback: number; fill: number; band: number };
-    };
-    /** Unit square timeline (struct of typed arrays); read it with unitsAt. */
-    units?: { n: number; ids: string[]; colors: string[]; col: Uint16Array; first: number; last: number };
     [k: string]: unknown;
   }
 
   interface Frame {
     t: number;
     phase: "A" | "B" | "C" | "D" | "E" | "F";
+    counter?: { text: string; label: string; opacity: number };
     logos: { id: string; x: number; y: number; w: number; h: number; opacity: number }[];
   }
 
@@ -1475,7 +1522,8 @@ declare namespace CracktroDeck.BrandGrid {
   }
 
   interface SlideConfig extends Options {
-    brands: (string | { id: string; variant?: string })[];
+    /** Higher priorities claim central slots before lower priorities. Strings have priority zero. */
+    brands: (string | { id: string; variant?: string; priority?: number })[];
     catalog?: Catalog;
     upstream?: unknown;
     local?: LocalBrand[];
@@ -1515,8 +1563,6 @@ declare namespace CracktroDeck.BrandGrid {
     recommend(count: number, capacity: number, options?: Options): { mode: ModeId; preferred: ModeId; label: string; reason: string };
     plan(brands: Brand[], options?: Options): Plan;
     sample(plan: Plan, t: number): Frame;
-    /** Unit squares present at t (centres, sides, alphas; i indexes plan.units). Buffers are reused: copy before awaiting. */
-    unitsAt(plan: Plan, t: number): { n: number; i: Int32Array; x: Float64Array; y: Float64Array; s: Float64Array; a: Float64Array };
     validate(plan: Plan, resolved?: Resolved, options?: { labelled?: boolean; /** Stage-to-CSS-pixel scale the slide is shown at; warns when logos fall below their minimums. */ displayScale?: number }): Report;
     /** Fictional, clearly labelled demonstration brands with verified synthetic metadata. */
     synthetic(count: number, options?: { seed?: number }): LocalBrand[];

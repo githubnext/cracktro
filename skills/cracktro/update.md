@@ -24,10 +24,13 @@ scaffolding a replacement talk.
   gh release view <target-tag> -R githubnext/cracktro
   ```
 
-  Replace `<target-tag>` with the returned tag. Check that the release is
-  immutable, then review the notes for **all** releases between the current pin
-  (exclusive) and the target (inclusive), not just the latest. Use the linked
-  changelogs or PRs for missing migration details. Look for new visualizations,
+  Replace `<target-tag>` with the returned tag. If an enterprise SAML token
+  cannot read the public repository, use the [public releases page](https://github.com/githubnext/cracktro/releases)
+  without the restricted account to verify the target and read the notes.
+  Check that the release is immutable, then review the notes for **all** releases
+  between the current pin (exclusive) and the target (inclusive), not just the
+  latest. Check the target release's [release notes](release-notes.md) for migration steps, and use
+  linked changelogs or PRs for missing details. Look for new visualizations,
   slide patterns, runtime or build changes, and breaking changes. If the pin
   is already current, skip the version bump. If no suitable release can be
   verified or the baseline is unclear, report the gap; do not guess a pin,
@@ -43,10 +46,12 @@ scaffolding a replacement talk.
 
 If upgrading, update the layout's `release` and documented install command,
 and any matching CI/build/publishing pins together. Install the exact same
-tag, replacing `<target-tag>` below:
+tag, replacing `<target-tag>` below. If the enterprise SAML token cannot
+read the repository, use the [Git-based install](setup.md#install-with-git)
+with that same tag in place of `gh skill install`.
 
 ```sh
-gh skill install githubnext/cracktro "skills/cracktro@<target-tag>" --agent universal --force
+gh skill install githubnext/cracktro "skills/cracktro@<target-tag>" --agent universal --force </dev/null
 node <skill-dir>/scaffold.mjs --version
 node <skill-dir>/scaffold.mjs
 ```
@@ -99,7 +104,9 @@ remake a slide just because it ranked last if its scores are sound.
 
 Follow Story Rank's remake procedure (briefs and preloads per `child-sessions.md`): one child session per selected slide,
 targeting the weakest criterion while preserving the slide ID and verified
-evidence. Re-rank the remade slides and store scores with `rank.mjs store`;
+evidence. The ranking session alone regenerates captions and stores ranks, after
+merging each child (`story-rank.md` §Parallel sessions). Re-rank the remade
+slides from a fresh full-motion extract and store scores with `rank.mjs store`;
 report before and after totals and any remaining weak slides. If the preview
 or ranking prerequisites are unavailable, report the blocker rather than
 guessing scores or remaking slides without evidence.

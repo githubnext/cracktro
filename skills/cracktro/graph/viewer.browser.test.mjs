@@ -1,0 +1,315 @@
+// Real-browser check of the graph viewer: MSAGL lays out in a dedicated Worker (never on the page), the viewer is built
+// with the Cracktro UI framework (CracktroDeck.h / .s from runtime.js) in both SVG and WebGL, the toolbar search selects
+// nodes, full screen moves the viewer into a viewport overlay and back, a slide reuses a fresh precomputed layout
+// (JSON or packed .cgl) but re-lays out a stale one, a tour compiles in the worker and plays back along its route, and
+// avatar, Octicon and evidence nodes draw in both renderers. Needs Chrome or Chromium.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { test } from "node:test";
+import { findChrome, launch } from "../perf/perf.mjs";
+import { msagl, Graph } from "./layout.mjs";
+
+const file = (/** @type {string} */ p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const SMALL = { nodes: [{ id: "api", group: "svc" }, { id: "db", shape: "ellipse", group: "data" }, { id: "cache", shape: "diamond" }], edges: [["api", "db", "reads"], ["api", "cache"], ["cache", "db"]] };
+const PRE = Graph.layoutSync(msagl(), SMALL, { direction: "LR" });
+const FILES = new Map([
+  ["/runtime.js", file("../engine/runtime.js")],
+  ["/msagl.js", file("../engine/msagl.js")],
+  ["/graph.js", file("../engine/graph.js")],
+  ["/pre.json", JSON.stringify(PRE)],
+  ["/pre.cgl", Buffer.from(Graph.encodeLayout(PRE))],
+  ["/assets/avatars/ducky.jpg", readFileSync(new URL("../engine/assets/avatars/ducky.jpg", import.meta.url))],
+  ["/avatar.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#ff0000"/></svg>'],
+]);
+const EV = { kind: "issue", title: "Tracking issue", lines: ["Ship it"], first: 1, href: "https://github.com/o/r/issues/1" };
+const MEDIA = { nodes: [{ id: "mona", label: "Mona", image: "/avatar.svg" }, { id: "gone", image: "/missing.png" }, { id: "pr", icon: "pr", evidence: EV }, { id: "bot", icon: "copilot", shape: "circle" }, { id: "duck", mascot: "ducky" }],
+  edges: [["mona", "pr"], ["gone", "pr"], ["pr", "bot"], ["duck", "pr"]] };
+const HTML = `<!doctype html><meta charset="utf-8">
+<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div><div id="m" style="width:600px;height:400px"></div><div id="n" style="width:600px;height:400px"></div><div id="q" style="width:600px;height:400px"></div>
+<style>#q { color: #fff; background: #000; } body.light #q { color: #000; background: #fff; }</style>
+<script>
+// Count main-thread MSAGL: the page must never define it.
+Object.defineProperty(window, "msagl", { set() { window.__msaglOnPage = true; }, get() { return undefined; }, configurable: true });
+</script>
+<script src="/runtime.js"></script><script src="/graph.js"></script>`;
+
+const chrome = findChrome();
+test("the graph viewer lays out in a worker, renders SVG and WebGL with CracktroDeck.h, searches, and reuses only fresh precomputed layouts", {
+  skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)",
+  timeout: 90000,
+}, async () => {
+  const server = createServer((req, res) => {
+    const body = FILES.get(String(req.url));
+    const u = String(req.url);
+    res.setHeader("Content-Type", body ? (u.endsWith(".js") ? "text/javascript" : u.endsWith(".svg") ? "image/svg+xml" : u.endsWith(".jpg") ? "image/jpeg" : "application/json") : "text/html");
+    res.end(body ?? HTML);
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", () => done(undefined)));
+  const browser = launch(/** @type {string} */ (chrome), ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]);
+  try {
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+    const send = (/** @type {string} */ m, /** @type {any} */ p) => browser.send(m, p, sessionId);
+    await send("Page.enable");
+    const loaded = new Promise(done => browser.on((/** @type {any} */ e) => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(undefined); }));
+    await send("Page.navigate", { url: `http://127.0.0.1:${/** @type {any} */ (server.address()).port}/` });
+    await loaded;
+    const { result, exceptionDetails } = await send("Runtime.evaluate", {
+      awaitPromise: true, returnByValue: true,
+      expression: `(async () => {
+        const G = CracktroGraph, small = ${JSON.stringify(SMALL)};
+        const out = { deckUi: typeof CracktroDeck?.h === "function" };
+        const l = await G.layout(small, { direction: "LR" });
+        out.small = { algorithm: l.engine.algorithm, arrows: l.edges.filter(e => e.arrow).length, key: l.key === G.graphKey(small, { direction: "LR" }) };
+        const v = G.view(document.getElementById("a"), l);
+        out.svg = { renderer: v.renderer, nodes: document.querySelectorAll("#a .cg-n").length, bar: !!document.querySelector("#a .cg-bar[role=toolbar]") };
+        const input = document.querySelector("#a .cg-bar input");
+        input.value = "cache";
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        out.search = v.describe();
+        v.focus(["db"], { neighbors: true, animate: false });
+        out.focused = document.querySelectorAll("#a .cg-n.on").length;
+        v.focus([{ group: "data" }], { animate: false });
+        out.group = document.querySelectorAll("#a .cg-n.on").length;
+        const fsBtn = document.querySelector("#a .cg-bar button[aria-pressed]");
+        const k0 = v.camera().k, leaked = [];
+        const spy = e => leaked.push(e.key);
+        document.addEventListener("keydown", spy);
+        fsBtn.click();
+        const fsHost = v.el.getBoundingClientRect();
+        fsBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        out.full = { on: v.isFullscreen(), inOverlay: v.el.parentElement?.matches(".cg-fs[role=dialog][aria-modal=true]"), pressed: fsBtn.getAttribute("aria-pressed"),
+          fills: Math.round(fsHost.width) === innerWidth && Math.round(fsHost.height) === innerHeight, zoomed: v.camera().k > k0 * 1.1, leaked: leaked.length };
+        v.el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        document.removeEventListener("keydown", spy);
+        out.exit = { on: v.isFullscreen(), back: v.el.parentElement?.id, overlays: document.querySelectorAll(".cg-fs").length, k: Math.abs(v.camera().k - k0) < k0 * 1e-6, pressed: fsBtn.getAttribute("aria-pressed") };
+        v.el.focus();
+        v.el.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true }));
+        out.key = v.isFullscreen();
+        out.toggled = v.fullscreen();
+        v.fullscreen(true);
+        const sq = v.el.querySelector(".cg-find input[role=combobox]"), wait = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise(r => setTimeout(r, 20)); return f(); };
+        const litIds = () => [...document.querySelectorAll(".cg-n.on title")].map(t => t.textContent).sort().join();
+        const selId = () => document.querySelector(".cg-n.sel title")?.textContent;
+        sq.value = "a"; sq.dispatchEvent(new Event("input", { bubbles: true }));
+        await wait(() => sq.getAttribute("aria-expanded") === "true");
+        const opts = () => [...v.el.querySelectorAll(".cg-find li[role=option] span")].map(x => x.textContent);
+        out.lit = { listed: opts().sort().join(), lit: litIds(), active: selId() === opts()[0] };
+        sq.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+        out.lit.moved = selId() === opts()[1] && litIds() === out.lit.lit;
+        sq.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        out.lit.cleared = litIds() === "" && !selId();
+        v.fullscreen(false);
+        const edges = [];
+        for (let i = 1; i < 3000; i++) edges.push(["n" + Math.floor(i / 4), "n" + i]);
+        const t0 = performance.now();
+        const big = await G.layout({ edges, directed: false });
+        out.big = { algorithm: big.engine.algorithm, routing: big.engine.routing, nodes: big.nodes.length, ms: Math.round(performance.now() - t0) };
+        const w = G.view(document.getElementById("b"), big);
+        await new Promise(r => setTimeout(r, 100));
+        out.webgl = { renderer: w.renderer, canvases: document.querySelectorAll("#b canvas").length };
+        const named = [], RealWorker = window.Worker;
+        window.Worker = class extends RealWorker { constructor(u, o) { super(u, o); named.push(o?.name); } };
+        const fBox = w.el.querySelector(".cg-find"), fq = fBox.querySelector("input[role=combobox]"), fOut = fBox.querySelector("small");
+        out.find = { hiddenBefore: fBox.hidden };
+        w.fullscreen(true);
+        const fRect = fBox.getBoundingClientRect(), fLeak = [], fSpy = e => fLeak.push(e.key);
+        document.addEventListener("keydown", fSpy);
+        out.find.corner = !fBox.hidden && Math.abs(innerWidth - fRect.right - 10) < 2 && Math.abs(fRect.top - 10) < 2;
+        w.el.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
+        out.find.slash = document.activeElement === fq;
+        fq.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true }));
+        fq.value = "n12"; fq.dispatchEvent(new Event("input", { bubbles: true }));
+        await wait(() => fOut.textContent);
+        out.find.many = { text: fOut.textContent, options: fBox.querySelectorAll("li[role=option]").length, expanded: fq.getAttribute("aria-expanded"), first: fBox.querySelector("li")?.textContent, mark: fBox.querySelector("li b")?.textContent };
+        fq.value = "n1234"; fq.dispatchEvent(new Event("input", { bubbles: true }));
+        const target = big.nodes.find(n => n.id === "n1234");
+        const framed = await wait(() => {
+          const fc = w.camera();
+          return fOut.textContent === "1 match, highlighted" && Math.hypot(fc.x - target.x, fc.y - target.y) * fc.k < 40;
+        });
+        out.find.few = { text: fOut.textContent, framed };
+        fq.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        out.find.picked = w.describe().split(":")[0];
+        fq.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        out.find.cleared = fq.value === "" && fOut.textContent === "";
+        fq.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        out.find.stays = { full: w.isFullscreen(), focus: document.activeElement === w.el };
+        document.removeEventListener("keydown", fSpy);
+        out.find.leaked = fLeak.length;
+        w.fullscreen(false);
+        out.find.hiddenAfter = fBox.hidden;
+        out.find.worker = named.includes("cracktro-graph-search");
+        window.Worker = RealWorker;
+        const stale = [];
+        const fresh = await G.resolve({ graph: small, precomputed: "/pre.json" }, { onStale: r => stale.push(r) });
+        out.fresh = { same: fresh.key === ${JSON.stringify(PRE.key)} && fresh.engine.ms === ${PRE.engine.ms}, stale: stale.length };
+        const changed = { ...small, edges: [...small.edges, ["db", "api"]] };
+        const re = await G.resolve({ graph: changed, precomputed: "/pre.json" }, { onStale: r => stale.push(r) });
+        out.stale = { relaid: re.edges.length === 4, warned: stale.length === 1, keptOptions: re.options.direction === "LR" };
+        const warned = stale.length;
+        const packed = await G.resolve({ graph: small, precomputed: "/pre.cgl" }, { onStale: r => stale.push(r) });
+        const pv = G.view(document.getElementById("b"), packed, { renderer: "webgl" });
+        const gl = pv.el.querySelector("canvas").getContext("webgl");
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); pv.resize(); await new Promise(r => requestAnimationFrame(r));
+        const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+        gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let lit = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) lit++;
+        out.packed = { key: packed.key === ${JSON.stringify(PRE.key)}, typed: !!packed.paths, stale: stale.length - warned, renderer: pv.renderer, drawn: lit > 100 };
+        pv.destroy();
+        const ctrl = new AbortController();
+        const p = G.layout({ edges }, { signal: ctrl.signal }); ctrl.abort();
+        out.abort = await p.then(() => "resolved", e => e.name);
+        const s = G.slide({ id: "g", title: "Deps", graph: small, story: [{ focus: "api", caption: "The API" }, { focus: "db", neighbors: true }] });
+        document.getElementById("c").appendChild(s.el);
+        s.enter(); await s.ready();
+        out.slide = { caption: s.describe(), steps: s.steps(), next: s.onNext(), after: s.steps(), title: s.el.querySelector("h2")?.textContent };
+        const e = G.slide({ id: "e", layout: ${JSON.stringify(PRE)}, embed: true });
+        const d = document.getElementById("d"); d.textContent = ""; d.appendChild(e.el);
+        e.enter(); await e.ready();
+        out.embed = Math.round(e.el.querySelector(".cg").getBoundingClientRect().height);
+        const tl = await G.tour(l, [{ caption: "Everything" }, { path: ["api", "db"], caption: "API to DB" }]);
+        out.tour = { engine: tl.engine.name, kinds: tl.stops.map(x => x.kind).join(), ends: [tl.stops[1].path[0], tl.stops[1].path.at(-1)].join(), routed: tl.stops[1].route.length > 1 };
+        const heard = [];
+        v.play(tl.stops[1], { position: "Stop 2 of 2", onNode: (k, n) => heard.push(k + "/" + n), onArrive: () => heard.push("arrive") });
+        out.play = { drawn: !!document.querySelector("#a .cg-cap"), sr: document.querySelector("#a .cg-sr").textContent };
+        await new Promise(r => setTimeout(r, 8000));
+        out.heard = { got: heard.join(), want: [...tl.stops[1].path.map((_, k) => k + "/" + tl.stops[1].path.length), "arrive"].join() };
+        const fr = tl.stops[1].frame, cm = v.camera();
+        out.played = { on: document.querySelectorAll("#a .cg-n.on").length === tl.stops[1].nodes.length, framed: cm.x >= fr.x && cm.x <= fr.x + fr.w && cm.y >= fr.y - 60 / cm.k && cm.y <= fr.y + fr.h };
+        const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, embed: true, tour: { start: { view: { x: 0, y: 0, w: 200, h: 120 }, caption: "Zero" }, stops: [{ caption: "One" }, { node: "db", neighbors: true, select: "db", caption: "Two" }] } });
+        document.getElementById("t").appendChild(ts.el);
+        ts.enter(); await ts.ready();
+        const marks = () => [ts.el.querySelectorAll(".cg-n.on").length, ts.el.querySelectorAll(".cg-n.sel").length];
+        out.tourSlide = { steps: ts.steps(), open: ts.describe(), opened: marks(), next: ts.onNext(), first: ts.describe(), again: ts.onNext(), second: ts.describe(), lit: marks(), end: ts.onNext(), last: ts.steps(), back: (ts.enter(-1), ts.steps()), fwd: (ts.enter(1), ts.steps()) };
+        out.tourSlide.compiled = ts.tour.engine.name;
+        const sc = document.createElement("div");
+        sc.style.cssText = "position:relative;width:1200px;height:700px;transform:scale(.5);transform-origin:0 0";
+        document.body.appendChild(sc);
+        const bs = G.slide({ id: "b", title: "Bleed", layout: ${JSON.stringify(PRE)}, bleed: true, tour: [{ caption: "Spoken" }] });
+        bs.el.style.cssText += ";position:absolute;inset:0";
+        sc.appendChild(bs.el);
+        bs.enter(); await bs.ready();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const br = q => bs.el.querySelector(q).getBoundingClientRect();
+        const vr = br(".cg"), tr = br("h2"), sr = bs.el.getBoundingClientRect();
+        const nodes = [...bs.el.querySelectorAll(".cg-n")].map(n => n.getBoundingClientRect());
+        out.bleed = {
+          fills: Math.abs(vr.top - sr.top) < 1 && Math.abs(vr.height - sr.height) < 1,
+          overlaid: tr.top >= vr.top && tr.bottom <= vr.bottom,
+          noBar: getComputedStyle(bs.el.querySelector(".cg-bar")).display === "none",
+          noCaption: bs.onNext() && !bs.el.querySelector(".cg-cap") && bs.describe() === "Spoken" && bs.el.querySelector("[aria-live]")?.textContent.includes("Spoken"),
+          clear: nodes.length > 0 && nodes.every(n => n.top >= tr.bottom && n.bottom <= vr.bottom),
+        };
+        const stage = document.createElement("div");
+        stage.className = "stage";
+        stage.style.cssText = "position:absolute;left:100px;top:100px;width:400px;height:225px";
+        const ss = document.createElement("section");
+        ss.className = "slide active";
+        stage.appendChild(ss);
+        document.body.appendChild(stage);
+        const ws = G.slide({ id: "w", layout: ${JSON.stringify(PRE)}, embed: true, screen: true, inset: r => ({ top: 30 - r.top, bottom: 0 }) });
+        ss.appendChild(ws.el);
+        ws.enter(); await ws.ready();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const wr = ws.viewer.el.getBoundingClientRect(), layer = document.querySelector(".cg-screen");
+        const wn = [...document.querySelectorAll(".cg-screen .cg-n")].map(n => n.getBoundingClientRect());
+        out.screen = {
+          fills: wr.width === innerWidth && wr.height === innerHeight,
+          under: layer?.nextElementSibling === stage,
+          through: getComputedStyle(stage).pointerEvents === "none" && getComputedStyle(ss).pointerEvents === "none",
+          hit: !!document.elementFromPoint(300, 200)?.closest(".cg-screen"),
+          clear: wn.length > 0 && wn.every(n => n.top >= 30),
+        };
+        ws.leave();
+        out.screenLeft = { layers: document.querySelectorAll(".cg-screen").length, back: ws.el.contains(ws.viewer.el), pe: stage.style.pointerEvents + ss.style.pointerEvents };
+        const ml = await G.layout(${JSON.stringify(MEDIA)}), opened = [];
+        const mv = G.view(document.getElementById("m"), ml, { renderer: "webgl", onOpen: n => opened.push(n.id) });
+        for (let i = 0; i < 100 && mv.textures().loaded + mv.textures().failed < 3; i++) await new Promise(r => setTimeout(r, 50));
+        const mgl = mv.el.querySelector("canvas").getContext("webgl"), mc = mv.camera(), mr = mv.el.getBoundingClientRect();
+        const at = id => { const n = ml.nodes.find(x => x.id === id); return [(n.x - mc.x) * mc.k + mr.width / 2, (n.y - mc.y) * mc.k + mr.height / 2]; };
+        mv.select("mona"); mv.resize(); await new Promise(r => requestAnimationFrame(r));
+        const pixel = id => { const [x, y] = at(id), d = mgl.drawingBufferWidth / mr.width, p = new Uint8Array(4); mgl.readPixels(Math.round(x * d), Math.round(mgl.drawingBufferHeight - y * d), 1, 1, mgl.RGBA, mgl.UNSIGNED_BYTE, p); return [...p]; };
+        const red = p => p[0] > 200 && p[1] < 60 && p[2] < 60 && p[3] > 200;
+        out.media = { textures: mv.textures(), avatar: red(pixel("mona")), fallback: !red(pixel("gone")) && pixel("gone")[3] > 0,
+          mascot: pixel("duck").slice(0, 3).reduce((a, v, i) => a + Math.abs(v - pixel("gone")[i]), 0) > 60, evb: mv.el.querySelectorAll(".cr-evb").length };
+        const [px0, py0] = at("pr");
+        mv.el.dispatchEvent(new PointerEvent("pointermove", { clientX: mr.left + px0, clientY: mr.top + py0, bubbles: true }));
+        out.media.pointer = mv.el.classList.contains("cg-open");
+        mv.select("pr"); mv.el.focus();
+        mv.el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        out.media.opened = opened.join();
+        out.media.describe = mv.describe();
+        mv.destroy();
+        const sv = G.view(document.getElementById("n"), ml, { renderer: "svg" }), mona = ml.nodes.find(x => x.id === "mona");
+        const monaT = [...sv.el.querySelectorAll(".cg-t")].find(t => t.textContent === "Mona");
+        out.svgMedia = { patterns: sv.el.querySelectorAll("pattern image").length, filled: sv.el.querySelectorAll('.cg-n[style*="url("]').length, icons: sv.el.querySelectorAll(".cg-i").length,
+          dashed: sv.el.querySelectorAll(".cg-n.cg-ev").length, below: +monaT.getAttribute("y") > mona.y + mona.h / 2 };
+        sv.focus(["pr"], { neighbors: true, animate: false });
+        out.svgMedia.lit = sv.el.querySelectorAll(".cg-i.on").length;
+        // A WebGL viewer mounted under a dark theme, opened full screen after the deck turns light, draws in the light theme.
+        const qv = G.view(document.getElementById("q"), ml, { renderer: "webgl", skin: { node: "currentColor" } });
+        qv.select("gone");
+        document.body.classList.add("light");
+        qv.fullscreen(true);
+        await new Promise(r => requestAnimationFrame(r));
+        const qgl = qv.el.querySelector("canvas").getContext("webgl"), qc = qv.camera(), qr = qv.el.getBoundingClientRect(), gone = ml.nodes.find(x => x.id === "gone");
+        const qd = qgl.drawingBufferWidth / qr.width, qp = new Uint8Array(4);
+        qgl.readPixels(Math.round(((gone.x - qc.x) * qc.k + qr.width / 2) * qd), Math.round(qgl.drawingBufferHeight - ((gone.y - qc.y) * qc.k + qr.height / 2) * qd), 1, 1, qgl.RGBA, qgl.UNSIGNED_BYTE, qp);
+        out.light = { node: qp[0] < 60 && qp[1] < 60 && qp[2] < 60 && qp[3] > 200, overlay: getComputedStyle(qv.el.parentElement).backgroundColor, find: getComputedStyle(qv.el.querySelector(".cg-find")).backgroundColor };
+        qv.destroy();
+        document.body.classList.remove("light");
+        out.msaglOnPage = !!window.__msaglOnPage;
+        return out;
+      })()`,
+    });
+    assert.equal(exceptionDetails, undefined, JSON.stringify(exceptionDetails?.exception?.description || exceptionDetails));
+    const r = result.value;
+    assert.equal(r.deckUi, true);
+    assert.deepEqual(r.small, { algorithm: "layered", arrows: 3, key: true });
+    assert.deepEqual(r.svg, { renderer: "svg", nodes: 3, bar: true });
+    assert.match(r.search, /^cache: 2 neighbors/);
+    assert.equal(r.focused, 3);
+    assert.equal(r.group, 1, "a { group } focus entry lights that group's nodes");
+    assert.deepEqual(r.full, { on: true, inOverlay: true, pressed: "true", fills: true, zoomed: true, leaked: 0 }, "full screen fills the viewport, keeps the framing and keeps keys from the deck");
+    assert.deepEqual(r.exit, { on: false, back: "a", overlays: 0, k: true, pressed: "false" }, "Escape restores the viewer in place at its old zoom");
+    assert.equal(r.key, true, "f toggles full screen");
+    assert.equal(r.toggled, false);
+    assert.deepEqual(r.lit, { listed: "api,cache", lit: "api,cache", active: true, moved: true, cleared: true },
+      "the full-screen search lights every listed option as it types, marks the active option and clears both with the text");
+    assert.equal(r.big.algorithm, "mds");
+    assert.equal(r.big.routing, "straight");
+    assert.equal(r.big.nodes, 3000);
+    assert.deepEqual(r.webgl, { renderer: "webgl", canvases: 2 });
+    assert.deepEqual(r.find, {
+      hiddenBefore: true, corner: true, slash: true,
+      many: { text: r.find.many.text, options: 8, expanded: "true", first: "n12", mark: "n12" },
+      few: { text: "1 match, highlighted", framed: true }, picked: "n1234", cleared: true, stays: { full: true, focus: true }, leaked: 0, hiddenAfter: true, worker: true,
+    }, "full screen shows the node search in the top right; it ranks in a worker, lists options, lights and frames a few matches, picks on Enter and keeps keys from the viewer and deck");
+    assert.match(r.find.many.text, /^\d[\d,]* matches, top 8 highlighted$/);
+    assert.deepEqual(r.fresh, { same: true, stale: 0 });
+    assert.deepEqual(r.stale, { relaid: true, warned: true, keptOptions: true });
+    assert.deepEqual(r.packed, { key: true, typed: true, stale: 0, renderer: "webgl", drawn: true }, "a packed .cgl precomputed layout loads fresh and draws with WebGL");
+    assert.equal(r.abort, "AbortError");
+    assert.deepEqual(r.slide, { caption: "The API", steps: [0, 1], next: true, after: [1, 1], title: "Deps" });
+    assert.equal(r.embed, 400, "a titleless embed gives the viewer its full height");
+    assert.deepEqual(r.tour, { engine: "msagl", kinds: "overview,path", ends: "api,db", routed: true }, "the tour compiles with MSAGL in the worker");
+    assert.deepEqual(r.play, { drawn: false, sr: "Stop 2 of 2. API to DB" }, "a stop announces its position and caption to screen readers only");
+    assert.deepEqual(r.played, { on: true, framed: true }, "the camera flies the route and ends framing the lit path");
+    assert.equal(r.heard.got, r.heard.want, "onNode fires once per path node as it lights, then onArrive once the camera settles");
+    assert.deepEqual(r.tourSlide, { steps: [0, 2], open: "Zero", opened: [0, 0], next: true, first: "One", again: true, second: "Two", lit: [3, 1], end: false, last: [2, 2], back: [2, 2], fwd: [0, 2], compiled: "msagl" });
+    assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
+    assert.deepEqual(r.screen, { fills: true, under: true, through: true, hit: true, clear: true }, "a screen slide's viewer fills the window under the stage, which lets pointer events through, and frames below the inset");
+    assert.deepEqual(r.screenLeft, { layers: 0, back: true, pe: "" }, "leaving puts the viewer back in its slide and restores the stage");
+    assert.deepEqual(r.media, { textures: { entries: 5, cell: 128, size: 512, loaded: 2, failed: 1, dropped: 0 }, avatar: true, fallback: true, mascot: true, evb: 1, pointer: true, opened: "pr", describe: r.media.describe },
+      "WebGL draws a loaded avatar from the atlas, keeps the plain fill for a failed one, draws the bundled ducky mascot, and an evidence node shows a pointer and opens on Enter");
+    assert.match(r.media.describe, /Enter shows evidence/);
+    assert.deepEqual(r.svgMedia, { patterns: 3, filled: 3, icons: 2, dashed: 1, below: true, lit: 2 }, "SVG fills image nodes with patterns, draws Octicons, dashes evidence nodes and puts media labels below");
+    assert.deepEqual(r.light, { node: true, overlay: "rgb(255, 255, 255)", find: "rgba(230, 234, 239, 0.933)" }, "full screen draws WebGL nodes, the overlay and the search in the theme current when it opens");
+    assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

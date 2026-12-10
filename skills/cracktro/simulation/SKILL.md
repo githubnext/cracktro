@@ -29,6 +29,27 @@ Worked example: `../starter/deck/feature-simulation.js`.
 - Guide via affordances, constraints, cues, feedback: bounded ranges, labelled lever, highlight what changed.
 - Show the counterintuitive case. Show trade-offs. No rigged conclusion.
 - Keep explanation beside its visual. Direct labels over legends.
+- Keep math friendly to a reader with high-school algebra or rusty first-year
+  graduate math. Prefer descriptive variable names over Greek letters; define
+  every variable and its units in plain language beside the formula. Use
+  Markdown inline code spans when referring to variables in prose. Explain what
+  the result means before introducing notation, and never rely on readers
+  remembering a symbol.
+- Order a math explanation result-first, as in a step-by-step solver: state the
+  answer and what it means, name the given values and assumptions, show the
+  general formula, substitute the current values, simplify, then interpret the
+  result and its limits. Interleave each explanatory paragraph with the formula
+  step it describes; do not put all equations in one block and all prose after.
+- For each mathematical formula or threshold claim, formalize the assumptions,
+  definitions, and claim in a companion Lean 4 file; prove the relevant
+  algebraic result or implication, including the model's `step` rule behind
+  any threshold, and check it with `lean <file>` (`../lean.md`). Never use
+  `sorry`, `admit`, or an unproved axiom. Keep Lean out of the browser runtime.
+  A Lean proof only establishes the encoded statement: state model assumptions
+  plainly, and do not present a proof of an algebraic identity as proof that a
+  stochastic model matches reality. If Lean or a required library is
+  unavailable, say the claim remains unverified instead of implying it was
+  proved.
 - Remove irrelevant detail.
 - Randomness matters → fixed `seed`. Same story every rehearsal.
 - Reset, replay, pause, step when useful: built in (`Reset`, `Pause`, `Step`, `Seek`).
@@ -39,6 +60,9 @@ Worked example: `../starter/deck/feature-simulation.js`.
 ## Ideation patterns
 
 Pick one. Name it in notes.
+
+For the reader's part in that model (what to move, inspect, compare or replay), consult
+[interaction design](../interaction-design.md). The patterns below describe the process, not its controls.
 
 - **What-if**: change parameter, observe outcome.
 - **Comparison**: same workload, different strategies.
@@ -60,7 +84,8 @@ Pick one. Name it in notes.
 3. Steps: default regime → lever change → surprising consequence.
 4. Bind state to existing DOM/SVG. Label units.
 5. Captions: host asks for prediction, builder explains mechanism. Keep caveat words ("illustrative").
-6. Test model in Node (`sim.mjs`), then browser at every step. Confirm leaving slide stops worker.
+6. If the slide uses formulas, define variables and units in plain language; prove its key mathematical claims in a companion Lean 4 file and check the proof. Do not make Lean a runtime dependency.
+7. Test model in Node (`sim.mjs`), then browser at every step. Confirm leaving slide stops worker.
 
 ## Self-review
 

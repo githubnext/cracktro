@@ -20,16 +20,17 @@ Always uses a 1280x720 viewport, reduced motion and the runtime's settled API.
 Uses an existing optional playwright, @playwright/test or playwright-core install
 resolved from the current project, this script or the global npm root (including
 @playwright/cli). No dependency is installed.
-Set CHROME_PATH for an existing Chromium executable (required by playwright-core).
+If the Playwright browser is missing, tries installed Google Chrome; set
+CHROME_PATH to explicitly select an existing Chromium executable.
 Each launch uses Playwright's temporary profile, including Chrome/Edge overrides.
 Browser launch flags may be supplied in CRACKTRO_SHOOT_CHROME_ARGS.
 Do not pass --user-data-dir; Playwright manages profile isolation and cleanup.
 `;
 
-export function parseCLI(args) {
+export function parseCLI(args, { defaultOut = "screenshots" } = {}) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { help: { type: "boolean" }, out: { type: "string", default: "screenshots" }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" } },
+    options: { help: { type: "boolean" }, out: { type: "string", ...(defaultOut && { default: defaultOut }) }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" } },
   });
   if (values.help) return { help: true };
   if (!positionals.length) throw new Error("A deck URL is required. Use --help for usage.");
@@ -37,7 +38,7 @@ export function parseCLI(args) {
   if (!["http:", "https:", "file:"].includes(url.protocol)) throw new Error("Deck URL must use http:, https: or file:.");
   const timeout = Number(values.timeout), maxSteps = Number(values["max-steps"]);
   if (!Number.isSafeInteger(timeout) || timeout <= 0 || !Number.isSafeInteger(maxSteps) || maxSteps <= 0) throw new Error("--timeout and --max-steps must be positive integers.");
-  return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), outDir: resolve(values.out), timeout, maxSteps };
+  return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), outDir: values.out && resolve(values.out), timeout, maxSteps };
 }
 
 function npmGlobalRoot() {
@@ -130,6 +131,15 @@ export async function launchBrowser(chromium, env = process.env) {
       args,
     });
   } catch (error) {
+    if (!env.CHROME_PATH && /Executable doesn't exist|`?executablePath`? or `?channel`? must be specified/i.test(error.message)) {
+      try {
+        const browser = await chromium.launch({ headless: true, channel: "chrome", args });
+        console.error("Playwright Chromium is missing; using installed Google Chrome (channel: chrome).");
+        return browser;
+      } catch (fallbackError) {
+        throw new Error(`Cannot launch Chromium: ${error.message}\nGoogle Chrome fallback failed: ${fallbackError.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
+      }
+    }
     throw new Error(`Cannot launch Chromium: ${error.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
   }
 }

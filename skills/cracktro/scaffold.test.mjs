@@ -100,6 +100,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
   assert.match(text, /`release` from `\.github\/cracktro\.md`/);
   assert.match(text, /releases\/latest/);
   assert.match(text, /gh skill install githubnext\/cracktro "skills\/cracktro@\$tag_name" --agent universal --force/);
+  assert.match(text, /githubnext\/cracktro\/blob\/main\/skills\/cracktro\/setup\.md#install-with-git/);
   assert.match(text, /\.agents\/skills\/cracktro\/update\.md/);
   assert.doesNotMatch(text, /gh skill install[^\n]*--pin/);
 
@@ -111,7 +112,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(30 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(34 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -154,6 +155,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-interaction",
     "feature-uas-explorer",
     "feature-data-story",
+    "feature-graph",
+    "feature-graph-flow",
     "prompt-the-skill",
     "prompt-a-data-story",
     "data-driven-augmentation",
@@ -175,7 +178,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 30);
+  assert.equal(ids.length, 34);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");
@@ -550,6 +553,31 @@ test("derived light bands of the dark starters keep text readable under every sk
       }
     }
   }
+});
+
+test("--reading warns about the minimal authoring skeleton without changing authored files", t => {
+  const dir = fixture(t);
+  execFileSync("node", [SCAFFOLD, "--dir", "deck", "--minimal"], { cwd: dir, encoding: "utf8" });
+  const slidesPath = join(dir, "deck/slides.md");
+  const deckPath = join(dir, "deck/deck.js");
+  const slides = readFileSync(slidesPath, "utf8");
+  const deck = readFileSync(deckPath, "utf8");
+  const refresh = () => spawnSync("node", [SCAFFOLD, "--dir", "deck", "--reading"], { cwd: dir, encoding: "utf8" });
+  rmSync(join(dir, "deck/captions.js"));
+
+  const warning = refresh();
+  assert.equal(warning.status, 0, warning.stderr);
+  assert.match(warning.stderr, /deck[/\\]slides\.md: still contains the minimal authoring skeleton/);
+  assert.match(warning.stderr, /update the canonical slide descriptions and captions to match the deck/);
+  assert.match(warning.stdout, /generated.*captions\.js/);
+  assert.ok(existsSync(join(dir, "deck/captions.js")));
+  assert.equal(readFileSync(slidesPath, "utf8"), slides);
+  assert.equal(readFileSync(deckPath, "utf8"), deck);
+
+  writeFileSync(slidesPath, slides.replace(/^Minimal authoring skeleton:.*\n/m, ""));
+  const authored = refresh();
+  assert.equal(authored.status, 0, authored.stderr);
+  assert.doesNotMatch(authored.stderr, /minimal authoring skeleton/);
 });
 
 test("--reading refreshes static captions and reading metadata without replacing the deck", t => {

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
+import { stampRuntime } from "../release.mjs";
 
 const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
@@ -137,11 +138,12 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   const workspace = resolve(tmpdir(), `.crb-${randomBytes(4).toString("hex")}`);
   mkdirSync(workspace);
   const starter = new Map([
-    ["/starter.js", starterDeck("Reveal tutorial", false, "dark")],
+    ["/starter.js", starterDeck("Reveal tutorial")],
     ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
   ]);
   const server = createServer((req, res) => {
-    const script = req.url === "/runtime.js" ? runtime : req.url === "/pdf.js" ? pdf : starter.get(req.url);
+    if (req.url === "/stamped") return res.setHeader("Content-Type", "text/html"), res.end(html.replace('src="/runtime.js"', 'src="/stamped.js"'));
+    const script = req.url === "/runtime.js" ? runtime : req.url === "/stamped.js" ? stampRuntime(runtime, "v1.2.3") : req.url === "/pdf.js" ? pdf : starter.get(req.url);
     res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
     res.end(script || (req.url.startsWith("/tutorial?") ? `<!doctype html><meta charset="utf-8">
       <div id="cracktro-loader">Loading</div>
@@ -192,7 +194,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   }
   try {
     await t.test("default starter uses reveal while preserving its chart and live map steps", async () => {
-      const p = await page("tutorial?motion=off", 1600, 900);
+      const p = await page("tutorial?motion=off", 1600, 900, [{ name: "prefers-color-scheme", value: "dark" }]);
       const go = id => p.evaluate(async id => {
         const deck = CracktroDeck.deck();
         deck.go(deck.list().find(slide => slide.id === id).index, { restart: true });
@@ -707,6 +709,43 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.ctrl4, false);
       assert.equal(result.spot, false);
     });
+    await t.test("classic starter skins render solid canvases and temporarily override auto mode", async () => {
+      const p = await page("tutorial?motion=off&skin=all-white", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const probe = () => p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        await deck.whenSettled();
+        const pixels = selector => {
+          const canvas = document.querySelector(selector);
+          return canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+        };
+        const bg = pixels("canvas.cr-bg");
+        const pixel = [...bg.slice(0, 4)];
+        return {
+          skin: deck.skin(), scheme: deck.scheme(), pixel,
+          solid: bg.every((channel, i) => channel === pixel[i % 4]),
+          gridless: pixels("canvas.cr-gridc").every(channel => channel === 0),
+          switchDisabled: document.querySelector(".cr-smp-scheme").disabled,
+        };
+      });
+      assert.deepEqual(await probe(), {
+        skin: "all-white", scheme: "light", pixel: [255, 255, 255, 255], solid: true, gridless: true, switchDisabled: true,
+      });
+      await p.evaluate(() => {
+        const deck = CracktroDeck.deck();
+        deck.scheme("light");
+        deck.skin("all-dark");
+        deck.go(deck.list().find(slide => slide.id === "design-a-theme").index);
+      });
+      assert.deepEqual(await probe(), {
+        skin: "all-dark", scheme: "dark", pixel: [13, 17, 23, 255], solid: true, gridless: true, switchDisabled: true,
+      });
+      await p.evaluate(() => CracktroDeck.deck().skin("night"));
+      assert.equal(await p.evaluate(() => CracktroDeck.deck().scheme()), "light", "leaving the classic skin restores the viewer's pick");
+      await p.evaluate(() => {
+        CracktroDeck.deck().scheme(null);
+        localStorage.removeItem("aw-skin");
+      });
+    });
     await t.test("the author's scheme picks light or dark bands; the viewer's preference and skins never switch it", async () => {
       const probe = () => {
         const bg = document.querySelector("canvas.cr-bg");
@@ -1090,6 +1129,56 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.match(result.status, /\(2 pages,/);
       assert.equal(result.id, "first", "export restores the original slide");
     });
+    await t.test("capture returns each slide's final frame, text and themed image, then restores the shown slide", async () => {
+      const p = await page("?motion=1", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const corner = async url => {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = img.width; c.height = img.height;
+          const g = c.getContext("2d");
+          g.drawImage(img, 0, 0);
+          return [img.width, img.height, ...g.getImageData(2, 2, 1, 1).data.slice(0, 3)];
+        };
+        const motion = deck.motionState();
+        const first = await deck.capture("first", { width: 640, height: 360 });
+        const light = await deck.capture(1, { width: 640, height: 360 });
+        const red = await deck.capture("red", { image: false });
+        const s = deck.slides[1], still = s.still;
+        s.still = undefined;
+        const loose = await deck.capture("light").finally(() => (s.still = still));
+        const busy = await Promise.all([deck.capture("first", { image: false }), deck.capture("light").catch(e => e.message)]);
+        return {
+          motion, errors: window.errors, id: deck.state().id,
+          first: { ...first, image: await corner(first.image) },
+          light: { ...light, image: await corner(light.image) },
+          red, loose, busy: busy[1],
+        };
+      });
+      assert.deepEqual(result.motion, { reduced: false, animationsOff: false, prefersReduced: false, source: "none" });
+      assert.equal(result.first.final, "still");
+      assert.equal(result.first.index, 0);
+      assert.match(result.first.text, /Fixture/);
+      assert.deepEqual(result.first.image.slice(0, 2), [640, 360]);
+      assert.equal(result.light.final, "still");
+      assert.match(result.light.text, /safe-outputs: \[add-comment\]/, "the still() frame, not the ticking one");
+      assert.deepEqual(result.light.image.slice(0, 2), [640, 360]);
+      assert.equal(result.red.final, "steps");
+      assert.equal(result.red.image, undefined);
+      assert.equal(result.loose.final, "indeterminate", "a tick() without still() is not a known final frame");
+      assert.equal(result.loose.image, undefined);
+      assert.match(result.busy, /finish the current export or capture/);
+      assert.equal(result.id, "first", "capture restores the shown slide");
+      assert.deepEqual(result.errors, []);
+      const reduced = await page("?motion=1", 1280, 720, [{ name: "prefers-reduced-motion", value: "reduce" }]);
+      assert.deepEqual(await reduced.evaluate(() => CracktroDeck.deck().motionState()),
+        { reduced: true, animationsOff: false, prefersReduced: true, source: "system" });
+      const off = await page("?motion=0", 1280, 720);
+      assert.equal(await off.evaluate(() => CracktroDeck.deck().motionState().source), "deck");
+    });
     await t.test("PDF export reports a missing settling context and releases all export canvases", async () => {
       const p = await page("?motion=0", 1280, 720);
       const result = await p.evaluate(async () => {
@@ -1232,7 +1321,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         return { bad, markup, before, clicked, head, closing, closed, entered, escaped, spaceDown, spaceUp, labelled, sounds: [...uiSounds], errors: window.errors };
       });
       assert.deepEqual(result.errors, []);
-      assert.match(result.bad, /tooltip needs a non-empty title and text/);
+      assert.match(result.bad, /CracktroDeck\.aw: tooltip: title is required/);
       assert.match(result.markup.cls, /\bfm-out fm-tooltip\b/);
       assert.deepEqual({ ...result.markup, cls: undefined }, { cls: undefined, role: "button", tab: "0", label: "About Pull request <draft>", popup: "dialog", expanded: false, plain: false });
       assert.deepEqual(result.clicked, { open: true, tip: true, kicker: false, inBar: true, title: "Pull request <draft>", text: "Line one\nLine two", described: "evd-d",
@@ -1246,6 +1335,71 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.spaceDown, false, "Space opens on keyup, like a native button");
       assert.deepEqual(result.spaceUp, { open: true, state: result.before });
       assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on", "off", "on", "off"]);
+    });
+    await t.test("math evidence uses equation cards and scrolls beneath the header", async () => {
+      const p = await page("?motion=0", 360, 480);
+      const frame = await p.evaluate(() => {
+        const steps = Array.from({ length: 12 }, (_, i) => ({
+          text: "Step " + (i + 1) + ": use `agentCount` to calculate the capacity.",
+          math: "totalFixRate = agentCount * serviceRate",
+        }));
+        const trigger = CracktroDeck.explain({ title: "Fix capacity", steps });
+        document.querySelector(".slide.active").append(trigger);
+        trigger.click();
+        const dialog = document.querySelector("dialog.cr-evd");
+        const body = dialog.querySelector("#evd-d");
+        const card = body.querySelector("p + .cr-evd-math");
+        const formula = card.querySelector("math"), position = body.getBoundingClientRect();
+        const identifier = getComputedStyle(formula.querySelector("mi")), prose = getComputedStyle(body.querySelector("p"));
+        return {
+          hasList: !!body.querySelector("ul, ol, li"),
+          formulas: body.querySelectorAll("p + .cr-evd-math > math").length,
+          namespace: formula.namespaceURI,
+          cardBackground: getComputedStyle(card).backgroundColor,
+          cardBorder: getComputedStyle(card).borderTopColor,
+          dialogBackground: getComputedStyle(dialog).backgroundColor,
+          formulaFont: identifier.fontFamily,
+          codeFont: getComputedStyle(body.querySelector("code")).fontFamily,
+          proseFont: prose.fontFamily,
+          formulaSize: identifier.fontSize,
+          proseSize: prose.fontSize,
+          overflow: body.scrollHeight - body.clientHeight,
+          position: { x: Math.round(position.left + position.width / 2), y: Math.round(position.top + position.height / 2) },
+        };
+      });
+      assert.equal(frame.hasList, false);
+      assert.equal(frame.formulas, 12);
+      assert.equal(frame.namespace, "http://www.w3.org/1998/Math/MathML");
+      assert.equal(frame.cardBackground, "rgb(21, 27, 35)");
+      assert.equal(frame.cardBorder, "rgb(48, 54, 61)");
+      assert.notEqual(frame.cardBackground, frame.dialogBackground);
+      assert.equal(frame.formulaFont, frame.codeFont);
+      assert.notEqual(frame.formulaFont, frame.proseFont);
+      assert.equal(frame.formulaSize, frame.proseSize);
+      assert.ok(frame.overflow > 0);
+
+      const readScroll = (expected, end) => p.evaluate(async ({ expected, end }) => {
+        const body = document.querySelector("#evd-d"), close = document.querySelector(".cr-evd .cr-fz-x");
+        const deadline = performance.now() + 1000;
+        while (expected != null && (end ? body.scrollTop < expected : body.scrollTop <= expected) && performance.now() < deadline) {
+          await new Promise(requestAnimationFrame);
+        }
+        return { top: body.scrollTop, closeTop: close.getBoundingClientRect().top, focused: document.activeElement === body };
+      }, { expected, end });
+      const before = await readScroll();
+      await p.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...frame.position, deltaX: 0, deltaY: 150 });
+      const wheel = await readScroll(before.top);
+      assert.ok(wheel.top > before.top, "the wheel scrolls the explanation");
+      assert.equal(wheel.closeTop, before.closeTop, "Close stays in view while scrolling");
+
+      for (const [key, code] of [["Tab", 9], ["End", 35]]) {
+        await p.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code });
+        await p.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+      }
+      const keyboard = await readScroll(frame.overflow, true);
+      assert.ok(keyboard.focused, "Tab reaches the scroll region");
+      assert.equal(keyboard.top, frame.overflow, "End reaches the end of the explanation");
+      assert.equal(keyboard.closeTop, before.closeTop);
     });
     await t.test("flow node evidence opens the Show evidence panel from the node, and interactive nodes get a halo", async () => {
       const p = await page("?motion=0", 1280, 720);
@@ -1301,6 +1455,14 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     await t.test("an unversioned source runtime exposes a null release", async () => {
       const p = await page("#first");
       assert.equal(await p.evaluate(() => CracktroDeck.release), null);
+      assert.equal(await p.evaluate(() => document.querySelector(".cr-smp-bar .cr-smp-ver").textContent), "cracktro unversioned");
+    });
+    await t.test("the slide map names and links the stamped release", async () => {
+      const p = await page("stamped#first");
+      assert.deepEqual(await p.evaluate(() => {
+        const v = document.querySelector(".cr-smp-bar .cr-smp-ver");
+        return [CracktroDeck.release?.tag, v.tagName, v.textContent, v.getAttribute("href")];
+      }), ["v1.2.3", "A", "cracktro v1.2.3", "https://github.com/githubnext/cracktro/releases/tag/v1.2.3"]);
     });
   } finally {
     await browser.close();

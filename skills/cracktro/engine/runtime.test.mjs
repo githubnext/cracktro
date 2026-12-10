@@ -378,3 +378,105 @@ test("slide parts build key caps, a heading and a card, omitting empty optional 
   assert.deepEqual(card(null, null, "only").kids, ["only"]);
   assert.match(source, /:where\(\.cr-card\) \{/);
 });
+
+const ansiKit = new Function("h", `${source.slice(source.indexOf("  // ANSI highlighting:"), source.indexOf("  // Slide parts:"))} return { ansi, ansiParse, ansiRuns, ansiStrip };`)(
+  (tag, attrs, ...kids) => ({ tag, attrs, kids: kids.flat(Infinity).filter(k => k != null) })
+);
+
+test("ansi parses SGR colours and styles into runs that carry across lines and drops other escapes", () => {
+  const { ansiParse, ansiStrip } = ansiKit;
+  const E = "\x1b";
+  assert.deepEqual(ansiParse(`${E}[1;34mconst${E}[22m x = ${E}[38;5;208m1${E}[0m;${E}[2K`), [
+    [{ text: "const", bold: true, fg: 4 }, { text: " x = ", fg: 4 }, { text: "1", fg: "#ff8700" }, { text: ";" }],
+  ]);
+  assert.deepEqual(ansiParse([`${E}[3;92m// a`, `b${E}[23;39m c`, ""]), [[{ text: "// a", italic: true, fg: 10 }], [{ text: "b", italic: true, fg: 10 }, { text: " c" }], []]);
+  assert.deepEqual(ansiParse(`${E}[48;2;1;2;3;7mx${E}[49;27;38;5;244my${E}]0;title${E}\\z`), [[{ text: "x", bg: "#010203", inverse: true }, { text: "yz", fg: "#808080" }]]);
+  assert.deepEqual(ansiParse(`${E}[31ma${E}[mb`), [[{ text: "a", fg: 1 }, { text: "b" }]]);
+  assert.equal(ansiStrip(`${E}[1;31mif${E}[0m (ok) ${E}[2Kgo`), "if (ok) go");
+});
+
+test("ansi renders styled spans via CSS variables, numbers and marks lines, and validates its options", () => {
+  const { ansi, ansiRuns } = ansiKit;
+  assert.deepEqual(ansiRuns([{ text: "k", fg: 1, bold: true }, { text: "-" }, { text: "v", fg: "#123456", inverse: true }]), [
+    { tag: "span", attrs: { class: "cr-ansi-fg cr-ansi-b", "--f": "var(--cr-ansi-1)" }, kids: ["k"] },
+    "-",
+    { tag: "span", attrs: { class: "cr-ansi-fg cr-ansi-bg", "--f": "var(--cr-ansi-bgd)", "--b": "#123456" }, kids: ["v"] },
+  ]);
+  const pre = ansi("\x1b[32mok\x1b[0m\n\nend", { first: 10, mark: [12], label: "a.js" });
+  assert.equal(pre.attrs.class, "cr-ansi cr-ansi-num");
+  assert.equal(pre.attrs["aria-label"], "a.js");
+  assert.deepEqual(pre.kids.map(l => [l.tag, l.attrs["data-line"], l.kids[0].kids[0]]), [["span", 10, "10"], ["span", 11, "11"], ["mark", 12, "12"]]);
+  assert.equal(pre.kids[1].kids[1], " ");
+  assert.equal(ansi("plain").kids[0].kids[0], "plain");
+  assert.throws(() => ansi(3), /src must be a string/);
+  assert.throws(() => ansi("x", { first: 0 }), /first must be/);
+  assert.throws(() => ansi("x", { mark: [2] }), /mark lines must lie in 1-1/);
+  assert.match(source, /:where\(\.cr-ansi-fg\) \{ color: var\(--f\); \}/);
+  // the panel stays dark in light bands, so auto-light light-dark() rewrites of inline colours keep their dark value
+  assert.match(source, /:where\(\.cr-ansi\) \{ color-scheme: dark;/);
+  assert.match(source, /window\.CracktroDeck = \{[^}]*\bansi,/);
+});
+
+const mathParse = new Function(`${source.slice(source.indexOf("  // Math: math(src)"), source.indexOf("  const mathNode"))} return mathParse;`)();
+const mathLines = new Function(`${source.slice(source.indexOf("  const mathLines ="), source.indexOf("  // Explanations use"))} return mathLines;`)();
+const explanationNodes = new Function("chromeElement", "mathLines", "mathParse", "math", `${source.slice(source.indexOf("  const evidenceText ="), source.indexOf("  /** @param {CracktroDeck.Explain} cfg"))} return { evidenceText, explainSteps, explainStepNodes };`)(
+  (tag, attrs, ...children) => ({ tag, attrs, children: children.flat(Infinity).filter(child => child != null) }),
+  mathLines,
+  mathParse,
+  (src, { display }) => ({ tag: "math", src, display })
+);
+const { evidenceText, explainSteps, explainStepNodes } = explanationNodes;
+
+test("evidence explanations render backtick-delimited variable names as safe inline code", () => {
+  assert.deepEqual(evidenceText("Use `arrivalRate` against `serviceRate`."), [
+    "Use ",
+    { tag: "code", attrs: { class: "evd-inline-code" }, children: ["arrivalRate"] },
+    " against ",
+    { tag: "code", attrs: { class: "evd-inline-code" }, children: ["serviceRate"] },
+    ".",
+  ]);
+  assert.deepEqual(evidenceText("Show `<script>` safely."), [
+    "Show ",
+    { tag: "code", attrs: { class: "evd-inline-code" }, children: ["<script>"] },
+    " safely.",
+  ]);
+  assert.deepEqual(evidenceText("An unmatched ` stays literal."), ["An unmatched ` stays literal."]);
+});
+
+test("math explanation steps validate formulas and preserve paragraph order without a list", () => {
+  const steps = [
+    { text: "Result: capacity is above arrivals.", math: "totalFixRate > arrivalRate" },
+    { text: "Use the current agent count." },
+    { text: "Calculate total capacity.", math: ["totalFixRate = agentCount * serviceRate", "totalFixRate = 4 * 1.25"] },
+  ];
+  assert.deepEqual(explainSteps(steps), steps);
+  assert.deepEqual(explainSteps(() => steps), steps);
+  assert.throws(() => explainSteps([]), /non-empty array/);
+  assert.throws(() => explainSteps([{ text: "No formula here." }]), /at least one formula/);
+  assert.throws(() => explainSteps([{ math: "x = 1" }]), /every step needs explanatory text/);
+  assert.throws(() => explainSteps([{ text: "Broken formula.", math: "x / / y" }]), /CracktroDeck\.math/);
+
+  const rendered = explainStepNodes(steps);
+  assert.equal(rendered.tag, "div");
+  assert.deepEqual(rendered.children.map(step => [step.tag, step.children[0].tag]), [["div", "p"], ["div", "p"], ["div", "p"]]);
+  assert.deepEqual(rendered.children.map(step => step.children[0].children[0] ?? step.children[0]), [
+    "Result: capacity is above arrivals.",
+    "Use the current agent count.",
+    "Calculate total capacity.",
+  ]);
+  assert.deepEqual(rendered.children.map(step => step.children[1]?.children.map(formula => formula.src) ?? []), [
+    ["totalFixRate > arrivalRate"],
+    [],
+    ["totalFixRate = agentCount * serviceRate", "totalFixRate = 4 * 1.25"],
+  ]);
+});
+
+test("math formulas parse to MathML trees with fractions, scripts, limits and glyphs", () => {
+  assert.deepEqual(mathParse("rho = lambda/(c * mu)"), ["mrow", ["mi", "ρ"], ["mo", "="], ["mfrac", ["mi", "λ"], ["mrow", ["mi", "c"], ["mo", "⋅"], ["mi", "μ"]]]]);
+  assert.deepEqual(mathParse("W_q^\"sim\" = (sum_(i=1)^n w_i)/n"), ["mrow",
+    ["msubsup", ["mi", "W"], ["mi", "q"], ["mtext", "sim"]], ["mo", "="],
+    ["mfrac", ["mrow", ["munderover", ["mo", "∑"], ["mrow", ["mi", "i"], ["mo", "="], ["mn", "1"]], ["mi", "n"]], ["msub", ["mi", "w"], ["mi", "i"]]], ["mi", "n"]]]);
+  assert.deepEqual(mathParse("3 <= f(x) -> oo"), ["mrow", ["mn", "3"], ["mo", "≤"], ["mi", "f"], ["mrow", ["mo", "("], ["mi", "x"], ["mo", ")"]], ["mo", "→"], ["mi", "∞"]]);
+  assert.deepEqual(mathParse("sqrt(a - 1.5)"), ["msqrt", ["mrow", ["mi", "a"], ["mo", "−"], ["mn", "1.5"]]]);
+  for (const bad of ["(a", "a)", "x_", "", "a / / b"]) assert.throws(() => mathParse(bad), /CracktroDeck\.math/, bad);
+});

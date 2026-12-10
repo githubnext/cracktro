@@ -115,6 +115,33 @@
     el.append(...kids.flat(Infinity).filter(k => k != null));
     return el;
   };
+  // Fuzzy matching shared by the slide search and the graph viewer's node search (CracktroDeck.fuzzy). Both functions
+  // are self-contained (no outer references) so CracktroGraph can stringify them into its search worker.
+  // fuzzyBounds: tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
+  // The window is at most one and a half times the term, so scattered letters never match.
+  function fuzzyBounds(text, term) {
+    const n = term.length,
+      max = n + Math.ceil(n / 2);
+    /** @type {[number, number] | null} */
+    let best = null;
+    for (let i = text.indexOf(term[0]); i >= 0; i = text.indexOf(term[0], i + 1)) {
+      let j = i,
+        k = 0;
+      for (; j < text.length && k < n && j - i < max; j++) if (text[j] === term[k]) k++;
+      if (k < n) continue;
+      let b = j - 1;
+      for (k = n - 1; k >= 0; b--) if (text[b] === term[k]) k--;
+      b++;
+      if (!best || j - b < best[1] - best[0] || (j - b === best[1] - best[0] && /\W/.test(text[b - 1] || " ") && !/\W/.test(text[best[0] - 1] || " "))) best = [b, j];
+      if (j - b === n && (b === 0 || /\W/.test(text[b - 1]))) break; // contiguous at a word start: cannot do better
+      i = Math.max(i, b);
+    }
+    return best;
+  }
+  // fuzzyScore: term length / window width, plus a word-start bonus and a small bonus for matching early.
+  function fuzzyScore(text, [b, e], n) {
+    return n / (e - b) + (b === 0 || /\W/.test(text[b - 1]) ? 0.5 : 0) + 0.25 * (1 - Math.min(b, 400) / 400);
+  }
   const h = (tag, attrs = {}, ...kids) => populateElement(DIAGNOSE ? diagMark(document.createElement(tag)) : document.createElement(tag), attrs, kids);
   /** @template {keyof SVGElementTagNameMap} K @param {K} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
   const svgElement = (tag, attrs = {}, ...kids) => {
@@ -208,6 +235,111 @@
       [...text].map((c, j) => (c === " " ? " " : h("span", { class: "ch", "--i": charIndex++, "--bx": `${-j * 120}px` }, c)))
     );
   const resetIndex = () => (charIndex = 0);
+
+  // ANSI highlighting: an agent colours source code itself by writing terminal SGR escape codes (ESC[…m: bold, dim,
+  // italic, underline, inverse, strike; 16, 256 and 24-bit colours) into the text, and ansi(src) renders them as styled
+  // spans (DOM nodes, never markup). Other escape sequences are dropped. Colours 0-15 resolve to --cr-ansi-<n> CSS
+  // variables so a theme or the reading view's palette can retune them; 256-colour cube and grey entries and 24-bit
+  // colours become hex. SGR state carries across lines, as in a terminal.
+  const ANSI_ESC = /\x1b\[([0-?]*)[ -/]*([@-~])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[@-_]?/g;
+  const ansiStrip = text => String(text ?? "").replace(ANSI_ESC, "");
+  const ansiHex = (r, g, b) => `#${[r, g, b].map(v => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, "0")).join("")}`;
+  const ansi256 = n => {
+    if (!(n >= 0 && n <= 255)) return null;
+    if (n < 16) return n;
+    if (n >= 232) return ansiHex(8 + (n - 232) * 10, 8 + (n - 232) * 10, 8 + (n - 232) * 10);
+    const c = v => (v ? 55 + v * 40 : 0);
+    return ansiHex(c(Math.floor((n - 16) / 36)), c(Math.floor((n - 16) / 6) % 6), c((n - 16) % 6));
+  };
+  // Lines of styled runs: [{ text, fg?, bg?, bold?, dim?, italic?, underline?, strike?, inverse? }][]; a colour is a
+  // palette index 0-15 or a hex string. Accepts one string (split on newlines) or an array of lines.
+  const ansiParse = src => {
+    const text = Array.isArray(src) ? src.join("\n") : String(src ?? "");
+    /** @type {Record<string, any>} */
+    let st = {};
+    const lines = [[]];
+    const push = t => {
+      const parts = t.split(/\r?\n/);
+      parts.forEach((p, i) => {
+        if (i) lines.push([]);
+        if (!p) return;
+        const line = lines[lines.length - 1], prev = line[line.length - 1], { text: _, ...ps } = prev || {};
+        if (prev && JSON.stringify(ps) === JSON.stringify(st)) prev.text += p;
+        else line.push({ text: p, ...st });
+      });
+    };
+    const sgr = params => {
+      const ps = params === "" ? [0] : params.split(";").map(p => (p === "" ? 0 : +p));
+      st = { ...st };
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i];
+        if (p === 0) st = {};
+        else if (p === 1) st.bold = true;
+        else if (p === 2) st.dim = true;
+        else if (p === 3) st.italic = true;
+        else if (p === 4 || p === 21) st.underline = true;
+        else if (p === 7) st.inverse = true;
+        else if (p === 9) st.strike = true;
+        else if (p === 22) delete st.bold, delete st.dim;
+        else if (p === 23) delete st.italic;
+        else if (p === 24) delete st.underline;
+        else if (p === 27) delete st.inverse;
+        else if (p === 29) delete st.strike;
+        else if (p >= 30 && p <= 37) st.fg = p - 30;
+        else if (p >= 90 && p <= 97) st.fg = p - 82;
+        else if (p >= 40 && p <= 47) st.bg = p - 40;
+        else if (p >= 100 && p <= 107) st.bg = p - 92;
+        else if (p === 39) delete st.fg;
+        else if (p === 49) delete st.bg;
+        else if (p === 38 || p === 48) {
+          const key = p === 38 ? "fg" : "bg";
+          let c = null;
+          if (ps[i + 1] === 5) (c = ansi256(ps[i + 2])), (i += 2);
+          else if (ps[i + 1] === 2) (c = ps.slice(i + 2, i + 5).length === 3 ? ansiHex(ps[i + 2], ps[i + 3], ps[i + 4]) : null), (i += 4);
+          if (c != null) st[key] = c;
+        }
+      }
+      for (const k of Object.keys(st)) if (st[k] == null) delete st[k];
+    };
+    let at = 0;
+    for (const m of text.matchAll(ANSI_ESC)) {
+      push(text.slice(at, m.index));
+      at = /** @type {number} */ (m.index) + m[0].length;
+      if (m[2] === "m") sgr(m[1]);
+    }
+    push(text.slice(at));
+    return lines;
+  };
+  const ansiVar = c => (typeof c === "number" ? `var(--cr-ansi-${c})` : c);
+  // DOM children for one parsed line: plain strings for unstyled runs, spans otherwise.
+  const ansiRuns = runs =>
+    runs.map(({ text, fg, bg, bold, dim, italic, underline, strike, inverse }) => {
+      let f = fg == null ? null : ansiVar(fg),
+        b = bg == null ? null : ansiVar(bg);
+      if (inverse) [f, b] = [b ?? "var(--cr-ansi-bgd)", f ?? "var(--cr-ansi-fgd)"];
+      const cls = [f && "cr-ansi-fg", b && "cr-ansi-bg", bold && "cr-ansi-b", dim && "cr-ansi-d", italic && "cr-ansi-i", underline && "cr-ansi-u", strike && "cr-ansi-s"].filter(Boolean);
+      return cls.length ? h("span", { class: cls.join(" "), ...(f && { "--f": f }), ...(b && { "--b": b }) }, text) : text;
+    });
+  /** @param {string | readonly string[]} src @param {CracktroDeck.AnsiOptions} [options] */
+  const ansi = (src, options = {}) => {
+    if (typeof src !== "string" && !(Array.isArray(src) && src.every(l => typeof l === "string"))) throw new Error("CracktroDeck.ansi: src must be a string or an array of strings");
+    const { first, mark = [], label } = options ?? {};
+    if (first != null && (!Number.isInteger(first) || first < 1)) throw new Error("CracktroDeck.ansi: first must be a 1-based line number");
+    const lines = ansiParse(src),
+      l0 = first ?? 1,
+      last = l0 + lines.length - 1;
+    if (!Array.isArray(mark) || mark.some(n => !Number.isInteger(n) || n < l0 || n > last)) throw new Error(`CracktroDeck.ansi: mark lines must lie in ${l0}-${last}`);
+    return h(
+      "pre",
+      { class: first != null ? "cr-ansi cr-ansi-num" : "cr-ansi", tabIndex: 0, ...(label && { "aria-label": label }) },
+      lines.map((runs, i) => {
+        const n = l0 + i,
+          on = mark.includes(n);
+        return h(on ? "mark" : "span", { class: "cr-ansi-l", "data-line": n }, first != null ? h("span", { class: "cr-ansi-n", "aria-hidden": "true" }, String(n)) : null, runs.length ? ansiRuns(runs) : " ");
+      })
+    );
+  };
+  ansi.strip = ansiStrip;
 
   // Slide parts: key caps, a slide heading and a labelled card. Runtime CSS styles them at zero specificity (:where).
   const kbd = key => h("kbd", { class: "cr-kbd" }, key);
@@ -356,6 +488,160 @@
     });
     evidenceCfg.set(b, cfg);
     b.append(strokeIcon({ "aria-hidden": "true" }, path("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"), path("m10 12-2 2 2 2M14 12l2 2-2 2")));
+    return b;
+  };
+
+  // Math: math(src) renders a small AsciiMath-style formula as native MathML (no library, no network). mathParse turns
+  // the source into a tree of [tag, ...children] arrays: numbers become <mn>, words <mi> (Greek names such as lambda,
+  // mu or rho become their letters), "quoted text" <mtext>, other symbols <mo> (* is a centred dot, xx a times sign,
+  // <= >= != ~~ -> => +- their glyphs). a/b is a fraction, x_i and x^2 are scripts (sum and prod take limits below and
+  // above), sqrt x is a root, and ( ) [ ] { } group; a group that is a fraction operand, a script or a root argument
+  // drops its brackets. explain(cfg) returns a button that opens the math behind a number in the Show evidence panel.
+  const MATH_NS = "http://www.w3.org/1998/Math/MathML";
+  const MATH_TOKEN = /\s+|"[^"]*"|\d+(?:\.\d+)?|\.\d+|[A-Za-z]+|<=|>=|!=|~~|->|=>|\+-|\.\.\.|[^\s]/gu;
+  const MATH_GREEK = Object.fromEntries(
+    "alpha α beta β gamma γ delta δ epsilon ε zeta ζ eta η theta θ kappa κ lambda λ mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ phi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω oo ∞ infty ∞"
+      .split(" ")
+      .flatMap((w, i, a) => (i % 2 ? [] : [[w, a[i + 1]]]))
+  );
+  const MATH_OP = { "*": "⋅", xx: "×", "-": "−", "<=": "≤", ">=": "≥", "!=": "≠", "~~": "≈", "->": "→", "=>": "⇒", "+-": "±", "...": "…" };
+  const MATH_BIG = { sum: "∑", prod: "∏" };
+  const MATH_OPEN = { "(": ")", "[": "]", "{": "}" };
+  const MATH_CLOSE = new Set([")", "]", "}"]);
+  /** @param {string} src @returns {any[]} */
+  const mathParse = src => {
+    if (typeof src !== "string" || !src.trim()) throw new Error("CracktroDeck.math: a formula is a non-empty string");
+    const toks = (src.match(MATH_TOKEN) || []).filter(t => t.trim());
+    let i = 0;
+    const fail = why => {
+      throw new Error(`CracktroDeck.math: ${why} in "${src}"`);
+    };
+    const row = ns => (ns.length === 1 ? ns[0] : ["mrow", ...ns]);
+    // one operand: { n: node, bare?: node without its brackets, big?: a large operator taking limits }
+    const simple = () => {
+      const t = toks[i++];
+      if (t == null) fail("the formula ends early");
+      if (t in MATH_OPEN) {
+        const inner = expr();
+        if (toks[i++] !== MATH_OPEN[t]) fail(`missing "${MATH_OPEN[t]}"`);
+        return { n: ["mrow", ["mo", t], ...inner, ["mo", MATH_OPEN[t]]], bare: row(inner) };
+      }
+      if (MATH_CLOSE.has(t) || t === "_" || t === "^" || t === "/") fail(`unexpected "${t}"`);
+      if (t === "sqrt") {
+        const a = simple();
+        return { n: ["msqrt", a.bare ?? a.n] };
+      }
+      if (t[0] === '"') return { n: ["mtext", t.slice(1, -1)] };
+      if (/^\.?\d/.test(t)) return { n: ["mn", t] };
+      if (MATH_BIG[t]) return { n: ["mo", MATH_BIG[t]], big: true };
+      if (MATH_OP[t]) return { n: ["mo", MATH_OP[t]] };
+      if (/^[A-Za-z]+$/.test(t)) return { n: ["mi", MATH_GREEK[t] || t] };
+      if (/^\p{L}$/u.test(t)) return { n: ["mi", t] };
+      return { n: ["mo", t] };
+    };
+    const scripted = () => {
+      const a = simple();
+      let sub = null,
+        sup = null;
+      if (toks[i] === "_") (i++, (sub = simple()));
+      if (toks[i] === "^") (i++, (sup = simple()));
+      if (!sub && !sup) return a;
+      const tag = a.big ? (sub && sup ? "munderover" : sub ? "munder" : "mover") : sub && sup ? "msubsup" : sub ? "msub" : "msup";
+      return { n: [tag, a.n, ...[sub, sup].filter(Boolean).map(s => s.bare ?? s.n)] };
+    };
+    const expr = () => {
+      const out = [];
+      while (i < toks.length && !MATH_CLOSE.has(toks[i])) {
+        let a = scripted();
+        while (toks[i] === "/") {
+          i++;
+          const b = scripted();
+          a = { n: ["mfrac", a.bare ?? a.n, b.bare ?? b.n] };
+        }
+        out.push(a.n);
+      }
+      return out;
+    };
+    const out = expr();
+    if (i < toks.length) fail(`unexpected "${toks[i]}"`);
+    return row(out);
+  };
+  const mathNode = n => {
+    const el = document.createElementNS(MATH_NS, n[0]);
+    for (const k of n.slice(1)) el.append(typeof k === "string" ? k : mathNode(k));
+    return el;
+  };
+  /** @param {string} src @param {{ display?: boolean }} [o] */
+  const math = (src, { display = false } = {}) => {
+    const el = document.createElementNS(MATH_NS, "math");
+    if (display) el.setAttribute("display", "block");
+    el.setAttribute("alttext", src);
+    el.append(mathNode(mathParse(src)));
+    return el;
+  };
+  // A math config's formulas: a string, an array of strings, or a function returning either (called when the panel opens)
+  const mathLines = m => {
+    const v = typeof m === "function" ? m() : m;
+    const ls = Array.isArray(v) ? v : [v];
+    if (!ls.length || ls.some(l => typeof l !== "string" || !l.trim())) throw new Error("CracktroDeck.explain: math is a formula string or a non-empty array of them");
+    return ls;
+  };
+  // Explanations use plain text with optional Markdown-style inline code spans; build nodes, never HTML.
+  const evidenceText = text =>
+    text.split(/(`[^`]+`)/g).map(part =>
+      part.startsWith("`") && part.endsWith("`") ? chromeElement("code", { class: "evd-inline-code" }, part.slice(1, -1)) : part
+    );
+  const explainSteps = value => {
+    const steps = typeof value === "function" ? value() : value;
+    if (!Array.isArray(steps) || !steps.length) throw new Error("CracktroDeck.explain: steps must be a non-empty array");
+    let hasMath = false;
+    for (const step of steps) {
+      if (!step || typeof step.text !== "string" || !step.text.trim()) throw new Error("CracktroDeck.explain: every step needs explanatory text");
+      if (step.math != null) {
+        for (const line of mathLines(step.math)) mathParse(line);
+        hasMath = true;
+      }
+    }
+    if (!hasMath) throw new Error("CracktroDeck.explain: steps must include at least one formula");
+    return steps;
+  };
+  const explainStepNodes = steps =>
+    chromeElement(
+      "div",
+      { class: "evd-steps" },
+      explainSteps(steps).map(({ text, math: formulas }) =>
+        chromeElement(
+          "div",
+          { class: "evd-step" },
+          chromeElement("p", { class: "evd-note" }, evidenceText(text)),
+          formulas != null ? chromeElement("div", { class: "evd-math" }, mathLines(formulas).map(line => math(line, { display: true }))) : null
+        )
+      )
+    );
+  /** @param {CracktroDeck.Explain} cfg @param {string} [who] */
+  const explainCheck = (cfg, who = "CracktroDeck.explain") => {
+    const { title, text, math: m, steps } = cfg || /** @type {any} */ {};
+    if (typeof title !== "string" || !title.trim()) throw new Error(`${who}: title is required`);
+    if (text != null && (typeof text !== "string" || !text.trim())) throw new Error(`${who}: text is a non-empty string`);
+    if (steps != null && (m != null || text != null)) throw new Error(`${who}: steps cannot be combined with math or text`);
+    if (steps == null && m == null && text == null) throw new Error(`${who}: needs math, text or steps`);
+    if (steps != null && typeof steps !== "function") explainSteps(steps);
+    if (m != null && typeof m !== "function") for (const l of mathLines(m)) mathParse(l);
+  };
+  /** @param {CracktroDeck.Explain} cfg */
+  const explain = cfg => {
+    explainCheck(cfg);
+    if (cfg.math == null && cfg.steps == null) throw new Error("CracktroDeck.explain: math or formula steps are required");
+    const b = chromeElement("button", {
+      class: "evb evb-math",
+      type: "button",
+      "aria-haspopup": "dialog",
+      "aria-label": `Show the math: ${cfg.title}`,
+      title: `Show the math: ${cfg.title}`,
+      onclick: e => (e.stopPropagation(), evidenceShow?.(cfg, b)),
+    });
+    evidenceCfg.set(b, cfg);
+    b.append(strokeIcon({ "aria-hidden": "true" }, path("M18 5H6l6 7-6 7h12")));
     return b;
   };
 
@@ -786,7 +1072,7 @@
   // behind it. The entry stays in AW_TOOLTIP (keyed by data-aw-tooltip), out of the markup, so it survives cloning
   // without attribute escaping. Either way the node gets a halo (.fm-halo, drawn first so it sits behind) that lights
   // on hover and focus.
-  /** @type {Map<string, Readonly<{ title: string, text?: string, ev?: CracktroDeck.Evidence }>>} */
+  /** @type {Map<string, Readonly<{ title: string, text?: string, math?: CracktroDeck.Explain["math"], ev?: CracktroDeck.Evidence }>>} */
   const AW_TOOLTIP = new Map();
   let awTipN = 0;
   /** @param {CracktroDeck.AwTooltip | undefined} tooltip @param {CracktroDeck.Evidence | undefined} ev */
@@ -800,9 +1086,9 @@
       AW_TOOLTIP.set(key, Object.freeze({ title: ev.title, ev }));
       return { ...attrs, "aria-label": `Show evidence: ${ev.title}` };
     }
-    const { title, text } = /** @type {any} */ (tooltip);
-    if (typeof title !== "string" || !title.trim() || typeof text !== "string" || !text.trim()) throw new Error("CracktroDeck.aw: tooltip needs a non-empty title and text");
-    AW_TOOLTIP.set(key, Object.freeze({ title, text }));
+    const { title, text, math: m } = /** @type {any} */ (tooltip);
+    explainCheck({ title, text, math: m }, "CracktroDeck.aw: tooltip");
+    AW_TOOLTIP.set(key, Object.freeze({ title, text, math: m }));
     return { ...attrs, "aria-label": `About ${title}` };
   };
   // halo: the shape's halo element, emitted only for an interactive node
@@ -2373,6 +2659,24 @@
     :where(.cr-keys) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     :where(.cr-kbd) { display: inline-block; min-width: 1.6em; padding: 3px 12px 2px; border: 1px solid #3d444d; border-bottom-width: 4px; border-radius: 10px;
       background: #0d1117; color: #f0f6fc; font: 500 24px/1.3 var(--mono); text-align: center; }
+    /* ANSI highlighting (ansi): GitHub dark terminal palette; --cr-ansi-0..15 retune the 16 colours */
+    :where(:root, .cr-ansi) { --cr-ansi-0: #484f58; --cr-ansi-1: #ff7b72; --cr-ansi-2: #3fb950; --cr-ansi-3: #d29922; --cr-ansi-4: #58a6ff; --cr-ansi-5: #bc8cff;
+      --cr-ansi-6: #39c5cf; --cr-ansi-7: #b1bac4; --cr-ansi-8: #6e7681; --cr-ansi-9: #ffa198; --cr-ansi-10: #56d364; --cr-ansi-11: #e3b341; --cr-ansi-12: #79c0ff;
+      --cr-ansi-13: #d2a8ff; --cr-ansi-14: #56d4dd; --cr-ansi-15: #f0f6fc; --cr-ansi-fgd: #e6edf3; --cr-ansi-bgd: #0d1117; }
+    /* a dark terminal panel in every band: color-scheme keeps derived light-dark() colours on their dark value */
+    :where(.cr-ansi) { color-scheme: dark; margin: 0; padding: 18px 0; border: 1px solid #3d444d; border-radius: 14px; background: var(--cr-ansi-bgd); color: var(--cr-ansi-fgd);
+      font: 500 24px/1.5 var(--mono); tab-size: 2; overflow-x: auto; text-align: start; }
+    :where(.cr-ansi-l) { display: block; padding: 0 1.4ch; white-space: pre; border-left: 6px solid transparent; }
+    :where(mark.cr-ansi-l) { background: #4493f829; border-left-color: #4493f8; color: inherit; }
+    :where(.cr-ansi-n) { display: inline-block; min-width: 3ch; margin-right: 1.5ch; text-align: right; color: #6e7681; user-select: none; }
+    :where(.cr-ansi-fg) { color: var(--f); }
+    :where(.cr-ansi-bg) { background: var(--b); }
+    :where(.cr-ansi-b) { font-weight: 700; }
+    :where(.cr-ansi-d) { opacity: .6; }
+    :where(.cr-ansi-i) { font-style: italic; }
+    :where(.cr-ansi-u) { text-decoration: underline; }
+    :where(.cr-ansi-s) { text-decoration: line-through; }
+    :where(.cr-ansi-u.cr-ansi-s) { text-decoration: underline line-through; }
   /* safe-area insets (notch, home indicator) are 0 unless the page is drawn edge to edge (viewport-fit=cover) */
   :root { --mono: ui-monospace, Menlo, monospace; --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
   /* chrome tokens for dark bands (body.light keeps its own greys); a skin's tokens override them inline on <html> */
@@ -2436,6 +2740,11 @@
   .ct-a11y :is(button:hover, button[aria-pressed="true"]) { background: #30363d; }
   .ct-a11y-state { margin-inline-start: .5em; padding: .1em .3em; border: 1px solid; border-radius: .25em; }
   .cracktro-reader pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75em; border: 1px solid; }
+  /* ANSI colours an agent wrote into a code block, tuned for the light reading palette */
+  .cracktro-reader:not([data-palette="dark"]) { --cr-ansi-0: #24292f; --cr-ansi-1: #cf222e; --cr-ansi-2: #116329; --cr-ansi-3: #4d2d00; --cr-ansi-4: #0969da;
+    --cr-ansi-5: #8250df; --cr-ansi-6: #1b7c83; --cr-ansi-7: #57606a; --cr-ansi-8: #57606a; --cr-ansi-9: #a40e26; --cr-ansi-10: #1a7f37; --cr-ansi-11: #633c01;
+    --cr-ansi-12: #0550ae; --cr-ansi-13: #6639ba; --cr-ansi-14: #1b7c83; --cr-ansi-15: #24292f; --cr-ansi-fgd: var(--read-fg); --cr-ansi-bgd: var(--read-bg); }
+  .cracktro-reader[data-palette="dark"] { --cr-ansi-fgd: var(--read-fg); --cr-ansi-bgd: var(--read-bg); }
   .cracktro-reader table { table-layout: fixed; inline-size: 100%; border-collapse: collapse; }
   .cracktro-reader caption { text-align: start; font-weight: 700; }
   .cracktro-reader :is(th, td) { border: 1px solid; padding: .25em; text-align: start; vertical-align: top; }
@@ -2625,7 +2934,7 @@
   .arrows button:disabled { opacity: .35; cursor: default; }
   .arrows svg { width: 100%; height: 100%; display: block; }
   body.compact-nav .dots { display: none; }
-  body.compact-nav .arrows { display: flex; }
+  body:is(.compact-nav, .step-nav) .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it. */
   body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
@@ -2843,6 +3152,8 @@
   .smp-h { flex: 1; margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
   .smp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
   .smp-bar .smp-scheme:disabled { opacity: .5; cursor: not-allowed; }
+  .smp-ver { font: 500 12px/1 var(--mono); color: #9198a1; text-decoration: none; }
+  a.smp-ver:hover { text-decoration: underline; text-underline-offset: .15em; }
   .smp-bar .smp-a11y {
     min-block-size: 44px; padding: 6px; border: 0; background: transparent; color: inherit;
     font: 600 .875rem/1.3 var(--sans); text-decoration: underline; text-underline-offset: .15em;
@@ -2878,7 +3189,7 @@
   body.light .smp-t { background: #ffffff; border-color: #9ea7b3; border-left-color: var(--c); }
   body.light .smp-t.hd { background: transparent; }
   body.light .smp-t:hover { background: #eaeef2; }
-  body.light .smp-h, body.light .smp-t b, body.light .smp-l small { color: #59636e; }
+  body.light .smp-h, body.light .smp-ver, body.light .smp-t b, body.light .smp-l small { color: #59636e; }
   body.light .smp-l { color: #1f2328; }
   /* tours: dimmed tiles are outside the current tour; the tours list sits at the very bottom of the map */
   .smp-t.out { opacity: .35; }
@@ -3235,7 +3546,7 @@
   .evb-slot.evb-low { top: 150px; }
   body.evd-hold .slide.active, body.evd-hold .slide.active * { animation-play-state: paused !important; }
   .evd { width: min(1180px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 2px solid #4493f8; border-radius: 16px; background: #0d1117; color: #f0f6fc;
-    font-family: var(--sans); overflow-y: auto; box-shadow: 0 24px 80px #000c; }
+    --evd-text-size: clamp(16px, 1.45vw, 23px); font-family: var(--sans); overflow-y: auto; box-shadow: 0 24px 80px #000c; }
   .evd::backdrop { background: #0d1117b3; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   /* the panel slides up while the backdrop fades in; .evd-out slides it back down and fades the backdrop out before it closes */
   .evd[open] { animation: evd-up .6s cubic-bezier(.16,1,.3,1) both; }
@@ -3249,7 +3560,21 @@
   @media (prefers-reduced-motion: reduce) { .evd, .evd::backdrop { animation: none !important; } }
   /* a flow node's tooltip: a narrower panel with the title and its explanation */
   .evd.evd-tip { width: min(720px, calc(100% - 32px)); }
+  .evd.evd-tip[open] { display: flex; flex-direction: column; overflow: hidden; }
+  .evd-tip .evd-b { min-height: 0; }
+  .evd-tip .evd-bar { flex: none; }
   .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
+  .evd-d { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .evd-d:focus-visible { outline: 3px solid #ab7df8; outline-offset: 2px; }
+  .evd-d, .evd-steps { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); }
+  .evd-d > * { flex-shrink: 0; }
+  .evd-step > .evd-math { margin-top: .45em; }
+  /* the math behind a number: native MathML, one display formula per line */
+  .evd-math { display: grid; gap: .5em; padding: .6em .8em; border: 1px solid #30363d; border-radius: 12px; background: #151b23; overflow-x: auto; color: #f0f6fc; font-size: var(--evd-text-size); }
+  .evd-math math { margin: 0; font-family: var(--mono); }
+  .evd-math mi { text-transform: none; }
+  .evd-math mn { color: #79c0ff; }
+  .evb-math svg { stroke-width: 2.4; }
   /* a flow node's panel is headed by a copy of the node, shown lit and still */
   .evd-t.evd-tn { display: flex; align-items: center; gap: .45em; }
   .evd-node { flex: none; height: 2.6em; overflow: visible; }
@@ -3278,7 +3603,8 @@
   .evd-o { display: inline-block; margin-right: 1ch; padding: .15em .7em; border-radius: 999px; background: #8957e5; color: #fff; font-weight: 700; }
   .evd-gen { display: flex; flex-direction: column; gap: clamp(8px, 1.2vh, 14px); padding-top: clamp(10px, 1.6vh, 18px); border-top: 1px solid #3d444d; }
   .evd-gen .evd-code { font-size: clamp(14px, 1.3vw, 21px); }
-  .evd-note { margin: 0; font: 500 clamp(16px, 1.45vw, 23px)/1.4 var(--sans); color: #c9d1d9; }
+  .evd-note { margin: 0; font: 500 var(--evd-text-size)/1.4 var(--sans); color: #c9d1d9; }
+  .evd-inline-code { padding: .08em .25em; border-radius: 4px; background: #ffffff14; color: #f0f6fc; font: 600 .9em var(--mono); }
   .evd-src { align-self: flex-start; font: 600 clamp(14px, 1.2vw, 19px)/1.3 var(--mono); color: #79c0ff; text-underline-offset: 4px; }
   .evd-src:focus-visible, .evd .fz-x:focus-visible { outline: 3px solid #ab7df8; outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
@@ -3762,7 +4088,7 @@
     const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "auto" } = config;
     if (SCHEME !== "auto" && !Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark", "light" or "auto", not ${JSON.stringify(SCHEME)}`);
     for (const [name, sk] of Object.entries(config.skins || {}))
-      if (sk?.scheme !== undefined && sk.scheme !== "light") throw new Error(`CracktroDeck.create: skin ${JSON.stringify(name)} scheme must be "light", not ${JSON.stringify(sk.scheme)}`);
+      if (sk?.scheme !== undefined && !Object.hasOwn(SCHEMES, sk.scheme)) throw new Error(`CracktroDeck.create: skin ${JSON.stringify(name)} scheme must be "dark" or "light", not ${JSON.stringify(sk.scheme)}`);
     // Bands start from the authored scheme's theme ("auto" decks are authored dark).
     const SCHEME_THEME = SCHEMES[SCHEME === "light" ? "light" : "dark"];
     const prefersLight = matchMedia("(prefers-color-scheme: light)");
@@ -3818,9 +4144,13 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
-    // Light mode: scheme "light", scheme "auto" while the viewer prefers (or picks) light, or a skin with scheme "light".
+    // Forced-light decks and skins stay light; a dark skin takes precedence over auto mode.
     /** @returns {"dark" | "light"} */
-    const modeFor = (sk, prefLight = prefLightNow()) => (SCHEME === "light" || sk?.scheme === "light" || (colorVision === "off" && SCHEME === "auto" && prefLight) ? "light" : "dark");
+    const modeFor = (sk, prefLight = prefLightNow()) => {
+      if (SCHEME === "light" || sk?.scheme === "light") return "light";
+      if (sk?.scheme === "dark") return "dark";
+      return colorVision === "off" && SCHEME === "auto" && prefLight ? "light" : "dark";
+    };
     // scheme default (DEFAULT_THEME, or LIGHT_THEME for scheme "light") < config.themes[g] < skin.band < skin.dark or
     // skin.light (by the band's own light flag) < skin.bands[g], except the keys a band theme lists in `fixed` (e.g.
     // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
@@ -4202,7 +4532,12 @@
     const prevBtn = arrowBtn("Previous slide", "⌘/Alt+←", "Meta+ArrowLeft Alt+ArrowLeft", "M15 5l-7 7 7 7", () => prev());
     const nextBtn = arrowBtn("Next slide", "⌘/Alt+→", "Meta+ArrowRight Alt+ArrowRight", "M9 5l7 7-7 7", () => next());
     const bandNextBtn = arrowBtn("Next band", "PgDn or Shift+↓", "PageDown Shift+ArrowDown", "M18 5v14M6 6l7 6-7 6", () => band(1));
-    const arrows = h("div", { class: "arrows" }, lineStartBtn, bandPrevBtn, prevBtn, nextBtn, bandNextBtn);
+    // In-slide step buttons, shown for a slide with stepNav: true (its content keeps ←/→ once focused, e.g. a graph):
+    // the same steps as ← and →, disabled at either end so they never change slide.
+    const stepPrevBtn = arrowBtn("Previous step", "←", "ArrowLeft", "M16 6L7 12l9 6z", () => stepPrev());
+    const stepNextBtn = arrowBtn("Next step", "→", "ArrowRight", "M8 6l9 6-9 6z", () => stepNext());
+    stepPrevBtn.hidden = stepNextBtn.hidden = true;
+    const arrows = h("div", { class: "arrows" }, lineStartBtn, bandPrevBtn, prevBtn, stepPrevBtn, stepNextBtn, nextBtn, bandNextBtn);
     // In-slide step indicator: a slide's optional steps() returns [done, total], the → presses it consumes from its
     // start and how many have run, so the presenter sees whether → steps inside the slide or moves to the next one.
     // Polled once a frame after tick (time-driven slides advance on their own); the DOM changes only when it does.
@@ -4220,6 +4555,11 @@
       const key = s ? `${cur}:${s[0]}/${s[1]}` : "";
       if (key === stpKey) return;
       stpKey = key;
+      const nav = !!(s && slides[cur]?.stepNav);
+      document.body.classList.toggle("step-nav", nav);
+      stepPrevBtn.hidden = stepNextBtn.hidden = !nav;
+      stepPrevBtn.disabled = !s || s[0] <= 0;
+      stepNextBtn.disabled = !s || s[0] >= s[1];
       stp.classList.toggle("on", !!s);
       stp.classList.toggle("end", !!s && s[0] >= s[1]);
       stpText = !s ? "" : s[0] >= s[1] ? `Last step shown (${s[1]} of ${s[1]}) · → next slide` : `Step ${s[0]} of ${s[1]} shown · → runs the next step`;
@@ -6380,27 +6720,8 @@
         };
       });
     };
-    // Tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
-    const fzBounds = (text, term) => {
-      const n = term.length,
-        max = n + Math.ceil(n / 2);
-      /** @type {[number, number] | null} */
-      let best = null;
-      for (let i = text.indexOf(term[0]); i >= 0; i = text.indexOf(term[0], i + 1)) {
-        let j = i,
-          k = 0;
-        for (; j < text.length && k < n && j - i < max; j++) if (text[j] === term[k]) k++;
-        if (k < n) continue;
-        let b = j - 1;
-        for (k = n - 1; k >= 0; b--) if (text[b] === term[k]) k--;
-        b++;
-        if (!best || j - b < best[1] - best[0] || (j - b === best[1] - best[0] && /\W/.test(text[b - 1] || " ") && !/\W/.test(text[best[0] - 1] || " "))) best = [b, j];
-        if (j - b === n && (b === 0 || /\W/.test(text[b - 1]))) break; // contiguous at a word start: cannot do better
-        i = Math.max(i, b);
-      }
-      return best;
-    };
-    const fzScore = (text, [b, e], n) => n / (e - b) + (b === 0 || /\W/.test(text[b - 1]) ? 0.5 : 0) + 0.25 * (1 - Math.min(b, 400) / 400);
+    const fzBounds = fuzzyBounds,
+      fzScore = fuzzyScore;
     const fzSearch = q => {
       const terms = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
       if (!terms.length) return fzIndex.map(r => ({ r, score: 0, marks: {} }));
@@ -6873,16 +7194,33 @@
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
       const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
-      const tip = typeof cfg.text === "string";
+      const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null;
       evd.classList.toggle(EVD_TIP, tip);
       if (tip) {
+        // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
+        let eqs = null;
+        if (cfg.steps != null) {
+          try {
+            eqs = explainStepNodes(cfg.steps);
+          } catch (e) {
+            console.warn(e);
+            eqs = h("p", { class: "evd-note" }, `Could not render the explanation: ${/** @type {Error} */ (e).message}`);
+          }
+        } else if (cfg.math != null) {
+          try {
+            eqs = h("div", { class: "evd-math" }, mathLines(cfg.math).map(l => math(l, { display: true })));
+          } catch (e) {
+            console.warn(e);
+            eqs = h("p", { class: "evd-note" }, `Could not render the math: ${/** @type {Error} */ (e).message}`);
+          }
+        }
         evd.setAttribute("aria-describedby", "evd-d");
         evd.replaceChildren(
           h(
             "div",
             { class: "evd-b" },
             h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.title), close),
-            h("p", { class: "evd-note", id: "evd-d" }, cfg.text)
+            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": "Explanation" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
           )
         );
       } else {
@@ -6961,11 +7299,12 @@
         h(
           "pre",
           { class: md ? "evd-code evd-md" : "evd-code", tabIndex: 0, "aria-label": `${label}, ${span(l0, l0 + ls.length - 1)}${marks.length ? `; highlighted: ${marks.join(", ")}` : ""}` },
-          ls.map((text, i) => {
+          // code lines may carry ANSI SGR colours an agent wrote (see ansi); SGR state flows from line to line
+          ((runs) => ls.map((text, i) => {
             const n = l0 + i,
               on = marks.includes(n);
-            return h(on ? "mark" : "span", { class: "evd-l", "data-line": n }, h("span", { class: "evd-n" }, String(n)), h("span", { class: "evd-m", "aria-hidden": "true" }, on ? "▶" : ""), md ? evdMd(text) : text || " ");
-          })
+            return h(on ? "mark" : "span", { class: "evd-l", "data-line": n }, h("span", { class: "evd-n" }, String(n)), h("span", { class: "evd-m", "aria-hidden": "true" }, on ? "▶" : ""), md ? evdMd(ansiStrip(text)) : runs[i]?.length ? h("span", {}, ansiRuns(runs[i])) : " ");
+          }))(md ? [] : ansiParse(ls))
         );
       const pinLink = (src, l0, l1) => {
         const pin = EVIDENCE_PIN.exec(src);
@@ -7617,15 +7956,15 @@
       smpApply.disabled = smpCopy.disabled = !smpSel.size;
     }
     // Light/Dark mode switch for scheme "auto" decks (the break timer has its own dock button): it names the mode it
-    // switches to; a skin that forces light mode disables it.
+    // switches to; a skin that forces a mode disables it.
     const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }) : null;
     const paintScheme = () => {
       paintVisionControl();
       if (!smpScheme) return;
-      const forced = SKINS[skin]?.scheme === "light";
+      const forced = SKINS[skin]?.scheme;
       smpScheme.textContent = MODE === "light" ? "Dark mode" : "Light mode";
-      smpScheme.disabled = forced || colorVision !== "off";
-      smpScheme.title = forced ? "This skin is always light" : colorVision !== "off" ? "Turn off the color-vision theme in Accessibility settings to use light mode" :
+      smpScheme.disabled = !!forced || colorVision !== "off";
+      smpScheme.title = forced ? `This skin is always ${forced}` : colorVision !== "off" ? "Turn off the color-vision theme in Accessibility settings to use light mode" :
         MODE === "light" ? "Switch to dark mode" : "Switch to light mode";
     };
     paintScheme();
@@ -7637,6 +7976,10 @@
         "div",
         { class: "smp-bar" },
         smpHead,
+        // which Cracktro runtime this deck runs: the stamped release tag, or "unversioned" (never guessed from HEAD)
+        RELEASE
+          ? h("a", { class: "smp-ver", href: `https://github.com/${RELEASE.repo}/releases/tag/${RELEASE.tag}`, target: "_blank", rel: "noopener", title: `Cracktro ${RELEASE.tag} release notes` }, `cracktro ${RELEASE.tag}`)
+          : h("span", { class: "smp-ver", title: "An unversioned Cracktro runtime: a source checkout or a copy without a release stamp" }, "cracktro unversioned"),
         accessibilityLauncher ? h("button", {
           class: "smp-a11y", type: "button", "aria-haspopup": "dialog", "aria-controls": accessibility.id,
           title: "Open accessibility settings (Enter or Space)", onclick: () => accessibility.showModal(),
@@ -8252,26 +8595,92 @@
         } catch {}
       await pdfFrame();
     };
-    async function pdfPage(lib, n, out) {
+    // Brings slide n to the frame a forward viewer ends on: entered from its start, every step taken and timed
+    // autoplay run out on an advanced slide clock, a looping or clock-driven slide held at its still(). Says how that
+    // frame is known to be final: "still" (the slide drew it), "steps" (no clock-driven drawing remains) or
+    // "indeterminate" (a tick() without still(), or steps or autoplay that never ran out).
+    /** @returns {Promise<"still" | "steps" | "indeterminate">} */
+    async function finishSlide(n) {
       const s = slides[n];
       pdfStill = false;
-      show(n, true);
+      show(n, true, 1);
       await pdfFrame();
-      for (let k = 0; k < 60 && s.onNext?.(); k++) {
-        clockOff -= 4000;
+      let done = false;
+      for (let k = 0; k < 120; k++) {
+        const r = s.remaining?.() || 0;
+        if (Number.isFinite(r) && r > 0) clockOff -= r + 50;
+        else if (s.onNext?.()) clockOff -= 4000;
+        else {
+          done = true;
+          break;
+        }
         await pdfFrame();
       }
+      /** @type {"still" | "steps" | "indeterminate"} */
+      let final = done && !s.tick ? "steps" : "indeterminate";
       // a looping slide would wrap past its end: it shows its finished frame itself
       if (s.still) {
         s.still();
         pdfStill = true;
-      } else clockOff -= 60000; // timed steps and tick-driven builds run to their end
+        if (done) final = "still";
+      }
       await pdfFrame();
       await pdfSettle(s.el);
       await pdfSettle(wash);
       await pdfFrame(); // the background repaints with the slide's theme
+      return final;
+    }
+    async function pdfPage(lib, n, out) {
+      const s = slides[n];
+      if ((await finishSlide(n)) === "indeterminate" && !s.still) {
+        clockOff -= 60000; // best effort: tick-driven builds run a minute ahead
+        await pdfFrame();
+        await pdfSettle(s.el);
+      }
       await paintSlideFrame(lib, s, out);
       return { jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) };
+    }
+    // controller.capture: one slide's final frame, text and optional image, with the shown slide restored after.
+    let capBusy = false;
+    /** @type {CracktroDeck.Controller["capture"]} */
+    async function captureSlide(id, opts = {}) {
+      const { width = W, height = H, image = "image/png", quality = 0.9 } = opts;
+      const n = typeof id === "number" ? id : slides.findIndex(s => s.id === id);
+      if (!slides[n]) throw new Error(`CracktroDeck: no slide ${typeof id === "number" ? id : `#${id}`}`);
+      if (readingMode) throw new Error("CracktroDeck: switch to stage mode to capture a slide");
+      if (capBusy || pdfBusy || vidRun) throw new Error("CracktroDeck: finish the current export or capture first");
+      capBusy = true;
+      const back = cur,
+        loud = config.sound && !sfx.muted;
+      /** @type {HTMLCanvasElement | null} */
+      let out = null;
+      try {
+        const lib = image ? await loadSlideRenderer() : null;
+        if (kiosk) setKiosk(false);
+        setInk(null);
+        setZoom(false);
+        if (loud) applySound(false);
+        pdfBusy = true;
+        const final = await finishSlide(n),
+          s = slides[n];
+        /** @type {CracktroDeck.Capture} */
+        const res = { id: s.id || "", index: n, final, text: s.el.innerText || "" };
+        if (lib && final !== "indeterminate") {
+          out = /** @type {HTMLCanvasElement} */ (h("canvas", { width, height }));
+          await paintSlideFrame(lib, s, out);
+          res.image = out.toDataURL(String(image), quality);
+        }
+        return res;
+      } finally {
+        if (out) out.width = out.height = 0;
+        pdfStill = false;
+        if (pdfBusy) {
+          pdfBusy = false;
+          if (back >= 0) show(back, true);
+        }
+        if (loud) applySound(true);
+        capBusy = false;
+      }
     }
     /**
      * @param {NonNullable<Window["CracktroPdf"]>} lib
@@ -9456,7 +9865,7 @@
     /** @param {CracktroDeck.ReadingBlock} block */
     function readBlock(block) {
       if (block.type === "text") return h("p", {}, block.text);
-      if (block.type === "code") return h("pre", {}, h("code", {}, block.text));
+      if (block.type === "code") return h("pre", {}, h("code", {}, ansiParse(block.text).flatMap((runs, i) => (i ? ["\n", ...ansiRuns(runs)] : ansiRuns(runs)))));
       if (block.type === "table")
         return h("table", {},
           h("caption", {}, block.caption),
@@ -9619,6 +10028,13 @@
       captions: on => setCap((capPref = on ?? !capOn)),
       voice: on => setVoice((voicePref = (on ?? !voiceOn) && VOICE)),
       motion: on => setMotion(on ?? motionOff),
+      motionState: () => ({
+        reduced: reducedMotion(),
+        animationsOff: motionOff,
+        prefersReduced: osReduced.matches,
+        source: motionOff ? "deck" : osReduced.matches ? "system" : "none",
+      }),
+      capture: captureSlide,
       diagnose: () => (diagnoseApi ??= loadDiagnose().catch(e => { diagnoseApi = null; throw e; })),
       announcements: () => stepLog.map(d => ({ ...d, shown: [...d.shown], hidden: [...d.hidden] })),
     };
@@ -9840,5 +10256,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

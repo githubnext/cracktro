@@ -42,6 +42,7 @@ regenerable by `evidence.mjs`, never hand-maintained.
 - `mark`: 1 to 4 absolute line numbers carrying the slide's point; `note`: one sentence on what they do.
 - Placement: attach `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) to the flow node (`aw.agent`, a person or `aw.box`) that represents the source: `aw.box({ ..., evidence: {...} })`. Clicking the node (dashed halo) opens the panel, so each claim carries its proof in context; give each node its own excerpt rather than one per slide. If the slide has no flow, draw the node the claim is about (the workflow's agent, its safe output) before reaching for a button; otherwise place `CracktroDeck.evidence(cfg)` beside the claim, or on the demo step that makes it (Patch to PR). Do not add the deprecated slide `evidence` field; when touching a slide that has one, move it onto its node.
 - Captions don't change, so no voice rebuild; add `show evidence` to the slide's Keywords in `slides.md`.
+- Math: an excerpt is quoted, never computed. When a node's `tooltip.math`, its `note` or the claim beside it states a formula, threshold or derived number, prove it in the slide's companion Lean file and check it (`../lean.md`).
 
 ## 2. Add a panel
 
@@ -67,7 +68,8 @@ Run from the host checkout. It finds every `evidence: {...}` and
 file (local git objects, else `gh api` raw) and compares each line. Drift, stale
 or missing evidence exits non-zero, including with `--json`; an empty deck
 reports zero checked. A missing layout is an error, never a fallback to
-a framework-specific deck path. It only sees inline object literals: an excerpt held in
+a framework-specific deck path. ANSI highlighting codes in `lines` (`mechanics.md` "Agentic source highlighting")
+are ignored by the comparison. It only sees inline object literals: an excerpt held in
 a variable (`evidence: ev`) is not checked, so write
 `const ev = { evidence: {...} }.evidence;` when a slide reuses one.
 

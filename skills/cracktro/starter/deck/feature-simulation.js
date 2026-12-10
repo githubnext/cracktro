@@ -22,13 +22,16 @@ window.CracktroDeck.slide({
     .ct-sim-agents i { width: 24px; height: 24px; border: 3px solid #6e7681; border-radius: 50%; transition: background .2s, border-color .2s; }
     .ct-sim-agents i.busy { border-color: var(--ac); background: var(--ac); }
     .ct-sim-side { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
-    .ct-sim-metric { padding: 20px 22px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    .ct-sim-metric { position: relative; padding: 20px 22px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
     .ct-sim-metric strong { display: block; margin-top: 10px; color: #f0f6fc; font: 700 50px/1 var(--display); font-variant-numeric: tabular-nums; }
     .ct-sim-metric.hot strong { color: var(--ac); }
     .ct-sim-metric small { display: block; margin-top: 8px; color: #9198a1; font: 500 17px var(--mono); }
+    .ct-sim-metric .cr-evb { position: absolute; top: 14px; right: 14px; }
     .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 23px; }
   `,
   build: ({ h, s, head, em, at, steps }) => {
+    // Without explain (an older runtime.js) the metrics simply have no math button.
+    const explain = window.CracktroDeck.explain || (() => null);
     // Agents working the queue at each step: too few, still too few, then enough.
     const AGENTS = [1, 2, 4];
     const ARRIVE = 3, FIX = 1.25, LIMIT = 80, SPAN = 48;
@@ -46,6 +49,128 @@ window.CracktroDeck.slide({
     // Reader input: a knob panel (agents, arrivals, fix rate, a burst and RESET), built from the simulator's declared
     // inputs once it and engine/knobs.js are ready. Until then (or without the kit) the slot stays empty.
     const knobs = h("div", { class: "ct-sim-knobs", role: "group", "aria-label": "Simulation controls" });
+    // The math behind each number, evaluated from the simulator's latest state when its panel opens.
+    const live = () => {
+      const st = sim?.latest()?.state;
+      return {
+        c: st ? st.agents : want(), n: st ? st.started : 0, w: st ? st.meanWait : 0, q: st ? st.queued : 0,
+        A: st ? st.arrivalRate : ARRIVE, F: st ? st.serviceRate : FIX,
+      };
+    };
+    const num = (/** @type {number} */ x, /** @type {number} */ d = 2) => String(+x.toFixed(d));
+    // Erlang C: the chance an arriving issue waits, when offered load is below the agent count.
+    const erlangC = (/** @type {number} */ c, /** @type {number} */ a) => {
+      let term = 1, sum = 0;
+      for (let k = 0; k < c; k++) (sum += term), (term *= a / (k + 1));
+      const top = term * (c / (c - a));
+      return top / (sum + top);
+    };
+    const waitingMath = explain({
+      title: "Why the line grows or drains",
+      steps: () => {
+        const { c, q, A, F } = live(), utilization = A / (c * F);
+        return [
+          {
+            text: `Result: \`utilization\` is ${num(utilization)}. ${utilization < 1 ? "Total capacity can catch up with arrivals." : "Arrivals meet or exceed total capacity, so the backlog grows."}`,
+            math: `utilization = ${num(utilization)} ${utilization < 1 ? "<" : ">="} 1`,
+          },
+          {
+            text: "`arrivalRate` is new issues per hour; `serviceRate` is issues each agent fixes per hour; `agentCount` is the number of agents.",
+          },
+          {
+            text: "Compare incoming work with the agents' combined capacity.",
+            math: "utilization = arrivalRate/(agentCount * serviceRate)",
+          },
+          {
+            text: "Substitute the current arrival rate, agent count, and service rate.",
+            math: `utilization = ${num(A)}/(${c} * ${num(F)}) = ${num(utilization)}`,
+          },
+          { text: "`waitingNow` is the current number of issues in the queue.", math: `waitingNow = ${q}` },
+        ];
+      },
+    });
+    const rateMath = explain({
+      title: "Fix capacity against arrivals",
+      steps: () => {
+        const { c, A, F } = live(), cap = c * F;
+        return [
+          {
+            text: `Result: \`totalFixRate\` ${cap > A ? "exceeds" : "does not exceed"} \`arrivalRate\`, so ${cap > A ? "the agents can reduce the queue" : "the queue cannot drain"}.`,
+            math: `totalFixRate = ${num(cap)} ${cap > A ? ">" : "<="} arrivalRate = ${num(A)} "\u00a0issues/hour"`,
+          },
+          {
+            text: "`agentCount` is the number of agents; `serviceRate` is the average issues fixed per hour by each one.",
+            math: "totalFixRate = agentCount * serviceRate",
+          },
+          {
+            text: "Substitute the current values, then compare total capacity with new arrivals.",
+            math: `totalFixRate = ${c} * ${num(F)} = ${num(cap)} "\u00a0issues/hour"`,
+          },
+        ];
+      },
+    });
+    const waitMath = explain({
+      title: "Mean wait, simulated and in theory",
+      steps: () => {
+        const { c, n, w, A, F } = live(), offeredLoad = A / F;
+        const steps = [
+          {
+            text: "Result: this run's average queue wait so far. It measures time before service begins, not the time spent fixing an issue.",
+            math: `simulatedMeanWait = ${num(w)} "\u00a0hours"`,
+          },
+          {
+            text: "`totalWait` is the combined wait of the `sampleCount` issues that have begun service.",
+            math: "simulatedMeanWait = totalWait/sampleCount",
+          },
+          {
+            text: "Substitute the accumulated wait and the number of issues in the sample.",
+            math: `simulatedMeanWait = ${num(w * n, 1)}/${n} = ${num(w)} "\u00a0hours"`,
+          },
+          {
+            text: "`arrivalRate` is new issues per hour; `serviceRate` is issues each agent handles per hour; `agentCount` is the number of agents.",
+          },
+          {
+            text: "`offeredLoad` is how many agents working at `serviceRate` would be needed to match `arrivalRate`.",
+            math: `offeredLoad = arrivalRate/serviceRate = ${num(offeredLoad)}`,
+          },
+          {
+            text: "`totalFixRate` is `agentCount` times `serviceRate`; spare capacity is `totalFixRate` minus `arrivalRate`.",
+            math: "totalFixRate = agentCount * serviceRate",
+          },
+        ];
+        if (offeredLoad < c) {
+          const waitChance = erlangC(c, offeredLoad);
+          const spareCapacity = c * F - A, steadyWait = waitChance / spareCapacity;
+          steps.push(
+            {
+              text: "The theoretical average is available here because total capacity is greater than arrivals.",
+              math: `offeredLoad = ${num(offeredLoad)} < agentCount = ${c}`,
+            },
+            {
+              text: "`waitChance` is the chance a new issue must wait, estimated here by the Erlang C queue formula.",
+              math: `waitChance = ErlangC(agentCount, offeredLoad) = ${num(waitChance, 3)}`,
+            },
+            {
+              text: "Divide that chance by spare capacity.",
+              math: "steadyMeanWait = waitChance/(totalFixRate - arrivalRate)",
+            },
+            {
+              text: "`steadyMeanWait` is the queue model's long-run average wait.",
+              math: `steadyMeanWait = ${num(waitChance, 3)}/(${num(c * F)} - ${num(A)}) = ${num(steadyWait)} "\u00a0hours"`,
+            },
+          );
+        } else {
+          steps.push({
+            text: "There is no finite long-run average wait in this model because arrivals meet or exceed capacity.",
+            math: `offeredLoad = ${num(offeredLoad)} >= agentCount = ${c}`,
+          });
+        }
+        steps.push({
+          text: "This queue model assumes random arrivals and service times. Its theoretical value is a comparison, not a promise about this particular run.",
+        });
+        return steps;
+      },
+    });
     const plot = h("div", { class: "ct-sim-plot", role: "img" }, svg);
     const chart = h(
       "div",
@@ -66,9 +191,9 @@ window.CracktroDeck.slide({
           "div",
           { class: "ct-sim-side" },
           h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Agents"), agents),
-          h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting"), queued),
-          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Fix rate"), rate, versus),
-          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Mean wait"), wait),
+          h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting"), queued, waitingMath),
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Fix rate"), rate, versus, rateMath),
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Mean wait"), wait, waitMath),
           h("p", { class: "ct-sim-note" }, "Made-up rates: 3 issues arrive an hour; one agent fixes 1.25. Predict: will a second agent drain the line?"),
           at(1, h("p", { class: "ct-sim-note" }, "Two agents fix 2.5 an hour, still under 3: both stay busy and the line keeps growing.")),
           at(2, h("p", { class: "ct-sim-note" }, "Four fix 5 an hour, over 3: the line drains."))
@@ -152,7 +277,7 @@ window.CracktroDeck.slide({
                 types: {
                   Config: { arrivalRate: [1, "double"], serviceRate: [2, "double"] },
                   State: { queued: [1, "uint32"], busy: [2, "uint32"], agents: [3, "uint32"], meanWait: [5, "double"], history: [6, "uint32", "repeated"],
-                    arrivalRate: [7, "double"], serviceRate: [8, "double"] },
+                    started: [7, "uint32"], arrivalRate: [8, "double"], serviceRate: [9, "double"] },
                   Input: { agents: [1, "uint32"], burst: [2, "uint32"], arrivals: [3, "double"], fixRate: [4, "double"] },
                 },
                 config: "Config",
@@ -199,7 +324,7 @@ window.CracktroDeck.slide({
                 },
                 publicState: (/** @type {any} */ q) => ({
                   queued: q.queue.length, busy: q.busy, agents: q.agents,
-                  meanWait: q.started ? q.waitSum / q.started : 0, history: q.history,
+                  meanWait: q.started ? q.waitSum / q.started : 0, history: q.history, started: q.started,
                   arrivalRate: q.arrivalRate, serviceRate: q.serviceRate,
                 }),
               });

@@ -673,7 +673,7 @@
           if (!m) add({ kind: "clipped", severity: settled && !/auto|scroll/.test(sc.overflowX + sc.overflowY) ? "error" : "warning", element: eid(el), text: text.slice(0, 40), by: eid(v.clippedBy), visibleFraction: v.partial, overflow: `${sc.overflowX}/${sc.overflowY}`, source: site(v.clippedBy), hint: HINT.clipped });
         }
         // text overflowing its own fixed-size box
-        if (text && !/^(inline|contents)$/.test(s.display) && !ignored(el, "overflow")) {
+        if (text && !(el instanceof SVGElement) && !/^(inline|contents)$/.test(s.display) && !ignored(el, "overflow")) {
           // layout overflow, not glyph ink: descenders and tight line-heights are not defects
           const h = /** @type {HTMLElement} */ (el);
           const box = el.getBoundingClientRect(), slack = parseFloat(s.fontSize) * 0.25;

@@ -18,6 +18,62 @@ test("the plan is deterministic for a given seed", () => {
   for (const t of [0.5, 3, 9.25, a.marks.E, a.marks.F + 0.4]) assert.deepEqual(BG.sample(a, t), BG.sample(b, t));
 });
 
+test("user priority keeps ranked brands at the centre while only perimeter slots turn over", () => {
+  const { local, cat } = deck(42);
+  const ids = local.map(b => b.id);
+  const featured = [ids[40], ids[5], ids[41]];
+  const scores = new Map(featured.map((id, i) => [id, i === 0 ? 10 : 4]));
+  const resolved = BG.resolve(ids.map(id => scores.has(id) ? { id, priority: scores.get(id) } : id), cat);
+  for (const { id, priority } of resolved.brands) assert.equal(priority, scores.get(id) ?? 0);
+  const p = BG.plan(resolved.brands, { maxVisible: 24, final: "prominent" });
+  const cells = p.steps.find(st => st.phase === "C").items;
+  assert.deepEqual([...cells].sort((a, b) => a[1].to.cell.d - b[1].to.cell.d).slice(0, 3).map(([id]) => id), featured);
+  const occupied = [...cells.values()].map(it => it.to.cell);
+  assert.ok(occupied.some(c => occupied.some(o => o.row === c.row && o.col < c.col) && occupied.some(o => o.row === c.row && o.col > c.col)
+    && occupied.some(o => o.col === c.col && o.row < c.row) && occupied.some(o => o.col === c.col && o.row > c.row)), "fixture has interior cells");
+  const swapped = new Set();
+  for (const st of p.steps.filter(st => st.phase === "D" || st.phase === "E")) {
+    for (const id of featured) {
+      assert.equal(st.items.get(id)?.kind, "stay");
+      assert.deepEqual(st.items.get(id).to, cells.get(id).to);
+    }
+    for (const [id, it] of st.items) {
+      if (it.kind !== "enter" && it.kind !== "exit") continue;
+      const { row, col } = (it.to || it.from).cell;
+      const across = occupied.filter(c => c.row === row).map(c => c.col);
+      const down = occupied.filter(c => c.col === col).map(c => c.row);
+      assert.ok(col === Math.min(...across) || col === Math.max(...across) || row === Math.min(...down) || row === Math.max(...down), `${id} swapped in an interior cell`);
+      if (it.kind === "enter") swapped.add(id);
+    }
+  }
+  assert.ok(ids.filter(id => !cells.has(id)).every(id => swapped.has(id)), "every overflow brand enters");
+  assert.deepEqual(BG.validate(p, resolved).errors, []);
+});
+
+test("overflow reserves an edge slot for turnover unless only the centre can fit", () => {
+  const { resolved } = deck(8);
+  const brands = resolved.brands.map((b, i) => ({ ...b, priority: i + 1 }));
+  const lead = brands.at(-1).id, runnerUp = brands.at(-2).id;
+  const p = BG.plan(brands, { maxVisible: 3 });
+  assert.ok(p.steps.filter(st => st.phase === "D").some(st => st.items.get(brands[0].id)?.kind === "enter"));
+  assert.ok(p.steps.filter(st => st.phase === "D").every(st => st.items.get(lead)?.kind === "stay" && st.items.get(runnerUp)?.kind === "stay"));
+  const solo = BG.plan(brands, { maxVisible: 1 });
+  assert.deepEqual(BG.sample(solo, solo.marks.E).logos.map(l => l.id), [lead]);
+  assert.ok(solo.notes.some(note => /7 brand\(s\) not shown: no unpinned perimeter slot/.test(note)));
+});
+
+test("invalid priority is rejected and zero keeps the existing choreography", () => {
+  const { local, cat, p, resolved } = deck(12, { maxVisible: 8 });
+  const id = local[0].id;
+  for (const priority of [-1, Infinity, NaN, "2", null]) {
+    const error = /BrandGrid: priority .* must be a finite non-negative number/;
+    assert.throws(() => BG.resolve([{ id, priority }], cat), error);
+    assert.throws(() => BG.plan([{ ...resolved.brands[0], priority }]), error);
+  }
+  const zero = BG.resolve(local.map(b => ({ id: b.id, priority: 0 })), cat);
+  assert.deepEqual(BG.plan(zero.brands, { maxVisible: 8 }).steps, p.steps);
+});
+
 test("auto mode follows the thresholds; explicit modes override; unknown modes throw", () => {
   const cases = { 8: "spotlight", 16: "grid", 32: "reveal", 128: "mosaic", 512: "wall", 1024: "cohorts" };
   for (const [n, mode] of Object.entries(cases)) assert.equal(deck(+n).p.mode, mode, `n=${n}`);
@@ -54,24 +110,13 @@ test("reserve removes edge-touching cells before density and makes room for a si
   assert.ok(logo.y + logo.h < 190 || logo.y > 890 || logo.x + logo.w < 610 || logo.x > 1310, "the grid expands until a cell clears the reserve");
 });
 
-test("every sampled frame of every reference size is compliant (entrance, moves, rotation, exit)", () => {
+test("every sampled frame of every reference size is compliant (entrance, rotation, exit)", () => {
   for (const n of [8, 16, 32, 64, 128, 256, 512, 1024]) {
     const { p, resolved } = deck(n);
     const v = BG.validate(p, resolved, { labelled: true });
     assert.deepEqual(v.errors, [], `n=${n}`);
     assert.match(v.scope, /human review/);
   }
-});
-
-test("the validator samples intermediate frames, not only endpoints", () => {
-  const { p, resolved } = deck(32);
-  const step = p.steps.find(s => [...s.items.values()].some(it => it.kind === "move"));
-  assert.ok(step, "a wave repositions existing logos");
-  // force two logos onto the same rect mid-animation: endpoints stay legal, the midpoint collides
-  const [a, b] = [...step.items.entries()].filter(([, it]) => it.kind === "move" || it.kind === "stay");
-  const hacked = { ...p, steps: p.steps.map(s => (s !== step ? s : { ...s, items: new Map([...s.items, [a[0], { kind: "move", from: a[1].to, to: a[1].to, delay: 0, dur: 1 }], [b[0], { kind: "move", from: b[1].to, to: a[1].to, delay: 0, dur: 0.6 }]]) })) };
-  const v = BG.validate(hacked, resolved);
-  assert.ok(v.errors.some(e => e.code === "clear-space"), "overlap detected in an intermediate frame");
 });
 
 test("logos never shrink below their minimum and keep their aspect ratio", () => {
@@ -195,14 +240,56 @@ test("overlap rotation intervals keep a 0.05 s floor on long queues", () => {
   }
 });
 
-test("logos only: frames carry no counter, the slide ends on an empty canvas and a counter option is rejected", () => {
+test("logos only: frames carry no counter, the slide ends on an empty canvas", () => {
   for (const n of [16, 1024]) {
     const p = deck(n).p;
     assert.equal(BG.sample(p, p.marks.E + 1).counter, undefined);
     assert.equal(BG.sample(p, p.marks.end - 0.05).logos.length, 0);
   }
-  const { p, resolved } = deck(64, { counter: true });
-  assert.ok(BG.validate(p, resolved).errors.some(e => e.code === "counter"));
+});
+
+test("the centre counter reserves room and counts toward an independent total on the slide clock", () => {
+  const counter = { total: 1543, label: "Fictional brands", approximate: true, duration: 2 };
+  const { p, resolved } = deck(64, { counter, title: true });
+  const { content, obstacles } = p.frame;
+  assert.deepEqual(obstacles.find(ob => ob.kind === "reserve"), {
+    kind: "reserve", x: content.x + (content.w - 480) / 2, y: content.y + (content.h - 240) / 2, w: 480, h: 240,
+  });
+  assert.ok(p.capacity.capacity < BG.capacity(resolved.brands, { title: true }).capacity);
+  assert.deepEqual(BG.capacity(resolved.brands, { counter, title: true }), p.capacity);
+  assert.deepEqual(BG.validate(p, resolved).errors, []);
+  assert.deepEqual(BG.sample(p, 0).counter, { text: "1", label: counter.label, opacity: 1 });
+  assert.equal(BG.sample(p, 1).counter.text, "250");
+  assert.equal(BG.sample(p, 2).counter.text, "1000+");
+  assert.equal(BG.sample(p, p.marks.E).counter.text, "1000+");
+  assert.equal(BG.sample(p, (p.marks.F + p.marks.conclude) / 2).counter.opacity.toFixed(2), "0.50");
+  assert.equal(BG.sample(p, p.marks.conclude).counter, undefined);
+  assert.equal(BG.sample(p, 1).counter.text, "250", "backwards seeks restore the earlier count");
+
+  const exact = deck(1, { counter: { total: 1543, label: "Brands", duration: 99 }, reserve: { w: 300, h: 100 } }).p;
+  assert.equal(exact.frame.obstacles[0].w, 300);
+  assert.equal(BG.sample(exact, exact.marks.E).counter.text, "1543", "the count settles by the final reveal");
+  assert.throws(() => deck(1, { counter: { ...counter, total: -1 } }), /BrandGrid: counter/);
+});
+
+test("cohorts use fixed-slot carousel turnover, with no repositioning or unit squares", () => {
+  const { p, resolved } = deck(600, { timing: { overlap: true, rotateEvery: 0.2 } });
+  const rects = new Map();
+  const shown = new Set();
+  assert.equal(p.mode, "cohorts");
+  assert.ok(p.steps.some(st => st.phase === "D" && [...st.items.values()].some(it => it.kind === "exit")));
+  for (const st of p.steps) {
+    for (const [id, it] of st.items) {
+      assert.ok(["stay", "enter", "exit"].includes(it.kind));
+      const rect = it.to || it.from;
+      if (rects.has(id)) assert.deepEqual(rect, rects.get(id), id);
+      else rects.set(id, rect);
+      if (it.kind === "enter") shown.add(id);
+    }
+  }
+  assert.equal(shown.size, p.count);
+  assert.equal(BG.sample(p, p.marks.E).logos.length, p.visible);
+  assert.deepEqual(BG.validate(p, resolved).errors, []);
 });
 
 test("strict compliance excludes every unresearched, unknown or restricted real brand", () => {
@@ -233,39 +320,6 @@ test("planning and validating 1,024 brands stays within an interactive budget", 
   assert.ok(v.stats.frames > 500);
 });
 
-// ids of the squares present at t
-const squaresAt = (p, t) => {
-  const u = BG.unitsAt(p, t);
-  return Array.from(u.i.subarray(0, u.n), i => p.units.ids[i]);
-};
-
-test("reserve stays clear throughout logo moves and the square pull-back", () => {
-  const { p, resolved } = deck(1024, { title: true, reserve: { w: 420, h: 170 }, drift: 50 });
-  const { content, obstacles } = p.frame;
-  const r = obstacles.find(ob => ob.kind === "reserve");
-  assert.equal(r.y + r.h / 2, content.y + content.h / 2);
-  assert.ok(p.scale && p.units, "the plan condenses logos into unit squares");
-  const report = BG.validate(p, resolved);
-  assert.deepEqual(report.errors, []);
-  assert.deepEqual(report.warnings, []);
-  const outside = (x, y, w, h) => x + w < r.x || y + h < r.y || x > r.x + r.w || y > r.y + r.h;
-  for (let t = 0; t < p.duration; t += 1 / 90) {
-    for (const l of BG.sample(p, t).logos) assert.ok(outside(l.x, l.y, l.w, l.h), `${l.id} intersects the reserve at ${t}`);
-    const u = BG.unitsAt(p, t);
-    for (let i = 0; i < u.n; i++) assert.ok(outside(u.x[i] - u.s[i] / 2, u.y[i] - u.s[i] / 2, u.s[i], u.s[i]), `square intersects the reserve at ${t}`);
-  }
-  // a square moved into the reserve is reported
-  const j = p.units.n - 1;
-  const pos = Object.fromEntries(["x0", "y0", "x1", "y1"].map(k => [k, Float64Array.from(p.units[k])]));
-  pos.x0[j] = pos.x1[j] = r.x + r.w / 2;
-  pos.y0[j] = pos.y1[j] = r.y + r.h / 2;
-  const moved = { ...p, units: { ...p.units, _buf: undefined, ...pos } };
-  assert.ok(
-    BG.validate(moved, resolved).errors.some(e => e.code === "unit-reserve" && e.id === p.units.ids[j]),
-    "unit-reserve detected"
-  );
-});
-
 test("reserve is off when omitted or null and rejects malformed sizes", () => {
   const base = deck(64).p;
   for (const reserve of [undefined, null]) {
@@ -280,70 +334,6 @@ test("reserve is off when omitted or null and rejects malformed sizes", () => {
   }
 });
 
-test("5,000 brands: powers of ten and unit fill show every brand once, logo or square", () => {
-  const t0 = performance.now();
-  const { p, resolved } = deck(5000);
-  const planMs = performance.now() - t0;
-  const v = BG.validate(p, resolved, { labelled: true });
-  assert.ok(planMs < 1000, `plan ${planMs.toFixed(0)} ms`);
-  assert.ok(v.stats.ms < 4000, `validate ${v.stats.ms.toFixed(0)} ms`);
-  assert.deepEqual(v.errors, []);
-  assert.deepEqual(v.warnings, [], "no logo leaves before its exposure floor");
-  assert.ok(p.scale && p.units, "cohorts scale switches to the scale sequence");
-  assert.equal(p.scale.squares + p.scale.final, 5000);
-  assert.equal(new Set(p.units.ids).size, p.units.n, "one square per brand");
-  // one brand, one customer: every brand is a logo, a square or both in turn, never both at once
-  const seen = new Set(p.units.ids);
-  for (const st of p.steps) for (const [id, it] of st.items) if (it.kind === "enter") seen.add(id);
-  assert.equal(seen.size, 5000);
-  for (let t = 0; t < p.duration; t += 0.5) {
-    const logos = new Set(BG.sample(p, t).logos.map(l => l.id));
-    for (const id of squaresAt(p, t)) assert.ok(!logos.has(id), `${id} is a logo and a square at ${t}`);
-  }
-  const fin = p.marks.F - 1e-6;
-  const finals = BG.sample(p, fin).logos;
-  for (const t of [p.scale.marks.pullback, p.scale.marks.fill, p.scale.marks.band]) {
-    const at = new Map(BG.sample(p, t).logos.map(l => [l.id, l]));
-    assert.equal(at.size, finals.length, `only the centre row stays a logo at ${t}`);
-    for (const l of finals) assert.ok(at.get(l.id)?.x === l.x && at.get(l.id)?.y === l.y, `${l.id} holds still`);
-  }
-  assert.equal(BG.sample(p, fin).logos.length + squaresAt(p, fin).length, 5000, "the final composition holds every brand");
-  assert.equal(squaresAt(p, p.marks.end - 0.05).length, 0, "squares leave before the slide ends");
-  // spatial density saturates at the capacity; scale is carried by squares, not smaller logos
-  assert.ok(p.maxPresent <= p.capacity.capacity * 1.3, `${p.maxPresent} DOM slots for capacity ${p.capacity.capacity}`);
-  for (let t = 0; t < p.duration; t += 1.1)
-    for (const l of BG.sample(p, t).logos) assert.ok(l.h >= p.byId.get(l.id).minH - 0.01, `${l.id} at ${t}`);
-});
-
-test("scale: false keeps the rotating cohorts; walls stay on rotation under auto", () => {
-  const { p, resolved } = deck(1024, { scale: false });
-  assert.equal(p.units, undefined);
-  assert.ok(p.marks.D != null);
-  assert.deepEqual(BG.validate(p, resolved, { labelled: true }).errors, []);
-  assert.equal(deck(512).p.units, undefined);
-  assert.ok(deck(1024).p.units, "auto scales cohorts");
-});
-
-test("the validator catches a square shown beside its own logo or inside a logo's clear space", () => {
-  const { p, resolved } = deck(1024);
-  const u = p.units;
-  const clone = patch => ({ ...p, units: { ...u, _buf: undefined, ...patch } });
-  // a condensed square appearing at the start, while its grid logo is still on screen
-  const i = u.k.indexOf(0);
-  const ta = Float64Array.from(u.ta);
-  ta[i] = 0;
-  const dup = BG.validate(clone({ ta, first: 0, spans: undefined }), resolved);
-  assert.ok(dup.errors.some(e => e.code === "unit-duplicate"), "duplicate detected");
-  // a final square moved onto a final logo
-  const fin = BG.sample(p, p.marks.F - 1e-6).logos[0];
-  const j = u.n - 1;
-  const x1 = Float64Array.from(u.x1), y1 = Float64Array.from(u.y1);
-  x1[j] = fin.x + fin.w / 2;
-  y1[j] = fin.y + fin.h / 2;
-  const hit = BG.validate(clone({ x1, y1, x0: x1, y0: y1, spans: undefined }), resolved);
-  assert.ok(hit.errors.some(e => e.code === "unit-clear-space"), "overlap detected");
-});
-
 test("theme() makes the solo row a fully white, gridless concept band", () => {
   const t = BG.theme();
   assert.equal(t.light, true);
@@ -353,7 +343,7 @@ test("theme() makes the solo row a fully white, gridless concept band", () => {
   assert.equal(t.pattern, "none");
 });
 
-// Step-to-step continuity: a logo visible when a step ends is in the next step (stay, move, swap or exit), never
+// Step-to-step continuity: a logo visible when a step ends is in the next step (stay or exit), never
 // silently dropped or re-entered, and only absent logos enter.
 const assertContinuity = p => {
   let prev = new Set();
@@ -390,6 +380,33 @@ test("a queue remainder smaller than the rotation group keeps the untouched occu
   assertContinuity(p);
   for (const st of p.steps) if (st.phase === "D") assert.ok(st.items.size >= 8, `${st.items.size} items in a rotation step`);
   assert.deepEqual(BG.validate(p, resolved, { labelled: true }).errors, []);
+});
+
+test("a partially filled saturated grid keeps its corners occupied", () => {
+  const { p, resolved } = deck(20, { maxVisible: 11 });
+  const saturated = p.steps.find(st => st.phase === "C").items;
+  const cells = [...saturated.values()].map(it => it.to.cell);
+  const bottom = Math.max(...cells.map(c => c.row));
+  const right = Math.max(...cells.map(c => c.col));
+  assert.ok((bottom + 1) * (right + 1) > p.visible, "fixture has an unused cell");
+  for (const row of [0, bottom])
+    for (const col of [0, right])
+      assert.ok(cells.some(c => c.row === row && c.col === col), `missing corner at ${row},${col}`);
+  const final = p.steps.find(st => st.phase === "E").items;
+  assert.deepEqual(new Set([...final.values()].map(it => it.to.cell)), new Set(cells));
+  const shown = new Set(p.steps.filter(st => st.phase === "D").flatMap(st => [...st.items].filter(([, it]) => it.kind === "enter").map(([id]) => id)));
+  assert.ok([...p.byId.keys()].every(id => saturated.has(id) || shown.has(id)), "the carousel shows every overflow brand");
+  assertContinuity(p);
+  assert.deepEqual(BG.validate(p, resolved).errors, []);
+});
+
+test("turnover does not start when the next group cannot meet exposure within the budget", () => {
+  for (const overlap of [false, true]) {
+    const { p } = deck(20, { maxVisible: 8, timing: { exposure: 5, throughput: 0.1, overlap } });
+    assert.ok(!p.steps.some(st => st.phase === "D" && [...st.items.values()].some(it => it.kind === "exit")), `overlap: ${overlap}`);
+    assert.ok(p.notes.some(note => /12 brand\(s\) not shown within the 0.1s throughput budget/.test(note)));
+    assert.deepEqual(BG.sample(p, p.marks.D).logos, BG.sample(p, p.marks.E).logos);
+  }
 });
 
 test("final: prominent keeps visible lead brands in place and swaps in only the missing ones", () => {
@@ -530,6 +547,17 @@ test("slide(): rendering, navigation and the overlay hook share the timeline", (
     const empty = mk([]);
     empty.enter(1);
     assert.equal(empty.onPrev(), false, "an empty plan never consumes Prev");
+    const counted = mk(local.slice(0, 4).map(b => b.id), { counter: { total: 50, label: "Brands", duration: 2 } });
+    const overlay = counted.el.children.find(c => c.className === "bgd-counter");
+    counted.seek(1);
+    assert.equal(overlay.hidden, false);
+    assert.equal(overlay.children[0].textContent, "13");
+    counted.seek(counted.plan.marks.conclude);
+    assert.equal(overlay.hidden, true);
+    reduce = true;
+    counted.enter(1);
+    assert.equal(overlay.hidden, false);
+    assert.equal(overlay.children[0].textContent, "50");
   } finally {
     [globalThis.document, globalThis.CracktroDeck] = saved;
   }

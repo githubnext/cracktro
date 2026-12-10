@@ -27,6 +27,10 @@ against that intent, what explains the outcome, and why it matters.
 | 6 | Produce the slide; classify what shipped | `slide-patterns.md`, `data-stories.md`, `mechanics.md` | `layout`, `interaction`, `deck.js`, `slides.md` Visualization |
 | 7 | Editorial review | `story-review.md` | `review` |
 
+For gh-aw evidence in stage 2, load [the execution-data playbook](gh-aw-data.md) through
+`story-evidence.md`. It covers CLI collection beyond GitHub objects, lifecycle and episode semantics,
+recorded graders, operational decisions and value-function design; research does not authorize grader execution.
+
 Stage order is a dependency order: never pick a metaphor (5) before the thesis (3) exists, and never write
 the thesis before evidence (2) is in the ledger. Loop back when a later stage disproves an earlier one (an
 evidence gap kills a beat; review fails a metaphor).

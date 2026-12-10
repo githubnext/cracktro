@@ -111,6 +111,52 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   assert.deepEqual(kinds("clip-parent"), ["error:clipped", "error:text-overflow"]);
   assert.equal(scans["clip-parent"].findings.find(f => f.kind === "clipped").by, "div.cp-window");
   assert.deepEqual(kinds("assets"), ["error:image-alt", "error:missing-asset", "error:offstage"]);
+
+  await d("seek", "clean@0");
+  const svgFits = await js(`(() => {
+    const ns = "http://www.w3.org/2000/svg";
+    const el = (name, attrs = {}) => {
+      const node = document.createElementNS(ns, name);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      return node;
+    };
+    const svg = el("svg", { viewBox: "0 0 600 240" });
+    svg.style.cssText = "position:absolute;left:1000px;top:650px;width:600px;height:240px";
+    const rect = el("rect", { x: 0, y: 0, width: 300, height: 100, fill: "none" });
+    const text = el("text", { id: "svg-text", x: 150, y: 50, "text-anchor": "middle", "dominant-baseline": "central", fill: "white" });
+    text.textContent = "Centered";
+    const parent = el("text", { x: 450, y: 50, "text-anchor": "middle", "dominant-baseline": "central", fill: "white" });
+    const span = el("tspan", { id: "svg-tspan" });
+    span.textContent = "Span";
+    span.style.display = "block";
+    parent.append(span);
+    // Reproduce SVG layout metrics reported by browsers independently of the installed Chrome version.
+    for (const node of [text, span]) Object.defineProperties(node, { scrollWidth: { value: 35 }, clientWidth: { value: 20 } });
+    const foreign = el("foreignObject", { x: 0, y: 130, width: 200, height: 80 });
+    const div = document.createElement("div");
+    div.id = "foreign-overflow";
+    div.textContent = "HTML overflow remains detectable";
+    div.style.cssText = "width:50px;white-space:nowrap;display:block;color:white";
+    foreign.append(div);
+    const clip = el("svg", { x: 350, y: 130, width: 100, height: 70, viewBox: "0 0 100 70", overflow: "hidden" });
+    const cut = el("text", { id: "svg-clipped", x: 75, y: 35, fill: "white" });
+    cut.textContent = "Clipped label";
+    clip.append(cut);
+    svg.append(rect, text, parent, foreign, clip);
+    document.querySelector(".slide").append(svg);
+    const range = document.createRange();
+    range.selectNodeContents(text.firstChild);
+    const glyphs = range.getBoundingClientRect(), box = rect.getBoundingClientRect();
+    return glyphs.left >= box.left && glyphs.right <= box.right && glyphs.top >= box.top && glyphs.bottom <= box.bottom;
+  })()`);
+  assert.equal(svgFits, true);
+  const svgSnapshot = await d("snapshot", null);
+  for (const id of ["#svg-text", "#svg-tspan"]) assert.ok(svgSnapshot.elements.some(e => e.id === id && e.vis === 1), id);
+  const svgFindings = svgSnapshot.findings;
+  assert.ok(!svgFindings.some(f => f.kind === "text-overflow" && ["#svg-text", "#svg-tspan"].includes(f.element)));
+  assert.ok(svgFindings.some(f => f.kind === "text-overflow" && f.element === "#foreign-overflow"));
+  assert.ok(svgFindings.some(f => f.kind === "clipped" && f.element === "#svg-clipped"));
+
   // scans are reproducible
   assert.deepEqual(await d("scan", "transient-overlap", { samples: 1 }), scans["transient-overlap"]);
 

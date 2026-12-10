@@ -23,17 +23,36 @@ In the repository where you want the deck, install the Cracktro skill from the
 latest release, then run it in your coding agent.
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro --agent universal --force
+gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 /cracktro create deck
 ```
 
-The explicit skill path installs without a selection prompt. In non-interactive
+The explicit skill path avoids a selection prompt; `</dev/null` prevents waiting
+on stdin in non-interactive agent shells. In non-interactive
 use, bare `gh skill install githubnext/cracktro` only lists skills; it does not
 install one. Without `@version`, the CLI selects the latest tagged release
 (default-branch HEAD if no release exists). Pin a reviewed release for CI;
 see [setup](skills/cracktro/setup.md#install).
 
+If your enterprise SAML token cannot access the public repository, use the
+[Git-based installation](skills/cracktro/setup.md#install-with-git).
+
+In GitHub Actions (for example `copilot-setup-steps.yml`), reference this
+repository as an action; the action ref pins the installed release:
+
+```yaml
+- uses: actions/checkout@v5
+- uses: githubnext/cracktro@vX.Y.Z
+```
+
+See [setup](skills/cracktro/setup.md#install-with-github-actions) for inputs.
+
 See the [skill README](skills/cracktro/README.md) for more information.
 
 For debugging or contributing to Cracktro's implementation, see
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## Acknowledgements
+
+The [research bibliography and acknowledgements](skills/cracktro/references.md)
+credit the work that shaped Cracktro and explain how each source was used.
