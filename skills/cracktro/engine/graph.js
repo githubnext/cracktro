@@ -3,8 +3,8 @@
  * Layers, each usable on its own (guide: graph.md):
  *   normalize()   loose input ({ nodes, edges } or an edge list) -> a validated graph plus diagnostics; never throws on
  *                 dangling edges or duplicate ids.
- *   layoutSync()  graph -> a plain, serializable layout (`cracktro-graph-layout` v1) using the vendored MSAGL
- *                 (engine/msagl.js, global `msagl`). Pure: no DOM; runs in a Worker, the page or Node (graph/layout.mjs).
+ *   layoutSync()  graph -> a plain, serializable layout (`cracktro-graph-layout` v1) using an MSAGL namespace.
+ *                 Pure: no DOM; runs in a Worker, the page or Node (graph/layout.mjs).
  *   layout()      the same in a dedicated Web Worker with cancellation (AbortSignal); MSAGL never runs on the page.
  *                 Precompute layouts offline (graph/layout.mjs) for massive graphs or hosts without Workers.
  *   view()        a pan/zoom viewer built with the Cracktro UI framework (CracktroDeck.h / .s, --ui-* chrome tokens) over a layout: SVG for small graphs, WebGL (SDF nodes, line edges, a culled label
@@ -120,9 +120,12 @@
     if (big) return "mds";
     return g.directed ? "layered" : "force";
   }
-  function chooseRouting(g, algorithm, routing = "auto") {
+  function routingEnumKey(routing, modes) {
+    return Object.keys(modes || {}).find(k => /^[a-z]/i.test(k) && k.toLowerCase() === routing.toLowerCase());
+  }
+  function chooseRouting(g, algorithm, routing = "auto", modes) {
     if (routing !== "auto") {
-      if (!ROUTINGS.includes(routing)) throw new Error(`CracktroGraph: unknown routing ${routing} (${ROUTINGS.join(", ")})`);
+      if (!ROUTINGS.includes(routing) && !(typeof routing === "string" && routingEnumKey(routing, modes))) throw new Error(`CracktroGraph: unknown routing ${routing} (${ROUTINGS.join(", ")})`);
       if (routing === "sugiyama" && algorithm !== "layered") throw new Error("CracktroGraph: routing sugiyama needs algorithm layered");
       return routing;
     }
@@ -280,7 +283,8 @@
 
   /**
    * Lays out a graph with MSAGL. `M` is the msagl namespace (window.msagl / worker global / vm export).
-   * Options: algorithm (auto|layered|mds|force), routing (auto|sugiyama|spline|bundled|straight|rectilinear|none),
+   * Options: algorithm (auto|layered|mds|force), routing (auto|sugiyama|spline|bundled|straight|rectilinear|none,
+   * or a name in M.EdgeRoutingMode),
    * direction (TB|LR|BT|RL, layered only), nodeSep, layerSep, shape (default node shape), fontSize, padding, measure,
    * simplify (edge polyline tolerance in layout units, default 0.5; 0 keeps every routed point), arrowLength (the gap
    * MSAGL leaves between a directed edge's curve end and its target for the arrowhead, default 5), edgePadding (route
@@ -324,7 +328,7 @@
     const key = boxes ? null : opts.key || graphKey(g, opts);
     sizeNodes(g, opts);
     const algorithm = boxes ? "fixed" : chooseAlgorithm(g, opts.algorithm || "auto");
-    const routing = boxes ? opts.routing : chooseRouting(g, algorithm, opts.routing || "auto");
+    const routing = boxes ? opts.routing : chooseRouting(g, algorithm, opts.routing || "auto", M.EdgeRoutingMode);
     const graph = new M.Graph("g"), gg = new M.GeomGraph(graph);
     const gnodes = new Map();
     for (const n of g.nodes) {
@@ -356,7 +360,8 @@
     if (opts.nodeSep > 0) settings.commonSettings.NodeSeparation = opts.nodeSep;
     const R = M.EdgeRoutingMode;
     const ers = settings.commonSettings.edgeRoutingSettings;
-    ers.EdgeRoutingMode = ({ sugiyama: R.SugiyamaSplines, spline: R.Spline, bundled: R.SplineBundling, straight: R.StraightLine, rectilinear: R.Rectilinear, none: R.None })[routing];
+    const aliases = { sugiyama: "SugiyamaSplines", spline: "Spline", bundled: "SplineBundling", straight: "StraightLine", rectilinear: "Rectilinear", none: "None" };
+    ers.EdgeRoutingMode = R[ROUTINGS.includes(routing) ? aliases[routing] : routingEnumKey(routing, R)];
     // Clearance between routes and node boundaries, and between neighbouring edges inside a bundle.
     if (opts.edgePadding > 0) ers.Padding = opts.edgePadding;
     if (opts.edgeSeparation > 0 && ers.bundlingSettings) ers.bundlingSettings.EdgeSeparation = opts.edgeSeparation;

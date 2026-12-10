@@ -18,6 +18,7 @@ The pieces:
 
 - **Only MSAGL's layout engine is used.** Do not load `@msagl/renderer-svg`, `@msagl/renderer-webgl`, the MSAGL
   viewer or deck.gl. The viewer, toolbar, skins and interaction all belong to `graph.js`.
+- **Do not write a custom graph format or viewer; use `.cgl` plus `CracktroGraph`.**
 - **MSAGL is always vendored.** Ship `engine/msagl.js` beside `graph.js`. Never load MSAGL, or any other graph
   library, from a CDN or a package manager at runtime. The scaffold copies the vendored files into the deck.
 - **Layout never runs on the page.** `CracktroGraph.layout()` starts a dedicated worker (`new Worker(…, { name:
@@ -275,6 +276,10 @@ node <skill-dir>/graph/flow.mjs --check   # exits 1 when the slide's generated b
 | `simplify` | number (layout units) | `0.5`: routed polylines drop points closer than this to the drawn line; `0` keeps every point |
 | `signal` | `AbortSignal` | Cancels the worker. |
 
+Other routing names (case-insensitive MSAGL `EdgeRoutingMode` enum names, such as `sleeve`) pass through when present
+in the MSAGL namespace used for layout. An enum entry alone does not guarantee that build implements the router; use a
+compatible host build when needed and inspect its output and diagnostics.
+
 The defaults follow MSAGL's own scaling advice. Layered layout is the right choice for hierarchies up to a couple of
 thousand nodes, and `auto` routes it with `sugiyama`: MSAGL's layered splines, smooth curves that follow the layers.
 `spline` is MSAGL's general obstacle-avoiding router; on a layered layout it draws mostly straight shortest paths,
@@ -319,6 +324,12 @@ and the wider chips re-route the bundles. With the Octicons, the file was 914,98
 25 ms from fetch to first frame on loopback, or 177 ms at 40 Mbit/s. Adding the eight mascot maintainers re-routed it
 again, to 956,549 bytes (681,895 gzipped).
 
+**Size budget:** aim for at most 1 MB uncompressed per `.cgl` as a starting budget, not a format limit; also budget
+the total deck assets and measure transfer size and first-frame time on the target device and network. Dense edge
+routes can dominate even when node counts are modest. If a graph exceeds the budget, sample nodes and edges relevant
+to the story or show representative subgraphs, simplify routed lines, or try coarser precision; verify that the
+result remains faithful and legible. `graph/bench.mjs` measures sizes and rendering performance.
+
 The same graph laid out live takes about a minute, which is why it ships precomputed.
 
 Every layout records `key`, a content hash of the format version, the MSAGL version, the graph and the layout
@@ -339,6 +350,32 @@ API equivalents: `graphKey(graph, opts)`, `isStale(layout, graph, opts?)`, `reso
 src }, opts)` and `load(url, opts)` (a packed or JSON layout is used as is; anything else is laid out in the worker).
 `fetchLayout(url)` and `decodeLayout(bytes | text)` read either format, detecting packed files by their magic;
 `encodeLayout(layout, { precision })` writes one.
+
+### Using a host MSAGL build
+
+The CLI commands use the vendored build; for a different build, precompute offline with the supported synchronous
+API. Load a compatible `@msagl/core` namespace supplied by the host (ESM or a trusted IIFE loaded by the host) with
+the same layout and geometry exports as the vendored build. For example, in a Node ESM script, adjust the imports and
+paths to your host and installed skill:
+
+```js
+import { writeFileSync } from "node:fs";
+import * as M from "./msagl-host.mjs";
+import { Graph } from "./skills/cracktro/graph/layout.mjs";
+
+const graph = { edges: [["a", "b"], ["b", "c"]] };
+const layout = Graph.layoutSync(M, graph, { algorithm: "mds", routing: "sleeve" });
+writeFileSync("graph.cgl", Graph.encodeLayout(layout, { precision: 0.1 }));
+const tour = Graph.tourSync(M, layout, [{ path: ["a", "b", "c"] }]);
+writeFileSync("graph.tour.json", JSON.stringify(tour) + "\n");
+```
+
+Use the resulting `.cgl` as `precomputed` and the tour JSON as `tour` with `CracktroGraph.slide`. The host build is
+for offline computation only; the worker and both CLIs still use the vendored MSAGL. If a layout becomes stale, the
+worker falls back to that vendored build, which may not support the same routing or produce the same result.
+Layout and tour keys and their `engine.version` record Cracktro's vendored MSAGL version, **not** the host build's
+identity. Track the host build separately and regenerate both layout and tour whenever it changes, even if `--check`
+reports them current; a changed layout's geometry alone does not change its key.
 
 ## Layout format
 
