@@ -124,8 +124,12 @@ node <skill-dir>/graph/tour.mjs deps.layout.cgl deps.tour-spec.json --out deps.t
 node <skill-dir>/graph/tour.mjs deps.layout.cgl deps.tour-spec.json --out deps.tour.json --check   # exits 1 when stale
 ```
 
-`view.play(stop, { position, animate, zoom, padding })` plays one compiled stop on any viewer. The fly-through first
-zooms toward the route start, then follows the route at a constant speed, then settles on the frame. With
+`view.play(stop, { position, animate, zoom, padding, onNode, onArrive })` plays one compiled stop on any viewer. The
+fly-through first zooms toward the route start, then follows the route at a constant speed, then settles on the frame.
+Tour moves are deliberately slower than manual zoom and pan (about 1.4 s per move and 250 px/s along a path) so an
+audience can follow the camera. `onNode(k, count)` fires as path node `k` lights up and `onArrive()` once the camera
+settles; a stop interrupted by the next press never arrives. `slide()` forwards them as `onNode(k, count, index)` and
+`onStop(stop, index)`, the hooks for sound cues. With
 `prefers-reduced-motion`, or `animate: false`, it jumps straight to the frame. Every stop sets the caption and
 announces "Stop n of N. caption" in the viewer's `aria-live` region. `slide.tour` returns the compiled tour once it
 is loaded.
@@ -139,7 +143,12 @@ dependencies merge into trunks instead of a hairball. The slide loads `graph.js`
 `CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour. Its four
 stops are `TOUR` in `graph/synthetic.mjs`: the overview, the four hubs MSAGL's pageRank picks (`rank: 4`), the most
 depended-on package with its neighbours, and an island joined by two bridges. The last stop flies over both bridges.
-The slide's `STOPS` constant keeps the step count right before the tour file loads.
+The slide's `STOPS` constant keeps the step count right before the tour file loads. The board is full bleed: it
+fills the slide, the header floats over the graph, and an `inset` function keeps fits and stops below the header. It
+has no graph toolbar; the deck's dock does that job. A dark scrim over the band (spread past the slide edges for
+letterboxed windows) deepens the ground and dims the backdrop grid, so the graph's edges are the only lines that read. With deck sound on (M), each
+path node pings as the camera lights it (`sound.tourNode`) and each stop chimes when the camera arrives
+(`sound.tourStop`); both are named sounds in `starter/deck.js`.
 
 ```sh
 node <skill-dir>/graph/synthetic.mjs           # re-lay out when stale (--force: always), then recompile the tour
@@ -262,7 +271,8 @@ caption(text), play(stop, opts), camera(), describe(), resize(), fullscreen(on?)
   nodes + edges) and falls back to SVG when WebGL is unavailable. SVG is crisp and inspectable. WebGL draws signed
   distance field (SDF) node shapes, line edges and arrowheads in a few draw calls, plus a culled 2D label overlay
   (`maxLabels`, default 400; `minLabelPx`, default 9; `labels: "auto" | "always" | "never"`).
-- **Toolbar** (`controls: false` hides it): zoom −/+, Fit, full screen ⛶, a node search (Enter cycles through matches by label or id,
+- **Toolbar** (`controls: false` hides it; slides hide it by default because one graph fills the slide and the
+  Cracktro dock already zooms, searches and goes full screen, so pass `slide({ controls: true })` to bring it back): zoom −/+, Fit, full screen ⛶, a node search (Enter cycles through matches by label or id,
   Escape clears) and a node-count and renderer label. It is styled only with the deck's `--ui-line`, `--ui-bg`,
   `--ui-fg`, `--ui-hi` and `--ui-accent` tokens, so it matches the rest of the deck chrome. Fitted views start below
   the toolbar.
@@ -275,6 +285,11 @@ caption(text), play(stop, opts), camera(), describe(), resize(), fullscreen(on?)
   background. It also asks for native browser full screen and falls back to filling the window when that is refused.
   Keys stay inside the overlay, so the deck cannot change slides underneath it, and leaving the slide or `destroy()`
   exits first.
+- **Full bleed** for large graphs: `slide({ bleed: true })` makes the viewer fill the whole slide and floats the
+  title over it. `view(el, layout, { inset })` (or `slide({ inset })` for embeds that lay out their own title) takes
+  `{ top, bottom }` in screen px, or a function that returns it. Those bands stay drawable, but the toolbar and caption
+  (when shown) move inside them and fits and tour stops frame the space between, so nothing lands under the title. Full screen
+  ignores the insets.
   The host is `role="application"`, and selections are announced in an `aria-live` region. `describe()` gives a
   text summary for the reading view.
 - `onSelect(node | null)` reports selections.

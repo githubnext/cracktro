@@ -975,6 +975,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg-cap{position:absolute;left:12px;bottom:10px;max-width:70%;padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--cg-bg) 80%,transparent);font-size:15px;pointer-events:none}
 .cg-cap:empty{display:none}
 .cg-bar{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--ui-line,#3d444d);border-radius:8px;background:var(--ui-bg,#151b23cc);color:var(--ui-fg,#9198a1);font:500 12px/1 var(--mono,ui-monospace,monospace);cursor:default;z-index:1}
+.cg-bar[hidden]{display:none}
 .cg-bar button{min-width:28px;height:28px;padding:0 6px;border:1px solid transparent;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer;transition:color .2s,border-color .2s}
 .cg-bar button:hover,.cg-bar button:focus-visible{color:var(--ui-hi,#f0f6fc);border-color:var(--ui-line,#3d444d);outline:none}
 .cg-bar input{width:150px;height:28px;padding:0 8px;border:1px solid var(--ui-line,#3d444d);border-radius:6px;background:none;color:var(--ui-hi,#f0f6fc);font:inherit}
@@ -1019,14 +1020,16 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
   }
 
   /** Camera fit: center and scale that show box {x,y,w,h} inside a W x H viewport with `pad` px margins, below `top` px. */
-  function fitCamera(box, W, H, pad = 24, maxK = 2, top = 0) {
-    const k = Math.max(Math.min((W - pad * 2) / Math.max(box.w, 1), (H - top - pad * 2) / Math.max(box.h, 1), maxK), 1e-4);
-    return { x: box.x + box.w / 2, y: box.y + box.h / 2 - top / 2 / k, k };
+  function fitCamera(box, W, H, pad = 24, maxK = 2, top = 0, bottom = 0) {
+    const k = Math.max(Math.min((W - pad * 2) / Math.max(box.w, 1), (H - top - bottom - pad * 2) / Math.max(box.h, 1), maxK), 1e-4);
+    return { x: box.x + box.w / 2, y: box.y + box.h / 2 - (top - bottom) / 2 / k, k };
   }
 
   /**
    * Mounts a viewer for `layout` in `el`. Options: renderer (auto|svg|webgl), threshold, skin (name|object),
-   * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), onSelect(node|null).
+   * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), onSelect(node|null),
+   * inset ({ top, bottom } in screen px, or a function returning it): bands covered by content overlaid on the viewer
+   * (a full-bleed slide's title), kept clear by fitted views, the toolbar and the caption; ignored in full screen.
    * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), describe(), resize(), destroy() }.
    */
   function view(el, layoutData, opts = {}) {
@@ -1048,6 +1051,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     const colorOf = (n) => n.color || (n.group != null ? `var(--cg-p${groups.get(n.group) % (skin.palette || PALETTE).length})` : null);
 
     let W = 1, H = 1, cam = { x: 0, y: 0, k: 1 }, hover = -1, selected = -1, focusSet = null;
+    let fsOverlay = null, fsMark = null, fsReturn = null;
     const reduced = !!root.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let kind = chooseRenderer(L, opts.renderer, opts.threshold);
     let R = kind === "webgl" ? webglRenderer() : null;
@@ -1095,11 +1099,13 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 
     // camera
     let anim = 0;
-    const setCam = (c, animate) => {
+    // Tour moves are slower than direct manipulation so the audience can follow where the camera goes.
+    const TOUR_MOVE = 1400, TOUR_IN = 1200, TOUR_OUT = 1400;
+    const setCam = (c, animate, dur = 450, done) => {
       root.cancelAnimationFrame?.(anim);
-      if (!animate || reduced || !root.requestAnimationFrame) { cam = c; draw(); return; }
+      if (!animate || reduced || !root.requestAnimationFrame) { cam = c; draw(); done?.(); return; }
       const a = { ...cam };
-      run([{ dur: 450, at: (e) => { cam = lerpCam(a, c, e); } }]);
+      run([{ dur, at: (e) => { cam = lerpCam(a, c, e); if (e === 1) done?.(); } }]);
     };
     const ease = (p) => p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
     // Zoom interpolates in log space so a large zoom change feels uniform.
@@ -1124,6 +1130,8 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
      * Plays one compiled tour stop (tourSync / tour): frames its box and lights its nodes. A path stop with a route first
      * closes in on the route's start, follows the MSAGL edge curves at constant speed while lighting each path node as the
      * camera reaches it, then pulls back to the stop's frame. Reduced motion (or animate: false) jumps to the final view.
+     * o.onNode(k, count) fires as the camera lights path node k; o.onArrive() fires once the camera settles on the stop
+     * (immediately without animation), never for a stop interrupted by another.
      */
     function playStop(st, o = {}) {
       root.cancelAnimationFrame?.(anim);
@@ -1132,11 +1140,11 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       cap.textContent = st.caption || "";
       sr.textContent = [o.position, st.caption].filter(Boolean).join(". ");
       const animate = o.animate !== false;
-      if (!ids.length) { focusSet = null; highlight(); fit(animate); return; }
-      const end = fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, st.zoom ?? o.zoom ?? 2, barSpace());
+      if (!ids.length) { focusSet = null; highlight(); fit(animate, TOUR_MOVE, o.onArrive); return; }
+      const end = fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, st.zoom ?? o.zoom ?? 2, barSpace(), insets().bottom);
       // Path nodes first: label culling keeps the earliest labels, so a path's ends stay named inside a large group.
       const all = new Set([...(st.path || []).map(id => index.get(String(id))).filter(i => i != null), ...ids]), route = st.route;
-      if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { focusSet = all; highlight(); setCam(end, animate); return; }
+      if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { focusSet = all; highlight(); setCam(end, animate, TOUR_MOVE, o.onArrive); return; }
       const path = (st.path || []).map(id => index.get(String(id))), marks = st.marks || [];
       const near = { x: route[0][0], y: route[0][1], k: clamp(end.k * 3, end.k, Math.max(end.k, st.zoom ?? o.zoom ?? 2)) };
       const at = (u) => { const f = u * (route.length - 1), j = Math.min(route.length - 2, Math.floor(f)), r = f - j; return [route[j][0] + (route[j + 1][0] - route[j][0]) * r, route[j][1] + (route[j + 1][1] - route[j][1]) * r]; };
@@ -1144,21 +1152,33 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const light = (u) => {
         let n = 0;
         while (n < path.length && (marks[n] ?? 1) <= u + 1e-9) n++;
-        if (n !== lit) { lit = n; focusSet = new Set(path.slice(0, Math.max(1, n))); R.highlight(focusSet, -1); }
+        if (n !== lit) { for (let k = Math.max(lit, 0); k < n; k++) o.onNode?.(k, path.length); lit = n; focusSet = new Set(path.slice(0, Math.max(1, n))); R.highlight(focusSet, -1); }
       };
       const a = { ...cam };
-      // Constant on-screen speed (about 700 px/s at the follow zoom), clamped so short hops still read and long ones end.
-      const ms = clamp((st.length || 0) * near.k / 0.7, 1200, 4500);
+      // Constant on-screen speed (about 250 px/s at the follow zoom), clamped so short hops still read and long ones end.
+      const ms = clamp((st.length || 0) * near.k / 0.25, 3000, 9000);
       run([
-        { dur: 500, at: (e) => { cam = lerpCam(a, near, e); if (lit < 0) light(0); } },
+        { dur: TOUR_IN, at: (e) => { cam = lerpCam(a, near, e); if (lit < 0) light(0); } },
         { dur: ms, at: (e) => { const [x, y] = at(e); cam = { x, y, k: near.k }; light(e); } },
-        { dur: 600, at: (e) => { cam = lerpCam(near, end, e); if (e === 1) { focusSet = all; R.highlight(all, -1); } } },
+        { dur: TOUR_OUT, at: (e) => { cam = lerpCam(near, end, e); if (e === 1) { focusSet = all; R.highlight(all, -1); o.onArrive?.(); } } },
       ]);
     }
     const toWorld = (sx, sy) => [(sx - W / 2) / cam.k + cam.x, (sy - H / 2) / cam.k + cam.y];
     // The toolbar floats over the top edge; fitted views start below it.
-    const barSpace = () => (bar.hidden ? 0 : 44);
-    const fit = (animate) => setCam(fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace()), animate);
+    // Insets and fitting work in screen px; scaled decks (a transformed slide) need `scale` to place DOM chrome.
+    const scale = () => (host.offsetWidth ? W / host.offsetWidth : 1) || 1;
+    const barSpace = () => insets().top + (bar.hidden ? 0 : 44 * scale());
+    const insets = () => {
+      const i = fsOverlay ? null : typeof opts.inset === "function" ? opts.inset() : opts.inset;
+      return { top: Math.max(0, +(i?.top) || 0), bottom: Math.max(0, +(i?.bottom) || 0) };
+    };
+    // The toolbar and caption sit just inside the overlaid bands.
+    const place = () => {
+      const i = insets(), k = scale();
+      bar.style.top = `${10 + i.top / k}px`;
+      cap.style.bottom = `${10 + i.bottom / k}px`;
+    };
+    const fit = (animate, dur, done) => setCam(fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom), animate, dur, done);
     const zoomAt = (f, sx = W / 2, sy = H / 2) => {
       const [wx, wy] = toWorld(sx, sy), k = clamp(cam.k * f, 1e-4, 64);
       cam = { k, x: wx - (sx - W / 2) / k, y: wy - (sy - H / 2) / k };
@@ -1235,7 +1255,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const r = host.getBoundingClientRect();
       const first = W === 1 && H === 1, pw = W, ph = H;
       W = Math.max(1, r.width); H = Math.max(1, r.height);
-      R.resize();
+      R.resize(); place();
       if (first) { fit(false); return; }
       // Keep the same part of the graph in view when the viewer grows or shrinks (full screen, window resize).
       // The geometric mean of the two ratios makes a resize and its reverse cancel out.
@@ -1249,7 +1269,6 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     // full screen
     // Deck slides are scaled with a transform, which traps position:fixed, so the host moves into an overlay on <body>
     // (a comment marks its place) and the overlay asks for native full screen when the browser allows it.
-    let fsOverlay = null, fsMark = null, fsReturn = null;
     // Computed colors read "rgb(r, g, b)" or "rgba(r, g, b, a)"; a translucent page background still needs a solid overlay.
     const alpha = (c) => { const m = /^rgba?\(([^)]*)\)$/.exec(c || ""); if (!m) return c && c !== "transparent" ? 1 : 0; const p = m[1].split(/[\s,/]+/).filter(Boolean); return p.length > 3 ? +p[3] : 1; };
     const solid = (c) => { const m = /^rgba?\(([^)]*)\)$/.exec(c); return m ? `rgb(${m[1].split(/[\s,/]+/).filter(Boolean).slice(0, 3).join(", ")})` : c; };
@@ -1324,7 +1343,8 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       host.prepend(svg);
       return {
         svg,
-        resize() {},
+        // W and H are screen px; the viewBox maps them onto the (possibly transform-scaled) host.
+        resize() { svg.setAttribute("viewBox", `0 0 ${r2(W)} ${r2(H)}`); },
         draw() { g.setAttribute("transform", `translate(${r2(W / 2 - cam.x * cam.k)},${r2(H / 2 - cam.y * cam.k)}) scale(${cam.k})`); },
         highlight(set, sel) {
           host.classList.toggle("hl", !!set);
@@ -1520,10 +1540,10 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
         focusSet = set; highlight();
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const i of set) { const n = nodes[i]; x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2); }
-        const c = fitCamera({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, W, H, o.padding ?? 80, o.zoom ?? 2, barSpace());
+        const c = fitCamera({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, W, H, o.padding ?? 80, o.zoom ?? 2, barSpace(), insets().bottom);
         setCam(c, o.animate !== false);
       },
-      /** Plays a compiled tour stop; o: { animate, position (announced before the caption), zoom, padding }. */
+      /** Plays a compiled tour stop; o: { animate, position (announced before the caption), zoom, padding, onNode(k, count), onArrive() }. */
       play(stop, o) { playStop(stop, o); },
       caption(text) { cap.textContent = text || ""; if (text) sr.textContent = text; },
       camera() { return { ...cam }; },
@@ -1555,7 +1575,11 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
   /**
    * A deck slide that lays out (or loads) a graph on first entry and mounts a viewer.
    * o: { id, title, graph | layout | precomputed | src (see resolve()), options (layout options), skin, renderer, threshold, story: [{ focus, neighbors,
-   *      caption, zoom }], tour (a tour spec, compiled tour or its URL; see tour(); replaces story), notes, group, className, embed }.
+   *      caption, zoom }], tour (a tour spec, compiled tour or its URL; see tour(); replaces story),
+   *      onStop(stop, index) when the camera settles on a tour stop, onNode(k, count, index) as a stop's path lights node k
+   *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), inset (see
+   *      view(); for content a host overlays on an embedded viewer), controls (default false: the deck's own dock
+   *      already zooms, searches and goes full screen; true shows the graph toolbar), notes, group, className, embed }.
    */
   function slide(o) {
     const doc = root.document;
@@ -1564,11 +1588,22 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
     injectCss(doc);
     const { h } = ui();
     const status = h("p", { role: "status", style: "position:absolute;inset:auto 0 0 0;margin:0;opacity:.7;font:14px var(--mono, monospace);" });
-    const box = h("div", { style: "min-height:0;position:relative;" }, status);
+    // bleed: the viewer fills the whole slide and the title floats over it (large graphs get every pixel).
+    const bleed = !!o.bleed;
+    const box = h("div", { style: bleed ? "position:absolute;inset:0;display:grid;" : "min-height:0;position:relative;" }, status);
+    const title = o.title ? h("h2", {
+      style: bleed
+        ? "position:absolute;top:0;left:0;z-index:1;margin:0;padding:40px 56px 0;max-width:60%;pointer-events:none;font:700 44px/1.1 var(--display, var(--sans));text-shadow:0 2px 12px rgba(0,0,0,.85);"
+        : "margin:0;font:700 44px/1.1 var(--display, var(--sans));",
+    }, o.title) : null;
     const el = h(o.embed ? "div" : "section", {
-      class: `${o.embed ? "cg-embed" : "slide cg-slide"} ${o.className || ""}`.trim(),
-      style: `display:grid;grid-template-rows:${o.title ? "auto 1fr" : "1fr"};gap:10px;padding:${o.embed ? "0" : "56px 56px 36px"};box-sizing:border-box;height:100%;`,
-    }, o.title ? h("h2", { style: "margin:0;font:700 44px/1.1 var(--display, var(--sans));" }, o.title) : null, box);
+      class: `${o.embed ? "cg-embed" : "slide cg-slide"}${bleed ? " cg-bleed" : ""} ${o.className || ""}`.trim(),
+      style: bleed
+        ? "position:relative;box-sizing:border-box;height:100%;padding:0;overflow:hidden;"
+        : `display:grid;grid-template-rows:${o.title ? "auto 1fr" : "1fr"};gap:10px;padding:${o.embed ? "0" : "56px 56px 36px"};box-sizing:border-box;height:100%;`,
+    }, title, box);
+    // Overlaid bands the viewer keeps clear: o.inset, else the floating title's height in a bleed slide.
+    const inset = o.inset ?? (bleed && title ? () => ({ top: title.getBoundingClientRect().bottom - box.getBoundingClientRect().top }) : undefined);
     const story = o.story || [];
     let v = null, step = 0, pending = null, ctrl = null, compiled = null;
     // Stop count before the tour compiles comes from its spec; a tour URL counts once loaded.
@@ -1576,7 +1611,7 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       : Array.isArray(o.tour) ? o.tour.length : (o.tour.stops || []).length || 1;
     const apply = () => {
       if (!v) return;
-      if (o.tour) { const st = compiled?.stops[step]; if (st) v.play(st, { position: `Stop ${step + 1} of ${compiled.stops.length}` }); return; }
+      if (o.tour) { const st = compiled?.stops[step]; if (st) { const i = step; v.play(st, { position: `Stop ${i + 1} of ${compiled.stops.length}`, onNode: o.onNode && ((k, n) => o.onNode(k, n, i)), onArrive: o.onStop && (() => o.onStop(st, i)) }); } return; }
       const s = story[step];
       if (!s) { v.focus(null); v.caption(""); return; }
       v.focus(s.focus ?? null, { neighbors: s.neighbors, zoom: s.zoom });
@@ -1588,7 +1623,7 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
       const opt = { ...o.options, signal: ctrl?.signal };
       const data = await resolve(o, { ...opt, onStale: (r) => { status.textContent = "Laying out graph (precomputed layout is stale)…"; root.console?.warn?.(`CracktroGraph: ${r}`); } });
       status.textContent = "";
-      v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels });
+      v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false });
       if (o.tour) {
         compiled = await tour(data, o.tour, { signal: ctrl?.signal });
         step = Math.min(step, compiled.stops.length - 1);

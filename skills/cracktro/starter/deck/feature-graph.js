@@ -26,25 +26,26 @@
   window.CracktroDeck.slide({
     id: "feature-graph",
     css: `
-    /* A massive graph (#feature-graph): a compact header so the viewer gets the slide. */
+    /* A massive graph (#feature-graph), full bleed: the viewer fills the slide and the header floats over it. */
     .ct.ct-graph { padding: 64px 80px 72px; gap: 22px; }
+    .ct.ct-graph .cr-head { position: relative; z-index: 1; pointer-events: none; text-shadow: 0 2px 14px #000c; }
     .ct.ct-graph .cr-head h2 { font-size: 56px; }
-    .ct-graph-board { display: grid; min-height: 0; padding: 0; overflow: hidden; border-color: #30363d; }
+    .ct.ct-graph > .ct-graph-board { position: absolute; inset: 0; display: grid; min-height: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0;
+      /* a near-opaque scrim (spread past the slide for letterboxed windows): a darker ground and a faint backdrop grid,
+         so the graph's edges are the only lines that read */
+      background: #010409d0; box-shadow: 0 0 0 100vmax #010409d0; }
     .ct-graph-host { position: relative; min-height: 0; }
     .ct-graph-host > .cg-embed { height: 100%; }
     .ct-graph-host .cg-cap { font-size: 24px; }
     .ct-graph-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     .ct-graph-wait[hidden] { display: none; }
   `,
-    build: ({ h, head, em }) => {
+    build: ({ h, head, em, sound }) => {
       const wait = h("p", { class: "ct-graph-wait", role: "status" }, "Loading the graph viewer…");
       const host = h("div", { class: "ct-graph-host" }, wait);
-      const el = h(
-        "section",
-        { class: "slide ct features ct-graph" },
-        head("Features · graphs", ["Draw ", em("thousands"), " of nodes, live"]),
-        h("div", { class: "ct-demo ct-graph-board" }, host)
-      );
+      const header = head("Features · graphs", ["Draw ", em("thousands"), " of nodes, live"]);
+      const board = h("div", { class: "ct-demo ct-graph-board" }, host);
+      const el = h("section", { class: "slide ct features ct-graph" }, board, header);
       /** @type {any} */
       let inner = null;
       let active = false;
@@ -63,6 +64,14 @@
             skin: "deck",
             tour: new URL("assets/graph/synthetic-deps.tour.json", base()).href,
             embed: true,
+            // Fitted views, the toolbar and the caption stay clear of the floating header and the bottom margin.
+            inset: () => {
+              const b = board.getBoundingClientRect(), s = b.height / (board.offsetHeight || b.height || 1);
+              return { top: header.getBoundingClientRect().bottom - b.top + 12 * s, bottom: 48 * s };
+            },
+            // Sound cues (silent while the deck is muted): a ping per lit path node, a chime as each stop settles.
+            onNode: () => sound?.tourNode?.(),
+            onStop: () => sound?.tourStop?.(),
           });
           wait.hidden = true;
           host.appendChild(inner.el);
@@ -73,7 +82,7 @@
         id: "feature-graph",
         group: "features",
         notes:
-          "What: A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, then a precompiled four-stop tour: the overview, the four hubs MSAGL's pageRank picks, the most depended-on package, and an island joined by two bridges, where the camera flies in over one bridge, along the shortest drawn path through the island and out over the other. Every package and team is invented by graph/synthetic.mjs.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: Press → for each view and ← to step back; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). ⌘/Alt+→ skips to the next slide.",
+          "What: A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, then a precompiled four-stop tour: the overview, the four hubs MSAGL's pageRank picks, the most depended-on package, and an island joined by two bridges, where the camera flies in over one bridge, along the shortest drawn path through the island and out over the other. Every package and team is invented by graph/synthetic.mjs.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: Press → for each view and ← to step back; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). With sound on (M), each stop chimes as the camera settles and each path node pings as it lights. ⌘/Alt+→ skips to the next slide.",
         el,
         enter() {
           active = true;

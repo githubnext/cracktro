@@ -117,15 +117,34 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         out.embed = Math.round(e.el.querySelector(".cg").getBoundingClientRect().height);
         const tl = await G.tour(l, [{ caption: "Everything" }, { path: ["api", "db"], caption: "API to DB" }]);
         out.tour = { engine: tl.engine.name, kinds: tl.stops.map(x => x.kind).join(), ends: [tl.stops[1].path[0], tl.stops[1].path.at(-1)].join(), routed: tl.stops[1].route.length > 1 };
-        v.play(tl.stops[1], { position: "Stop 2 of 2" });
+        const heard = [];
+        v.play(tl.stops[1], { position: "Stop 2 of 2", onNode: (k, n) => heard.push(k + "/" + n), onArrive: () => heard.push("arrive") });
         out.play = { cap: document.querySelector("#a .cg-cap").textContent, sr: document.querySelector("#a .cg-sr").textContent };
-        await new Promise(r => setTimeout(r, 6000));
+        await new Promise(r => setTimeout(r, 8000));
+        out.heard = { got: heard.join(), want: [...tl.stops[1].path.map((_, k) => k + "/" + tl.stops[1].path.length), "arrive"].join() };
         const fr = tl.stops[1].frame, cm = v.camera();
         out.played = { on: document.querySelectorAll("#a .cg-n.on").length === tl.stops[1].nodes.length, framed: cm.x >= fr.x && cm.x <= fr.x + fr.w && cm.y >= fr.y - 60 / cm.k && cm.y <= fr.y + fr.h };
         const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, embed: true, tour: [{ caption: "One" }, { node: "db", neighbors: true, caption: "Two" }] });
         document.getElementById("t").appendChild(ts.el);
         ts.enter(); await ts.ready();
         out.tourSlide = { steps: ts.steps(), first: ts.describe(), next: ts.onNext(), second: ts.describe(), lit: ts.el.querySelectorAll(".cg-n.on").length, end: ts.onNext(), compiled: ts.tour.engine.name };
+        const sc = document.createElement("div");
+        sc.style.cssText = "position:relative;width:1200px;height:700px;transform:scale(.5);transform-origin:0 0";
+        document.body.appendChild(sc);
+        const bs = G.slide({ id: "b", title: "Bleed", layout: ${JSON.stringify(PRE)}, bleed: true });
+        bs.el.style.cssText += ";position:absolute;inset:0";
+        sc.appendChild(bs.el);
+        bs.enter(); await bs.ready();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const br = q => bs.el.querySelector(q).getBoundingClientRect();
+        const vr = br(".cg"), tr = br("h2"), sr = bs.el.getBoundingClientRect();
+        const nodes = [...bs.el.querySelectorAll(".cg-n")].map(n => n.getBoundingClientRect());
+        out.bleed = {
+          fills: Math.abs(vr.top - sr.top) < 1 && Math.abs(vr.height - sr.height) < 1,
+          overlaid: tr.top >= vr.top && tr.bottom <= vr.bottom,
+          noBar: getComputedStyle(bs.el.querySelector(".cg-bar")).display === "none",
+          clear: nodes.length > 0 && nodes.every(n => n.top >= tr.bottom && n.bottom <= vr.bottom),
+        };
         out.msaglOnPage = !!window.__msaglOnPage;
         return out;
       })()`,
@@ -155,7 +174,9 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.tour, { engine: "msagl", kinds: "overview,path", ends: "api,db", routed: true }, "the tour compiles with MSAGL in the worker");
     assert.deepEqual(r.play, { cap: "API to DB", sr: "Stop 2 of 2. API to DB" }, "a stop announces its position and caption");
     assert.deepEqual(r.played, { on: true, framed: true }, "the camera flies the route and ends framing the lit path");
+    assert.equal(r.heard.got, r.heard.want, "onNode fires once per path node as it lights, then onArrive once the camera settles");
     assert.deepEqual(r.tourSlide, { steps: [0, 1], first: "One", next: true, second: "Two", lit: 3, end: false, compiled: "msagl" });
+    assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock and frames the graph below the title");
     assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
   } finally {
     await browser.close();
