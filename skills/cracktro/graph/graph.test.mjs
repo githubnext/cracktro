@@ -75,6 +75,31 @@ test("layoutSync lays out a labelled DAG with arrows, curves and stable keys", (
   assert.throws(() => Graph.layoutSync(msagl(), graph, { direction: "UP" }), /unknown direction/);
 });
 
+test("avatar and icon nodes size for MSAGL so edges meet the circle, and their fields key, lay out and pack", () => {
+  const ev = { kind: "issue", title: "Issue", lines: ["x"], first: 1, href: "https://github.com/o/r/issues/1" };
+  const graph = { nodes: [{ id: "mona", image: "https://avatars.githubusercontent.com/u/1?s=96" }, { id: "pr", icon: "pr", evidence: ev }, { id: "bot", icon: "copilot", shape: "circle" }],
+    edges: [["mona", "pr"], ["pr", "bot"]] };
+  const l = Graph.layoutSync(msagl(), graph);
+  const n = Object.fromEntries(l.nodes.map((/** @type {any} */ x) => [x.id, x]));
+  assert.deepEqual([n.mona.shape, n.mona.w, n.mona.h, n.mona.image], ["circle", 40, 40, graph.nodes[0].image], "an image node defaults to a 40 px circle");
+  assert.deepEqual([n.bot.w, n.bot.h, n.bot.icon], [40, 40, "copilot"], "an icon in a circle is a media node too");
+  const plain = Graph.layoutSync(msagl(), { nodes: [{ id: "pr" }], edges: [] }).nodes[0];
+  assert.equal(n.pr.w - plain.w, 22, "an icon in a box widens it by the icon and its gap");
+  assert.deepEqual([n.pr.shape, n.pr.evidence], ["box", ev]);
+  const [mx, my] = /** @type {number[]} */ (l.edges[0].d.match(/^M([-\d.]+),([-\d.]+)/).slice(1).map(Number));
+  assert.ok(Math.abs(Math.hypot(mx - n.mona.x, my - n.mona.y) - 20) < 0.6, "the edge leaves the avatar from its circle");
+  const [, , tx, ty] = l.edges[1].arrow;
+  assert.ok(Math.abs(Math.hypot(tx - n.bot.x, ty - n.bot.y) - 20) < 0.6, "the arrow tip lands on the icon circle");
+  assert.ok(l.bbox.y + l.bbox.h >= n.bot.y + 20 + 22 - 0.01, "the bounding box keeps the label below a media node");
+  const base = { nodes: [{ id: "a" }], edges: [] };
+  assert.notEqual(Graph.graphKey({ nodes: [{ id: "a", image: "x.png" }], edges: [] }), Graph.graphKey(base));
+  assert.notEqual(Graph.graphKey({ nodes: [{ id: "a", icon: "pr" }], edges: [] }), Graph.graphKey({ nodes: [{ id: "a", icon: "issue" }], edges: [] }));
+  assert.equal(Graph.isStale(l, graph), false);
+  assert.equal(Graph.isStale(l, { ...graph, nodes: [{ ...graph.nodes[0], image: "other.png" }, ...graph.nodes.slice(1)] }), true, "a new avatar URL is a new layout");
+  assert.equal(JSON.stringify(Graph.decodeLayout(Graph.encodeLayout(l))), JSON.stringify(l), ".cgl keeps image, icon and evidence (node extras)");
+  assert.match(Graph.normalize({ nodes: [{ id: "a", evidence: "yes" }] }).diagnostics[0], /evidence must be/);
+});
+
 test("small undirected graphs bundle their edges into simplified single-move paths", () => {
   const edges = [];
   for (let i = 0; i < 12; i++) edges.push([`a${i % 3}`, `b${i % 4}`], [`b${i % 4}`, `c${i % 5}`]);
