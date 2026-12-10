@@ -42,6 +42,42 @@ test("launch errors keep the browser failure and installation guidance", async (
   await assert.rejects(launchBrowser(chromium, {}), /Cannot launch Chromium: executable missing.*\n.*CHROME_PATH/);
 });
 
+test("missing Playwright browser falls back to Chrome, preserving launch arguments", async () => {
+  const calls = [], browser = {};
+  const chromium = { async launch(options) {
+    calls.push(options);
+    if (!options.channel) throw new Error("Executable doesn't exist at /missing");
+    return browser;
+  } };
+  assert.equal(await launchBrowser(chromium, { CRACKTRO_SHOOT_CHROME_ARGS: "--mute-audio" }), browser);
+  assert.deepEqual(calls, [
+    { headless: true, args: ["--mute-audio"] },
+    { headless: true, channel: "chrome", args: ["--mute-audio"] },
+  ]);
+});
+
+test("fallback reports both errors and does not override explicit paths or other failures", async () => {
+  const calls = [];
+  const chromium = { async launch(options) {
+    calls.push(options);
+    throw new Error(options.channel ? "Chrome missing" : "Executable doesn't exist at /missing");
+  } };
+  await assert.rejects(launchBrowser(chromium, {}), /Executable doesn't exist at \/missing[\s\S]*Chrome missing[\s\S]*CHROME_PATH/);
+  calls.length = 0;
+  await assert.rejects(launchBrowser(chromium, { CHROME_PATH: "/explicit" }), /Executable doesn't exist/);
+  assert.equal(calls.length, 1);
+  const broken = { async launch(options) { assert.equal(options.channel, undefined); throw new Error("sandbox failure"); } };
+  await assert.rejects(launchBrowser(broken, {}), /sandbox failure/);
+  const coreCalls = [];
+  const core = { async launch(options) {
+    coreCalls.push(options);
+    if (!options.channel) throw new Error("An `executablePath` or `channel` must be specified");
+    return {};
+  } };
+  await launchBrowser(core, {});
+  assert.equal(coreCalls[1].channel, "chrome");
+});
+
 test("verification closes its browser after page setup, navigation, selection and capture failures", async () => {
   let closed = 0;
   const page = {

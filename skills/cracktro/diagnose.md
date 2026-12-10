@@ -35,6 +35,10 @@ $D shoot my-slide@1+300 --out /tmp/s.png # pixels at exactly that position
 Point the CLI at a preview URL from `serve.mjs` (SKILL.md, Preview loop). It
 adds `?diagnose` and opens a 1280×720 page with motion on. It uses the same
 Playwright and `CHROME_PATH` lookup as `verify/shoot.mjs` and installs nothing.
+If the pinned Chromium is missing, it tries installed Google Chrome and reports
+the fallback on stderr; an explicit `CHROME_PATH` is never replaced.
+For console and uncaught page errors across every consumed step, use
+`verify/walk.mjs` as described in [the smoke guide](verify/smoke.md).
 
 ## Addresses
 

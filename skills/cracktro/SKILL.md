@@ -264,7 +264,8 @@ evaluation calls or run long blocking loops.
 For a narrow preview pane, `create({ forceDesktop: true })` or
 `?viewport=1920x1080` opts into virtual desktop CSS media dimensions without
 changing the design canvas. See `mechanics.md` for limits and the optional
-`verify/shoot.mjs` step-aware screenshot CLI.
+`verify/shoot.mjs` step-aware screenshot CLI. Use `verify/walk.mjs` to
+visit every consumed step and check browser errors (`verify/smoke.md`).
 
 ## Tests and pull requests
 
