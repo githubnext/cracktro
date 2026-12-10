@@ -432,7 +432,7 @@ illustrative
 
 #### Summary
 
-A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, with each package showing its team's Octicon; each step refocuses the same graph, first on the four hubs MSAGL's pageRank finds, then on the package 297 others depend on, then on a payments island of 280 packages joined to the rest by only two dependencies.
+A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, with each package showing its team's Octicon and each team's maintainer a round Mona or Ducky avatar; each step refocuses the same graph, first on the four hubs MSAGL's pageRank finds, then on the package 297 others depend on, then on a payments island of 280 packages joined to the rest by only two dependencies.
 
 #### Keywords
 

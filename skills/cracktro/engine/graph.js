@@ -34,6 +34,9 @@
   // Above this many nodes + edges the viewer switches to WebGL when renderer is "auto".
   const WEBGL_THRESHOLD = 1500;
   const SHAPES = ["box", "round", "ellipse", "circle", "diamond", "point"];
+  // The deck's mascot avatars (runtime.js AW_AVATARS, copied into every scaffolded deck): a node's `mascot` names one,
+  // and becomes its image, relative to the deck page like aw person nodes.
+  const MASCOTS = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
   const ALGORITHMS = ["auto", "layered", "mds", "force"];
   const BUNDLED_MAX = 800;
   const ROUTINGS = ["auto", "spline", "bundled", "straight", "rectilinear", "none"];
@@ -76,6 +79,10 @@
       if (o.h > 0) c.h = +o.h;
       if (o.data !== undefined) c.data = o.data;
       if (o.image) c.image = String(o.image);
+      else if (o.mascot != null) {
+        if (Object.hasOwn(MASCOTS, o.mascot)) c.image = MASCOTS[o.mascot];
+        else diagnostics.push(`node ${id}: unknown mascot ${o.mascot}; mascots are ${Object.keys(MASCOTS).join(", ")}`);
+      }
       if (o.icon) c.icon = String(o.icon);
       if (o.evidence) {
         if (typeof o.evidence === "object" && !Array.isArray(o.evidence)) c.evidence = o.evidence;
@@ -1923,7 +1930,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
   }
 
   return {
-    FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
+    FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, MASCOTS, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
     layoutSync, layout, workerSource, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
     arrowPoints, view, slide, injectCss, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,

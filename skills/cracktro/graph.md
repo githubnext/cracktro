@@ -186,13 +186,16 @@ together with the story and captions. The voice track then needs rebuilding as w
 
 `{ nodes?, edges, directed? }` or a bare edge list `[[source, target, label?], …]`.
 
-- Node: an id string, or `{ id, label?, group?, color?, shape?, image?, icon?, evidence?, w?, h?, data? }`. Shapes:
+- Node: an id string, or `{ id, label?, group?, color?, shape?, image?, mascot?, icon?, evidence?, w?, h?, data? }`. Shapes:
   `box` (default), `round`, `ellipse`, `circle`, `diamond`, `point`. `group` picks a palette color and `color`
   overrides it.
 - **Avatar nodes.** `image` is a URL, for example `https://avatars.githubusercontent.com/u/<id>?s=96`. A node with an
   image defaults to `shape: "circle"`. Its picture is cropped to cover the shape, and its label sits below the shape.
   Media nodes are `mediaSize` (default 40) layout units square, so MSAGL routes edges to the circle itself. Labels
   below a node are not layout obstacles, so leave `layerSep` room for them.
+- **Mascot nodes.** `mascot: "mona"` or `"ducky"` is shorthand for the deck's bundled avatar
+  (`assets/avatars/<name>.jpg`, `CracktroGraph.MASCOTS`), a round avatar node that needs no network or CORS. An
+  explicit `image` wins; an unknown mascot is a diagnostic and draws a plain node.
 - **Octicon nodes.** `icon` names a Cracktro Octicon (`CracktroDeck.aw.icons`, for example `pr`, `issue`, `repo`,
   `person`, `copilot`). In a `box` or `round` node, the icon sits before the label and widens the node. In a
   `circle`, `ellipse` or `diamond` node, it fills the centre like an avatar. Unknown names warn and draw nothing.
@@ -256,8 +259,9 @@ bundled edges; `node graph/bench.mjs`, Chrome with SwiftShader, median of 9 runs
 | Packed `.cgl` | 703,467 | 502,769 | 10 ms | 37 ms | 144 ms |
 
 These numbers were measured before the demo's nodes gained Octicon chips. The icon names add 58 kB (8 kB gzipped),
-and the wider chips re-route the bundles. The current file is 914,980 bytes (642,525 gzipped) and takes 25 ms from
-fetch to first frame on loopback, or 177 ms at 40 Mbit/s.
+and the wider chips re-route the bundles. With the Octicons, the file was 914,980 bytes (642,525 gzipped) and took
+25 ms from fetch to first frame on loopback, or 177 ms at 40 Mbit/s. Adding the eight mascot maintainers re-routed it
+again, to 956,549 bytes (681,895 gzipped).
 
 The same graph laid out live takes about a minute, which is why it ships precomputed.
 
