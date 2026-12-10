@@ -84,7 +84,9 @@ instead of a `story` (see Tours).
 
 A tour is an ordered list of stops that the slide steps through with → / ←. The slide opens in the tour's start
 state, by default the whole graph with nothing highlighted or selected, and every stop, the first included, is one →
-press, so the deck's step pips count all of them; entering the slide backward lands on the last stop. Each stop is
+press, so the deck's step pips count all of them; entering the slide backward lands on the last stop. Once the
+graph has focus its ←/→ pan the camera, so a stepped graph slide sets `stepNav` and the deck dock shows previous and
+next step buttons for the tour. Each stop is
 framed and highlighted, selects only the nodes its `select` lists, and its
 caption is announced to screen readers (it is never drawn: the slide's title and speaker notes carry the story). Path stops fly the camera along the routed edge curves from one node to the next.
 
@@ -302,7 +304,10 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
 - **Captions** are for accessibility only: story and tour captions (and `caption(text)`) are announced in the
   viewer's `aria-live` region and returned by `describe()`, never drawn over the graph.
 - **Interaction:** drag to pan, wheel to zoom, double-click to fit, and click a node to select it and its neighbors.
+  With nothing selected, focused or hovered, every node and edge is drawn in its dimmed, unselected state, so only
+  what a selection, hover or tour stop lights stands out.
   Keys on the focused viewer: `+` / `-` zoom, `0` fit, arrow keys pan, `[` / `]` cycle through the selected node's neighbors (or all nodes), `f` full screen, Escape clears.
+  Because the arrow keys pan, slides with steps set `stepNav`, and the deck dock shows step buttons.
 - **Full screen** (`fullscreen: false` removes the button and the `f` key): the viewer fills the whole screen at the
   same framing and story step, then returns to its slide on Escape, `f`, the ⛶ button or `fullscreen(false)`.
   Deck slides are scaled with a transform, which traps `position: fixed`, so the viewer moves into a

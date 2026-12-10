@@ -2779,7 +2779,7 @@
   .arrows button:disabled { opacity: .35; cursor: default; }
   .arrows svg { width: 100%; height: 100%; display: block; }
   body.compact-nav .dots { display: none; }
-  body.compact-nav .arrows { display: flex; }
+  body:is(.compact-nav, .step-nav) .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it. */
   body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
@@ -4371,7 +4371,12 @@
     const prevBtn = arrowBtn("Previous slide", "⌘/Alt+←", "Meta+ArrowLeft Alt+ArrowLeft", "M15 5l-7 7 7 7", () => prev());
     const nextBtn = arrowBtn("Next slide", "⌘/Alt+→", "Meta+ArrowRight Alt+ArrowRight", "M9 5l7 7-7 7", () => next());
     const bandNextBtn = arrowBtn("Next band", "PgDn or Shift+↓", "PageDown Shift+ArrowDown", "M18 5v14M6 6l7 6-7 6", () => band(1));
-    const arrows = h("div", { class: "arrows" }, lineStartBtn, bandPrevBtn, prevBtn, nextBtn, bandNextBtn);
+    // In-slide step buttons, shown for a slide with stepNav: true (its content keeps ←/→ once focused, e.g. a graph):
+    // the same steps as ← and →, disabled at either end so they never change slide.
+    const stepPrevBtn = arrowBtn("Previous step", "←", "ArrowLeft", "M16 6L7 12l9 6z", () => stepPrev());
+    const stepNextBtn = arrowBtn("Next step", "→", "ArrowRight", "M8 6l9 6-9 6z", () => stepNext());
+    stepPrevBtn.hidden = stepNextBtn.hidden = true;
+    const arrows = h("div", { class: "arrows" }, lineStartBtn, bandPrevBtn, prevBtn, stepPrevBtn, stepNextBtn, nextBtn, bandNextBtn);
     // In-slide step indicator: a slide's optional steps() returns [done, total], the → presses it consumes from its
     // start and how many have run, so the presenter sees whether → steps inside the slide or moves to the next one.
     // Polled once a frame after tick (time-driven slides advance on their own); the DOM changes only when it does.
@@ -4389,6 +4394,11 @@
       const key = s ? `${cur}:${s[0]}/${s[1]}` : "";
       if (key === stpKey) return;
       stpKey = key;
+      const nav = !!(s && slides[cur]?.stepNav);
+      document.body.classList.toggle("step-nav", nav);
+      stepPrevBtn.hidden = stepNextBtn.hidden = !nav;
+      stepPrevBtn.disabled = !s || s[0] <= 0;
+      stepNextBtn.disabled = !s || s[0] >= s[1];
       stp.classList.toggle("on", !!s);
       stp.classList.toggle("end", !!s && s[0] >= s[1]);
       stpText = !s ? "" : s[0] >= s[1] ? `Last step shown (${s[1]} of ${s[1]}) · → next slide` : `Step ${s[0]} of ${s[1]} shown · → runs the next step`;

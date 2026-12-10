@@ -1111,7 +1111,9 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
       const s = new Set([c, ...adj[c]]);
       return s;
     };
-    const highlight = () => { R.highlight(active(), picked || selected); draw(); };
+    // Nothing selected draws the graph in its unselected (dimmed) state rather than lighting every node.
+    const NONE = new Set();
+    const highlight = () => { R.highlight(active() || NONE, picked || selected); draw(); };
 
     // camera
     let anim = 0;
@@ -1287,6 +1289,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
     const ro = root.ResizeObserver ? new root.ResizeObserver(resize) : null;
     ro?.observe(host);
     resize();
+    highlight();
 
     // full screen
     // Deck slides are scaled with a transform, which traps position:fixed, so the host moves into an overlay on <body>
@@ -1703,6 +1706,8 @@ float border=smoothstep(-bw-.5,-bw+.5,d);vec3 c=mix(u_fill,v_c,border);float al=
     };
     if (o.tour) s.steps = () => [step + 1, count()];
     else if (story.length > 1) s.steps = () => [step, count() - 1];
+    // The focused viewer keeps ←/→ for panning, so the deck dock shows step buttons for the tour.
+    if (s.steps) s.stepNav = true;
     return s;
   }
 

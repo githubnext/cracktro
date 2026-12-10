@@ -285,6 +285,7 @@ slides.push({
   onNext() {},            // true only when an in-slide step was consumed
   onPrev() {},
   steps() { return [done, total]; }, // required when onNext is supplied
+  stepNav: true,          // optional: dock step buttons, for content that keeps ←/→ when focused
   still() {},             // optional finished frame for export
 });
 ```

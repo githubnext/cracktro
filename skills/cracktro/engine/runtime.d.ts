@@ -44,6 +44,8 @@ declare namespace CracktroDeck {
     onKey?(event: KeyboardEvent): boolean | void;
     /** In-slide steps for the toolbar indicator: `[done, total]`, the → presses the slide consumes from its start and how many have run. Keep `done < total` exactly while `onNext()` would return true; a slide without it shows no indicator. */
     steps?(): [number, number];
+    /** Show previous/next step buttons in the dock, for content that keeps ←/→ once focused. */
+    stepNav?: boolean;
     /** Text announced (polite live region) when in-slide step `step` of `total` settles; overrides slides.md Steps and the derived summary. Return nothing to fall back. */
     describe?(step: number, total: number, direction: number): string | void;
     /** Milliseconds a timed slide's autoplay still runs before its next step is due (0 when it rests); settlement, screenshot/video export and embeds wait for a finite positive value to finish, while a manual Next still skips ahead. */
