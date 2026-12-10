@@ -147,6 +147,10 @@ empty, use the 30 days ending at the last push instead, label every such figure 
 dates, and frame the deck as a retrospective; never present those figures as current. Count merged PRs, opened and closed issues, bot-authored vs human-authored shares
 (counts only, never names).
 
+Before counting, qualify the repository ([repo analysis](repo-analysis.md) §2: fork, mirror, external
+tracker, external merges, generated files, bots + agents). Maturity, Team shape and Pain points use its
+§1 lenses and §3 commands; aggregates, window, snapshot; context, never credited to a workflow.
+
 Write `context.md`, at most 15 lines:
 
 - Product: one sentence; Audience; Domain; Maturity (age, release cadence); Team shape (counts).
@@ -312,6 +316,9 @@ issue and comment bodies, never by fuzzy title alone:
 
 Respect caps: search stops at 1,000 results, so window by date; batch `gh api` calls; cache raw JSON in
 scratch. Any number that does not reproduce on a second run is dropped, not rounded.
+
+Repository-wide signals a story needs (team shape, hotspots, dependencies, posture, adoption): collect with
+[repo analysis](repo-analysis.md) §3, check §4 validity threats before a figure enters the ledger.
 
 - The Actions runs list also caps at 1,000 per query: on busy event-triggered AWs, query one UTC day at a
   time (`created=<YYYY-MM-DD>`). `skipped` runs are pre-activation gates, not failures; report them apart.
