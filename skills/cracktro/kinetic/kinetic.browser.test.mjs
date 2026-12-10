@@ -39,6 +39,13 @@ async function attach(browser, server, width, height, query, close) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
     return result.value;
   };
+  // Calls a constant function with data passed as CDP arguments, so no code is built from values.
+  const { result: { objectId } } = await send("Runtime.evaluate", { expression: "globalThis" });
+  const call = async (/** @type {string} */ functionDeclaration, /** @type {any[]} */ ...args) => {
+    const { result, exceptionDetails } = await send("Runtime.callFunctionOn", { functionDeclaration, objectId, arguments: args.map(value => ({ value })), awaitPromise: true, returnByValue: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+    return result.value;
+  };
   await evaluate(`(async () => { await CracktroDeck.deck().whenSettled({ timeout: 20000 }); })()`);
   await evaluate(`window.K = {
     deck: () => CracktroDeck.deck(),
@@ -56,14 +63,14 @@ async function attach(browser, server, width, height, query, close) {
         note: s.querySelector(".kn-note").className + "|" + s.querySelector(".kn-note").textContent,
       }); },
   };`);
-  return { evaluate, close };
+  return { evaluate, call, close };
 }
 
 test("kinetic demo scenes step, interrupt, rewind, replay and clean up", { skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 180000 }, async () => {
-  const { evaluate, close } = await open(1600, 900);
+  const { evaluate, call, close } = await open(1600, 900);
   try {
     for (const id of IDS) {
-      await evaluate(`K.go(${JSON.stringify(id)})`);
+      await call(`id => K.go(id)`, id);
       const count = await evaluate(`K.sc().count`);
       assert.ok(count >= 3, `${id} has beats`);
       // Step through with settling: every beat ends with no running animation and no ghost or packet left.
@@ -90,14 +97,14 @@ test("kinetic demo scenes step, interrupt, rewind, replay and clean up", { skip:
       assert.equal(await evaluate(`K.running()`), 0);
     }
     // Entering backwards shows the last beat at once.
-    await evaluate(`(async () => { const d = K.deck(); d.go(d.list().find(s => s.id === ${JSON.stringify(IDS[1])}).index); await d.whenSettled({ timeout: 20000 }); d.prev(); await d.whenSettled({ timeout: 20000 }); })()`);
+    await call(`async id => { const d = K.deck(); d.go(d.list().find(s => s.id === id).index); await d.whenSettled({ timeout: 20000 }); d.prev(); await d.whenSettled({ timeout: 20000 }); }`, IDS[1]);
     assert.equal(await evaluate(`K.sc().beat`), await evaluate(`K.sc().count - 1`), "entering backwards lands on the last beat");
     // Leaving mid-animation stops everything on the old slide.
     await evaluate(`(async () => { K.sc().replay(); K.deck().step(1); window.left = K.sc(); K.deck().next(); await K.deck().whenSettled({ timeout: 20000 }); })()`);
     assert.equal(await evaluate(`left.el.getAnimations({ subtree: true }).length`), 0, "no animation leaks past leave");
     assert.equal(await evaluate(`left.el.querySelectorAll(".kn-ghost, .kn-packet").length`), 0);
     // Performance: a beat transition creates a bounded number of animations and little script time.
-    await evaluate(`K.go(${JSON.stringify(IDS[2])})`);
+    await call(`id => K.go(id)`, IDS[2]);
     const perf = await evaluate(`(() => { const sc = K.sc(); let worst = 0, most = 0; for (let i = 1; i < sc.count; i++) { const t = performance.now(); const p = sc.go(i); worst = Math.max(worst, performance.now() - t); most = Math.max(most, p.anims.length); sc.cancel(); } return { worst, most }; })()`);
     assert.ok(perf.most <= 120, `animations per beat ${perf.most}`);
     assert.ok(perf.worst < 60, `beat apply took ${perf.worst.toFixed(1)}ms`);
@@ -108,10 +115,10 @@ test("kinetic demo scenes step, interrupt, rewind, replay and clean up", { skip:
 });
 
 test("kinetic scenes run no animation under reduced motion and fit a narrow portrait viewport", { skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 120000 }, async () => {
-  const { evaluate, close } = await open(390, 844, "?motion=off");
+  const { evaluate, call, close } = await open(390, 844, "?motion=off");
   try {
     for (const id of IDS) {
-      await evaluate(`K.go(${JSON.stringify(id)})`);
+      await call(`id => K.go(id)`, id);
       const count = await evaluate(`K.sc().count`);
       for (let i = 0; i < count; i++) {
         if (i) await evaluate(`(async () => { K.deck().step(1); await K.deck().whenSettled({ timeout: 20000 }); })()`);
