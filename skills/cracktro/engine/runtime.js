@@ -115,6 +115,33 @@
     el.append(...kids.flat(Infinity).filter(k => k != null));
     return el;
   };
+  // Fuzzy matching shared by the slide search and the graph viewer's node search (CracktroDeck.fuzzy). Both functions
+  // are self-contained (no outer references) so CracktroGraph can stringify them into its search worker.
+  // fuzzyBounds: tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
+  // The window is at most one and a half times the term, so scattered letters never match.
+  function fuzzyBounds(text, term) {
+    const n = term.length,
+      max = n + Math.ceil(n / 2);
+    /** @type {[number, number] | null} */
+    let best = null;
+    for (let i = text.indexOf(term[0]); i >= 0; i = text.indexOf(term[0], i + 1)) {
+      let j = i,
+        k = 0;
+      for (; j < text.length && k < n && j - i < max; j++) if (text[j] === term[k]) k++;
+      if (k < n) continue;
+      let b = j - 1;
+      for (k = n - 1; k >= 0; b--) if (text[b] === term[k]) k--;
+      b++;
+      if (!best || j - b < best[1] - best[0] || (j - b === best[1] - best[0] && /\W/.test(text[b - 1] || " ") && !/\W/.test(text[best[0] - 1] || " "))) best = [b, j];
+      if (j - b === n && (b === 0 || /\W/.test(text[b - 1]))) break; // contiguous at a word start: cannot do better
+      i = Math.max(i, b);
+    }
+    return best;
+  }
+  // fuzzyScore: term length / window width, plus a word-start bonus and a small bonus for matching early.
+  function fuzzyScore(text, [b, e], n) {
+    return n / (e - b) + (b === 0 || /\W/.test(text[b - 1]) ? 0.5 : 0) + 0.25 * (1 - Math.min(b, 400) / 400);
+  }
   const h = (tag, attrs = {}, ...kids) => populateElement(DIAGNOSE ? diagMark(document.createElement(tag)) : document.createElement(tag), attrs, kids);
   /** @template {keyof SVGElementTagNameMap} K @param {K} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
   const svgElement = (tag, attrs = {}, ...kids) => {
@@ -6559,27 +6586,8 @@
         };
       });
     };
-    // Tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
-    const fzBounds = (text, term) => {
-      const n = term.length,
-        max = n + Math.ceil(n / 2);
-      /** @type {[number, number] | null} */
-      let best = null;
-      for (let i = text.indexOf(term[0]); i >= 0; i = text.indexOf(term[0], i + 1)) {
-        let j = i,
-          k = 0;
-        for (; j < text.length && k < n && j - i < max; j++) if (text[j] === term[k]) k++;
-        if (k < n) continue;
-        let b = j - 1;
-        for (k = n - 1; k >= 0; b--) if (text[b] === term[k]) k--;
-        b++;
-        if (!best || j - b < best[1] - best[0] || (j - b === best[1] - best[0] && /\W/.test(text[b - 1] || " ") && !/\W/.test(text[best[0] - 1] || " "))) best = [b, j];
-        if (j - b === n && (b === 0 || /\W/.test(text[b - 1]))) break; // contiguous at a word start: cannot do better
-        i = Math.max(i, b);
-      }
-      return best;
-    };
-    const fzScore = (text, [b, e], n) => n / (e - b) + (b === 0 || /\W/.test(text[b - 1]) ? 0.5 : 0) + 0.25 * (1 - Math.min(b, 400) / 400);
+    const fzBounds = fuzzyBounds,
+      fzScore = fuzzyScore;
     const fzSearch = q => {
       const terms = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
       if (!terms.length) return fzIndex.map(r => ({ r, score: 0, marks: {} }));
@@ -10036,5 +10044,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, reveal, evidence, explain, math, phone, slide, create, synth, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();
