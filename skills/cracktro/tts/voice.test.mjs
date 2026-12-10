@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -78,4 +78,19 @@ test("stale track remediation uses the active installation with shell-safe paths
     `HF_HOME=${root}/hf`, "node", installed, "build", "--python",
     join(root, "trusted venv/bin/python"), "--jobs", "3",
   ]);
+});
+
+test("generation skips voice before downloading a model that would fill the disk", async t => {
+  const { checkSpace } = await import("./voice.mjs");
+  const { GB, VoiceSkipped } = await import("./disk.mjs");
+  const config = JSON.parse(readFileSync(new URL("./voice.json", import.meta.url), "utf8"));
+  const hub = mkdtempSync(join(tmpdir(), "cracktro-voice-hub-"));
+  t.after(() => rmSync(hub, { recursive: true, force: true }));
+  const disk = free => ({ env: { HF_HUB_CACHE: hub }, statfs: () => ({ bavail: BigInt(free), bsize: 1n }), device: () => 1 });
+  const model = config.engine.model;
+  assert.throws(() => checkSpace([model], disk(5 * GB)),
+    e => e instanceof VoiceSkipped && e.message.includes(`${model} download`) && /Nothing was downloaded/.test(e.message));
+  checkSpace([model], disk(7 * GB));
+  mkdirSync(join(hub, `models--${model.replaceAll("/", "--")}`, "snapshots", config.engine.revisions[model]), { recursive: true });
+  checkSpace([model], disk(3 * GB));
 });

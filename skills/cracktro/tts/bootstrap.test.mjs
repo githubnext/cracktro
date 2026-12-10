@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { bootstrap, parseCLI } from "./bootstrap.mjs";
+import { GB, VoiceSkipped } from "./disk.mjs";
+
+const disk = free => ({ statfs: () => ({ bavail: BigInt(free), bsize: 1n }), device: () => 1 });
 
 test("bootstrap help and argument errors never install dependencies", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./bootstrap.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
@@ -23,7 +26,7 @@ test("explicit bootstrap installs only into a new private environment and prints
   const tempDir = mkdtempSync(join(tmpdir(), "cracktro bootstrap ' "));
   t.after(() => rmSync(tempDir, { recursive: true, force: true }));
   const calls = [], output = [];
-  const options = { tempDir, run: (...args) => calls.push(args), log: line => output.push(line) };
+  const options = { tempDir, run: (...args) => calls.push(args), log: line => output.push(line), ...disk(100 * GB) };
   const result = bootstrap({ ...options, python: "/trusted Python/python3.12" });
   assert.ok(isAbsolute(result.python));
   assert.equal(statSync(result.venv).mode & 0o777, 0o700);
@@ -48,7 +51,7 @@ test("bootstrap stops and reports the partial environment on a failed install", 
   t.after(() => rmSync(tempDir, { recursive: true, force: true }));
   const calls = [];
   assert.throws(() => bootstrap({
-    tempDir, log() {},
+    tempDir, log() {}, ...disk(100 * GB),
     run(command, args) {
       calls.push([command, args]);
       if (calls.length === 2) throw new Error("pip unavailable");
@@ -56,6 +59,16 @@ test("bootstrap stops and reports the partial environment on a failed install", 
   }), /partial environment was retained.*pip unavailable/);
   assert.equal(calls.length, 2, "Must not continue to npm after pip failed");
   assert.ok(existsSync(calls[0][1].at(-1)));
+});
+
+test("bootstrap skips voice without installing when the disk is too full", t => {
+  const tempDir = mkdtempSync(join(tmpdir(), "cracktro-bootstrap-disk-"));
+  t.after(() => rmSync(tempDir, { recursive: true, force: true }));
+  const calls = [];
+  assert.throws(() => bootstrap({ tempDir, log() {}, run: (...args) => calls.push(args), ...disk(5 * GB) }),
+    error => error instanceof VoiceSkipped && /voice skipped: not enough disk space \(5\.0 GB free.*need 8\.0 GB/.test(error.message));
+  assert.deepEqual(calls, []);
+  assert.deepEqual(readdirSync(tempDir), [], "No venv is created");
 });
 
 test("recorded decks still require strict caption sync without bootstrapping Python", t => {
