@@ -45,7 +45,8 @@ talk content.
   the `origin` remote. Use `-R "$REPO"`, `repos/$REPO/...`, `repo:$REPO`.
 - Installed skill paths vary by agent. The examples below use
   `.agents/skills/cracktro`; do not assume `.github/skills/cracktro` exists.
-  If it is missing, rerun the pinned command in the layout's Skill section.
+  If it is missing, rerun the pinned command in the layout's Skill section or
+  use the same tag with the [Git install](setup.md#install-with-git).
 - Published URLs come from layout `url` and the host's deployment settings.
   A reference-deck example is not evidence for the current host's layout.
 
@@ -56,8 +57,8 @@ talk content.
   are the only versions. Copies elsewhere (vendored or mirrored skill trees)
   may lag: reinstall from upstream rather than trusting their age.
 - An installed skill's version is the `metadata.github-ref` release tag that
-  `gh skill install` writes into this file's front matter, with
-  `metadata.github-repo` naming githubnext/cracktro.
+  the install records in this file's front matter, with `metadata.github-repo`
+  naming githubnext/cracktro.
   `node <skill-dir>/scaffold.mjs --version` prints it, or `unversioned` for a
   source checkout, a copy without that metadata, a branch, a SHA or another
   repository. Never infer a version from HEAD or the latest release.

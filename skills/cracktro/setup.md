@@ -28,6 +28,53 @@ Brand Grid research:
 gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main
 ```
 
+### Install with Git
+
+Use this explicit alternative when your enterprise SAML token cannot read the
+public repository through `gh skill install`. If your organization permits
+anonymous access, open the [public releases page](https://github.com/githubnext/cracktro/releases)
+in a browser without the restricted account. Choose a reviewed, immutable
+release and replace `vX.Y.Z` below with its exact tag. For a reinstall, use
+the release pinned in `.github/cracktro.md`; for an upgrade, use the reviewed
+target tag.
+
+Run this from the consuming repository root in a POSIX shell. Git fetches only
+the exact tag without prompting or using a credential helper or extra HTTP
+headers. `gh` then installs from the temporary checkout, not from the GitHub API.
+If the fetch or install fails, stop and report the error; don't substitute a
+branch or an unverified source.
+
+```sh
+(
+  set -eu
+  release=vX.Y.Z
+  checkout=$(mktemp -d)
+  trap 'rm -rf -- "$checkout"' EXIT
+  git -C "$checkout" init --quiet
+  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS= git -C "$checkout" \
+    -c credential.helper= -c http.extraHeader= \
+    fetch --quiet --depth=1 https://github.com/githubnext/cracktro.git "refs/tags/$release"
+  git -C "$checkout" checkout --quiet --detach FETCH_HEAD
+  gh skill install "$checkout" cracktro --from-local --agent universal --force
+)
+```
+
+In the installed `.agents/skills/cracktro/SKILL.md` front matter, add these
+two entries to the existing `metadata:` mapping, using the tag you fetched:
+
+```yaml
+metadata:
+    github-repo: githubnext/cracktro
+    github-ref: refs/tags/vX.Y.Z
+```
+
+The local installer doesn't record the upstream release. These entries let
+`node .agents/skills/cracktro/scaffold.mjs --version` report the tag and let
+the scaffold stamp it into the deck. Check that the command prints the expected
+tag before continuing. Keep `.agents/skills/cracktro/` gitignored, and repeat
+this procedure for future Git installs rather than updating from the temporary
+local path.
+
 ## 1. Find the docs system
 
 Inspect the root and common docs folders (`docs/`, `website/`, `site/`, `www/`). Read only needed config.
