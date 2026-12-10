@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Graph, msagl, readLayout, run } from "./layout.mjs";
 import { BRIDGES, deps, facts, HUBS, LAYOUT_FILE, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
+import * as Flow from "./flow.mjs";
 import { run as tourCli } from "./tour.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
 
@@ -373,4 +374,36 @@ test("the #feature-graph tour is precompiled against the committed layout and fl
   const hops = p.path.slice(1).map((/** @type {string} */ id, /** @type {number} */ i) => [p.path[i], id].sort().join(" "));
   for (const b of BRIDGES) assert.ok(hops.includes([...b].sort().join(" ")), `the route crosses ${b.join(" -> ")}`);
   assert.ok(p.route.length > 8);
+});
+
+test("the #feature-graph-flow demo is a small layered flow drawn with the SVG renderer, its layout and tour current", () => {
+  const g = Flow.flow(), f = Flow.facts(g);
+  const ids = new Set(g.nodes.map(n => n.id));
+  assert.equal(ids.size, g.nodes.length, "step ids are unique");
+  for (const [a, b] of g.edges) assert.ok(ids.has(a) && ids.has(b), `${a} -> ${b} joins known steps`);
+  assert.ok(f.nodes + f.edges < Graph.WEBGL_THRESHOLD, "small enough that auto would pick SVG too");
+  assert.equal(Flow.main(["--check"]), 0, "re-run node graph/flow.mjs");
+  const layout = readLayout(Flow.LAYOUT_FILE);
+  assert.equal(Graph.isStale(layout, g, Flow.OPTIONS), false);
+  assert.equal(layout.engine.algorithm, "layered");
+  const t = JSON.parse(readFileSync(Flow.TOUR_FILE, "utf8"));
+  assert.equal(Graph.isTourStale(t, layout, Flow.TOUR), false);
+  assert.deepEqual([...t.stops[0].nodes].sort(), [...Flow.STAGES.test].sort());
+  assert.equal(t.stops[1].nodes.length, f.gateInputs + 2, "the gate, its checks and the deploy it feeds");
+  const p = t.stops[2];
+  assert.equal(p.kind, "path");
+  assert.deepEqual([p.path[0], p.path.at(-1)], ["push", "deploy-prod"]);
+  assert.ok(p.path.includes(Flow.GATE));
+  const text = [Flow.TOUR.start, ...Flow.TOUR.stops].map(s => s.caption).join(" ");
+  for (const n of [f.nodes, f.edges, f.tests, f.gateInputs]) assert.ok(text.includes(String(n)), `the tour mentions ${n}`);
+  const md = read(new URL("../starter/slides.md", import.meta.url));
+  const entry = md.slice(md.indexOf("{#feature-graph-flow}"), md.indexOf("{#build-with-the-skill}"));
+  for (const n of [f.nodes, f.edges, f.tests, f.gateInputs]) assert.ok(entry.includes(String(n)), `the summary mentions ${n}`);
+  const slide = read(new URL("../starter/deck/feature-graph-flow.js", import.meta.url));
+  assert.match(slide, new RegExp(`const STOPS = ${Flow.TOUR.stops.length};`));
+  assert.match(slide, /renderer: "svg"/);
+  assert.match(slide, /assets\/graph\/flow\.layout\.cgl/);
+  assert.match(slide, /assets\/graph\/flow\.tour\.json/);
+  assert.match(slide, /class: "ct-demo /, "the graph sits in the deck's themed demo box");
+  assert.doesNotMatch(slide, /screen: true|bleed: true|cg-screen/, "the slide background stays untouched");
 });
