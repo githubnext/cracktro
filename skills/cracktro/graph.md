@@ -255,6 +255,10 @@ bundled edges; `node graph/bench.mjs`, Chrome with SwiftShader, median of 9 runs
 | JSON, before packed support | 2,608,220 | 936,953 | 48 ms | 60 ms | 266 ms |
 | Packed `.cgl` | 703,467 | 502,769 | 10 ms | 37 ms | 144 ms |
 
+These numbers were measured before the demo's nodes gained Octicon chips. The icon names add 58 kB (8 kB gzipped),
+and the wider chips re-route the bundles. The current file is 914,980 bytes (642,525 gzipped) and takes 25 ms from
+fetch to first frame on loopback, or 177 ms at 40 Mbit/s.
+
 The same graph laid out live takes about a minute, which is why it ships precomputed.
 
 Every layout records `key`, a content hash of the format version, the MSAGL version, the graph and the layout

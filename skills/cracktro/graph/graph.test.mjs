@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Graph, msagl, readLayout, run } from "./layout.mjs";
-import { BRIDGES, deps, facts, HUBS, LAYOUT_FILE, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
+import { BRIDGES, deps, facts, HUBS, ICONS, LAYOUT_FILE, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
 import { run as tourCli } from "./tour.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
 
@@ -333,6 +333,13 @@ test("the #feature-graph demo data is deterministic and its committed layout is 
   assert.equal(Graph.isStale(layout, g, OPTIONS), false, "re-run node graph/synthetic.mjs");
   assert.equal(synthetic(["--check"]), 0);
   assert.equal(layout.nodes.length, g.nodes.length);
+  const runtime = read(new URL("../engine/runtime.js", import.meta.url));
+  const known = new Set(runtime.slice(runtime.indexOf("const AW_ICONS = {")).match(/^ {4}(\w+): \[/gm)?.map(m => m.trim().slice(0, -3)));
+  const icons = new Set(g.nodes.map(n => n.icon));
+  assert.deepEqual([...icons].sort(), [...new Set([...Object.values(ICONS), "star", "branch"])].sort(), "a mix of Octicons: one per team, stars for hubs, branches for bridges");
+  for (const i of icons) assert.ok(known.has(i), `${i} is a Cracktro Octicon`);
+  assert.ok(HUBS.every(id => g.nodes.find(n => n.id === id)?.icon === "star"));
+  assert.deepEqual(layout.nodes.map((/** @type {any} */ n) => n.icon), g.nodes.map(n => n.icon), "the packed layout carries every icon");
 });
 
 test("the #feature-graph story quotes the synthetic graph's own numbers and ids", () => {
