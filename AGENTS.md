@@ -15,5 +15,8 @@ For this repository, Cracktro itself means the skill implementation in
   or an isolated test fixture that provides the required layout.
 - Keep fixes within the owning source layer, add a focused regression test for
   changed behavior, and update directly related documentation.
+- Whenever you make a breaking change to a public Cracktro API or contract,
+  update [upgrade-nodes.md](skills/cracktro/upgrade-nodes.md) in the same change.
+  Explain how agents should migrate existing decks or integrations.
 - Report tests that were blocked by environment prerequisites separately from
   tests that passed.

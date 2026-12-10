@@ -26,8 +26,9 @@ scaffolding a replacement talk.
 
   Replace `<target-tag>` with the returned tag. Check that the release is
   immutable, then review the notes for **all** releases between the current pin
-  (exclusive) and the target (inclusive), not just the latest. Use the linked
-  changelogs or PRs for missing migration details. Look for new visualizations,
+  (exclusive) and the target (inclusive), not just the latest. Check the target
+  release's [API upgrade notes](upgrade-nodes.md) for migration steps, and use
+  linked changelogs or PRs for missing details. Look for new visualizations,
   slide patterns, runtime or build changes, and breaking changes. If the pin
   is already current, skip the version bump. If no suitable release can be
   verified or the baseline is unclear, report the gap; do not guess a pin,
