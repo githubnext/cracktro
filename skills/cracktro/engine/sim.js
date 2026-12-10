@@ -271,6 +271,7 @@
       InputDescriptor: {
         name: [1, "string"], label: [2, "string"], kind: [3, "InputKind"], min: [4, "double"], max: [5, "double"], step: [6, "double"],
         defaultValue: [7, "double"], unit: [8, "string"], help: [9, "string"], choices: [10, "string", "repeated"],
+        control: [11, "string"],
       },
       InitializeRequest: { instanceId: [1, "string"], config: [2, ANY], seed: [3, "uint32", "optional"], recordLimit: [4, "uint32"], marks: [5, "bool"] },
       InitializeResponse: {
@@ -583,9 +584,18 @@
   const MODELS = { "fixed-step": "FIXED_STEP", "discrete-event": "DISCRETE_EVENT", "event-driven": "EVENT_DRIVEN", "monte-carlo": "MONTE_CARLO" };
 
   const NUMERIC = new Set(["double", "float", "int32", "uint32", "int64", "uint64"]);
+  // Presentation hints a model may give each input (`inputs.x.control`), rendered by knobs.js; "" lets the slide choose.
+  /** @type {Record<string, string[]>} */
+  const CONTROLS = {
+    RANGE: ["slider", "knob", "dial", "fader"],
+    TOGGLE: ["checkbox", "switch"],
+    CHOICE: ["select", "knob", "switch"],
+    TRIGGER: ["button"],
+  };
   /**
    * Checks `def.input`/`def.inputs`/`def.onInput` and derives one InputDescriptor per input field (plus its initial
    * value): numbers are RANGE, bools TOGGLE, enums CHOICE; `trigger: true` makes a bool or number a one-shot TRIGGER.
+   * An optional `control` hint (CONTROLS[kind]) suggests how slides render it.
    * @param {any} def @param {any} schema
    */
   function inputDescriptors(def, schema) {
@@ -612,11 +622,14 @@
       const initial = m.default ?? (kind === "TRIGGER" ? (numeric ? 1 : true) : numeric ? min : type === "bool" ? false : choices[0]);
       if (numeric && !(initial >= min && initial <= max)) throw fail("INVALID_ARGUMENT", `inputs.${name}: default is outside [min, max]`);
       if (choices && !choices.includes(initial)) throw fail("INVALID_ARGUMENT", `inputs.${name}: default is not a ${type} value`);
+      const control = m.control || "";
+      if (control && !CONTROLS[kind].includes(control))
+        throw fail("INVALID_ARGUMENT", `inputs.${name}: control "${control}" does not fit a ${kind} input (use ${CONTROLS[kind].join(", ")})`);
       return {
         name, label: m.label || name, kind, min: numeric ? min : 0, max: numeric ? max : 0,
         step: numeric ? m.step ?? (integer ? 1 : (max - min) / 100) : 0,
         defaultValue: numeric ? initial : choices ? choices.indexOf(initial) : initial ? 1 : 0,
-        unit: m.unit || "", help: m.help || "", choices: choices ? choices.slice() : [], initial,
+        unit: m.unit || "", help: m.help || "", choices: choices ? choices.slice() : [], control, initial,
       };
     });
   }
@@ -1384,6 +1397,10 @@
       if (!d) throw fail("NOT_FOUND", `${address} declares no input ${name}`);
       return d;
     };
+    const kit = (/** @type {string} */ what) => {
+      if (!root.CracktroKnobs) throw fail("FAILED_PRECONDITION", `${what}() needs knobs.js: await CracktroSim.knobs() first`);
+      return root.CracktroKnobs;
+    };
     // Keys a focused control uses itself, kept from the deck's navigation.
     const OWN_KEYS = {
       range: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"],
@@ -1628,6 +1645,15 @@
         }
         return box;
       },
+      /**
+       * Builds a hardware-style control (knobs.js) for one declared input, honouring the model's `control` hint unless
+       * `o.as` overrides it, and wires it like control(). Needs the kit: `await CracktroSim.knobs()` first.
+       */
+      knob(/** @type {string} */ name, /** @type {any} */ o = {}) { return kit("knob").bind(handle, name, o); },
+      /** Builds a two-thumb band (knobs.js) over two RANGE inputs, [low, high]. Needs `await CracktroSim.knobs()`. */
+      band(/** @type {[string, string]} */ names, /** @type {any} */ o = {}) { return kit("band").simBand(handle, names, o); },
+      /** Builds a knobs.js control panel for the declared inputs (or a row layout), with an optional reset button. */
+      panel(/** @type {any} */ layout, /** @type {any} */ o = {}) { return kit("panel").simPanel(handle, layout, o); },
       /** Graceful shutdown: Dispose within `timeout` (default closeTimeout), then always terminate the worker. */
       close(/** @type {{ timeout?: number }} */ o = {}) {
         if (closing) return closing;
@@ -1733,6 +1759,31 @@
   if (typeof root.addEventListener === "function" && typeof root.document !== "undefined")
     root.addEventListener("pagehide", () => { closeAll({ timeout: 0 }); });
 
+  // This script's URL, readable only while it first runs: knobs.js (the control kit) is loaded from beside it.
+  const SIM_SRC = String(root.document?.currentScript?.src || "");
+  /** @type {Promise<any> | null} */
+  let knobsLoading = null;
+  /**
+   * Resolves with the hardware-style control kit (window.CracktroKnobs, engine/knobs.js), loading knobs.js from
+   * beside sim.js on first use unless a page already loaded it.
+   */
+  function knobs() {
+    if (root.CracktroKnobs) return Promise.resolve(root.CracktroKnobs);
+    if (knobsLoading) return knobsLoading;
+    const doc = root.document;
+    if (!doc?.createElement) return Promise.reject(fail("UNAVAILABLE", "knobs() requires a document"));
+    knobsLoading = new Promise((ok, no) => {
+      const s = doc.createElement("script");
+      s.src = new URL("knobs.js", SIM_SRC || root.location?.href).href;
+      s.async = true;
+      s.onload = () => (root.CracktroKnobs ? ok(root.CracktroKnobs) : no(fail("UNAVAILABLE", "knobs.js did not define CracktroKnobs")));
+      s.onerror = () => no(fail("UNAVAILABLE", `could not load ${s.src}`));
+      (doc.head || doc.documentElement).append(s);
+    });
+    knobsLoading.catch(() => { knobsLoading = null; });
+    return knobsLoading;
+  }
+
   /** Snapshot of every live simulator for diagnostics: status, logical position, deck slide/step and statistics. */
   function diagnostics() {
     const deck = root.CracktroDeck?.deck?.();
@@ -1782,7 +1833,7 @@
   return {
     Code, CODES, SimError, CancelToken, STATUS, CONTRACT, SERVICE, METHODS,
     compile, coerce, toJson, fromJson, toProto, serve, channel, prng,
-    simulator, host, create, attach, closeAll, diagnostics, find, goto,
+    simulator, host, create, attach, closeAll, diagnostics, find, goto, knobs, CONTROLS,
     /** Turns expensive instrumentation (per-call log, snapshot sizes) on or off for every simulator. */
     instrument: (/** @type {boolean} */ on = true) => { instrumentAll = !!on; return instrumentAll; },
     _internal: { bootstrap, yieldTask },

@@ -189,7 +189,7 @@ declare namespace CracktroDeck {
     /** Optional: create or resume the audio context; kiosk mode calls it from the starting gesture while sound is on. */
     unlock?(): unknown;
     /** Optional: button-click feedback; create() calls it after a trusted click on a control that made no other sound. */
-    ui?(kind?: SynthUiKind): void;
+    ui?(kind?: SynthUiKind, opts?: SynthUiOptions): void;
     /** Optional: count of sounds requested so far; create() compares it around a click so feedback never doubles. */
     readonly played?: number;
     /** Optional: apply the active skin's sound style; called on load and on every skin change. */
@@ -250,8 +250,14 @@ declare namespace CracktroDeck {
         always?: boolean;
       };
 
-  /** Button feedback kinds: a press, or a toggle (aria-pressed, aria-checked, checkbox) turned on or off. */
-  type SynthUiKind = "press" | "on" | "off";
+  /**
+   * Button feedback kinds: a press, or a toggle (aria-pressed, aria-checked, checkbox) turned on or off; and the
+   * simulator controls' hardware voices (CracktroKnobs): a knob's detent click, a stepped selector's ratchet (`dial`),
+   * a fader's sliding rub, a band thumb's slide, a toggle switch's snap, a push button's clack and an end stop's thud.
+   */
+  type SynthUiKind = "press" | "on" | "off" | "knob" | "dial" | "fader" | "band" | "switch" | "button" | "stop";
+  /** What moved: `dir` ±1 (up or down), `f` the new position as a fraction of the range, `on` a switch's new state. */
+  interface SynthUiOptions { dir?: number; f?: number; on?: boolean }
 
   /** Declaration for CracktroDeck.synth. */
   interface SynthDef {
@@ -265,7 +271,7 @@ declare namespace CracktroDeck {
     storage?: string;
     /** Set false to drop the slide-change whoosh. */
     whoosh?: boolean;
-    /** Button-click feedback per kind (event lists or `(t, kind)` functions, played on the ui bus; a missing kind uses `press`), or false for none. Default: a soft tick, toggles blip up or down. */
+    /** Button-click feedback per kind (event lists or `(t, kind, opts)` functions, played on the ui bus; a missing kind uses `press`), or false for none. Default: a soft tick, toggles blip up or down, and a mechanical voice per simulator control. */
     ui?: false | Partial<Record<SynthUiKind, SynthBody>>;
     /** Set false to drop the built-in break-timer sounds (`clock.tick`, a tick-tock every second, and `clock.ring`, a chime at zero); `extend` may replace them. */
     clock?: false;
@@ -1235,6 +1241,8 @@ declare namespace CracktroDeck {
     create(config?: Config): Controller;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */
     synth(def?: SynthDef | ((kit: SynthKit) => SynthDef)): Sound & Record<string, any>;
+    /** Plays a ui sound through the running deck's `config.sound` (silent before `create`, when muted, embedded or in the presenter view); simulator controls use it for their mechanical feedback. */
+    uiSound(kind: SynthUiKind, opts?: SynthUiOptions): void;
     /** The controller the last `create()` returned, or `null` before one ran; scripts and tests reach the running deck here. */
     deck(): Controller | null;
     /** The resolved family list for a type role, for canvas text (ctx.font cannot read CSS variables). */
@@ -1704,6 +1712,12 @@ declare namespace CracktroDeck.Sim {
     /** Builds an accessible, unstyled native range slider for a declared RANGE input. */
     slider(name: string, o?: SliderOptions): Slider;
     widget(names?: string[]): HTMLElement;
+    /** knobs.js control for a declared input, by its `control` hint unless `o.as` overrides it. Needs `await CracktroSim.knobs()`. */
+    knob(name: string, o?: Knobs.BindOptions): Knobs.Control;
+    /** knobs.js two-thumb band over two RANGE inputs [low, high]. Needs `await CracktroSim.knobs()`. */
+    band(names: [string, string], o?: Knobs.BandOptions): Knobs.Control<[number, number]>;
+    /** knobs.js enclosure of wired controls (one per input when `layout` is omitted) plus a RESET button. */
+    panel(layout?: Knobs.Layout | null, o?: Knobs.SimPanelOptions): Knobs.Panel;
     close(o?: { timeout?: number }): Promise<void>;
     stats(): any;
   }
@@ -1733,7 +1747,96 @@ declare namespace CracktroDeck.Sim {
     find(locator: string): any;
     goto(locator: string): Promise<any>;
     instrument(on?: boolean): boolean;
+    /** Loads knobs.js from beside sim.js once and resolves with window.CracktroKnobs. */
+    knobs(): Promise<Knobs.API>;
+    /** Valid `inputs.x.control` hints per input kind. */
+    CONTROLS: Record<"RANGE" | "TOGGLE" | "CHOICE" | "TRIGGER", string[]>;
     [key: string]: any;
+  }
+}
+
+/** Hardware-style simulator controls (engine/knobs.js, window.CracktroKnobs). See simulator.md, "Knob control kit". */
+declare namespace CracktroDeck.Knobs {
+  type Icon = "sun" | "moon" | "reset" | "play" | "pause" | "bolt";
+  interface Control<V = any> {
+    el: HTMLElement;
+    readonly value: V;
+    /** The value double-click and a panel's RESET restore. */
+    default: V;
+    /** Sets the value; `silent` repaints without notifying listeners. */
+    set(v: V, o?: { silent?: boolean }): Control<V>;
+    /** Listens for user edits; returns an unsubscribe function. */
+    on(fn: (v: V) => void): () => void;
+    /** True while dragging or within `ms` (default 500) of a user edit. */
+    editing(ms?: number): boolean;
+    disable(off?: boolean): Control<V>;
+    close(): void;
+  }
+  interface Common {
+    label?: string; className?: string; unit?: string; readout?: boolean; resettable?: boolean;
+    /** Set false to silence the control's mechanical sound (played through CracktroDeck.uiSound). */
+    sound?: boolean;
+  }
+  interface RangeOptions extends Common {
+    min?: number; max?: number; step?: number; value?: number; default?: number;
+    format?(v: number): string;
+    /** Pixels of drag for the full range (faders, and knobs with `drag: "linear"`). */
+    sensitivity?: number;
+  }
+  interface KnobOptions extends Omit<RangeOptions, "value" | "default" | "format"> {
+    /** Stepped selector: detents, with the first and last labels at the ends (`ends: false` hides them). */
+    choices?: (string | { value: any; label: string })[];
+    value?: any; default?: any; format?(v: any): string;
+    ring?: "ticks" | "level" | "spectrum";
+    ticks?: number;
+    size?: "lg" | "sm";
+    ends?: boolean;
+    /** "angle" (default): dragging points the knob at the pointer. "linear": drag up or right turns clockwise. */
+    drag?: "angle" | "linear";
+    /** Set false to stop a click left or right of centre stepping one tick down or up. */
+    clickStep?: boolean;
+  }
+  interface BandOptions extends Omit<RangeOptions, "value" | "default"> {
+    value?: [number, number]; default?: [number, number];
+    /** CSS image for the track (default: the visible spectrum). */
+    gradient?: string;
+    thumbs?: [string, string];
+  }
+  interface SwitchOptions extends Common {
+    options?: (string | boolean | { value: any; label: string; icon?: Icon })[];
+    value?: any; default?: any;
+    /** Show labels beside icons. */
+    labels?: boolean;
+  }
+  interface ButtonOptions { label?: string; icon?: Icon; value?: any; className?: string }
+  interface Button extends Control { button: HTMLButtonElement; press(): void }
+  interface Panel { el: HTMLElement; controls: Control[]; add(row: (Control | Element)[]): Panel; close(): void }
+  interface BindOptions extends KnobOptions, Omit<SwitchOptions, keyof KnobOptions> {
+    /** Overrides the descriptor's control hint. */
+    as?: "knob" | "dial" | "fader" | "slider" | "switch" | "checkbox" | "select" | "button";
+    /** Display labels for enum values. */
+    labels?: any;
+    icon?: Icon;
+  }
+  type Entry = string | Control | (BindOptions & { name: string }) | (BandOptions & { band: [string, string] });
+  type Layout = Entry[][];
+  interface SimPanelOptions { title?: string; grille?: boolean; className?: string; reset?: boolean }
+  interface API {
+    knob(o?: KnobOptions): Control;
+    dial(o?: KnobOptions): Control<number>;
+    fader(o?: RangeOptions): Control<number>;
+    band(o?: BandOptions): Control<[number, number]>;
+    switch(o?: SwitchOptions): Control;
+    toggle(o?: SwitchOptions): Control;
+    button(o?: ButtonOptions): Button;
+    panel(o?: { rows?: (Control | Element)[][]; title?: string; grille?: boolean; className?: string; label?: string }): Panel;
+    icon(name: Icon): SVGSVGElement;
+    /** Injects the kit stylesheet (idempotent; controls call it). */
+    style(): void;
+    bind(handle: Sim.Handle, name: string, o?: BindOptions): Control;
+    simBand(handle: Sim.Handle, names: [string, string], o?: BandOptions): Control<[number, number]>;
+    simPanel(handle: Sim.Handle, layout?: Layout | null, o?: SimPanelOptions): Panel;
+    ICONS: Icon[];
   }
 }
 
@@ -1863,6 +1966,7 @@ interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
   CracktroBrandGrid?: CracktroDeck.BrandGrid.API;
   CracktroSim?: CracktroDeck.Sim.API;
+  CracktroKnobs?: CracktroDeck.Knobs.API;
   /** UAS parser and replay model (engine/uas.js), when a slide loads it. */
   CracktroUAS?: CracktroDeck.UAS.API;
   /** UAS explorer (engine/uas-explorer.js); engine/uas-modules.js registers the built-in views and tracks. */

@@ -146,6 +146,93 @@
     },
   });
 
+  // Hardware-style knob panel (engine/knobs.js): the model's `control` hints pick knob, dial and fader; the panel
+  // adds a spectrum band, a sun/moon switch and RESET. Edits are Input RPCs; the sky renders from snapshot inputs.
+  window.CracktroDeck.slide({
+    id: "sim-sky",
+    css: `
+      .sim-sky { display: flex; gap: 32px; align-items: stretch; }
+      .sim-sky-view { flex: 1; min-height: 360px; border-radius: 12px; position: relative; overflow: hidden;
+        background: linear-gradient(hsl(var(--hue, 200) 70% calc(var(--light, 60) * 1%)), hsl(var(--hue, 200) 40% calc(var(--light, 60) * .5%))); }
+      .sim-sky-view i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: white; opacity: var(--stars, 0); }
+      .sim-sky-view b { position: absolute; inset: 0; background: radial-gradient(circle at 30% 40%, #fff8 0 18%, transparent 40%),
+        radial-gradient(circle at 70% 30%, #fff6 0 14%, transparent 34%); opacity: var(--clouds, .5); }
+    `,
+    build({ h }) {
+      const view = h("div", { class: "sim-sky-view", role: "img", "aria-label": "Simulated sky" });
+      for (let i = 0; i < 40; i++) {
+        const star = h("i", {});
+        star.style.left = `${(i * 37) % 100}%`;
+        star.style.top = `${(i * 53) % 60}%`;
+        view.append(star);
+      }
+      view.append(h("b", {}));
+      const slot = h("div", {}, h("p", {}, "Loading controls…"));
+      const status = h("p", { role: "status" });
+      const el = h("section", { class: "slide" }, h("h1", {}, "Turn the knobs"), h("div", { class: "sim-sky" }, slot, view), status);
+      let sim = null, panel = null, active = false;
+      const stop = () => { panel?.close(); panel = null; const old = sim; sim = null; old?.close(); };
+      return {
+        group: "dark", el,
+        async enter() {
+          active = true;
+          stop();
+          status.textContent = "";
+          let current;
+          try {
+            current = sim = CracktroSim.create({
+              slide: "sim-sky", name: "sky",
+              model: Sim => Sim.simulator({
+                service: "cracktro.sim.examples.v1.Sky",
+                model: "fixed-step",
+                types: {
+                  State: { stars: [1, "double"] },
+                  Input: { clouds: [1, "double"], style: [2, "Style"], hue: [3, "double"], lo: [4, "double"], hi: [5, "double"], stars: [6, "double"], night: [7, "bool"] },
+                },
+                enums: { Style: ["PIXAR", "STYLE", "REAL"] },
+                state: "State", input: "Input",
+                inputs: {
+                  clouds: { label: "Clouds", min: 0, max: 1, default: 0.5, control: "knob" },
+                  style: { label: "Style", control: "knob" },
+                  hue: { label: "Colour", min: 0, max: 360, step: 1, default: 200, control: "dial" },
+                  lo: { label: "Visible spectrum", min: 380, max: 750, step: 1, default: 420, unit: "nm" },
+                  hi: { label: "High", min: 380, max: 750, step: 1, default: 700, unit: "nm" },
+                  stars: { label: "Stars", min: 0, max: 100, step: 1, default: 40, control: "fader" },
+                  night: { label: "Day/Night", default: false, control: "switch" },
+                },
+                init: () => ({ stars: 40, night: false }),
+                onInput: (s, v) => { if (v.stars !== undefined) s.stars = v.stars; if (v.night !== undefined) s.night = v.night; },
+                step() {},
+                publicState: s => ({ stars: s.night ? s.stars / 100 : 0 }),
+              }),
+              onError: () => { if (active && sim === current) status.textContent = "Could not load the simulation."; },
+            });
+            const [, kit] = await Promise.all([current.ready, CracktroSim.knobs()]);
+            if (!active || sim !== current || !kit) return;
+            panel = current.panel([
+              ["clouds", "style", "hue"],
+              [{ band: ["lo", "hi"] }, "stars"],
+              [{ name: "night", options: [{ value: false, label: "day", icon: "sun" }, { value: true, label: "night", icon: "moon" }] }],
+            ], { title: "Sky" });
+            slot.replaceChildren(panel.el);
+            current.onFrame(snapshot => {
+              if (!active || sim !== current || !snapshot.inputs) return;
+              const v = snapshot.inputs;
+              view.style.setProperty("--hue", String(v.hue));
+              view.style.setProperty("--light", String(v.night ? 18 : 62));
+              view.style.setProperty("--clouds", String(v.clouds));
+              view.style.setProperty("--stars", String(snapshot.state.stars));
+            });
+            await current.start();
+          } catch {
+            if (active && (!current || sim === current)) status.textContent = "Could not load the simulation.";
+          }
+        },
+        leave() { active = false; stop(); },
+      };
+    },
+  });
+
   // An event-driven protocol state machine driven entirely by slide steps (autostart off).
   window.CracktroDeck.slide({
     id: "sim-handshake",

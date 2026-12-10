@@ -396,7 +396,7 @@ illustrative
 
 #### Summary
 
-A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through a typed SetAgents RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals.
+A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through a typed SetAgents RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals. A hardware-style knob panel (agents knob, arrivals dial, fix-rate fader, burst button, reset) lets the reader move the threshold.
 
 #### Keywords
 

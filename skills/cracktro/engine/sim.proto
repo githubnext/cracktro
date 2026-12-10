@@ -88,6 +88,7 @@ message InputDescriptor {
   string unit = 8;
   string help = 9;
   repeated string choices = 10;
+  string control = 11;
 }
 
 message InitializeRequest {
