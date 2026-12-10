@@ -29,6 +29,7 @@ Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.jso
 | One run in depth | `gh aw audit <run> --json`, `--search "<term>"` over the unified session | a concrete episode, a turning point, a recurring obstacle |
 | Outputs | `gh api`/`gh search` filtered by footer `gh-aw-workflow-id: <id>` | PRs, issues, comments, merges, time to merge |
 | History | `git log` on the workflow, its prompt and the code it touches | evolution, breakthroughs, before/after |
+| Structure | package manifests and lock files, imports, `CODEOWNERS`, workflow `uses:` and hand-off edges | dependency, call or ownership networks for a graph slide (`graph.md`) |
 | Artifacts | generated files, reports, discussions | discovery, specificity |
 | Azure DevOps (ado-aw) | `ado-aw list`/`audit`, `az devops invoke` (GET) per `ado-pipelines.md` | runs, gate/approval/detection outcomes, attributed PRs and work items |
 

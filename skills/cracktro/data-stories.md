@@ -38,6 +38,7 @@ Default idioms per audience task below; for materially different alternatives pe
 | Flow through stages | Sorted horizontal bars with conversion labels; alluvial only if outcomes branch | Design judgement (alluvial: Rosvall & Bergstrom 2010). |
 | Counts people should feel | Unit chart (one identical icon or cell per item) | Icons that represent data cost nothing and engage (Haroz et al. 2015). |
 | Compare several states precisely | Small multiples or overlaid traces | More accurate than animation (Robertson et al. 2008). |
+| Who depends on, calls or owns what | Network graph with `focus` steps (`graph.md`); a hand-placed SVG below about 15 nodes | Design judgement. Node position is computed and carries no value; put the measure on group, size or a caption. |
 | Trend shape in a sentence | Sparkline | Sparklines have a minimum useful height (Heer et al. 2009). |
 
 Rules:
@@ -141,6 +142,7 @@ Each recipe lists its states in step order; one state is one presenter step. Rec
 | **Run variance (HOPs or quantile dotplot)** † | the mean alone → the strip of runs or the outcome loop → the share above the target ("17 of 20 runs under budget") | — |
 | **Predict, then reveal** † | the question with an empty chart and axes → pause for guesses → data tweens in → the answer in the title | — |
 | **Rescaled big number** † | the raw number → unit chart or ratio to a familiar quantity → takeaway | — |
+| **Network overview → neighborhood** † | the whole graph, its shape and node count → focus the hub with its neighbors → zoom to a cluster or bridge → caption the risk or takeaway | starter `#feature-graph` (synthetic; `graph.md`) |
 
 ## Review checklist
 

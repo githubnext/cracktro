@@ -64,7 +64,7 @@ dossier's `visualization` object and each concept's `visual` block (`storytellin
    | `memorability` | Is there one meaningful, data-tied image the audience will recall? |
    | `accessibility` | Colour-blind safe, labelled, readable at a glance, a static end state? |
    | `originality` | Does it differ from its band neighbours, tours and frequent inventory techniques (unless continuity is the point)? |
-   | `performance` | Can the runtime draw it in SVG or canvas at 60 fps with no new dependency (`perf.md`)? |
+   | `performance` | Can the runtime draw it in SVG or canvas at 60 fps with no new dependency (`perf.md`)? Large networks use the bundled graph library (`graph.md`), not a new one. |
 
 7. **Select and record.** The selected concept has no 0 and `accuracy` ≥ 2; break ties as the layout's
    preference says (`visual-language.md` §6); its `rationale` names the runner-up and why it lost. Repetition is a soft penalty: choose a familiar technique when it is clearly the

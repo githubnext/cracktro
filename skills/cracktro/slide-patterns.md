@@ -40,6 +40,7 @@ materially different visualizations.
 | "Here is what the data shows" | Measured chart that animates into evidence | `#fuzzy-schedules` `fzs`, `#week-of-daily-runs` `fzw`, `#continuous-web-accessibility` `a11y`, `#how-prs-land` |
 | "The old way vs the new way" | Side-by-side race / strike-out | `#merge-fast-unslop-daily`, `#its-ok-to-noop` `nop`, Trust the process `tp` |
 | "This scales to a fleet" | Dense canvas grid | `#hyperscale-agentics` `hyp`, `#aw-maintenance` `mnt` |
+| "Everything hangs on this" (dependencies, calls, ownership) | Story-driven graph explorer | No gh-aw reference; starter `#feature-graph` |
 | "Grade the process, not just the output" | Drillable unit chart by question | `#the-grader-catalog` `gcat` |
 | "Explore it yourself" | Clickable explorer | `#for-pms` `pm`, `#continuous-web-accessibility`, `#work-queue-modeled` |
 | "Related facets" | Static figure + fact list series | `ops-visuals.js` panels on the docs landing page (no deck slide uses it now) |
@@ -176,6 +177,12 @@ onNext() { if (!t0 || done) return false; t0 = Math.min(t0, now - (START + DUR) 
 - **Mechanics:** each → press applies the next story step to the *same* explorer and replay worker (mode, focused session, symbolic selection such as "the costliest call", time); audience changes show "Return to story" (`r`); state lives in a `&uas=` deep link. See `uas-explorer.md`.
 - **Why:** a recorded multi-agent run becomes a short sequence of claims (delegation, context pressure, a large tool result, cost, controls) without losing free exploration.
 
+### Story-driven graph explorer
+
+- **Layout:** one embedded graph viewer (`CracktroGraph.slide({ embed: true, precomputed, story })`) filling the board, a one-sentence caption per step, the toolbar quiet in a corner. Use it for dependency networks, call graphs, service maps and org or ownership maps with more than about 15 nodes; it stays smooth at thousands of nodes and edges.
+- **Mechanics:** layout is precomputed (`graph/layout.mjs`) or runs in a worker, never on the page; the viewer switches to WebGL for large graphs and bundles edges into trunks. Each → press applies the next `focus` step (overview → hub and neighbors → a cluster or bridge); full screen, search and click-to-select stay available. See `graph.md`.
+- **Why:** the overview shows scale and shape a chart cannot, and the steps turn a would-be hairball into two or three claims about specific nodes.
+
 ### Static figure + fact list series
 
 - **Layout:** SVG figure one side, kicker, heading, tag, 3–5 staggered fact rows (`--i`) and one operator note; several slides share the frame and a data object (`window.AW_OPS_VISUALS` from `ops-visuals.js`, also used on the docs landing page).
@@ -217,6 +224,7 @@ The title slide opens the talk like a demoscene intro: the name lands with a ban
 - Numbers without an `ILLUSTRATIVE`/`MEASURED` label, or measured data without a refresh path.
 - Real people, handles or avatars; copying another slide's content instead of its technique.
 - Hard-coded stage positions computed from `getBoundingClientRect` without converting from the scaled stage (draw overlays in a `viewBox 0 0 1920 1080` SVG instead).
+- Hand-placing dozens of nodes in SVG, or writing a force layout in the slide; use `graph.js` (`graph.md`), and never show a large graph without focus steps.
 
 ## From pattern to slide
 

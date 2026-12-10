@@ -62,7 +62,7 @@ Keep one primary intent per slide; list a second only when the slide also answer
 | `part-to-whole` | shares of a total | Part-to-whole | stacked-bar, unit-chart, treemap, waterfall, pie-chart |
 | `temporal` | change over time | Change over time | line-chart, timeline, calendar-heatmap, small-multiples, sparkline |
 | `flow` | movement between states or stages | Flow | sankey, funnel, flow-diagram, swimlane, waterfall |
-| `hierarchy` | nesting and containment | (Part-to-whole) | treemap, tree-diagram, network-graph |
+| `hierarchy` | nesting, containment and dependency | (Part-to-whole) | treemap, tree-diagram, network-graph |
 | `uncertainty` | how sure we are, run-to-run variance | (Todo section) | quantile-dotplot, hops, interval-plot, strip-plot |
 | `spatial` | where things are | Spatial | map, heatmap |
 
@@ -174,6 +174,17 @@ containment. Limits: area is a weak channel for precise comparison [H, Cleveland
 rectangles vanish; labels need space. Use a sorted bar chart when exact sizes matter (the FT note on
 part-to-whole: if the interest is the size of components, consider a magnitude chart [H]).
 
+**Network graph** (`network-graph`). Data: nodes and links (packages and dependencies, functions and calls,
+services and requests, teams and the code they own), from a few dozen to tens of thousands of nodes. Objective:
+who connects to whom, what everything depends on, where clusters, hubs and bridges sit. Strengths: the overall
+shape (trunks, islands, a single hub) reads at a glance, and each step can zoom into one neighborhood.
+Limits: positions are computed, not measured, so distance and area encode nothing; an overview with no story
+steps is a hairball. [A] Draw it with the graph library, not hand-placed SVG: `engine/graph.js` lays out in a
+worker, switches to WebGL for thousands of nodes and edges, bundles edges into trunks and steps through `focus`
+captions (`graph.md`). Below about 15 nodes, hand-place an SVG diagram instead; for flow volume use `sankey`, and
+for strict nesting `tree-diagram` or `treemap`. Examples: the starter's `#feature-graph` (2,400 SYNTHETIC
+packages: overview → most depended-on package → an island joined by two bridges). Evidence: no direct study [H].
+
 **Timeline** (`timeline`). Data: dated events, durations or milestones. Objective: sequence, gaps and the
 moment things changed. Strengths: position along time is familiar; events can carry cards. Limits: dense
 periods overlap; uneven event spacing can read as a rate; time scale must be labelled. Examples:
@@ -223,7 +234,6 @@ dashboard).
 | `funnel` | linear stage conversion | implies a single path |
 | `flow-diagram` | process structure, with data on edges | becomes a box diagram without data |
 | `swimlane` | hand-offs between actors over time | many lanes shrink |
-| `network-graph` | connections and clusters | hairballs past a few dozen nodes |
 | `tree-diagram` | explicit hierarchy | breadth runs out of stage |
 | `map` | location matters to the message | size of regions biases attention |
 | `big-number` | one value the audience must remember | needs a comparator (§5 perspective) |
