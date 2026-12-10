@@ -42,6 +42,14 @@ test("evidence reads the host layout and summarizes checks, with JSON opt-in", t
   assert.match(json.stderr, /1 passed, 0 failed/);
 });
 
+test("evidence ignores ANSI highlighting codes when comparing lines with the source", t => {
+  const f = fixture(t);
+  f.deck("\x1b[1;35mA\x1b[0m reproducible \x1b[38;2;121;192;255mclaim\x1b[39m.");
+  const result = f.run();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 passed, 0 failed, 1 checked/);
+});
+
 test("evidence drift fails in both human and JSON modes", t => {
   const f = fixture(t);
   f.deck("A changed claim.");

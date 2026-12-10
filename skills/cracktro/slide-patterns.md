@@ -8,7 +8,7 @@ Every reference slide, prefix and helper below comes from the **GitHub Agentic W
 
 - Watch it: https://github.github.com/gh-aw/cracktro/ ; open a reference as `https://github.github.com/gh-aw/cracktro/#<id>` (→/Space steps through it).
 - Read it: `docs/public/cracktro/deck.js` in https://github.com/github/gh-aw (slide list `.github/skills/cracktro/slides.md`). Grep for the `// <Title>:` comment or the anchor in backticks; never read the file whole.
-- Runtime vs deck code: `h`, `letters`, `resetIndex`, `font`, `evidence`, the slide parts `kbd`, `keys`, `head` and `card` (`.cr-kbd`, `.cr-keys`, `header.cr-head` with `.kicker`/`h2`/`.cr-lede`, `.cr-card` with `.cr-card-label`/`h3`; default styles at zero specificity, so deck CSS overrides them), `CracktroDeck.now()`, `CracktroDeck.reducedMotion()` and the agentic workflow kit `CracktroDeck.aw` (engines, Octicons, flow nodes, processes, concept slides and the base `fm-`/`cn-` CSS) come from `runtime.js` and exist in every deck. Everything else named here (`octicon`, `polishLoop`, `xSvg`/`xStage`/`xEsc`, `sfx`, the `.slide-head`/`gd-`/`xsv`/`du-grow` CSS) is gh-aw deck code: reimplement the idea in your own `deck.js` under your own prefixes.
+- Runtime vs deck code: `h`, `letters`, `resetIndex`, `font`, `evidence`, the slide parts `kbd`, `keys`, `head` and `card`, the ANSI code panel `ansi` (`pre.cr-ansi`, `mechanics.md` "Agentic source highlighting") (`.cr-kbd`, `.cr-keys`, `header.cr-head` with `.kicker`/`h2`/`.cr-lede`, `.cr-card` with `.cr-card-label`/`h3`; default styles at zero specificity, so deck CSS overrides them), `CracktroDeck.now()`, `CracktroDeck.reducedMotion()` and the agentic workflow kit `CracktroDeck.aw` (engines, Octicons, flow nodes, processes, concept slides and the base `fm-`/`cn-` CSS) come from `runtime.js` and exist in every deck. Everything else named here (`octicon`, `polishLoop`, `xSvg`/`xStage`/`xEsc`, `sfx`, the `.slide-head`/`gd-`/`xsv`/`du-grow` CSS) is gh-aw deck code: reimplement the idea in your own `deck.js` under your own prefixes.
 - Inside gh-aw, the reference slides are also your local `slides.md` rows; link them as `#<id>`.
 
 ## What every strong slide shares
@@ -53,7 +53,7 @@ materially different visualizations.
 
 ### Code ↔ consequence split
 
-- **Layout:** file panel left (tab with filename, numbered lines, syntax spans), resulting run/diagram right; optional footer strip (`gha-foot`) tying it to gh-aw.
+- **Layout:** file panel left (tab with filename, numbered lines, syntax spans; `CracktroDeck.ansi` renders agent-coloured code), resulting run/diagram right; optional footer strip (`gha-foot`) tying it to gh-aw.
 - **Mechanics:** tag each code line *and* each diagram part with `data-lit="<stages>"` (space-separated, so one line can light several stages). `reveal(el, LAST)` toggles `cr-reveal-lit` on matching parts and mirrors the stage on `el.dataset.step`; CSS dims everything else. No `show(s)` or hook wrapping needed (`mechanics.md` "Opt-in per-step emphasis").
 - **Why:** the eye jumps between cause and effect with no narration needed.
 

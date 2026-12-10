@@ -68,7 +68,8 @@ Run from the host checkout. It finds every `evidence: {...}` and
 file (local git objects, else `gh api` raw) and compares each line. Drift, stale
 or missing evidence exits non-zero, including with `--json`; an empty deck
 reports zero checked. A missing layout is an error, never a fallback to
-a framework-specific deck path. It only sees inline object literals: an excerpt held in
+a framework-specific deck path. ANSI highlighting codes in `lines` (`mechanics.md` "Agentic source highlighting")
+are ignored by the comparison. It only sees inline object literals: an excerpt held in
 a variable (`evidence: ev`) is not checked, so write
 `const ev = { evidence: {...} }.evidence;` when a slide reuses one.
 
