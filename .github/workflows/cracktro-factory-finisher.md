@@ -65,6 +65,7 @@ jobs:
     needs: [agent, finisher_prefilter]
     runs-on: ubuntu-latest
     outputs:
+      ready: ${{ steps.selection.outputs.ready }}
       run_attempt: ${{ steps.selection.outputs.run_attempt }}
     permissions:
       actions: read
@@ -85,7 +86,7 @@ jobs:
           BASE_SHA: ${{ needs.finisher_prefilter.outputs.base_sha }}
         run: node .github/scripts/factory-finisher.mjs publish "$PR_NUMBER" "$FINGERPRINT" "$BASE_SHA"
   safe_outputs:
-    if: needs.finisher_recheck.result == 'success' && needs.finisher_recheck.outputs.run_attempt == github.run_attempt
+    if: needs.finisher_recheck.result == 'success' && needs.finisher_recheck.outputs.ready == 'true' && needs.finisher_recheck.outputs.run_attempt == github.run_attempt
 safe-outputs:
   needs: [finisher_prefilter, finisher_recheck]
   body-footer: "<!-- cracktro-factory-finisher:${{ needs.finisher_prefilter.outputs.fingerprint }} -->"

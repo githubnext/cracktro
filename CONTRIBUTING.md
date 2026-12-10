@@ -218,9 +218,11 @@ repository must allow Actions to create pull requests. No Copilot assignment
 token or assignment to the Copilot coding agent is required.
 
 The researcher uses read-only GitHub MCP searches to check issue and PR history
-before proposing a reproducible, nonduplicate issue. The Dreamer uses read-only
-Actions run metadata and past improvement issues to propose one evidence-backed
-factory improvement; it does not need shell access or workflow log downloads.
+before proposing a reproducible, nonduplicate issue. It can list tracked files
+and run existing tests or syntax checks, but cannot create probes. The Dreamer
+runs only in public repositories; a runner step obtains a bounded sample from
+the anonymous public Actions API. The agent can check past improvement issues
+but does not get workflow logs, authenticated Actions reads, or shell access.
 Neither starts implementation. A repository writer can authorize consideration
 of a specific issue with the `cracktro:implement` label. Create it and the
 optional pause label if missing:
@@ -275,7 +277,9 @@ request human follow-up for failed or unverified CI or unanswered writer feedbac
 most two distinct fingerprinted handoffs per PR. Keep its bot comments intact;
 deleting them also deletes the deduplication record. GH-AW's separate failure
 and incomplete-run diagnostics can create tracking issues in addition to the
-normal outputs.
+normal outputs. A changed or blocked publication recheck skips the comment
+without failing the run; an error fetching or validating the recheck still
+fails it.
 
 PRs created with `GITHUB_TOKEN` may have workflow runs awaiting maintainer
 approval. Approve any pending runs and verify CI on the final PR SHA before

@@ -86,6 +86,7 @@ test("persists fingerprints, refuses duplicates, rechecks changes and stops afte
 
 test("finisher metadata paginates threads, verifies reviewers and fails closed on incomplete reads", async () => {
   let incomplete = false;
+  let activeRuns = [];
   const calls = [];
   const pr = state().pr;
   const fetchImpl = async (url, options) => {
@@ -100,7 +101,7 @@ test("finisher metadata paginates threads, verifies reviewers and fails closed o
     else if (path === "/repos/o/r/issues/7/comments" || path === "/repos/o/r/pulls/7/comments"
         || path === "/repos/o/r/pulls/7/reviews") data = [];
     else if (path === "/repos/o/r/collaborators/reviewer/permission") data = { permission: "write" };
-    else if (path.endsWith("/actions/runs")) data = { workflow_runs: [] };
+    else if (path.endsWith("/actions/runs")) data = { workflow_runs: activeRuns };
     else if (path.endsWith("/actions/workflows/ci.yml/runs")) {
       data = { workflow_runs: [{ ...ci, conclusion: "success", head_sha: sha, event: "pull_request",
         pull_requests: [{ number: 7 }] }] };
@@ -119,12 +120,18 @@ test("finisher metadata paginates threads, verifies reviewers and fails closed o
   assert.equal(result.ready, true);
   assert.equal(calls.filter(path => path === "/graphql").length, 2);
   assert.ok(calls.includes("/repos/o/r/collaborators/reviewer/permission"));
+  activeRuns = [{ id: 3, path: ".github/workflows/other.yml", status: "in_progress" }];
+  const recheck = await reader.select({
+    prNumber: 7, runId: 99, now, expectedBaseSha: baseSha, expectedFingerprint: result.fingerprint,
+  });
+  assert.deepEqual(recheck, { ready: false, reason: "Another workflow is active; PR activity cannot be reconciled." });
   incomplete = true;
   await assert.rejects(reader.select({ prNumber: 7, runId: 99, now }), /Incomplete review-thread metadata/);
 });
 
 test("compiled publication requires a successful recheck and trusted issue or PR selection", () => {
-  const workflow = name => readFileSync(new URL(`../workflows/${name}.lock.yml`, import.meta.url), "utf8");
+  const workflow = name => readFileSync(new URL(`../workflows/${name}.lock.yml`, import.meta.url), "utf8")
+    .replaceAll("\r\n", "\n");
   const job = (text, name) => {
     const match = text.match(new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=^  [\\w-]+:\\n|(?![\\s\\S]))`, "m"));
     assert.ok(match, `missing ${name} job`);
@@ -143,6 +150,9 @@ test("compiled publication requires a successful recheck and trusted issue or PR
     if (name !== "daily-cracktro-accessibility") assert.match(output, new RegExp(`- ${prefilter}\\b`));
     assert.match(job(workflow(name), prefilter), /ref: \$\{\{ github\.sha \}\}/);
   }
+  const finisher = workflow("cracktro-factory-finisher");
+  assert.match(job(finisher, "safe_outputs"), /needs\.finisher_recheck\.outputs\.ready == 'true'/);
+  assert.match(job(finisher, "finisher_recheck"), /ready: ["']?\$\{\{ steps\.selection\.outputs\.ready \}\}/);
   const implementation = workflow("cracktro-factory-implement");
   assert.match(job(implementation, "factory_claim"), /name: Factory-claim-\$\{\{ needs\.factory_prefilter\.outputs\.issue_number \}\}/);
   assert.match(job(implementation, "agent"), /- factory_claim\b/);
@@ -173,7 +183,7 @@ test("compiled reviewer skips integrity denials without bypassing GitHub MCP or 
 
 test("compiled factory discovery uses read-only GitHub MCP without requiring gh or the introspection server", () => {
   for (const [name, readTools] of [
-    ["cracktro-factory-dreamer", ["actions_list", "search_issues"]],
+    ["cracktro-factory-dreamer", ["search_issues"]],
     ["cracktro-factory-research", ["search_issues", "search_pull_requests"]],
   ]) {
     const lock = readFileSync(new URL(`../workflows/${name}.lock.yml`, import.meta.url), "utf8");
@@ -184,6 +194,13 @@ test("compiled factory discovery uses read-only GitHub MCP without requiring gh 
     assert.match(lock, /^\s+GH_AW_GITHUB_MIN_INTEGRITY: 'approved'$/m);
     assert.match(lock, /^\s+GH_AW_GITHUB_REPOS: '\$\{\{ github\.repository \}\}'$/m);
   }
+});
+
+test("compiled Dreamer reads run metadata without exposing authenticated Actions tools", () => {
+  const lock = readFileSync(new URL("../workflows/cracktro-factory-dreamer.lock.yml", import.meta.url), "utf8");
+  assert.match(lock, /github\.event\.repository\.private == false/);
+  assert.doesNotMatch(lock, /^\s+actions: read$/m);
+  assert.match(lock, /https:\/\/api\.github\.com\/repos\/\$\{REPOSITORY\}\/actions\/runs\?status=completed/);
 });
 
 test("compiled accessibility publication permits scanner fixes and persists memory to a namespaced branch", () => {

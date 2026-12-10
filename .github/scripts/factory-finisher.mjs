@@ -243,7 +243,6 @@ async function main() {
   }
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Factory finisher: ${result.reason}\n`);
   console.log(result.reason);
-  if (phase === "publish" && !result.ready) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
