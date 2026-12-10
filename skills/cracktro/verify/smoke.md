@@ -17,7 +17,9 @@ Use the URL and port printed by the preview server, not a guessed `docs/` path.
 This command reuses `verify/shoot.mjs`'s browser harness: an existing optional
 `playwright`, `@playwright/test` or `playwright-core` installation resolved from
 the current project, the skill or global npm (including `@playwright/cli`).
-Use its existing Chromium install or set `CHROME_PATH` to an existing browser.
+Use its existing Chromium install; if it is missing, the tools try installed
+Google Chrome and report that fallback on stderr. Set `CHROME_PATH` to select a
+specific existing browser instead (an explicit path is not automatically replaced).
 Missing packages or a browser are blocked checks; nothing installs automatically.
 See `node <skill-dir>/verify/smoke.mjs --help`.
 
@@ -32,8 +34,19 @@ command. Exit 0 means success; exit 1 means a failed check or missing prerequisi
 This is a minimal navigation check, not an editorial, overflow, step-by-step,
 network-idle, audio playback or visual regression test. It checks the runtime
 slide list, not whether an omitted source slide was meant to be included.
-Use `verify/shoot.mjs` for every consumed step and `verify/overflow.mjs` for
-stage bounds.
+Use the step walk to check every initial frame and consumed step for console
+and uncaught page errors, and optionally save screenshots:
+
+```bash
+node <skill-dir>/verify/walk.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/
+node <skill-dir>/verify/walk.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/ --out screenshots
+```
+
+Walk prints each position and the runtime step indicator when available. It
+uses reduced motion and settled states, not animation sub-steps; `--max-steps`
+limits a misbehaving slide. Pass slide ids to select a subset. See `--help`.
+Use `verify/overflow.mjs` for stage bounds and `verify/diagnose.mjs` for
+animation sub-steps.
 
 ## Voice remains a separate contract
 
