@@ -63,8 +63,10 @@ talk content.
   repository. Never infer a version from HEAD or the latest release.
 - The scaffold stamps that tag into the deck's `runtime.js`; the runtime-only
   release bundle stamps its own tag. Pages read it as `CracktroDeck.release`
-  (`{ repo, tag }`, `null` when unversioned); `grep cracktro-release
-  <deck>/runtime.js` shows it without a browser.
+  (`{ repo, tag }`, `null` when unversioned); the slide map (G) shows it beside
+  its heading as `cracktro <tag>`, linked to the release, or
+  `cracktro unversioned`; `grep cracktro-release <deck>/runtime.js` shows it
+  without a browser.
 
 ## Agent navigation and maintenance
 

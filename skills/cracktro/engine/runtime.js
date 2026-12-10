@@ -3024,6 +3024,8 @@
   .smp-h { flex: 1; margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
   .smp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
   .smp-bar .smp-scheme:disabled { opacity: .5; cursor: not-allowed; }
+  .smp-ver { font: 500 12px/1 var(--mono); color: #9198a1; text-decoration: none; }
+  a.smp-ver:hover { text-decoration: underline; text-underline-offset: .15em; }
   .smp-bar .smp-a11y {
     min-block-size: 44px; padding: 6px; border: 0; background: transparent; color: inherit;
     font: 600 .875rem/1.3 var(--sans); text-decoration: underline; text-underline-offset: .15em;
@@ -3059,7 +3061,7 @@
   body.light .smp-t { background: #ffffff; border-color: #9ea7b3; border-left-color: var(--c); }
   body.light .smp-t.hd { background: transparent; }
   body.light .smp-t:hover { background: #eaeef2; }
-  body.light .smp-h, body.light .smp-t b, body.light .smp-l small { color: #59636e; }
+  body.light .smp-h, body.light .smp-ver, body.light .smp-t b, body.light .smp-l small { color: #59636e; }
   body.light .smp-l { color: #1f2328; }
   /* tours: dimmed tiles are outside the current tour; the tours list sits at the very bottom of the map */
   .smp-t.out { opacity: .35; }
@@ -7841,6 +7843,10 @@
         "div",
         { class: "smp-bar" },
         smpHead,
+        // which Cracktro runtime this deck runs: the stamped release tag, or "unversioned" (never guessed from HEAD)
+        RELEASE
+          ? h("a", { class: "smp-ver", href: `https://github.com/${RELEASE.repo}/releases/tag/${RELEASE.tag}`, target: "_blank", rel: "noopener", title: `Cracktro ${RELEASE.tag} release notes` }, `cracktro ${RELEASE.tag}`)
+          : h("span", { class: "smp-ver", title: "An unversioned Cracktro runtime: a source checkout or a copy without a release stamp" }, "cracktro unversioned"),
         accessibilityLauncher ? h("button", {
           class: "smp-a11y", type: "button", "aria-haspopup": "dialog", "aria-controls": accessibility.id,
           title: "Open accessibility settings (Enter or Space)", onclick: () => accessibility.showModal(),

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
+import { stampRuntime } from "../release.mjs";
 
 const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
@@ -141,7 +142,8 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
   ]);
   const server = createServer((req, res) => {
-    const script = req.url === "/runtime.js" ? runtime : req.url === "/pdf.js" ? pdf : starter.get(req.url);
+    if (req.url === "/stamped") return res.setHeader("Content-Type", "text/html"), res.end(html.replace('src="/runtime.js"', 'src="/stamped.js"'));
+    const script = req.url === "/runtime.js" ? runtime : req.url === "/stamped.js" ? stampRuntime(runtime, "v1.2.3") : req.url === "/pdf.js" ? pdf : starter.get(req.url);
     res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
     res.end(script || (req.url.startsWith("/tutorial?") ? `<!doctype html><meta charset="utf-8">
       <div id="cracktro-loader">Loading</div>
@@ -1366,6 +1368,14 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     await t.test("an unversioned source runtime exposes a null release", async () => {
       const p = await page("#first");
       assert.equal(await p.evaluate(() => CracktroDeck.release), null);
+      assert.equal(await p.evaluate(() => document.querySelector(".cr-smp-bar .cr-smp-ver").textContent), "cracktro unversioned");
+    });
+    await t.test("the slide map names and links the stamped release", async () => {
+      const p = await page("stamped#first");
+      assert.deepEqual(await p.evaluate(() => {
+        const v = document.querySelector(".cr-smp-bar .cr-smp-ver");
+        return [CracktroDeck.release?.tag, v.tagName, v.textContent, v.getAttribute("href")];
+      }), ["v1.2.3", "A", "cracktro v1.2.3", "https://github.com/githubnext/cracktro/releases/tag/v1.2.3"]);
     });
   } finally {
     await browser.close();
