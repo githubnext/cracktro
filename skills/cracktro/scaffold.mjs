@@ -128,7 +128,7 @@ export const ENGINE = [
   "msagl.js",
   "msagl-LICENSE.txt",
   // Synthetic dependency graph shown by #feature-graph, with its layout precomputed (written by graph/synthetic.mjs).
-  "assets/graph/synthetic-deps.layout.json",
+  "assets/graph/synthetic-deps.layout.cgl",
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

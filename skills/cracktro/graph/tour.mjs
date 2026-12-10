@@ -3,7 +3,7 @@
 // spec against a precomputed layout (graph/layout.mjs output) into a `cracktro-graph-tour` JSON, with shortest drawn
 // paths, MSAGL curve routes for the camera and pageRank-ranked stops. See graph.md.
 //
-//   node graph/tour.mjs <layout.json> <tour-spec.json> [--out <tour.json>] [--check]
+//   node graph/tour.mjs <layout.cgl|layout.json> <tour-spec.json> [--out <tour.json>] [--check]
 //
 // The spec is an array of stops or { stops, directed }. The tour records a key of the layout and the spec
 // (CracktroGraph.tourKey); a slide reuses it while it matches the layout and recompiles it in its worker when not.
@@ -24,7 +24,7 @@ export function run(argv = process.argv.slice(2), log = console.log) {
   }
   if (o.help || o.files.length !== 2) { log(readFileSync(new URL(import.meta.url), "utf8").split("\n").filter(l => l.startsWith("//")).map(l => l.slice(3)).join("\n")); return o.help ? 0 : 2; }
   const [layoutFile, specFile] = o.files;
-  const layout = Graph.validateLayout(JSON.parse(readFileSync(layoutFile, "utf8")));
+  const layout = Graph.validateLayout(Graph.decodeLayout(readFileSync(layoutFile)));
   const spec = JSON.parse(readFileSync(specFile, "utf8"));
   if (o.check) {
     if (!o.out) throw new Error("--check needs --out <tour.json>");

@@ -1,6 +1,6 @@
 // A massive graph, laid out by the vendored MSAGL engine and drawn by Cracktro's own viewer (engine/graph.js, graph.md).
 // The data is a SYNTHETIC package ecosystem from graph/synthetic.mjs; its layout is precomputed into
-// engine/assets/graph/synthetic-deps.layout.json, so the slide only fetches JSON and never runs layout on stage.
+// engine/assets/graph/synthetic-deps.layout.cgl, so the slide only fetches that packed layout and never runs layout on stage.
 // graph.js loads beside runtime.js on first entry, so decks that never show this slide never fetch it (CSS in .ct-graph-*).
 (() => {
   const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
@@ -66,7 +66,7 @@
           inner = /** @type {any} */ (window).CracktroGraph.slide({
             id: "feature-graph",
             group: "features",
-            precomputed: new URL("assets/graph/synthetic-deps.layout.json", base()).href,
+            precomputed: new URL("assets/graph/synthetic-deps.layout.cgl", base()).href,
             skin: "deck",
             tour: TOUR,
             embed: true,
