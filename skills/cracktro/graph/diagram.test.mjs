@@ -183,6 +183,75 @@ test("bundled routing honours edgePadding and reports edges MSAGL left unrouted"
   assert.ok(bad.diagnostics.some(d => /^4 of 4 edges were not routed .*edgePadding below nodeSep \/ 2/.test(d)), bad.diagnostics.join("; "));
 });
 
+const FIXED = {
+  title: "Connections around slide artwork",
+  placement: "fixed",
+  frame: { w: 800, h: 440, pad: 100, maxScale: 0.5 },
+  nodes: [
+    { id: "a", x: 30.125, y: 60, w: 100, h: 48 },
+    { id: "b", x: 30, y: 185, w: 100, h: 48 },
+    { id: "c", x: 30, y: 310, w: 100, h: 48 },
+    { id: "panel", x: 260, y: 100, w: 250, h: 240 },
+    { id: "out", x: 660, y: 185, w: 110, h: 48 },
+  ],
+  edges: [["a", "out"], { source: "b", target: "out", step: 1, class: "focus" }, ["c", "out"]],
+  options: { edgePadding: 8, edgeSeparation: 4 },
+};
+
+test("fixed placement bundles routes around existing artwork without translating or fitting it", () => {
+  const D = layoutDiagram(FIXED);
+  assert.equal(D.engine.routing, "bundled");
+  assert.equal(D.scale, 1);
+  assert.equal(D.viewBox, "0 0 800 440");
+  assert.deepEqual(D.nodes.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })), FIXED.nodes);
+  assert.deepEqual(D.diagnostics, []);
+  assert.deepEqual(D, layoutDiagram(FIXED), "repeating a bake with the same source is deterministic");
+  const onBoundary = ([x, y], n) => x >= n.x - 0.1 && x <= n.x + n.w + 0.1 && y >= n.y - 0.1 && y <= n.y + n.h + 0.1 &&
+    Math.min(Math.abs(x - n.x), Math.abs(x - n.x - n.w), Math.abs(y - n.y), Math.abs(y - n.y - n.h)) < 0.1;
+  for (const [i, e] of D.edges.entries()) {
+    assert.ok(onBoundary(e.start, FIXED.nodes[i]) && onBoundary(e.end, FIXED.nodes.at(-1)));
+    assert.ok(e.head && e.length > 0);
+  }
+  const [a, b] = D.edges;
+  assert.ok(a.mid[0] > 260 && a.mid[0] < 510 && a.mid[1] < 100);
+  assert.ok(b.mid[0] > 260 && b.mid[0] < 510 && b.mid[1] < 100);
+  assert.ok(Math.abs(a.mid[1] - b.mid[1]) < 12, "two paths share the upper channel");
+  assert.deepEqual([b.step, b.class], [1, "focus"]);
+  const spline = layoutDiagram({ ...FIXED, options: { ...FIXED.options, routing: "spline" } });
+  assert.deepEqual(spline.nodes, D.nodes);
+  assert.notEqual(spline.edges[1].d, b.d);
+  const moved = layoutDiagram({
+    ...FIXED,
+    nodes: FIXED.nodes.map(n => n.id === "panel" ? { ...n, y: 124 } : n),
+  });
+  assert.equal(moved.nodes[3].y, 124);
+  assert.deepEqual(moved.nodes.slice(0, 3), D.nodes.slice(0, 3));
+  assert.notEqual(moved.edges[1].d, b.d, "moving an obstacle reroutes the same edge");
+  const straight = layoutDiagram({ ...FIXED, options: { routing: "straight" } });
+  assert.ok(straight.diagnostics.some(d => /edge b -> out passes through node panel/.test(d)));
+});
+
+test("fixed routing CLI previews and bakes routes, but does not bake failed routes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-fixed-"));
+  try {
+    const spec = join(dir, "spec.json"), svg = join(dir, "preview.svg"), layout = join(dir, "layout.js");
+    const quiet = () => {};
+    writeFileSync(spec, JSON.stringify(FIXED));
+    assert.equal(run([spec, "--emit", "svg", "--out", svg], quiet, quiet), 0);
+    assert.match(readFileSync(svg, "utf8"), /<rect [^>]*x="30\.125" y="60"/);
+    assert.equal(run([spec, "--emit", "layout", "--out", layout], quiet, quiet), 0);
+    const L = new Function(`return (\n${readFileSync(layout, "utf8")})`)();
+    assert.equal(L.nodes.a.x, 30.125);
+    assert.equal(L.edges[1].d, layoutDiagram(FIXED).edges[1].d);
+    assert.throws(() => layoutDiagram({ ...FIXED, edges: [["a", "missing"]] }), /unknown endpoint missing/);
+    assert.throws(() => layoutDiagram({ ...FIXED, nodes: [{ ...FIXED.nodes[0], w: 0 }], edges: [] }), /positive w\/h/);
+    const baked = readFileSync(layout, "utf8");
+    writeFileSync(spec, JSON.stringify({ ...FIXED, options: { edgePadding: 70 } }));
+    assert.throws(() => run([spec, "--emit", "layout", "--out", layout], quiet, quiet), /fixed routing:.*clearance/);
+    assert.equal(readFileSync(layout, "utf8"), baked);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("the #feature-diagram starter slide bakes the current layout of graph/feature-diagram.json", () => {
   const spec = JSON.parse(readFileSync(new URL("./feature-diagram.json", import.meta.url), "utf8"));
   const slide = readFileSync(new URL("../starter/deck/feature-diagram.js", import.meta.url), "utf8");

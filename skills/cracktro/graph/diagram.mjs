@@ -9,13 +9,15 @@
 // JS object literal, for a slide that draws its own cards and connectors; js prints a ready-made CracktroDeck `s(...)`
 // SVG expression; svg writes a standalone preview to look at before baking.
 //
-// Spec: { title, nodes: [id | { id, label, shape, group, w, h, step, lit, class }],
+// Spec: { title, placement: "auto" | "fixed", nodes: [id | { id, label, shape, group, x, y, w, h, step, lit, class }],
 //         edges: [[source, target, label?] | { source, target, label, step, lit, class, directed }], directed,
 //         options: { algorithm, routing, direction, nodeSep, layerSep, shape, padding, minWidth, minHeight, simplify, edgePadding, edgeSeparation,
 //                    arrowLength, fontSize, charWidth, lineHeight },
 //         frame: { w, h, pad, maxScale, minFont, align } }
 // Shapes: box, round, circle, diamond, point; "ellipse" is drawn as round. Labels may contain "\n".
 // Sizes in options are slide pixels at scale 1; the result is scaled down to fit the frame.
+// With placement: "fixed", give every node its rectangular bounds (top-left x/y, w/h). Only edges are routed
+// (bundled by default); no movement, scaling or centering. Preview with svg and bake with layout.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Graph, msagl } from "./layout.mjs";
@@ -133,6 +135,23 @@ export function edgeRoute(d) {
 const litSteps = v => (Array.isArray(v) ? v : [v]).join(" ");
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+// Intersect the segment's parameter interval with the open x and y ranges of the inset obstacle.
+function crossesBox(a, b, { x, y, w, h }) {
+  const inset = Math.min(1, w / 4, h / 4);
+  let lo = 0, hi = 1;
+  for (const [i, min, max] of [[0, x + inset, x + w - inset], [1, y + inset, y + h - inset]]) {
+    const d = b[i] - a[i];
+    if (!d) {
+      if (a[i] <= min || a[i] >= max) return false;
+      continue;
+    }
+    const t = (min - a[i]) / d, u = (max - a[i]) / d;
+    lo = Math.max(lo, Math.min(t, u));
+    hi = Math.min(hi, Math.max(t, u));
+  }
+  return lo < hi;
+}
+
 /**
  * Spec (see the header) -> { format, version, title, frame, viewBox, scale, fontSize, edgeFontSize, lineHeight, box,
  * nodes: [{ id, label, lines, shape, x, y, w, h, cx, cy, rx?, group?, class?, step?, lit? }],
@@ -143,13 +162,18 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
  */
 export function layoutDiagram(spec, { measure } = {}) {
   if (!spec || typeof spec !== "object") throw new Error("diagram: spec must be an object");
+  const placement = spec.placement ?? "auto";
+  if (!["auto", "fixed"].includes(placement)) throw new Error(`diagram: unknown placement ${placement}`);
+  const fixed = placement === "fixed";
   const frame = { ...DEFAULTS.frame, ...spec.frame };
   const options = { ...DEFAULTS.options, ...spec.options };
   if (!(frame.w > 0 && frame.h > 0)) throw new Error("diagram: frame.w and frame.h must be positive");
+  if (fixed && ![frame.w, frame.h].every(Number.isFinite)) throw new Error("fixed routing: frame.w and frame.h must be finite numbers");
   const fontSize = options.fontSize;
   const opts = {};
   for (const k of LAYOUT_KEYS) if (options[k] != null) opts[k] = options[k];
   if (opts.arrowLength == null) opts.arrowLength = r1(fontSize * 0.6);
+  if (fixed && opts.edgeSeparation == null) opts.edgeSeparation = 2;
   // MSAGL's defaults suit 14px labels; slides need room in proportion to the label size.
   if (opts.nodeSep == null) opts.nodeSep = r1(fontSize);
   if (opts.layerSep == null) opts.layerSep = r1(fontSize * 2.5);
@@ -164,25 +188,32 @@ export function layoutDiagram(spec, { measure } = {}) {
   const diagnostics = [];
   const noEllipse = (shape, where) => { if (shape !== "ellipse") return shape; diagnostics.push(`${where}: ellipse drawn as round (avoid ellipses on slides)`); return "round"; };
   if (opts.shape) opts.shape = noEllipse(opts.shape, "options.shape");
-  const nodesIn = (spec.nodes || []).map(n => n && typeof n === "object" && n.shape ? { ...n, shape: noEllipse(n.shape, `node ${n.id}`) } : n);
-  const L = Graph.layoutSync(msagl(), { nodes: nodesIn, edges: spec.edges || [], directed: spec.directed }, opts);
+  const nodesIn = fixed ? spec.nodes : (spec.nodes || []).map(n => n && typeof n === "object" && n.shape ? { ...n, shape: noEllipse(n.shape, `node ${n.id}`) } : n);
+  const L = fixed
+    ? Graph.routeFixedSync(msagl(), { nodes: nodesIn, edges: spec.edges, directed: spec.directed }, opts)
+    : Graph.layoutSync(msagl(), { nodes: nodesIn, edges: spec.edges || [], directed: spec.directed }, opts);
   diagnostics.push(...L.diagnostics);
   if (!spec.title) diagnostics.push("no title: give the diagram a title for its accessible name");
   const pad = frame.pad || 0, bb = L.bbox;
   const room = { w: frame.w - 2 * pad, h: frame.h - 2 * pad };
   const scale = Math.min(frame.maxScale ?? 1, bb.w > 0 ? room.w / bb.w : Infinity, bb.h > 0 ? room.h / bb.h : Infinity);
-  const k = isFinite(scale) ? scale : 1;
-  const ox = pad + (frame.align === "start" ? 0 : (room.w - bb.w * k) / 2), oy = pad + (frame.align === "start" ? 0 : (room.h - bb.h * k) / 2);
-  const at = ([x, y]) => [ox + (x - bb.x) * k, oy + (y - bb.y) * k];
+  const k = !fixed && isFinite(scale) ? scale : 1;
+  const ox = fixed ? bb.x : pad + (frame.align === "start" ? 0 : (room.w - bb.w * k) / 2);
+  const oy = fixed ? bb.y : pad + (frame.align === "start" ? 0 : (room.h - bb.h * k) / 2);
+  const at = fixed ? p => p : ([x, y]) => [ox + (x - bb.x) * k, oy + (y - bb.y) * k];
+  if (fixed && (bb.x < 0 || bb.y < 0 || bb.x + bb.w > frame.w || bb.y + bb.h > frame.h)) {
+    diagnostics.push("fixed bounds or routes extend outside the frame and may clip: verify the viewBox and artwork bounds");
+  }
   if (fontSize * k < frame.minFont) diagnostics.push(`labels shrink to ${r1(fontSize * k)}px (below minFont ${frame.minFont}px) to fit ${frame.w}x${frame.h}: split the diagram, shorten labels or switch direction`);
 
   const nodes = L.nodes.map(n => {
     const [cx, cy] = at([n.x, n.y]), w = n.w * k, h = n.h * k;
     const o = { id: n.id, label: n.label, lines: String(n.label).split("\n"), shape: n.shape, x: r1(cx - w / 2), y: r1(cy - h / 2), w: r1(w), h: r1(h), cx: r1(cx), cy: r1(cy) };
-    if (n.shape === "box") o.rx = r1(3 * k);
+    const x = extras.get(n.id);
+    if (fixed) Object.assign(o, { x: x.x, y: x.y, w: x.w, h: x.h, cx, cy });
+    if (!fixed && n.shape === "box") o.rx = r1(3 * k);
     if (n.shape === "round") o.rx = r1(Math.min(n.h / 2, 12) * k);
     if (n.group != null) o.group = n.group;
-    const x = extras.get(n.id);
     if (x?.class) o.class = String(x.class);
     if (x?.step != null) o.step = x.step;
     if (x?.lit != null) o.lit = litSteps(x.lit);
@@ -210,9 +241,10 @@ export function layoutDiagram(spec, { measure } = {}) {
   // straight centre lines); a slide must not show either.
   const inside = (p, n) => p[0] > n.x + 1 && p[0] < n.x + n.w - 1 && p[1] > n.y + 1 && p[1] < n.y + n.h - 1;
   for (const e of edges) {
-    const pts = flatten(e.segments.map(([c, ...v]) => [c, ...v]), 8);
-    const hit = nodes.find(n => n.id !== e.source && n.id !== e.target && pts.some(p => inside(p, n)));
-    if (hit) diagnostics.push(`edge ${e.source} -> ${e.target} passes through node ${hit.id}: lower edgePadding, widen nodeSep/layerSep or try routing spline`);
+    const pts = flatten(e.segments, fixed ? 32 : 8);
+    const hit = nodes.find(n => n.id !== e.source && n.id !== e.target &&
+      (fixed ? pts.some((p, i) => i > 0 && crossesBox(pts[i - 1], p, n)) : pts.some(p => inside(p, n))));
+    if (hit) diagnostics.push(`edge ${e.source} -> ${e.target} passes through node ${hit.id}: ${fixed ? "check the box bounds, adjust clearances or try routing spline" : "lower edgePadding, widen nodeSep/layerSep or try routing spline"}`);
   }
 
   const groups = [], gpad = fontSize * k * 0.5;
