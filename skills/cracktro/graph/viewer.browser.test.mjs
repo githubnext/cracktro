@@ -181,7 +181,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         for (let i = 0; i < 100 && mv.textures().loaded + mv.textures().failed < 2; i++) await new Promise(r => setTimeout(r, 50));
         const mgl = mv.el.querySelector("canvas").getContext("webgl"), mc = mv.camera(), mr = mv.el.getBoundingClientRect();
         const at = id => { const n = ml.nodes.find(x => x.id === id); return [(n.x - mc.x) * mc.k + mr.width / 2, (n.y - mc.y) * mc.k + mr.height / 2]; };
-        mv.resize(); await new Promise(r => requestAnimationFrame(r));
+        mv.select("mona"); mv.resize(); await new Promise(r => requestAnimationFrame(r));
         const pixel = id => { const [x, y] = at(id), d = mgl.drawingBufferWidth / mr.width, p = new Uint8Array(4); mgl.readPixels(Math.round(x * d), Math.round(mgl.drawingBufferHeight - y * d), 1, 1, mgl.RGBA, mgl.UNSIGNED_BYTE, p); return [...p]; };
         const red = p => p[0] > 200 && p[1] < 60 && p[2] < 60 && p[3] > 200;
         out.media = { textures: mv.textures(), avatar: red(pixel("mona")), fallback: !red(pixel("gone")) && pixel("gone")[3] > 0, evb: mv.el.querySelectorAll(".cr-evb").length };
