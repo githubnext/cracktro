@@ -33,6 +33,14 @@ test("common skill guidance covers commit identity and early delegation", () => 
   assert.match(skill, /do not wait for compaction/);
 });
 
+test("the skill routes GitHub mining to a bundled guide before deck setup", () => {
+  const router = new URL("./SKILL.md", import.meta.url);
+  const [beforeLayout] = readFileSync(router, "utf8").split(/^## Deck layout\b/m);
+  const route = beforeLayout.match(/\]\((github-usage-mining\.md)\)/);
+  assert.ok(route, "link the guide before requiring a deck layout");
+  assert.ok(existsSync(new URL(route[1], router)), "ship the linked guide with the skill");
+});
+
 test("layout release is shared by on-demand and CI installs", () => {
   assert.match(setup, /^release: vMAJOR\.MINOR\.PATCH$/m);
   assert.match(setup, /gh skill install githubnext\/cracktro skills\/cracktro@<release> --agent universal --force/);

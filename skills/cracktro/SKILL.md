@@ -1,10 +1,19 @@
 ---
 name: cracktro
-description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first use, discover the repository's docs layout and generate a default deck of its agentic workflows.
+description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows. Mine GitHub issues and pull requests for workflow metrics such as time to merge.
 license: MIT
 ---
 
 # Cracktro talk deck
+
+## Route the request
+
+For GitHub issue or PR usage patterns (time to merge, review wait, backlog),
+load [github-usage-mining.md](github-usage-mining.md). For an analysis-only
+report, skip deck setup and authoring below. For slide evidence, mine the
+metrics with that guide and follow the deck workflow.
+
+## Deck workflow
 
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents.
 
@@ -170,6 +179,7 @@ talk content.
 | `content-rules.md` | Public copy, data, people, images or links; links to the separate gh-aw-only historical appendix. |
 | `workflow-prompts.md` | Optional `/agentic-workflows` prompt lines and phone dialogs. |
 | `data-refresh.md` | Reproducible measurements and per-slide refresh plans. |
+| `github-usage-mining.md` | Mining GitHub issue and PR lifecycle metrics for a report or slide. |
 | `ado-pipelines.md` | Inventorying or mining Azure DevOps agentic pipelines compiled by ado-aw (`# @ado-aw` lock files). |
 | `refresh/evidence.md` | Creating, checking, mining or re-pinning Show evidence excerpts. |
 | `brand.md`, `theme.md` | Colour, contrast, skins, typography, glows and gradients. |
