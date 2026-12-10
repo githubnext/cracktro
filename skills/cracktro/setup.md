@@ -38,9 +38,10 @@ release and replace `vX.Y.Z` below with its exact tag. For a reinstall, use
 the release pinned in `.github/cracktro.md`; for an upgrade, use the reviewed
 target tag.
 
-Run this from the consuming repository root in a POSIX shell. Git fetches only
-the exact tag without prompting or using a credential helper or extra HTTP
-headers. `gh` then installs from the temporary checkout, not from the GitHub API.
+Run this from the consuming repository root in a POSIX shell. The temporary
+Git checkout ignores inherited Git configuration (including URL-scoped
+credential headers) and disables credential prompts. `gh` then installs from
+that checkout, not from the GitHub API.
 If the fetch or install fails, stop and report the error; don't substitute a
 branch or an unverified source.
 
@@ -50,11 +51,15 @@ branch or an unverified source.
   release=vX.Y.Z
   checkout=$(mktemp -d)
   trap 'rm -rf -- "$checkout"' EXIT
-  git -C "$checkout" init --quiet
-  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS= git -C "$checkout" \
-    -c credential.helper= -c http.extraHeader= \
-    fetch --quiet --depth=1 https://github.com/githubnext/cracktro.git "refs/tags/$release"
-  git -C "$checkout" checkout --quiet --detach FETCH_HEAD
+  (
+    unset GIT_CONFIG_PARAMETERS GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+    export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=
+    git -C "$checkout" init --quiet --template=
+    git -C "$checkout" fetch --quiet --depth=1 \
+      https://github.com/githubnext/cracktro.git "refs/tags/$release"
+    git -C "$checkout" checkout --quiet --detach FETCH_HEAD
+  )
   gh skill install "$checkout" cracktro --from-local --agent universal --force
 )
 ```
