@@ -38,6 +38,67 @@ export function contrastFindings({ violations, incomplete }, step) {
   return findings;
 }
 
+async function scanFrame({ index, scheme }) {
+  const deck = window.CracktroDeck.deck();
+  const state = await deck.whenSettled({ timeout: 10000 });
+  const { el: root, id } = deck.slides[index];
+  if (state.index !== index || !root.classList.contains("active") ||
+      deck.scheme() !== scheme || (scheme === "light" && !document.body.classList.contains("light"))) {
+    throw new Error(`Slide "${id}" was not active in ${scheme} mode.`);
+  }
+
+  const restore = [];
+  try {
+    // Axe treats even empty canvases as images. Expose identical CSS paint for flat runtime layers only.
+    for (const canvas of document.querySelectorAll("body > canvas.cracktro-stage-only:is(.cr-bg, .cr-gridc)")) {
+      const style = getComputedStyle(canvas);
+      if (style.position !== "fixed" || style.visibility !== "visible" || style.opacity !== "1" ||
+          style.backgroundColor !== "rgba(0, 0, 0, 0)" || style.backgroundImage !== "none" ||
+          style.transform !== "none" || style.mixBlendMode !== "normal" || style.filter !== "none" ||
+          style.backdropFilter !== "none" || style.clipPath !== "none" || style.maskImage !== "none" ||
+          style.boxShadow !== "none" || style.borderRadius !== "0px" || style.borderWidth !== "0px" ||
+          style.padding !== "0px") continue;
+      const { x, y, width, height } = canvas.getBoundingClientRect();
+      if (!width || !height || !canvas.width || !canvas.height) continue;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) continue;
+      let rgba;
+      try {
+        rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      } catch (error) {
+        if (error.name !== "SecurityError") throw error;
+        continue;
+      }
+      const pixels = new Uint32Array(rgba.buffer, rgba.byteOffset, rgba.length / 4);
+      if (!pixels.every(pixel => pixel === pixels[0])) continue;
+
+      const [r, g, b, a] = rgba;
+      const layer = a ? document.createElement("div") : null;
+      if (layer) {
+        layer.setAttribute("aria-hidden", "true");
+        Object.assign(layer.style, {
+          position: "fixed", left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
+          zIndex: style.zIndex, pointerEvents: "none", backgroundColor: `rgba(${r}, ${g}, ${b}, ${a / 255})`,
+        });
+        canvas.after(layer);
+      }
+      const value = canvas.style.getPropertyValue("visibility");
+      const priority = canvas.style.getPropertyPriority("visibility");
+      const hadStyle = canvas.hasAttribute("style");
+      restore.push(() => {
+        canvas.style.setProperty("visibility", value, priority);
+        if (!hadStyle && !canvas.style.length) canvas.removeAttribute("style");
+        layer?.remove();
+      });
+      canvas.style.setProperty("visibility", "hidden", "important");
+    }
+    return await window.axe.run(root, { runOnly: ["color-contrast"], resultTypes: ["violations", "incomplete"] });
+  } finally {
+    for (const undo of restore) undo();
+  }
+}
+
 export async function scanContrast(page, url, axePath, scheme) {
   const target = new URL(screenshotURL(url));
   target.searchParams.set("motion", "1");
@@ -64,16 +125,7 @@ export async function scanContrast(page, url, axePath, scheme) {
     const report = { id, frames: 0, violations: [], incomplete: [] };
     const seen = new Set();
     for (let step = 0; ; step++) {
-      const result = await page.evaluate(async ({ index, scheme }) => {
-        const deck = window.CracktroDeck.deck();
-        const state = await deck.whenSettled({ timeout: 10000 });
-        const root = deck.slides[index].el;
-        if (state.index !== index || !root.classList.contains("active") ||
-            deck.scheme() !== scheme || (scheme === "light" && !document.body.classList.contains("light"))) {
-          throw new Error(`Slide "${deck.slides[index].id}" was not active in ${scheme} mode.`);
-        }
-        return window.axe.run(root, { runOnly: ["color-contrast"], resultTypes: ["violations", "incomplete"] });
-      }, { index, scheme });
+      const result = await page.evaluate(scanFrame, { index, scheme });
       const findings = contrastFindings(result, step);
       for (const [status, entries] of Object.entries(findings)) {
         for (const entry of entries) {
