@@ -354,8 +354,7 @@ ${nodes.join("\n")}
   edges: [
 ${edges.join("\n")}
   ],
-${clusters.length ? `  clusters: [\n${clusters.join("\n")}\n  ],\n` : ""}
-}
+${clusters.length ? `  clusters: [\n${clusters.join("\n")}\n  ],\n` : ""}}
 `;
 }
 

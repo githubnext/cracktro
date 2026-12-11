@@ -63,6 +63,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const out = { deckUi: typeof CracktroDeck?.h === "function" };
         const csvg = G.view(document.getElementById("cs"), ${JSON.stringify(CLUSTERED)}, { renderer: "svg" });
         const cweb = G.view(document.getElementById("cw"), ${JSON.stringify(CLUSTERED)}, { renderer: "webgl" });
+        await new Promise(resolve => requestAnimationFrame(resolve));
         out.clusters = { svg: csvg.el.querySelectorAll(".cg-cluster").length, svgLabels: csvg.el.querySelectorAll(".cg-cluster-label").length,
           webgl: cweb.el.querySelectorAll(".cg-cluster").length, webglGroup: !!cweb.el.querySelector(".cg-cs g[transform]") };
         csvg.destroy(); cweb.destroy();

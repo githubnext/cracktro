@@ -281,7 +281,8 @@ Paste it as `const L = <output>;` in `build()` and build the slide from it:
 
 The starter's `#feature-diagram` slide (`starter/deck/feature-diagram.js`, spec `graph/feature-diagram.json`) is the
 worked example. It uses bundled routing, HTML cards, draw-on connectors, chips and pulses, and a test fails when its
-`L` is stale or the starter script no longer parses.
+`L` is stale or the starter script no longer parses. Regenerate this worked example with Node 22, matching CI,
+because bundled route coordinates can differ across Node versions.
 
 ## Rules
 
