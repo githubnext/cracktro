@@ -45,6 +45,7 @@ test("checking without Python reports stale tracks using the active installation
   for (const dir of ["tts", "build"]) {
     cpSync(new URL(`../${dir}/`, import.meta.url), join(skill, dir), { recursive: true });
   }
+  cpSync(new URL("../is-main.mjs", import.meta.url), join(skill, "is-main.mjs"));
   cpSync(new URL("../debug.mjs", import.meta.url), join(skill, "debug.mjs"));
   mkdirSync(join(skill, "engine"));
   cpSync(new URL("../engine/debug.js", import.meta.url), join(skill, "engine/debug.js"));

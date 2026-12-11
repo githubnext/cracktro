@@ -280,7 +280,7 @@ describe("CLI", () => {
     const { root, write, commit } = repo();
     write("slides.md", `# Slides\n\n${slide("a")}`);
     commit("base");
-    const check = (...argv) => spawnSync(process.execPath, [join(here, "../story/check.mjs"), "--inventory", "--slides", "slides.md", ...argv], { cwd: root, encoding: "utf8" });
+    const check = (...argv) => spawnSync(process.execPath, [join(here, "../story/check.mjs"), "--inventory", "--slides", "slides.md", "--no-rank", ...argv], { cwd: root, encoding: "utf8" });
     const plain = check();
     assert.equal(plain.status, 0);
     assert.match(plain.stdout, /## Slide staleness[\s\S]*\| 1 \| `#a` a heading \| 1\.00 \|[^\n]*never verified/);
