@@ -74,6 +74,12 @@ an excerpt held in a variable (`evidence: ev`) or passed as a variable
 (`CracktroDeck.evidence(cfg)`) now fails with the file and line instead of
 silently disappearing from the check. When a slide reuses an excerpt, keep its
 config literal inline, for example `const ev = { evidence: {...} }.evidence;`.
+A shared helper can forward an excerpt with a property access that ends in
+`.evidence`, such as `aw.agent({ evidence: stage.evidence })` or
+`stage?.evidence`. That form is not checked by itself. The literal it forwards
+must still appear inline in `deck.js` or a `deck/*.js` slide file, for example
+`{ label: "Build", evidence: {...} }`, so that the check covers it. A bare
+variable (`evidence: ev`), a call, or any other property name still fails.
 
 ## 4. Re-pin (regenerate)
 

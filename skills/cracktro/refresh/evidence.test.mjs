@@ -87,7 +87,13 @@ test("an empty host deck succeeds without bundled examples", t => {
 
 test("evidence fails with a file and line when a non-literal config is present", t => {
   const f = fixture(t);
-  for (const source of ["CracktroDeck.evidence(config);\n", "const slide = { evidence: getEvidence() };\n"]) {
+  for (const source of [
+    "CracktroDeck.evidence(config);\n",
+    "const slide = { evidence: getEvidence() };\n",
+    "const slide = { evidence: ev };\n",
+    "const slide = { evidence: stage.ev };\n",
+    "const slide = { evidence: stage.evidence() };\n",
+  ]) {
     writeFileSync(join(f.root, "public", "talk", "deck.js"), source);
     const result = f.run();
     assert.equal(result.status, 1, result.stdout + result.stderr);
@@ -115,4 +121,27 @@ test("evidence checks and repins excerpts in a split deck's slide files, leaving
   assert.equal(repin.status, 0, repin.stderr);
   assert.match(readFileSync(slide, "utf8"), /first: 2,[\s\S]*#L2-L2/);
   assert.equal(readFileSync(join(f.root, "public", "talk", "deck.js"), "utf8"), "const shared = 1;\n");
+});
+
+test("evidence accepts a shared helper forwarding stage.evidence and still checks the slide's literal", t => {
+  const f = fixture(t);
+  writeFileSync(join(f.root, "public", "talk", "deck.js"), `const pipeline = stages => stages.map(stage => [
+    aw.agent({ label: stage.label, evidence: stage.evidence }),
+    aw.box({ label: stage.label, evidence: stage?.evidence }),
+  ]);\n`);
+  mkdirSync(join(f.root, "public", "talk", "deck"));
+  const slide = join(f.root, "public", "talk", "deck", "claim.js");
+  const write = line => writeFileSync(slide, `window.CracktroDeck.slide({ id: "claim", build: () => pipeline([{ label: "Claim", evidence: {
+    kind: "markdown", title: "Claim", file: "source.md", first: 1,
+    lines: [${JSON.stringify(line)}], href: ${JSON.stringify(f.href)}
+  } }]) });\n`);
+  write("A reproducible claim.");
+  const ok = f.run();
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /ok: Claim \(deck\/claim\.js:1\)/);
+  assert.match(ok.stdout, /1 passed, 0 failed, 1 checked/);
+  write("A changed claim.");
+  const drift = f.run();
+  assert.equal(drift.status, 1, drift.stdout + drift.stderr);
+  assert.match(drift.stdout, /0 passed, 1 failed, 1 checked/);
 });
