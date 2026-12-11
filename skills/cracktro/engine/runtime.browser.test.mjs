@@ -74,7 +74,7 @@ CracktroDeck.create({
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
-  themes:{light:{light:true}},tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
+  themes:{light:{light:true}},bands:new URLSearchParams(location.search).has("band")?{dark:{title:"Agents behind a remarkably careful boundary",subtitle:"Design every workflow as if the agent is already compromised, then prove the walls hold",id:"dark-band",kicker:"Threat model",question:"What can a compromised agent still reach?",icon:"pr"},light:["Light","Tuple form"]}:undefined,tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
   css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
 </script>`;
@@ -868,6 +868,39 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         localStorage.removeItem("aw-skin");
       });
     });
+    await t.test("a band template renders its context as the band's title slide and fits it above the tiles", async () => {
+      const p = await page("?band=1&motion=off", 1600, 900);
+      await p.evaluate(() => document.fonts.ready);
+      const r = await p.evaluate(() => {
+        const deck = CracktroDeck.deck(), list = deck.list();
+        const el = deck.slides[list.find(s => s.id === "dark-band").index].el, head = el.querySelector(".bh-head"), h2 = head.querySelector("h2");
+        let thrown = "";
+        try { CracktroDeck.create({ slides: [], bands: { x: { title: "X", colour: "red" } } }); } catch (e) { thrown = e.message; }
+        return {
+          headers: list.filter(s => s.header).map(s => s.id),
+          kicker: head.querySelector(".kicker").textContent,
+          icon: !!head.querySelector(".bh-ic svg path"),
+          sub: head.querySelector(".bh-sub").textContent,
+          question: head.querySelector(".bh-q").textContent,
+          shrunk: parseFloat(h2.style.fontSize) < 150,
+          fitsWidth: h2.scrollWidth <= head.clientWidth + 1,
+          aboveTiles: head.offsetTop + head.offsetHeight <= el.querySelector(".bh-row").offsetTop,
+          tuple: [...document.querySelectorAll(".bh .bh-q")].length,
+          notes: deck.slides[list.find(s => s.id === "dark-band").index].notes,
+          thrown,
+        };
+      });
+      assert.deepEqual(r.headers, ["dark-band", "light"]);
+      assert.equal(r.kicker, "Part 01 / 02Threat model");
+      assert.equal(r.icon, true);
+      assert.equal(r.sub, "Design every workflow as if the agent is already compromised, then prove the walls hold");
+      assert.equal(r.question, "What can a compromised agent still reach?");
+      assert.ok(r.shrunk && r.fitsWidth && r.aboveTiles, JSON.stringify(r));
+      assert.equal(r.tuple, 1, "the tuple form renders no question");
+      assert.match(r.notes, /Why: Design every workflow .* walls hold\. What can a compromised agent still reach\?\n/);
+      assert.match(r.thrown, /bands\.x has unknown key\(s\) colour/);
+    });
+
     await t.test("the author's scheme picks light or dark bands; the viewer's preference and skins never switch it", async () => {
       const probe = () => {
         const bg = document.querySelector("canvas.cr-bg");

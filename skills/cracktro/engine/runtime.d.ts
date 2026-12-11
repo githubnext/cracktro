@@ -419,8 +419,8 @@ declare namespace CracktroDeck {
     themes?: Record<string, Partial<Theme>>;
     /** Light-mode overrides for bands authored dark, over the light theme derived from each band's dark one. */
     lightThemes?: Record<string, Partial<Theme>>;
-    /** Band title, subtitle and optional header slide id (defaults to the group). */
-    bands?: Record<string, [title: string, subtitle: string, id?: string]>;
+    /** Band header slides: a [title, subtitle, id?] tuple or a {@link BandTemplate} the runtime renders as the band's title slide. */
+    bands?: Record<string, [title: string, subtitle: string, id?: string] | BandTemplate>;
     solo?: Record<string, string>;
     prototypes?: Record<string, string>;
     tours?: Record<string, Tour>;
@@ -453,6 +453,26 @@ declare namespace CracktroDeck {
     height?: number;
     /** Force desktop CSS layout in narrow panes: accessible width/height-px and orientation media queries use the configured design size. `?viewport=1920x1080` supplies an alternate media viewport, never alternate design coordinates. Also updates mobile viewport metadata. Defaults, JavaScript matchMedia and cross-origin stylesheets are otherwise unchanged. */
     forceDesktop?: boolean;
+  }
+
+  /**
+   * A band's title slide, generated before the band's first slide: give the band's context and theme and the runtime
+   * lays it out (part number, gradient title in the band's accents, section map and topic tiles), shrinking the title,
+   * subtitle and question until they fit above the tiles. Unknown keys and wrong types throw in `create()`.
+   */
+  interface BandTemplate {
+    /** The band's visible title; two or three short words read best. */
+    title: string;
+    /** One line naming the band's theme. */
+    subtitle?: string;
+    /** Header slide id; defaults to the title's heading slug. */
+    id?: string;
+    /** A short label shown after "Part NN / NN". */
+    kicker?: string;
+    /** The band's dramatic question, which its last slide answers. */
+    question?: string;
+    /** A `CracktroDeck.aw.icons` name, or SVG path strings on a 24 grid, drawn in the band's accent beside the kicker. */
+    icon?: string | string[];
   }
 
   interface Row {

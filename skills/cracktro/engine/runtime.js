@@ -2989,6 +2989,12 @@
   .active.bh .ch { animation: settle .7s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 30ms + .15s); }
   .bh-sub { margin: 34px 0 0; font-size: 40px; line-height: 1.25; color: #c9d1d9; font-variation-settings: "wght" 500, "wdth" var(--wdth); }
   .active .bh-sub { animation: rise .9s cubic-bezier(.2,.9,.2,1) both .45s; }
+  .bh-head .kicker { display: flex; align-items: center; gap: 18px; }
+  .bh-ic svg { display: block; width: 52px; height: 52px; fill: var(--bh); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--bh) 60%, transparent)); }
+  .bh-kt { padding-left: 18px; border-left: 2px solid currentColor; color: var(--bh2); }
+  .bh-q { margin: 22px 0 0; padding-left: 22px; border-left: 4px solid var(--bh); font-size: 34px; line-height: 1.25; color: var(--bh2); font-variation-settings: "wght" 600, "wdth" var(--wdth); }
+  .active .bh-q { animation: rise .9s cubic-bezier(.2,.9,.2,1) both .6s; }
+  .bh-many .bh-q { margin-top: 16px; font-size: 30px; }
   .bh-map { position: absolute; right: 140px; top: 182px; display: flex; flex-direction: column; gap: 9px; }
   .bh-mrow { display: flex; align-items: center; gap: 5px; }
   .active .bh-mrow { animation: rise .7s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 45ms + .2s); }
@@ -3017,6 +3023,7 @@
   /* light bands: dark ink, pale cards; --bh2 (accent[2]) is text there, so a light band's accent[2] must be dark */
   body.light .bh .l-grad .ch { background-image: linear-gradient(90deg, var(--bh), var(--bh2), #1f2328, var(--bh2), var(--bh)); }
   body.light .bh-sub { color: #424a53; }
+  body.light .bh-ic svg { filter: none; }
   body.light .bh-ml { color: #59636e; }
   body.light .bh-mrow.on .bh-ml { color: #1f2328; }
   body.light .bh-mrow i { background: #1f232833; }
@@ -4182,9 +4189,31 @@
   /** @param {CracktroDeck.Config} config */
   /** @type {CracktroDeck.Controller | null} the deck the last create() built, for scripts and tests */
   let DECK = null;
+  // Band header templates: `bands[group]` is a [title, subtitle, id?] tuple or an object { title, subtitle?, id?, kicker?,
+  // question?, icon? } the runtime renders as the band's title slide. Both normalise to the object form; bad entries throw.
+  const BAND_KEYS = ["title", "subtitle", "id", "kicker", "question", "icon"];
+  const bandSpecs = bands => {
+    const out = {};
+    for (const [group, b] of Object.entries(bands || {})) {
+      const where = `CracktroDeck.create: bands.${group}`;
+      const spec = Array.isArray(b) ? { title: b[0], subtitle: b[1], id: b[2] } : b;
+      if (!spec || typeof spec !== "object") throw new TypeError(`${where} must be a [title, subtitle, id?] tuple or a { title, ... } object`);
+      const extra = Object.keys(spec).filter(k => !BAND_KEYS.includes(k));
+      if (extra.length) throw new TypeError(`${where} has unknown key(s) ${extra.join(", ")}; known: ${BAND_KEYS.join(", ")}`);
+      if (typeof spec.title !== "string" || !spec.title.trim()) throw new TypeError(`${where}.title must be a nonempty string`);
+      for (const k of ["subtitle", "id", "kicker", "question"])
+        if (spec[k] !== undefined && typeof spec[k] !== "string") throw new TypeError(`${where}.${k} must be a string`);
+      const icon = spec.icon;
+      if (icon !== undefined && !(typeof icon === "string" && Object.hasOwn(AW_ICONS, icon)) && !(Array.isArray(icon) && icon.length && icon.every(d => typeof d === "string")))
+        throw new TypeError(`${where}.icon must be a CracktroDeck.aw.icons name (${Object.keys(AW_ICONS).join(", ")}) or a list of 24-grid SVG path strings`);
+      out[group] = { title: spec.title.trim(), subtitle: (spec.subtitle || "").trim(), id: spec.id, kicker: spec.kicker?.trim() || "", question: spec.question?.trim() || "", icon };
+    }
+    return out;
+  };
   function create(config = {}) {
     const h = chromeElement;
-    const { width: W = 1920, height: H = 1080, css = "", bands: BANDS = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "auto" } = config;
+    const { width: W = 1920, height: H = 1080, css = "", bands: BANDS_IN = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "auto" } = config;
+    const BANDS = bandSpecs(BANDS_IN);
     if (SCHEME !== "auto" && !Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark", "light" or "auto", not ${JSON.stringify(SCHEME)}`);
     for (const [name, sk] of Object.entries(config.skins || {}))
       if (sk?.scheme !== undefined && !Object.hasOwn(SCHEMES, sk.scheme)) throw new Error(`CracktroDeck.create: skin ${JSON.stringify(name)} scheme must be "dark" or "light", not ${JSON.stringify(sk.scheme)}`);
@@ -4294,7 +4323,7 @@
     };
     buildThemes();
     // A row's display name: its band title, its solo label, or the raw group id.
-    const rowName = g => BANDS[g]?.[0] || SOLO[g] || g;
+    const rowName = g => BANDS[g]?.title || SOLO[g] || g;
     const runtimeStyle = Object.assign(document.createElement("style"), { textContent: runtimeCss(W, H) });
     document.head.append(runtimeStyle);
     const allCss = [css, ...modules.map(m => m.css || "")].filter(Boolean).join("\n");
@@ -4500,7 +4529,7 @@
       }
       for (const r of parts) {
         resetIndex();
-        const [title, sub] = BANDS[r.group],
+        const { title, subtitle: sub, kicker, question, icon } = BANDS[r.group],
           part = parts.indexOf(r) + 1,
           c = THEME[r.group].accent,
           tops = r.items.filter(s => !s.parent);
@@ -4519,22 +4548,29 @@
         );
         r.header = {
           group: r.group,
-          id: BANDS[r.group][2],
+          id: BANDS[r.group].id,
           header: true,
-          notes: `What: ${PROTO[r.group] ? `Research prototype: ${PROTO[r.group]}. ` : ""}The ${title} section map shows topic tiles; a down-arrow badge marks worked examples.\nWhy: ${sub}.\nWhen: Use this map to choose a topic, then open a tile or follow its examples.`,
+          notes: `What: ${PROTO[r.group] ? `Research prototype: ${PROTO[r.group]}. ` : ""}The ${title} section map shows topic tiles; a down-arrow badge marks worked examples.\nWhy: ${[sub, question].filter(Boolean).map(t => (/[.?!]$/.test(t) ? t : `${t}.`)).join(" ") || `${title}.`}\nWhen: Use this map to choose a topic, then open a tile or follow its examples.`,
           el: h(
             "section",
             { class: `slide bh${tops.length > 8 ? " bh-many" : ""}`, "--bh": c[0], "--bh2": c[2] },
             h(
               "div",
               { class: "bh-head" },
-              h("div", { class: "kicker" }, `Part ${String(part).padStart(2, "0")} / ${String(parts.length).padStart(2, "0")}`),
+              h(
+                "div",
+                { class: "kicker" },
+                icon ? h("span", { class: "bh-ic", "aria-hidden": "true" }, typeof icon === "string" ? awIconSvg(icon) : svgElement("svg", { viewBox: "0 0 24 24" }, icon.map(d => path(d)))) : null,
+                `Part ${String(part).padStart(2, "0")} / ${String(parts.length).padStart(2, "0")}`,
+                kicker ? h("span", { class: "bh-kt" }, kicker) : null
+              ),
               h(
                 "h2",
                 {},
-                title.split(" ").flatMap((w, i) => (i ? [" ", letters(w, "l-grad")] : [letters(w, "l-grad")]))
+                title.split(/\s+/).flatMap((w, i) => (i ? [" ", letters(w, "l-grad")] : [letters(w, "l-grad")]))
               ),
-              h("p", { class: "bh-sub" }, sub)
+              sub ? h("p", { class: "bh-sub" }, sub) : null,
+              question ? h("p", { class: "bh-q" }, question) : null
             ),
             map,
             h(
@@ -5391,6 +5427,23 @@
         for (let fs = base; !fits() && fs > base * 0.6;) {
           fs--;
           ts.forEach(t => (t.style.fontSize = `${fs}px`));
+        }
+      }
+      // A band title fits its column and ends above the tile row: the title shrinks first (to 45%), then the
+      // subtitle and question (to 75%), so any title, subtitle and question an author supplies stays on the slide.
+      for (const head of stage.querySelectorAll(".bh-head")) {
+        const h2 = head.querySelector("h2"),
+          row = head.parentElement?.querySelector(".bh-row"),
+          small = [...head.querySelectorAll(".bh-sub, .bh-q")];
+        [h2, ...small].forEach(e => e?.style.removeProperty("font-size"));
+        if (!h2 || !row || !head.clientHeight) continue;
+        const fits = () => h2.scrollWidth <= head.clientWidth + 1 && head.offsetTop + head.offsetHeight <= row.offsetTop - 24;
+        const base = parseFloat(getComputedStyle(h2).fontSize);
+        for (let fs = base; !fits() && fs > base * 0.45;) h2.style.fontSize = `${(fs -= 2)}px`;
+        const bases = small.map(e => parseFloat(getComputedStyle(e).fontSize));
+        for (let k = 1; !fits() && k > 0.75;) {
+          k -= 0.05;
+          small.forEach((e, i) => (e.style.fontSize = `${bases[i] * k}px`));
         }
       }
     };
@@ -6941,7 +6994,7 @@
           body = fzNorm(`${fzText(s.el)} ${s.notes || ""}`);
         return {
           n: i,
-          band: BANDS[s.group]?.[0] || "",
+          band: BANDS[s.group]?.title || "",
           title,
           summary,
           keywords,
