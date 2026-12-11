@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Graph, msagl, readLayout, run } from "./layout.mjs";
-import { COMPILE_PATH, deps, facts, GROUPS, groupOf, HUBS, LAYOUT_FILE, main as ghaw, OPTIONS, snapshot, TOUR, TOUR_FILE } from "./gh-aw-go.mjs";
+import { CLI_PATH, COMPILE_PATH, deps, facts, GROUPS, groupOf, JOB_FILES, LAYOUT_FILE, LOCK_FILES, main as ghaw, OPTIONS, PARSE_PATH, snapshot, TOUR, TOUR_FILE } from "./gh-aw-go.mjs";
 import * as Flow from "./flow.mjs";
 import { layoutDiagram } from "./diagram.mjs";
 import { run as tourCli } from "./tour.mjs";
@@ -442,21 +442,27 @@ test("the #feature-graph demo is gh-aw's real Go file graph and its committed la
 test("the #feature-graph story quotes the gh-aw graph's own numbers and ids", () => {
   const f = facts();
   const ids = new Set(deps().nodes.map(n => n.id));
-  for (const id of [...HUBS, ...COMPILE_PATH]) assert.ok(ids.has(id), id);
-  assert.equal(f.hub, HUBS[0], "the first hub is the most-called file");
+  for (const id of [...CLI_PATH, ...PARSE_PATH, ...COMPILE_PATH, ...JOB_FILES, ...LOCK_FILES]) assert.ok(ids.has(id), id);
   const out = new Set(deps().edges.map(([a, b]) => `${a} ${b}`));
-  for (let i = 1; i < COMPILE_PATH.length; i++) assert.ok(out.has(`${COMPILE_PATH[i - 1]} ${COMPILE_PATH[i]}`), `${COMPILE_PATH[i - 1]} calls ${COMPILE_PATH[i]}`);
+  const calls = (/** @type {string} */ a, /** @type {string} */ b) => assert.ok(out.has(`${a} ${b}`), `${a} calls ${b}`);
+  for (const p of [CLI_PATH, PARSE_PATH, COMPILE_PATH]) for (let i = 1; i < p.length; i++) calls(p[i - 1], p[i]);
+  assert.equal(PARSE_PATH[0], CLI_PATH[CLI_PATH.length - 1], "parsing starts where the CLI path ends");
+  assert.equal(COMPILE_PATH[0], CLI_PATH[CLI_PATH.length - 1], "compiling starts where the CLI path ends");
+  assert.equal(JOB_FILES[0], COMPILE_PATH[COMPILE_PATH.length - 1], "the job builders hang off buildJobs");
+  for (const j of JOB_FILES.slice(1)) calls(JOB_FILES[0], j);
+  calls(LOCK_FILES[1], LOCK_FILES[0]);
+  calls(LOCK_FILES[1], LOCK_FILES[2]);
   const fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
-  const quoted = [f.nodes, f.edges, f.hubDependents, f.workflow, f.cli];
+  const quoted = [f.nodes, f.edges, f.workflow, f.cli];
   const md = read(new URL("../starter/slides.md", import.meta.url));
   const start = md.indexOf("{#feature-graph}"), entry = md.slice(start, md.indexOf("\n### ", start));
   const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
   for (const n of quoted) assert.ok(entry.includes(fmt(n)), `the summary mentions ${fmt(n)}`);
-  for (const n of [f.nodes, f.edges, f.hubDependents]) assert.ok(slide.includes(fmt(n)), `the speaker notes mention ${fmt(n)}`);
+  for (const n of [f.nodes, f.edges, f.workflow, f.cli]) assert.ok(slide.includes(fmt(n)), `the speaker notes mention ${fmt(n)}`);
   assert.doesNotMatch(entry + slide, /synthetic/i, "the data is real, not synthetic");
 });
 
-test("the #feature-graph tour is precompiled against the committed layout and flies the main-to-compiler path", () => {
+test("the #feature-graph tour is precompiled against the committed layout and follows one gh aw compile", () => {
   const layout = readLayout(LAYOUT_FILE);
   const t = JSON.parse(readFileSync(TOUR_FILE, "utf8"));
   assert.equal(Graph.isTourStale(t, layout, TOUR), false, "gh-aw-go.tour.json is fresh (run node graph/gh-aw-go.mjs)");
@@ -466,21 +472,19 @@ test("the #feature-graph tour is precompiled against the committed layout and fl
   assert.match(slide, /assets\/graph\/gh-aw-go\.layout\.cgl/);
   const f = facts(), fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
   const text = [TOUR.start, ...TOUR.stops].map(s => s.caption).join(" ");
-  for (const n of [f.nodes, f.edges, f.hubDependents, f.workflow, f.cli]) assert.ok(text.includes(fmt(n)), `the tour mentions ${fmt(n)}`);
-  assert.equal(t.stops.length, 3);
+  for (const n of [f.nodes, f.edges, f.workflow, f.cli]) assert.ok(text.includes(fmt(n)), `the tour mentions ${fmt(n)}`);
+  assert.equal(t.stops.length, 5);
   assert.equal(t.start.kind, "overview");
   assert.ok(t.start.view && !t.start.select, "the tour opens zoomed in with nothing selected");
-  // MSAGL's own pageRank finds the hubs.
-  assert.deepEqual([...t.stops[0].nodes].sort(), [...HUBS].sort());
-  assert.deepEqual([...t.stops[0].select].sort(), [...HUBS].sort());
-  const near = new Set(deps().edges.flatMap(([a, b]) => a === f.hub ? [b] : b === f.hub ? [a] : []));
-  assert.equal(t.stops[1].nodes.length, near.size + 1, "the hub with every file it calls or that calls it");
-  assert.ok(near.size >= f.hubDependents);
-  assert.deepEqual(t.stops[1].select, [f.hub]);
-  const p = t.stops[2];
-  assert.equal(p.kind, "path");
-  assert.deepEqual(p.path, COMPILE_PATH);
-  assert.ok(p.route.length > 8);
+  // The camera flies each traced call path exactly, hop by hop, along edge direction.
+  assert.equal(TOUR.directed, true);
+  for (const [k, p] of /** @type {[number, string[]][]} */ ([[0, CLI_PATH], [1, PARSE_PATH], [2, COMPILE_PATH]])) {
+    assert.equal(t.stops[k].kind, "path");
+    assert.deepEqual(t.stops[k].path, p);
+    assert.ok(t.stops[k].route.length > 8);
+  }
+  assert.deepEqual([...t.stops[3].nodes].sort(), [...JOB_FILES].sort());
+  assert.deepEqual([...t.stops[4].nodes].sort(), [...LOCK_FILES].sort());
 });
 
 test("the #feature-graph-flow demo is a small layered flow laid out at design time and baked into the slide as static SVG", () => {
