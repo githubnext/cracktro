@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -54,7 +55,7 @@ export function bootstrap({ python = "python3.12", tempDir = tmpdir(), run = exe
   return { venv, python: interpreter, deps };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   try {
     const options = parseCLI(process.argv.slice(2));
     if (options.help) console.log(HELP);

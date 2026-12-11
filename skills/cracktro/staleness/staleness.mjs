@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Slide staleness CLI (../staleness.md): computes, explains and ranks how stale each slide's factual claims may be,
 // selects the stalest slides for the freshness workflow, infers evidence manifests and records verification baselines.
 // Deterministic: git plumbing plus the pure scoring in ../build/staleness.js; no network, no model calls.
@@ -491,7 +492,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (error) {

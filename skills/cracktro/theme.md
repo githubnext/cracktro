@@ -80,9 +80,10 @@ Use the [slide contrast lint](a11y.md#lint-slide-contrast) to check each slide a
 these colours. Inspect any canvas or image backgrounds that the lint cannot measure.
 
 A band theme may still set `light: false` explicitly; it is a dark band in dark mode and derived in light mode.
-Skins never change the authored `light` flag. Keep `accent[2]` dark (at least 4.5:1 on the base and on white):
-band headers use it for card numbers and the key chip. Dots and crosses draw 2.5x the major grid alpha, which is
-too dark on a light canvas unless `grid[3]` and `grid[4]` drop to match.
+Skins never change the authored `light` flag. On light bands, keep `accent[2]` dark enough for at least 4.5:1
+contrast against white, where it is used as text. On dark bands, use a light `accent[2]` with at least 4.5:1
+contrast against the dark base, where it is the key-chip background. Dots and crosses draw 2.5x the major grid
+alpha, which is too dark on a light canvas unless `grid[3]` and `grid[4]` drop to match.
 
 ### Dark color-vision themes
 

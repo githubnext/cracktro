@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Deterministic SYNTHETIC UAS recordings for the explorer (see ../uas-explorer.md, Recordings). Real runs are
 // preferred; these fixtures exist only to exercise behaviours the published real runs do not contain, and every one is
 // labelled `synthetic: true` with a `purpose` in the manifest. Model ids are `synthetic-*`, hosts use example domains,
@@ -305,4 +306,4 @@ export async function main(argv = process.argv.slice(2)) {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().then(c => process.exit(c));
+if (isMain(import.meta.url)) main().then(c => process.exit(c));

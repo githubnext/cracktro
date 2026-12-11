@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Agent-facing presentation diagnostics: drives engine/diagnose.js (CracktroDeck.deck().diagnose()) in headless
 // Chromium and prints compact JSON. See ../diagnose.md for the address format, finding kinds and limitations.
 import { readFile, mkdir } from "node:fs/promises";
@@ -158,7 +159,7 @@ export async function run(o, { chromium } = {}) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   let options;
   try {
     options = parseCLI(process.argv.slice(2));

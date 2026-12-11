@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -58,7 +59,7 @@ export async function renderSocial({ outFile = resolve("og.png"), timeout = 1000
   return { outFile, width: 1200, height: 630 };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   try {
     const options = parseCLI(process.argv.slice(2));
     if (options.help) console.log(HELP);

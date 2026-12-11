@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Sniff a product landing page for its brand: colour tokens, dominant hues and font families, plus a
 // suggested dark skin. Read-only; fetches the page and up to 4 same-origin stylesheets, sends no secrets.
 //   node .github/skills/cracktro/refresh/brand.mjs <landing-url> > brand.json
@@ -188,7 +189,7 @@ async function main() {
   process.stdout.write(`${JSON.stringify(await sniff(url), null, 2)}\n`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (isMain(import.meta.url)) {
   try {
     await main();
   } catch (error) {

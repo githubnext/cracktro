@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Lays out a diagram with the vendored MSAGL at authoring time and returns plain coordinates in slide pixels, so a slide
 // can draw boxes, routed edges and arrowheads as static markup with no graph.js, worker or MSAGL at view time.
 // See diagram-layout.md.
@@ -406,6 +407,6 @@ export function run(argv = process.argv.slice(2), log = console.log, warn = cons
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try { process.exitCode = run(); } catch (err) { console.error(`cracktro: ${err.message}`); process.exitCode = 1; }
 }

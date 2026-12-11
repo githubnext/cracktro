@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // LinkedIn editorial helper for the Cracktro deck: slide inventory, seeded concept selection, conceptual deduplication
 // against a publication ledger, and deep links that reopen the exact selected slides as a custom view (the share
 // dialog's "This view" choice feeds its PDF tab). Dependency-free; reads the layout's slide list and `url`, never the
@@ -466,7 +467,7 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try {
     main();
   } catch (e) {

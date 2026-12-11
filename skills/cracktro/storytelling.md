@@ -86,7 +86,7 @@ Use `--deck <directory>` to select a standalone deck without a layout; its canon
 | `narrative` | `patterns[]`, `thesis`, `structure`, `techniques[]`, `beats[]`, `limits[]` | `story-craft.md` |
 | `concepts[]` | `{ stars, name, metaphor, mechanics, scores, visual?, selected?, rationale? }` | `story-delight.md` |
 | `visualization` | data slides: `{ takeaway, audience, data, intent[], patterns[], inventory }`; alternatives live in `concepts[].visual` | `visual-language.md` §7 |
-| `metaphor` | `{ world, mapping[], mechanics[] }` | `story-delight.md` |
+| `metaphor` | `{ world, mapping[], mechanics[] }`; `world` repeats the selected concept's `metaphor` verbatim (`"none"` for a plain assertion-evidence slide) | `story-delight.md` |
 | `layout`, `interaction` | `"<archetype>: detail"` (`slide-patterns.md` Archetypes, `Concept manifesto`, `Guide board` or `custom`); the optional exploration | `story-craft.md` §4 |
 | `band` | `{ id, role }` | `story-craft.md` §6 |
 | `review` | `{ stage, reviewer, scores, notes, tests }` (`tests.diversity`, `tests.encoding` with `visualization`) | `story-review.md` |

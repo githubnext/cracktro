@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Cracktro slide performance guard: drives the real deck in headless Chrome over the DevTools protocol
 // (no npm dependencies), dwells on every slide, revisits the deck, and fails when a slide leaves work
 // running off screen, grows without bound, or keeps the main thread busy.
@@ -440,7 +441,7 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   run().then(
     code => process.exit(code),
     err => {

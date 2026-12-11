@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "./is-main.mjs";
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
 //   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
@@ -420,8 +421,7 @@ export const unloadedSlides = (html, ids) => {
   ];
 };
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (isMain) {
+if (isMain(import.meta.url)) {
   const { values: o } = parseArgs({ options: { help: { type: "boolean", short: "h" }, dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false }, version: { type: "boolean", default: false } } });
   if (o.help) {
     console.log(`Usage: node <skill-dir>/scaffold.mjs [options]

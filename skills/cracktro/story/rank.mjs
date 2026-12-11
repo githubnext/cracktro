@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Cracktro story rank: turns extracted slide records into review signals, validates judged rubric scores, ranks
 // slides by storytelling quality and stores the ranks in the slides file. Usage and rubric: ../story-rank.md.
 //   node rank.mjs signals --extract extract.json [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
@@ -358,7 +359,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   return cmd ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = await main();
   } catch (e) {

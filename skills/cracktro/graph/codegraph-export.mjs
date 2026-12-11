@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Exports a CodeGraph (colbymchenry/codegraph) index as graph.md input, in the same shape as `lsp/lsp.mjs graph`:
 // { directed, source, coverage, nodes, edges, callSites }. Read-only: it opens .codegraph/codegraph.db with node:sqlite
 // (Node 22.5+) and never runs codegraph itself. See ../codegraph.md.
@@ -70,7 +71,7 @@ export async function exportGraph(db, { level = "file", kinds = ["calls"], inclu
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMain(import.meta.url)) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {

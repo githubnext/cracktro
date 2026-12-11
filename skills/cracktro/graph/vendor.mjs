@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Vendors MSAGL (microsoft/msagljs, @msagl/core, MIT) into engine/msagl.js: one classic script that defines the global
 // `msagl` in a window, a Worker (importScripts) or a Node vm context. Decks never load MSAGL from a CDN or npm at run
 // time; the scaffold copies this file beside runtime.js (see graph.md).
@@ -112,7 +113,7 @@ async function build() {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   const check = process.argv.includes("--check");
   const { script, license, meta } = await build();
   if (check) {

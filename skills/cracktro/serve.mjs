@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "./is-main.mjs";
 import { createServer } from "node:http";
 import { open, readFile, realpath, stat } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -145,7 +146,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   return { server, url, root };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     const { values } = parseArgs({ options: { dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" } } });
     if (values.help) console.log(HELP);

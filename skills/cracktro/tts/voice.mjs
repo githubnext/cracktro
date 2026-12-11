@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Generated voice track for the cracktro kiosk voice (V): one WebM/Opus file per slide, <deck>/voice/<id>.webm,
 // plus the lookup table voice/index.js (window.CracktroVoice) mapping each slide id to [caption hash, duration s].
 // The layout's optional `voice` key moves the track to another folder; scaffold.mjs then copies it into the deck.
@@ -411,7 +412,7 @@ async function build(o) {
   return problems.length ? 1 : 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const { values: o, positionals } = parseArgs({
     allowPositionals: true,
     options: {

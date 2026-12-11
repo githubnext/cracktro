@@ -7,7 +7,10 @@ slide's `slides.md` Visualization field, and a `.stage` capture of every step (`
 Output: the dossier `review` object and concrete change requests.
 
 `review.stage`: `plan` when reviewing the dossier before production (score `visual` on the planned motion,
-at most 2), `slide` once reviewed on captures; a persisted `## Story` block needs `slide`. `review.reviewer`:
+at most 2), `slide` once reviewed on captures. A producer may persist the plan-stage dossier in
+`refresh/<slug>.md`; the phase-7 Editor updates that same Story block to `slide` after reviewing captures.
+Ordinary checks allow the interim plan stage, while `story/check.mjs --publish` requires `slide`.
+`review.reviewer`:
 `editor` for a fresh context, `self` otherwise (the checker warns on persisted self-reviews). Without a
 `deck.json`, score `coherence` against `band.role` and say so in `notes`.
 

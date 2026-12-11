@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Optional README gallery: capture 5 deck slides, upload them as GitHub user attachments and rewrite the README
 // between START and END. Paths come from the consuming repository's .github/cracktro.md layout; see readme-gallery.md.
 import { execFileSync } from "node:child_process";
@@ -193,7 +194,7 @@ export async function gallery({ ids = [], readme = "README.md", link, out = "scr
   return images;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   try {
     const options = parseCLI(process.argv.slice(2));
     if (options.help) console.log(HELP);

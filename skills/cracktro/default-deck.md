@@ -638,7 +638,7 @@ For every slide, in the same change:
   trigger, safe outputs, cluster, `show evidence`), Captions.
 - Speaker notes per `speaker-notes.md`; a "Measured:" sentence names the window.
 - `refresh/<slug>.md` (and optional read-only helper) for each measured strip, with the dossier in its
-  `## Story` block, plus the host's refresh index and measured-data
+  `## Story` block at `review.stage: plan` pending the phase-7 Editor's capture review, plus the host's refresh index and measured-data
   policy/exception record when required. Do not edit the installed guide's
   gh-aw-only historical exceptions for a new deck.
 - Evidence permalinks pinned with `refresh/evidence.mjs`; the test allowlist when tests exist.
@@ -656,9 +656,12 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - Editorial review (`story-review.md`) per slide in a fresh Editor session, then the deck pass; apply its
   change requests. `node <skill-dir>/story/check.mjs ".cracktro-work/stories"`
   and `node <skill-dir>/story/check.mjs` (host dossiers and persisted `refresh/`
-  blocks) exit 0. Automatic dossier discovery tries configured layout `stories`,
-  `<deck>/stories`, then `<root>/.cracktro-work/stories`, skipping empty directories;
-  an explicitly configured missing source is an error. For a deck without a host layout,
+  blocks) report the expected sources. After the Editor records `review.stage: slide`,
+  `node <skill-dir>/story/check.mjs --publish` requires that review and must exit 0.
+  Automatic dossier discovery tries configured layout `stories`, `<deck>/stories`,
+  then `<root>/.cracktro-work/stories`, skipping empty directories, and also includes
+  story blocks in `<deck>/refresh`; an explicitly configured missing source is an error.
+  For a deck without a host layout,
   use `node <skill-dir>/story/check.mjs --deck <deck>`. Check the printed absolute source paths.
   With slide metadata and `deck.json`, the checker also warns about unknown band slide IDs and checks
   title (first slide)/finale (last slide, plus `finale`/`finale-*` IDs) solo bands.

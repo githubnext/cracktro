@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -244,4 +245,4 @@ export async function run(args, log = console.log, err = console.error) {
   return report.length ? 1 : 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) process.exitCode = await run(process.argv.slice(2));
+if (isMain(import.meta.url)) process.exitCode = await run(process.argv.slice(2));

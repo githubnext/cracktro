@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // A small SYNTHETIC release pipeline for the starter deck's #feature-graph-flow slide (see ../graph.md, "Small static
 // demo"): a few dozen steps laid out with the vendored MSAGL at DESIGN time (diagram.mjs, ../diagram-layout.md) and
 // baked into the slide as plain CracktroDeck s(...) markup, so the slide loads no graph.js, worker or MSAGL at all.
@@ -163,4 +164,4 @@ export function main(argv = process.argv.slice(2)) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main();

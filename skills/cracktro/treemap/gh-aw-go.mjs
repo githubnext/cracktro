@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Reproducible Go folder sizes from GitHub tree metadata, not dependency-graph estimates.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -37,7 +38,7 @@ export function fromTree(tree, revision, date) {
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args[0] === "--check") {
     const data = JSON.parse(readFileSync(SNAPSHOT, "utf8"));

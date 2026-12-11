@@ -72,7 +72,8 @@ dossier's `visualization` object and each concept's `visual` block (`storytellin
 7. **Select and record.** The selected concept has no 0 and `accuracy` ≥ 2; break ties as the layout's
    preference says (`visual-language.md` §6); its `rationale` names the runner-up and why it lost. Repetition is a soft penalty: choose a familiar technique when it is clearly the
    most accurate, or when repeating it supports a comparison or band continuity (record that as `continuity:`
-   in the slide's Visualization field). Never pick a novel encoding that misleads.
+   in the slide's Visualization field). Never pick a novel encoding that misleads. Set `metaphor.world` to
+   the selected concept's `metaphor` verbatim; use `"none"` for a plain assertion-evidence slide.
 
 After production (stage 6) write the shipped encoding into the slide's `#### Visualization` field in
 `slides.md`; it is authoritative for what the slide shows, so do not copy it into the dossier.
@@ -81,6 +82,7 @@ After production (stage 6) write the shipped encoding into the slide's `#### Vis
 
 `metaphor`: `{ world, mapping[], mechanics[] }`.
 
+- `world` repeats the selected concept's `metaphor` verbatim (`"none"` for a plain assertion-evidence slide).
 - `mapping[]`: at least three `{ source, target }` pairs from workflow elements (trigger, agent, safe output,
   human gate, failure, outcome measure) to elements of the world. A mapping that would claim something the
   ledger does not show is removed.

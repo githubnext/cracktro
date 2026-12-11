@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -322,7 +323,7 @@ export async function run(args = process.argv.slice(2), log = console.log, { chr
   return report.findings.length || report.overlaps.length || report.bleeds?.length ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   try { process.exitCode = await run(); }
   catch (error) { console.error(`cracktro overflow: ${error.message}`); process.exitCode = 2; }
 }
