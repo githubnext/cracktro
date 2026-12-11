@@ -175,6 +175,7 @@ talk content.
 | `content-rules.md` | Public copy, data, people, images or links; links to the separate gh-aw-only historical appendix. |
 | `workflow-prompts.md` | Optional `/agentic-workflows` prompt lines and phone dialogs. |
 | `data-refresh.md` | Reproducible measurements and per-slide refresh plans. |
+| `lsp.md` | Code analysis that needs structure, not text: definitions, references, implementations, call hierarchies, or a repository's call/dependency graph for `graph.md`. Pinned TypeScript, Python and Go language servers, the read-only `lsp/lsp.mjs` CLI (distilled from gh-aw `tools.lsp`), graph extraction, validity limits, safety, eval. |
 | `repo-analysis.md` | Analyzing a repository beyond its workflows: framing questions, qualifying the repo, team shape, code hotspots, supply chain, adoption, bots and agents, validity threats. Sources in `references.md` §Repository analysis. |
 | `github-usage-mining.md` | Mining GitHub issue and PR usage patterns (time to merge, review wait, backlog). Analysis-only reports skip deck layout and authoring; slide evidence also follows the deck workflow. |
 | `ado-pipelines.md` | Inventorying or mining Azure DevOps agentic pipelines compiled by ado-aw (`# @ado-aw` lock files). |
