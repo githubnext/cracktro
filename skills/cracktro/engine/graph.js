@@ -7,8 +7,8 @@
  *                 Pure: no DOM; runs in a Worker, the page or Node (graph/layout.mjs).
  *   layout()      the same in a dedicated Web Worker with cancellation (AbortSignal); MSAGL never runs on the page.
  *                 Precompute layouts offline (graph/layout.mjs) for massive graphs or hosts without Workers.
- *   view()        a pan/zoom viewer built with the Cracktro UI framework (CracktroDeck.h / .s, --ui-* chrome tokens) over a layout: SVG for small graphs, WebGL (SDF nodes, line edges, a culled label
- *                 overlay) for large ones; skins are CSS custom properties (--cg-*) with named presets.
+ *   view()        a pan/zoom viewer built with the Cracktro UI framework (CracktroDeck.h / .s, --ui-* chrome tokens) over a layout: WebGL (SDF nodes, line edges, a culled label
+ *                 overlay), with SVG fallback; skins are CSS custom properties (--cg-*) with named presets.
  *   graphKey()    a content key of graph + layout options stored on every layout; isStale() / resolve() reuse a
  *                 precomputed layout (graph/layout.mjs) and fall back to the worker only when it is missing or stale.
  *   slide()       a deck slide around view() with story steps (focus a set of nodes, caption, zoom).
@@ -176,7 +176,7 @@
     return size > 1500 ? "straight" : size > BUNDLED_MAX ? "spline" : "bundled";
   }
   /** Renderer for a layout: "svg" or "webgl" (the caller still falls back to SVG when WebGL is unavailable). */
-  function chooseRenderer(layout, renderer = "auto", threshold = WEBGL_THRESHOLD) {
+  function chooseRenderer(layout, renderer = "webgl", threshold = WEBGL_THRESHOLD) {
     if (renderer === "svg" || renderer === "webgl") return renderer;
     return layout.nodes.length + layout.edges.length > threshold ? "webgl" : "svg";
   }
@@ -1355,7 +1355,9 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
    * the full-screen node search), onSelect(node|null),
    * inset ({ top, bottom } in screen px, or a function of the viewer's client rect returning it): bands covered by content overlaid on the viewer
    * (a full-bleed slide's title), kept clear by fitted views and the toolbar; ignored in full screen.
-   * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), camera(), visible(), describe(), resize(), destroy() }.
+   * home (a function returning a client rect, a slide's in-slide box): the first frame draws the graph as fitted in that
+   * rect wherever the viewer is, and while the camera rests on that view or on a fit, a resize recomputes it.
+   * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), camera(), visible(), describe(), resize(), relocate(move), destroy() }.
    */
   function view(el, layoutData, opts = {}) {
     const L = validateLayout(layoutData);
@@ -1379,7 +1381,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     const decor = nodes.map(n => nodeDecor(n, L.options?.padding ?? 10));
     const D = ui(), icons = D.aw?.icons || {};
     const iconOf = nodes.map((n, i) => {
-      if (!n.icon || !decor[i].half) return null;
+      if (!n.icon || (!decor[i].half && !n.image)) return null;
       if (Object.hasOwn(icons, n.icon)) return n.icon;
       root.console?.warn?.(`CracktroGraph: node ${n.id}: unknown icon "${n.icon}" (CracktroDeck.aw.icons)`);
       return null;
@@ -1549,7 +1551,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       root.cancelAnimationFrame?.(anim);
       if (!animate || reduced || !root.requestAnimationFrame) { cam = c; draw(); done?.(); return; }
       const a = { ...cam };
-      run([{ dur, at: (e) => { cam = lerpCam(a, c, e); if (e === 1) done?.(); } }]);
+      run([{ dur, at: (e) => { cam = e === 1 ? c : lerpCam(a, c, e); if (e === 1) done?.(); } }]);
     };
     const ease = (p) => p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
     // Zoom interpolates in log space so a large zoom change feels uniform.
@@ -1624,7 +1626,22 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     const place = () => {
       bar.style.top = `${10 + insets().top / scale()}px`;
     };
-    const fit = (animate, dur, done) => setCam(fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom), animate, dur, done);
+    const fitView = () => fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom);
+    // A viewer with a home (a slide's window-sized layer) remembers the computed view it was last sent to (the fit or
+    // its home), so a resize recomputes that view instead of scaling whatever the camera shows.
+    let auto = null;
+    const fit = (animate, dur, done) => { const c = fitView(); if (opts.home) auto = { cam: c, again: fitView }; setCam(c, animate, dur, done); };
+    // home: the camera that draws the graph exactly where a fit inside opts.home() (the slide's own box, in client px)
+    // would, wherever the host is now; a window-sized layer opens on it, so its first frame matches the in-slide one.
+    const homeView = () => {
+      const r = opts.home?.(), hr = host.getBoundingClientRect();
+      if (!r || !(r.width > 0) || !(r.height > 0)) return fitView();
+      const i = typeof opts.inset === "function" ? opts.inset(r) : opts.inset;
+      const top = Math.max(0, +(i?.top) || 0) + (bar.hidden ? 0 : 44 * scale()), bottom = Math.max(0, +(i?.bottom) || 0);
+      const c = fitCamera(L.bbox, r.width, r.height, 24, opts.maxFitZoom || 2, top, bottom);
+      return { k: c.k, x: c.x - (r.left + r.width / 2 - hr.left - W / 2) / c.k, y: c.y - (r.top + r.height / 2 - hr.top - H / 2) / c.k };
+    };
+    const home = () => { root.cancelAnimationFrame?.(anim); cam = homeView(); auto = { cam, again: homeView }; draw(); };
     /** Frames the nodes in `set`; o: { padding, zoom, animate }. */
     const frame = (set, o = {}) => {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -1656,6 +1673,14 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       if (host.hasPointerCapture?.(drag.id)) host.releasePointerCapture(drag.id);
       drag = null; host.classList.remove("drag");
     };
+    const pick = (x, y) => {
+      if (kind === "webgl") for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i], m = 12;
+        if (n.shape !== "point" && (n.image || iconOf[i]) && n.h * cam.k < 2 * m &&
+          Math.abs(x - n.x) * cam.k <= m && Math.abs(y - n.y) * cam.k <= m) return i;
+      }
+      return spatial.pick(x, y);
+    };
     const onMove = (e) => {
       const p = pos(e);
       if (drag && e.pointerType === "mouse" && !(e.buttons & 1)) endDrag();
@@ -1666,13 +1691,13 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
         cam = { ...drag.c, x: drag.c.x - dx / cam.k, y: drag.c.y - dy / cam.k }; draw(); return;
       }
       if (inBar(e)) return;
-      const h = spatial.pick(...toWorld(...p));
+      const h = pick(...toWorld(...p));
       if (h !== hover) { hover = h; host.title = h >= 0 ? nodes[h].label : ""; host.classList.toggle("cg-open", openable(h)); if (selected < 0 && !focusSet && !touring) highlight(); }
     };
     const onUp = (e) => {
       if (!drag) return;
       endDrag();
-      if (!moved) { const i = spatial.pick(...toWorld(...pos(e))); select(i); open(i); }
+      if (!moved) { const i = pick(...toWorld(...pos(e))); select(i); open(i); }
     };
     const onLeave = () => { if (hover >= 0) { hover = -1; if (selected < 0 && !touring) highlight(); } };
     const onKey = (e) => {
@@ -1729,7 +1754,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     const CG_VARS = ["--cg-bg", "--cg-fg", "--cg-node", "--cg-stroke", "--cg-edge", "--cg-edge-opacity", "--cg-accent", ...(skin.palette || PALETTE).map((_, i) => `--cg-p${i}`)];
     const themeSig = () => { const cs = root.getComputedStyle(host); return [cs.color, cs.fontFamily, ...CG_VARS.map(v => cs.getPropertyValue(v))].join("|"); };
     let themeKey = themeSig();
-    const syncTheme = () => { const k = themeSig(); if (k !== themeKey) { themeKey = k; R.theme?.(); } };
+    const syncTheme = () => { const k = themeSig(); if (k !== themeKey) { R.theme?.(); themeKey = k; } };
 
     // resize
     const resize = () => {
@@ -1738,7 +1763,9 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       syncTheme();
       R.resize(); place();
-      if (first) { fit(false); return; }
+      if (first) { if (opts.home) home(); else fit(false); return; }
+      // A layer still showing its computed fit or home re-fits to the new size (the in-slide box scales with the deck).
+      if (auto && cam === auto.cam) { cam = auto.cam = auto.again(); draw(); return; }
       // Keep the same part of the graph in view when the viewer grows or shrinks (full screen, window resize).
       // The geometric mean of the two ratios makes a resize and its reverse cancel out.
       if (pw > 1 && ph > 1 && W > 1 && H > 1) cam = { ...cam, k: clamp(cam.k * Math.sqrt((W / pw) * (H / ph)), 1e-4, 64) };
@@ -1847,7 +1874,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
         return mk("rect", { ...base, x, y, width: n.w, height: n.h, rx: rr, ry: rr }, gn, title);
       });
       const iEls = nodes.map((n, i) => {
-        if (!iconOf[i]) return null;
+        if (!iconOf[i] || !decor[i].half) return null;
         const d = decor[i], c = colorOf(n), el = D.aw.icon(iconOf[i], n.x + d.ix, n.y + d.iy, d.half * 2, null);
         el.setAttribute("class", "cg-i"); if (c) el.style.setProperty("--g", c);
         gt.appendChild(el);
@@ -1880,6 +1907,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       const canvas = h("canvas", { "aria-hidden": "true" });
       const gl = canvas.getContext("webgl", { antialias: true, premultipliedAlpha: true, alpha: true });
       if (!gl) return null;
+      if (gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 9) { gl.getExtension("WEBGL_lose_context")?.loseContext(); return null; }
       const overlay = h("canvas", { "aria-hidden": "true" });
       const ctx = overlay.getContext("2d");
       const clusterGroup = svgEl("g");
@@ -1937,10 +1965,10 @@ void main(){gl_Position=toClip(a_p);float on=step(.5,a_h);vec3 c=mix(a_c.rgb,u_a
         "precision mediump float;varying vec4 v_c;void main(){gl_FragColor=v_c;}");
       // Nodes: one quad each; the fragment shader draws the shape with a signed distance and a pixel-wide border.
       // a_tex: atlas cell (u0, v0, span) and mode (0 none, 1 image, 2 icon); a_ib: icon box (dx, dy, half; layout units)
-      // and the evidence flag, which dashes the border.
-      const nodeProg = compile(`precision highp float;attribute vec2 a_p;attribute vec2 a_uv;attribute vec2 a_sz;attribute float a_s;attribute vec3 a_c;attribute float a_h;attribute vec4 a_tex;attribute vec4 a_ib;${VIEW}uniform float u_dim;uniform vec3 u_acc;
+      // and the evidence flag, which dashes the border. a_sprite: styled cell (u, v, span).
+      const nodeProg = compile(`precision highp float;attribute vec2 a_p;attribute vec2 a_uv;attribute vec2 a_sz;attribute float a_s;attribute vec3 a_c;attribute float a_h;attribute vec4 a_tex;attribute vec4 a_ib;attribute vec3 a_sprite;${VIEW}uniform float u_dim;uniform vec3 u_acc;
 varying vec2 v_uv;varying vec2 v_sz;varying float v_s;varying vec3 v_c;varying float v_a;varying float v_h;varying vec4 v_tex;varying vec4 v_ib;
-void main(){gl_Position=toClip(a_p);v_uv=a_uv;v_sz=a_sz*u_cam.z;v_s=a_s;float on=step(.5,a_h);v_c=mix(a_c,u_acc,on);v_a=mix(1.-u_dim*.8,1.,on);v_h=a_h;v_tex=a_tex;v_ib=vec4(a_ib.xyz*u_cam.z,a_ib.w);}`,
+void main(){bool sprite=a_sprite.z>0.;float minimum=24.;bool compact=sprite&&a_sz.y*u_cam.z<minimum;vec2 sz=compact?vec2(minimum/u_cam.z):a_sz;gl_Position=toClip(a_p+a_uv*(sz-a_sz)*.5);v_uv=a_uv;v_sz=sz*u_cam.z;v_s=a_s;float on=step(.5,a_h);v_c=mix(a_c,u_acc,on);v_a=mix(1.-u_dim*.8,1.,on);v_h=a_h;v_tex=sprite&&(compact||a_tex.w<1.5||a_s>1.5)?vec4(a_sprite.xyz,3.):a_tex;v_ib=vec4(a_ib.xyz*u_cam.z,a_ib.w);}`,
         `precision mediump float;varying vec2 v_uv;varying vec2 v_sz;varying float v_s;varying vec3 v_c;varying float v_a;varying float v_h;varying vec4 v_tex;varying vec4 v_ib;uniform vec3 u_fill;uniform sampler2D u_tex;
 float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 void main(){vec2 h=v_sz*.5;vec2 p=v_uv*h;float d;
@@ -1949,10 +1977,11 @@ else if(v_s<2.5){vec2 q=p/h;d=(length(q)-1.)*min(h.x,h.y);}
 else{vec2 q=abs(p)/h;d=(q.x+q.y-1.)*min(h.x,h.y)*.7071;}
 float bw=mix(1.5,3.,step(.5,v_h));float a=1.-smoothstep(-.5,.5,d);if(a<=0.)discard;
 float border=smoothstep(-bw-.5,-bw+.5,d);vec3 f=u_fill;
+if(v_ib.w>.5)border*=step(.4,fract(atan(p.y,p.x)*min(h.x,h.y)/8.));
 if(v_tex.w>.5&&min(h.x,h.y)>3.){
+if(v_tex.w>2.5){vec4 t=texture2D(u_tex,v_tex.xy+(v_uv*.5+.5)*v_tex.z);float al=t.a*v_a;gl_FragColor=vec4(mix(t.rgb,v_c*t.a,border*step(.5,v_h))*v_a,al);return;}
 if(v_tex.w<1.5){vec4 t=texture2D(u_tex,v_tex.xy+(v_uv*.5+.5)*v_tex.z);f=t.rgb+u_fill*(1.-t.a);}
 else{vec2 q=(p-v_ib.xy)/max(v_ib.z,.001);if(abs(q.x)<1.&&abs(q.y)<1.)f=mix(f,v_c,texture2D(u_tex,v_tex.xy+(q*.5+.5)*v_tex.z).a);}}
-if(v_ib.w>.5)border*=step(.4,fract(atan(p.y,p.x)*min(h.x,h.y)/8.));
 vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
 
       // Geometry
@@ -1961,7 +1990,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       const QUAD = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
       const atlas = textureAtlas();
       const nV = new Float32Array(nodes.length * 6 * 2), nUV = new Float32Array(nodes.length * 12), nSz = new Float32Array(nodes.length * 12), nS = new Float32Array(nodes.length * 6), nC = new Float32Array(nodes.length * 18);
-      const nT = new Float32Array(nodes.length * 24), nI = new Float32Array(nodes.length * 24);
+      const nT = new Float32Array(nodes.length * 24), nI = new Float32Array(nodes.length * 24), nSprite = new Float32Array(nodes.length * 18);
       // Node stroke colors: one rgb() resolve per distinct color, not per node (thousands of nodes share a few groups).
       const fillStrokes = () => {
         const seen = new Map();
@@ -1977,7 +2006,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           const o = i * 6 + k;
           nV[o * 2] = n.x + u * n.w / 2; nV[o * 2 + 1] = n.y + v * n.h / 2;
           nUV[o * 2] = u; nUV[o * 2 + 1] = v; nSz[o * 2] = n.w; nSz[o * 2 + 1] = n.h; nS[o] = s;
-          nT.set(t, o * 4); nI.set(ib, o * 4);
+          nT.set(t, o * 4); nI.set(ib, o * 4); nSprite.set(atlas.sprite(i), o * 3);
         });
       });
       fillStrokes();
@@ -1985,7 +2014,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       const B = {
         lv: buf(lineV), lh: buf(new Float32Array(lineEdge.length), gl.DYNAMIC_DRAW),
         tv: buf(triV), th: buf(new Float32Array(triEdge.length), gl.DYNAMIC_DRAW),
-        nv: buf(nV), nuv: buf(nUV), nsz: buf(nSz), ns: buf(nS), nc: buf(nC), nh: buf(new Float32Array(nodes.length * 6), gl.DYNAMIC_DRAW), nt: buf(nT), ni: buf(nI),
+        nv: buf(nV), nuv: buf(nUV), nsz: buf(nSz), ns: buf(nS), nc: buf(nC), nh: buf(new Float32Array(nodes.length * 6), gl.DYNAMIC_DRAW), nt: buf(nT), ni: buf(nI), sprite: buf(nSprite),
       };
       const attr = (prog, name, b, size) => { const l = gl.getAttribLocation(prog, name); if (l < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); };
       // Every edge vertex shares one color, so it is a constant attribute rather than a per-vertex buffer.
@@ -2010,7 +2039,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         resize() { const d = dpr(); for (const c of [canvas, overlay]) { c.width = Math.round(W * d); c.height = Math.round(H * d); } clusterSvg.setAttribute("viewBox", `0 0 ${r2(W)} ${r2(H)}`); },
         theme() {
           readColors(); edgeColors(); fillStrokes();
-          if (!lost) { gl.bindBuffer(gl.ARRAY_BUFFER, B.nc); gl.bufferSubData(gl.ARRAY_BUFFER, 0, nC); }
+          if (!lost) { gl.bindBuffer(gl.ARRAY_BUFFER, B.nc); gl.bufferSubData(gl.ARRAY_BUFFER, 0, nC); atlas.theme(); }
         },
         highlight(set, sel) {
           hlSet = set; dim = set ? 1 : 0;
@@ -2037,7 +2066,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           if (triEdge.length) { attr(lineProg, "a_p", B.tv, 2); constant(lineProg, "a_c", triColor); attr(lineProg, "a_h", B.th, 1); gl.drawArrays(gl.TRIANGLES, 0, triEdge.length); }
           uniforms(nodeProg, dim);
           attr(nodeProg, "a_p", B.nv, 2); attr(nodeProg, "a_uv", B.nuv, 2); attr(nodeProg, "a_sz", B.nsz, 2); attr(nodeProg, "a_s", B.ns, 1); attr(nodeProg, "a_c", B.nc, 3); attr(nodeProg, "a_h", B.nh, 1);
-          attr(nodeProg, "a_tex", B.nt, 4); attr(nodeProg, "a_ib", B.ni, 4);
+          attr(nodeProg, "a_tex", B.nt, 4); attr(nodeProg, "a_ib", B.ni, 4); attr(nodeProg, "a_sprite", B.sprite, 3);
           atlas.bind(nodeProg);
           gl.drawArrays(gl.TRIANGLES, 0, nodes.length * 6);
           drawLabels();
@@ -2046,7 +2075,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         atlas: () => atlas.stats(),
       };
       /**
-       * One texture for every node image and icon: unique entries (image URL, icon name) get a square cell in a
+       * One texture for every node image and icon, plus themed compact sprites keyed by media, shape and color, in a
        * power-of-two atlas (at most 2048 px or MAX_TEXTURE_SIZE). Cells shrink from 128 to 32 px as entries grow; entries
        * past that draw without their image. Icons rasterize at once as alpha masks the shader tints; images load with
        * CORS (crossOrigin anonymous, 8 at a time), are cover-cropped into their cell and uploaded as they arrive. Until
@@ -2059,9 +2088,18 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           if (!keys.has(k)) keys.set(k, keys.size);
           return keys.get(k);
         });
+        const sprites = new Map(), spriteSlot = nodes.map((n, i) => {
+          if (slot[i] < 0 || n.shape === "point") return -1;
+          const key = JSON.stringify([n.image || "", iconOf[i], n.shape, n.color || "", n.group ?? null, !!n.evidence]);
+          if (!sprites.has(key)) {
+            const j = keys.size;
+            keys.set(`s:${key}`, j); sprites.set(key, { j, i });
+          }
+          return sprites.get(key).j;
+        });
         const U = keys.size, maxS = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048);
         const st = { entries: U, cell: 0, size: 0, loaded: 0, failed: 0, dropped: 0 };
-        const none = { cell: () => [0, 0, 0, 0], bind() {}, destroy() {}, stats: () => ({ ...st }) };
+        const none = { cell: () => [0, 0, 0, 0], sprite: () => [0, 0, 0], bind() {}, theme() {}, destroy() {}, stats: () => ({ ...st }) };
         if (!U) return none;
         let cell = 128;
         while (cell > 32 && (maxS / cell | 0) ** 2 < U) cell /= 2;
@@ -2092,18 +2130,52 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         };
         // Octicons are path lists on their own grid (24, or 16 for a few); aw.icon's scale gives it without private API.
         const grid = (name) => { const m = /scale\(([\d.]+)\)/.exec(D.aw.icon(name, 0, 0, 24, null).getAttribute("transform") || ""); return m ? 24 / +m[1] : 24; };
+        const icon = (c, name, x, y, size, color) => {
+          if (!name || !icons[name]) return;
+          c.save();
+          try {
+            const g = grid(name);
+            c.translate(x, y); c.scale(size / g, size / g); c.fillStyle = color;
+            for (const d of icons[name]) c.fill(new root.Path2D(d));
+          } catch (err) {
+            root.console?.warn?.(`CracktroGraph: icon ${name} could not be painted (${err.message}); keeping the node fill`);
+          } finally { c.restore(); }
+        };
+        const images = new Map();
+        const cssColor = c => `rgb(${c.map(v => Math.round(v * 255)).join(",")})`;
+        const paintSprite = ({ j, i }) => {
+          if (j >= cap) return;
+          const n = nodes[i], name = iconOf[i] || (n.image ? "person" : null);
+          const engine = D.aw.engines?.includes(name), brand = engine ? D.aw.brand(name) : null;
+          put(j, c => {
+            c.save(); c.translate(gut, gut);
+            const r = inner / 2, border = inner * .05;
+            c.beginPath();
+            if (n.shape === "circle" || n.shape === "ellipse" || engine) c.arc(r, r, r - border / 2, 0, Math.PI * 2);
+            else if (n.shape === "diamond") { c.moveTo(r, border); c.lineTo(inner - border, r); c.lineTo(r, inner - border); c.lineTo(border, r); c.closePath(); }
+            else c.roundRect(border / 2, border / 2, inner - border, inner - border, inner * .16);
+            c.fillStyle = brand?.bg || cssColor(C.node); c.fill();
+            c.strokeStyle = brand?.ring || cssColor(strokeOf(n)); c.lineWidth = border;
+            if (n.evidence) c.setLineDash([inner * .1, inner * .075]);
+            c.stroke();
+            c.clip();
+            const img = images.get(n.image);
+            if (img) {
+              const w = img.naturalWidth, ht = img.naturalHeight, m = Math.min(w, ht);
+              c.drawImage(img, (w - m) / 2, (ht - m) / 2, m, m, border, border, inner - border * 2, inner - border * 2);
+            } else icon(c, name, inner * .2, inner * .2, inner * .6, engine ? D.aw.fg(name) : cssColor(strokeOf(n)));
+            c.restore();
+          });
+        };
+        const repaintSprites = () => { for (const s of sprites.values()) paintSprite(s); };
         const queue = [];
         for (const [k, j] of keys) {
           if (j >= cap) continue;
           const name = k.slice(2);
-          if (k[0] === "o") put(j, (c) => {
-            const g = grid(name);
-            c.save(); c.translate(gut, gut); c.scale(inner / g, inner / g); c.fillStyle = "#fff";
-            for (const d of icons[name]) c.fill(new root.Path2D(d));
-            c.restore();
-          });
-          else queue.push([j, name]);
+          if (k[0] === "o") put(j, c => icon(c, name, gut, gut, inner, "#fff"));
+          else if (k[0] === "i") queue.push([j, name]);
         }
+        repaintSprites();
         let active = 0, warned = false;
         const fail = (url, why) => {
           st.failed++;
@@ -2119,6 +2191,8 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
               try {
                 const w = img.naturalWidth, ht = img.naturalHeight, m = Math.min(w, ht);
                 put(j, (c) => c.drawImage(img, (w - m) / 2, (ht - m) / 2, m, m, gut, gut, inner, inner));
+                images.set(url, img);
+                for (const s of sprites.values()) if (nodes[s.i].image === url) paintSprite(s);
                 st.loaded++; draw();
               } catch (err) { fail(url, `could not be used (${err.message})`); }
               pump();
@@ -2134,6 +2208,11 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
             if (j < 0 || j >= cap) return [0, 0, 0, 0];
             return [((j % cols) * cell + gut) / S, ((j / cols | 0) * cell + gut) / S, inner / S, nodes[i].image ? 1 : 2];
           },
+          sprite(i) {
+            const j = spriteSlot[i];
+            return j < 0 || j >= cap ? [0, 0, 0] : [((j % cols) * cell + gut) / S, ((j / cols | 0) * cell + gut) / S, inner / S];
+          },
+          theme: repaintSprites,
           bind(prog) {
             gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
             if (mip) { gl.generateMipmap(gl.TEXTURE_2D); mip = false; }
@@ -2171,9 +2250,11 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         for (const i of list.slice(0, max)) {
           const n = nodes[i]; if (!n.label || n.shape === "point" && !(hlSet && hlSet.has(i))) continue;
           const sx = (n.x - cam.x) * cam.k + W / 2, sy = (n.y - cam.y) * cam.k + H / 2;
-          const big = px >= minPx && n.h * cam.k >= 12, dc = decor[i];
+          const floor = 24, compact = (n.image || iconOf[i]) && n.shape !== "point" && n.h * cam.k < floor;
+          const height = compact ? floor : n.h * cam.k;
+          const big = !compact && px >= minPx && n.h * cam.k >= 12, dc = decor[i];
           // Media labels hang below the node; others sit inside it when it is big enough, else just above it.
-          const y = dc.media ? sy + n.h * cam.k / 2 + fh / 2 + 3 : big ? sy : sy - n.h * cam.k / 2 - 9;
+          const y = dc.media ? sy + height / 2 + fh / 2 + 3 : big ? sy : sy - height / 2 - 9;
           const lx = big && !dc.media ? sx + dc.lx * cam.k : sx;
           const hw = ctx.measureText(n.label).width / 2 + 2, hh = fh / 2 + 1;
           if (taken.some(r => Math.abs(r[0] - lx) < r[2] + hw && Math.abs(r[1] - y) < r[3] + hh)) continue;
@@ -2217,6 +2298,23 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         return `Graph: ${nodes.length} nodes, ${edges.length} edges, ${L.engine?.algorithm || "precomputed"} layout, ${kind} renderer`;
       },
       resize,
+      /**
+       * Runs move(), which moves the viewer elsewhere in the page (a slide's window-sized layer and back), and keeps the
+       * graph where it was on screen: same zoom, the camera shifted by how far the viewer's center moved.
+       */
+      relocate(move) {
+        const r0 = host.getBoundingClientRect();
+        move();
+        const r1 = host.getBoundingClientRect();
+        if (!(r0.width > 0 && r0.height > 0 && r1.width > 0 && r1.height > 0)) { resize(); return; }
+        root.cancelAnimationFrame?.(anim);
+        const pw = W, ph = H;
+        W = r1.width; H = r1.height;
+        syncTheme(); R.resize(); place();
+        cam = { ...cam, x: cam.x + (r1.left + W / 2 - r0.left - pw / 2) / cam.k, y: cam.y + (r1.top + H / 2 - r0.top - ph / 2) / cam.k };
+        auto = null;
+        draw();
+      },
       /** Enters (true), leaves (false) or toggles (no argument) full screen; returns whether it is now full screen. */
       fullscreen(on) { return setFullscreen(on === undefined ? !fsOverlay : on); },
       isFullscreen() { return !!fsOverlay; },
@@ -2242,8 +2340,10 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
    * o: { id, title, graph | layout | precomputed | src (see resolve()), options (layout options), skin, renderer, threshold, story: [{ focus, neighbors,
    *      caption, zoom }], tour (a tour spec, compiled tour or its URL; see tour(); replaces story),
    *      onStop(stop, index) when the camera settles on a tour stop, onNode(k, count, index) as a stop's path lights node k
-   *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), screen (while the
-   *      slide is active the viewer fills the whole window, under the slide's content and the deck chrome), inset (see
+   *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), screen (true: while the
+   *      slide is active the viewer fills the whole window, under the slide's content and the deck chrome; a number n:
+   *      only from story step n, or tour stop n, on, and a viewer built in the layer opens on the in-slide framing; either
+   *      way moves keep the graph where it is on screen), inset (see
    *      view(); for content a host overlays on an embedded viewer), controls (default false: the deck's own dock
    *      already zooms, searches and goes full screen; true shows the graph toolbar), notes, group, className, embed }.
    */
@@ -2303,7 +2403,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       if (!v) status.textContent = "Laying out graph…";
       const data = await prefetch();
       status.textContent = "";
-      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false });
+      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, home: Number.isFinite(o.screen) ? slot : undefined });
       // The first state shows at once: the tour opens in it rather than flying in from the fitted graph.
       apply(false);
       return v;
@@ -2328,29 +2428,41 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       if (d === 1) prefetch().catch(() => {});
       else if (d > 1 && (o.release ?? v?.renderer === "webgl")) release();
     });
-    // screen: while active, the viewer moves to a window-sized layer just under the deck's stage (above its backdrop),
-    // so it fills the screen whatever the slide's letterboxing; the stage lets pointer events through to it.
+    // screen: while active (from step o.screen when it is a number), the viewer moves to a window-sized layer just under
+    // the deck's stage (above its backdrop), so it fills the screen whatever the slide's letterboxing; the stage lets
+    // pointer events through to it. An empty copy of the box keeps the in-slide geometry, and moves in and out keep the
+    // graph where it is on screen. screen: true opens fitted to the window as it always has; screen: n opens on the
+    // in-slide framing (the viewer's home).
+    const from = o.screen === true ? -Infinity : Number.isFinite(o.screen) ? o.screen : Infinity;
     let layer = null, mark = null, held = [];
+    const slot = () => (mark || box).getBoundingClientRect();
+    const move = (fn) => { if (v) v.relocate(fn); else fn(); };
     const toScreen = () => {
-      const stage = o.screen && !layer ? el.closest(".stage") : null;
+      const stage = !layer ? el.closest(".stage") : null;
       if (!stage) return;
       layer = h("div", { class: `cg-screen${stage.classList.contains("cracktro-stage-only") ? " cracktro-stage-only" : ""}`, "data-graph": o.id });
-      mark = doc.createComment("cracktro-graph-screen");
-      box.before(mark);
-      box.style.height = "100%";
-      layer.appendChild(box);
-      stage.before(layer);
+      mark = h("div", { "aria-hidden": "true", "data-cracktro-graph-screen": "", style: box.style.cssText });
+      move(() => {
+        box.before(mark);
+        box.style.height = "100%";
+        layer.appendChild(box);
+        stage.before(layer);
+      });
       held = [stage, el.closest(".slide")].filter(Boolean).map(n => [n, n.style.pointerEvents]);
       for (const [n] of held) n.style.pointerEvents = "none";
     };
     const fromScreen = () => {
       if (!layer) return;
-      box.style.height = "";
-      mark.replaceWith(box);
-      layer.remove();
+      const l = layer, m = mark;
+      move(() => {
+        box.style.height = "";
+        m.replaceWith(box);
+        l.remove();
+      });
       for (const [n, pe] of held) n.style.pointerEvents = pe;
       layer = mark = null; held = [];
     };
+    const syncScreen = () => { if (active && step >= from) toScreen(); else fromScreen(); };
     const s = {
       id: o.id, group: o.group || "graph", el, notes: o.notes, reading: o.reading, header: o.header,
       get viewer() { return v; },
@@ -2358,18 +2470,19 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       // Like other stepped slides: entering forward starts before the first step, backward on the last.
       enter(dir) {
         active = true;
-        toScreen();
-        if (dir != null) { const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; if (v && (!o.tour || compiled)) apply(); }
+        if (dir != null) { const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; }
+        syncScreen();
+        if (dir != null && v && (!o.tour || compiled)) apply();
         ensure();
       },
-      leave() { active = false; if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); fromScreen(); },
+      leave() { active = false; if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); syncScreen(); },
       // Fetches and decodes the layout and tour without building the viewer; the deck calls it from a neighbouring slide.
       prefetch: () => prefetch().then(() => undefined),
       // Destroys an idle viewer (WebGL context, textures, DOM) and keeps its data; false while active or not built.
       release,
       get tour() { return compiled; },
-      onNext() { if (step < count() - 1) { step++; apply(); return true; } return false; },
-      onPrev() { if (step > (o.tour ? -1 : 0)) { step--; apply(); return true; } return false; },
+      onNext() { if (step < count() - 1) { step++; syncScreen(); apply(); return true; } return false; },
+      onPrev() { if (step > (o.tour ? -1 : 0)) { step--; syncScreen(); apply(); return true; } return false; },
       describe() { return v?.describe(); },
     };
     if (o.tour) s.steps = () => [step + 1, count()];

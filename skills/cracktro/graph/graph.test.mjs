@@ -58,8 +58,11 @@ test("auto choices follow MSAGL's scaling limits and the renderer threshold", ()
   const mid = { nodes: Array.from({ length: 500 }, (_, i) => ({ id: String(i) })), edges: Array.from({ length: 500 }), directed: false };
   assert.equal(Graph.chooseRouting(mid, "force"), "spline");
   assert.throws(() => Graph.chooseAlgorithm(small, "circular"), /unknown algorithm/);
-  assert.equal(Graph.chooseRenderer({ nodes: [{}], edges: [] }), "svg");
+  assert.equal(Graph.chooseRenderer({ nodes: [{}], edges: [] }), "webgl");
   assert.equal(Graph.chooseRenderer({ nodes: new Array(2000), edges: [] }), "webgl");
+  assert.equal(Graph.chooseRenderer({ nodes: [{}], edges: [] }, "auto"), "svg");
+  assert.equal(Graph.chooseRenderer({ nodes: new Array(2000), edges: [] }, "auto"), "webgl");
+  assert.equal(Graph.chooseRenderer({ nodes: [{}], edges: [] }, "auto", 0), "webgl");
   assert.equal(Graph.chooseRenderer({ nodes: new Array(2000), edges: [] }, "svg"), "svg");
 });
 
