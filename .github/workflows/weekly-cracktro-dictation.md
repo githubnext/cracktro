@@ -76,7 +76,7 @@ it reflects Cracktro's current vocabulary.
 Use this structure:
 
 - YAML frontmatter with `description` (one sentence, shown to users when asking permission)
-  and `model: gpt-4o-mini`.
+  and `model: router`.
 - `# Dictation Instructions`.
 - `## Technical Context`: two or three sentences describing Cracktro.
 - `## Project Glossary`: 150 to 256 terms, alphabetically sorted, one per line, exact
