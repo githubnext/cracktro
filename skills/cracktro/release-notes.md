@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.3.2
+
 ### Scaffold copies optional engine modules only when the deck uses them
 
 **What broke and who is affected:** `scaffold.mjs` used to copy every engine file into every deck: `sim.js`,
