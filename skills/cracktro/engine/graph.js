@@ -1632,6 +1632,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       setCam(fitCamera({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, W, H, o.padding ?? 80, o.zoom ?? 2, barSpace(), insets().bottom), o.animate !== false);
     };
     const zoomAt = (f, sx = W / 2, sy = H / 2) => {
+      root.cancelAnimationFrame?.(anim);
       const [wx, wy] = toWorld(sx, sy), k = clamp(cam.k * f, 1e-4, 64);
       cam = { k, x: wx - (sx - W / 2) / k, y: wy - (sy - H / 2) / k };
       draw();
@@ -1641,7 +1642,12 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     const pos = (e) => { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     let drag = null, moved = false;
     const inBar = (e) => !!e.target?.closest?.(".cg-bar, .cg-find");
-    const onWheel = (e) => { if (inBar(e)) return; e.preventDefault(); const [x, y] = pos(e); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), x, y); };
+    const onWheel = (e) => {
+      if (inBar(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      const [x, y] = pos(e);
+      zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), x, y);
+    };
     // A press only takes pointer capture once it turns into a pan, so a click (on a node or on empty space) never holds
     // the mouse; a pan also ends if its release was missed (the button is already up, or the browser cancels it).
     const onDown = (e) => { if (e.button || inBar(e)) return; drag = { p: pos(e), c: { ...cam }, id: e.pointerId }; moved = false; };
