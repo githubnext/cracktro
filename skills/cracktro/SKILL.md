@@ -181,6 +181,7 @@ talk content.
 | `slide-patterns.md` | Archetypes, step engines and the demo-style title slide; examples come from the [gh-aw deck](https://github.github.com/gh-aw/cracktro/). |
 | `arrows.md` | Drawing or reviewing SVG arrows, wires and jump arcs; the `verify/arrows.mjs` broken-arrow linter. |
 | `data-stories.md`, `visual-language.md` | Honest encoding, accessibility, visualization preference and the Visualization field. |
+| [Temporal charts](temporal-charts/research.md) | Choosing playback, a persistent history, or both for a time series, moving map, or changing network. Includes an offline demo and study references. |
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
 | `staleness.md` | Slide staleness: Evidence manifests, drift and decay scoring, the staleness CLI and the freshness workflow. |
 | `asset-generator.md` | Optional asset-generator MCP setup and output policy. |

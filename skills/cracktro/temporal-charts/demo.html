@@ -1,0 +1,182 @@
+<!doctype html>
+<!--
+MIT License
+Copyright GitHub, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow the pulse | Temporal charts</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color-scheme: dark }
+  body { max-width: 60rem; margin: auto; padding: clamp(1rem, 3vw, 2rem); background: #10191e; color: #f1efe6; font: 1rem/1.5 system-ui,sans-serif }
+  h1 { font-size: clamp(2rem,7vw,3.8rem); margin: 0; line-height: 1.1 }
+  h2 { font-size: 1.25rem; margin-bottom: .25rem }
+  .eyebrow { font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .8rem }
+  .controls, #strip { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap }
+  .eyebrow, #stamp { color: #a7e7bd; font-family: ui-monospace, monospace }
+  #map { position: relative; aspect-ratio: 3 / 1; margin: 1rem 0; border-radius: .75rem; background: #18272c; overflow: hidden }
+  #map svg { position: absolute; width: 100%; height: 100% }
+  #strip button { position: absolute; transform: translate(-50%, -50%); width: clamp(2.2rem,7vw,4rem); height: clamp(2.2rem,7vw,4rem); border-radius: 50%; padding: 0; border: 2px solid #90ab9c; line-height: 1.05; font-size: .8rem; transition: box-shadow .25s, background-color .25s }
+  #strip button b { display: block; font-size: 1.15em }
+  #strip button[data-peak="true"] { box-shadow: 0 0 0 .45rem #f7bd4c33, 0 0 0 1rem #f7bd4c15 }
+  #strip button[aria-pressed="true"] { outline: 2px dashed white; outline-offset: 3px }
+  #history { display: flex; align-items: end; gap: .4rem; height: 6rem; margin-bottom: 1rem }
+  #history button { position: relative; flex: 1; border: 0; border-bottom: 2px solid #79988a; height: 100%; background: transparent; padding: 0; display: grid; align-content: end; justify-items: center }
+  #history i { height: var(--height); width: 68%; background: #8ebba6; display: block; border-radius: .2rem .2rem 0 0 }
+  #history [aria-current="time"] i { background: #ffcd68 }
+  #player { border-block: 1px solid #52645c; padding-bottom: 1rem }
+  #play { color: #14251e; background: #acf1c5; border: 0; border-radius: 2rem; font-weight: bold; min-width: 6rem }
+  button { cursor: pointer }
+  @media (prefers-reduced-motion: reduce) { #strip button { transition: none } }
+  table { width: 100%; border-spacing: 2px; font-variant-numeric: tabular-nums }
+  th, td { padding: .28rem .1rem; text-align: center }
+  [aria-current="time"] th { text-decoration: underline double }
+  button, input { accent-color: #235a72; font: inherit }
+  button { padding: .4rem 1rem }
+  details { margin: 1rem 0 }
+</style>
+<main>
+  <p class="eyebrow">Transit observatory &nbsp;/&nbsp; Field study 01</p>
+  <h1>Follow the pulse</h1>
+  <p>Six counters sit west to east along a route. Each records arrivals per minute.
+    Amber marks the busiest stop. These are invented counts, not tracked individuals.</p>
+  <section id="player" hidden>
+    <h2>1. Which way does the busy patch travel?</h2>
+    <p>Watch the six stations in place, or step through the minutes with the slider's arrow keys.</p>
+    <div id="map">
+      <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+        <defs><pattern id="blocks" width="34" height="25" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)">
+          <rect x="2" y="2" width="28" height="18" rx="2" fill="#24373b"/>
+        </pattern></defs>
+        <rect width="600" height="200" fill="url(#blocks)"/>
+        <path d="M330 -35 Q250 40 315 95 T310 240" stroke="#315765" stroke-width="32" fill="none"/>
+        <path d="M-20 142 H112 L178 76 H265 L317 128 H397 L450 75 H530 L620 30" stroke="#111f23" stroke-width="13" fill="none"/>
+        <path d="M-20 142 H112 L178 76 H265 L317 128 H397 L450 75 H530 L620 30" stroke="#95c7ac" stroke-width="4" fill="none"/>
+        <g fill="#c6d9cd" font-family="monospace" font-size="12" letter-spacing="2"><text x="15" y="25">WEST</text><text x="540" y="185">EAST</text></g>
+      </svg><div id="strip" aria-label="Select a station to inspect its history"></div>
+    </div>
+    <div class="controls"><button type="button" id="play">Play</button>
+      <label for="minute">Minute</label><input id="minute" type="range" min="0" value="0">
+      <span id="stamp"></span></div>
+    <h2 id="station-title"></h2>
+    <p>Select a stop on the map to inspect its seven minutes. Select a bar to jump to that minute.</p>
+    <div id="history"></div>
+  </section>
+  <h2>2. Which station peaks twice?</h2>
+  <p>Read down one column rather than holding seven frames in memory.</p>
+  <table>
+    <caption>Arrivals per minute, by station (A = west, F = east)</caption>
+    <thead><tr><th scope="col">Minute</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">0</th><td>9</td><td>4</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><th scope="row">1</th><td>4</td><td>9</td><td>4</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><th scope="row">2</th><td>1</td><td>4</td><td>9</td><td>4</td><td>1</td><td>1</td></tr>
+      <tr><th scope="row">3</th><td>1</td><td>1</td><td>4</td><td>9</td><td>4</td><td>1</td></tr>
+      <tr><th scope="row">4</th><td>1</td><td>1</td><td>1</td><td>4</td><td>9</td><td>4</td></tr>
+      <tr><th scope="row">5</th><td>1</td><td>1</td><td>1</td><td>1</td><td>4</td><td>9</td></tr>
+      <tr><th scope="row">6</th><td>1</td><td>9</td><td>1</td><td>1</td><td>1</td><td>4</td></tr>
+    </tbody>
+  </table>
+  <details><summary>Compare answers</summary><p>The first peak moves from A to F over minutes 0–5.
+    B alone reaches 9 twice, at minutes 1 and 6. The late spike is not evidence that the first group returned.</p></details>
+  <small>Original synthetic data and demo &middot; MIT &middot; no external assets</small>
+</main>
+<script>
+  const rows = [...document.querySelectorAll("tbody tr")];
+  const slider = document.querySelector("#minute");
+  const play = document.querySelector("#play");
+  const colors = { 1: "#30454d", 4: "#9bc5ad", 9: "#ffcd68" };
+  function shade(cell, value) {
+    cell.style.backgroundColor = colors[value];
+    cell.style.color = value === "1" ? "white" : "#162724";
+  }
+  for (const row of rows) {
+    for (const cell of [...row.cells].slice(1)) shade(cell, cell.textContent);
+  }
+  const locations = [[49,142],[147,107],[233,76],[345,128],[450,75],[552,64]];
+  let selected = 1;
+  const stations = [...document.querySelectorAll("thead th")].slice(1).map((header, i) => {
+    const station = document.createElement("button");
+    const [x,y] = locations[i];
+    station.style.left = `${x / 6}%`;
+    station.style.top = `${y / 2}%`;
+    station.onclick = () => { selected = i; draw(Number(slider.value)); };
+    const count = document.createElement("b");
+    station.append(header.textContent, " ", count);
+    document.querySelector("#strip").append(station);
+    return {station, count};
+  });
+  slider.max = rows.length - 1;
+  const last = rows.length - 1;
+  const bars = rows.map((row, i) => {
+    const bar = document.createElement("button");
+    const value = document.createElement("span");
+    const column = document.createElement("i");
+    bar.append(value, column);
+    bar.onclick = () => { draw(i); stop(); };
+    document.querySelector("#history").append(bar);
+    return {bar, value, column};
+  });
+  let timer = null;
+  function draw(index) {
+    rows.forEach(row => row.removeAttribute("aria-current"));
+    rows[index].setAttribute("aria-current", "time");
+    slider.value = index;
+    document.querySelector("#stamp").textContent = `${index} of ${last}`;
+    stations.forEach(({station, count}, i) => {
+      count.textContent = rows[index].cells[i + 1].textContent;
+      station.dataset.peak = count.textContent === "9";
+      station.setAttribute("aria-pressed", i === selected);
+      station.setAttribute("aria-label", `Station ${station.firstChild.textContent}, ${count.textContent} arrivals`);
+      shade(station, count.textContent);
+    });
+    const label = stations[selected].station.firstChild.textContent;
+    document.querySelector("#station-title").textContent = `Station ${label} / arrival history`;
+    bars.forEach(({bar, value, column}, i) => {
+      value.textContent = rows[i].cells[selected + 1].textContent;
+      column.style.setProperty("--height", `${Number(value.textContent) * .43}rem`);
+      bar.setAttribute("aria-label", `Minute ${i}: ${value.textContent} arrivals at ${label}`);
+      bar.setAttribute("aria-current", i === index ? "time" : "false");
+    });
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    play.textContent = Number(slider.value) === last ? "Replay" : "Play";
+  }
+  play.onclick = () => {
+    if (timer !== null) return stop();
+    if (Number(slider.value) === last) draw(0);
+    play.textContent = "Pause";
+    timer = setInterval(() => {
+      const next = Number(slider.value) + 1;
+      draw(next);
+      if (next === last) stop();
+    }, 850);
+  };
+  slider.oninput = () => { draw(Number(slider.value)); stop(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+  draw(0);
+  document.querySelector("#player").hidden = false;
+</script>
+</html>
