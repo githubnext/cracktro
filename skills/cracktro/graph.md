@@ -472,6 +472,8 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
 - **Captions** are for accessibility only: story and tour captions (and `caption(text)`) are announced in the
   viewer's `aria-live` region and returned by `describe()`, never drawn over the graph.
 - **Interaction:** drag to pan, wheel to zoom, double-click to fit, and click a node to select it and its neighbors.
+  A click (on a node or empty space) never captures the pointer: capture starts only once a press moves into a pan,
+  and the pan ends when the mouse button is up, even if the release happened outside the page.
   With nothing selected, focused or hovered, every node and edge is drawn in its dimmed, unselected state, so only
   what a selection, hover or tour stop lights stands out.
   Keys on the focused viewer: `+` / `-` zoom, `0` fit, arrow keys pan, `[` / `]` cycle through the selected node's neighbors (or all nodes), `f` full screen, `/` (in full screen) node search, Escape clears.
