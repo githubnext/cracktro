@@ -93,8 +93,8 @@ test("redacts and detects identifying terms from the session", t => {
   }
   assert.ok(clean.includes("cracktro/child-sessions.md"), "Cracktro's own names stay");
   assert.deepEqual(findLeaks(clean, terms), []);
-  assert.deepEqual(findLeaks("Seen in <repo> at /Users/someone/x and ~/.copilot/session-state/x", terms),
-    ["<path>: /Users/someone", "<path>: ~/.copilot/session-state/x"]);
+  assert.deepEqual(findLeaks("Seen in <repo> at /Users/someone/x, ~/.copilot/session-state/x and ~/.claude/projects/x", terms),
+    ["<path>: /Users/someone", "<path>: ~/.copilot/session-state/x", "<path>: ~/.claude/projects/x"]);
   assert.ok(findLeaks("the widgetry deck", terms).includes("<repo>: widgetry"));
   assert.ok(findLeaks("pushed acme/widget-talk", terms).includes("<branch>: acme/widget-talk"), "renamed branches are identifying");
   assert.deepEqual(findLeaks("the widgetry deck", sensitiveTerms(sessions, ["widgetry"])), []);
@@ -139,4 +139,34 @@ test("the CLI runs when reached through a symlinked path", t => {
   const run = spawnSync(process.execPath, [link, "--help"], { encoding: "utf8" });
   assert.equal(run.status, 0);
   assert.match(run.stdout, /^Usage:/);
+});
+
+test("the leak check works from a consuming checkout without Copilot session logs", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-reflection-checkout-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => spawnSync("git", ["-C", dir, ...args], { encoding: "utf8" });
+  git("init", "-q", "-b", "talk-branch");
+  git("config", "user.name", "Grace Sample");
+  git("config", "user.email", "grace@example.org");
+  git("remote", "add", "origin", "https://github.com/hopper/compilers.git");
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: talk\nslides: talk/slides.md\n---\n");
+  mkdirSync(join(dir, "talk"));
+  writeFileSync(join(dir, "talk", "slides.md"), "### Nanoseconds {#wire-length}\n### Title {#title}\n");
+
+  const draft = join(dir, "issue.md");
+  const io = () => ({ stdout: { text: "", write(c) { this.text += c; } }, stderr: { text: "", write(c) { this.text += c; } } });
+  writeFileSync(draft, "Seen in hopper/compilers on talk-branch by Grace Sample (grace@example.org), slide wire-length, title slide.");
+  let streams = io();
+  assert.equal(main(["--leaks", draft, "--checkout", dir], streams), 1);
+  for (const leak of ["<owner>/<repo>: hopper/compilers", "<branch>: talk-branch", "<person>: Grace Sample", "<email>: grace@example.org", "<slide>: wire-length"]) {
+    assert.ok(streams.stderr.text.includes(leak), leak);
+  }
+  assert.ok(!streams.stderr.text.includes("<slide>: title"), "generic slide ids are not identifying");
+
+  writeFileSync(draft, "Seen in <repo> on <branch>; a <slide> and the title slide.");
+  streams = io();
+  assert.equal(main(["--leaks", draft, "--checkout", dir], streams), 0);
+  streams = io();
+  assert.equal(main(["--leaks", draft], streams), 2, "leaks mode needs a session or a checkout");
 });

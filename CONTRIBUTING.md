@@ -216,8 +216,9 @@ Recompile edits with `gh aw compile daily-cracktro-debug`.
 
 `skills/cracktro-reflection/` is a separate skill. Agents run it after a deck
 session to turn the session's evidence into one anonymized issue in this
-repository. `digest.mjs` condenses the session tree's local event logs and
-checks a draft for identifying terms. Test it with
+repository. The playbook is host-neutral (Copilot, Claude Code, Codex, Pi).
+`digest.mjs` condenses GitHub Copilot session logs, and its `--leaks` check
+takes identifying terms from a consuming checkout on any host. Test it with
 `node --test skills/cracktro-reflection/digest.test.mjs`. Reflection issues are
 ordinary issues: the factory acts on one only after a maintainer adds
 `cracktro:implement`.

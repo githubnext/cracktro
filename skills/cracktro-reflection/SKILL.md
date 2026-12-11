@@ -19,20 +19,48 @@ session. Report only what the skill, its tools or its docs could change so the n
 
 ## 1. Scope the sessions
 
+The deck session may have run on any agent host, such as GitHub Copilot, Claude Code, Codex or Pi.
+Each host stores transcripts and starts child work differently. Steps 3–8 are the same everywhere;
+only this step and step 2 depend on the host.
+
 - Target: the session the user names, or the root coordinator of the current session tree. If the
   named session was created by another, reflect on that creator's whole tree.
-- Resolve it with `list_sessions_and_chats` / `get_session`. Children include archived ones and chats;
-  a coordinator's `create_session` results name them, and subagents (`task`) live in the parent's log.
+- Include every place where delegated work ran: child sessions (including archived ones and chats),
+  subagents, and worker processes. Some hosts write these into the parent transcript and others into
+  separate files.
 - Skip a child that is itself a reflection or session-analysis chat; it reports on the session and is
   not evidence of it.
 - If the session is still running, record a cut-off timestamp, put "in progress at <time>" in the issue
   header and keep unfinished leads out of the findings. List them in your reply instead.
 
+Where transcripts usually live. Confirm these against the host's own docs or session tools, and
+respect the host's config-directory variables:
+
+| Host | Transcript | Delegated work |
+|---|---|---|
+| GitHub Copilot (CLI and app) | `~/.copilot/session-state/<id>/events.jsonl` (`$COPILOT_HOME`), plus `checkpoints/` | `create_session` children have their own folders; `task` subagents are in the parent's log |
+| Claude Code | `~/.claude/projects/<cwd with non-alphanumerics as ->/<id>.jsonl` (`$CLAUDE_CONFIG_DIR`) | Subagent transcripts in `<id>/subagents/`, or sidechain entries in the same file on older versions |
+| Codex CLI | `~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl` (`$CODEX_HOME`); the first record names the working directory | Each spawned session has its own rollout file; match it by working directory and time |
+| Pi | Session JSONL files under `~/.pi/agent/sessions/`, grouped by working directory | Pi has no built-in subagents; extensions log their own sessions |
+
+When the host has a session-history tool, prefer it to raw files. In Copilot these are
+`list_sessions_and_chats`, `get_session` and `session_store_sql`.
+
 ## 2. Build the digest
 
-The local session state (`~/.copilot/session-state/<id>/`, or `$COPILOT_HOME/session-state`) holds
-`events.jsonl` and `checkpoints/`. A coordinator log is often tens of megabytes, so never read it
-directly. Condense the whole tree first:
+A coordinator transcript is often tens of megabytes, so never read one directly. Condense the whole
+tree into one digest in `$TMPDIR/cracktro-reflection/digest.md`. Keep it in `$TMPDIR`, and never commit
+or paste it.
+
+Every digest, on any host, needs these sections for each session:
+
+- Cracktro issues the session already filed.
+- User messages, including child replies and kickoffs.
+- Failed tools and non-zero shell exits, each with its time and call id.
+- Warnings and errors printed by Cracktro scripts, counted (`×N`) with paths stripped.
+- Skill files read, subagent prompts, phase summaries or checkpoints, and final summaries.
+
+**GitHub Copilot:** `digest.mjs` builds this digest directly:
 
 ```sh
 mkdir -p "$TMPDIR/cracktro-reflection"
@@ -40,28 +68,26 @@ node <skill-dir>/digest.mjs <session-id> > "$TMPDIR/cracktro-reflection/digest.m
 ```
 
 `<skill-dir>` is this skill's installed directory (for example `.agents/skills/cracktro-reflection`,
-or `skills/cracktro-reflection` in a Cracktro checkout). The digest follows `create_session` children
-recursively and lists the following for each session:
+or `skills/cracktro-reflection` in a Cracktro checkout). It follows `create_session` children
+recursively. Add `--json` for structure. For a session that isn't stored locally (cloud or another
+machine), use `session_store_sql` (`turns`, `tool_executions`, `checkpoints`) or
+`get_copilot_session_events`.
 
-- Cracktro issues the session already filed.
-- User messages, including child replies and kickoffs.
-- Failed tools and non-zero shell exits.
-- Warnings and errors printed by Cracktro scripts, counted (`×N`) with paths stripped.
-- Skill files read, subagent prompts, checkpoints and final summaries.
-
-Add `--json` for structure. Keep the unredacted digest in `$TMPDIR` and never commit or paste it.
+**Other hosts:** `digest.mjs` does not parse their transcripts. Produce the same sections with `jq`
+over the host's JSONL, or with the host's session tools. First list the record types and the
+fields that hold user text, tool calls, tool results and errors, for example
+`jq -r '.type' <file> | sort | uniq -c`. Then extract each section with targeted filters. Count
+warnings by distinct message, and keep user and kickoff text to a few hundred characters each.
 
 Then read, in this order and only as needed:
 
-1. `checkpoints/*.md` of the root session first. These short phase summaries give the fastest map of
-   what went wrong.
+1. The root session's phase summaries first (Copilot `checkpoints/*.md`, or the host's compaction
+   summaries). They give the fastest map of what went wrong.
 2. The digest sections that carry the signals below.
-3. Targeted slices of `events.jsonl` with `jq`, keyed by `toolCallId` or timestamp, when a finding
-   needs the exact command, output or file that the digest clipped.
+3. Targeted transcript slices, keyed by tool-call id or timestamp, when a finding needs the exact
+   command, output or file that the digest clipped.
 
-If a session isn't in the local state (it ran in the cloud or on another machine), use
-`session_store_sql` (`turns`, `tool_executions`, `checkpoints`) or `get_copilot_session_events`
-instead, and record in the issue which sessions you could not read.
+Record in the issue which sessions you could not read.
 
 ## 3. Find what led the agent astray
 
@@ -171,12 +197,15 @@ The issue is public. Before drafting, apply these rules to every word:
 Then run the leak check and fix the draft until it exits 0:
 
 ```sh
-node <skill-dir>/digest.mjs --leaks "$TMPDIR/cracktro-reflection/issue.md" <session-id>
+node <skill-dir>/digest.mjs --leaks "$TMPDIR/cracktro-reflection/issue.md" \
+  --checkout <consuming-checkout> [<copilot-session-id>]
 ```
 
-The check knows the repository, branch, checkout, people, emails, slide ids, session ids and machine
-paths it found in the logs. It cannot know product names or story content, so reread the draft for
-those yourself. `--allow <term>` accepts a generic word flagged by mistake, such as a slide id that
+`--checkout` reads identifying terms from the consuming repository's Git state, so the check works on
+any host. It covers the remote owner and name, local branches, the Git identity, the checkout path and
+the slide ids in the layout's `slides.md`. Copilot session ids add the terms the logs reveal. The
+check also flags any UUID, email or home, `$TMPDIR` or agent-state path. It cannot know product
+names or story content, so reread the draft for those yourself. `--allow <term>` accepts a generic word flagged by mistake, such as a slide id that
 is an ordinary English word in an unrelated context.
 
 ## 7. Write the issue

@@ -2,7 +2,10 @@
 // Condense Copilot session event logs into the evidence a Cracktro reflection needs.
 //
 //   node digest.mjs <session-id|session-dir>... [--state-dir DIR] [--no-children] [--redact] [--json]
-//   node digest.mjs --leaks <draft.md> <session-id|session-dir>... [--state-dir DIR] [--allow TERM]...
+//   node digest.mjs --leaks <draft.md> [<session-id|session-dir>...] [--checkout DIR]... [--allow TERM]...
+//
+// The digest reads GitHub Copilot session state. Leaks mode also works for any other agent host:
+// --checkout takes identifying terms from the consuming repository's Git state instead of the logs.
 //
 // Digest mode follows create_session children recursively and prints, per session: user
 // messages, failed tools, non-zero shell exits, warnings from Cracktro commands, skill files
@@ -12,6 +15,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
@@ -212,6 +216,7 @@ export function sensitiveTerms(sessions, allow = []) {
       add(repo, "<repo>");
     }
     for (const name of [branch, ...session.branches]) add(name, "<branch>");
+    if (session.meta.cwd) add(basename(session.meta.cwd), "<checkout>");
     for (const event of session.events) {
       const text = JSON.stringify(event.data ?? {});
       for (const match of text.matchAll(/user\.name=\\?"?([^"\\]+?)\\?"?\s+-c/g)) add(match[1], "<person>");
@@ -223,6 +228,28 @@ export function sensitiveTerms(sessions, allow = []) {
     }
   }
   return [...terms].sort((a, b) => b[0].length - a[0].length).map(([term, placeholder]) => ({ term, placeholder }));
+}
+
+// Terms from a consuming checkout: path, remote owner/repo, branches, Git identity and slide ids.
+export function checkoutTerms(dir) {
+  const git = (...args) => {
+    const run = spawnSync("git", ["-C", dir, ...args], { encoding: "utf8" });
+    return run.status === 0 ? run.stdout.trim() : "";
+  };
+  const root = git("rev-parse", "--show-toplevel") || resolve(dir);
+  const remote = git("remote", "get-url", "origin").match(/[:/]([^/:]+)\/([^/]+?)(?:\.git)?$/);
+  const meta = { cwd: root, repository: remote ? `${remote[1]}/${remote[2]}` : undefined, branch: git("branch", "--show-current") };
+  const branches = git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean);
+  const name = git("config", "user.name");
+  const email = git("config", "user.email");
+  const slides = [];
+  const layout = join(root, ".github", "cracktro.md");
+  if (existsSync(layout)) {
+    const file = readFileSync(layout, "utf8").match(/^slides:\s*(\S+)/m)?.[1];
+    if (file && existsSync(join(root, file))) slides.push(readFileSync(join(root, file), "utf8"));
+  }
+  const text = [name && `-c user.name="${name}" -c`, email, ...slides].filter(Boolean).join(" ");
+  return { meta, branches, events: [{ data: { text } }] };
 }
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -241,7 +268,7 @@ export function findLeaks(text, terms) {
   for (const match of text.matchAll(EMAIL)) {
     if (!SAFE_EMAIL.test(match[0]) && !leaks.some(leak => leak.endsWith(match[0]))) leaks.push(`<email>: ${match[0]}`);
   }
-  for (const match of text.matchAll(/(?:\/Users|\/home)\/[^\s/`'")]+|~\/\.copilot\/\S+|copilot-worktrees\/\S+|\/var\/folders\/\S+/g)) leaks.push(`<path>: ${match[0]}`);
+  for (const match of text.matchAll(/(?:\/Users|\/home)\/[^\s/`'")]+|~\/\.(?:copilot|claude|codex|pi)\/\S+|copilot-worktrees\/\S+|\/var\/folders\/\S+/g)) leaks.push(`<path>: ${match[0]}`);
   return [...new Set(leaks)];
 }
 
@@ -287,7 +314,7 @@ export function render(sessions) {
 
 const USAGE = `Usage:
   node digest.mjs <session-id|session-dir>... [--state-dir DIR] [--no-children] [--redact] [--json]
-  node digest.mjs --leaks <draft.md> <session-id|session-dir>... [--state-dir DIR] [--allow TERM]...`;
+  node digest.mjs --leaks <draft.md> [<session-id|session-dir>...] [--checkout DIR]... [--state-dir DIR] [--allow TERM]...`;
 
 export function main(argv = process.argv.slice(2), { stdout = process.stdout, stderr = process.stderr } = {}) {
   let parsed;
@@ -296,6 +323,7 @@ export function main(argv = process.argv.slice(2), { stdout = process.stdout, st
       args: argv, allowPositionals: true, options: {
         "state-dir": { type: "string" }, "no-children": { type: "boolean" }, redact: { type: "boolean" },
         json: { type: "boolean" }, leaks: { type: "string" }, allow: { type: "string", multiple: true },
+        checkout: { type: "string", multiple: true },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -308,12 +336,13 @@ export function main(argv = process.argv.slice(2), { stdout = process.stdout, st
     stdout.write(`${USAGE}\n`);
     return 0;
   }
-  if (!positionals.length) {
-    stderr.write(`error: name at least one session\n${USAGE}\n`);
+  const checkouts = (values.checkout ?? []).map(checkoutTerms);
+  if (!positionals.length && !(values.leaks && checkouts.length)) {
+    stderr.write(`error: name at least one session${values.leaks ? " or --checkout" : ""}\n${USAGE}\n`);
     return 2;
   }
   const sessions = collect(positionals, { root: stateDir(values["state-dir"]), children: !values["no-children"] });
-  const terms = sensitiveTerms(sessions, values.allow ?? []);
+  const terms = sensitiveTerms([...sessions, ...checkouts], values.allow ?? []);
   if (values.leaks) {
     const leaks = findLeaks(readFileSync(values.leaks, "utf8"), terms);
     if (!leaks.length) {
