@@ -19,6 +19,7 @@ test("large treemap navigates, searches, pans, zooms, resizes and restores full-
       return result.value;
     };
     await send("Page.enable");
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.errors=[];addEventListener("error",e=>errors.push(e.message));addEventListener("unhandledrejection",e=>errors.push(String(e.reason)));` });
     await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 800, deviceScaleFactor: 2, mobile: false });
     const loaded = new Promise(done => browser.on(e => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(); }));
@@ -38,6 +39,14 @@ test("large treemap navigates, searches, pans, zooms, resizes and restores full-
 
     // Click the first tree's header using actual browser pointer input.
     const spot = await evaluate(`(() => { const r = viewer.el.querySelector("canvas").getBoundingClientRect();return {x:r.x+10,y:r.y+25}; })()`);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...spot });
+    const tip = await evaluate(`(() => {
+      const tip=viewer.el.querySelector('[role="tooltip"]'),r=tip.getBoundingClientRect(),host=viewer.el.getBoundingClientRect();
+      return {visible:!tip.hidden,label:tip.querySelector("strong")?.textContent,path:tip.querySelector("p")?.textContent,
+        details:tip.textContent.includes("Of parent")&&tip.textContent.includes("Direct children")&&tip.textContent.includes("Leaves"),
+        contained:r.left>=host.left&&r.right<=host.right&&r.bottom<=host.bottom};
+    })()`);
+    assert.deepEqual(tip, { visible: true, label: "Forest 1", path: "tree-0", details: true, contained: true });
     await send("Input.dispatchMouseEvent", { type: "mousePressed", ...spot, button: "left", clickCount: 1 });
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...spot, button: "left", clickCount: 1 });
     assert.equal(await evaluate(`viewer.current()`), "tree-0");
@@ -61,6 +70,13 @@ test("large treemap navigates, searches, pans, zooms, resizes and restores full-
     assert.ok(await evaluate(`viewer.el.querySelector(".ctm-info").textContent.includes("Leaf 80")`));
     await evaluate(`viewer.up();viewer.el.querySelector(".ctm-crumbs button").click()`);
     assert.equal(await evaluate(`viewer.current()`), null, "Forest breadcrumb returns home");
+    const keyboardTip = await evaluate(`(() => {
+      const b=viewer.el.querySelector(".ctm-sr button");b.focus();
+      const tip=viewer.el.querySelector('[role="tooltip"]');
+      const visible=!tip.hidden&&b.getAttribute("aria-describedby")===tip.id;
+      b.blur();return visible&&tip.hidden;
+    })()`);
+    assert.equal(keyboardTip, true, "keyboard node navigation exposes and dismisses detail tooltips");
 
     const cameraBefore = await evaluate(`viewer.camera()`);
     await send("Input.dispatchMouseEvent", { type: "mouseWheel", ...spot, deltaY: -400, deltaX: 0 });
@@ -74,6 +90,21 @@ test("large treemap navigates, searches, pans, zooms, resizes and restores full-
     assert.notEqual(panned.x, cameraBefore.x);
     await evaluate(`viewer.el.querySelector("canvas").dispatchEvent(new KeyboardEvent("keydown",{key:"0",bubbles:true}))`);
     assert.deepEqual(await evaluate(`viewer.camera()`), { x: 0, y: 0, k: 1 });
+    await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
+    const fingerY = spot.y + 150;
+    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x: 150, y: fingerY }, { id: 2, x: 250, y: fingerY }] });
+    await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ id: 1, x: 100, y: fingerY }, { id: 2, x: 300, y: fingerY }] });
+    await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    assert.ok(await evaluate(`viewer.camera().k > 1`), "two-finger pinch zooms");
+    assert.equal(await evaluate(`viewer.current()`), null, "pinch release does not drill");
+    await evaluate(`viewer.fit()`);
+    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x: 200, y: spot.y }] });
+    await evaluate(`new Promise(r=>setTimeout(r,500))`);
+    await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    assert.ok(await evaluate(`!viewer.el.querySelector('[role="tooltip"]').hidden`), "touch hold opens details");
+    assert.equal(await evaluate(`viewer.current()`), null, "touch hold does not drill on release");
+    await evaluate(`viewer.el.querySelector("canvas").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
+    await send("Emulation.setTouchEmulationEnabled", { enabled: false });
 
     const full = await evaluate(`(async () => {
       const button=viewer.el.querySelector('[aria-label="Toggle full screen (F)"]');button.focus();
@@ -112,6 +143,59 @@ test("large treemap navigates, searches, pans, zooms, resizes and restores full-
       return {lazy,left,restored,announced,remaining:document.querySelectorAll(".ctm,.ctm-fs").length};
     })()`);
     assert.deepEqual(lifecycle, { lazy: true, left: true, restored: true, announced: true, remaining: 0 });
+    const invalidIcon = await evaluate(`(() => {
+      try { CracktroTreemap.view(document.getElementById("map"),[{id:"bad",icon:"not-a-bundled-icon"}]);return false; }
+      catch(error){return error.message.includes("unknown Octicon")&&document.querySelectorAll(".ctm").length===0;}
+    })()`);
+    assert.equal(invalidIcon, true, "unknown Octicons fail explicitly without leaking viewer DOM");
+    assert.deepEqual(await evaluate(`errors`), []);
+
+    await send("Emulation.setDeviceMetricsOverride", { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+    const demoLoaded = new Promise(done => browser.on(e => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(); }));
+    await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/treemap/examples/gh-aw.html?skin=candy` });
+    await demoLoaded;
+    await evaluate(`(async () => {
+      for(let i=0;i<200;i++){if(window.demoDeck&&window.demoSlide?.viewer)break;await new Promise(r=>setTimeout(r,10));}
+      if(!window.demoSlide?.viewer)throw new Error(document.querySelector(".go-status")?.textContent || "Go demo did not start");
+      window.framesDone=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      window.pixel=()=>[...demoSlide.viewer.el.querySelector("canvas").getContext("2d").getImageData(100,10,1,1).data];
+      await framesDone();
+    })()`);
+    assert.equal(await evaluate(`demoSlide.viewer.current()`), "pkg");
+    const candyPixel = await evaluate(`pixel()`);
+    assert.ok(await evaluate(`document.body.textContent.includes(demoSlide.viewer.model.root.leaves.toLocaleString()+" Go files")`));
+    assert.equal(await evaluate(`demoSlide.viewer.el.getAnimations({subtree:true}).length`), 0, "system reduced motion suppresses entrances");
+    await evaluate(`demoDeck.skin("neon");framesDone()`);
+    assert.equal(await evaluate(`document.querySelector(".go-theme").value`), "neon", "demo picker reflects the actual Cracktro theme");
+    const neonPixel = await evaluate(`pixel()`);
+    assert.notDeepEqual(neonPixel, candyPixel, "Cracktro's own skin API repaints canvas, not just chrome");
+    await evaluate(`demoSlide.viewer.fullscreen(true);demoDeck.skin("grove");framesDone()`);
+    assert.equal(await evaluate(`getComputedStyle(demoSlide.viewer.el).backgroundColor`), "rgb(238, 251, 243)");
+    assert.notDeepEqual(await evaluate(`pixel()`), neonPixel, "active theme changes also repaint a full-screen viewer");
+
+    const icons = await evaluate(`(async () => {
+      const prototype=CanvasRenderingContext2D.prototype, original=prototype.fill;
+      let paths=0, mergeScale=false;
+      prototype.fill=function(path,...args){if(path instanceof Path2D){paths++;if(Math.abs(this.getTransform().a-14/16)<.001)mergeScale=true;}return original.call(this,path,...args);};
+      try {
+        const host=document.createElement("div");host.style.cssText="position:fixed;inset:0";document.body.appendChild(host);
+        const v=CracktroTreemap.view(host,[{id:"merge",icon:"merge"},{id:"repo",icon:"repo"}],{motion:false});
+        await framesDone();v.destroy();host.remove();return {paths,mergeScale};
+      }finally{prototype.fill=original;}
+    })()`);
+    assert.ok(icons.paths > 0, "box Octicons are drawn from bundled vector paths");
+    assert.equal(icons.mergeScale, true, "16-unit Octicons use their own native grid");
+
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+    await evaluate(`demoSlide.viewer.focus("pkg/workflow")`);
+    assert.ok(await evaluate(`demoSlide.viewer.el.getAnimations({subtree:true}).length > 0`), "drilling has motion when enabled");
+    await evaluate(`demoSlide.viewer.zoom(2);demoSlide.leave()`);
+    assert.equal(await evaluate(`demoSlide.viewer.el.getAnimations({subtree:true}).length`), 0, "leaving cancels in-flight motion");
+    await evaluate(`demoSlide.enter();demoSlide.viewer.focus("pkg/cli")`);
+    await evaluate(`demoDeck.motion(false);framesDone()`);
+    assert.equal(await evaluate(`demoSlide.viewer.el.getAnimations({subtree:true}).length`), 0, "Cracktro's motion control cancels viewer animation");
+    await evaluate(`demoSlide.destroy()`);
+    assert.equal(await evaluate(`document.querySelectorAll(".ctm,.ctm-fs").length`), 0);
     assert.deepEqual(await evaluate(`errors`), []);
   } finally {
     await browser.close(); server.close();
