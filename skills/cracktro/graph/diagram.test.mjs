@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { Script } from "node:vm";
 import { lintSource } from "../verify/arrows.mjs";
 import { edgeRoute, layoutDiagram, mapPath, pathSegments, pointAlong, run, toJs, toLayout, toSvg } from "./diagram.mjs";
 import { Graph, msagl } from "./layout.mjs";
@@ -275,8 +276,9 @@ test("fixed routing CLI previews and bakes routes, but does not bake failed rout
 test("the #feature-diagram starter slide bakes the current layout of graph/feature-diagram.json", () => {
   const spec = JSON.parse(readFileSync(new URL("./feature-diagram.json", import.meta.url), "utf8"));
   const slide = readFileSync(new URL("../starter/deck/feature-diagram.js", import.meta.url), "utf8");
+  new Script(slide, { filename: "feature-diagram.js" });
   const D = layoutDiagram(spec);
   assert.deepEqual(D.diagnostics, [], "the spec fits its frame without warnings");
   assert.equal(D.engine.routing, "bundled");
-  assert.ok(slide.includes(toLayout(D, "graph/feature-diagram.json")), "re-run: node graph/diagram.mjs graph/feature-diagram.json --emit layout, and replace L in starter/deck/feature-diagram.js");
+  assert.ok(slide.replaceAll("\r\n", "\n").includes(toLayout(D, "graph/feature-diagram.json")), "re-run: node graph/diagram.mjs graph/feature-diagram.json --emit layout, and replace L in starter/deck/feature-diagram.js");
 });
