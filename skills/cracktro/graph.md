@@ -222,9 +222,11 @@ through interfaces or reflection are missing. Its layout is precomputed with MDS
 dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily, from a neighbouring slide or on entry (see Loading), embeds
 `CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour, `TOUR` in
 `graph/gh-aw-go.mjs`. It starts on a zoomed-in `view` of the dense middle of the graph with nothing selected, then
-has three stops, each selecting its subject: the four hub files MSAGL's pageRank picks (`rank: 4`), the most-called
-file (`pkg/logger/logger.go`) with its neighbours, and the shortest call path from the CLI's `main.go` to the workflow
-compiler, which the camera flies along.
+follows one `gh aw compile` in five stops, each selecting its subject: the CLI path from `cmd/gh-aw/main.go` to
+`compileWorkflowFile` (`CLI_PATH`), parsing and schema validation into `pkg/parser` (`PARSE_PATH`), compiling through
+`CompileWorkflowData` to `buildJobs` (`COMPILE_PATH`), the job builder files (`nodes: JOB_FILES`), and the lock-file
+write and check (`nodes: LOCK_FILES`). The tour is `directed: true`, so the camera flies along the call edges in their
+direction, and every hop is a real edge in the snapshot.
 The slide's `STOPS` constant keeps the step count right before the tour file loads. The graph fills the entire
 window (`screen: true`), the header floats over it, and an `inset` function keeps fits and stops below the header
 and above the deck dock. It has no graph toolbar; the dock does that job. A dark scrim on the window-sized graph
@@ -239,8 +241,8 @@ node <skill-dir>/graph/gh-aw-go.mjs --refresh <gh-aw checkout> --tools <lsp tool
 ```
 
 `facts()` recomputes the numbers the captions quote, and `graph/graph.test.mjs` checks that the tour, the slide, its
-`slides.md` entry, the committed layout and the compiled tour all agree with the generator. After `--refresh`, update `HUBS`,
-`COMPILE_PATH` and the captions together with the story. The voice track then needs rebuilding as well (voice.md).
+`slides.md` entry, the committed layout and the compiled tour all agree with the generator. After `--refresh`, re-trace `CLI_PATH`,
+`PARSE_PATH`, `COMPILE_PATH`, `JOB_FILES` and `LOCK_FILES` in the gh-aw source and update the captions together with the story. The voice track then needs rebuilding as well (voice.md).
 
 ### Small static demo
 

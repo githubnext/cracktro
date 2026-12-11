@@ -20,10 +20,10 @@
       document.head.appendChild(s);
     }).catch(e => ((loading = null), Promise.reject(e))));
 
-  // A precompiled graph tour (TOUR in graph/gh-aw-go.mjs, compiled with MSAGL into gh-aw-go.tour.json: pageRank,
-  // shortest drawn paths and a camera route along the routed edge curves). Each press moves the same viewer to the next
+  // A precompiled graph tour (TOUR in graph/gh-aw-go.mjs, compiled with MSAGL into gh-aw-go.tour.json: what
+  // one `gh aw compile` runs, as shortest drawn paths and a camera route along the routed edge curves). Each press moves the same viewer to the next
   // stop, the first included (the slide opens in the tour's start state: zoomed in, nothing selected); STOPS keeps the step count right before the tour file loads (graph.test.mjs checks it).
-  const STOPS = 3;
+  const STOPS = 5;
 
   window.CracktroDeck.slide({
     id: "feature-graph",
@@ -101,7 +101,7 @@
         group: "features",
         key: "graph",
         notes:
-          "What: The real dependency graph of github/gh-aw's Go code: 1,937 files and 11,120 call dependencies between them, extracted with gopls through Cracktro's language-server client (lsp.md), laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, each file colored by its package group. A precompiled tour opens zoomed in on its dense middle with nothing selected and has three stops, each selecting its subject: the four hub files MSAGL's pageRank picks, pkg/logger/logger.go with the 1,132 files that call it directly, and the shortest chain of calls from the CLI's main.go to the workflow compiler, where the camera flies along the drawn path. Edges are static call edges, so calls through interfaces or reflection are missing.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: The slide opens zoomed in on the graph's dense middle; press → for each of the three stops and ← to step back, or use the step buttons in the dock once the graph has focus; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). With sound on (M), each stop chimes as the camera settles and each path node pings as it lights. ⌘/Alt+→ skips to the next slide.",
+          "What: The real dependency graph of github/gh-aw's Go code: 1,937 files and 11,120 call dependencies between them, extracted with gopls through Cracktro's language-server client (lsp.md), laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, each file colored by its package group. A precompiled tour opens zoomed in on its dense middle with nothing selected and follows one gh aw compile through it in five stops, each selecting its subject, the camera flying along the drawn call paths: main.go's runCompileCmd through the 711-file cli package down to compileWorkflowFile; parsing, where ParseWorkflowFile reads the frontmatter and pkg/parser validates it against the JSON schema; compiling, where CompileWorkflowData in the 839-file workflow package generates the Actions YAML and buildJobs assembles it; the job builders for pre-activation, activation, the agent's main job and safe outputs; and finally compiler.go writing the .lock.yml, which compile_validation.go reads back and lock_validation.go can check for pinned action SHAs. Every hop is a real call edge in the graph. Edges are static call edges, so calls through interfaces or reflection are missing.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: The slide opens zoomed in on the graph's dense middle; press → for each of the five stops and ← to step back, or use the step buttons in the dock once the graph has focus; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). With sound on (M), each stop chimes as the camera settles and each path node pings as it lights. ⌘/Alt+→ skips to the next slide.",
         el,
         enter(/** @type {number | undefined} */ d) {
           active = true;

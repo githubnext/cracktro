@@ -10,8 +10,8 @@
 //                                                  then compiles the slide's TOUR into engine/assets/graph/gh-aw-go.tour.json
 //   node <skill-dir>/graph/gh-aw-go.mjs --check   exits 1 when the layout or the tour is missing or stale
 //   node <skill-dir>/graph/gh-aw-go.mjs --refresh <gh-aw checkout> [--tools <dir>]
-//                                                  re-extracts gh-aw-go.json with gopls first (about 2 minutes); then update
-//                                                  HUBS, COMPILE_PATH and the captions to the new numbers
+//                                                  re-extracts gh-aw-go.json with gopls first (about 2 minutes); then re-check
+//                                                  the compile paths and update the captions to the new numbers
 //   import { deps, facts, TOUR } from "./gh-aw-go.mjs"  (tests)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -39,25 +39,47 @@ export const groupOf = file => {
   if (/util$/.test(pkg) || pkg === "constants" || pkg === "types") return "util";
   return "other";
 };
-// The four files MSAGL's pageRank ranks highest, most-called first (graph.test.mjs checks the tour agrees).
-export const HUBS = ["pkg/logger/logger.go", "pkg/console/console.go", "pkg/linters/internal/astutil/astutil.go", "pkg/linters/internal/analyzerutil/analyzerutil.go"];
-// A shortest chain of calls from the gh-aw CLI's entry point to the workflow compiler.
-export const COMPILE_PATH = ["cmd/gh-aw/main.go", "pkg/cli/compile_orchestrator.go", "pkg/cli/compile_validation.go", "pkg/workflow/compiler.go"];
+// What `gh aw compile` runs, traced through gh-aw's source and checked hop by hop against the edges (graph.test.mjs).
+// The CLI: cobra's runCompileCmd -> CompileWorkflows -> compileAllFilesInDirectory -> stage.compile -> compileWorkflowFile.
+export const CLI_PATH = ["cmd/gh-aw/main.go", "pkg/cli/compile_orchestrator.go", "pkg/cli/compile_pipeline.go", "pkg/cli/compile_pipeline_stages.go", "pkg/cli/compile_workflow_processor.go"];
+// Parse: compiler.ParseWorkflowFile -> parseFrontmatterSection -> parser.ValidateMainWorkflowFrontmatterWithSchemaAndLocation.
+export const PARSE_PATH = ["pkg/cli/compile_workflow_processor.go", "pkg/workflow/compiler_orchestrator_workflow.go", "pkg/workflow/compiler_orchestrator_frontmatter.go", "pkg/parser/schema_validation.go"];
+// Compile: CompileWorkflowDataWithValidation -> CompileWorkflowData -> generateAndValidateYAML/generateYAML -> buildJobs.
+export const COMPILE_PATH = ["pkg/cli/compile_workflow_processor.go", "pkg/cli/compile_validation.go", "pkg/workflow/compiler.go", "pkg/workflow/compiler_yaml.go", "pkg/workflow/compiler_jobs.go"];
+// buildJobs and the job builders it calls: pre-activation (role check), activation, the agent's main job, safe outputs.
+export const JOB_FILES = ["pkg/workflow/compiler_jobs.go", "pkg/workflow/compiler_pre_activation_job.go", "pkg/workflow/compiler_activation_job.go", "pkg/workflow/compiler_main_job.go", "pkg/workflow/compiler_safe_output_jobs.go"];
+// Write and verify: compiler.go's writeWorkflowOutput writes the .lock.yml, compile_validation.go reads it back as YAML
+// and, when action SHAs are validated, calls lock_validation.go's ValidateActionSHAsInLockFile.
+export const LOCK_FILES = ["pkg/workflow/compiler.go", "pkg/cli/compile_validation.go", "pkg/workflow/lock_validation.go"];
 
-// The #feature-graph tour, one stop per press, precompiled into TOUR_FILE with MSAGL (pageRank, shortest drawn paths
-// and a camera route along the routed edge curves). Its numbers match facts(), MSAGL's pageRank top four are HUBS,
-// and the path follows COMPILE_PATH (graph.test.mjs checks all three).
+// The #feature-graph tour, one stop per press, precompiled into TOUR_FILE with MSAGL (shortest drawn paths along edge
+// direction and a camera route along the routed edge curves). It follows one `gh aw compile` from the CLI's entry point
+// to the lock file; its numbers match facts() and every path hop is a real call edge (graph.test.mjs checks both).
 export const TOUR = {
   // The state the slide opens in, before the first press: zoomed in on the dense middle of the graph rather than the
   // whole bounding box, with nothing selected.
   start: { view: { x: 4200, y: -6160, w: 7000, h: 5600 }, caption: "gh-aw's Go code: 1,937 files and 11,120 call dependencies between them, extracted with gopls. One precomputed layout, drawn with WebGL." },
+  directed: true,
   stops: [
-    { rank: 4, select: HUBS, caption: "MSAGL's pageRank finds the four files everything leans on: the logger, the console and two shared linter helpers." },
-    { node: HUBS[0], neighbors: true, select: HUBS[0], caption: "pkg/logger/logger.go: 1,132 files call into it directly, more than half of the codebase." },
     {
-      path: COMPILE_PATH,
-      select: [COMPILE_PATH[0], COMPILE_PATH[COMPILE_PATH.length - 1]],
-      caption: "From the CLI's main.go to the workflow compiler in three calls, through the 711-file cli package into the 839-file workflow package.",
+      path: CLI_PATH, select: [CLI_PATH[0], CLI_PATH[CLI_PATH.length - 1]],
+      caption: "Run gh aw compile: main.go's runCompileCmd calls CompileWorkflows, which sets up one compiler and walks the 711-file cli package down to compileWorkflowFile, once per Markdown workflow.",
+    },
+    {
+      path: PARSE_PATH, select: [PARSE_PATH[PARSE_PATH.length - 1]],
+      caption: "First it parses: ParseWorkflowFile reads the frontmatter and pkg/parser validates it against the workflow JSON schema.",
+    },
+    {
+      path: COMPILE_PATH, select: [COMPILE_PATH[2], COMPILE_PATH[COMPILE_PATH.length - 1]],
+      caption: "Then it compiles: CompileWorkflowData in the 839-file workflow package generates the Actions YAML, and buildJobs assembles its jobs.",
+    },
+    {
+      nodes: JOB_FILES, select: JOB_FILES.slice(1),
+      caption: "One builder per job: the pre-activation role check, activation, the agent's main job and the safe-output jobs.",
+    },
+    {
+      nodes: LOCK_FILES, select: LOCK_FILES,
+      caption: "Finally compiler.go writes the .lock.yml, skipping it when nothing changed; compile_validation.go reads it back as YAML and lock_validation.go can check every pinned action SHA.",
     },
   ],
 };
@@ -73,13 +95,11 @@ export function deps(data = snapshot()) {
 
 /** Numbers the slide's captions quote, recomputed from the graph so the story cannot drift from the data. */
 export function facts(g = deps()) {
-  const dependents = new Map(), size = /** @type {Record<string, number>} */ ({});
-  for (const [, b] of g.edges) dependents.set(b, (dependents.get(b) || 0) + 1);
+  const size = /** @type {Record<string, number>} */ ({});
   for (const n of g.nodes) size[n.group] = (size[n.group] || 0) + 1;
-  const top = [...dependents].sort((a, b) => b[1] - a[1])[0];
   return {
-    nodes: g.nodes.length, edges: g.edges.length, groups: Object.keys(size).length,
-    hub: top[0], hubDependents: top[1], workflow: size.workflow, cli: size.cli, compileHops: COMPILE_PATH.length - 1,
+    nodes: g.nodes.length, edges: g.edges.length, groups: Object.keys(size).length, workflow: size.workflow, cli: size.cli,
+    cliHops: CLI_PATH.length - 1, compileFiles: new Set([...CLI_PATH, ...PARSE_PATH, ...COMPILE_PATH, ...JOB_FILES, ...LOCK_FILES]).size,
   };
 }
 
