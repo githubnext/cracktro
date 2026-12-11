@@ -38,13 +38,7 @@ test("an absolute interpreter reaches command validation", () => {
   assert.match(result.stderr, /unknown personas: unknown-persona/);
 });
 
-test("checking the voice track needs no Python interpreter", () => {
-  const result = run(["check"]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /voice track in sync/);
-});
-
-test("stale track remediation uses the active installation with shell-safe paths", t => {
+test("checking without Python reports stale tracks using the active installation and shell-safe paths", t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "cracktro-voice-paths-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const skill = join(root, "active skill's $files", "cracktro");

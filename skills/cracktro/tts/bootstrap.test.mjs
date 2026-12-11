@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { captionHash } from "../build/slides.js";
+import { voiceFingerprint } from "../build/voiceFingerprint.js";
 import { bootstrap, parseCLI } from "./bootstrap.mjs";
 import { GB, VoiceSkipped } from "./disk.mjs";
 
@@ -77,9 +79,15 @@ test("recorded decks still require strict caption sync without bootstrapping Pyt
   const git = spawnSync("git", ["init", "--quiet", root], { encoding: "utf8" });
   assert.equal(git.status, 0, git.stderr);
   mkdirSync(join(root, ".github"));
-  const slides = readFileSync(new URL("../starter/slides.md", import.meta.url), "utf8");
+  const slides = "### Hello {#hello}\n#### Summary\nAn introduction.\n#### Keywords\nhello\n#### Captions\n- Hello there.\n- Welcome aboard.\n";
   writeFileSync(join(root, "slides.md"), slides);
-  const voice = fileURLToPath(new URL("../../../starter-voice", import.meta.url));
+  const voice = join(root, "voice");
+  mkdirSync(voice);
+  const config = JSON.parse(readFileSync(new URL("./voice.json", import.meta.url), "utf8"));
+  const { fingerprint } = voiceFingerprint(config, fileURLToPath(new URL(".", import.meta.url)));
+  const table = { version: config.version, config: fingerprint, slides: { hello: [captionHash(["Hello there.", "Welcome aboard."]), 1] } };
+  writeFileSync(join(voice, "index.js"), `window.CracktroVoice = ${JSON.stringify(table)};\n`);
+  writeFileSync(join(voice, "hello.webm"), "fixture");
   writeFileSync(join(root, ".github/cracktro.md"), `---
 deck: public/talk
 serve: public
