@@ -68,8 +68,7 @@ Before reporting the deck complete:
    evidence reference could not be parsed.
 5. Install the update playbook: copy `<skill-dir>/update.md` to
    `.github/instructions/cracktro-update.instructions.md` (keep an existing
-   copy) and replace `<deck>` and `<slides>` in its `applyTo` with the layout's
-   paths, so future agents update the deck the same way.
+   copy), so future agents update the deck the same way.
 
 ## Phases
 
@@ -703,8 +702,7 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - Tests (the layout's optional `tests` path and documented runner) and the
   performance guard (`perf.md`) when available; otherwise report them as not
   run. Do not assume a `docs/` application or gh-aw's browser spec.
-- Update instructions installed per construction gate 5; `applyTo` names the real deck, slides and
-  layout paths with no `<deck>` or `<slides>` placeholder left.
+- Update instructions installed per construction gate 5.
 - PR per `SKILL.md` Pull requests: inline captures of the title, inventory, one slide per band and the
   finale; list the context brief, cluster table, deck arc and story inventory in the description; name every
   illustrative strip.

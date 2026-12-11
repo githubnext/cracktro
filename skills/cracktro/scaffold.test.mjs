@@ -125,7 +125,7 @@ test("update playbook is an installable instructions file whose skill paths exis
   const text = readFileSync(join(skill, "update.md"), "utf8");
   const front = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? "";
   assert.match(front, /^description: "[^"]+"$/m);
-  assert.match(front, /^applyTo: "<deck>\/\*\*,<slides>,\.github\/cracktro\.md"$/m);
+  assert.doesNotMatch(front, /^applyTo:/m);
   const paths = [...new Set([...text.matchAll(/<skill-dir>\/([\w./-]+\.(?:mjs|md|js))/g)].map(m => m[1]))];
   assert.ok(paths.length > 5);
   for (const path of paths) assert.ok(existsSync(join(skill, path)), path);
