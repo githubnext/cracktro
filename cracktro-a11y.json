@@ -3,16 +3,25 @@
     "7": {
       "date": "2026-12-09",
       "commit": "1da9a64540ebef1866870b50e7d237bbd6f7a42c",
-      "criteria": "2.3.1-2.3.3 (partial: automated axe scan, reduced-motion emulation, static review of infinite CSS animations)",
-      "outcome": "Found scanner defect (not a WCAG failure): scan.js aborted at the slide-map state. Fix proposed in a draft PR (pending GitHub verification). Flash and animation-from-interaction not verified.",
-      "evidence": "before: scan failed, timeout waiting for button named 'Slide map (G)'; after: 37 states scanned; rules color-contrast, color-contrast-enhanced, target-size; search/slide-map/share dialogs scanned.",
-      "limitations": "Browser-based node tests blocked by Chromium sandbox (No usable sandbox); no flash-rate measurement; default-motion behavior not exercised."
+      "criteria": "2.3.1-2.3.3 (partial: axe scan, reduced-motion emulation, static review of infinite CSS animations)",
+      "outcome": "Found scanner defect (slide-map button name). Draft PR proposed then.",
+      "evidence": "before: scan aborted at slide-map; after: 37 states scanned.",
+      "limitations": "Browser node tests blocked by Chromium sandbox; no flash-rate measurement; default-motion not exercised."
+    },
+    "9": {
+      "date": "2026-12-11",
+      "commit": "3d85042baee082052e82f0a7e8dd58262b65bc3d",
+      "criteria": "2.5.8 target size, 2.5.3 label in name (axe + DOM measurement at 1440/1280/800/600/390 px; deck, search, slide map, share dialogs); 2.5.1/2.5.2/2.5.7 static review of touch/pointer handlers only",
+      "outcome": "No eligible fix; no PR. Scan completes (42 states) on current default branch. axe target-size and label-content-name-mismatch report nothing at 1440 px.",
+      "evidence": "Below 24 px: dock dots (aria-hidden, tabindex -1; slide map is the equivalent), 6 share-dialog checkboxes 16 px but inside 275x59+ labels (ok), starter title repo link 101x16 at 390 px, sim dials 18.9 px at 390 px and uas-explorer controls under 8 px at 390 px (stage is scaled to viewport width; inherent to the 1920 design scale, no single reusable root cause). Slide-map tiles show '01 Title' but are named 'Go to slide 1: Title' (2.5.3 name lacks visible number; axe does not flag it).",
+      "limitations": "Mouse emulation only: no real touch, drag alternatives or pointer-cancellation testing; no assistive tech; node tests not run and no after-scan since no change was made."
     }
   },
   "findings": {
-    "scan-slide-map-name-mismatch": {"status": "pending-pr", "followup": "draft PR branch a11y/scan-slide-map-name; verify merged"},
-    "1.4.3-color-contrast-starter": {"status": "unreviewed", "followup": "axe color-contrast in starter slides/dialogs; reproduce with a11y/lint-contrast.mjs in slot 4"},
-    "2.5.8-target-size-starter": {"status": "unreviewed", "followup": "axe target-size violations; reproduce in slot 9"},
+    "scan-slide-map-name-mismatch": {"status": "fixed-on-default-branch", "followup": "scan.js now scans all 42 states on 2026-12-11"},
+    "1.4.3-color-contrast-starter": {"status": "unreviewed", "followup": "axe color-contrast mostly on reveal-future (dimmed) content and starter slides; reproduce with a11y/lint-contrast.mjs in slot 4"},
+    "2.5.8-target-size-small-viewport": {"status": "unreviewed-design", "followup": "stage scale shrinks controls at <=600 px (sim dials, uas-explorer); needs design decision on small-viewport layout"},
+    "2.5.3-slide-map-tile-name": {"status": "candidate", "followup": "include visible number/title text in tile aria-label (runtime.js smp-t); not axe-reproducible, needs maintainer view"},
     "2.3.3-infinite-css-animations": {"status": "unreviewed", "followup": "starter slides loop animations; confirm reduced-motion coverage"}
   }
 }
