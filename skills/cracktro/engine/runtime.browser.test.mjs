@@ -338,6 +338,15 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         assert.deepEqual((await snapshot()).steps, [2, 2], "backward slide entry starts at the end");
         await p.evaluate(() => CracktroDeck.deck().go(0, { restart: true }));
         assert.deepEqual((await snapshot()).steps, [0, 2], "navigation restart resets forward");
+        assert.deepEqual(await p.evaluate(() => {
+          const deck = CracktroDeck.deck();
+          deck.go("zero");
+          const byId = deck.current();
+          deck.go("#reveal");
+          const errors = ["missing", NaN].map(t => { try { deck.go(t); } catch (e) { return e.message; } });
+          return [byId, deck.current(), errors];
+        }), [1, 0, ['CracktroDeck: unknown slide id "missing"; use an id or index from deck().list()', "CracktroDeck: go() needs a slide id or a 0-based integer index, got NaN"]]);
+        assert.deepEqual((await snapshot()).steps, [2, 2], "going back by id keeps backward entry at the end");
         assert.deepEqual(await p.evaluate(() => window.errors), []);
       }
     });

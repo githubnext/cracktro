@@ -226,6 +226,20 @@
     };
     return { state, invalidate, frame, whenSettled };
   };
+  // controller.go's target: a stable slide id (a leading # is ignored, as in links) or a 0-based index, which
+  // clamps to the deck like keyboard navigation. Anything else throws before navigation starts.
+  /** @param {{ id?: string }[]} slides @param {unknown} target */
+  const slideTarget = (slides, target) => {
+    if (typeof target === "number" && (Number.isInteger(target) || target === Infinity || target === -Infinity))
+      return Math.max(0, Math.min(slides.length - 1, target));
+    if (typeof target === "string") {
+      const id = target.replace(/^#/, "");
+      const n = id ? slides.findIndex(s => s.id === id) : -1;
+      if (n < 0) throw new Error(`CracktroDeck: unknown slide id "${id}"; use an id or index from deck().list()`);
+      return n;
+    }
+    throw new TypeError(`CracktroDeck: go() needs a slide id or a 0-based integer index, got ${typeof target === "number" ? target : typeof target}`);
+  };
   // Split text into per-character spans so each letter can move on its own.
   let charIndex = 0;
   const letters = (text, cls = "") =>
@@ -10168,7 +10182,7 @@
           voice: voiceStatus(i),
         })),
       voiceSync,
-      go,
+      go: (target, options) => go(slideTarget(slides, target), options),
       next,
       prev,
       band,
