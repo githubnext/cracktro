@@ -21,6 +21,9 @@ See [story craft](story-craft.md#references) and [concept design](story-delight.
 ## Narrative visualization and graphical perception
 
 See [visual language](visual-language.md#references) and [data stories](data-stories.md#sources).
+For temporal charts, the [research synthesis and bibliography](temporal-charts/research.md#sources)
+separates evidence about tracking motion from evidence about comparing trends.
+The [interactive transit map](temporal-charts/demo.html) illustrates both tasks using original MIT-licensed code and synthetic counts; the cited papers are not bundled or relicensed.
 
 | Reference | Application in Cracktro |
 | --- | --- |
@@ -31,6 +34,9 @@ See [visual language](visual-language.md#references) and [data stories](data-sto
 | William Cleveland and Robert McGill, [*Graphical Perception*](https://doi.org/10.1080/01621459.1984.10478080) | Prefer position on a shared scale for precise magnitude comparisons over less precise encodings such as angle. |
 | Michelle Borkin and colleagues, [*Beyond Memorability*](https://doi.org/10.1109/TVCG.2015.2467732); Cole Nussbaumer Knaflic, [*Storytelling with Data*](https://doi.org/10.1002/9781119055259) | State the takeaway in the title and reinforce it in the visual and caption. Recall is not the same as comprehension. |
 | Frank Elavsky, Cynthia Bennett, and Dominik Moritz, [*Chartability*](https://doi.org/10.1111/cgf.14522) | Don't rely on color alone; make each step readable without its animation. |
+| Amy Griffin et al., [*A Comparison of Animated Maps with Static Small-Multiple Maps for Visually Identifying Space-Time Clusters*](https://doi.org/10.1111/j.1467-8306.2006.00514.x) (2006) | Use playback when the task is detecting a moving cluster. This result is about coordinated motion, not exact value lookup. |
+| George Robertson et al., [*Effectiveness of Animation in Trend Visualization*](https://ieeexplore.ieee.org/document/4658146) (2008); Matthew Brehmer et al., [*A Comparative Evaluation of Animation and Small Multiples for Trend Visualization on Mobile Phones*](https://doi.org/10.1109/TVCG.2019.2934397) (2020) | Keep trends visible for comparison. Static views were faster for analysis in the first study; on phones, small multiples were faster but accuracy depended on the task. |
+| Jeffrey Heer and George Robertson, [*Animated Transitions in Statistical Data Graphics*](https://doi.org/10.1109/TVCG.2007.70539) (2007) | Stage changes in chart arrangement to help readers follow marks. Intermediate layouts aren't intermediate observations. |
 
 ## Simulation and reader interaction
 

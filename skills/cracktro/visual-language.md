@@ -263,7 +263,7 @@ comic-style layout (Bach et al. 2018 [H]); `dashboard` is several coordinated ch
 **Animation** names how states change. [E] Viewers track only one or two moving objects (Franconeri et al.
 2021); animation produced more errors than static diagrams in one study while viewers rated it easier, and a
 review of animation studies found no accuracy advantage over labelled static diagrams (Tversky et al. 2002,
-as reported by Franconeri et al.). The exception is uncertainty: animated outcome draws help (Hullman et al.
+as reported by Franconeri et al.). For uncertainty, animated outcome draws can help (Hullman et al.
 2015). Animated transitions between statistical charts were preferred to static cuts, staged ones most, and were
 more accurate in some tasks (Heer & Robertson 2007), and animation was faster and more enjoyable for
 presentation but least accurate for analysis (Robertson et al. 2008). `data-stories.md` §4 holds the rules.
@@ -280,7 +280,7 @@ presentation but least accurate for analysis (Robertson et al. 2008). `data-stor
 | `ambient` | attract attention | an idle loop on a parked slide; carries no data | must stay subtle (`perf.md`) |
 
 [A] Every animated step lands on a readable static state, moves one thing at a time, and respects
-`CracktroDeck.reducedMotion()`. Use small multiples instead when the audience must compare time points.
+`CracktroDeck.reducedMotion()`. For `temporal` intent, choose `playhead` when the viewer follows an observation through time, `staged-transition` when only the chart arrangement changes, and `none` when a static comparison answers the question. If the task spans non-adjacent times, keep a trace or shared-scale panels visible rather than relying on replay. See the [temporal chart comparison and demo](temporal-charts/research.md).
 
 ## 5. Presentation devices
 

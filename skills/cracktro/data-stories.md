@@ -38,7 +38,7 @@ Default idioms per audience task below; for materially different alternatives pe
 | Activity by day or hour | Calendar or weekday×hour heat map, sequential ramp, with a legend | van Wijk & van Selow 1999. |
 | Flow through stages | Sorted horizontal bars with conversion labels; alluvial only if outcomes branch | Design judgement (alluvial: Rosvall & Bergstrom 2010). |
 | Counts people should feel | Unit chart (one identical icon or cell per item) | Icons that represent data cost nothing and engage (Haroz et al. 2015). |
-| Compare several states precisely | Small multiples or overlaid traces | More accurate than animation (Robertson et al. 2008). |
+| Compare several states precisely | Small multiples or overlaid traces | Both were faster than playback for trend analysis; small multiples were also more accurate in Robertson et al. (2008). |
 | Who depends on, calls or owns what | Network graph with `focus` steps (`graph.md`); a static diagram (`diagram-layout.md`) below about 40 nodes | Design judgement. Node position is computed and carries no value; put the measure on group, size or a caption. |
 | Trend shape in a sentence | Sparkline | Sparklines have a minimum useful height (Heer et al. 2009). |
 
@@ -73,13 +73,15 @@ Rules:
 
 ## 4. Step and animate
 
+For temporal charts, see the [research summary and offline demo](temporal-charts/research.md): when playback helps readers track motion, when a static history is faster, and how to show both without inventing intermediate data.
+
 - **One persistent chart, named states.** Model the slide as an ordered list of scenes over one chart spec, with annotations attached to scenes (Satyanarayan & Heer 2014; grammar of graphics: Wilkinson 2005, Wickham 2010). Each presenter step is a small spec change: add a layer, change a filter, a scale or the highlight. Engines in `slide-patterns.md` that fit this model are the `data-lit` focus stepper (`reveal`), a phase table driven from `tick`, and one progress variable driving every mark.
 - **Keep consecutive states close.** Keep the same axes and chart type, and change one variable at a time (Hullman et al. 2013).
 - **Animate only when time or transformation is the message:** movement, process, sequence, cause (Tversky et al. 2002). Name each animation's role: keep context, direct attention, or encode data (Chevalier et al. 2016). If an animation has no role, cut it.
-- **Never hard-cut between chart states.** People miss large changes that coincide with a visual disruption (Simons & Rensink 2005). Tween instead, so the motion points at the change.
+- **Distinguish a view transition from a data change.** When reordering the same marks, a short transition can help the eye follow them. When stepping between discrete observations, show the recorded states and label what changed; don't tween values across missing samples or imply a path you didn't measure.
 - **Object constancy.** Key every mark by a stable id so it persists across steps. Fade marks in and out when they enter or exit, and tween updates (Bostock).
 - **Stage compound changes.** Do them one at a time: scale, then position, then colour. Every intermediate frame should be a valid chart, and tweens short and simple (Heer & Robertson 2007).
-- **Animation suits presenting, not precise reading.** It was fastest and most enjoyable for presentation, but error-prone; small multiples were the most accurate (Robertson et al. 2008). Rosling-style animation works because a presenter narrates one moving thing. Land each animated step on a static, readable end state, and use small multiples when the audience must compare.
+- **Choose motion by the question.** “Which way did the cluster move?” can benefit from playback on a fixed map (Griffin et al. 2006). “Which station peaked twice?” needs history: leave a trace, a heatmap, or aligned panels visible. Start playback on request, label the time, and let readers pause or step to a sample. In reduced motion and reading view, the static chart should still answer the question.
 - **Animated transitions as navigation feedback** keep the audience oriented. Discrete click-to-step control is fine (McKenna et al. 2017).
 - **Reveal when you say it.**
   - Time each reveal to the spoken line (temporal contiguity).
