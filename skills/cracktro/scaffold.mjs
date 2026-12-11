@@ -130,6 +130,8 @@ export const ENGINE = [
   "knobs.js",
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   "kinetic.js",
+  // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
+  "treemap.js",
   "fonts/MonaspaceNeonVF.woff",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",

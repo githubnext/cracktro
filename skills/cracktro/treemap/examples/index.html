@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synthetic forest — Cracktro treemap</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d1117;color:#f0f6fc;font:14px system-ui,sans-serif}
+  body{display:flex;flex-direction:column}header{padding:10px 14px}h1{font-size:18px;margin:0 0 4px}p{margin:0}
+  #map{flex:1;min-height:0}
+</style>
+<header>
+  <h1>Synthetic forest: 25,928 invented nodes</h1>
+  <p>Click branches to explore; drag to pan; wheel or pinch to zoom. F fills the window. No real measurements.
+    <a href="gh-aw.html" style="color:inherit">Real github/gh-aw Go folder demo</a></p>
+</header>
+<main id="map"></main>
+<script src="../../engine/runtime.js"></script>
+<script src="../../engine/treemap.js"></script>
+<script>
+  const data = Array.from({ length: 8 }, (_, tree) => ({
+    id: `tree-${tree}`, label: `Forest ${tree + 1}`,
+    children: Array.from({ length: 40 }, (_, branch) => ({
+      id: `tree-${tree}/branch-${branch}`, label: `Branch ${branch + 1}`,
+      children: Array.from({ length: 80 }, (_, leaf) => ({
+        id: `tree-${tree}/branch-${branch}/leaf-${leaf}`,
+        label: `Leaf ${leaf + 1}`, value: 1 + ((tree * 13 + branch * 17 + leaf * 7) % 100),
+      })),
+    })),
+  }));
+  window.viewer = CracktroTreemap.view(document.getElementById("map"), data, { label: "Synthetic forest, not measured data" });
+</script>
+</html>

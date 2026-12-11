@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Go, grow, explore — github/gh-aw treemap</title>
+<style>
+  html,body{margin:0;font:14px system-ui,sans-serif}
+  .go-demo{position:relative;width:100%;height:100%;background:var(--ctm-bg);color:var(--ui-hi);font-family:var(--sans,system-ui,sans-serif);display:flex;flex-direction:column;padding:26px 30px 18px;gap:14px;box-sizing:border-box}
+  .go-top{display:flex;gap:24px;align-items:end;justify-content:space-between}
+  .go-eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--ui-accent);margin:0 0 8px}
+  .go-demo h1{font-size:46px;line-height:1;letter-spacing:-2px;margin:0 0 12px}
+  .go-demo p{margin:0;line-height:1.6}.go-demo a{color:var(--ui-accent);text-underline-offset:3px}
+  .go-badge{border:1px solid var(--ui-line);background:var(--ui-bg);border-radius:20px;padding:12px 18px;white-space:nowrap;box-shadow:0 5px 0 color-mix(in srgb,var(--ui-accent) 10%,transparent)}
+  .go-map{flex:1;min-height:0;border:1px solid var(--ui-line);border-radius:20px;overflow:hidden;box-shadow:0 10px 35px #0001}
+  .go-theme{font:inherit;background:var(--ui-bg);color:var(--ui-hi);border:1px solid var(--ui-line);border-radius:12px;padding:6px;margin-top:8px}
+  .go-source{font-size:11px;display:flex;gap:20px;justify-content:space-between;align-items:center}
+  .go-source span{max-width:70%}.go-status{padding:30px}
+  @media(max-width:600px){.go-demo{padding:12px;gap:8px}.go-demo h1{font-size:32px}.go-top{gap:10px;align-items:start}.go-badge{display:none}.go-source{font-size:10px;gap:10px}}
+</style>
+</head>
+<body>
+<p class="go-status" role="status">Growing the Go forest...</p>
+<script src="../../engine/runtime.js"></script>
+<script src="../../engine/treemap.js"></script>
+<script src="gh-aw.js"></script>
+</body>
+</html>
