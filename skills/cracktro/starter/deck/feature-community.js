@@ -81,6 +81,7 @@ window.CracktroDeck.slide({
     const once = people.filter(p => p.closed === 1);
     const wall = aw.crew({
       layout: "community",
+      theme: "arcade",
       width: 1560,
       height: 560,
       min: 40,

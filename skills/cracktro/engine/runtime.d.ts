@@ -1046,6 +1046,10 @@ declare namespace CracktroDeck {
     cell?: number;
     /** Community: the smallest avatar in pixels (default 40); more members overlap instead of shrinking. */
     min?: number;
+    /** Community: `arcade`, an homage to classic maze games in the group colours: a dark board, a double-line maze
+     * around each group, blinking pellets in empty cells and, from `tick()`, a highlight running through the avatars row
+     * by row, turning at each row end (still with reduced motion). Other layouts ignore it. */
+    theme?: "arcade";
     /** Seed of the entrance scatter and wobble phases. */
     seed?: number;
   }

@@ -1613,22 +1613,35 @@
   const awCommunity = o => {
     const { groups, width = 1680, height = 620, gap = 28, cell: max = 96, min = 40 } = o;
     const HEAD = 52;
-    const fit = awCommunityFit({ width, height, counts: groups.map(g => g.members.length), head: HEAD, gap, min, max });
+    // The arcade theme (an homage to classic maze games) insets every group in a maze frame, so the fit reserves its padding.
+    const pac = o.theme === "arcade";
+    const P = pac ? 14 : 0;
+    const fit = awCommunityFit({ width: width - 2 * P, height: height - 2 * P, counts: groups.map(g => g.members.length), head: HEAD + P, gap: gap + P, min, max });
     const { size, step, cols } = fit;
     const used = Math.min(cols, Math.max(1, ...groups.map(g => g.members.length)));
     const blockW = (used - 1) * step + size;
     const left = (width - blockW) / 2;
     // Request about twice the drawn size (GitHub serves square avatars at any `size`).
     const px = Math.min(460, Math.max(40, Math.ceil((size * 2) / 20) * 20));
-    const el = h("div", { class: "cw cw-comm" + (fit.overlap ? " cw-lap" : ""), style: `width:${width}px;height:${height}px;--sz:${size}px` });
+    const el = h("div", { class: "cw cw-comm" + (fit.overlap ? " cw-lap" : "") + (pac ? " cw-arc" : ""), style: `width:${width}px;height:${height}px;--sz:${size}px` });
     /** @type {HTMLImageElement[]} */
     const imgs = [];
-    let top = 0,
+    /** @type {HTMLElement[]} */
+    const cells = [];
+    // Arcade: a highlight runs through every group row by row, turning at each row end like a maze path.
+    /** @type {HTMLElement[]} */
+    const path = [];
+    let top = P,
       n = 0;
     groups.forEach((g, gi) => {
       const c = g.color || "#4493f8";
-      el.append(h("div", { class: "cw-ch", style: `left:${left}px;top:${top}px;width:${blockW}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), h("span", {}, String(g.members.length))));
-      top += HEAD;
+      el.append(h("div", { class: "cw-ch", style: `left:${left - P}px;top:${top}px;width:${blockW + 2 * P}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), h("span", {}, String(g.members.length))));
+      top += HEAD + P;
+      if (pac) {
+        const rows = Math.ceil(g.members.length / cols);
+        const bh = (rows ? (rows - 1) * step + size : 0) + 2 * P;
+        el.append(h("div", { class: "cw-mz", style: `left:${left - P}px;top:${top - P}px;width:${blockW + 2 * P}px;height:${bh}px;--c:${c};--i:${gi}` }));
+      }
       g.members.forEach((m, j) => {
         const f = awWho(m, n);
         let face;
@@ -1641,7 +1654,7 @@
           face = img;
         }
         el.append(
-          h(
+          (cells[n] = h(
             "div",
             {
               class: "cw-a",
@@ -1649,12 +1662,21 @@
               title: [f.label, f.sub].filter(Boolean).join(" · "),
             },
             face
-          )
+          ))
         );
         n++;
       });
       const rows = Math.ceil(g.members.length / cols);
-      top += (rows ? (rows - 1) * step + size : 0) + gap;
+      const first = n - g.members.length;
+      for (let r = 0; r < rows; r++) {
+        const row = cells.slice(first + r * cols, Math.min(n, first + (r + 1) * cols));
+        path.push(...(r % 2 ? row.reverse() : row));
+      }
+      // Arcade: pellets wait in the empty cells of the group's last row.
+      if (pac && rows)
+        for (let j = g.members.length; j < rows * cols; j++)
+          el.append(h("i", { class: "cw-pd", "aria-hidden": "true", style: `left:${(left + (j % cols) * step + size / 2).toFixed(1)}px;top:${(top + (rows - 1) * step + size / 2).toFixed(1)}px;--c:${c}` }));
+      top += (rows ? (rows - 1) * step + size : 0) + gap + P;
     });
     let loaded = false;
     const load = () => {
@@ -1662,7 +1684,28 @@
       loaded = true;
       for (const img of imgs) if (img.dataset.src) img.src = img.dataset.src;
     };
-    return { el, reset: load, tick: load };
+    let t0 = 0;
+    /** @type {HTMLElement | undefined} */
+    let lit;
+    const light = (/** @type {HTMLElement | undefined} */ c) => {
+      if (c === lit) return;
+      lit?.classList.remove("cw-on");
+      (lit = c)?.classList.add("cw-on");
+    };
+    return {
+      el,
+      reset() {
+        load();
+        t0 = 0;
+        light(undefined);
+      },
+      tick(t) {
+        load();
+        if (!pac || !path.length || reducedMotion()) return light(undefined);
+        if (!t0) t0 = t;
+        light(path[Math.floor((t - t0) / 70) % path.length]);
+      },
+    };
   };
   // Crew (teams): people (and engine agents) as floating bubbles grouped in labelled, tinted boxes, or in labelled rows
   // (`layout: "rows"`), or a static contributor wall (`layout: "community"`, see awCommunity). Bubbles pop in staggered, spring to their home cell with a slow wobble, push apart and dodge
@@ -4023,7 +4066,22 @@
   .cw-af.eng svg { width: 56%; height: 56%; }
   .active .cw-ch { animation: cw-in .9s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
   .active .cw-a { animation: cw-pop .6s cubic-bezier(.2,1.1,.3,1) both calc(var(--i) * 4ms + 250ms); }
-  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span, .active .cw-ch, .active .cw-a { animation: none; } .cw-face, .cw-a { transition: none; } }
+  /* Arcade theme (an homage to classic maze games, in the group colours): dark board, a double-line maze per group,
+     pellets in empty cells and a highlight running the rows like a maze path. */
+  .cw-arc { color-scheme: dark; background: #010409; border-radius: 18px; }
+  .cw-arc .cw-ch { box-sizing: border-box; padding-left: 14px; border-bottom: 0; }
+  .cw-arc .cw-ch > b { letter-spacing: .3em; }
+  .cw-arc .cw-ch > span { color: #010409; background: var(--c); }
+  .cw-mz { position: absolute; box-sizing: border-box; border: 6px double color-mix(in srgb, var(--c) 70%, #010409); border-radius: 16px;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 30%, transparent); }
+  .active .cw-mz { animation: cw-in .9s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
+  .cw-arc .cw-a { transition: scale .7s, box-shadow .7s; }
+  .cw-arc .cw-a.cw-on { z-index: 1000; scale: 1.45; box-shadow: 0 0 0 2px #010409, 0 0 0 4px var(--c), 0 0 22px 4px var(--c); transition-duration: .05s; }
+  .cw-pd { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: color-mix(in srgb, var(--c) 60%, #f0f6fc); }
+  .cw-pd:nth-of-type(6n + 1) { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+  .active .cw-pd:nth-of-type(6n + 1) { animation: cw-blink 1.2s steps(2, jump-none) infinite; }
+  @keyframes cw-blink { 50% { opacity: .15; } }
+  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span, .active .cw-ch, .active .cw-a, .active .cw-mz, .active .cw-pd { animation: none; } .cw-face, .cw-a { transition: none; } }
   `);
 
   // ---------- opt-in HTML card connectors ----------
