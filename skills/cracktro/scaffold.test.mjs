@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
+import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -230,7 +230,10 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(stderr, /loads deck\/title\.js, which does not exist/);
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
-  for (const file of ENGINE) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
+  // the tutorial's #feature-* slides reference sim, kinetic, graph and uas and their demo assets; nothing uses treemap
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "kinetic", "graph", "uas", "graph-demo", "uas-demo"]);
+  for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
+  assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
   assert.match(run(), /new: none/);
   assert.equal(readFileSync(join(dir, "deck/deck.js"), "utf8"), "// my talk\n");
@@ -791,13 +794,55 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Refresh"], { cwd: dir, encoding: "utf8" });
   run();
-  for (const file of ENGINE) writeFileSync(join(dir, "talk", file), "outdated");
+  const files = engineFiles(deckSources(join(dir, "talk")));
+  for (const file of files) writeFileSync(join(dir, "talk", file), "outdated");
   writeFileSync(join(dir, "talk/deck.js"), "// preserved talk\n");
   run();
-  for (const file of ENGINE) {
+  for (const file of files) {
     assert.deepEqual(readFileSync(join(dir, "talk", file)), readFileSync(join(ENGINE_DIR, file)), file);
   }
   assert.equal(readFileSync(join(dir, "talk/deck.js"), "utf8"), "// preserved talk\n");
+});
+
+test("scaffold copies optional engine modules and demo assets only when the deck uses them", t => {
+  const dir = fixture(t);
+  const scaffold = (...args) => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Static", ...args], { cwd: dir, encoding: "utf8" });
+  const optional = ["sim.js", "knobs.js", "kinetic.js", "treemap.js", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js"];
+  const has = file => existsSync(join(dir, "talk", file));
+  assert.equal(scaffold("--minimal").status, 0);
+  for (const file of CORE_ENGINE) assert.ok(has(file), file);
+  for (const file of optional) assert.equal(has(file), false, file);
+  assert.equal(has("assets/graph"), false);
+  assert.equal(has("assets/uas"), false);
+  assert.doesNotMatch(readFileSync(join(dir, "talk/index.html"), "utf8"), /sim\.js/);
+  // an upgrade keeps the static deck static
+  assert.equal(scaffold().status, 0);
+  for (const file of optional) assert.equal(has(file), false, file);
+  // --with adds a module (and its dependencies) but never Cracktro's #feature-* demo data
+  assert.equal(scaffold("--with", "uas").status, 0);
+  for (const file of ["uas.js", "uas-explorer.js", "uas-modules.js", "sim.js", "knobs.js"]) assert.ok(has(file), file);
+  assert.equal(has("assets/uas"), false);
+  assert.equal(has("graph.js"), false);
+  const bad = scaffold("--with", "graph,charts");
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /unknown optional module charts/);
+  // a slide that starts using a global receives its module on the next run
+  writeFileSync(join(dir, "talk/deck.js"), `${readFileSync(join(dir, "talk/deck.js"), "utf8")}\n// window.CracktroGraph\n`);
+  assert.equal(scaffold().status, 0);
+  for (const file of ["graph.js", "msagl.js", "msagl-LICENSE.txt"]) assert.ok(has(file), file);
+  assert.equal(has("assets/graph"), false);
+});
+
+test("optionalModules detects globals and file names and adds dependencies", () => {
+  assert.deepEqual(optionalModules(""), []);
+  assert.deepEqual(optionalModules('<script src="./codegraph.js"></script> CracktroSimulator mysim.js'), []);
+  assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
+  assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
+  assert.deepEqual(optionalModules('fetch("assets/uas/synthetic-fan-out.jsonl")'), ["sim", "uas", "uas-demo"]);
+  assert.deepEqual(optionalModules("", ["graph-demo"]), ["graph", "graph-demo"]);
+  assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
+  assert.deepEqual(engineFiles(""), CORE_ENGINE);
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "kinetic", "treemap", "graph", "uas", "graph-demo", "uas-demo"])]));
 });
 
 class TestElement {

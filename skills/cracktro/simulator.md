@@ -11,9 +11,12 @@ Source: `engine/sim.js` (window and worker sides, one file), `engine/sim.proto`
 example slides). The starter deck's `feature-simulation` slide
 (`starter/deck/feature-simulation.js`) is a complete inline-model example.
 
-The scaffold copies `sim.js` into every deck, and a new `index.html` loads it right
-after `runtime.js`. It stays idle until a slide attaches a simulator. On an
-existing page, add `<script defer src="./sim.js"></script>` after the runtime tag.
+The scaffold copies `sim.js` (and `knobs.js`) into a deck whose `index.html`,
+`deck.js` or `deck/<id>.js` reference `CracktroSim` or `sim.js`, or when run with
+`--with sim`; a new `index.html` for such a deck loads it right after
+`runtime.js`. It stays idle until a slide attaches a simulator. On an existing
+page, add `<script defer src="./sim.js"></script>` after the runtime tag and
+rerun the scaffold.
 
 Design the slide first with `simulation/SKILL.md` (what to teach, which pattern,
 which levers); this guide covers the mechanics.

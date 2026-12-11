@@ -2,9 +2,11 @@
 import { isMain } from "./is-main.mjs";
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
+//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
-// installed skill version is the engine version; rerun after `gh skill update` to update them. runtime.js is stamped
+// installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
+// (OPTIONAL_ENGINE: sim, kinetic, treemap, graph, uas and the #feature-* demo assets) are copied only when the deck's
+// index.html, deck.js or deck/<id>.js reference their globals or files, or --with names them. runtime.js is stamped
 // with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
 // starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
@@ -12,7 +14,7 @@ import { isMain } from "./is-main.mjs";
 // create({ scheme: "auto" }), whose light mode follows the viewer's prefers-color-scheme or the slide map's switch.
 // --scheme dark keeps it dark for every viewer; --scheme light writes a light skeleton instead: deck.js sets
 // create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto.
-// A new index.html loads sim.js after runtime.js and every deck/<id>.js in slide-list order before deck.js;
+// A new index.html loads sim.js after runtime.js (when the deck uses CracktroSim) and every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
 // A deck README.md (from starter/README.md) explaining how to bootstrap a Cracktro update is written only when missing.
@@ -115,8 +117,8 @@ export function validateDeckSources(root, deckDir, slidesFile) {
   scan(deck);
 }
 
-// Engine files, at the same path under engine/ and inside the deck directory.
-export const ENGINE = [
+// Core engine files, copied into every deck at the same path as under engine/.
+export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
   // PDF export (share dialog, PDF tab): loaded by runtime.js from beside it on first use.
@@ -125,14 +127,6 @@ export const ENGINE = [
   "debug.js",
   // Presentation-aware diagnostics for agents (verify/diagnose.mjs): loaded by runtime.js only on controller.diagnose().
   "diagnose.js",
-  // Micro-simulators (window.CracktroSim, simulator.md): idle until a slide attaches one, which runs it in a Worker.
-  "sim.js",
-  // Hardware-style simulator controls (window.CracktroKnobs): loaded by CracktroSim.knobs() from beside sim.js on first use.
-  "knobs.js",
-  // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
-  "kinetic.js",
-  // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
-  "treemap.js",
   "fonts/MonaspaceNeonVF.woff",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",
@@ -140,22 +134,63 @@ export const ENGINE = [
   // Mascot avatars drawn by CracktroDeck.aw person nodes (aw.developer, aw.maintainer, aw.contributor).
   "assets/avatars/mona.jpg",
   "assets/avatars/ducky.jpg",
-  // UAS explorer (#feature-uas-explorer): loaded beside runtime.js on that slide's first entry; see uas-explorer.md.
-  // sim.js (above) hosts the replay worker, uas.js is both the parser and the worker model, uas-modules.js registers the views.
-  "uas.js",
-  "uas-explorer.js",
-  "uas-modules.js",
-  // Synthetic five-agent recording replayed by #feature-uas-explorer (written by uas/synthetic.mjs).
-  "assets/uas/synthetic-fan-out.jsonl",
+];
+
+// Optional engine modules and demo assets, copied only when the deck's index.html, deck.js or deck/<id>.js mention
+// one of `uses` (a global or file name) or `--with <name>` asks for them; `needs` names modules they depend on.
+// The demo assets are Cracktro's own #feature-* data: only a deck that still loads them by path receives them.
+export const OPTIONAL_ENGINE = {
+  // Micro-simulators (window.CracktroSim, simulator.md): idle until a slide attaches one, which runs it in a Worker.
+  // Hardware-style controls (window.CracktroKnobs) are loaded by CracktroSim.knobs() from beside sim.js on first use.
+  sim: { files: ["sim.js", "knobs.js"], uses: ["CracktroSim", "CracktroKnobs", "sim.js", "knobs.js"] },
+  // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
+  kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
+  // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
+  treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
   // Graphs (window.CracktroGraph, graph.md): graph.js is loaded by a slide that shows a graph; its dedicated layout
   // worker imports the vendored MSAGL layout core (msagl.js, written by graph/vendor.mjs) from beside it.
-  "graph.js",
-  "msagl.js",
-  "msagl-LICENSE.txt",
+  graph: { files: ["graph.js", "msagl.js", "msagl-LICENSE.txt"], uses: ["CracktroGraph", "graph.js", "msagl.js"] },
+  // UAS explorer (uas-explorer.md): sim.js hosts the replay worker, uas.js is both the parser and the worker model,
+  // uas-modules.js registers the views.
+  uas: { files: ["uas.js", "uas-explorer.js", "uas-modules.js"], uses: ["CracktroUAS", "uas.js", "uas-explorer.js", "uas-modules.js"], needs: ["sim"] },
   // gh-aw's real Go dependency graph shown by #feature-graph, with its layout and tour precomputed (written by graph/gh-aw-go.mjs).
-  "assets/graph/gh-aw-go.layout.cgl",
-  "assets/graph/gh-aw-go.tour.json",
-];
+  "graph-demo": { files: ["assets/graph/gh-aw-go.layout.cgl", "assets/graph/gh-aw-go.tour.json"], uses: ["assets/graph/gh-aw-go."], needs: ["graph"] },
+  // Synthetic five-agent recording replayed by #feature-uas-explorer (written by uas/synthetic.mjs).
+  "uas-demo": { files: ["assets/uas/synthetic-fan-out.jsonl"], uses: ["assets/uas/synthetic-fan-out.jsonl"], needs: ["uas"] },
+};
+
+// Every engine file the skill ships (core and optional), at the same path under engine/.
+export const ENGINE = [...CORE_ENGINE, ...Object.values(OPTIONAL_ENGINE).flatMap(module => module.files)];
+
+const mentions = (text, use) => {
+  const escaped = use.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\w-])${escaped}${/\w$/.test(use) ? "(?!\\w)" : ""}`).test(text);
+};
+
+// Optional module names a deck uses: those its sources mention plus `selected`, with their dependencies.
+export function optionalModules(sources = "", selected = []) {
+  const unknown = selected.filter(name => !Object.hasOwn(OPTIONAL_ENGINE, name));
+  if (unknown.length) throw new Error(`cracktro: unknown optional module ${unknown.join(", ")}; choose from ${Object.keys(OPTIONAL_ENGINE).join(", ")}`);
+  const names = new Set();
+  const add = name => {
+    if (names.has(name)) return;
+    names.add(name);
+    for (const need of OPTIONAL_ENGINE[name].needs ?? []) add(need);
+  };
+  for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
+  for (const name of selected) add(name);
+  return Object.keys(OPTIONAL_ENGINE).filter(name => names.has(name));
+}
+
+// Engine files a deck receives: the core files plus its optional modules' files.
+export const engineFiles = (sources = "", selected = []) => [...CORE_ENGINE, ...optionalModules(sources, selected).flatMap(name => OPTIONAL_ENGINE[name].files)];
+
+// The deck's authored sources that decide its optional modules: index.html, deck.js and deck/<id>.js.
+export const deckSources = dir =>
+  [join(dir, "index.html"), join(dir, "deck.js"), ...(existsSync(join(dir, "deck")) ? readdirSync(join(dir, "deck")).filter(file => file.endsWith(".js")).map(file => join(dir, "deck", file)) : [])]
+    .filter(file => existsSync(file))
+    .map(file => readFileSync(file, "utf8"))
+    .join("\n");
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -273,7 +308,7 @@ const validatePreviewUrl = (value, key) => {
   }
 };
 
-export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}) => {
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   const { "social-title": socialTitle = title, "social-description": description = `An interactive presentation: ${title}.`, "social-image": image = "", "social-image-alt": imageAlt = "" } = social;
   validatePreviewUrl(url, "url");
@@ -342,8 +377,8 @@ ${scheme === "dark" ? "" : `${scheme === "light" ? loaderLight : loaderAuto}
     <noscript>This interactive talk requires JavaScript.</noscript>
 ${loaderBody(title)}
     <script defer src="./runtime.js"></script>
-    <script defer src="./sim.js"></script>
-    <script defer src="./captions.js"></script>
+${sim ? `    <script defer src="./sim.js"></script>
+` : ""}    <script defer src="./captions.js"></script>
 ${voice ? `    <script defer src="./voice/index.js"></script>
 ` : ""}${slideScripts(slides)}    <script defer src="./deck.js"></script>
   </body>
@@ -422,7 +457,7 @@ export const unloadedSlides = (html, ids) => {
 };
 
 if (isMain(import.meta.url)) {
-  const { values: o } = parseArgs({ options: { help: { type: "boolean", short: "h" }, dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false }, version: { type: "boolean", default: false } } });
+  const { values: o } = parseArgs({ options: { help: { type: "boolean", short: "h" }, dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false }, with: { type: "string", default: "" }, version: { type: "boolean", default: false } } });
   if (o.help) {
     console.log(`Usage: node <skill-dir>/scaffold.mjs [options]
 
@@ -433,6 +468,8 @@ Create or update a Cracktro deck; existing talk files are preserved.
   --voice DIR         Recorded voice track (default: the layout's voice)
   --minimal           Start with a minimal authoring skeleton
   --scheme MODE       auto (default), dark or light
+  --with LIST         Also copy optional engine modules (comma-separated: ${Object.keys(OPTIONAL_ENGINE).join(", ")});
+                      otherwise only those the deck's sources reference are copied
   --reading           Refresh captions.js (or legacy reading.js) from slides.md
   --validate-sources  Validate existing talk files without scaffolding
   --version           Print the installed release identity
@@ -447,6 +484,13 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
   if (!SCHEMES.includes(o.scheme)) {
     console.error(`scaffold: --scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(o.scheme)}`);
+    process.exit(1);
+  }
+  const selected = o.with.split(",").map(name => name.trim()).filter(Boolean);
+  try {
+    optionalModules("", selected);
+  } catch (error) {
+    console.error(`scaffold: --with: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
   const root = repoRoot();
@@ -506,14 +550,6 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     validatePreviewUrl(layout["social-image"], "social-image");
   }
 
-  log("engine -> %s", dir);
-  // The installed skill's release tag (gh skill install metadata) is stamped into the deck's runtime.js.
-  const release = installedRelease();
-  for (const file of ENGINE) {
-    mkdirSync(dirname(join(dir, file)), { recursive: true });
-    if (file === "runtime.js" && release.tag) writeFileSync(join(dir, file), stampRuntime(readFileSync(join(ENGINE_DIR, file), "utf8"), release.tag));
-    else copyFileSync(join(ENGINE_DIR, file), join(dir, file));
-  }
   const wrote = [];
   const write = (file, text) => {
     if (existsSync(file)) return (log("keep %s", file), false);
@@ -542,7 +578,8 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     writeFileSync(to, from);
     return true;
   }).length;
-  const indexText = () => starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme, existsSync(join(dir, "voice", "index.js")), layout);
+  const indexText = () =>
+    starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme, existsSync(join(dir, "voice", "index.js")), layout, optionalModules(deckSources(dir), selected).includes("sim"));
   const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
   const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
   const indexWritten = write(index, indexText());
@@ -558,6 +595,16 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       if (write(join(dir, file), text)) wrote.push(relative(root, join(dir, file)));
     }
   }
+  // Engine files after the talk files: optional modules follow what index.html, deck.js and deck/<id>.js reference.
+  log("engine -> %s", dir);
+  // The installed skill's release tag (gh skill install metadata) is stamped into the deck's runtime.js.
+  const release = installedRelease();
+  const modules = optionalModules(deckSources(dir), selected);
+  for (const file of engineFiles(deckSources(dir), selected)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    if (file === "runtime.js" && release.tag) writeFileSync(join(dir, file), stampRuntime(readFileSync(join(ENGINE_DIR, file), "utf8"), release.tag));
+    else copyFileSync(join(ENGINE_DIR, file), join(dir, file));
+  }
   if (write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   const slides = loadReadingSlides();
@@ -567,6 +614,6 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
   if (synced !== html) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
-  console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/; new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
+  console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
 }

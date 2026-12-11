@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ENGINE } from "./scaffold.mjs";
+import { deckSources, engineFiles } from "./scaffold.mjs";
 import { parseSlides } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -44,7 +44,7 @@ test("scaffold and build CLIs work with spaced paths and CRLF sources", t => {
   const deckFile = join(deck, "deck.js");
   const authoredDeck = `${readFileSync(deckFile, "utf8")}\n// Author's change.\n`;
   writeFileSync(deckFile, authoredDeck);
-  for (const file of ENGINE) {
+  for (const file of engineFiles(deckSources(deck))) {
     assert.deepEqual(readFileSync(join(deck, file)), readFileSync(new URL(`./engine/${file}`, import.meta.url)), file);
   }
   const scripts = [...index.matchAll(/<script\b[^>]*\bsrc="\.\/([^"]+)"/g)].map(match => match[1]);
