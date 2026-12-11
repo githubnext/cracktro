@@ -173,6 +173,7 @@ talk content.
 | `content-rules.md` | Public copy, data, people, images or links; links to the separate gh-aw-only historical appendix. |
 | `workflow-prompts.md` | Optional `/agentic-workflows` prompt lines and phone dialogs. |
 | `data-refresh.md` | Reproducible measurements and per-slide refresh plans. |
+| `repo-analysis.md` | Analyzing a repository beyond its workflows: framing questions, qualifying the repo, team shape, code hotspots, supply chain, adoption, bots and agents, validity threats. Sources in `references.md` §Repository analysis. |
 | `github-usage-mining.md` | Mining GitHub issue and PR usage patterns (time to merge, review wait, backlog). Analysis-only reports skip deck layout and authoring; slide evidence also follows the deck workflow. |
 | `ado-pipelines.md` | Inventorying or mining Azure DevOps agentic pipelines compiled by ado-aw (`# @ado-aw` lock files). |
 | `refresh/evidence.md` | Creating, checking, mining or re-pinning Show evidence excerpts. |

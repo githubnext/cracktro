@@ -14,7 +14,9 @@ failures; report apart.
 
 For issue and PR lifecycle signals (merge time, first human review, issue closure, backlog),
 use [the GitHub mining guide](github-usage-mining.md) for cohorts and calculations.
-Repository-wide signals are context, not workflow impact without attribution.
+Other repository signals (team shape, hotspots, dependencies, posture, adoption, bot/agent share):
+[repo analysis](repo-analysis.md) §3, validity §4. Repository-wide signals are context, not workflow impact
+without attribution.
 
 ## Select, then collect
 
