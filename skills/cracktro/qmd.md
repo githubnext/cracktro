@@ -19,8 +19,17 @@ npm install -g @tobilu/qmd@2.9.0
 qmd --version
 ```
 
-The first `embed`/`vsearch`/`query` downloads models to `~/.cache/qmd/models/`
-(about 300 MB for embeddings, more for reranking). Run `qmd pull` up front.
+The first `embed`/`vsearch`/`query` downloads three models to
+`~/.cache/qmd/models/`: embeddings about 330 MB, reranker about 640 MB, and query
+expansion about 1.3 GB, for about 2.3 GB in total. Before downloading, check
+for at least 3 GB free, and stop and tell the user if there is less:
+
+```bash
+mkdir -p ~/.cache/qmd && df -Pk ~/.cache/qmd | awk 'NR==2 { gb = $4 / 1048576; printf "%.1f GB free\n", gb; exit (gb < 3) }' \
+  && qmd pull
+```
+
+`search` (BM25) needs no model.
 
 ## Index a codebase
 
