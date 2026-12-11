@@ -99,6 +99,7 @@ built-in Node tests do not depend on the linter.
 | Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
 | Kinetic code stories | `skills/cracktro/engine/kinetic.js`, `skills/cracktro/kinetic/` (demo deck, tests, `research.md`) and `skills/cracktro/kinetic.md` | Declarative scenes and beats, FLIP layouts, line diffs and keys, WAAPI timelines, seek and cancel, reduced motion, slide hooks |
 | Graphs | `skills/cracktro/engine/graph.js`, vendored `engine/msagl.js` (from `graph/vendor.mjs`), `skills/cracktro/graph/`, `skills/cracktro/graph.md` and `skills/cracktro/diagram-layout.md` | Worker-only layout, authoring-time static diagrams (`graph/diagram.mjs`), precompute keys and staleness, SVG/WebGL viewer, skins, MSAGL pins and licenses |
+| Treemaps | `skills/cracktro/engine/treemap.js`, `skills/cracktro/treemap/` and `skills/cracktro/treemap.md` | Hierarchy validation, weighted binary tiling, viewport/detail culling, canvas pan/zoom, branch/history/search navigation and full-screen lifecycle |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
 
 When diagnosing a browser-only issue, separate the runtime from the deck:
