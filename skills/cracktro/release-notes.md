@@ -43,6 +43,32 @@ regenerated for you.
 deck inside the repository, and `--dir /outside/path` exits 1 without creating
 files.
 
+### Slide animations loop eight times by default, configurable with `animationLoops`
+
+**What broke and who is affected:** decks that rely on the three-loop cap from
+the entry below. Infinite CSS and Web Animations in the current slide, and
+`aw.process` / `aw.race`, now play **eight** iterations per visit before
+holding their last frame, so `flow.cycleIndex` reaches 7. The new
+`CracktroDeck.create({ animationLoops })` option sets the cap (a positive
+integer, or `Infinity` to never cap); any other value makes `create` throw.
+`CracktroDeck.animationLoops()` returns the configured value. Find custom
+clamps with `rg "3 \* (cycle|lap)" deck/`.
+
+**How to migrate:**
+
+1. Update the vendored runtime with the rest of the skill (`update.md`).
+2. To keep the old behaviour, add `animationLoops: 3` to the deck's
+   `CracktroDeck.create({ … })` config; for endless motion, use
+   `animationLoops: Infinity`.
+3. Replace hard-coded clamps in custom `tick` loops:
+   `Math.min(t - start, 3 * cycle - 1)` becomes
+   `Math.min(t - start, CracktroDeck.animationLoops() * cycle - 1)`.
+
+**How to verify:** on a looping slide,
+`document.querySelector(".slide.active").getAnimations({ subtree: true })`
+reports `effect.getTiming().iterations` equal to `CracktroDeck.animationLoops()`
+(`8` by default; `Infinity` stays `Infinity`).
+
 ### Slide animations loop at most three times
 
 **What broke and who is affected:** decks whose slides rely on endless motion.

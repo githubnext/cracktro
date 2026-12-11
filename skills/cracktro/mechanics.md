@@ -320,14 +320,17 @@ Evidence dialogs also hold its clock and animations.
 or a frame delta. Capture `start = CracktroDeck.now()` in `enter` and use
 `t - start` for elapsed time; keep all timestamps on this same clock.
 
-Slide animations loop at most **three times** per visit, then hold their
-finished frame. The runtime enforces this for CSS and Web Animations: every
-infinite animation inside the current slide is capped at three iterations
-(its fill extended forwards so the last frame stays), and re-entering the
-slide restarts the count. `aw.process` and `aw.race` stop after three cycles.
-A slide's own `tick` loop must do the same: clamp elapsed time, for example
-`const e = Math.min(t - start, 3 * cycle - 1)`, so the third cycle's last
-frame stays on screen.
+Slide animations loop at most **eight times** per visit by default, then hold
+their finished frame. The runtime enforces this for CSS and Web Animations:
+every infinite animation inside the current slide is capped at that many
+iterations (its fill extended forwards so the last frame stays), and
+re-entering the slide restarts the count. `aw.process` and `aw.race` stop after
+the same number of cycles. Set the cap deck-wide with
+`CracktroDeck.create({ animationLoops: 4 })`, or `animationLoops: Infinity` to
+loop forever; any other value than a positive integer or `Infinity` throws.
+A slide's own `tick` loop must do the same: clamp elapsed time with
+`const e = Math.min(t - start, CracktroDeck.animationLoops() * cycle - 1)`, so
+the final cycle's last frame stays on screen.
 
 PDF export advances `onNext()` to the last step, calls `still()`, then holds
 that frame without ticking. Looping and typewriter slides must provide a
@@ -505,7 +508,8 @@ follow its mascots/GitHub people policy (`content-rules.md`).
   `[id, svgPath, class, label, lx, ly, anchor, labelClass]`. Labels light while
   their edge is `.hot`; pass labels as plain text.
 - `aw.process({ svg, seq, ... })` loops `[edgeId|null, nodeOnArrival,
-  durationMs?]` entries three times, then holds the last frame of the third
+  durationMs?]` entries `CracktroDeck.animationLoops()` times (default 8), then
+  holds the last frame of the final
   cycle (until `reset()`). Default `start` is 900 ms, `step` 1000 ms, `hold`
   1200 ms and arrival fraction `arrive` 0.8. The cycle is
   `start + sum(entry duration || step) + hold`, not always
