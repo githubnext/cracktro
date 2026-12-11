@@ -2954,7 +2954,10 @@
   .vnb.head { color: #0d1117; background: #f0f6fc; border-color: #f0f6fc; }
   .vnb.head svg { animation: vnudge 1.6s ease-in-out infinite; }
   @keyframes vnudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
-  @media (prefers-reduced-motion: reduce) { .vnb.head svg { animation: none; } }
+  .vnb.wiggle, .arrows button.wiggle { color: var(--ui-hi); border-color: var(--ui-fg); }
+  :is(.vnb, .arrows button).wiggle svg { animation: vwiggle .5s ease-in-out 2; }
+  @keyframes vwiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-18deg); } 40% { transform: rotate(14deg); } 60% { transform: rotate(-10deg); } 80% { transform: rotate(6deg); } }
+  @media (prefers-reduced-motion: reduce) { .vnb.head svg { animation: none; } :is(.vnb, .arrows button).wiggle svg { animation: vwiggle .5s step-end 1; transform: none; } }
   body.light .vnb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
   body.light .vnb:hover { color: #1f2328; border-color: #818b98; }
   body.light .vnb.head { color: #ffffff; background: #1f2328; border-color: #1f2328; }
@@ -3020,7 +3023,7 @@
   body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { opacity: .4; }
   body.compact-nav.nav-idle .stp { opacity: .3; }
   body.compact-nav.nav-idle .stp.end { opacity: .15; }
-  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .tmb:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
+  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .arrows:has(.wiggle), .vnb.wiggle, .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .tmb:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { transition: none; } }
   .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
@@ -5995,14 +5998,32 @@
       const list = [col, ...col.kids.filter(k => vis(slides.indexOf(k)))];
       return list.length > 1 ? list : null;
     };
-    const vstep = d => {
+    // A key press that would leave the band (↓ past a column's last example, → past a band's last slide, ← before its
+    // first) first wiggles the visible dock button for that move and stays put; the next press goes. A held key never
+    // goes, so auto-repeat cannot skip the warning. Without a visible button the move happens at once.
+    let nudgedAt = -1,
+      nudgedKey = "";
+    const nudgeBtns = [vnb, prevBtn, nextBtn];
+    const nudge = (btn, key, held) => {
+      if ((!held && nudgedAt === cur && nudgedKey === key) || !btn.getClientRects().length) return false;
+      nudgedAt = cur;
+      nudgedKey = key;
+      btn.classList.remove("wiggle");
+      void btn.offsetWidth;
+      btn.classList.add("wiggle");
+      return true;
+    };
+    for (const b of nudgeBtns) b.addEventListener("animationend", e => e.animationName === "vwiggle" && b.classList.remove("wiggle"));
+    const vstep = (d, held) => {
       const list = colList(slides[cur]);
       if (!list) return band(d);
       const i = list.indexOf(slides[cur]) + d;
       if (i >= 0 && i < list.length) go(slides.indexOf(list[i]));
-      else band(d);
+      else if (!(d > 0 && nudge(vnb, "down", held))) band(d);
     };
     function paintColumn(n) {
+      if (n !== nudgedAt) nudgedAt = -1;
+      for (const b of nudgeBtns) b.classList.remove("wiggle");
       const list = colList(slides[n]);
       vnb.classList.toggle("on", !!list);
       if (!list) return (vnb._nav = null);
@@ -6029,9 +6050,10 @@
         if (i != null) go(i);
       },
       // a consumed step is mirrored to a linked presenter or audience window (see ---------- presenter ----------)
-      stepNext = () => stepSlide(1),
-      stepPrev = () => stepSlide(-1);
-    function stepSlide(direction) {
+      stepNext = held => stepSlide(1, held),
+      stepPrev = held => stepSlide(-1, held);
+    // keyed: the press came from ←/→/Space/Enter (held when auto-repeating), so leaving the band is nudged first
+    function stepSlide(direction, held, keyed = held !== undefined) {
       if (parked() || redT) return false;
       settlement.invalidate();
       const before = stepCapture();
@@ -6042,6 +6064,8 @@
         post({ t: "step", d: direction, n: cur });
         return true;
       }
+      const to = direction > 0 ? nextTop(cur) : prevTop(cur);
+      if (keyed && to != null && slides[to].band !== slides[cur].band && nudge(direction > 0 ? nextBtn : prevBtn, direction > 0 ? "next" : "prev", held)) return false;
       (direction > 0 ? next : prev)();
       return false;
     }
@@ -6118,16 +6142,16 @@
       }
       if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
         e.preventDefault();
-        stepNext();
+        stepNext(e.repeat);
       } else if (e.key === "Backspace" || e.key === "ArrowLeft") {
         e.preventDefault();
-        stepPrev();
+        stepPrev(e.repeat);
       } else if (e.key === "PageDown" || e.key === "PageUp") {
         e.preventDefault();
         band(e.key === "PageDown" ? 1 : -1);
       } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        (e.shiftKey ? band : vstep)(e.key === "ArrowDown" ? 1 : -1);
+        e.shiftKey ? band(e.key === "ArrowDown" ? 1 : -1) : vstep(e.key === "ArrowDown" ? 1 : -1, e.repeat);
       } else if (e.key === "u" || e.key === "U") {
         const col = colOf(slides[cur]);
         if (col) go(slides.indexOf(col));

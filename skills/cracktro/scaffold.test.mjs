@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources } from "./scaffold.mjs";
+import { ENGINE, ENGINE_DIR, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -68,6 +68,19 @@ test("source validation rejects symlinked deck and external-slide parents", t =>
     /Cracktro source contains symbolic links: \.github/
   );
   assert.equal(readFileSync(join(dir, "external/slides.md"), "utf8"), "external slides");
+});
+
+test("--dir stays inside the repository or the temp folder", t => {
+  const root = "/work/repo", tmp = "/scratch/tmp";
+  assert.equal(deckDirIn(root, "docs/deck", tmp), "/work/repo/docs/deck");
+  assert.equal(deckDirIn(root, "/work/repo/deck", tmp), "/work/repo/deck", "an absolute path inside the repository is kept, not re-rooted");
+  assert.equal(deckDirIn(root, "/scratch/tmp/preview/deck", tmp), "/scratch/tmp/preview/deck");
+  for (const dir of ["../elsewhere", "/work/repo-other/deck", "/home/me/deck", "/scratch"]) assert.throws(() => deckDirIn(root, dir, tmp), /outside the repository/, dir);
+  const outside = fixture(t);
+  const { status, stderr } = spawnSync("node", [SCAFFOLD, "--dir", "/definitely/not/here"], { cwd: outside, encoding: "utf8" });
+  assert.equal(status, 1);
+  assert.match(stderr, /scaffold: deck directory \/definitely\/not\/here is outside the repository/);
+  assert.ok(!existsSync(join(outside, "definitely")), "nothing is written under the repository either");
 });
 
 test("--validate-sources fails before scaffold can create missing talk files", t => {
