@@ -16,7 +16,7 @@ const FILES = new Map([
   ["/starter.js", Buffer.from(starterDeck("Lazy graphs", false, "dark"))],
   ...starterSlideFiles().map(([id, source]) => /** @type {[string, Buffer]} */ ([`/starter/${id}.js`, Buffer.from(source)])),
   ...["graph.js", "msagl.js", "assets/avatars/mona.jpg", "assets/avatars/ducky.jpg",
-    ...["synthetic-deps.layout.cgl", "synthetic-deps.tour.json"].map(f => `assets/graph/${f}`)]
+    ...["gh-aw-go.layout.cgl", "gh-aw-go.tour.json"].map(f => `assets/graph/${f}`)]
     .map(p => /** @type {[string, Buffer]} */ ([`/${p}`, engine(p)])),
 ]);
 const TYPES = { js: "text/javascript", json: "application/json", jpg: "image/jpeg", cgl: "application/octet-stream" };
@@ -101,7 +101,7 @@ test("graph slides load nothing with the deck, prefetch from a neighbour, build 
     assert.deepEqual(await state(), { gl: 0, live: 0, atlas: 0, workers: 0, errors: [] }, "opening the deck creates no WebGL context, atlas or worker");
 
     await go("feature-graph", -1);
-    assert.deepEqual(graphish().sort(), ["/assets/graph/synthetic-deps.layout.cgl", "/assets/graph/synthetic-deps.tour.json", "/graph.js"],
+    assert.deepEqual(graphish().sort(), ["/assets/graph/gh-aw-go.layout.cgl", "/assets/graph/gh-aw-go.tour.json", "/graph.js"],
       "the neighbour before #feature-graph prefetches graph.js, the layout and the tour, and nothing else");
     assert.deepEqual(await state(), { gl: 0, live: 0, atlas: 0, workers: 0, errors: [] }, "prefetching builds no viewer");
 
@@ -110,7 +110,7 @@ test("graph slides load nothing with the deck, prefetch from a neighbour, build 
     assert.equal(entered.live, 1, "entering builds one WebGL viewer");
     assert.ok(entered.atlas > 0, "the avatars load into the texture atlas on entry");
     assert.ok(!graphish().some(u => /flow/.test(u)), "the static #feature-graph-flow next door requests no graph file");
-    assert.equal(times(graphish(), "/assets/graph/synthetic-deps.layout.cgl"), 1, "entry reuses the prefetched layout");
+    assert.equal(times(graphish(), "/assets/graph/gh-aw-go.layout.cgl"), 1, "entry reuses the prefetched layout");
 
     await go("feature-graph", 2);
     assert.equal((await state()).live, 0, "two slides away, the WebGL context is released");
@@ -118,7 +118,7 @@ test("graph slides load nothing with the deck, prefetch from a neighbour, build 
     await go("feature-graph");
     const back = await state();
     assert.equal(back.live, 1, "returning rebuilds the viewer");
-    assert.equal(times(graphish(), "/assets/graph/synthetic-deps.layout.cgl"), 1, "returning does not fetch the layout again");
+    assert.equal(times(graphish(), "/assets/graph/gh-aw-go.layout.cgl"), 1, "returning does not fetch the layout again");
     assert.ok(!graphish().includes("/msagl.js"), "precomputed demos never load MSAGL");
     assert.equal(back.workers, 0, "precomputed demos start no worker");
     assert.deepEqual(back.errors, []);

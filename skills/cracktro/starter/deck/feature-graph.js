@@ -1,6 +1,7 @@
 // A massive graph, laid out by the vendored MSAGL engine and drawn by Cracktro's own viewer (engine/graph.js, graph.md).
-// The data is a SYNTHETIC package ecosystem from graph/synthetic.mjs; its layout is precomputed into
-// engine/assets/graph/synthetic-deps.layout.cgl and its tour into synthetic-deps.tour.json, so the slide only fetches
+// The data is the REAL file-level dependency graph of github/gh-aw's Go code (graph/gh-aw-go.mjs, extracted with gopls
+// through lsp/lsp.mjs); its layout is precomputed into engine/assets/graph/gh-aw-go.layout.cgl and its tour into
+// gh-aw-go.tour.json, so the slide only fetches
 // those two files and never runs layout on stage.
 // Nothing graph-related loads with the deck: graph.js, the layout and the tour load when the deck reaches a neighbouring
 // slide (prefetch) or this one, and the WebGL viewer is built only on entry (graph.md Loading). CSS in .ct-graph-*.
@@ -19,7 +20,7 @@
       document.head.appendChild(s);
     }).catch(e => ((loading = null), Promise.reject(e))));
 
-  // A precompiled graph tour (TOUR in graph/synthetic.mjs, compiled with MSAGL into synthetic-deps.tour.json: pageRank,
+  // A precompiled graph tour (TOUR in graph/gh-aw-go.mjs, compiled with MSAGL into gh-aw-go.tour.json: pageRank,
   // shortest drawn paths and a camera route along the routed edge curves). Each press moves the same viewer to the next
   // stop, the first included (the slide opens in the tour's start state: zoomed in, nothing selected); STOPS keeps the step count right before the tour file loads (graph.test.mjs checks it).
   const STOPS = 3;
@@ -60,9 +61,9 @@
           inner = /** @type {any} */ (window).CracktroGraph.slide({
             id: "feature-graph",
             group: "features",
-            precomputed: new URL("assets/graph/synthetic-deps.layout.cgl", base()).href,
+            precomputed: new URL("assets/graph/gh-aw-go.layout.cgl", base()).href,
             skin: "deck",
-            tour: new URL("assets/graph/synthetic-deps.tour.json", base()).href,
+            tour: new URL("assets/graph/gh-aw-go.tour.json", base()).href,
             embed: true,
             screen: true,
             // Fitted views stay clear of the floating header (in the scaled slide) and the deck dock (in window px).
@@ -100,7 +101,7 @@
         group: "features",
         key: "graph",
         notes:
-          "What: A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, each package a chip with its team's Octicon (stars for the core hubs, branches at the payments bridges) and each team's maintainer a round Mona or Ducky avatar, then a precompiled tour that opens zoomed in on its dense middle with nothing selected and has three stops, each selecting its subject: the four hubs MSAGL's pageRank picks, the most depended-on package, and an island joined by two bridges, where the camera flies in over one bridge, along the shortest drawn path through the island and out over the other. Every package and team is invented by graph/synthetic.mjs.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: The slide opens zoomed in on the graph's dense middle; press → for each of the three stops and ← to step back, or use the step buttons in the dock once the graph has focus; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). With sound on (M), each stop chimes as the camera settles and each path node pings as it lights. ⌘/Alt+→ skips to the next slide.",
+          "What: The real dependency graph of github/gh-aw's Go code: 1,937 files and 11,120 call dependencies between them, extracted with gopls through Cracktro's language-server client (lsp.md), laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, each file colored by its package group. A precompiled tour opens zoomed in on its dense middle with nothing selected and has three stops, each selecting its subject: the four hub files MSAGL's pageRank picks, pkg/logger/logger.go with the 1,132 files that call it directly, and the shortest chain of calls from the CLI's main.go to the workflow compiler, where the camera flies along the drawn path. Edges are static call edges, so calls through interfaces or reflection are missing.\nWhy: Big graphs usually become hairballs or stall the browser; a precomputed layout, a worker for anything new, and focus with neighbours keep thousands of nodes readable and responsive on stage.\nWhen: The slide opens zoomed in on the graph's dense middle; press → for each of the three stops and ← to step back, or use the step buttons in the dock once the graph has focus; drag, scroll, search or click a node freely, use Fit to reset, and press f or ⛶ to fill the screen (Escape returns). With sound on (M), each stop chimes as the camera settles and each path node pings as it lights. ⌘/Alt+→ skips to the next slide.",
         el,
         enter(/** @type {number | undefined} */ d) {
           active = true;

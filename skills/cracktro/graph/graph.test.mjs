@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Graph, msagl, readLayout, run } from "./layout.mjs";
-import { BRIDGES, deps, facts, HUBS, ICONS, isPerson, LAYOUT_FILE, MAINTAINERS, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
+import { COMPILE_PATH, deps, facts, GROUPS, groupOf, HUBS, LAYOUT_FILE, main as ghaw, OPTIONS, snapshot, TOUR, TOUR_FILE } from "./gh-aw-go.mjs";
 import * as Flow from "./flow.mjs";
 import { layoutDiagram } from "./diagram.mjs";
 import { run as tourCli } from "./tour.mjs";
@@ -420,66 +420,66 @@ test("tour() fetches a precompiled tour from its URL and reuses it while fresh",
   assert.deepEqual(await Graph.tour(L, url), t);
 });
 
-test("the #feature-graph demo data is deterministic and its committed layout is current", () => {
-  const g = deps();
-  assert.deepEqual(deps(), g, "the same seed gives the same graph");
-  assert.notDeepEqual(deps(1).edges, g.edges);
+test("the #feature-graph demo is gh-aw's real Go file graph and its committed layout is current", () => {
+  const data = snapshot(), g = deps(data);
+  assert.equal(data.source.repository, "github/gh-aw");
+  assert.match(data.source.commit, /^[0-9a-f]{40}$/, "the snapshot records the gh-aw commit it was extracted from");
+  assert.equal(data.source.coverage.failed, 0, "gopls analyzed every file");
+  assert.equal(new Set(data.files).size, data.files.length, "file ids are unique");
+  for (const f of data.files) assert.match(f, /\.go$/);
+  assert.ok(!data.files.some(f => f.endsWith("_test.go")), "test files are left out");
+  for (const [a, b] of data.edges) assert.ok(a !== b && data.files[a] && data.files[b], "edges join two different known files");
   assert.match(LAYOUT_FILE, /\.cgl$/, "the demo ships its layout packed");
   const layout = Graph.decodeLayout(readFileSync(LAYOUT_FILE));
-  assert.equal(Graph.isStale(layout, g, OPTIONS), false, "re-run node graph/synthetic.mjs");
-  assert.equal(synthetic(["--check"]), 0);
+  assert.equal(Graph.isStale(layout, g, OPTIONS), false, "re-run node graph/gh-aw-go.mjs");
+  assert.equal(ghaw(["--check"]), 0);
   assert.equal(layout.nodes.length, g.nodes.length);
-  const runtime = read(new URL("../engine/runtime.js", import.meta.url));
-  const known = new Set(runtime.slice(runtime.indexOf("const AW_ICONS = {")).match(/^ {4}(\w+): \[/gm)?.map(m => m.trim().slice(0, -3)));
-  const icons = new Set(g.nodes.filter(n => !isPerson(n.id)).map(n => n.icon));
-  assert.deepEqual([...icons].sort(), [...new Set([...Object.values(ICONS), "star", "branch"])].sort(), "a mix of Octicons: one per team, stars for hubs, branches for bridges");
-  for (const i of icons) assert.ok(known.has(i), `${i} is a Cracktro Octicon`);
-  assert.ok(HUBS.every(id => g.nodes.find(n => n.id === id)?.icon === "star"));
-  assert.deepEqual(layout.nodes.map((/** @type {any} */ n) => n.icon), g.nodes.map(n => n.icon), "the packed layout carries every icon");
-  const people = layout.nodes.filter((/** @type {any} */ n) => isPerson(n.id));
-  assert.deepEqual(people.map((/** @type {any} */ n) => [n.id, n.image, n.shape]), MAINTAINERS.map(m => [m.id, Graph.MASCOTS[m.mascot], "circle"]), "every team has a round mascot maintainer");
-  assert.deepEqual(new Set(MAINTAINERS.map(m => m.mascot)), new Set(["mona", "ducky"]));
-  assert.equal(facts(g).maintainers, 8);
+  assert.deepEqual([...new Set(g.nodes.map(n => n.group))].sort(), [...GROUPS].sort(), "eight package groups (graph.md: 8 or fewer)");
+  assert.equal(groupOf("pkg/workflow/lint/rule.go"), "workflow");
+  assert.equal(groupOf("cmd/gh-aw/main.go"), "cmd");
 });
 
-test("the #feature-graph story quotes the synthetic graph's own numbers and ids", () => {
+test("the #feature-graph story quotes the gh-aw graph's own numbers and ids", () => {
   const f = facts();
   const ids = new Set(deps().nodes.map(n => n.id));
-  for (const id of [...HUBS, ...BRIDGES.flat()]) assert.ok(ids.has(id), id);
-  assert.equal(f.paymentsBridges, BRIDGES.length);
-  const story = JSON.stringify(TOUR);
+  for (const id of [...HUBS, ...COMPILE_PATH]) assert.ok(ids.has(id), id);
+  assert.equal(f.hub, HUBS[0], "the first hub is the most-called file");
+  const out = new Set(deps().edges.map(([a, b]) => `${a} ${b}`));
+  for (let i = 1; i < COMPILE_PATH.length; i++) assert.ok(out.has(`${COMPILE_PATH[i - 1]} ${COMPILE_PATH[i]}`), `${COMPILE_PATH[i - 1]} calls ${COMPILE_PATH[i]}`);
   const fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
-  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(story.includes(fmt(n)), `the story mentions ${fmt(n)}`);
-  assert.match(story, /only two dependencies cross its border/);
-  assert.match(story, new RegExp(`"${f.hub}"`));
+  const quoted = [f.nodes, f.edges, f.hubDependents, f.workflow, f.cli];
   const md = read(new URL("../starter/slides.md", import.meta.url));
-  const entry = md.slice(md.indexOf("{#feature-graph}"), md.indexOf("{#build-with-the-skill}"));
-  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(entry.includes(fmt(n)), `the summary mentions ${fmt(n)}`);
+  const start = md.indexOf("{#feature-graph}"), entry = md.slice(start, md.indexOf("\n### ", start));
+  const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
+  for (const n of quoted) assert.ok(entry.includes(fmt(n)), `the summary mentions ${fmt(n)}`);
+  for (const n of [f.nodes, f.edges, f.hubDependents]) assert.ok(slide.includes(fmt(n)), `the speaker notes mention ${fmt(n)}`);
+  assert.doesNotMatch(entry + slide, /synthetic/i, "the data is real, not synthetic");
 });
 
-test("the #feature-graph tour is precompiled against the committed layout and flies over both payments bridges", () => {
+test("the #feature-graph tour is precompiled against the committed layout and flies the main-to-compiler path", () => {
   const layout = readLayout(LAYOUT_FILE);
   const t = JSON.parse(readFileSync(TOUR_FILE, "utf8"));
-  assert.equal(Graph.isTourStale(t, layout, TOUR), false, "synthetic-deps.tour.json is fresh (run node graph/synthetic.mjs)");
+  assert.equal(Graph.isTourStale(t, layout, TOUR), false, "gh-aw-go.tour.json is fresh (run node graph/gh-aw-go.mjs)");
   const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
   assert.match(slide, new RegExp(`const STOPS = ${TOUR.stops.length};`));
-  assert.match(slide, /assets\/graph\/synthetic-deps\.tour\.json/);
+  assert.match(slide, /assets\/graph\/gh-aw-go\.tour\.json/);
+  assert.match(slide, /assets\/graph\/gh-aw-go\.layout\.cgl/);
   const f = facts(), fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
   const text = [TOUR.start, ...TOUR.stops].map(s => s.caption).join(" ");
-  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(text.includes(fmt(n)), `the tour mentions ${fmt(n)}`);
+  for (const n of [f.nodes, f.edges, f.hubDependents, f.workflow, f.cli]) assert.ok(text.includes(fmt(n)), `the tour mentions ${fmt(n)}`);
   assert.equal(t.stops.length, 3);
   assert.equal(t.start.kind, "overview");
   assert.ok(t.start.view && !t.start.select, "the tour opens zoomed in with nothing selected");
-  // MSAGL's own pageRank finds the synthetic hubs.
+  // MSAGL's own pageRank finds the hubs.
   assert.deepEqual([...t.stops[0].nodes].sort(), [...HUBS].sort());
   assert.deepEqual([...t.stops[0].select].sort(), [...HUBS].sort());
-  assert.deepEqual(t.stops[1].nodes.filter(isPerson), ["core/@mona"], "the hub's neighbours include its maintainer");
-  assert.equal(t.stops[1].nodes.length, f.hubDependents + 2);
+  const near = new Set(deps().edges.flatMap(([a, b]) => a === f.hub ? [b] : b === f.hub ? [a] : []));
+  assert.equal(t.stops[1].nodes.length, near.size + 1, "the hub with every file it calls or that calls it");
+  assert.ok(near.size >= f.hubDependents);
   assert.deepEqual(t.stops[1].select, [f.hub]);
   const p = t.stops[2];
   assert.equal(p.kind, "path");
-  const hops = p.path.slice(1).map((/** @type {string} */ id, /** @type {number} */ i) => [p.path[i], id].sort().join(" "));
-  for (const b of BRIDGES) assert.ok(hops.includes([...b].sort().join(" ")), `the route crosses ${b.join(" -> ")}`);
+  assert.deepEqual(p.path, COMPILE_PATH);
   assert.ok(p.route.length > 8);
 });
 

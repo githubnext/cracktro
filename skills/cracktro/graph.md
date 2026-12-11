@@ -43,8 +43,8 @@ The pieces:
 | `graph/diagram.mjs` | Authoring-time layout of static diagrams or bundled routing between fixed SVG bounds (`diagram-layout.md`). |
 | `graph/bench.mjs` | Measures fetch, decode, viewer build and first frame of layout files in Chrome. |
 | `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
-| `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
-| `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
+| `graph/gh-aw-go.mjs`, `graph/gh-aw-go.json` | The starter deck's demo data: a snapshot of gh-aw's real Go file dependency graph, extracted with gopls (`lsp.md`), and its generator (see Starter demo). |
+| `engine/assets/graph/gh-aw-go.layout.cgl`, `…/gh-aw-go.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/gh-aw-go.mjs`. |
 | `graph/flow.mjs` | Design-time generator for the starter deck's small static demo, a SYNTHETIC release pipeline baked into its slide (see Starter demo). |
 | `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs`, `graph/lazy.browser.test.mjs` | Node and browser tests. The browser tests skip when Chrome is missing. |
 
@@ -170,7 +170,7 @@ highlight, `select` selects, and `caption` is announced:
 
 ```js
 tour: {
-  start: { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "2,400 packages" },  // zoomed in, nothing selected
+  start: { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "1,937 files" },  // zoomed in, nothing selected
   stops: [{ rank: 4, select: ["core/log"] }, { node: "core/log", neighbors: true }],
 }
 ```
@@ -214,14 +214,17 @@ is loaded.
 
 ## Starter demo
 
-The starter deck's `#feature-graph` slide (`starter/deck/feature-graph.js`) shows the workflow end to end. It uses a
-SYNTHETIC package ecosystem of 2,400 nodes and 3,852 edges in eight teams. Every package and team is invented, so
-never present the numbers as measurements. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
+The starter deck's `#feature-graph` slide (`starter/deck/feature-graph.js`) shows the workflow end to end. It uses the
+REAL file-level dependency graph of github/gh-aw's Go code: 1,937 files and 11,120 call dependencies in eight package
+groups, extracted with gopls through `lsp/lsp.mjs graph --level file --no-tests` (`lsp.md`). `graph/gh-aw-go.json`
+records the gh-aw commit and server; an edge means a function in one file calls a function in the other, so calls
+through interfaces or reflection are missing. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
 dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily, from a neighbouring slide or on entry (see Loading), embeds
 `CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour, `TOUR` in
-`graph/synthetic.mjs`. It starts on a zoomed-in `view` of the dense middle of the graph with nothing selected, then
-has three stops, each selecting its subject: the four hubs MSAGL's pageRank picks (`rank: 4`), the most depended-on
-package with its neighbours, and an island joined by two bridges. The last stop flies over both bridges.
+`graph/gh-aw-go.mjs`. It starts on a zoomed-in `view` of the dense middle of the graph with nothing selected, then
+has three stops, each selecting its subject: the four hub files MSAGL's pageRank picks (`rank: 4`), the most-called
+file (`pkg/logger/logger.go`) with its neighbours, and the shortest call path from the CLI's `main.go` to the workflow
+compiler, which the camera flies along.
 The slide's `STOPS` constant keeps the step count right before the tour file loads. The graph fills the entire
 window (`screen: true`), the header floats over it, and an `inset` function keeps fits and stops below the header
 and above the deck dock. It has no graph toolbar; the dock does that job. A dark scrim on the window-sized graph
@@ -230,13 +233,14 @@ path node pings as the camera lights it (`sound.tourNode`) and each stop chimes 
 (`sound.tourStop`); both are named sounds in `starter/deck.js`.
 
 ```sh
-node <skill-dir>/graph/synthetic.mjs           # re-lay out when stale (--force: always), then recompile the tour
-node <skill-dir>/graph/synthetic.mjs --check   # exits 1 when the committed layout or tour is missing or stale
+node <skill-dir>/graph/gh-aw-go.mjs           # re-lay out when stale (--force: always, about 8 minutes), then recompile the tour
+node <skill-dir>/graph/gh-aw-go.mjs --check   # exits 1 when the committed layout or tour is missing or stale
+node <skill-dir>/graph/gh-aw-go.mjs --refresh <gh-aw checkout> --tools <lsp tools>   # re-extract the snapshot with gopls first
 ```
 
 `facts()` recomputes the numbers the captions quote, and `graph/graph.test.mjs` checks that the tour, the slide, its
-`slides.md` entry, the committed layout and the compiled tour all agree with the generator. Change the seed, sizes or bridges only
-together with the story and captions. The voice track then needs rebuilding as well (voice.md).
+`slides.md` entry, the committed layout and the compiled tour all agree with the generator. After `--refresh`, update `HUBS`,
+`COMPILE_PATH` and the captions together with the story. The voice track then needs rebuilding as well (voice.md).
 
 ### Small static demo
 
@@ -342,7 +346,7 @@ Force and MDS layouts scatter edges across each other, so `auto` bundles them wh
 nodes + edges, 30 s for 1,000 nodes and 1,600 edges). For massive graphs:
 
 1. **Precompute** (next section) so the audience never waits for layout and the graph appears instantly. Precomputing also makes `routing:
-   "bundled"` affordable on thousands of nodes: the starter demo bundles 3,852 edges offline in about a minute.
+   "bundled"` affordable on thousands of nodes: the starter demo bundles gh-aw's 11,120 edges offline in about 8 minutes.
    Pass `simplify: 2` (or `--simplify 2`) to keep the bundled file small; dense bundles otherwise carry thousands of
    points per edge.
 2. Only when the graph must be laid out live and is too large for bundling or splines, fall back to
@@ -365,7 +369,7 @@ node <skill-dir>/graph/layout.mjs old.layout.json --out <deck>/assets/graphs/dep
 The output format follows the `--out` extension (`.cgl` packed, anything else JSON) or `--format packed|json`.
 Packed layouts are about a quarter of the JSON size, and the WebGL viewer builds its geometry from them directly
 instead of parsing SVG path strings. `--precision <units>` (default `0.01`, lossless) quantizes packed coordinates;
-`0.1` is about 13% smaller again and still sub-pixel at normal zoom. Measured on the starter demo (2,400 nodes, 3,852
+`0.1` is about 13% smaller again and still sub-pixel at normal zoom. Measured on the former synthetic starter demo (2,400 nodes, 3,852
 bundled edges; `node graph/bench.mjs`, Chrome with SwiftShader, median of 9 runs, gzip transfer):
 
 | Layout | Bytes | Gzip | Viewer build | Fetch to first frame, loopback | Fetch to first frame, 40 Mbit/s |
