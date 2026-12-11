@@ -230,6 +230,20 @@ the scaffold preserves existing talk files. The workflow calls the same scanner
 and WCAG checklist shipped with the skill. Recompile workflow edits with
 `gh aw compile daily-cracktro-accessibility`.
 
+The [daily inclusive experience workflow](.github/workflows/daily-cracktro-inclusive-experience.md)
+goes beyond compliance. Each weekday it simulates one of eight viewer personas
+(screen-reader, low vision, color-vision deficiency, motion sensitivity, motor,
+deaf or hard of hearing, cognitive, dyslexia). It switches on the matching
+dedicated mode in **Accessibility settings**, emulates the disability with
+Playwright and Chromium DevTools Protocol (CDP) media and vision-deficiency
+emulation, and walks the whole starter deck. It then opens at most one
+`[inclusive]` draft PR, labeled `a11y` and `inclusive-experience`, that improves
+or adds a dedicated mode for that persona. It uses the same factory admission,
+capacity and scan helper as the accessibility workflow and records journeys on
+the `memory/cracktro-inclusive` branch. Reproduce a run with the commands above,
+then drive the deck with `playwright-cli`. Recompile edits with
+`gh aw compile daily-cracktro-inclusive-experience`.
+
 ## Debug instrumentation
 
 The [daily debug instrumentation workflow](.github/workflows/daily-cracktro-debug.md)
@@ -326,8 +340,9 @@ fails it.
 PRs created with `GITHUB_TOKEN` may have workflow runs awaiting maintainer
 approval. Approve any pending runs and verify CI on the final PR SHA before
 marking a draft ready; the factory never merges. To pause new coding work,
-disable both `cracktro-factory-implement.lock.yml` and
-`daily-cracktro-accessibility.lock.yml` in Actions. Disable the finisher and
+disable `cracktro-factory-implement.lock.yml`,
+`daily-cracktro-accessibility.lock.yml` and
+`daily-cracktro-inclusive-experience.lock.yml` in Actions. Disable the finisher and
 other factory workflows separately if their activity must also stop; inspect or
 cancel already-running jobs as needed.
 

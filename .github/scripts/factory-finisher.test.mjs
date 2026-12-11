@@ -140,6 +140,7 @@ test("compiled publication requires a successful recheck and trusted issue or PR
   for (const [name, prefilter, recheck] of [
     ["cracktro-factory-implement", "factory_prefilter", "factory_recheck"],
     ["daily-cracktro-accessibility", "factory_prefilter", "factory_recheck"],
+    ["daily-cracktro-inclusive-experience", "factory_prefilter", "factory_recheck"],
     ["cracktro-factory-finisher", "finisher_prefilter", "finisher_recheck"],
   ]) {
     const output = job(workflow(name), "safe_outputs");
@@ -147,7 +148,7 @@ test("compiled publication requires a successful recheck and trusted issue or PR
     assert.match(output, new RegExp(`needs\\.${recheck}\\.result == 'success'`));
     assert.match(output, new RegExp(`needs\\.${recheck}\\.outputs\\.run_attempt == github\\.run_attempt`));
     assert.match(job(workflow(name), recheck), /run_attempt: ["']?\$\{\{ steps\.\w+\.outputs\.run_attempt \}\}/);
-    if (name !== "daily-cracktro-accessibility") assert.match(output, new RegExp(`- ${prefilter}\\b`));
+    if (!name.startsWith("daily-cracktro-")) assert.match(output, new RegExp(`- ${prefilter}\\b`));
     assert.match(job(workflow(name), prefilter), /ref: \$\{\{ github\.sha \}\}/);
   }
   const finisher = workflow("cracktro-factory-finisher");
@@ -214,4 +215,16 @@ test("compiled accessibility publication permits scanner fixes and persists memo
   assert.equal(branches.length, 2);
   assert.equal(branches[0], branches[1]);
   assert.match(branches[0], /^memory\/[^/]+$/);
+});
+
+test("compiled inclusive-experience publication keeps patches in reusable source and its own memory branch", () => {
+  const lock = readFileSync(new URL("../workflows/daily-cracktro-inclusive-experience.lock.yml", import.meta.url), "utf8");
+  const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));
+  const pr = config.create_pull_request;
+  assert.equal(pr.max, 1);
+  assert.ok(pr.allowed_files.includes("skills/cracktro/engine/**"));
+  assert.ok(pr.allowed_files.every(path => path.startsWith("skills/cracktro/")));
+  assert.match(lock, /factory-admission\.mjs accessibility start/);
+  const branches = [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(match => match[1]);
+  assert.deepEqual([...new Set(branches)], ["memory/cracktro-inclusive"]);
 });

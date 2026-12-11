@@ -8,6 +8,7 @@ export const COOPERATING_WORKFLOWS = new Set([
   ".github/workflows/cracktro-factory-finisher.lock.yml",
   ".github/workflows/daily-cracktro-accessibility.lock.yml",
   ".github/workflows/daily-cracktro-debug.lock.yml",
+  ".github/workflows/daily-cracktro-inclusive-experience.lock.yml",
 ]);
 const EXCLUDED_LABELS = new Set(["blocked", "duplicate", "invalid", "question", "wontfix", "cracktro:hold"]);
 const ALLOWED_PERMISSIONS = new Set(["admin", "maintain", "write"]);
