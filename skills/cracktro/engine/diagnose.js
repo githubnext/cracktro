@@ -1020,6 +1020,10 @@
     };
     const api = {
       version: 1,
+      // plain data so a JSON-serialized result (an agent's evaluate tool) still says what it is and what to do next
+      instrumented: !!bridge.enabled,
+      methods: ["list", "timeline", "seek", "snapshot", "inspect", "explain", "diff", "scan", "describe", "release", "position"],
+      hint: `${bridge.enabled ? "" : "Reload the deck with ?diagnose for element source locations and early runtime errors. "}Call a method on the resolved object, e.g. (await CracktroDeck.deck().diagnose()).scan("<slide-id>"); see diagnose.md.`,
       list,
       timeline,
       seek,

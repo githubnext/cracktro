@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,21 @@ import { parseSlides } from "../build/slides.js";
 import { checkBandSlides, checkDossier, checkStories, checkVisualConsistency, defaultPaths, extractStories, load } from "./check.mjs";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
+
+test("CLI help works without a repository or deck and writes nothing", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-story-help-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const flag of ["--help", "-h"]) {
+    const result = spawnSync(process.execPath, [here("./check.mjs"), flag], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.match(result.stdout, /Usage: node <skill-dir>\/story\/check\.mjs/);
+    for (const option of ["--deck", "--inventory", "--visuals", "--slides", "--tours", "--mode", "--json", "--help", "-h", "dir-or-file", "deck.json"]) {
+      assert.ok(result.stdout.includes(option), option);
+    }
+    assert.deepEqual(readdirSync(root), []);
+  }
+});
 
 const valid = () => ({
   id: "sample-slide",

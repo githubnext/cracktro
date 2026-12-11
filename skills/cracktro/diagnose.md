@@ -105,7 +105,19 @@ and runs it at settled positions.
 In the browser, `await CracktroDeck.deck().diagnose()` loads the library and
 returns the same API: `list`, `timeline`, `seek`, `snapshot`, `inspect`,
 `explain`, `diff`, `scan`, `describe`, `position` and `release`. Call
-`release()` to resume normal playback.
+`release()` to resume normal playback. The result also carries plain data, so
+a tool that JSON-serializes it (and drops the methods) still sees `version`,
+`instrumented`, `methods` and `hint`. `instrumented` is `false` unless the
+deck was opened with `?diagnose`; `hint` then says to reload with it for
+element source locations and early runtime errors. The methods work either way.
+
+To drive slides yourself, `deck().go(target, options)` takes a stable slide id
+(`"my-slide"` or `"#my-slide"`) or a 0-based index from `deck().list()`. An
+unknown id, `NaN` or a fractional index throws. Plain `go` keeps presenter
+semantics: moving back to an earlier slide enters it at its **final** step, so
+`go(i + 1)` then `go(i)` lands on slide `i`'s last step. Pass
+`{ restart: true }` to enter at step 0 from the forward entrance in any order;
+`seek` and `verify/shoot.mjs` do this.
 
 ## Findings
 

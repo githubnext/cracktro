@@ -533,8 +533,14 @@ declare namespace CracktroDeck {
     list(): SlideInfo[];
     /** Check the recorded voice track (`voice`) against the caption lines (`captions`) for every slide, without playing audio. */
     voiceSync(): VoiceReport;
-    /** Navigate normally, or replay from the forward initial entrance with `restart: true` (also when already current). Useful for complete screenshot step walks in any id order. */
-    go(index: number, options?: { restart?: boolean }): void;
+    /**
+     * Open a slide by stable id (a leading `#` is ignored) or 0-based index; out-of-range integer indexes clamp to the first or last slide.
+     * An unknown id, `NaN`, a fractional index or any other type throws before navigation starts.
+     * Plain navigation keeps the presenter's semantics: going to a later slide enters it at step 0, going back to an earlier slide enters it
+     * at its final step (so `go(i + 1)` then `go(i)` lands on slide `i`'s last step), and going to the current slide does nothing.
+     * Tooling that needs step 0 regardless of direction passes `restart: true`, which replays the forward initial entrance (also when already current).
+     */
+    go(target: string | number, options?: { restart?: boolean }): void;
     next(): void;
     prev(): void;
     band(direction: number): void;
@@ -629,6 +635,12 @@ declare namespace CracktroDeck {
   /** engine/diagnose.js. Addresses: `slide`, `slide@step`, `slide@step.sub`, `slide@step+ms`. */
   interface Diagnostics {
     version: number;
+    /** Whether the deck was opened with `?diagnose` (or `window.CRACKTRO_DIAGNOSE`): element source locations and errors from page start. */
+    instrumented: boolean;
+    /** The method names below, so a JSON-serialized result still lists them. */
+    methods: string[];
+    /** The next action: how to enable instrumentation when it is off, and how to call a method. */
+    hint: string;
     list(): unknown[];
     timeline(slide: string): Promise<unknown>;
     seek(address: string): Promise<unknown>;

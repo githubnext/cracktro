@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
@@ -11,6 +12,21 @@ import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
+
+test("CLI help works without a repository or deck and writes nothing", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-scaffold-help-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const flag of ["--help", "-h"]) {
+    const result = spawnSync(process.execPath, [SCAFFOLD, flag], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.match(result.stdout, /Usage: node <skill-dir>\/scaffold\.mjs/);
+    for (const option of ["--dir", "--title", "--voice", "--minimal", "--scheme", "--reading", "--validate-sources", "--version", "--help", "-h"]) {
+      assert.ok(result.stdout.includes(option), option);
+    }
+    assert.deepEqual(readdirSync(dir), []);
+  }
+});
 
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {

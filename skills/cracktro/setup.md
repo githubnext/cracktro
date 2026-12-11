@@ -225,6 +225,9 @@ Optional; mark available only with evidence.
   bundled examples are not host stories.
 - Evidence and data refresh: need `refresh/` helpers and the repository from `refresh/repo.sh`.
 
+Run `node <skill-dir>/scaffold.mjs --help` or `node <skill-dir>/story/check.mjs --help`
+for usage and options (`-h` also works). Neither help command requires a repository or deck layout.
+
 ## 5. Write `.github/cracktro.md`
 
 Show `deck`, `url` and deployment; get confirmation before writing. Reinstall the skill on demand; never

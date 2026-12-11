@@ -12,11 +12,13 @@ Creating a deck, remaking slides or a multi-slide update runs as a coordinator
 with child sessions: discovery, research, story, skin, each slide and each
 review run in their own child session that preloads only its role's files
 (`child-sessions.md`). The coordinator plans, gates, merges and reports; it
-never produces slides inline.
+never produces slides inline when children or fresh subagents are available.
 
 Delegate research, graph/layout precomputation and verification early, before
 large outputs fill the coordinator's context; do not wait for compaction to
-split the work. Use the role briefs and fallback rules in `child-sessions.md`.
+split the work. Use the self-contained inline role briefs and fallback rules in `child-sessions.md`:
+isolated children install the same reviewed release locally and receive their own inputs, never paths
+into the coordinator worktree. Shared-checkout subagents use disjoint outputs and serialized Git writes.
 
 A dependency-free browser deck of horizontal bands, published at the layout's
 `url`. The skill implementation is separate from the consuming repository's

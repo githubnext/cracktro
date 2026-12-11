@@ -39,7 +39,8 @@ Phase 2 decides mode from inventory; record `inventory.json` `mode`.
   (`data-refresh.md`); anything else is labelled `ILLUSTRATIVE` and its notes match
   `/illustrative|synthetic|simulated/i`.
 - Scratch goes to an ignored project-local `.cracktro-work/` (never committed): `context.md`, `inventory.json`,
-  `clusters.json`, `kickoffs/` (child-session briefs), `raw/` (cached API output shared by child sessions), `brand/` (downloaded social preview,
+  `clusters.json`, `kickoffs/` (optional brief records), `raw/` (cached API output delivered to children
+  as needed, not a shared cross-worktree path), `brand/` (downloaded social preview,
   README images and brand files), `stories/<slide-id>.json` (dossiers)
   and `stories/deck.json` (deck and band arcs). `gh aw logs --json` downloads files:
   use `-o` scratch, bound collection, and clean logs
@@ -70,8 +71,11 @@ Follow all seven phases. For active trials, use [gh-aw-experiments.md](gh-aw-exp
 
 Run the phases as a coordinator with child sessions ([child-sessions.md](child-sessions.md)): this session
 keeps the layout, gate, `deck.json`, merges and report; each phase's work runs in the child role the table
-below names, with that role's preload list and a brief in `.cracktro-work/kickoffs/`. Never research, design
-or produce slides inline in the coordinator.
+below names, with that role's preload list and a complete inline kickoff. Follow `child-sessions.md` for
+the same-release child-local skill install, delivery and return of role inputs/outputs, and the
+shared-checkout subagent fallback with serialized Git writes. Optional `.cracktro-work/kickoffs/`
+records are not child-readable inputs. Never research, design or produce slides inline in the
+coordinator when children or subagents are available.
 
 | Phase | Child roles |
 |---|---|

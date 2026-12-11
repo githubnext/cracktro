@@ -437,7 +437,8 @@ function parseArgs(argv) {
   const opts = { inventory: false, visuals: false, json: false, deck: "", slides: "", tours: "", mode: "", paths: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--inventory" || a === "--visuals" || a === "--json") opts[a.slice(2)] = true;
+    if (a === "--help" || a === "-h") opts.help = true;
+    else if (a === "--inventory" || a === "--visuals" || a === "--json") opts[a.slice(2)] = true;
     else if (VALUE_FLAGS.includes(a)) {
       const value = argv[++i];
       if (!value || value.startsWith("--")) throw new Error(`${a} needs a value`);
@@ -498,6 +499,25 @@ function main(argv) {
   } catch (e) {
     console.error(`error: ${e.message}`);
     return 1;
+  }
+  if (opts.help) {
+    console.log(`Usage: node <skill-dir>/story/check.mjs [options] [dir-or-file ...]
+
+Validate story dossiers; include deck.json for deck-wide checks.
+Without paths, discover host dossiers from the layout, deck/stories or scratch stories.
+
+  --deck DIR       Deck directory (default: the host layout's deck)
+  --inventory      Print dossier, visualization and slide staleness inventories
+  --visuals        Print only the visualization inventory (no dossiers loaded)
+  --slides FILE    Visualization slides file (default: the layout's slides)
+  --tours FILE     JSON object mapping tour names to arrays of slide ids
+  --mode MODE      analytical, editorial or experimental (default: layout or editorial)
+  --json           Print visualization inventory as JSON; other output goes to stderr
+  -h, --help       Show this help without reading a deck layout
+
+Explicit dossier paths and --deck DIR work without a host layout.
+Visualization warnings never fail the run. See storytelling.md for dossier format.`);
+    return 0;
   }
   if (opts.visuals) {
     try {
