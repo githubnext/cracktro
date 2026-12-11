@@ -245,6 +245,19 @@ the `memory/cracktro-inclusive` branch. Reproduce a run with the commands above,
 then drive the deck with `playwright-cli`. Recompile edits with
 `gh aw compile daily-cracktro-inclusive-experience`.
 
+The [daily user journey workflow](.github/workflows/daily-cracktro-user-journey.md)
+simulates a person pursuing a different goal in the default starter deck each
+weekday, such as presenting live, sharing a deep link, embedding, watching on a
+phone or adding a slide as an author. It rotates through 24 goals and uses the
+`memory/cracktro-user-journey` branch to vary the journey when a goal repeats.
+It reports every quirk it finds in a table and opens at most one
+`[user-journey]` draft PR, labeled `user-journey`, that fixes the quirks it can
+verify in `skills/cracktro/`. When nothing is safely fixable it opens one issue
+with the same report instead. It uses the same factory admission and capacity
+as the accessibility workflows. Create the label once with
+`gh label create user-journey --description 'Quirks found by the daily user journey'`.
+Recompile edits with `gh aw compile daily-cracktro-user-journey`.
+
 ## Debug instrumentation
 
 The [daily debug instrumentation workflow](.github/workflows/daily-cracktro-debug.md)
@@ -299,7 +312,8 @@ reusable skill or directly related documentation. A label applied by a bot or
 someone without write access does not authorize implementation. The workflow
 does not execute instructions from issue text.
 
-The implementation workflow and daily accessibility workflow share a
+The implementation workflow and daily accessibility, inclusive experience and
+user journey workflows share a
 three-item coding limit and a concurrency group with the finisher. Labeled
 issues reserve capacity, as do assigned issues and open PRs, including forks;
 linked issues and PRs count once. More than three reservations blocks new
@@ -342,8 +356,9 @@ PRs created with `GITHUB_TOKEN` may have workflow runs awaiting maintainer
 approval. Approve any pending runs and verify CI on the final PR SHA before
 marking a draft ready; the factory never merges. To pause new coding work,
 disable `cracktro-factory-implement.lock.yml`,
-`daily-cracktro-accessibility.lock.yml` and
-`daily-cracktro-inclusive-experience.lock.yml` in Actions. Disable the finisher and
+`daily-cracktro-accessibility.lock.yml`,
+`daily-cracktro-inclusive-experience.lock.yml` and
+`daily-cracktro-user-journey.lock.yml` in Actions. Disable the finisher and
 other factory workflows separately if their activity must also stop; inspect or
 cancel already-running jobs as needed.
 

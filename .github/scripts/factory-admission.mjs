@@ -9,7 +9,9 @@ export const COOPERATING_WORKFLOWS = new Set([
   ".github/workflows/daily-cracktro-accessibility.lock.yml",
   ".github/workflows/daily-cracktro-debug.lock.yml",
   ".github/workflows/daily-cracktro-inclusive-experience.lock.yml",
+  ".github/workflows/daily-cracktro-user-journey.lock.yml",
 ]);
+const CAPACITY_MODES = new Set(["accessibility", "journey"]);
 const EXCLUDED_LABELS = new Set(["blocked", "duplicate", "invalid", "question", "wontfix", "cracktro:hold"]);
 const ALLOWED_PERMISSIONS = new Set(["admin", "maintain", "write"]);
 const QUEUED_STATUSES = new Set(["queued", "waiting", "pending", "requested"]);
@@ -85,7 +87,7 @@ function priority(issue) {
 
 export function evaluateAdmission(snapshot, options) {
   const { mode, phase, now = new Date(), issueNumber, expectedBaseSha, runId } = options;
-  if (!["implement", "accessibility"].includes(mode) || !["start", "publish"].includes(phase)) {
+  if (mode !== "implement" && !CAPACITY_MODES.has(mode) || !["start", "publish"].includes(phase)) {
     throw new Error("Unknown admission mode or phase");
   }
   if (phase === "start" && [0, 6].includes(now.getUTCDay())) {
@@ -110,7 +112,7 @@ export function evaluateAdmission(snapshot, options) {
   }
 
   const count = activeWorkCount(snapshot.issues, snapshot.openPulls);
-  if (mode === "accessibility") {
+  if (CAPACITY_MODES.has(mode)) {
     return count < LIMIT
       ? { ready: true, reason: "Capacity is available.", baseSha: snapshot.baseSha }
       : { ready: false, reason: `The ${LIMIT}-item coding capacity is full.` };
