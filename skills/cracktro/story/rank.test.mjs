@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RUBRIC, deckBlocks, extractErrors, flags, merge, overlap, rank, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
+import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -32,6 +32,34 @@ test("topic labels are short and verbless; action titles are not", () => {
   assert.equal(topicLabel("Cost controls"), true);
   assert.equal(topicLabel("Budgets stop runaway runs"), false);
   assert.equal(topicLabel("Agentic Workflows"), true);
+});
+
+test("ranking URLs force full motion and remove conflicting presentation modes", () => {
+  assert.equal(rankingURL("https://example.test/talk/?motion=0&kiosk=1#slide&motion=0&voice=1"), "https://example.test/talk/?motion=1#slide");
+  assert.throws(() => rankingURL("javascript:alert(1)"), /Deck URL must use http:, https: or file:/);
+});
+
+test("headless URL extraction loads the rank script with full-motion browser settings", async () => {
+  const calls = [];
+  const records = [{ id: "slide" }];
+  const page = {
+    on(name) { calls.push(name); },
+    setDefaultTimeout(value) { calls.push(value); },
+    async goto(url, options) { calls.push([url, options]); return { ok: () => true }; },
+    async waitForFunction() {},
+    async addScriptTag(options) { calls.push(options.path); },
+    async evaluate() { return records; },
+  };
+  const browser = {
+    async newPage(options) { calls.push(options); return page; },
+    async close() { calls.push("closed"); },
+  };
+  const chromium = { async launch() { return browser; } };
+  assert.deepEqual(await extractURL({ url: "https://example.test/talk/?motion=0", chromium }), records);
+  assert.equal(calls.find(x => x && typeof x === "object" && "reducedMotion" in x).reducedMotion, "no-preference");
+  assert.equal(calls.find(x => Array.isArray(x) && typeof x[0] === "string")[0], "https://example.test/talk/?motion=1");
+  assert.match(calls.find(x => typeof x === "string" && x.endsWith("rank-extract.js")), /story\/rank-extract\.js$/);
+  assert.equal(calls.at(-1), "closed");
 });
 
 test("flags name static, unlabelled-number and caption-reading slides", () => {

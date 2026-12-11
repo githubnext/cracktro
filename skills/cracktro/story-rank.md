@@ -22,6 +22,18 @@ not new slides.
 
 1. **Extract** what each slide shows at its first step and at its final frame. From the repository root, start the deck server with the repository as its explicit serve root (so the extractor is fetchable), then open the printed preview URL with `?motion=1` in a dedicated browser-canvas tab used only for ranking (remove any `motion=` from the URL hash, which wins over the query):
 
+   When a served deck URL is available and the host has an existing Playwright
+   install and browser, the headless alternative extracts and writes the same
+   signals in one command (no package is installed):
+
+   ```bash
+   node <skill-dir>/story/rank.mjs signals --url "$DECK_URL" --out "$TMPDIR/rank/records.json"
+   ```
+
+   This forces `?motion=1` and emulates `prefers-reduced-motion: no-preference`.
+   The command cannot capture or judge slides; use the browser procedure below
+   for final-frame screenshots and editorial scoring.
+
    ```bash
    node <skill-dir>/serve.mjs --dir <deck> --serve . --port 0                  # run async, attached
    node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # run async, attached
