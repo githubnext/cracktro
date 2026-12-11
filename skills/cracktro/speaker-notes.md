@@ -6,14 +6,15 @@ provenance and experimental-feature rules still apply.
 
 ## Audience and tone
 
-- Address experienced software practitioners who are beginners in GitHub Agentic
-  Workflows (AW), not members of its team. Assume no knowledge of internal names.
-- Write calm, conversational speaking cues, not a script, sales pitch or changelog.
+- Read the layout's `audience` summary and Audience section. Address those readers at their recorded
+  domain, product and tool familiarity; do not assume everyone is a developer or new to the topic.
+  Missing audience context: follow `setup.md` "Mine the audience" before drafting.
+- Match its tone with conversational speaking cues, not a script, sales pitch or changelog.
   Notes are for the presenter and are never voiced; the recorded voice speaks
   the slide's Captions, a separate two-host conversation (`voice.md`).
   Prefer concrete verbs and short sentences; use “you” when it clarifies a choice.
-- Explain an unfamiliar acronym or mechanism locally. Distinguish `gh aw`
-  (workflow authoring/compiler) from Copilot (one possible agent runtime).
+- Explain acronyms and mechanisms unfamiliar to these readers locally. For AW slides, distinguish
+  `gh aw` (workflow authoring/compiler) from Copilot (one possible agent runtime).
 - Aim for 55–95 words per slide. This is an editorial target, not a researched
   threshold. Allow extra words when evidence or safety caveats would otherwise
   be lost; never remove a limitation merely to hit the target.
@@ -65,8 +66,8 @@ not evidence that this exact notes format improves learning:
    wording, then challenge each other's choices. Honor the requested vendors/models;
    reconcile disagreements against the slide, implementation and public-content
    rules, not majority vote.
-4. Read the cues aloud: can a newcomer explain what they see, why it matters
-   and when to use it without team context? Check each cue against the visual.
+4. Read the cues aloud: can the intended reader explain what they see, why it matters
+   and when to use it without unrecorded prerequisites? Check each cue against the visual.
 5. Check literal cue order, advisory word count, acronym explanations and every
    required illustrative/provenance caveat. Follow the cracktro skill's syntax,
    browser and public-content checks.

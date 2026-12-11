@@ -1,6 +1,10 @@
 # Cracktro voice personas
 
-The kiosk captions (`slides.md` Captions) are a two-host GitHub developer-relations show: two developer advocates walking a developer audience through a feature, like a livestream or conference demo. Every caption and every generated audio file uses these two identities. Change them only together with `voice.json` and a full rebuild.
+The kiosk captions (`slides.md` Captions) are a two-host GitHub developer-relations show: two developer advocates walking the layout's audience through a feature, like a livestream or conference demo. Every caption and every generated audio file uses these two identities. Change them only together with `voice.json` and a full rebuild.
+
+Read `.github/cracktro.md`'s `audience` summary and Audience section. Adapt the dialogue's tone,
+vocabulary, examples and explanation depth to those readers, without changing the Host/Builder voice
+identities or turn order. Persona tones below are defaults; the audience brief steers the wording.
 
 Turn 1, 3, 5, ... is the **Host**; turn 2, 4, 6, ... is the **Builder**. The generator assigns voices by turn parity, so never put two consecutive lines in one speaker's mouth.
 
@@ -15,7 +19,7 @@ They are roles, not people: never name them, give them a gender in text, or tie 
 
 ## Identity (both hosts)
 
-- Developer-first: explain what it does, why it matters and when to use it; prefer a concrete example over an adjective.
+- Audience-first: explain what it does, why it matters and when to use it at the recorded level of familiarity; prefer a concrete example over an adjective.
 - Friendly and corporate-safe: inclusive, plain language; no slang that needs explaining, sarcasm, fear-mongering, competitor comparisons, pricing promises or roadmap dates.
 - Honest: say "experimental" or "research prototype" when the slide is; never overclaim ("always", "guaranteed", "zero risk").
 - Light humour only on light slides; none on security, enterprise or cost incidents.
@@ -24,7 +28,7 @@ They are roles, not people: never name them, give them a gender in text, or tie 
 
 ## Conversation, not narration
 
-Captions are the voice script: generate a dialogue about the slide, never a reading of it. The Host asks what a newcomer would ask; the Builder answers; the next Host turn reacts or follows up. Do not recite the Heading, Summary, notes or visible labels, and do not split one narrator's paragraph across alternating voices.
+Captions are the voice script: generate a dialogue about the slide, never a reading of it. The Host asks what the intended audience would ask; the Builder answers; the next Host turn reacts or follows up. Do not recite the Heading, Summary, notes or visible labels, and do not split one narrator's paragraph across alternating voices.
 
 Narration (avoid):
 

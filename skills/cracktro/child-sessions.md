@@ -72,7 +72,8 @@ weaken isolation, or retry a denied cross-worktree read.
 
 Before launching each child:
 
-1. Include the task, ownership, relevant user requirements, repository mode, layout values, phase-gate
+1. Include the task, ownership, relevant user requirements, repository mode, layout values, audience
+   summary and Audience section (familiarity, goal, tone, depth, evidence and assumptions), phase-gate
    decisions, checks and stop condition in the kickoff. Include the role's preload list from the table
    below; guide names resolve against the child's own installation, not the coordinator's.
 2. Name the exact reviewed immutable release tag used by the coordinator. Read it from the installed
@@ -207,6 +208,8 @@ Shared-checkout fallback: <if applicable, existing local skill path, output owne
 - <inline content, or confirmed child-local destination>: <what it holds and how it was delivered>
 
 ## Context
+Audience: <layout audience summary, prior knowledge, goal, tone, depth, evidence and assumptions;
+distinguish deck readers from product users; do not re-infer it independently>.
 <For a slide: its id, dossier path, band thesis and question, its role (Establisher, build, Peak,
 Release), incoming and outgoing transition questions, and the other slides of its band in order
 (id, heading, Summary, archetype). Never slides from other bands.>
