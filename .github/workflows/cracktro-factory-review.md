@@ -5,6 +5,8 @@ intent: Surface important, nonduplicate regressions in ready Cracktro changes be
 on:
   pull_request:
     types: [opened, ready_for_review, synchronize, reopened]
+  reaction: eyes
+  status-comment: true
 if: github.event.pull_request.draft == false
 concurrency:
   group: cracktro-factory-review-${{ github.event.pull_request.number }}
@@ -35,6 +37,14 @@ safe-outputs:
     max: 1
     issues: false
     hide-older-comments: true
+  create-pull-request-review-comment:
+    target: triggering
+    max: 3
+    side: RIGHT
+  submit-pull-request-review:
+    max: 1
+    footer: if-body
+    allowed-events: [COMMENT]
   noop:
     report-as-issue: false
 ---
@@ -66,7 +76,14 @@ alone is not an integrity denial. Use `report_incomplete` for genuine tool
 failures or otherwise unavailable essential evidence, unless the PR is known
 to be ineligible.
 
-If the review found nothing actionable, use `noop`. Otherwise add one concise
-comment on this PR with the head SHA and at most three concrete findings, their
-changed paths and failure scenarios. Do not approve, merge, edit code or trigger
-other agents.
+If the review found nothing actionable, use `noop`. Otherwise report at most
+three concrete findings with their changed paths and failure scenarios:
+
+- Use `create_pull_request_review_comment` for each finding anchored to a
+  changed line on the right side of the diff, then call
+  `submit_pull_request_review` once with event `COMMENT` and a short summary
+  that names the head SHA.
+- Use `add_comment` once for findings that cannot be anchored to a changed
+  line, or to summarize when no inline comment applies. Include the head SHA.
+
+Do not approve, request changes, merge, edit code or trigger other agents.
