@@ -788,16 +788,25 @@ Windows browser launches have not been tested.
 ### Optional overflow verification
 
 `node <skill-dir>/verify/overflow.mjs <deck-url> [ids] [--json <file>] [--tolerance <stage-px>]`
-checks the initial frame and every consumed step for text/geometry outside the scaled stage and
-obvious in-stage text collisions, including text covered by a higher-painted background box.
+checks the initial frame and every consumed step for text/geometry outside the scaled stage,
+obvious in-stage text collisions, including text covered by a higher-painted background box, and
+text that bleeds out of the card, pill or panel that frames it.
 Omit comma-separated stable `ids` to check all slides; overflow tolerance defaults to 1 unscaled stage pixel.
 It uses the [same optional browser prerequisites](#optional-screenshot-verification) as `shoot.mjs`.
-Exit codes: **0** fits, **1** overflow or text overlap, **2** tool/browser/runtime failure.
+Exit codes: **0** fits, **1** overflow, text overlap or text bleed, **2** tool/browser/runtime failure.
 Overlap reports name both elements and the build step; JSON lists them in `overlaps` separately
 from overflow `findings`. The overlap check uses text rectangles and sampled browser hit tests
 (which can miss `pointer-events: none` covers); it ignores small intersections and is not pixel-based.
 Use `data-cracktro-overlap="ignore"` on an element or group for intentional layering;
 it does not suppress stage overflow.
+
+A bleed is visible text extending past the nearest ancestor with a background, border or
+box-shadow, such as a wrapped caption spilling below a fixed-height card. JSON lists these in
+`bleeds` with the text's `selector`, the framing `boxSelector` and per-edge `overflow` in stage px.
+The search for a frame stops at an unframed absolute or fixed element, so deliberately placed
+hanging labels are not reported, and text clipped by `overflow: hidden` is not a bleed. Line rects
+are trimmed to the line box when `line-height` is tighter than the font. Fix a bleed by shortening
+the text or letting the box grow; use `data-cracktro-bleed="ignore"` only for intentional effects.
 
 Only intentional decoration may opt out with `data-cracktro-overflow="ignore"` on the element/group;
 never apply it to text or a group containing meaningful content. The checker does not inspect canvas

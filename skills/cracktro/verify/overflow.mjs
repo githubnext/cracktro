@@ -8,8 +8,9 @@ import { withDeckPage, walkSlides } from "./shoot.mjs";
 export const HELP = `Usage: node <skill-dir>/verify/overflow.mjs <url> [ids] [options]
 
 Check the initial frame and every consumed step for content outside the scaled
-slide stage (normally 1920x1080) and obvious text overlap, using shoot.mjs's
-browser and settled traversal.
+slide stage (normally 1920x1080), obvious text overlap, and text bleeding out of
+the card, pill or panel that frames it, using shoot.mjs's browser and settled
+traversal.
 ids is an optional comma-separated list of stable slide ids (or more arguments).
 
   --json <file>     Save the complete report as JSON
@@ -18,14 +19,16 @@ ids is an optional comma-separated list of stable slide ids (or more arguments).
   --max-steps <n>   Safety limit per slide (default: 1000)
   --help            Show help without requiring a browser
 
-Exit 0: fits; 1: overflow or text overlap; 2: browser, URL, runtime or other tool error.
+Exit 0: fits; 1: overflow, text overlap or text bleed; 2: browser, URL, runtime or other tool error.
 Mark intentional decoration with data-cracktro-overflow="ignore" on the element
 or a containing group. Hidden content and content clipped by inner containers
 are ignored; the slide/stage/viewport edge itself does not excuse lost content.
 Checks DOM text ranges (including SVG text), painted boxes and SVG geometry, not
 canvas pixels, filter/shadow effects, pseudo-elements or arbitrary clip shapes.
 Mark intentional overlaps with data-cracktro-overlap="ignore"; this does not
-disable overflow findings.
+disable overflow findings. A bleed is visible text extending past the nearest
+ancestor with a background, border or box-shadow (stopping at unframed absolute or
+fixed labels); mark intentional cases with data-cracktro-bleed="ignore".
 
 Uses an existing optional playwright, @playwright/test or playwright-core install
 like verify/shoot.mjs; no dependency is installed. Install its Chromium separately
@@ -60,7 +63,7 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
   const stageRect = stage.getBoundingClientRect(), width = stage.offsetWidth, height = stage.offsetHeight;
   const scaleX = stageRect.width / width, scaleY = stageRect.height / height;
   if (!(scaleX > 0 && scaleY > 0)) throw new Error("The slide stage has no rendered size.");
-  const styles = new Map(), hidden = new Map(), findings = new Map();
+  const styles = new Map(), hidden = new Map(), findings = new Map(), bleeds = new Map(), boxes = new Map();
   const textRects = [], covers = [];
   const style = el => {
     if (!styles.has(el)) styles.set(el, getComputedStyle(el));
@@ -145,6 +148,7 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
         (text ? textRects : covers).push({ el, rect: visible, text });
       }
     }
+    if (text) bleed(el, rect, text);
     const bounds = {
       left: (rect.left - stageRect.left) / scaleX, top: (rect.top - stageRect.top) / scaleY,
       right: (rect.right - stageRect.left) / scaleX, bottom: (rect.bottom - stageRect.top) / scaleY,
@@ -161,6 +165,42 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
     for (const [edge, n] of Object.entries(overflow)) finding.overflow[edge] = round(Math.max(finding.overflow[edge] || 0, n));
   };
   const transparent = color => color === "transparent" || /^rgba\([^)]*,\s*0(?:\.0+)?\s*\)$/.test(color) || /\/\s*0(?:\.0+)?\s*\)$/.test(color);
+  const paintedBox = s => !transparent(s.backgroundColor) || s.backgroundImage !== "none" || s.boxShadow !== "none" ||
+    ["Top", "Right", "Bottom", "Left"].some(edge => parseFloat(s[`border${edge}Width`]) > 0 && s[`border${edge}Style`] !== "none" && !transparent(s[`border${edge}Color`]));
+  // The nearest visible card, pill or panel that frames this text. Deliberately positioned
+  // (absolute/fixed) labels without their own frame are placed outside on purpose.
+  const boxOf = el => {
+    if (boxes.has(el)) return boxes.get(el);
+    let box = null;
+    for (let node = el; node && node !== slide && node !== stage; node = node.parentElement) {
+      const s = style(node);
+      if (node.namespaceURI !== "http://www.w3.org/2000/svg" && s.display !== "contents" && paintedBox(s)) {
+        const r = node.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) { box = node; break; }
+      }
+      if (/^(absolute|fixed)$/.test(s.position)) break;
+    }
+    boxes.set(el, box);
+    return box;
+  };
+  const bleed = (el, rect, text) => {
+    const box = boxOf(el);
+    if (!box || el.closest('[data-cracktro-bleed="ignore"]')) return;
+    const b = box.getBoundingClientRect();
+    // A text range covers the font's content area, which can exceed a tight line box.
+    // Measure the smaller of the two, so tight line-heights in snug pills are not defects.
+    const lineHeight = parseFloat(style(el).lineHeight) * scaleY;
+    const trim = el.namespaceURI !== "http://www.w3.org/2000/svg" && lineHeight > 0 ? Math.max(0, (rect.bottom - rect.top - lineHeight) / 2) : 0;
+    const out = {
+      left: (b.left - rect.left) / scaleX, top: (b.top - rect.top - trim) / scaleY,
+      right: (rect.right - b.right) / scaleX, bottom: (rect.bottom - trim - b.bottom) / scaleY,
+    };
+    for (const edge of Object.keys(out)) if (out[edge] <= tolerance) out[edge] = 0;
+    if (!Object.values(out).some(n => n > 0)) return;
+    if (!bleeds.has(el)) bleeds.set(el, { selector: selector(el), text, boxSelector: selector(box), overflow: {} });
+    const entry = bleeds.get(el);
+    for (const [edge, n] of Object.entries(out)) entry.overflow[edge] = round(Math.max(entry.overflow[edge] || 0, n, 0));
+  };
   const svgRect = (el, rect) => {
     const s = style(el), matrix = el.getScreenCTM?.();
     if (!matrix || s.stroke === "none" || transparent(s.stroke) || Number(s.strokeOpacity) === 0) return rect;
@@ -226,12 +266,12 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
     for (let i = index + 1; i < textRects.length; i++) compare(text, textRects[i], "text");
     for (const cover of covers) compare(text, cover, "cover");
   }
-  return { stage: { width, height }, findings: [...findings.values()], overlaps: [...overlaps.values()] };
+  return { stage: { width, height }, findings: [...findings.values()], overlaps: [...overlaps.values()], bleeds: [...bleeds.values()] };
 }
 
 export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 1000, tolerance = 1, log = console.log } = {}) {
   if (!Number.isFinite(tolerance) || tolerance < 0) throw new Error("tolerance must be a finite nonnegative number.");
-  const report = { slides: slides.length, frames: 0, tolerance, findings: [], overlaps: [] };
+  const report = { slides: slides.length, frames: 0, tolerance, findings: [], overlaps: [], bleeds: [] };
   report.frames = await walkSlides(page, slides, { timeout, maxSteps, async visit({ slide, step }) {
     await page.evaluate(async timeout => {
       let timer;
@@ -255,9 +295,14 @@ export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 
       report.overlaps.push({ slide: slide.id, index: slide.index, step, stage: result.stage, ...overlap });
       log(`OVERLAP ${slide.id} step ${step}: ${overlap.selector} ${JSON.stringify(overlap.text)} ${overlap.kind === "cover" ? "covered by" : "overlaps"} ${overlap.otherSelector}${overlap.otherText ? ` ${JSON.stringify(overlap.otherText)}` : ""} (${overlap.width}x${overlap.height} stage px)`);
     }
-    if (!result.findings.length && !result.overlaps.length) log(`OK ${slide.id} step ${step}`);
+    for (const bleed of result.bleeds || []) {
+      report.bleeds.push({ slide: slide.id, index: slide.index, step, stage: result.stage, ...bleed });
+      const edges = Object.entries(bleed.overflow).filter(([, n]) => n > 0).map(([edge, n]) => `${edge} ${n}px`).join(", ");
+      log(`BLEED ${slide.id} step ${step}: ${bleed.selector} ${JSON.stringify(bleed.text)} escapes its box ${bleed.boxSelector} (${edges})`);
+    }
+    if (!result.findings.length && !result.overlaps.length && !result.bleeds?.length) log(`OK ${slide.id} step ${step}`);
   } });
-  log(`${report.findings.length || report.overlaps.length ? "FAIL" : "PASS"}: ${report.findings.length} overflow finding(s), ${report.overlaps.length} text overlap finding(s), ${report.frames} frame(s), ${report.slides} slide(s); overflow tolerance ${tolerance} stage px`);
+  log(`${report.findings.length || report.overlaps.length || report.bleeds.length ? "FAIL" : "PASS"}: ${report.findings.length} overflow finding(s), ${report.overlaps.length} text overlap finding(s), ${report.bleeds.length} text bleed finding(s), ${report.frames} frame(s), ${report.slides} slide(s); overflow tolerance ${tolerance} stage px`);
   return report;
 }
 
@@ -274,7 +319,7 @@ export async function run(args = process.argv.slice(2), log = console.log, { chr
   const options = parseCLI(args);
   if (options.help) { log(HELP); return 0; }
   const report = await verifyOverflow({ ...options, chromium, log });
-  return report.findings.length || report.overlaps.length ? 1 : 0;
+  return report.findings.length || report.overlaps.length || report.bleeds?.length ? 1 : 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
