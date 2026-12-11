@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readLayout } from "./build/layout.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SKILL = fileURLToPath(new URL("./", import.meta.url));
@@ -31,6 +32,41 @@ test("common skill guidance covers commit identity and early delegation", () => 
   assert.match(skill, /authenticated account is the intended author/);
   assert.match(skill, /Delegate research, graph\/layout precomputation and verification early/);
   assert.match(skill, /do not wait for compaction/);
+});
+
+test("setup mines and persists audience context in the documented layout", () => {
+  const discovery = setup.match(/### Mine the audience\n([\s\S]*?)\n## 5\./)?.[1];
+  assert.ok(discovery, "discover the audience before writing the layout");
+  assert.match(discovery, /`audience` is missing, blank or still an example, mine it from the consuming repository/);
+  assert.match(discovery, /even when `\.github\/cracktro\.md` already exists/);
+  assert.match(discovery, /Do this without waiting for a user\s+answer/);
+  assert.match(discovery, /README, docs landing page, tutorials, examples and CONTRIBUTING/);
+  assert.match(discovery, /Separate evidence from assumptions/);
+  assert.match(discovery, /explicit audience takes precedence/);
+  assert.match(discovery, /Backfill the existing layout before\s+authoring or remaking slides; leave other layout settings alone/);
+  const template = setup.match(/```markdown\n(---\n[\s\S]*?)```/)?.[1];
+  assert.ok(template, "provide a layout template");
+  const layout = readLayout(template);
+  assert.match(layout.audience, /new to this project/);
+  assert.match(layout.audience, /tone; conceptual overview with optional code detail/);
+  assert.match(template, /^## Audience\n/m);
+  assert.match(template, /evidence: repository path:line/);
+});
+
+test("audience guidance reaches authoring, child handoffs and review", () => {
+  for (const path of [
+    "SKILL.md", "default-deck.md", "child-sessions.md", "storytelling.md",
+    "story-review.md", "story-rank.md", "speaker-notes.md", "tts/personas.md", "update.md",
+  ]) {
+    const text = readFileSync(new URL(path, import.meta.url), "utf8");
+    assert.match(text, /audience.*summary|`audience`.*Audience section/, `${path}: use the layout audience`);
+  }
+  const skill = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
+  assert.match(skill, /Simplify the explanation, never the truth/);
+  const children = readFileSync(new URL("./child-sessions.md", import.meta.url), "utf8");
+  assert.match(children, /## Context\nAudience:/, "include audience in the inline child brief");
+  const rank = readFileSync(new URL("./story-rank.md", import.meta.url), "utf8");
+  assert.match(rank, /audience changes, run `signals --fresh`/, "do not reuse ranks for a different audience");
 });
 
 test("the router table sends analysis-only GitHub mining past deck setup", () => {

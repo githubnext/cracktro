@@ -28,7 +28,8 @@ talk content.
 
 - Read `.github/cracktro.md` at the repository root: front matter `deck` (deck
   folder), `slides` (slide list), `serve` (static preview root), `url` (published
-  deck), then docs system, deployment, preview, integrations and publishing.
+  deck), `audience` (readers, familiarity, goal, tone and depth), then the
+  Audience section, docs system, deployment, preview, integrations and publishing.
 - Missing: follow `setup.md` to discover and confirm a layout before creating a
   deck. Never guess a docs framework, static folder, deployment base or tests.
 - During setup, prefer GitHub Pages for this static site. Scan existing Pages
@@ -48,6 +49,28 @@ talk content.
   authenticated account is the intended author. Otherwise ask the user.
   Use repository-local config or per-commit `git -c user.name=... -c user.email=...`;
   never borrow another author's identity from Git history.
+
+## Audience (authoring context)
+
+Use the layout's `audience` summary and `## Audience` section throughout research,
+structure, slide design, evidence selection, captions, speaker notes and review.
+If audience context is missing or incomplete, mine it from the consuming repository
+and backfill the layout before planning or authoring slides. Follow `setup.md`
+"Mine the audience"; do not wait for the user to supply it. Explicit user direction
+overrides mined assumptions; keep the layout current when the intended readers change.
+
+- Structure the deck around the readers' goal or decision. Introduce prerequisites
+  before using them; progress from familiar ideas to the required complexity.
+- Match tone, terminology, examples, metaphors, code depth, chart literacy, text
+  density and reveal pacing to their recorded familiarity, not the agent's expertise.
+  For mixed readers, serve the primary group in the main line and put specialist
+  detail in optional exploration.
+- Choose evidence that answers their questions; explain units, baselines, mechanisms
+  and relevance at their level. Simplify the explanation, never the truth: retain
+  sources, uncertainty, limitations and the distinction between measured and illustrative.
+- Include the audience and its assumptions in every child brief. Review whether
+  these readers can understand the takeaway and its evidence without hidden context.
+  The audience describes the deck's readers, not necessarily the product's users.
 
 ## Construction gates
 
@@ -134,8 +157,8 @@ Before calling a deck complete, run these gates in order:
 - When build metadata is wired, `<slides>` generates JSON-LD `hasPart`, the
   `AGENT GUIDE` slide index and `captions.js`; do not maintain a second list
   in `index.html`. Invalid metadata must fail the integrated build.
-- Speaker notes follow `speaker-notes.md`: concise What/Why/When cues for
-  technical newcomers, with evidence caveats.
+- Speaker notes follow `speaker-notes.md`: concise What/Why/When cues at the
+  layout audience's level, with evidence caveats.
 - For a PDF or LinkedIn carousel, follow `pdf.md` for authoring, export,
   accessibility limitations and verification.
 - Before public content, read `content-rules.md` and the host's policy.

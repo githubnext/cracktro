@@ -8,6 +8,13 @@ Principles: research consistently, tell stories distinctively. Discover the narr
 metaphor. The metaphor explains; it never decorates. Evidence is explorable, not merely visible. The audience
 discovers something. Never trade empirical accuracy for drama, or for novelty.
 
+Read the layout's `audience` and Audience section before stage 1. Use the readers' goal to select
+questions and evidence, their prior knowledge to order the band and explain prerequisites, and their
+expected tone and complexity to choose metaphors, visualizations, code detail and pacing. Dossier
+`visualization.audience` specializes that same profile to the slide's analytical task; it must not
+silently replace it with a different audience. Review against the profile in stage 7; see
+`SKILL.md` "Audience (authoring context)". Audience fit never lowers the evidence standard.
+
 Data slides follow the layout's `visualization` preference (`.github/cracktro.md`: `analytical`, `editorial`
 by default, or `experimental`; `visual-language.md` §6). It tunes how far concepts reach and how strongly
 the inventory penalises repetition; it never relaxes honesty, grounding or accessibility.

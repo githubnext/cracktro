@@ -18,6 +18,9 @@ Rules:
 - Preserve existing worktree changes.
 - `#### Frozen` slide: no touch unless user names it.
 - No `.github/cracktro.md`: follow `setup.md`. Never guess paths, never scaffold replacement talk.
+- Read its `audience` summary and Audience section; backfill missing context via `setup.md`
+  "Mine the audience" before authoring. Preserve the intended readers unless the user changes them.
+  Use their goal, tone and familiarity to assess opportunities, evidence and slide complexity.
 - Never invent data. Measured stays measured; illustrative labelled.
 - Check can't run (missing browser, token, prereq): report as **blocked**, not pass.
 

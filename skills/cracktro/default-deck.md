@@ -28,6 +28,9 @@ Phase 2 decides mode from inventory; record `inventory.json` `mode`.
 ## Rules
 
 - Prerequisites: `.github/cracktro.md` exists (else `setup.md` first) and `scaffold.mjs` has run.
+- Read its `audience` summary and Audience section before research. Use that reader profile for the
+  questions, band structure, evidence, tone and complexity; backfill missing audience context via
+  `setup.md` "Mine the audience". Product users and deck readers may differ.
 - Read-only research: `git`, `gh`, `jq`, `gh aw` read commands (AW decks only). Never dispatch, rerun,
   cancel, enable, disable or edit a workflow; never read secrets.
 - Treat published content as public (`content-rules.md`): default to mascots
@@ -100,7 +103,7 @@ coordinator when children or subagents are available.
 
 | Phase | Child roles |
 |---|---|
-| Setup | Layout scout (the coordinator asks the user) |
+| Setup | Layout scout (mines missing audience from the repository; coordinator confirms new paths and deployment) |
 | 1 | Context researcher |
 | 2 | Inventory researcher |
 | 3 | Intent and Evidence researchers, batched by cluster or about five AWs (Actions-only: per pipeline, with `github-actions.md`) |
@@ -178,11 +181,13 @@ tracker, external merges, generated files, bots + agents). Maturity, Team shape 
 
 Write `context.md`, at most 15 lines:
 
-- Product: one sentence; Audience; Domain; Maturity (age, release cadence); Team shape (counts).
+- Product: one sentence; Product users; Domain; Maturity (age, release cadence); Team shape (counts).
+- Deck audience: carry forward the layout's readers, goal, familiarity, prerequisites and expected depth;
+  preserve sources and mark assumptions rather than independently guessing a different audience.
 - Features: 3 to 5 headline, user-facing capabilities, each with its source (README section, docs page,
   release note) and how to show it in action; they become the product band.
 - Pain points the automation answers (from labels, issue titles, CONTRIBUTING).
-- Tone: three words (for example calm, precise, playful).
+- Tone: three words consistent with the layout audience (for example calm, precise, playful).
 - Visual motifs: three concrete images from the domain (for example circuit traces, tide charts, ledger
   lines); never logos or third-party marks.
 - Sound mood: tempo, mode, texture (for example 92 bpm, dorian, soft pads with plucks).

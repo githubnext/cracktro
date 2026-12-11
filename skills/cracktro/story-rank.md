@@ -2,6 +2,12 @@
 
 Rank every slide by storytelling quality, then pick the N worst for a remake. The rubric distils `story-review.md`, the `data-stories.md` review checklist and `visual-language.md` into criteria judged from what the audience sees, without a story dossier. Ranking never replaces stage 7 review of a remade slide.
 
+Read the layout's `audience` summary and Audience section and deliver them to reviewers and remake
+producers. Judge clarity, significance, evidence explanation and complexity for those readers, not
+the reviewer's expertise. If the audience changes, run `signals --fresh` and judge the non-frozen
+slides again even when their stored content fingerprints still match; audience context is not
+part of that cache key.
+
 Tools in `story/`: `rank-extract.js` (page-side extractor and capturer, `window.CracktroRank`; tests in `rank-extract.test.mjs`), `receive.mjs` (loopback receiver saving what the page POSTs), `rank.mjs` (`signals`, `total`, `rank` and `store` CLI; tests in `rank.test.mjs`) and `merge-slides.mjs` (slide-by-slide `slides.md` merge for child branches; see Parallel sessions). The extractor needs a runtime with `controller.capture()` and `controller.motionState()`; with an older runtime it stops and asks for an update (`update.md`). `build/rank.js` holds the rubric criteria and the `#### Rank` field parser.
 
 **Child sessions (mandatory)**: the ranking session only ranks, plans the arc and coordinates. Every remake runs in its own child session (`create_session`, one slide per session; see Remaking the selected slides), even for one slide or in autopilot. Use `child-sessions.md`'s fallback when isolated sessions are unavailable or cannot obtain their inputs. A remake reads `deck.js` code, research docs, screenshots and voice-build logs; done inline, several remakes bloat the ranking session's context until it is compacted and loses its ranking state. Reviewers are fresh subagents for the same reason.

@@ -34,8 +34,9 @@ overrides those rules with serialized Git writes and coordinator integration of 
 - Concurrency: up to four research or story children (no browser) at a time; at most **two** children that
   open a browser, build voice or load the deck (theme designer, shell, slide producers, rank runner, verifier). Start the
   next child when one finishes. In a shared `.git`, start the first child and wait until its branch is initialized
-  before creating the second, so concurrent branch renames do not contend on shared refs. The Layout scout,
-  Context and Inventory researchers have no dependency on each other: start them together.
+  before creating the second, so concurrent branch renames do not contend on shared refs. If the audience
+  is missing, get the Layout scout's mined profile and record it before launching audience-dependent
+  research or authoring.
 - Commit identity: follow `SKILL.md`'s name/email check before the coordinator's first commit.
   When either is missing, give every committing brief the exact
   `git -c user.name=<name> -c user.email=<email> commit` form with the confirmed identity.
@@ -72,7 +73,9 @@ weaken isolation, or retry a denied cross-worktree read.
 
 Before launching each child:
 
-1. Include the task, ownership, relevant user requirements, repository mode, layout values, phase-gate
+1. Include the task, ownership, relevant user requirements, repository mode, layout values, audience
+   summary and Audience section (familiarity, goal, tone, depth, evidence and assumptions; the Layout
+   scout mines these when missing), phase-gate
    decisions, checks and stop condition in the kickoff. Include the role's preload list from the table
    below; guide names resolve against the child's own installation, not the coordinator's.
 2. Name the exact reviewed immutable release tag used by the coordinator. Read it from the installed
@@ -207,6 +210,8 @@ Shared-checkout fallback: <if applicable, existing local skill path, output owne
 - <inline content, or confirmed child-local destination>: <what it holds and how it was delivered>
 
 ## Context
+Audience: <layout audience summary, prior knowledge, goal, tone, depth, evidence and assumptions;
+distinguish deck readers from product users; do not re-infer it independently>.
 <For a slide: its id, dossier path, band thesis and question, its role (Establisher, build, Peak,
 Release), incoming and outgoing transition questions, and the other slides of its band in order
 (id, heading, Summary, archetype). Never slides from other bands.>

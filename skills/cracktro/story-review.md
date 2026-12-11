@@ -4,6 +4,7 @@ Load from `storytelling.md` stage 7, and for every refresh that reran stages 3â€
 did not create the concept (Editor role). Inputs: the dossier, the deck and visualization
 inventories (`story/check.mjs --inventory`, with `--tours FILE` when the deck has tours), `deck.json`, the
 slide's `slides.md` Visualization field, and a `.stage` capture of every step (`SKILL.md` Preview loop).
+Also read the layout's `audience` summary and Audience section (or their delivered brief).
 Output: the dossier `review` object and concrete change requests.
 
 `review.stage`: `plan` when reviewing the dossier before production (score `visual` on the planned motion,
@@ -34,6 +35,10 @@ publication; `honesty` and `grounding` need at least 2. The checker enforces the
 
 ## Tests
 
+- **Audience fit**: can the layout's primary readers explain the takeaway, mechanism and supporting
+  evidence at their recorded level? Check tone, unexplained prerequisites, jargon, code/chart complexity,
+  pacing and relevance to their goal. Request concrete changes and record the verdict in `review.notes`;
+  never remove sources, uncertainty or caveats to make a story simpler.
 - **Metaphor removal**: strip the metaphor. Is the remaining story still interesting and supported by the
   ledger? If not, the metaphor is hiding a weak thesis: return to stage 3.
 - **Metaphor substitution**: could this metaphor be applied unchanged to an unrelated workflow? If yes, it is
