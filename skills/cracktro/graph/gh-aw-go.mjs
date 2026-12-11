@@ -39,6 +39,27 @@ export const groupOf = file => {
   if (/util$/.test(pkg) || pkg === "constants" || pkg === "types") return "util";
   return "other";
 };
+// Visual traits: `group` colors a node by package (palette), `icon` marks what a file does. First match wins; about
+// half the files match, so roles stand out against plain files. Icons are part of the layout key (new rules relayout).
+export const ICONS = /** @type {[RegExp, string][]} */ ([
+  [/(^|\/)main\.go$/, "github"],
+  [/copilot/, "copilot"], [/claude/, "claude"], [/codex/, "codex"],
+  [/(^|[/_])lock/, "lock"],
+  [/(secret|token|permission|auth)/, "key"],
+  [/(validat|verify|sanitiz|safe_output)/, "shieldCheck"],
+  [/job/, "tasklist"],
+  [/compile/, "package"],
+  [/(git|branch|merge)/, "branch"],
+  [/(pull_request|(^|[/_])pr[_.])/, "pr"],
+  [/issue/, "issue"],
+  [/(schedule|cron|timeout|[/_]time)/, "calendar"],
+  [/(mcp|http|network|fetch|url|proxy|firewall)/, "globe"],
+  [/(frontmatter|schema|yaml|parse|markdown)/, "file"],
+  [/^pkg\/linters\//, "check"],
+  [/^pkg\/(console|logger|tty|styles)\//, "comment"],
+]);
+/** @param {string} file */
+export const iconOf = file => ICONS.find(([re]) => re.test(file.toLowerCase()))?.[1];
 // What `gh aw compile` runs, traced through gh-aw's source and checked hop by hop against the edges (graph.test.mjs).
 // The CLI: cobra's runCompileCmd -> CompileWorkflows -> compileAllFilesInDirectory -> stage.compile -> compileWorkflowFile.
 export const CLI_PATH = ["cmd/gh-aw/main.go", "pkg/cli/compile_orchestrator.go", "pkg/cli/compile_pipeline.go", "pkg/cli/compile_pipeline_stages.go", "pkg/cli/compile_workflow_processor.go"];
@@ -89,7 +110,10 @@ export const snapshot = () => JSON.parse(readFileSync(DATA_FILE, "utf8"));
 
 /** The graph: { directed, nodes: [{ id, label, group }], edges: [[caller file, callee file]] }, in gopls's order. */
 export function deps(data = snapshot()) {
-  const nodes = data.files.map(id => ({ id, label: id.split("/").pop() || id, group: groupOf(id) }));
+  const nodes = data.files.map(id => {
+    const icon = iconOf(id);
+    return { id, label: id.split("/").pop() || id, group: groupOf(id), ...(icon ? { icon } : {}) };
+  });
   return { directed: true, nodes, edges: data.edges.map(([a, b]) => [data.files[a], data.files[b]]) };
 }
 

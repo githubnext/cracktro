@@ -74,6 +74,29 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 | Microsoft's [MSAGL for JavaScript](https://github.com/microsoft/msagljs) | Supplies [layout for the graph viewer and static diagrams](graph.md). The [companion MSAGL skill](../msagljs/SKILL.md) documents where the engine's defaults need care. |
 | Landon Cox, [*Token Efficiency Is Security*](https://githubnext.com/posts/token-efficiency-is-security/) | Source for a [reference slide's subject](refresh/token-efficiency-is-security.md), not a runtime design source. |
 
+## Code analysis and code graph tours
+
+These sources support the [LSP guide](lsp.md), the [qmd search guide](qmd.md) and the
+[graph viewer's](graph.md) code graphs and tours, including the starter deck's gh-aw Go dependency graph.
+The tour speed limits in [graph.md](graph.md), about 0.6 screens/s of pan and under one octave/s of zoom,
+are Cracktro's own heuristics, tuned in the browser and enforced by a viewer test. None of these sources
+states them.
+
+| Reference | Application in Cracktro |
+|---|---|
+| Microsoft, [*Language Server Protocol Specification 3.17*](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/) | Defines the Content-Length framed JSON-RPC, `initialize` handshake, `documentSymbol`, `definition`, `references` and call hierarchy requests that [`lsp/lsp.mjs`](lsp/lsp.mjs) uses to extract symbol and call graphs. |
+| gh-aw [`tools.lsp`](https://github.com/github/gh-aw) (`actions/setup/js/lsp_client.cjs`, `lsp_mcp_*.cjs`) | The client that [`lsp.mjs`](lsp.md) distills: starting a server over stdio, opening documents and querying it per language. |
+| [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server), [Pyright](https://github.com/microsoft/pyright) and [gopls](https://go.dev/gopls) | The servers used to evaluate the LSP recipes on TypeScript, Python and Go. gopls extracted the gh-aw package and file graph. |
+| Tobi Lütke, [qmd](https://github.com/tobi/qmd) | Local hybrid search over large codebases, used by the [qmd guide](qmd.md) to complement LSP. It fuses BM25 and vector results, then reranks them with a local model. |
+| Stephen Robertson and Hugo Zaragoza, [*The Probabilistic Relevance Framework: BM25 and Beyond*](https://doi.org/10.1561/1500000019) (2009) | Background for qmd's lexical `search`: use exact identifiers when you know the name. |
+| Gordon Cormack, Charles Clarke and Stefan Büttcher, [*Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods*](https://doi.org/10.1145/1571941.1572114) (2009) | Background for qmd's hybrid `query`, which merges the lexical and vector rankings. |
+| Ulrik Brandes and Christian Pich, [*Eigensolver Methods for Progressive Multidimensional Scaling of Large Data*](https://doi.org/10.1007/978-3-540-70904-6_6) (2006) | PivotMDS, behind MSAGL's `mds` layout, which places the 1,937-node gh-aw graph quickly. Precompute layouts that large. |
+| Sergey Pupyrev, Lev Nachmanson, Sergey Bereg and Alexander Holroyd, [*Edge Routing with Ordered Bundles*](https://arxiv.org/abs/1209.4227) (2011) | MSAGL's bundled routing, which gathers dense dependency edges into readable channels. |
+| Jacques Bertin, *Semiology of Graphics*; Christopher Healey and James Enns, [*Attention and Visual Memory in Visualization and Computer Graphics*](https://doi.org/10.1109/TVCG.2011.127) (2012) | Basis for [graph.md](graph.md)'s advice to encode node kinds with icon shape and hue, which readers notice before reading labels. Use only a few distinct values. |
+| [GitHub Octicons](https://primer.style/octicons/) | The icon set for code graph nodes, available through `CracktroDeck.aw.icons`. |
+| Jarke van Wijk and Wim Nuij, [*Smooth and Efficient Zooming and Panning*](https://doi.org/10.1109/INFVIS.2003.1249004) (2003); d3's [`interpolateZoom`](https://d3js.org/d3-interpolate/zoom); Google Earth's fly-to | The tour camera's zoom out, pan and zoom in path (ρ = √2), with duration proportional to path length so perceived speed stays constant. |
+| Bay-Wei Chang and David Ungar, [*Animation: From Cartoons to the User Interface*](https://doi.org/10.1145/168642.168647) (1993) | Slow in and slow out: a tour stop accelerates once, cruises through its path nodes and decelerates once, instead of easing each hop. |
+
 ## Repository analysis
 
 This portfolio supports the [repository analysis playbook](repo-analysis.md), the

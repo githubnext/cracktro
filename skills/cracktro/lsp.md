@@ -74,6 +74,17 @@ slide needs the whole network. Run with `DEBUG=cracktro:lsp` to see the JSON-RPC
 `graph/layout.mjs`, and tour the result. `graph/gh-aw-go.mjs` is the worked example: gh-aw's Go code at
 `--level file`, 1,994 files queried in about 2 minutes, 1,937 connected files and 11,120 edges.
 
+Give the nodes visual traits so the audience can read the graph before any caption: a code graph of plain
+boxes is a hairball. Color by architecture: set `group` to the package, module or layer (8 or fewer groups,
+so the palette stays distinguishable), and avoid coloring nodes one by one. Mark what a file or function does
+with an `icon` from `CracktroDeck.aw.icons`, chosen by first-match rules on the path or name. Examples:
+`github` for entry points; `copilot`, `claude` or `codex` for engine code; `shieldCheck` for validation;
+`key` for secrets and permissions; `lock` for lock files; `tasklist` for jobs; `branch`, `pr` and `issue`
+for git and GitHub APIs; `globe` for network code; `file` for parsers; `comment` for logging. Leave about half
+the nodes plain so the marked roles stand out, and say what the colors and icons mean in the notes.
+`ICONS` in `graph/gh-aw-go.mjs` is the worked rule set. Decide traits before the precomputed layout: `group`,
+`color` and `icon` are part of the layout key, so changing them later means a full relayout.
+
 Report `coverage` (files queried, failures, truncation) in the notes, and keep the snapshot's commit, date,
 server version and command with the data so it can be refreshed.
 

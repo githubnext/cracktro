@@ -201,10 +201,26 @@ node <skill-dir>/graph/tour.mjs deps.layout.cgl deps.tour-spec.json --out deps.t
 node <skill-dir>/graph/tour.mjs deps.layout.cgl deps.tour-spec.json --out deps.tour.json --check   # exits 1 when stale
 ```
 
-`view.play(stop, { position, animate, zoom, padding, onNode, onArrive })` plays one compiled stop on any viewer. The
-fly-through first zooms toward the route start, then follows the route at a constant speed, then settles on the frame.
-Tour moves are deliberately slower than manual zoom and pan (at least 2.2 s per move, plus about 0.9 s per zoom octave and 0.6 s per screen panned, up to
-6 s, and 250 px/s along a path) so an
+`view.play(stop, { position, animate, zoom, padding, onNode, onArrive })` plays one compiled stop on any viewer. Every
+move between stops is a Google Earth style fly-to (van Wijk and Nuij's smooth zoom and pan): the camera zooms out
+enough to keep both ends in view, pans, then zooms back in. A path stop is one continuous flight: from the current
+view to each path node in turn, then to the stop's frame, with a single accelerate, cruise, decelerate profile, so
+the camera never stops mid-route. The motion follows a few design rules:
+
+- **Constant perceived speed.** Each hop's time is proportional to its fly-path length (about 1.7 s per unit, one
+  unit being roughly a zoom e-fold or a screen panned), with at least 1.1 s per hop so each label can be read.
+- **Context-preserving zoom.** The camera centers each path node at the readable zoom, but zooms out just enough to
+  keep the previous and next path nodes on screen, so the audience sees where it came from and where it goes next.
+- **One working zoom.** The walk stays within one zoom octave around those keyframes' geometric mean, so the camera
+  glides at one working zoom instead of pumping in and out at every hop.
+
+On the gh-aw graph this keeps the camera under about 0.6 screens per second of pan and one zoom octave per second.
+A stop's frame uses the readable zoom: node labels render at the deck's body text size (the viewer's `readable`
+option, default 28 px, scaled with the slide), so a focused node reads like the slide's text; `zoom` overrides it.
+While the camera walks, the route is drawn as an accent trace that reaches each node as the camera centers it and
+stays until the next stop, and only the edges the path walks light up, never every edge among the stop's nodes.
+During a tour everything else dims further, so a dense graph's bundles fade behind the story.
+Other tour moves take 1.8 s to 6 s (1 s plus about 1.7 s per unit of fly path), well over manual zoom and pan, so an
 audience can follow the camera. `onNode(k, count)` fires as path node `k` lights up and `onArrive()` once the camera
 settles; a stop interrupted by the next press never arrives. `slide()` forwards them as `onNode(k, count, index)` and
 `onStop(stop, index)`, the hooks for sound cues. With
@@ -216,7 +232,9 @@ is loaded.
 
 The starter deck's `#feature-graph` slide (`starter/deck/feature-graph.js`) shows the workflow end to end. It uses the
 REAL file-level dependency graph of github/gh-aw's Go code: 1,937 files and 11,120 call dependencies in eight package
-groups, extracted with gopls through `lsp/lsp.mjs graph --level file --no-tests` (`lsp.md`). `graph/gh-aw-go.json`
+groups, extracted with gopls through `lsp/lsp.mjs graph --level file --no-tests` (`lsp.md`). Nodes are colored by
+package group (`groupOf`) and marked with an Octicon for their role (`ICONS`: entry point, engine, validation,
+secrets, lock file, jobs, compiler, git, GitHub APIs, network, schedule, parser, linter, console). `graph/gh-aw-go.json`
 records the gh-aw commit and server; an edge means a function in one file calls a function in the other, so calls
 through interfaces or reflection are missing. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
 dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily, from a neighbouring slide or on entry (see Loading), embeds
@@ -356,6 +374,9 @@ nodes + edges, 30 s for 1,000 nodes and 1,600 edges). For massive graphs:
 3. Tell the story with `focus` steps. The overview shows shape, and each step zooms in on a neighborhood.
 4. Group nodes (`group`) rather than coloring them one by one, and keep groups to 8 or fewer so the palette stays
    distinguishable.
+5. Give large graphs visual traits beyond color: an Octicon `icon` per node role, assigned by rules (for code,
+   on the file path; see `lsp.md` "Build a code graph"), with about half the nodes left plain. Choose colors and
+   icons before precomputing, since both are part of the layout key.
 
 ## Precomputed layouts
 
@@ -470,7 +491,9 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), relo
   WebGL context or insufficient vertex-attribute support falls back to SVG. Explicit `renderer: "svg"` stays SVG;
   explicit `"auto"` preserves threshold-based selection (`threshold`, default 1,500 nodes + edges). SVG is crisp and inspectable. WebGL draws signed
   distance field (SDF) node shapes, line edges and arrowheads in a few draw calls, plus a culled 2D label overlay
-  (`maxLabels`, default 400; `minLabelPx`, default 9; `labels: "auto" | "always" | "never"`).
+  (`maxLabels`, default 400; `minLabelPx`, default 9; `labels: "auto" | "always" | "never"`). `readable`
+  (default 28, the deck's body text size in CSS px, or a function returning screen px) sets the zoom that tour stops
+  and `focus()` stop at, where labels match it; `slide({ readable })` measures it through the deck's current scale.
 - **Toolbar** (`controls: false` hides it; slides hide it by default because one graph fills the slide and the
   Cracktro dock already zooms, searches and goes full screen, so pass `slide({ controls: true })` to bring it back): zoom −/+, Fit, full screen ⛶, a node search (Enter cycles through matches by label or id,
   Escape clears) and a node-count and renderer label. It is styled only with the deck's `--ui-line`, `--ui-bg`,

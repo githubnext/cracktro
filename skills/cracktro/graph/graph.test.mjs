@@ -432,6 +432,12 @@ test("the #feature-graph demo is gh-aw's real Go file graph and its committed la
   for (const f of data.files) assert.match(f, /\.go$/);
   assert.ok(!data.files.some(f => f.endsWith("_test.go")), "test files are left out");
   for (const [a, b] of data.edges) assert.ok(a !== b && data.files[a] && data.files[b], "edges join two different known files");
+  const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url), "utf8");
+  const known = runtime.slice(runtime.indexOf("const AW_ICONS = {"), runtime.indexOf("\n  };", runtime.indexOf("const AW_ICONS = {")));
+  const icons = g.nodes.map(n => n.icon).filter(Boolean);
+  for (const i of new Set(icons)) assert.match(known, new RegExp(`^\\s+"?${i}"?:`, "m"), `${i} is a Cracktro Octicon`);
+  assert.ok(icons.length > g.nodes.length / 3 && icons.length < g.nodes.length * 2 / 3, "about half the files carry a role icon");
+  assert.equal(g.nodes.find(n => n.id === "cmd/gh-aw/main.go")?.icon, "github", "the entry point is marked");
   assert.match(LAYOUT_FILE, /\.cgl$/, "the demo ships its layout packed");
   const layout = Graph.decodeLayout(readFileSync(LAYOUT_FILE));
   assert.equal(Graph.isStale(layout, g, OPTIONS), false, "re-run node graph/gh-aw-go.mjs");
