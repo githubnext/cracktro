@@ -13,6 +13,7 @@ animation sub-step; a settled screenshot shows nothing wrong.
 | `clip-parent` | A fixed-width `overflow:hidden` window cuts one line short and hides another line entirely. | `clipped` by `div.cp-window` and `text-overflow`. `explain` names the window for the hidden line. |
 | `flicker` | A delayed fade without `fill-mode: backwards` shows the text, drops it at the delay, then fades it in. | A `flicker` error with `visibleAt` and `firstSeen`; the cause is opacity from `fl-fade` with fill `none`. `describe` reports the hide/show. |
 | `assets` | A missing image, an image without `alt`, and a caption that runs off the stage. | `missing-asset`, `a11y` `image-alt`, `offstage`. |
+| `code` | A two-line listing rendered in one colour. Controls: the same listing coloured with ANSI escapes, inline `code`, and a monochrome `pre` marked `data-cracktro-highlight="ignore"`. | One `unhighlighted-code` warning on `pre.cd-plain`. |
 | `transient-text` | A "Saving draft" toast exists only during step 1's animation. | An `undescribed-change` error marked `transient`. |
 | `described` | The same toast, described by the slide's `describe()` hook (control). | No findings. The announcement source is `slide`. |
 | `authored-steps` | `reveal()` steps described by `captions.steps`, as generated from `slides.md` Steps (control). | No findings. The announcement source is `authored`. |

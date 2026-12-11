@@ -447,6 +447,8 @@ const code = CracktroDeck.ansi([
   both render them, and `refresh/evidence.mjs` ignores them when it compares
   lines with the pinned source.
 - Build output text with DOM nodes only; never interpolate code into HTML.
+- `verify/diagnose.mjs scan` warns `unhighlighted-code` on a multi-line `pre`
+  or `code` block rendered in a single colour (`diagnose.md`).
 
 ## Reserved runtime CSS classes
 
