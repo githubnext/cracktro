@@ -54,9 +54,10 @@ talk content.
 
 Use the layout's `audience` summary and `## Audience` section throughout research,
 structure, slide design, evidence selection, captions, speaker notes and review.
-Missing or unclear on an existing deck: follow `setup.md` "Mine the audience"
-before authoring or remaking slides. Explicit user direction overrides mined
-assumptions; keep the layout current when the intended readers change.
+If audience context is missing or incomplete, mine it from the consuming repository
+and backfill the layout before planning or authoring slides. Follow `setup.md`
+"Mine the audience"; do not wait for the user to supply it. Explicit user direction
+overrides mined assumptions; keep the layout current when the intended readers change.
 
 - Structure the deck around the readers' goal or decision. Introduce prerequisites
   before using them; progress from familiar ideas to the required complexity.

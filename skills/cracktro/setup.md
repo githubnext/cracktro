@@ -230,11 +230,13 @@ for usage and options (`-h` also works). Neither help command requires a reposit
 
 ### Mine the audience
 
-Before writing the layout, discover who will read or watch this deck, not just who uses the product.
-Start with the user's brief and any existing talk/event brief, then inspect the README, docs landing
-page, tutorials, examples and CONTRIBUTING for evidence of intended readers and assumed knowledge.
-Use relevant issue or discussion questions when available to identify concepts that need explanation;
-do not infer readers' expertise from contributor job titles, language choices or repository popularity.
+If `audience` is missing, blank or still an example, mine it from the consuming repository before
+planning slides, even when `.github/cracktro.md` already exists. Do this without waiting for a user
+answer. Inspect the repository's README, docs landing page, tutorials, examples and CONTRIBUTING
+for intended readers, common tasks, and what the docs explain versus assume. Prefer any talk or event
+brief found there over general product docs: product users are not always the deck's readers.
+Use relevant issue or discussion questions when available to identify concepts that need explanation.
+Do not infer expertise from contributor job titles, language choices or repository popularity.
 
 Record a concise `audience` front-matter summary and an `## Audience` section using the template below:
 roles or reader groups, their goal or decision, domain/product/tool familiarity, prerequisites to explain,
@@ -243,15 +245,17 @@ the primary group; keep the main story understandable to it and make specialist 
 Cite repository `path:line` or public URLs for mined findings. Separate evidence from assumptions.
 The user's explicit audience takes precedence over inferred signals.
 
-Show the audience proposal with the layout for confirmation. When evidence is insufficient, ask a
-focused question about readers and their familiarity; in autopilot, state a provisional audience and
-its assumptions and continue. Never present an inference as a confirmed preference. For an existing
-layout without audience information, run this discovery and backfill it before the next authoring or
-remake pass; do not overwrite an established audience merely because the repository's users differ.
+Show the mined audience with a new layout proposal. When evidence is sparse, record a provisional
+audience based on the strongest repository signals and state what remains unknown. If the repository
+does not establish any prerequisites, assume no project-specific knowledge and label that an editorial
+assumption, not a finding. Do not block on audience confirmation. Backfill the existing layout before
+authoring or remaking slides; leave other layout settings alone. If `audience` is already set but its
+supporting section is missing, mine that context without replacing the established audience.
 
 ## 5. Write `.github/cracktro.md`
 
-Show `deck`, `url`, deployment and audience; get confirmation before writing. Reinstall the skill on demand; never
+Show `deck`, `url`, deployment and the mined audience. Get confirmation for a new layout's paths and
+deployment before writing; an audience-only backfill does not require that gate. Reinstall the skill on demand; never
 commit or vendor it. Gitignore `<skill-dir>` when inside the repository. For the `release` field, use the
 reviewed immutable release tag from `<skill-dir>/SKILL.md` `metadata.github-ref`, without `refs/tags/`.
 If the skill was not installed from a release, reinstall a release first.

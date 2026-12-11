@@ -37,10 +37,13 @@ test("common skill guidance covers commit identity and early delegation", () => 
 test("setup mines and persists audience context in the documented layout", () => {
   const discovery = setup.match(/### Mine the audience\n([\s\S]*?)\n## 5\./)?.[1];
   assert.ok(discovery, "discover the audience before writing the layout");
-  assert.match(discovery, /README, docs landing\s+page, tutorials, examples and CONTRIBUTING/);
+  assert.match(discovery, /`audience` is missing, blank or still an example, mine it from the consuming repository/);
+  assert.match(discovery, /even when `\.github\/cracktro\.md` already exists/);
+  assert.match(discovery, /Do this without waiting for a user\s+answer/);
+  assert.match(discovery, /README, docs landing page, tutorials, examples and CONTRIBUTING/);
   assert.match(discovery, /Separate evidence from assumptions/);
   assert.match(discovery, /explicit audience takes precedence/);
-  assert.match(discovery, /existing\s+layout without audience information/);
+  assert.match(discovery, /Backfill the existing layout before\s+authoring or remaking slides; leave other layout settings alone/);
   const template = setup.match(/```markdown\n(---\n[\s\S]*?)```/)?.[1];
   assert.ok(template, "provide a layout template");
   const layout = readLayout(template);

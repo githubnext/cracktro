@@ -103,7 +103,7 @@ coordinator when children or subagents are available.
 
 | Phase | Child roles |
 |---|---|
-| Setup | Layout scout (the coordinator asks the user) |
+| Setup | Layout scout (mines missing audience from the repository; coordinator confirms new paths and deployment) |
 | 1 | Context researcher |
 | 2 | Inventory researcher |
 | 3 | Intent and Evidence researchers, batched by cluster or about five AWs (Actions-only: per pipeline, with `github-actions.md`) |
