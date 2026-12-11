@@ -141,6 +141,7 @@ test("compiled publication requires a successful recheck and trusted issue or PR
     ["cracktro-factory-implement", "factory_prefilter", "factory_recheck"],
     ["daily-cracktro-accessibility", "factory_prefilter", "factory_recheck"],
     ["daily-cracktro-inclusive-experience", "factory_prefilter", "factory_recheck"],
+    ["daily-cracktro-user-journey", "factory_prefilter", "factory_recheck"],
     ["cracktro-factory-finisher", "finisher_prefilter", "finisher_recheck"],
   ]) {
     const output = job(workflow(name), "safe_outputs");
@@ -227,4 +228,16 @@ test("compiled inclusive-experience publication keeps patches in reusable source
   assert.match(lock, /factory-admission\.mjs accessibility start/);
   const branches = [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(match => match[1]);
   assert.deepEqual([...new Set(branches)], ["memory/cracktro-inclusive"]);
+});
+
+test("compiled user-journey publication keeps patches in reusable source and its own memory branch", () => {
+  const lock = readFileSync(new URL("../workflows/daily-cracktro-user-journey.lock.yml", import.meta.url), "utf8");
+  const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));
+  assert.equal(config.create_pull_request.max, 1);
+  assert.deepEqual(config.create_pull_request.allowed_files, ["skills/cracktro/**"]);
+  assert.equal(config.create_issue.max, 1);
+  assert.match(lock, /factory-admission\.mjs journey start/);
+  assert.match(lock, /factory-admission\.mjs journey publish/);
+  const branches = [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(match => match[1]);
+  assert.deepEqual([...new Set(branches)], ["memory/cracktro-user-journey"]);
 });

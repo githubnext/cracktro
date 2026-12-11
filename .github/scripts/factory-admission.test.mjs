@@ -31,6 +31,8 @@ test("admits a labeled reservation at capacity but not an additional accessibili
   const state = snapshot({ issues: [issue(1), issue(2), issue(3)] });
   assert.equal(evaluate(state, { issueNumber: 1 }).ready, true);
   assert.equal(evaluate(state, { mode: "accessibility" }).ready, false);
+  assert.equal(evaluate(state, { mode: "journey" }).ready, false);
+  assert.equal(evaluate(snapshot({ issues: [issue(1), issue(2)] }), { mode: "journey" }).ready, true);
   assert.equal(evaluate(snapshot({ issues: [...state.issues, issue(4)] })).ready, false);
 });
 
