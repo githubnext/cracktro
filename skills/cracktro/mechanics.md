@@ -363,11 +363,18 @@ without a transition. Do not jump to the last step on entry.
 ## Accessibility settings and reading view
 
 The first Tab reveals **Accessibility settings**; Enter opens the dialog and
-focuses **Low vision reading view**. The slide map (G or the dock grid button)
-also has an **Accessibility** entry. The grid icon sits between Notes and
-Search and stays visible when the dark dock dims. The Examples button hugs
-the last visible control in its row, moving left on desktop only when Clear
-drawings is visible.
+focuses **Low vision reading view**. Further Tabs go through the slide, then
+the dock in visual order: rows top to bottom, each left to right. The dock is
+re-sorted when the width, kiosk mode or the tools on show move its buttons.
+The slide dots are a pointer-only shortcut outside the Tab order; the slide
+map, search and typed slide numbers reach the same slides. Escape that no
+dialog, mode or focused widget uses (a graph clears its selection first)
+releases focus, so deck keys work again; the next Tab resumes from that spot.
+The slide map (G or
+the dock grid button) also has an **Accessibility** entry. The grid icon sits
+between Notes and Search and stays visible when the dark dock dims. The
+Examples button hugs the last visible control in its row, moving left on
+desktop only when Clear drawings is visible.
 
 **Disable animations** in the dialog and Q update the same saved viewer
 preference as `controller.motion(false)`. A `motion=0` link applies without

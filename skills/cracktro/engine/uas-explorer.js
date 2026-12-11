@@ -730,7 +730,8 @@
 .uasx-inspect h4 { margin: 0 0 6px; font: 600 17px/1.25 var(--sans, system-ui); } .uasx-inspect dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; }
 .uasx-inspect dt { color: var(--uas-dim); } .uasx-inspect dd { margin: 0; font-family: var(--mono, monospace); font-size: 13px; overflow-wrap: anywhere; }
 .uasx-inspect pre { max-height: 220px; overflow: auto; font: 12px/1.3 var(--mono, monospace); background: var(--uas-faint); padding: 6px; border-radius: 6px; white-space: pre-wrap; }
-.uasx-inspect nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .uasx-inspect nav button { font-size: 13px; min-height: 24px; padding: 1px 7px; border-color: var(--uas-line); }
+.uasx-inspect nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .uasx-inspect nav button { font-size: 13px; min-height: 36px; padding: 1px 7px; border-color: var(--uas-line); }
+.uasx-inspect summary { min-height: 36px; padding: 7px 0; box-sizing: border-box; cursor: pointer; } /* 24px targets at a 2/3-scale deck */
 .uasx-prov { font-size: 12px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--uas-line); margin-left: 4px; font-family: var(--mono, monospace); }
 .uasx-prov[data-p="recorded"] { border-color: var(--uas-ok); } .uasx-prov[data-p="derived"] { border-color: var(--uas-sel); } .uasx-prov[data-p="estimate"] { border-style: dashed; border-color: var(--uas-warn); } .uasx-prov[data-p="unavailable"] { opacity: .7; border-style: dotted; }
 .uasx-transport { border-top: 1px solid var(--uas-line); padding-top: 6px; }
@@ -752,6 +753,7 @@
 .uasx svg .brush { fill: color-mix(in srgb, var(--uas-sel) 25%, transparent); stroke: var(--uas-sel); }
 .uasx ul[role="tree"], .uasx ul[role="group"] { list-style: none; margin: 0; padding-left: 18px; } .uasx ul[role="tree"] { padding-left: 0; }
 .uasx li[role="treeitem"] > div { display: flex; gap: 10px; align-items: baseline; padding: 2px 4px; border-radius: 4px; } .uasx li[role="treeitem"]:focus-visible > div { outline: 2px solid var(--uas-sel); }
+.uasx [role="treeitem"] button { min-width: 36px; } /* adjacent row buttons keep 24px targets when a 1920px deck renders at 2/3 scale */
 .uasx table { border-collapse: collapse; font-size: 14px; } .uasx th, .uasx td { padding: 2px 8px; text-align: left; border-bottom: 1px solid var(--uas-line); } .uasx td.n { text-align: right; font-family: var(--mono, monospace); }
 .uasx .uasx-kpis { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; } .uasx .uasx-kpis > div { border: 1px solid var(--uas-line); border-radius: 6px; padding: 3px 8px; font-size: 14px; } .uasx .uasx-kpis b { font: 600 18px/1.2 var(--mono, monospace); display: block; }
 .uasx .uasx-note { color: var(--uas-dim); font-size: 13px; margin: 2px 0; }

@@ -4616,12 +4616,16 @@
     }
     if (PRESENTER) document.body.classList.add("presenter");
     const progress = h("div", { class: "progress" });
-    // the dots are a mini-map of the table: one row of dots per band
+    // the dots are a mini-map of the table: one row of dots per band. They are a pointer shortcut only, kept out of the
+    // Tab order and accessibility tree (39 tiny stops between the slide and the dock); the slide map (G), search (/)
+    // and typed slide numbers are their keyboard and screen-reader equivalents.
     const dotBtns = slides.map((s, i) =>
       h("button", {
         class: s.header ? "hd" : s.parent ? "sub" : s.kids ? "col" : "",
+        tabindex: "-1",
         "aria-label": `Slide ${i + 1}`,
         title: `Slide ${i + 1} (type ${i + 1}, Enter)`,
+        onmousedown: e => e.preventDefault(),
         onclick: e => {
           e.stopPropagation();
           go(i);
@@ -4630,7 +4634,7 @@
     );
     const dots = h(
       "div",
-      { class: "dots" },
+      { class: "dots", "aria-hidden": "true" },
       rows.map(r => h("div", { class: "drow", title: rowName(r.group) }, dotBtns.slice(r.start, r.start + (r.header ? 1 : 0) + r.items.length)))
     );
     const arrowBtn = (label, key, keys, d, fn) => {
@@ -5304,7 +5308,6 @@
       voicePref = false;
     const stageOnly = [
       ...(accessibilityLauncher ? [accessibilityLauncher] : []),
-      smBtn,
       canvas,
       wash,
       gridc,
@@ -5327,6 +5330,7 @@
       zmBtn,
       clBtn,
       notesBtn,
+      smBtn,
       fzBtn,
       ...(config.sound ? [snd] : []),
       notes,
@@ -5334,6 +5338,42 @@
     ];
     for (const node of stageOnly) node.classList.add("cracktro-stage-only");
     document.body.append(...stageOnly);
+    // Keyboard and reading order follow the rendered chrome: CSS places these fixed controls differently by width,
+    // kiosk mode and the tools on show, so their DOM order is re-sorted into rows (top to bottom, then left to right)
+    // at start, on resize and just before each Tab. Hidden controls keep their relative order after the visible ones.
+    let dock = stageOnly.slice(stageOnly.indexOf(dots), stageOnly.indexOf(notes));
+    const orderDock = () => {
+      const boxes = dock.map(el => ({ el, r: el.getBoundingClientRect() }));
+      const shown = boxes.filter(({ r }) => r.width && r.height).sort((a, b) => a.r.top + a.r.bottom - b.r.top - b.r.bottom);
+      const rows = [];
+      for (const box of shown) {
+        const cy = (box.r.top + box.r.bottom) / 2,
+          row = rows.at(-1);
+        if (row && cy - row.cy < 17) row.items.push(box);
+        else rows.push({ cy, items: [box] });
+      }
+      const order = [...rows.flatMap(row => row.items.sort((a, b) => a.r.left - b.r.left)), ...boxes.filter(box => !shown.includes(box))].map(box => box.el);
+      if (order.every((el, i) => el === dock[i])) return;
+      const focused = document.activeElement;
+      // moveBefore (where supported) keeps focus and state; insertBefore drops focus, which is restored below
+      const body = /** @type {any} */ (document.body);
+      for (const el of order) body.moveBefore ? body.moveBefore(el, notes) : body.insertBefore(el, notes);
+      dock = order;
+      if (focused instanceof HTMLElement && focused !== document.activeElement && focused.isConnected) focused.focus({ preventScroll: true });
+    };
+    let dockFrame = 0;
+    const queueOrderDock = () => {
+      cancelAnimationFrame(dockFrame);
+      dockFrame = requestAnimationFrame(orderDock);
+    };
+    addEventListener("resize", queueOrderDock);
+    // mode classes (kiosk, wizard, tools) and shown/hidden controls move the dock without a resize; reordering only
+    // moves nodes, so it never triggers this attribute observer again
+    const dockWatch = new MutationObserver(queueOrderDock);
+    dockWatch.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    for (const el of dock) dockWatch.observe(el, { attributes: true, attributeFilter: ["class", "hidden"] });
+    addEventListener("keydown", e => e.key === "Tab" && !readingMode && orderDock(), true);
+    requestAnimationFrame(orderDock);
     // Band-header tiles have a fixed height: shrink a row's labels together, a pixel at a time down to 60%, until every
     // label fits its tile both ways (no overflow, no clamp, no word wider than the tile). Fonts and skins change the
     // metrics, so it reruns when fonts load and on a skin switch.
@@ -6208,6 +6248,11 @@
       } else if ((e.key === "q" || e.key === "Q") && !e.repeat && !target.closest?.("input, textarea, select, [contenteditable]")) {
         e.preventDefault();
         setMotion(motionOff);
+      } else if (e.key === "Escape" && !e.defaultPrevented && /** @type {any} */ (document.activeElement)?.blur && document.activeElement !== document.body) {
+        // Escape that nothing else used releases focus (a graph, a control, a field), handing keys back to the deck;
+        // the next Tab continues from where focus was
+        e.preventDefault();
+        /** @type {any} */ (document.activeElement).blur();
       }
     });
     // Button feedback: a real click on a control plays sfx.ui (subtle; "on"/"off" for a toggle's new state) once its

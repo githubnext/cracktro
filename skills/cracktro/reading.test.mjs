@@ -159,9 +159,12 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await menuOpen(), false);
   assert.equal(await js("document.activeElement.classList.contains('cr-ct-a11y-launch')"), true);
   await key("Tab", "Tab", 9);
+  assert.equal(await js("document.activeElement.classList.contains('cr-ct-a11y-launch')"), false);
+  assert.notEqual(await launcherClip(), "none");
+  // the slide map button sits in the dock's visual order (between Notes and Search), not straight after the launcher
+  await js("document.querySelector('.cr-smb').focus()");
   assert.equal(await js("document.activeElement.getAttribute('aria-label')"), "Slide map");
   assert.equal(await js("document.activeElement.getBoundingClientRect().width"), 34);
-  assert.notEqual(await launcherClip(), "none");
   await key("Enter", "Enter", 13);
   assert.equal(await js("document.activeElement.matches('.cr-smp-t[aria-current=true]')"), true);
   assert.equal(await js("[...document.querySelectorAll('.cr-smp button')].some(b => /Disable animations|Low vision reading view/.test(b.textContent))"), false);
