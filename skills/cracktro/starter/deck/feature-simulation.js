@@ -1,188 +1,84 @@
-// Add agents and the backlog drains: a live discrete-event queue simulated in a Web Worker (engine/sim.js, simulator.md).
-// The model is illustrative (M/M/c: Poisson arrivals, exponential service); its rates are made up, not measured.
-// Pattern: threshold (simulation/SKILL.md). Lesson: the line drains only once fix capacity exceeds arrivals.
+// Illustrative fixed-step flow model. The rates are made up, not measurements.
+// Lesson: adding preparation capacity can move the backlog to human review (simulator.md).
 window.CracktroDeck.slide({
   id: "feature-simulation",
   css: `
-    .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; padding: 30px 34px; }
-    .ct-sim-left { display: grid; gap: 14px; align-content: start; }
-    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; height: 300px; box-sizing: border-box; padding: 20px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
-    /* The reader's knob panel (engine/knobs.js), sized in em so one font-size scales it to the slide. */
-    .ct-sim-knobs { min-height: 190px; }
-    .ct-sim-knobs .crk-panel { font-size: 15px; padding: .2em 1em; border-radius: 16px; }
+    .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); grid-template-rows: minmax(0, 1fr); gap: 32px; padding: 24px 34px; }
+    .ct-sim-left { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; }
+    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; box-sizing: border-box; padding: 20px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+
+    .ct-sim-knobs .crk-panel { width: 100%; font-size: 15px; padding: .2em 1em; border-radius: 16px; }
     .ct-sim-knobs .crk-row { padding: .5em .2em; justify-content: space-between; }
-    .ct-sim-plot { min-height: 0; }
-    .ct-sim-svg { width: 100%; height: 100%; min-height: 0; }
+    .ct-sim-plot { display: grid; grid-template-columns: 3ch minmax(0, 1fr); gap: 12px; min-height: 0; color: #9198a1; font: 500 18px/1 var(--mono); }
+    .ct-sim-axis { position: relative; }
+    .ct-sim-tick { position: absolute; right: 0; transform: translateY(-50%); }
+    .ct-sim-svg { display: block; width: 100%; height: 100%; min-height: 0; }
     .ct-sim-svg .grid { stroke: #30363d; stroke-width: 2; }
-    .ct-sim-svg .tick { font: 500 16px var(--mono); fill: #9198a1; }
-    .ct-sim-svg .area { fill: color-mix(in srgb, var(--ac) 18%, transparent); }
-    .ct-sim-svg .line { fill: none; stroke: var(--ac); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-    .ct-sim-foot { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .ct-sim-agents { display: flex; gap: 12px; align-items: center; color: #9198a1; font: 500 18px var(--mono); letter-spacing: .08em; }
-    .ct-sim-agents i { width: 24px; height: 24px; border: 3px solid #6e7681; border-radius: 50%; transition: background .2s, border-color .2s; }
-    .ct-sim-agents i.busy { border-color: var(--ac); background: var(--ac); }
+    .ct-sim-svg .line { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+    .ct-sim-svg .prep { stroke: #8b9cff; }
+    .ct-sim-svg .review { stroke: var(--ac); }
+    .ct-sim-foot, .ct-sim-legend { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .ct-sim-legend { justify-content: flex-start; color: #c9d1d9; font: 500 16px var(--mono); }
+    .ct-sim-legend i { width: 14px; height: 4px; border-radius: 4px; }
+    .ct-sim-legend .prep { background: #8b9cff; }
+    .ct-sim-legend .review { background: var(--ac); }
+    .ct-sim-agents { color: #c9d1d9; font: 500 17px var(--mono); }
+    .ct-sim-agents strong { color: #f0f6fc; font-size: 24px; }
     .ct-sim-side { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
-    .ct-sim-metric { position: relative; padding: 20px 22px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
-    .ct-sim-metric strong { display: block; margin-top: 10px; color: #f0f6fc; font: 700 50px/1 var(--display); font-variant-numeric: tabular-nums; }
+    .ct-sim-metric { padding: 14px 18px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    .ct-sim-metric strong { display: block; margin-top: 10px; color: #f0f6fc; font: 700 46px/1 var(--display); font-variant-numeric: tabular-nums; }
     .ct-sim-metric.hot strong { color: var(--ac); }
-    .ct-sim-metric small { display: block; margin-top: 8px; color: #9198a1; font: 500 17px var(--mono); }
-    .ct-sim-metric .cr-evb { position: absolute; top: 14px; right: 14px; }
-    .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 23px; }
+    .ct-sim-metric small { display: block; margin-top: 8px; color: #9198a1; font: 500 16px var(--mono); }
+    .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 22px; }
   `,
-  build: ({ h, s, head, em, at, steps }) => {
-    // Without explain (an older runtime.js) the metrics simply have no math button.
-    const explain = window.CracktroDeck.explain || (() => null);
-    // Agents working the queue at each step: too few, still too few, then enough.
-    const AGENTS = [1, 2, 4];
-    const ARRIVE = 3, FIX = 1.25, LIMIT = 80, SPAN = 48;
-    const svg = s("svg", { class: "ct-sim-svg", viewBox: "0 0 600 320", preserveAspectRatio: "none", "aria-hidden": "true" },
-      [0, 40, 80].map(n => [
-        s("line", { class: "grid", x1: 40, x2: 600, y1: 300 - (n / LIMIT) * 280, y2: 300 - (n / LIMIT) * 280 }),
-        s("text", { class: "tick", x: 30, y: 306 - (n / LIMIT) * 280, "text-anchor": "end" }, n)
-      ]),
-      s("path", { class: "area", d: "" }),
-      s("path", { class: "line", d: "" })
+  build: ({ h, s, head, em, steps }) => {
+    const AGENT_STEPS = [1, 2, 4];
+    const ARRIVAL_RATE = 3, PREP_RATE = 1.25, REVIEW_RATE = 2.5;
+    const UNITS_PER_ITEM = 16, WINDOW = 48, LIMIT = 100;
+    const PLOT_HEIGHT = 320;
+    const ticks = [0, LIMIT / 2, LIMIT];
+    const y = (/** @type {number} */ n) => 300 - (Math.min(n, LIMIT) / LIMIT) * 280;
+    const axis = h("div", { class: "ct-sim-axis", "aria-hidden": "true" },
+      ticks.map(n => h("span", { class: "ct-sim-tick", style: `top: ${100 * y(n) / PLOT_HEIGHT}%` }, n))
     );
-    const slots = h("span", { class: "ct-sim-agents" }, h("span", {}, "BUSY"));
-    const value = () => h("strong", {}, "0");
-    const queued = value(), rate = value(), wait = value(), agents = value(), versus = h("small", {}, "");
-    // Reader input: a knob panel (agents, arrivals, fix rate, a burst and RESET), built from the simulator's declared
-    // inputs once it and engine/knobs.js are ready. Until then (or without the kit) the slot stays empty.
+    const svg = s("svg", { class: "ct-sim-svg", viewBox: `0 0 600 ${PLOT_HEIGHT}`, preserveAspectRatio: "none", "aria-hidden": "true" },
+      ticks.map(n => s("line", { class: "grid", x1: 0, x2: 600, y1: y(n), y2: y(n) })),
+      s("path", { class: "line prep", d: "" }),
+      s("path", { class: "line review", d: "" })
+    );
+    const prepQueue = h("strong", {}, "0");
+    const reviewQueue = h("strong", {}, "0");
+    const merged = h("strong", {}, "0");
+    const reviewCapacity = h("strong", {}, "2.5");
+    const agents = h("strong", {}, "1");
     const knobs = h("div", { class: "ct-sim-knobs", role: "group", "aria-label": "Simulation controls" });
-    // The math behind each number, evaluated from the simulator's latest state when its panel opens.
-    const live = () => {
-      const st = sim?.latest()?.state;
-      return {
-        c: st ? st.agents : want(), n: st ? st.started : 0, w: st ? st.meanWait : 0, q: st ? st.queued : 0,
-        A: st ? st.arrivalRate : ARRIVE, F: st ? st.serviceRate : FIX,
-      };
-    };
-    const num = (/** @type {number} */ x, /** @type {number} */ d = 2) => String(+x.toFixed(d));
-    // Erlang C: the chance an arriving issue waits, when offered load is below the agent count.
-    const erlangC = (/** @type {number} */ c, /** @type {number} */ a) => {
-      let term = 1, sum = 0;
-      for (let k = 0; k < c; k++) (sum += term), (term *= a / (k + 1));
-      const top = term * (c / (c - a));
-      return top / (sum + top);
-    };
-    const waitingMath = explain({
-      title: "Why the line grows or drains",
-      steps: () => {
-        const { c, q, A, F } = live(), utilization = A / (c * F);
-        return [
-          {
-            text: `Result: \`utilization\` is ${num(utilization)}. ${utilization < 1 ? "Total capacity can catch up with arrivals." : "Arrivals meet or exceed total capacity, so the backlog grows."}`,
-            math: `utilization = ${num(utilization)} ${utilization < 1 ? "<" : ">="} 1`,
-          },
-          {
-            text: "`arrivalRate` is new issues per hour; `serviceRate` is issues each agent fixes per hour; `agentCount` is the number of agents.",
-          },
-          {
-            text: "Compare incoming work with the agents' combined capacity.",
-            math: "utilization = arrivalRate/(agentCount * serviceRate)",
-          },
-          {
-            text: "Substitute the current arrival rate, agent count, and service rate.",
-            math: `utilization = ${num(A)}/(${c} * ${num(F)}) = ${num(utilization)}`,
-          },
-          { text: "`waitingNow` is the current number of issues in the queue.", math: `waitingNow = ${q}` },
-        ];
-      },
-    });
-    const rateMath = explain({
-      title: "Fix capacity against arrivals",
-      steps: () => {
-        const { c, A, F } = live(), cap = c * F;
-        return [
-          {
-            text: `Result: \`totalFixRate\` ${cap > A ? "exceeds" : "does not exceed"} \`arrivalRate\`, so ${cap > A ? "the agents can reduce the queue" : "the queue cannot drain"}.`,
-            math: `totalFixRate = ${num(cap)} ${cap > A ? ">" : "<="} arrivalRate = ${num(A)} "\u00a0issues/hour"`,
-          },
-          {
-            text: "`agentCount` is the number of agents; `serviceRate` is the average issues fixed per hour by each one.",
-            math: "totalFixRate = agentCount * serviceRate",
-          },
-          {
-            text: "Substitute the current values, then compare total capacity with new arrivals.",
-            math: `totalFixRate = ${c} * ${num(F)} = ${num(cap)} "\u00a0issues/hour"`,
-          },
-        ];
-      },
-    });
-    const waitMath = explain({
-      title: "Mean wait, simulated and in theory",
-      steps: () => {
-        const { c, n, w, A, F } = live(), offeredLoad = A / F;
-        const steps = [
-          {
-            text: "Result: this run's average queue wait so far. It measures time before service begins, not the time spent fixing an issue.",
-            math: `simulatedMeanWait = ${num(w)} "\u00a0hours"`,
-          },
-          {
-            text: "`totalWait` is the combined wait of the `sampleCount` issues that have begun service.",
-            math: "simulatedMeanWait = totalWait/sampleCount",
-          },
-          {
-            text: "Substitute the accumulated wait and the number of issues in the sample.",
-            math: `simulatedMeanWait = ${num(w * n, 1)}/${n} = ${num(w)} "\u00a0hours"`,
-          },
-          {
-            text: "`arrivalRate` is new issues per hour; `serviceRate` is issues each agent handles per hour; `agentCount` is the number of agents.",
-          },
-          {
-            text: "`offeredLoad` is how many agents working at `serviceRate` would be needed to match `arrivalRate`.",
-            math: `offeredLoad = arrivalRate/serviceRate = ${num(offeredLoad)}`,
-          },
-          {
-            text: "`totalFixRate` is `agentCount` times `serviceRate`; spare capacity is `totalFixRate` minus `arrivalRate`.",
-            math: "totalFixRate = agentCount * serviceRate",
-          },
-        ];
-        if (offeredLoad < c) {
-          const waitChance = erlangC(c, offeredLoad);
-          const spareCapacity = c * F - A, steadyWait = waitChance / spareCapacity;
-          steps.push(
-            {
-              text: "The theoretical average is available here because total capacity is greater than arrivals.",
-              math: `offeredLoad = ${num(offeredLoad)} < agentCount = ${c}`,
-            },
-            {
-              text: "`waitChance` is the chance a new issue must wait, estimated here by the Erlang C queue formula.",
-              math: `waitChance = ErlangC(agentCount, offeredLoad) = ${num(waitChance, 3)}`,
-            },
-            {
-              text: "Divide that chance by spare capacity.",
-              math: "steadyMeanWait = waitChance/(totalFixRate - arrivalRate)",
-            },
-            {
-              text: "`steadyMeanWait` is the queue model's long-run average wait.",
-              math: `steadyMeanWait = ${num(waitChance, 3)}/(${num(c * F)} - ${num(A)}) = ${num(steadyWait)} "\u00a0hours"`,
-            },
-          );
-        } else {
-          steps.push({
-            text: "There is no finite long-run average wait in this model because arrivals meet or exceed capacity.",
-            math: `offeredLoad = ${num(offeredLoad)} >= agentCount = ${c}`,
-          });
-        }
-        steps.push({
-          text: "This queue model assumes random arrivals and service times. Its theoretical value is a comparison, not a promise about this particular run.",
-        });
-        return steps;
-      },
-    });
-    const plot = h("div", { class: "ct-sim-plot", role: "img" }, svg);
+    const note = h("p", { class: "ct-sim-note" },
+      "Default illustrative rates: 3 items arrive per hour; each agent prepares 1.25; one human review role clears up to 2.5. Will a second agent drain both queues? Not a staffing forecast.");
+    const stepNotes = [
+      note.textContent,
+      "At defaults, two agents prepare 2.5/h: preparation still trails arrivals at 3/h, while review keeps up. Illustrative, not a staffing forecast.",
+      "At defaults, four agents can prepare 5/h. Preparation catches up, but review is capped at 2.5/h; its queue grows instead. Illustrative, not a staffing forecast.",
+    ];
+    const plot = h("div", {
+      class: "ct-sim-plot",
+      role: "img",
+      "aria-label": "Illustrative fluid queue. Three work-equivalent items arrive per hour. One agent prepares 1.25 per hour; one human review role can clear 2.5 per hour."
+    }, axis, svg);
     const chart = h(
       "div",
       { class: "ct-sim-chart" },
-      h("div", { class: "ct-demo-label" }, "Illustrative · issues waiting, last 48 sim hours"),
+      h("div", { class: "ct-demo-label" }, "Queue length · work-item equivalents · hourly samples"),
       plot,
-      h("div", { class: "ct-sim-foot" }, slots)
+      h("div", { class: "ct-sim-foot" },
+        h("span", { class: "ct-sim-legend" },
+          h("i", { class: "prep" }), "Preparation",
+          h("i", { class: "review" }), "Awaiting human review"),
+        h("span", { class: "ct-sim-agents" }, "Preparation team · ", agents, " agents"))
     );
     const el = h(
       "section",
       { class: "slide ct features" },
-      head("Features · live simulation", ["Add agents and the ", em("backlog drains")], "A queue simulated in a worker; press → to add agents, or turn the knobs."),
+      head("Features · live simulation", ["More agents move the ", em("bottleneck")], "A two-stage work queue, simulated in a worker. Predict which line grows before changing the team size."),
       h(
         "div",
         { class: "ct-demo ct-sim-board" },
@@ -190,53 +86,45 @@ window.CracktroDeck.slide({
         h(
           "div",
           { class: "ct-sim-side" },
-          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Agents"), agents),
-          h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting"), queued, waitingMath),
-          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Fix rate"), rate, versus, rateMath),
-          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Mean wait"), wait, waitMath),
-          h("p", { class: "ct-sim-note" }, "Made-up rates: 3 issues arrive an hour; one agent fixes 1.25. Predict: will a second agent drain the line?"),
-          at(1, h("p", { class: "ct-sim-note" }, "Two agents fix 2.5 an hour, still under 3: both stay busy and the line keeps growing.")),
-          at(2, h("p", { class: "ct-sim-note" }, "Four fix 5 an hour, over 3: the line drains."))
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Waiting for preparation"), prepQueue, h("small", {}, "work-item equivalents")),
+          h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting for human review"), reviewQueue, h("small", {}, "work-item equivalents")),
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Merged"), merged, h("small", {}, "cumulative work-item equivalents")),
+          h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Review capacity · fixed"), reviewCapacity, h("small", {}, "work-item equivalents / hour")),
+          note
         )
       )
     );
-    const aria = [
-      "Illustrative live simulation: with one agent, issues arrive faster than they are resolved and the waiting line climbs.",
-      "Two agents still resolve fewer issues than arrive, so the line keeps growing, only more slowly.",
-      "Four agents resolve more issues than arrive, so the waiting line falls back toward zero.",
-    ];
     /** @type {any} */
     let sim = null;
     /** @type {(() => void)[]} */
     let unwire = [];
-    const want = () => AGENTS[Number(el.dataset.step) || 0];
+    const want = () => AGENT_STEPS[Number(el.dataset.step) || 0];
     const paint = () => {
-      plot.setAttribute("aria-label", aria[Number(el.dataset.step) || 0]);
+      note.textContent = stepNotes[Number(el.dataset.step) || 0];
       if (sim) sim.input({ agents: want() }).catch(() => {});
     };
     const draw = (/** @type {any} */ snap) => {
-      const s = snap.state, hist = s.history;
-      const [area, line] = svg.querySelectorAll("path");
-      const x = (/** @type {number} */ i) => 40 + (i / (SPAN - 1)) * 560, y = (/** @type {number} */ n) => 300 - (Math.min(n, LIMIT) / LIMIT) * 280;
-      const pts = hist.map((/** @type {number} */ n, /** @type {number} */ i) => `${x(i + SPAN - hist.length).toFixed(1)} ${y(n).toFixed(1)}`);
-      line.setAttribute("d", pts.length ? `M${pts.join(" L")}` : "");
-      area.setAttribute("d", pts.length ? `M${x(SPAN - hist.length)} 300 L${pts.join(" L")} L${x(SPAN - 1)} 300Z` : "");
-      while (slots.children.length - 1 < s.agents) slots.append(h("i", {}));
-      while (slots.children.length - 1 > s.agents) slots.lastChild?.remove();
-      [...slots.querySelectorAll("i")].forEach((dot, i) => dot.classList.toggle("busy", i < s.busy));
+      const state = snap.state;
+      const rate = (/** @type {number} */ value) => String(+value.toFixed(2));
+      plot.setAttribute("aria-label",
+        `Illustrative fluid queue. ${rate(state.arrivalRate)} work-item equivalents arrive per hour; ${state.agents} agents prepare ${rate(state.prepRate)} each per hour; human review is capped at ${rate(state.reviewRate)} per hour.`);
+      const [prepLine, reviewLine] = svg.querySelectorAll("path");
+      const x = (/** @type {number} */ i) => (i / (WINDOW - 1)) * 600;
+      const path = (/** @type {number[]} */ values) => values.map((n, i) => `${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join(" L");
+      prepLine.setAttribute("d", state.prepHistory.length ? `M${path(state.prepHistory)}` : "");
+      reviewLine.setAttribute("d", state.reviewHistory.length ? `M${path(state.reviewHistory)}` : "");
     };
     const st = steps(el, 2, { onStep: paint });
-    // Without sim.js (an older index.html) the slide still shows its frame; the simulator just never starts.
     const attach = window.CracktroSim ? window.CracktroSim.attach : (/** @type {any} */ slide) => slide;
     return attach(
       {
         id: "feature-simulation",
         group: "features",
         reading: { blocks: [
-          { type: "text", text: "An illustrative queue runs live in a Web Worker while the slide is on screen. Three issues arrive an hour and one agent resolves 1.25 an hour, on average. The waiting line drains only once the agents' combined fix rate exceeds arrivals. With one agent (1.25 an hour) it climbs; with two (2.5) it still grows, more slowly; with four (5) it drains. The rates are made up; the model is a standard M/M/c queue with seeded randomness." },
+          { type: "text", text: "This illustrative, deterministic fluid queue separates preparation from human review. Defaults: 3 work-item equivalents arrive per hour, each agent prepares 1.25 per hour, and one review role clears up to 2.5 per hour. With two agents, preparation capacity remains below arrivals; with four, preparation catches up, but the review queue grows while merged output remains capped. Workload is represented in sixteenths of an item so each quarter-hour step uses integer arithmetic. These made-up rates are not measurements or a staffing forecast." },
         ] },
         notes:
-          "What: A live discrete-event simulation (an M/M/c queue) runs in its own Web Worker and publishes its state to this slide; each → (or the AGENTS knob) sends an Input RPC; “+10 issues” injects a burst. The ARRIVALS dial and FIX RATE fader (engine/knobs.js, chosen by each input's control hint) move the threshold; RESET restores the made-up rates.\nWhy: A threshold pattern (simulation/SKILL.md): the line drains only once fix rate exceeds arrivals. Two agents look like progress but stay under the threshold.\nWhen: Let the line climb for a few seconds, then press → twice. Invite a prediction, then press “+10 issues” at four agents: the spike drains. Then turn ARRIVALS up past 5 an hour and watch it climb again. Leaving the slide stops the worker; see simulator.md to build your own.",
+          "What: A deterministic, fixed-step model runs in its own Web Worker. Each step is 15 minutes; the model represents one work-item equivalent as 16 integer units. Defaults: 3 items arrive/hour, each agent prepares 1.25/hour, and the human review role clears 2.5/hour. The agent knob, arrivals dial, preparation fader, and Add work trigger change those defaults; the three slide steps compare 1, 2, and 4 agents.\nWhy: With two agents, preparation supplies 2.5/hour and the review role keeps up, but the preparation queue grows by 0.5/hour. With four, preparation capacity is 5/hour and can keep up with 3/hour arriving; review remains capped at 2.5/hour, so its queue grows by 0.5/hour. Merged output is 2.5/hour in both cases. This is a simplified flow model, not a staffing forecast or claim that people are interchangeable machines.\nWhen: Ask which queue grows at two agents. Advance to four and compare both lines and the cumulative merged count. Change arrival or preparation rates, then inject work. Leaving the slide stops the worker.",
         el,
         enter(/** @type {number} */ dir) {
           st.enter(dir);
@@ -254,78 +142,80 @@ window.CracktroDeck.slide({
         autostart: false,
         sims: {
           queue: {
-            seed: 42,
-            config: { arrivalRate: ARRIVE, serviceRate: FIX },
-            // Runs inside the worker: everything it uses is defined here (it cannot see the slide's scope).
+            config: { arrivalRate: ARRIVAL_RATE, prepRate: PREP_RATE, reviewRate: REVIEW_RATE },
             model: (/** @type {any} */ Sim) => {
-              const exp = (/** @type {() => number} */ random, /** @type {number} */ rate) => -Math.log(1 - random()) / rate;
-              const schedule = (/** @type {any} */ q, /** @type {number} */ t, /** @type {string} */ kind) => {
-                let i = q.events.length;
-                while (i > 0 && q.events[i - 1].t > t) i--;
-                q.events.splice(i, 0, { t, kind });
-              };
-              const begin = (/** @type {any} */ q, /** @type {number} */ arrived, /** @type {number} */ t, /** @type {any} */ ctx) => {
-                q.busy++;
-                q.waitSum += t - arrived;
-                q.started++;
-                schedule(q, t + exp(ctx.random, q.serviceRate), "done");
-              };
+              const unitsPerStep = (/** @type {number} */ rate) => Math.round(rate * 4);
               Sim.simulator({
-                service: "cracktro.starter.v1.AgentQueue",
-                model: "discrete-event",
+                service: "cracktro.starter.v1.HumanReviewQueue",
+                model: "fixed-step",
                 capabilities: { deterministic: true },
                 types: {
-                  Config: { arrivalRate: [1, "double"], serviceRate: [2, "double"] },
-                  State: { queued: [1, "uint32"], busy: [2, "uint32"], agents: [3, "uint32"], meanWait: [5, "double"], history: [6, "uint32", "repeated"],
-                    started: [7, "uint32"], arrivalRate: [8, "double"], serviceRate: [9, "double"] },
-                  Input: { agents: [1, "uint32"], burst: [2, "uint32"], arrivals: [3, "double"], fixRate: [4, "double"] },
+                  Config: { arrivalRate: [1, "double"], prepRate: [2, "double"], reviewRate: [3, "double"] },
+                  State: {
+                    prepQueue: [1, "uint32"], reviewQueue: [2, "uint32"], merged: [3, "uint32"],
+                    agents: [4, "uint32"], arrivalRate: [5, "double"], prepRate: [6, "double"],
+                    reviewRate: [7, "double"], prepHistory: [8, "double", "repeated"], reviewHistory: [9, "double", "repeated"],
+                  },
+                  Input: { agents: [1, "uint32"], burst: [2, "uint32"], arrivals: [3, "double"], prepRate: [4, "double"] },
                 },
                 config: "Config",
                 state: "State",
-                // What the reader can change; each `control` hint picks a knobs.js component for the panel.
                 input: "Input",
                 inputs: {
                   agents: { label: "Agents", min: 1, max: 8, default: 1, control: "knob" },
                   arrivals: { label: "Arrivals", min: 1, max: 6, step: 0.5, default: 3, unit: "/h", control: "dial" },
-                  fixRate: { label: "Fix rate", min: 0.5, max: 2.5, step: 0.25, default: 1.25, unit: "/h", control: "fader" },
-                  burst: { label: "+10 issues", trigger: true, min: 1, max: 50, default: 10 },
+                  prepRate: { label: "Prep rate / agent", min: 0.5, max: 2.5, step: 0.25, default: 1.25, unit: "/h", control: "fader" },
+                  burst: { label: "Add work", trigger: true, min: 1, max: 50, default: 10 },
                 },
-                onInput(/** @type {any} */ q, /** @type {any} */ v, /** @type {any} */ ctx) {
-                  if (v.agents !== undefined) q.agents = v.agents;
-                  if (v.arrivals !== undefined) q.arrivalRate = v.arrivals;
-                  if (v.fixRate !== undefined) q.serviceRate = v.fixRate;
-                  for (let i = 0; i < (v.burst || 0); i++) q.queue.push(ctx.time);
-                  while (q.queue.length && q.busy < q.agents) begin(q, q.queue.shift(), ctx.time, ctx);
+                onInput(/** @type {any} */ q, /** @type {any} */ values) {
+                  if (values.agents !== undefined) q.agents = values.agents;
+                  if (values.arrivals !== undefined) q.arrivalUnits = unitsPerStep(values.arrivals);
+                  if (values.prepRate !== undefined) q.prepUnitsPerAgent = unitsPerStep(values.prepRate);
+                  q.prepQueue += (values.burst || 0) * 16;
                 },
-                speed: 2,
-                init(/** @type {any} */ c, /** @type {any} */ ctx) {
-                  const q = { arrivalRate: c.arrivalRate, serviceRate: c.serviceRate, agents: 1, events: [], queue: [], busy: 0, started: 0, waitSum: 0, sampleAt: 0, history: [] };
-                  schedule(q, exp(ctx.random, q.arrivalRate), "arrive");
-                  return q;
+                dt: 0.25,
+                speed: 4,
+                init(/** @type {any} */ config) {
+                  return {
+                    agents: 1,
+                    arrivalUnits: unitsPerStep(config.arrivalRate),
+                    prepUnitsPerAgent: unitsPerStep(config.prepRate),
+                    reviewUnits: unitsPerStep(config.reviewRate),
+                    prepQueue: 0,
+                    reviewQueue: 0,
+                    merged: 0,
+                    ticks: 0,
+                    prepHistory: [],
+                    reviewHistory: [],
+                  };
                 },
-                peek: (/** @type {any} */ q) => q.events[0].t,
                 step(/** @type {any} */ q, /** @type {any} */ ctx) {
-                  const ev = q.events.shift();
-                  // Sample the waiting line once per simulated hour, for the chart.
-                  while (q.sampleAt <= ev.t) {
-                    q.history.push(q.queue.length);
-                    if (q.history.length > 48) q.history.shift();
-                    q.sampleAt++;
+                  const available = q.prepQueue + q.arrivalUnits;
+                  const prepared = Math.min(available, q.agents * q.prepUnitsPerAgent);
+                  q.prepQueue = available - prepared;
+                  const readyForReview = q.reviewQueue + prepared;
+                  const reviewed = Math.min(readyForReview, q.reviewUnits);
+                  q.reviewQueue = readyForReview - reviewed;
+                  q.merged += reviewed;
+                  q.ticks++;
+                  if (q.ticks % 4 === 0) {
+                    q.prepHistory.push(q.prepQueue / 16);
+                    q.reviewHistory.push(q.reviewQueue / 16);
+                    if (q.prepHistory.length > 48) q.prepHistory.shift();
+                    if (q.reviewHistory.length > 48) q.reviewHistory.shift();
                   }
-                  if (ev.kind === "arrive") {
-                    schedule(q, ev.t + exp(ctx.random, q.arrivalRate), "arrive");
-                    if (q.busy < q.agents) begin(q, ev.t, ev.t, ctx);
-                    else q.queue.push(ev.t);
-                  } else {
-                    q.busy--;
-                    if (q.queue.length && q.busy < q.agents) begin(q, q.queue.shift(), ev.t, ctx);
-                  }
-                  return ev.t;
+                  return ctx.time + 0.25;
                 },
                 publicState: (/** @type {any} */ q) => ({
-                  queued: q.queue.length, busy: q.busy, agents: q.agents,
-                  meanWait: q.started ? q.waitSum / q.started : 0, history: q.history, started: q.started,
-                  arrivalRate: q.arrivalRate, serviceRate: q.serviceRate,
+                  prepQueue: q.prepQueue,
+                  reviewQueue: q.reviewQueue,
+                  merged: q.merged,
+                  agents: q.agents,
+                  arrivalRate: q.arrivalUnits / 4,
+                  prepRate: q.prepUnitsPerAgent / 4,
+                  reviewRate: q.reviewUnits / 4,
+                  prepHistory: q.prepHistory,
+                  reviewHistory: q.reviewHistory,
                 }),
               });
             },
@@ -334,20 +224,15 @@ window.CracktroDeck.slide({
         async ready(/** @type {any} */ { queue }) {
           if (!queue.ready) return;
           sim = queue;
+          queue.bind(prepQueue, "prepQueue", { format: (/** @type {number} */ units) => (units / UNITS_PER_ITEM).toFixed(1) });
+          queue.bind(reviewQueue, "reviewQueue", { format: (/** @type {number} */ units) => (units / UNITS_PER_ITEM).toFixed(1) });
+          queue.bind(merged, "merged", { format: (/** @type {number} */ units) => (units / UNITS_PER_ITEM).toFixed(1) });
+          queue.bind(reviewCapacity, (/** @type {any} */ snapshot) => snapshot.state.reviewRate.toFixed(2));
           queue.bind(agents, "agents");
-          queue.bind(queued, "queued");
-          // The cause beside the effect: fix capacity against the arrival rate, labelled rather than colour-coded.
-          queue.bind(rate, (/** @type {any} */ s) => `${+(s.state.agents * s.state.serviceRate).toFixed(2)}/h`);
-          queue.bind(versus, (/** @type {any} */ s) => {
-            const fix = s.state.agents * s.state.serviceRate, arrive = s.state.arrivalRate;
-            return `${fix > arrive ? "above" : "below"} ${+arrive.toFixed(2)}/h arriving`;
-          });
-          queue.bind(wait, "meanWait", { format: (/** @type {number} */ hrs) => `${hrs.toFixed(1)} h` });
           queue.onFrame(draw);
-          // Hardware-style panel: the knob, dial and fader come from each input's `control` hint; the trigger is a button.
           const kit = await window.CracktroSim?.knobs?.().catch(() => null);
           if (kit && sim === queue) {
-            const panel = queue.panel([["agents", "arrivals", "fixRate", { name: "burst", icon: "bolt" }]]);
+            const panel = queue.panel([["agents", "arrivals", "prepRate", { name: "burst", icon: "bolt" }]]);
             knobs.replaceChildren(panel.el);
             unwire = [() => panel.close()];
           }

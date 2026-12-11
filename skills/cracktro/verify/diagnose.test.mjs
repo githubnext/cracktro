@@ -144,7 +144,20 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
     cut.textContent = "Clipped label";
     clip.append(cut);
     svg.append(rect, text, parent, foreign, clip);
-    document.querySelector(".slide").append(svg);
+    const axis = (id, preserveAspectRatio, left) => {
+      const chart = el("svg", { viewBox: "0 0 300 200", preserveAspectRatio });
+      chart.style.cssText = "position:absolute;top:950px;width:300px;height:80px;left:" + left + "px";
+      const tick = el("text", { id, x: 25, y: 80, fill: "white" });
+      tick.textContent = "100";
+      chart.append(tick);
+      return chart;
+    };
+    const stretched = axis("axis-stretched", "none", 10);
+    const proportional = axis("axis-proportional", "xMidYMid meet", 330);
+    const sheared = axis("axis-sheared", "xMidYMid meet", 650);
+    proportional.firstChild.setAttribute("transform", "rotate(15 25 80)");
+    sheared.firstChild.setAttribute("transform", "skewX(20)");
+    document.querySelector(".slide").append(svg, stretched, proportional, sheared);
     const range = document.createRange();
     range.selectNodeContents(text.firstChild);
     const glyphs = range.getBoundingClientRect(), box = rect.getBoundingClientRect();
@@ -157,6 +170,8 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   assert.ok(!svgFindings.some(f => f.kind === "text-overflow" && ["#svg-text", "#svg-tspan"].includes(f.element)));
   assert.ok(svgFindings.some(f => f.kind === "text-overflow" && f.element === "#foreign-overflow"));
   assert.ok(svgFindings.some(f => f.kind === "clipped" && f.element === "#svg-clipped"));
+  assert.deepEqual(svgFindings.filter(f => f.kind === "svg-text-distortion").map(f => f.element).sort(),
+    ["#axis-sheared", "#axis-stretched"]);
 
   // scans are reproducible
   assert.deepEqual(await d("scan", "transient-overlap", { samples: 1 }), scans["transient-overlap"]);

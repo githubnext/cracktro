@@ -53,6 +53,8 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 | Nicky Case, [*The Evolution of Trust*](https://ncase.me/trust/) | Move from a prediction through repeated runs to editable rules. |
 | [Observable Framework table selection](https://github.com/observablehq/framework/blob/main/docs/inputs/table.md) | Link a table selection to the chart that explains it. |
 | [D3 Drag](https://github.com/d3/d3-drag) | Let readers move the subject itself when placement is the question. |
+| Wube Software, *Friday Facts* nos. 361 and 362 | Written design references for showing a running system in tutorials and feature scenes. Use the principle, not Factorio's game content or presentation. |
+| Wube Software, *Friday Facts* no. 176 | A case study in explaining a simulation optimization through its invariant. Its reported measurements describe that Factorio example, not general performance benchmarks. |
 
 ## Branding and accessibility
 

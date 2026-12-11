@@ -57,6 +57,29 @@ Worked example: `../starter/deck/feature-simulation.js`.
 - Reuse Cracktro: `CracktroSim.attach`, `bind`, `onFrame`, slide steps, deck CSS. No new framework, library or render engine.
 - Never encode states by red/green alone. Pair hue with label or icon.
 
+## Factorio as a design reference
+
+Factorio is a reference for explanatory techniques, not reusable content. Its
+live tutorial simulations and main-menu scenes (Wube Software, Friday Facts
+nos. 361 and 362) show how a working system can demonstrate a mechanism better
+than a static illustration. Borrow that principle only: model the actual subject
+of the talk and make the cause and consequence legible.
+
+- Separate things moving through a system from the rules that control them.
+  Factorio's train-stop example makes reservations and station capacity
+  visible before trains create a bottleneck (Friday Facts no. 361).
+- Explain the invariant behind an optimization before showing its outcome.
+  Factorio's belt optimization describes when item spacing stays unchanged,
+  then how that permits less work per tick (Friday Facts no. 176).
+  Treat its reported performance figures as that example's results, not
+  general benchmarks.
+- Keep any model faithful to cited behavior or clearly mark it illustrative.
+  Build the model and its data from original work; don't imply an illustrative
+  model reproduces Factorio.
+- Use Factorio only as a written reference. Do not reuse or extract its code,
+  game assets, screenshots, sounds, music, blueprints, maps, scene layouts or
+  UI. Create original visuals, copy and models that fit the talk's subject.
+
 ## Ideation patterns
 
 Pick one. Name it in notes.
