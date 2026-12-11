@@ -43,8 +43,8 @@ The pieces:
 | `graph/diagram.mjs` | Authoring-time layout of static diagrams or bundled routing between fixed SVG bounds (`diagram-layout.md`). |
 | `graph/bench.mjs` | Measures fetch, decode, viewer build and first frame of layout files in Chrome. |
 | `graph/tour.mjs` | Offline tour precompile CLI with `--check` for CI (see Tours). |
-| `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
-| `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
+| `graph/gh-aw-go.mjs`, `graph/gh-aw-go.json` | The starter deck's demo data: a snapshot of gh-aw's real Go file dependency graph, extracted with gopls (`lsp.md`), and its generator (see Starter demo). |
+| `engine/assets/graph/gh-aw-go.layout.cgl`, `…/gh-aw-go.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/gh-aw-go.mjs`. |
 | `graph/flow.mjs` | Design-time generator for the starter deck's small static demo, a SYNTHETIC release pipeline baked into its slide (see Starter demo). |
 | `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs`, `graph/screen.browser.test.mjs`, `graph/lazy.browser.test.mjs` | Node and browser tests. The browser tests skip when Chrome is missing. |
 
@@ -170,7 +170,7 @@ highlight, `select` selects, and `caption` is announced:
 
 ```js
 tour: {
-  start: { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "2,400 packages" },  // zoomed in, nothing selected
+  start: { view: { x: 10664, y: -6236, w: 5104, h: 5626 }, caption: "1,937 files" },  // zoomed in, nothing selected
   stops: [{ rank: 4, select: ["core/log"] }, { node: "core/log", neighbors: true }],
 }
 ```
@@ -201,10 +201,26 @@ node <skill-dir>/graph/tour.mjs deps.layout.cgl deps.tour-spec.json --out deps.t
 node <skill-dir>/graph/tour.mjs deps.layout.cgl deps.tour-spec.json --out deps.tour.json --check   # exits 1 when stale
 ```
 
-`view.play(stop, { position, animate, zoom, padding, onNode, onArrive })` plays one compiled stop on any viewer. The
-fly-through first zooms toward the route start, then follows the route at a constant speed, then settles on the frame.
-Tour moves are deliberately slower than manual zoom and pan (at least 2.2 s per move, plus about 0.9 s per zoom octave and 0.6 s per screen panned, up to
-6 s, and 250 px/s along a path) so an
+`view.play(stop, { position, animate, zoom, padding, onNode, onArrive })` plays one compiled stop on any viewer. Every
+move between stops is a Google Earth style fly-to (van Wijk and Nuij's smooth zoom and pan): the camera zooms out
+enough to keep both ends in view, pans, then zooms back in. A path stop is one continuous flight: from the current
+view to each path node in turn, then to the stop's frame, with a single accelerate, cruise, decelerate profile, so
+the camera never stops mid-route. The motion follows a few design rules:
+
+- **Constant perceived speed.** Each hop's time is proportional to its fly-path length (about 1.7 s per unit, one
+  unit being roughly a zoom e-fold or a screen panned), with at least 1.1 s per hop so each label can be read.
+- **Context-preserving zoom.** The camera centers each path node at the readable zoom, but zooms out just enough to
+  keep the previous and next path nodes on screen, so the audience sees where it came from and where it goes next.
+- **One working zoom.** The walk stays within one zoom octave around those keyframes' geometric mean, so the camera
+  glides at one working zoom instead of pumping in and out at every hop.
+
+On the gh-aw graph this keeps the camera under about 0.6 screens per second of pan and one zoom octave per second.
+A stop's frame uses the readable zoom: node labels render at the deck's body text size (the viewer's `readable`
+option, default 28 px, scaled with the slide), so a focused node reads like the slide's text; `zoom` overrides it.
+While the camera walks, the route is drawn as an accent trace that reaches each node as the camera centers it and
+stays until the next stop, and only the edges the path walks light up, never every edge among the stop's nodes.
+During a tour everything else dims further, so a dense graph's bundles fade behind the story.
+Other tour moves take 1.8 s to 6 s (1 s plus about 1.7 s per unit of fly path), well over manual zoom and pan, so an
 audience can follow the camera. `onNode(k, count)` fires as path node `k` lights up and `onArrive()` once the camera
 settles; a stop interrupted by the next press never arrives. `slide()` forwards them as `onNode(k, count, index)` and
 `onStop(stop, index)`, the hooks for sound cues. With
@@ -214,14 +230,21 @@ is loaded.
 
 ## Starter demo
 
-The starter deck's `#feature-graph` slide (`starter/deck/feature-graph.js`) shows the workflow end to end. It uses a
-SYNTHETIC package ecosystem of 2,400 nodes and 3,852 edges in eight teams. Every package and team is invented, so
-never present the numbers as measurements. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
+The starter deck's `#feature-graph` slide (`starter/deck/feature-graph.js`) shows the workflow end to end. It uses the
+REAL file-level dependency graph of github/gh-aw's Go code: 1,937 files and 11,120 call dependencies in eight package
+groups, extracted with gopls through `lsp/lsp.mjs graph --level file --no-tests` (`lsp.md`). Nodes are colored by
+package group (`groupOf`) and marked with an Octicon for their role (`ICONS`: entry point, engine, validation,
+secrets, lock file, jobs, compiler, git, GitHub APIs, network, schedule, parser, linter, console). `graph/gh-aw-go.json`
+records the gh-aw commit and server; an edge means a function in one file calls a function in the other, so calls
+through interfaces or reflection are missing. Its layout is precomputed with MDS and bundled routing (`simplify: 2`), so
 dependencies merge into trunks instead of a hairball. The slide loads `graph.js` lazily, from a neighbouring slide or on entry (see Loading), embeds
 `CracktroGraph.slide({ embed: true, precomputed, tour })`, where `tour` is the URL of a precompiled tour, `TOUR` in
-`graph/synthetic.mjs`. It starts on a zoomed-in `view` of the dense middle of the graph with nothing selected, then
-has three stops, each selecting its subject: the four hubs MSAGL's pageRank picks (`rank: 4`), the most depended-on
-package with its neighbours, and an island joined by two bridges. The last stop flies over both bridges.
+`graph/gh-aw-go.mjs`. It starts on a zoomed-in `view` of the dense middle of the graph with nothing selected, then
+follows one `gh aw compile` in five stops, each selecting its subject: the CLI path from `cmd/gh-aw/main.go` to
+`compileWorkflowFile` (`CLI_PATH`), parsing and schema validation into `pkg/parser` (`PARSE_PATH`), compiling through
+`CompileWorkflowData` to `buildJobs` (`COMPILE_PATH`), the job builder files (`nodes: JOB_FILES`), and the lock-file
+write and check (`nodes: LOCK_FILES`). The tour is `directed: true`, so the camera flies along the call edges in their
+direction, and every hop is a real edge in the snapshot.
 The slide's `STOPS` constant keeps the step count right before the tour file loads. The graph fills the entire
 window (`screen: true`), the header floats over it, and an `inset` function keeps fits and stops below the header
 and above the deck dock. It has no graph toolbar; the dock does that job. A dark scrim on the window-sized graph
@@ -230,13 +253,14 @@ path node pings as the camera lights it (`sound.tourNode`) and each stop chimes 
 (`sound.tourStop`); both are named sounds in `starter/deck.js`.
 
 ```sh
-node <skill-dir>/graph/synthetic.mjs           # re-lay out when stale (--force: always), then recompile the tour
-node <skill-dir>/graph/synthetic.mjs --check   # exits 1 when the committed layout or tour is missing or stale
+node <skill-dir>/graph/gh-aw-go.mjs           # re-lay out when stale (--force: always, about 8 minutes), then recompile the tour
+node <skill-dir>/graph/gh-aw-go.mjs --check   # exits 1 when the committed layout or tour is missing or stale
+node <skill-dir>/graph/gh-aw-go.mjs --refresh <gh-aw checkout> --tools <lsp tools>   # re-extract the snapshot with gopls first
 ```
 
 `facts()` recomputes the numbers the captions quote, and `graph/graph.test.mjs` checks that the tour, the slide, its
-`slides.md` entry, the committed layout and the compiled tour all agree with the generator. Change the seed, sizes or bridges only
-together with the story and captions. The voice track then needs rebuilding as well (voice.md).
+`slides.md` entry, the committed layout and the compiled tour all agree with the generator. After `--refresh`, re-trace `CLI_PATH`,
+`PARSE_PATH`, `COMPILE_PATH`, `JOB_FILES` and `LOCK_FILES` in the gh-aw source and update the captions together with the story. The voice track then needs rebuilding as well (voice.md).
 
 ### Small static demo
 
@@ -342,7 +366,7 @@ Force and MDS layouts scatter edges across each other, so `auto` bundles them wh
 nodes + edges, 30 s for 1,000 nodes and 1,600 edges). For massive graphs:
 
 1. **Precompute** (next section) so the audience never waits for layout and the graph appears instantly. Precomputing also makes `routing:
-   "bundled"` affordable on thousands of nodes: the starter demo bundles 3,852 edges offline in about a minute.
+   "bundled"` affordable on thousands of nodes: the starter demo bundles gh-aw's 11,120 edges offline in about 8 minutes.
    Pass `simplify: 2` (or `--simplify 2`) to keep the bundled file small; dense bundles otherwise carry thousands of
    points per edge.
 2. Only when the graph must be laid out live and is too large for bundling or splines, fall back to
@@ -350,6 +374,9 @@ nodes + edges, 30 s for 1,000 nodes and 1,600 edges). For massive graphs:
 3. Tell the story with `focus` steps. The overview shows shape, and each step zooms in on a neighborhood.
 4. Group nodes (`group`) rather than coloring them one by one, and keep groups to 8 or fewer so the palette stays
    distinguishable.
+5. Give large graphs visual traits beyond color: an Octicon `icon` per node role, assigned by rules (for code,
+   on the file path; see `lsp.md` "Build a code graph"), with about half the nodes left plain. Choose colors and
+   icons before precomputing, since both are part of the layout key.
 
 ## Precomputed layouts
 
@@ -365,7 +392,7 @@ node <skill-dir>/graph/layout.mjs old.layout.json --out <deck>/assets/graphs/dep
 The output format follows the `--out` extension (`.cgl` packed, anything else JSON) or `--format packed|json`.
 Packed layouts are about a quarter of the JSON size, and the WebGL viewer builds its geometry from them directly
 instead of parsing SVG path strings. `--precision <units>` (default `0.01`, lossless) quantizes packed coordinates;
-`0.1` is about 13% smaller again and still sub-pixel at normal zoom. Measured on the starter demo (2,400 nodes, 3,852
+`0.1` is about 13% smaller again and still sub-pixel at normal zoom. Measured on the former synthetic starter demo (2,400 nodes, 3,852
 bundled edges; `node graph/bench.mjs`, Chrome with SwiftShader, median of 9 runs, gzip transfer):
 
 | Layout | Bytes | Gzip | Viewer build | Fetch to first frame, loopback | Fetch to first frame, 40 Mbit/s |
@@ -464,7 +491,9 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), relo
   WebGL context or insufficient vertex-attribute support falls back to SVG. Explicit `renderer: "svg"` stays SVG;
   explicit `"auto"` preserves threshold-based selection (`threshold`, default 1,500 nodes + edges). SVG is crisp and inspectable. WebGL draws signed
   distance field (SDF) node shapes, line edges and arrowheads in a few draw calls, plus a culled 2D label overlay
-  (`maxLabels`, default 400; `minLabelPx`, default 9; `labels: "auto" | "always" | "never"`).
+  (`maxLabels`, default 400; `minLabelPx`, default 9; `labels: "auto" | "always" | "never"`). `readable`
+  (default 28, the deck's body text size in CSS px, or a function returning screen px) sets the zoom that tour stops
+  and `focus()` stop at, where labels match it; `slide({ readable })` measures it through the deck's current scale.
 - **Toolbar** (`controls: false` hides it; slides hide it by default because one graph fills the slide and the
   Cracktro dock already zooms, searches and goes full screen, so pass `slide({ controls: true })` to bring it back): zoom −/+, Fit, full screen ⛶, a node search (Enter cycles through matches by label or id,
   Escape clears) and a node-count and renderer label. It is styled only with the deck's `--ui-line`, `--ui-bg`,

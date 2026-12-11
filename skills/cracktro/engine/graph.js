@@ -187,7 +187,7 @@
   // Media nodes: an avatar `image`, or an `icon` in a circle, ellipse or diamond. They are a fixed size with the label
   // drawn below, outside the boundary MSAGL clips edges to, so edges meet the circle itself. An icon in a box or round
   // node is a chip: a leading icon before the label.
-  const MEDIA_SIZE = 40, ICON_PX = 16, ICON_GAP = 6, LABEL_BELOW = 22;
+  const LABEL_PX = 14, MEDIA_SIZE = 40, ICON_PX = 16, ICON_GAP = 6, LABEL_BELOW = 22;
   /** A node's shape: its own, else circle for an image node, else the layout's default. */
   const shapeOf = (n, opts = {}) => n.shape || (n.image ? "circle" : opts.shape || "box");
   const isMedia = (n, shape) => !!n.image || (!!n.icon && shape !== "box" && shape !== "round" && shape !== "point");
@@ -1186,6 +1186,9 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg:focus-visible{box-shadow:inset 0 0 0 2px var(--cg-accent)}
 .cg.drag{cursor:grabbing}
 .cg>svg,.cg>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cg .cg-tr,.cg .cg-trh{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.cg .cg-tr{stroke:var(--cg-accent);stroke-width:3.5}
+.cg .cg-trh{stroke:var(--cg-bg);stroke-opacity:.7;stroke-width:8}
 .cg .cg-e{fill:none;stroke:var(--cg-edge);stroke-opacity:var(--cg-edge-opacity);vector-effect:non-scaling-stroke;stroke-width:1.25}
 .cg .cg-a{fill:var(--cg-edge);fill-opacity:var(--cg-edge-opacity)}
 .cg .cg-cluster{fill:var(--cg-node);fill-opacity:.12;stroke:var(--cg-stroke);stroke-opacity:.55;stroke-dasharray:5 4;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
@@ -1195,6 +1198,8 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg .cg-et{fill:var(--cg-fg);font-size:12px;text-anchor:middle;dominant-baseline:central;opacity:.8;pointer-events:none;paint-order:stroke;stroke:var(--cg-bg);stroke-width:3px}
 .cg.hl .cg-e,.cg.hl .cg-a,.cg.hl .cg-n,.cg.hl .cg-t,.cg.hl .cg-et{opacity:.15}
 .cg.hl .on{opacity:1}
+.cg.cg-touring .cg-e,.cg.cg-touring .cg-a,.cg.cg-touring .cg-et{opacity:.02}
+.cg.cg-touring .on{opacity:1}
 .cg .cg-e.on{stroke:var(--cg-accent);stroke-opacity:1;stroke-width:2}
 .cg .cg-a.on{fill:var(--cg-accent);fill-opacity:1}
 .cg .cg-n.on{stroke:var(--cg-accent);stroke-width:2.5}
@@ -1353,6 +1358,8 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
    * Mounts a viewer for `layout` in `el`. Options: renderer (auto|svg|webgl), threshold, skin (name|object),
    * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), search (false removes
    * the full-screen node search), onSelect(node|null),
+   * readable (default 28: the deck's body text size in CSS px, scaled with the viewer; or a function returning screen px):
+   * tour stops and focus() zoom in until node labels render at this size, and a path stop's camera follows at it,
    * inset ({ top, bottom } in screen px, or a function of the viewer's client rect returning it): bands covered by content overlaid on the viewer
    * (a full-bleed slide's title), kept clear by fitted views and the toolbar; ignored in full screen.
    * home (a function returning a client rect, a slide's in-slide box): the first frame draws the graph as fitted in that
@@ -1420,6 +1427,21 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     if (opts.controls === false) bar.hidden = true;
     host.append(sr, bar, evBox);
     host.dataset.renderer = kind;
+    // Tour trace: the route a path stop follows, drawn in the accent color over the edges (under WebGL labels) as the
+    // camera travels it, and kept until the next stop, so the audience always sees which way the story went.
+    const traceHalo = svgEl("path", { class: "cg-trh" }), traceLine = svgEl("path", { class: "cg-tr" }), traceG = svgEl("g", {}, traceHalo, traceLine);
+    const traceSvg = svgEl("svg", { "aria-hidden": "true", class: "cg-trace", style: { pointerEvents: "none" } }, traceG);
+    if (R.canvas) R.canvas.after(traceSvg); else R.svg.before(traceSvg);
+    const trace = (pts) => {
+      const d = pts && pts.length > 1 ? "M" + pts.map(p => `${r2(p[0])},${r2(p[1])}`).join("L") : "";
+      traceHalo.setAttribute("d", d); traceLine.setAttribute("d", d);
+    };
+    const rDraw = R.draw;
+    R.draw = () => {
+      rDraw.call(R);
+      traceSvg.setAttribute("viewBox", `0 0 ${r2(W)} ${r2(H)}`);
+      traceG.setAttribute("transform", `translate(${r2(W / 2 - cam.x * cam.k)},${r2(H / 2 - cam.y * cam.k)}) scale(${cam.k})`);
+    };
     let lastQuery = "", matchAt = -1;
     search.addEventListener("keydown", (e) => {
       e.stopPropagation();
@@ -1537,26 +1559,51 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     };
     // Nothing selected draws the graph in its unselected (dimmed) state rather than lighting every node.
     const NONE = new Set();
-    const highlight = () => { R.highlight(active() || NONE, picked || selected); draw(); };
+    let edgeMap = null;
+    const edgeOf = (a, b) => {
+      if (!edgeMap) { edgeMap = new Map(); edges.forEach((e, i) => { const k = index.get(e.source) + ">" + index.get(e.target); if (!edgeMap.has(k)) edgeMap.set(k, i); }); }
+      return edgeMap.get(a + ">" + b) ?? edgeMap.get(b + ">" + a) ?? -1;
+    };
+    // tourEdges: while a tour stop is lit, the only edges it lights (the path it walks), kept across redraws.
+    let tourEdges = null;
+    const highlight = () => { const set = active(); R.highlight(set || NONE, picked || selected, set && set === focusSet && touring ? tourEdges || undefined : undefined); draw(); };
 
     // camera
     let anim = 0;
-    // Tour moves are much slower than direct manipulation so the audience can follow where the camera goes: a base
-    // glide plus time per zoom octave and per screen panned (at the wider zoom), so a deep zoom never snaps.
-    const tourDur = (a, c) => {
-      const z = Math.abs(Math.log2(c.k / a.k)), d = Math.hypot(c.x - a.x, c.y - a.y) * Math.min(a.k, c.k) / Math.max(W, H, 1);
-      return clamp(2200 + 900 * z + 600 * d, 2200, 6000);
-    };
-    const setCam = (c, animate, dur = 450, done) => {
+    // Tour motion rules (van Wijk and Nuij): perceived speed is constant along the fly path, so time grows with its
+    // length S (about one unit per e-fold of zoom or screen panned). TOUR_MS_PER_S sets that speed, slower than direct
+    // manipulation so the audience can follow; a base glide keeps short moves from snapping, a cap keeps long ones short.
+    const TOUR_MS_PER_S = 1700, TOUR_HOP_MS = 1100, TOUR_ACCEL_MS = 900;
+    const tourDur = (a, c) => clamp(1000 + TOUR_MS_PER_S * flyCam(a, c).S, 1800, 6000);
+    const setCam = (c, animate, dur = 450, done, fly = false) => {
       root.cancelAnimationFrame?.(anim);
       if (!animate || reduced || !root.requestAnimationFrame) { cam = c; draw(); done?.(); return; }
-      const a = { ...cam };
-      run([{ dur, at: (e) => { cam = e === 1 ? c : lerpCam(a, c, e); if (e === 1) done?.(); } }]);
+      const a = { ...cam }, f = fly ? flyCam(a, c) : (e) => lerpCam(a, c, e);
+      run([{ dur, at: (e) => { cam = e === 1 ? c : f(e); if (e === 1) done?.(); } }]);
     };
     const ease = (p) => p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
     // Zoom interpolates in log space so a large zoom change feels uniform.
     const lerpCam = (a, c, e) => ({ x: a.x + (c.x - a.x) * e, y: a.y + (c.y - a.y) * e, k: Math.exp(Math.log(a.k) + (Math.log(c.k) - Math.log(a.k)) * e) });
-    /** Plays eased legs [{ dur (ms), at(e) }] back to back on one animation frame loop; at(1) always runs. */
+    // Fly-to (van Wijk and Nuij's smooth zoom and pan, as in Google Earth): zooms out enough to keep both ends in view,
+    // pans, then zooms in. Returns e -> camera with S, the path length (about one unit per e-fold of zoom).
+    const flyCam = (a, c) => {
+      const rho = Math.SQRT2, r2 = 2, r4 = 4, V = Math.max(W, H, 1);
+      const w0 = V / a.k, w1 = V / c.k, dx = c.x - a.x, dy = c.y - a.y, d2 = dx * dx + dy * dy;
+      if (d2 < 1e-12 * w0 * w0) {
+        const S = Math.abs(Math.log(w1 / w0)) / rho, f = (e) => lerpCam(a, c, e);
+        f.S = S; return f;
+      }
+      const d1 = Math.sqrt(d2);
+      const b0 = (w1 * w1 - w0 * w0 + r4 * d2) / (2 * w0 * r2 * d1), b1 = (w1 * w1 - w0 * w0 - r4 * d2) / (2 * w1 * r2 * d1);
+      const q0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), q1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1), S = (q1 - q0) / rho;
+      const f = (e) => {
+        if (e >= 1) return { ...c };
+        const s = e * S, u = w0 / (r2 * d1) * (Math.cosh(q0) * Math.tanh(rho * s + q0) - Math.sinh(q0));
+        return { x: a.x + u * dx, y: a.y + u * dy, k: V / (w0 * Math.cosh(q0) / Math.cosh(rho * s + q0)) };
+      };
+      f.S = S; return f;
+    };
+    /** Plays eased legs [{ dur (ms), at(e), linear? }] back to back on one animation frame loop; at(1) always runs. */
     const run = (legs) => {
       let i = 0, t0 = root.performance.now();
       const step = (t) => {
@@ -1566,22 +1613,22 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
           if (++i === legs.length) { R.draw(); return; }
           t0 += legs[i - 1].dur; p = (t - t0) / legs[i].dur;
         }
-        legs[i].at(ease(clamp(p, 0, 1)));
+        legs[i].at(legs[i].linear ? clamp(p, 0, 1) : ease(clamp(p, 0, 1)));
         R.draw();
         anim = root.requestAnimationFrame(step);
       };
       anim = root.requestAnimationFrame(step);
     };
     /**
-     * Plays one compiled tour stop (tourSync / tour): frames its box and lights its nodes. A path stop with a route first
-     * closes in on the route's start, follows the MSAGL edge curves at constant speed while lighting each path node as the
-     * camera reaches it, then pulls back to the stop's frame. Reduced motion (or animate: false) jumps to the final view.
+     * Plays one compiled tour stop (tourSync / tour): frames its box and lights its nodes. A path stop with a route flies
+     * through one camera keyframe per path node (pathKeys), growing the trace along the MSAGL edge curves and lighting
+     * each node as the camera centers it, then settles on the stop's frame, all in one continuous flight. Reduced motion (or animate: false) jumps to the final view.
      * o.onNode(k, count) fires as the camera lights path node k; o.onArrive() fires once the camera settles on the stop
      * (immediately without animation), never for a stop interrupted by another.
      */
     function playStop(st, o = {}) {
       root.cancelAnimationFrame?.(anim);
-      selected = -1; hover = -1; touring = true;
+      selected = -1; hover = -1; touring = true; trace(null); tourEdges = null;
       const ids = (st.nodes || []).map(id => index.get(String(id))).filter(i => i != null);
       const sel = (st.select || []).map(id => index.get(String(id))).filter(i => i != null);
       picked = sel.length ? new Set(sel) : null;
@@ -1590,33 +1637,81 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       const animate = o.animate !== false;
       // A stop's view is the whole viewer, overlays included, so it ignores insets and padding.
       const shown = st.view && fitCamera(st.view, W, H, 0, 64);
-      if (!ids.length) { focusSet = picked; highlight(); const c = shown || fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom); setCam(c, animate, tourDur(cam, c), o.onArrive); return; }
-      const end = shown || fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, st.zoom ?? o.zoom ?? 2, barSpace(), insets().bottom);
+      if (!ids.length) { focusSet = picked; highlight(); const c = shown || fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom); setCam(c, animate, tourDur(cam, c), o.onArrive, true); return; }
+      // Stops zoom in no further than the readable zoom, where labels match the deck's body text.
+      const kRead = st.zoom ?? o.zoom ?? readK();
+      const end = shown || fitCamera(st.frame, W, H, st.padding ?? o.padding ?? 80, kRead, barSpace(), insets().bottom);
       // Path nodes first: label culling keeps the earliest labels, so a path's ends stay named inside a large group.
       const all = new Set([...(st.path || []).map(id => index.get(String(id))).filter(i => i != null), ...ids, ...sel]), route = st.route;
-      if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { focusSet = all; highlight(); setCam(end, animate, tourDur(cam, end), o.onArrive); return; }
-      const path = (st.path || []).map(id => index.get(String(id))), marks = st.marks || [];
-      const near = { x: route[0][0], y: route[0][1], k: clamp(end.k * 3, end.k, Math.max(end.k, st.zoom ?? o.zoom ?? 2)) };
-      const at = (u) => { const f = u * (route.length - 1), j = Math.min(route.length - 2, Math.floor(f)), r = f - j; return [route[j][0] + (route[j + 1][0] - route[j][0]) * r, route[j][1] + (route[j + 1][1] - route[j][1]) * r]; };
+      // A path stop lights only the edges it walks, never every edge among its nodes (a hub's fan reads as spaghetti).
+      const walked = (n) => {
+        const p = (st.path || []).map(id => index.get(String(id))), out = new Set();
+        for (let k = 1; k < Math.min(n, p.length); k++) { const e = edgeOf(p[k - 1], p[k]); if (e >= 0) out.add(e); }
+        return out;
+      };
+      const walkedAll = st.path && st.path.length > 1 ? walked(Infinity) : undefined;
+      tourEdges = walkedAll || null;
+      if (!route || route.length < 2 || !animate || reduced || !root.requestAnimationFrame) { if (route) trace(route); focusSet = all; highlight(); setCam(end, animate, tourDur(cam, end), o.onArrive, true); return; }
+      const path = (st.path || []).map(id => index.get(String(id))).filter(i => i != null);
+      const marks = path.map((_, k) => st.marks?.[k] ?? (path.length > 1 ? k / (path.length - 1) : 1));
+      const at = (u) => { const f = clamp(u, 0, 1) * (route.length - 1), j = Math.min(route.length - 2, Math.floor(f)), r = f - j; return [route[j][0] + (route[j + 1][0] - route[j][0]) * r, route[j][1] + (route[j + 1][1] - route[j][1]) * r]; };
       let lit = -1;
       const light = (u) => {
         let n = 0;
-        while (n < path.length && (marks[n] ?? 1) <= u + 1e-9) n++;
-        if (n !== lit) { for (let k = Math.max(lit, 0); k < n; k++) o.onNode?.(k, path.length); lit = n; focusSet = new Set(path.slice(0, Math.max(1, n))); R.highlight(focusSet, picked || -1); }
+        while (n < path.length && marks[n] <= u + 1e-9) n++;
+        if (n !== lit) { for (let k = Math.max(lit, 0); k < n; k++) o.onNode?.(k, path.length); lit = n; focusSet = new Set(path.slice(0, Math.max(1, n))); tourEdges = walked(n); R.highlight(focusSet, picked || -1, tourEdges); }
       };
-      const a = { ...cam };
-      // Constant on-screen speed (about 250 px/s at the follow zoom), clamped so short hops still read and long ones end.
-      const ms = clamp((st.length || 0) * near.k / 0.25, 3000, 9000);
-      run([
-        { dur: tourDur(a, near), at: (e) => { cam = lerpCam(a, near, e); if (lit < 0) light(0); } },
-        { dur: ms, at: (e) => { const [x, y] = at(e); cam = { x, y, k: near.k }; light(e); } },
-        { dur: tourDur(near, end), at: (e) => { cam = lerpCam(near, end, e); if (e === 1) { focusSet = all; R.highlight(all, picked || -1); o.onArrive?.(); } } },
-      ]);
+      const keys = pathKeys(path, kRead, end.k);
+      // One continuous flight: overview -> each path node -> the stop's frame. Each hop is a van Wijk fly whose time is
+      // proportional to its length (constant perceived speed, never under TOUR_HOP_MS so each label can be read), and a
+      // single accelerate / cruise / decelerate profile spans the whole flight, so the camera never stops mid-route.
+      const hops = [cam, ...keys, end].slice(1).map((c, h, list) => {
+        const f = flyCam(h ? list[h - 1] : { ...cam }, c);
+        return { f, ms: Math.max(TOUR_HOP_MS, TOUR_MS_PER_S * f.S) };
+      });
+      const D = hops.reduce((t, h) => t + h.ms, 0), A = Math.min(TOUR_ACCEL_MS, D / 2), T = D + A;
+      // Trapezoidal velocity: position (in cruise ms) after t ms, ramping up over A ms and down over the last A.
+      const pos = (t) => t < A ? t * t / (2 * A) : t <= T - A ? t - A / 2 : D - (T - t) ** 2 / (2 * A);
+      run([{ dur: T, linear: true, at: (e) => {
+        let d = e >= 1 ? D : pos(e * T), h = 0;
+        while (h < hops.length - 1 && d > hops[h].ms) d -= hops[h++].ms;
+        const g = clamp(d / hops[h].ms, 0, 1);
+        cam = hops[h].f(g);
+        // Hop h ends on path node h, so the trace reaches each node as the camera centers it.
+        const u = h === 0 ? 0 : h >= path.length ? 1 : marks[h - 1] + (marks[h] - marks[h - 1]) * g;
+        const [x, y] = at(u), f = u * (route.length - 1);
+        trace(u >= 1 ? route : [...route.slice(0, Math.floor(f) + 1), [x, y]]);
+        light(u);
+        if (e >= 1) { focusSet = all; tourEdges = walkedAll || null; R.highlight(all, picked || -1, walkedAll); o.onArrive?.(); }
+      } }]);
     }
+    /**
+     * Camera keyframes for a path walk, one centered on each path node. Each zooms in as far as the readable zoom but no
+     * further than keeps the previous and next path nodes on screen (the audience always sees where the camera comes
+     * from and goes next), and never below the stop's own frame. The whole walk then stays within one zoom octave around
+     * the keys' geometric mean, so the camera glides at one working zoom instead of pumping in and out at every hop.
+     */
+    const pathKeys = (path, kRead, kMin) => {
+      const pad = 0.38, keys = path.map((i, k) => {
+        const n = nodes[i], near = [path[k - 1], path[k + 1]].filter(j => j != null).map(j => nodes[j]);
+        let z = kRead;
+        for (const m of near) {
+          const dx = Math.abs(m.x - n.x) + m.w / 2, dy = Math.abs(m.y - n.y) + m.h / 2;
+          z = Math.min(z, pad * W / Math.max(dx, 1e-6), pad * H / Math.max(dy, 1e-6));
+        }
+        return { x: n.x, y: n.y, k: Math.max(Math.min(z, kRead), Math.min(kMin, kRead)) };
+      });
+      const mid = Math.exp(keys.reduce((t, c) => t + Math.log(c.k), 0) / Math.max(1, keys.length));
+      for (const c of keys) c.k = clamp(c.k, mid / Math.SQRT2, Math.min(kRead, mid * Math.SQRT2));
+      return keys;
+    };
     const toWorld = (sx, sy) => [(sx - W / 2) / cam.k + cam.x, (sy - H / 2) / cam.k + cam.y];
     // The toolbar floats over the top edge; fitted views start below it.
     // Insets and fitting work in screen px; scaled decks (a transformed slide) need `scale` to place DOM chrome.
     const scale = () => (host.offsetWidth ? W / host.offsetWidth : 1) || 1;
+    // Readable zoom: label text (LABEL_PX world units) renders at the deck's body text size on screen.
+    const readPx = () => Math.max(1, typeof opts.readable === "function" ? +opts.readable() || 0 : (opts.readable ?? 28) * scale());
+    const readK = () => readPx() / LABEL_PX;
     const barSpace = () => insets().top + (bar.hidden ? 0 : 44 * scale());
     const insets = () => {
       const i = fsOverlay ? null : typeof opts.inset === "function" ? opts.inset(host.getBoundingClientRect()) : opts.inset;
@@ -1646,7 +1741,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     const frame = (set, o = {}) => {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const i of set) { const n = nodes[i]; x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2); }
-      setCam(fitCamera({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, W, H, o.padding ?? 80, o.zoom ?? 2, barSpace(), insets().bottom), o.animate !== false);
+      setCam(fitCamera({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, W, H, o.padding ?? 80, o.zoom ?? readK(), barSpace(), insets().bottom), o.animate !== false);
     };
     const zoomAt = (f, sx = W / 2, sy = H / 2) => {
       root.cancelAnimationFrame?.(anim);
@@ -1892,11 +1987,11 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
         // W and H are screen px; the viewBox maps them onto the (possibly transform-scaled) host.
         resize() { svg.setAttribute("viewBox", `0 0 ${r2(W)} ${r2(H)}`); },
         draw() { g.setAttribute("transform", `translate(${r2(W / 2 - cam.x * cam.k)},${r2(H / 2 - cam.y * cam.k)}) scale(${cam.k})`); },
-        highlight(set, sel) {
-          host.classList.toggle("hl", !!set);
+        highlight(set, sel, eSet) {
+          host.classList.toggle("hl", !!set); host.classList.toggle("cg-touring", !!set && touring);
           const on = (el, v) => el && el.classList.toggle("on", v);
           nodes.forEach((_, i) => { const v = !!set && set.has(i); on(nEls[i], v); on(tEls[i], v); on(iEls[i], v); nEls[i].classList.toggle("sel", isSel(sel, i)); });
-          edges.forEach((e, i) => { const v = !!set && set.has(index.get(e.source)) && set.has(index.get(e.target)); on(eEls[i], v); on(aEls[i], v); on(etEls[i], v); });
+          edges.forEach((e, i) => { const v = !!set && (eSet ? eSet.has(i) : set.has(index.get(e.source)) && set.has(index.get(e.target))); on(eEls[i], v); on(aEls[i], v); on(etEls[i], v); });
         },
         destroy() { svg.remove(); },
       };
@@ -2041,12 +2136,14 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           readColors(); edgeColors(); fillStrokes();
           if (!lost) { gl.bindBuffer(gl.ARRAY_BUFFER, B.nc); gl.bufferSubData(gl.ARRAY_BUFFER, 0, nC); atlas.theme(); }
         },
-        highlight(set, sel) {
-          hlSet = set; dim = set ? 1 : 0;
+        highlight(set, sel, eSet) {
+          // A tour dims the rest harder, so the toured nodes and edges stand out of a dense graph's bundles.
+          hlSet = set; dim = set ? touring ? 1.165 : 1 : 0;
           const lh = new Float32Array(lineEdge.length), th = new Float32Array(triEdge.length), nh = new Float32Array(nodes.length * 6);
           if (set) {
             const eon = new Uint8Array(edges.length);
-            for (const i of set) for (const ei of eAdj[i]) { const e = edges[ei]; if (set.has(index.get(e.source)) && set.has(index.get(e.target))) eon[ei] = 1; }
+            if (eSet) for (const ei of eSet) eon[ei] = 1;
+            else for (const i of set) for (const ei of eAdj[i]) { const e = edges[ei]; if (set.has(index.get(e.source)) && set.has(index.get(e.target))) eon[ei] = 1; }
             lineEdge.forEach((ei, j) => { lh[j] = eon[ei]; }); triEdge.forEach((ei, j) => { th[j] = eon[ei]; });
             for (const i of set) nh.fill(isSel(sel, i) ? 2 : 1, i * 6, i * 6 + 6);
           }
@@ -2230,7 +2327,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         ctx.clearRect(0, 0, W, H);
         if (opts.labels === "never") return;
         const minPx = opts.minLabelPx ?? 9, max = opts.maxLabels ?? 400;
-        const px = 14 * cam.k;
+        const px = LABEL_PX * cam.k, cap = Math.max(28, readPx());
         const always = opts.labels === "always";
         if (!always && px < minPx && !hlSet) return;
         const x0 = cam.x - W / 2 / cam.k, x1 = cam.x + W / 2 / cam.k, y0 = cam.y - H / 2 / cam.k, y1 = cam.y + H / 2 / cam.k;
@@ -2242,11 +2339,11 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           if (!hlSet || !hlSet.has(i)) list.push(i);
         }
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.font = `${clamp(px, 10, 28)}px ${C.font}`;
+        ctx.font = `${clamp(px, 10, cap)}px ${C.font}`;
         ctx.lineWidth = 3; ctx.lineJoin = "round";
         ctx.strokeStyle = C.halo;
         ctx.fillStyle = C.fg;
-        const fh = clamp(px, 10, 28), taken = [];
+        const fh = clamp(px, 10, cap), taken = [];
         for (const i of list.slice(0, max)) {
           const n = nodes[i]; if (!n.label || n.shape === "point" && !(hlSet && hlSet.has(i))) continue;
           const sx = (n.x - cam.x) * cam.k + W / 2, sy = (n.y - cam.y) * cam.k + H / 2;
@@ -2277,7 +2374,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         const list = (ids == null ? [] : [].concat(ids)).flatMap(id => id && typeof id === "object"
           ? nodes.flatMap((n, i) => n.group != null && String(n.group) === String(id.group) ? [i] : [])
           : [index.get(String(id))]).filter(i => i != null);
-        selected = -1; picked = null; touring = false;
+        selected = -1; picked = null; touring = false; trace(null);
         if (!list.length) { focusSet = null; highlight(); if (o.fit !== false) fit(true); return; }
         const set = new Set(list);
         if (o.neighbors) for (const i of list) for (const j of adj[i]) set.add(j);
@@ -2338,7 +2435,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
   /**
    * A deck slide that lays out (or loads) a graph on first entry and mounts a viewer.
    * o: { id, title, graph | layout | precomputed | src (see resolve()), options (layout options), skin, renderer, threshold, story: [{ focus, neighbors,
-   *      caption, zoom }], tour (a tour spec, compiled tour or its URL; see tour(); replaces story),
+   *      caption, zoom }], readable (default 28: the deck's body text size in px; tours zoom until labels match it), tour (a tour spec, compiled tour or its URL; see tour(); replaces story),
    *      onStop(stop, index) when the camera settles on a tour stop, onNode(k, count, index) as a stop's path lights node k
    *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), screen (true: while the
    *      slide is active the viewer fills the whole window, under the slide's content and the deck chrome; a number n:
@@ -2403,7 +2500,9 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       if (!v) status.textContent = "Laying out graph…";
       const data = await prefetch();
       status.textContent = "";
-      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, home: Number.isFinite(o.screen) ? slot : undefined });
+      // Labels at a focused node match the slide's body text, measured through the deck's current scale.
+      const readable = () => (o.readable ?? 28) * ((el.getBoundingClientRect().width / el.offsetWidth) || 1);
+      if (!v) v = view(box, data, { readable, skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, home: Number.isFinite(o.screen) ? slot : undefined });
       // The first state shows at once: the tour opens in it rather than flying in from the fitted graph.
       apply(false);
       return v;

@@ -184,8 +184,8 @@ worker, switches to WebGL for thousands of nodes and edges, bundles edges into t
 captions (`graph.md`). Below about 40 nodes, lay out a static diagram instead (`diagram-layout.md`). When the artwork
 is already composed, keep its positions and route only the connectors at design time; bundle paths that share a
 channel and compare the result with plain splines. For flow
-volume use `sankey`, and for strict nesting `tree-diagram` or `treemap`. Examples: the starter's `#feature-graph` (2,400 SYNTHETIC
-packages: overview → most depended-on package → an island joined by two bridges). Evidence: no direct study [H].
+volume use `sankey`, and for strict nesting `tree-diagram` or `treemap`. Examples: the starter's `#feature-graph` (gh-aw's 1,937
+Go files: overview → pageRank hubs → most-called file → a call path from main to the compiler). Evidence: no direct study [H].
 
 **Timeline** (`timeline`). Data: dated events, durations or milestones. Objective: sequence, gaps and the
 moment things changed. Strengths: position along time is familiar; events can carry cards. Limits: dense
