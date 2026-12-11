@@ -42,7 +42,7 @@ regenerable by `evidence.mjs`, never hand-maintained.
 - `mark`: 1 to 4 absolute line numbers carrying the slide's point; `note`: one sentence on what they do.
 - Placement: attach `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) to the flow node (`aw.agent`, a person or `aw.box`) that represents the source: `aw.box({ ..., evidence: {...} })`. Clicking the node (dashed halo) opens the panel, so each claim carries its proof in context; give each node its own excerpt rather than one per slide. If the slide has no flow, draw the node the claim is about (the workflow's agent, its safe output) before reaching for a button; otherwise place `CracktroDeck.evidence(cfg)` beside the claim, or on the demo step that makes it (Patch to PR). Do not add the deprecated slide `evidence` field; when touching a slide that has one, move it onto its node.
 - Captions don't change, so no voice rebuild; add `show evidence` to the slide's Keywords in `slides.md`.
-- Math: an excerpt is quoted, never computed. When a node's `tooltip.math`, its `note` or the claim beside it states a formula, threshold or derived number, prove it in the slide's companion Lean file and check it (`../lean.md`).
+- Math: an excerpt is quoted, never computed. When a node's `tooltip.math`, its `note` or the claim beside it states a formula, threshold or derived number, formalize it in Lean and review it against the slide and code (section 6).
 
 ## 2. Add a panel
 
@@ -114,9 +114,38 @@ It ranks candidates by outcome, then excerpt quality:
 
 It skips noise titles (`[WIP]`, `[aw]` failure reports, `: work in progress`, `: completed` run trackers, smoke and failed runs) and picks a 1–8 line window before the footer that is public-safe: no URLs, `@handles`, 40-hex SHAs, HTML or entities, images, tables, code fences, `github/<slug>` text, `who:` or any contributor login (`repos/$REPO/contributors`). `--apply` turns the excerpt into the best item, keeps the old file excerpt (with its `note`) as `source`, keeps the panel title and adds the item link to the `talk.spec.ts` tuple. Picks run in deck order and never reuse an item or an identical excerpt on two slides. Then review every applied excerpt by eye (people, tone, does it carry the slide's claim); re-run from a clean `deck.js` with `--skip` listing rejected item hrefs, or workflow ids whose slides keep the file excerpt (`--skip dev`: the workflow's purpose changed since its items), and keep the file excerpt where nothing qualifies. Set `note` to one sentence on the outcome.
 
-## 6. Validation
+## 6. Formalize evidence math in Lean
+
+Evidence that carries math (a tooltip `math`, a `note` or outcome pill with a
+rate, share or threshold, a derived figure beside the excerpt, a story ledger
+`derived_from` entry) is not done until it is proved and reviewed
+([Verify slide math with Lean](../lean.md)):
+
+1. **List** every formula and derived number the slide's evidence shows, with
+   its intent quote and the code `path:line` that computes or renders it
+   (refresh script, `deck.js` baseline, `CracktroDeck.math` source).
+2. **Formalize** each in the slide's companion `<slide-id>.lean`: a `def` that
+   mirrors the code (rounding, clamping and integer division included) and a
+   `theorem` per claim, commented with `-- intent:` and `-- code:`.
+3. **Check** with `lean <slide-id>.lean`: exit 0, no warnings, no `sorry`,
+   `admit`, `native_decide` or unproved `axiom`.
+4. **Review** intent, Lean and code side by side (`../lean.md` "Review intent,
+   Lean and code"): variables and units, formula and rounding, boundaries and
+   edge cases, baseline values, theorem strength. Fix mismatches in the owning
+   layer; never weaken a theorem or reword the slide just to pass.
+5. **Record** the Lean file in the ledger entry's `proof` field and report, per
+   formula, the theorem name, the code location and whether all three agree.
+
+Pure counts quoted from a query or an item body need no proof; their query is
+their source. Re-run steps 3 and 4 whenever `repin`, `mine --apply` or a data
+refresh changes a quoted number, a baseline or the code that computes it.
+
+## 7. Validation
 
 - `node --check "$DECK_DIR/deck.js"`; the check above exits 0.
+- Every evidence formula has a checked Lean theorem and a passing intent/Lean/code
+  review (section 6); if Lean is unavailable, report those claims as unverified,
+  separately from checks that passed.
 - Preview loop: open the slide, click each evidence node (or button), confirm highlighted lines and that the link lands on them in code view; the console shows no slide `evidence` deprecation warning.
 - Run the host's evidence browser tests, if configured, when the browser can run.
 - Story dossiers are separate: `node "$SKILL_DIR/story/check.mjs"` uses optional
