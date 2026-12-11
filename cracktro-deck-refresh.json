@@ -1,0 +1,17 @@
+{
+  "last_reviewed_commit": "3d85042baee082052e82f0a7e8dd58262b65bc3d",
+  "entries": [
+    {
+      "date_utc": "2026-12-11",
+      "range": "3d85042 (only commit under skills/cracktro; history is a single squashed commit, so the 25 h window covers the whole tree)",
+      "classified": [
+        {"item": "feature-simulation Summary names a SetAgents RPC; simulator exposes generic Input RPC", "class": "stale"},
+        {"item": "feature-simulation caption says four agents drain the queue; own rates already drain with three (3.75/h > 3/h)", "class": "stale"},
+        {"item": "kiosk-captions-and-voice Summary/Reading say 35 s and 88 words; captions are 94 words, chart formula gives about 38 s", "class": "stale"},
+        {"item": "release, timer, caption, keyboard and share claims checked against runtime.js and release.yml", "class": "none"}
+      ],
+      "slides_touched": ["feature-simulation", "kiosk-captions-and-voice"],
+      "outcome": "PR branch cracktro-deck-refresh-2026-12-11: slides.md only; scaffold and story tests pass; fast suite 569 pass, 12 Chromium tests blocked by sandbox; Rank for kiosk-captions-and-voice now stale (not re-ranked); voice clip for changed captions not rebuilt"
+    }
+  ]
+}
