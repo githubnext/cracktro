@@ -33,7 +33,7 @@ For every slide: navigate with the deck's own `go()`, wait `--settle` (1300 ms, 
 | `--max-tour-growth-elements` (100), `-listeners` (50), `-intervals` (0), `-heap-mb` (4) | Smallest per-tour increase after GC across revisits | Leaks on re-entry |
 | `page-errors` (0) | Uncaught page exceptions | Broken slide code |
 
-Attribution: an in-page probe wraps timers, `requestAnimationFrame` and each slide's `enter`/`tick`/`onNext`/`onPrev`/`onKey`, so work is charged to the slide that started it; the runtime's own frame loop is exempt.
+Attribution: an in-page probe wraps timers, `requestAnimationFrame` and each slide's `enter`/`tick`/`onNext`/`onPrev`/`onKey`, so work is charged to the slide that started it; the runtime's own frame loop is exempt. The browser test uses a long, finite Web Animation to verify offscreen attribution because the runtime caps infinite loops before the sample.
 
 Thresholds are runaway bounds, not tuning targets. Change a default only with measured evidence in the same PR; never raise one to pass a regression. Use flags only to make a slow or emulated environment run reliably (e.g. `--settle`), and say so.
 
