@@ -34,4 +34,12 @@ fi
 
 node skills/cracktro/scaffold.mjs
 
-find skills .github/scripts -name '*.test.mjs' "$@" -exec node --test {} +
+if [ "$suite" = fast ]; then
+  # Keep real-browser tests and CPU benchmarks away from parallel load.
+  find skills .github/scripts -name '*.test.mjs' "$@" ! -name '*.browser.test.mjs' ! -name 'bench.test.mjs' \
+    -exec node --test {} +
+  find skills .github/scripts -name '*.test.mjs' "$@" \( -name '*.browser.test.mjs' -o -name 'bench.test.mjs' \) \
+    -exec node --test --test-concurrency=1 {} +
+else
+  find skills .github/scripts -name '*.test.mjs' "$@" -exec node --test {} +
+fi

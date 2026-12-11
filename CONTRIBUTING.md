@@ -29,7 +29,9 @@ its captions, rebuild the affected clip and commit it with the updated voice ind
 as described in [voice.md](skills/cracktro/voice.md#voice-folder-outside-the-deck).
 Performance test files are named
 `perf.test.mjs` or `*.perf.test.mjs`; all other `*.test.mjs` files belong to
-the fast suite.
+the fast suite. The fast runner executes `*.browser.test.mjs` and
+`bench.test.mjs` files one at a time, after the parallel tests, so other test
+processes do not compete with Chrome or skew benchmark timings.
 
 The CI workflow runs the fast suite on pull requests and pushes to `main`; the
 separate Performance workflow runs the performance suite only on pushes to

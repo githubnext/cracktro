@@ -49,6 +49,8 @@ test("CI test runner selects suites, generates the demo, and propagates failures
     'export const findChrome = () => process.env.FIXTURE_NO_CHROME ? undefined : "/fixture/chrome";'
   );
   const fast = join(dir, "skills/cracktro/fixture.test.mjs");
+  const browser = join(dir, "skills/cracktro/fixture.browser.test.mjs");
+  const bench = join(dir, "skills/cracktro/bench.test.mjs");
   const perf = join(dir, "skills/cracktro/fixture.perf.test.mjs");
   const legacyPerf = join(dir, "skills/cracktro/perf/perf.test.mjs");
   writeFileSync(fast, `
@@ -67,6 +69,23 @@ test("CI test runner selects suites, generates the demo, and propagates failures
   const fastSuccess = run();
   assert.equal(fastSuccess.status, 0, fastSuccess.stdout + fastSuccess.stderr);
   assert.doesNotMatch(fastSuccess.stdout, /perf failure/);
+
+  writeFileSync(browser, "");
+  writeFileSync(bench, "");
+  writeFileSync(join(dir, "node"), '#!/bin/sh\nprintf "%s\\n" "$*"\n', { mode: 0o755 });
+  const isolated = run(["fast"], { PATH: `${dir}:${env.PATH}` });
+  assert.equal(isolated.status, 0, isolated.stderr);
+  const relative = name => `skills/cracktro/${name}`;
+  const [scaffold, parallel, serial, ...extra] = isolated.stdout.trim().split("\n");
+  assert.equal(scaffold, relative("scaffold.mjs"));
+  assert.equal(parallel, `--test ${relative("fixture.test.mjs")}`);
+  assert.deepEqual(serial.split(" ").slice(0, 2), ["--test", "--test-concurrency=1"]);
+  assert.deepEqual(serial.split(" ").slice(2).sort(), [relative("bench.test.mjs"), relative("fixture.browser.test.mjs")]);
+  assert.deepEqual(extra, []);
+  writeFileSync(browser, 'import { test } from "node:test"; test("browser failure", () => { throw new Error("browser failure"); });');
+  const browserFailure = run(["fast"]);
+  assert.notEqual(browserFailure.status, 0);
+  assert.match(browserFailure.stdout, /browser failure/);
 
   writeFileSync(fast, 'import { test } from "node:test"; test("fast failure", () => { throw new Error("fast failure"); });');
   writeFileSync(perf, `
@@ -87,7 +106,7 @@ test("CI test runner selects suites, generates the demo, and propagates failures
   assert.equal(perfSuccess.status, 0, perfSuccess.stdout + perfSuccess.stderr);
   assert.ok(existsSync(join(dir, "perf-ran")));
   assert.ok(existsSync(join(dir, "legacy-perf-ran")));
-  assert.doesNotMatch(perfSuccess.stdout, /fast failure/);
+  assert.doesNotMatch(perfSuccess.stdout, /fast failure|browser failure|bench\.test\.mjs/);
 
   const fastFailure = run(["fast"]);
   assert.notEqual(fastFailure.status, 0);
