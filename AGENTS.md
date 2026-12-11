@@ -20,3 +20,8 @@ For this repository, Cracktro itself means the skill implementation in
   Explain how agents should migrate existing decks or integrations.
 - Report tests that were blocked by environment prerequisites separately from
   tests that passed.
+- When using Playwright CLI for browser work, install its agent skill locally
+  from the repository root if it is missing:
+  `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 playwright-cli install --skills=agents`.
+  Follow [macOS browser setup](CONTRIBUTING.md#macos-browser-setup) to preinstall
+  the CLI and Chromium before sandboxed work. Do not commit the installed skill.
