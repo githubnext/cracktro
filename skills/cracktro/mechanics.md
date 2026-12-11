@@ -640,6 +640,31 @@ differs from the loaded one reloads the deck on the new link; a jump out of
 the tour keeps the loaded engine until X. PDF/video export of another tour
 uses the loaded engine. An unknown engine warns and fixes nothing.
 
+### Slide locks
+
+Set `lock` on a slide returned by `build()` or supplied through
+`config.slides`. Give it a stable `id` (registered modules inherit theirs).
+Choose one or combine them; all configured requirements must be met:
+
+- `lock: { notBefore: "2027-12-01" }`: opens at midnight UTC on December 1,
+  for example as one day in an Advent calendar.
+- `lock: { afterSlides: ["intro", "example"] }`: opens after both slides have
+  been shown unlocked, in any order. No tour is required.
+- `lock: { tour: "intro" }`: opens after every stop has been visited in the
+  named tour. Jumping to the last stop alone does not count.
+
+A locked slide keeps its navigation slot but shows a padlock, the unlock
+requirements, and a **Start tour** button when applicable. Required slide
+visits and completed tours are saved for that deck page in the current browser.
+An unfinished tour survives detours but not a page reload. When progress
+unlocks content, the deck reloads on the current slide. Reload a deck left open
+across a date boundary to pick up newly available slides.
+
+Reading mode, search, captions, voice, and captures/exports use the placeholder
+while the slide is locked. This is a presentation gate, not access control:
+the slide builders and public deck assets still ship to the browser. Do not
+publish confidential or embargoed content behind a slide lock.
+
 S opens sharing (links, embed, PDF and video). Kiosk launch links open a
 gesture-gated lobby before starting audio/fullscreen. K rotates main-line
 slides; captions and voice are optional integrations. P opens a linked

@@ -18,11 +18,17 @@ declare namespace CracktroDeck {
   /** `steps[k - 1]` describes in-slide step k (slides.md `#### Steps`), announced when the step settles. */
   type ReadingIndex = Record<string, ReadingSlide & { heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[] }>;
 
+  /** A presentation gate, not access control. When both fields are set, both must be satisfied. */
+  type SlideLock = { tour?: string; notBefore?: string; afterSlides?: readonly string[] } &
+    ({ tour: string } | { notBefore: string } | { afterSlides: readonly string[] });
+
   interface Slide {
     group: string;
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
     /** Stable `#id` link; defaults to a slug of the heading (set it to keep a link after renaming). */
     id?: string;
+    /** Show a lock card until all requirements are met: visit `afterSlides` by id, complete `tour`, and/or reach `notBefore` (YYYY-MM-DD, midnight UTC). Locked slides need a stable id. */
+    lock?: SlideLock;
     notes?: string;
     /** Public, static equivalent for the reading view. Derive tables and text from the data used on stage. */
     reading?: ReadingSlide;

@@ -3197,6 +3197,14 @@
   canvas.bg { position: fixed; inset: 0; width: 100vw; height: 100vh; }
   .stage { position: absolute; left: 50%; top: 50%; width: ${W}px; height: ${H}px; transform-origin: 0 0; }
   .slide { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+  .cr-locked-slide { display: grid; place-items: center; padding: 9%; text-align: center; }
+  .cr-lock-card { box-sizing: border-box; width: min(100%, ${W * 0.68}px); padding: ${W * 0.026}px; border: 2px solid currentColor;
+    border-radius: 18px; color: light-dark(#1f2328, #f0f6fc); background: light-dark(#fff, #161b22); font-size: ${W * 0.023}px; }
+  .cr-lock-card > svg { width: 2em; height: 2em; }
+  .cr-lock-card h2 { font-size: 1.65em; margin: .15em 0; }
+  .cr-lock-card p { margin: .5em 0; }
+  .cr-lock-action { font: inherit; padding: .3em .75em; border: 2px solid currentColor; border-radius: .35em;
+    color: inherit; background: transparent; cursor: pointer; }
   /* siblings in a group: reveal-style horizontal push; --dx is +100% going forward, -100% going back, 0 on first load.
      crossing groups: vertical push, up going forward and down going back (same duration and easing) */
   .slide.active { visibility: visible; pointer-events: auto; animation: slide-in .8s cubic-bezier(.26,.86,.44,.985) both; }
@@ -4630,7 +4638,85 @@
     // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
     const modules = config.slides ? [] : [...MODULES];
-    const slides = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
+    const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
+    const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;
+    const requiredTours = new Set();
+    const requiredSlides = new Set();
+    const visitedTours = new Map();
+    const failedProgress = new Set();
+    const savedProgress = new Set();
+    function hasProgress(kind, name) {
+      const key = lockStorageKey(kind, name);
+      if (savedProgress.has(key)) return true;
+      try {
+        if (localStorage.getItem(key) === "1") {
+          savedProgress.add(key);
+          return true;
+        }
+      } catch { /* Viewing remains available when browser storage is disabled. */ }
+      return false;
+    }
+    function recordProgress(kind, name) {
+      const key = lockStorageKey(kind, name);
+      if (failedProgress.has(key) || hasProgress(kind, name)) return false;
+      try {
+        localStorage.setItem(key, "1");
+        savedProgress.add(key);
+        return true;
+      } catch (error) {
+        failedProgress.add(key);
+        console.warn(`CracktroDeck: cannot save ${kind} progress for "${name}"`, error);
+        return false;
+      }
+    }
+    /** @typedef {{tour?: string, day?: string, time: number, afterSlides: readonly string[]}} SlideLockRule */
+    /** @type {Map<CracktroDeck.Slide, SlideLockRule>} */
+    const locks = new Map();
+    /** @type {Map<string, SlideLockRule>} */
+    const lockRules = new Map();
+    const tourCompleted = name => hasProgress("tour", name);
+    const eligible = rule => Date.now() >= rule.time && (!rule.tour || tourCompleted(rule.tour)) &&
+      rule.afterSlides.every(id => hasProgress("slide", id));
+    function lockDetails(rule) {
+      return [
+        rule.day ? h("p", {}, "Available from ", h("time", { datetime: rule.day }, rule.day), " (UTC).") : null,
+        rule.tour ? h("p", {}, `Visit every stop in the “${TOURS[rule.tour].title || rule.tour}” tour to unlock.`) : null,
+        rule.afterSlides.length ? h("p", { class: "cr-lock-progress" }) : null,
+        rule.tour && !EMBED && !PRESENTER ? h("button", {
+          class: "cr-lock-action", type: "button", onclick: () => tour(rule.tour),
+        }, "Start tour") : null,
+        h("p", { class: "cr-lock-status", role: "status" }),
+      ];
+    }
+    const slides = authored.map(slide => {
+      if (slide.lock === undefined) return slide;
+      const { id, group, key, under } = slide;
+      const { tour, notBefore: day, afterSlides } = slide.lock ?? {};
+      if (!id) throw new Error("CracktroDeck: a locked slide needs a stable id");
+      const where = `CracktroDeck: slide #${id} lock`;
+      if (tour === undefined && day === undefined && afterSlides === undefined)
+        throw new Error(`${where} requires tour, notBefore or afterSlides`);
+      if (tour !== undefined && (typeof tour !== "string" || !tour || !Object.hasOwn(TOURS, tour)))
+        throw new Error(`${where} names an unknown tour: ${JSON.stringify(tour)}`);
+      const time = typeof day === "string" ? Date.parse(`${day}T00:00:00Z`) : -Infinity;
+      if (day !== undefined && (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+        !Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== day))
+        throw new Error(`${where}.notBefore must be a valid YYYY-MM-DD date`);
+      if (afterSlides !== undefined && (!Array.isArray(afterSlides) || !afterSlides.length ||
+        afterSlides.some(dep => typeof dep !== "string" || !dep)))
+        throw new Error(`${where}.afterSlides must be a nonempty list of slide ids`);
+      if (tour) requiredTours.add(tour);
+      const rule = { tour, day, time, afterSlides: [...new Set(afterSlides || [])] };
+      rule.afterSlides.forEach(dep => requiredSlides.add(dep));
+      lockRules.set(id, rule);
+      if (eligible(rule)) return slide;
+      const placeholder = { id, group, key, under, el: h("section", { class: "slide cr-locked-slide" },
+        h("div", { class: "cr-lock-card" },
+          strokeIcon({ "aria-hidden": "true" }, path("M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5zM12 15v2")),
+          h("h2", {}, "Slide locked"), ...lockDetails(rule))) };
+      locks.set(placeholder, rule);
+      return placeholder;
+    });
     if (!slides.length) throw new Error("CracktroDeck.create: no slides");
     // Skins (data only): config.skins maps a name to an overlay of band themes, chrome tokens, typography and
     // sound style; config.skin names the default (else the first). A link's `skin` param, then the viewer's
@@ -4983,6 +5069,7 @@
         const base = s.id || slug(headingText(s)) || slug(String(s.group)) || "slide";
         let id = base;
         for (let k = 2; seen.has(id); k++) id = `${base}-${k}`;
+        if (id !== base && lockRules.has(base)) throw new Error(`CracktroDeck: duplicate locked slide id #${base}`);
         seen.add(id);
         s.id = id;
       }
@@ -4997,6 +5084,21 @@
         );
     }
 
+    const lockedIds = new Set([...locks.keys()].map(s => s.id));
+    if (requiredSlides.size) {
+      const ids = new Set(slides.map(s => s.id));
+      const checked = new Set(), path = new Set();
+      const check = id => {
+        if (path.has(id)) throw new Error(`CracktroDeck: circular slide lock at #${id}`);
+        if (checked.has(id)) return;
+        if (!ids.has(id)) throw new Error(`CracktroDeck: slide lock requires unknown slide #${id}`);
+        path.add(id);
+        lockRules.get(id)?.afterSlides.forEach(check);
+        path.delete(id);
+        checked.add(id);
+      };
+      requiredSlides.forEach(check);
+    }
     const stage = h(
       "div",
       { class: "stage" },
@@ -6145,6 +6247,7 @@
         orphans = (t.slides || []).filter(id => slides.some((s, i) => s.id === id && s.parent && !set.has(i)));
       if (orphans.length) console.warn(`CracktroDeck: tour "${name}" lists examples without their pattern slide: ${orphans.join(", ")}`);
       if (t.engine !== undefined && !tourEngineOf(name)) console.warn(`CracktroDeck: tour "${name}" engine ${JSON.stringify(t.engine)} is not one of ${AW_ENGINES.join(", ")}; its engines are not fixed`);
+      if (requiredTours.has(name) && !set.size) throw new Error(`CracktroDeck: slide lock requires empty tour "${name}"`);
     }
     const viewFrom = q => {
       if (q.tour && Object.hasOwn(TOURS, q.tour)) {
@@ -6301,7 +6404,7 @@
         if (view && cur >= 0 && vis(cur)) ret = { view, n: cur, at: performance.now(), off: clockOff };
         setView(null, true);
       }
-      if (n === cur && !restart) return;
+      if (n === cur && !restart) return trackSlideProgress(n);
       dbgNav("go %d from %d%s", n, cur, restart ? " (restart)" : "");
       settlement.invalidate();
       navN++;
@@ -6398,6 +6501,43 @@
       kioskArm();
       syncShow(n);
       window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "" } }));
+      if (cur === n) trackSlideProgress(n);
+    }
+    function trackSlideProgress(n) {
+      if (!locks.size || EMBED || PRESENTER || pdfBusy || capBusy || vidRun || rebuilding) return;
+      const name = view?.tour;
+      const slide = slides[n], rule = locks.get(slide);
+      let changed = !rule && requiredSlides.has(slide.id) && recordProgress("slide", slide.id);
+      if (view?.set.has(n) && requiredTours.has(name) && !tourCompleted(name)) {
+        const visited = visitedTours.get(name) || new Set();
+        visitedTours.set(name, visited);
+        visited.add(n);
+        if (visited.size === view.set.size) changed = recordProgress("tour", name) || changed;
+      }
+      // Rebuild the stage and all its indexes together, as for a tour that switches engines.
+      if ((rule && eligible(rule)) || (changed && [...locks.values()].some(eligible))) {
+        rebuilding = true;
+        location.reload();
+      } else if (rule) {
+        paintLock(slide.el, rule);
+        if (readingMode) paintLock(readBlocks, rule);
+      }
+    }
+    function paintLock(root, rule) {
+      const button = root.querySelector(".cr-lock-action");
+      const status = root.querySelector(".cr-lock-status");
+      const completed = rule.tour && tourCompleted(rule.tour);
+      const failed = rule.tour && failedProgress.has(lockStorageKey("tour", rule.tour)) ||
+        rule.afterSlides.some(id => failedProgress.has(lockStorageKey("slide", id)));
+      const progress = root.querySelector(".cr-lock-progress");
+      if (progress) {
+        const remaining = rule.afterSlides.filter(id => !hasProgress("slide", id))
+          .map(id => slides.findIndex(s => s.id === id) + 1);
+        progress.textContent = remaining.length ? `Visit these slides first: ${remaining.join(", ")}.` : "Required slides visited.";
+      }
+      if (button) button.hidden = completed || view?.tour === rule.tour || failed;
+      status.textContent = failed ? "This browser could not save progress. Allow site storage and try again." :
+        completed ? "Tour complete." : view?.tour === rule.tour && rule.tour ? "Continue to the remaining tour stops." : "";
     }
     // progress, dots, dock buttons, notes and hash for slide n (also refreshed when a tour starts or ends)
     function chrome(n) {
@@ -6413,6 +6553,8 @@
       lineStartBtn.disabled = n === mainLine(slides[n].band)[0];
       paintColumn(n);
       paintInk();
+      const rule = locks.get(slides[n]);
+      if (rule) paintLock(slides[n].el, rule);
       renderNotes(slides[n].notes || "", notes);
       notes.scrollTop = 0;
       paintPresenter(n);
@@ -7346,8 +7488,8 @@
       return slides.map((s, i) => {
         const part = parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1),
           title = headingText(s) || part?.name || `Slide ${i + 1}`,
-          summary = fzNorm(part?.description || ""),
-          keywords = fzNorm(typeof part?.keywords === "string" ? part.keywords : ""),
+          summary = fzNorm(locks.has(s) ? "" : part?.description || ""),
+          keywords = fzNorm(!locks.has(s) && typeof part?.keywords === "string" ? part.keywords : ""),
           body = fzNorm(`${fzText(s.el)} ${s.notes || ""}`);
         return {
           n: i,
@@ -9928,7 +10070,7 @@
     const CAP = config.captions || {},
       CAP_WPS = 3.2, // caption words per second, the pace of live speech-to-text
       CAP_COLS = 40; // characters per caption row
-    const authoredCaptions = id => CAP.scripts?.[id] ?? window.CracktroReading?.[id]?.captions;
+    const authoredCaptions = id => lockedIds.has(id) ? undefined : CAP.scripts?.[id] ?? window.CracktroReading?.[id]?.captions;
     const capLines = i => {
       const s = slides[i],
         lines = authoredCaptions(s.id);
@@ -10035,6 +10177,7 @@
     /** @type {CracktroDeck.StepAnnouncement[]} */
     const stepLog = [];
     const authoredSteps = (/** @type {string} */ id) => {
+      if (lockedIds.has(id)) return null;
       const list = CAP.steps?.[id] ?? window.CracktroReading?.[id]?.steps;
       return Array.isArray(list) ? list : null;
     };
@@ -10180,6 +10323,7 @@
     let va = null;
     /** @returns {string | null} */
     const voiceClip = (/** @type {number} */ i) => {
+      if (locks.has(slides[i])) return null;
       const id = slides[i].id,
         rec = REC && VT.slides[id],
         lines = authoredCaptions(id),
@@ -10498,7 +10642,7 @@
     const allReadSlides = slides.map((_, i) => i);
     let readOrder = [], readAt = -1, readCurrent = -1;
     const publishedReading = CAP.reading || window.CracktroReading;
-    const readHeading = s => publishedReading?.[s.id]?.heading || headingText(s) || s.id;
+    const readHeading = s => (!locks.has(s) && publishedReading?.[s.id]?.heading) || headingText(s) || s.id;
     function readGo(n) {
       if (n == null) return;
       go(n);
@@ -10527,6 +10671,17 @@
       readPrev.disabled = readAt <= 0;
       readNext.disabled = readAt === order.length - 1;
       readStatus.textContent = `Slide ${readAt + 1} of ${order.length}`;
+      const rule = locks.get(slides[n]);
+      if (rule) {
+        if (n !== readCurrent) {
+          readTitle.textContent = "Slide locked";
+          readBlocks.replaceChildren(...lockDetails(rule).filter(Boolean));
+          window.scrollTo(0, 0);
+        }
+        readCurrent = n;
+        paintLock(readBlocks, rule);
+        return;
+      }
       if (n === readCurrent) return;
       readCurrent = n;
       const s = slides[n],
@@ -10617,12 +10772,12 @@
     requestAnimationFrame(frame);
     dismissLoader();
     // tour(name) starts a config.tours entry at its first slide; tour(null) shows every slide again
-    const tour = name => {
+    function tour(name) {
       const v = name == null ? null : viewFrom({ tour: name });
       if (name != null && !v) throw new Error(`CracktroDeck: unknown or empty tour "${name}"`);
       setView(v);
       if (v) go(firstVis());
-    };
+    }
     const skinApi = name => {
       if (name === undefined) return skin;
       if (!skinOk(name)) throw new Error(`CracktroDeck: unknown skin "${name}"`);
