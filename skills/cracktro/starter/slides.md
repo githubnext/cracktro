@@ -426,13 +426,9 @@ continuity: the agents who join the crew in #feature-crew now share a backlog th
 
 ### Draw thousands of nodes, live {#feature-graph}
 
-#### Notes
-
-illustrative
-
 #### Summary
 
-A synthetic package ecosystem of 2,400 nodes and 3,852 edges, laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer, with each package showing its team's Octicon and each team's maintainer a round Mona or Ducky avatar; each step refocuses the same graph, first on the four hubs MSAGL's pageRank finds, then on the package 297 others depend on, then on a payments island of 280 packages joined to the rest by only two dependencies.
+The real dependency graph of github/gh-aw's Go code, 1,937 files and 11,120 call dependencies extracted with gopls (lsp.md), laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer; each step follows one gh aw compile through the same graph along real call edges: from the CLI's main.go down the 711-file cli package to compileWorkflowFile, into pkg/parser to validate the frontmatter, through CompileWorkflowData in the 839-file workflow package to buildJobs, out to one builder per job, and finally to the .lock.yml that compiler.go writes and compile_validation.go checks.
 
 #### Keywords
 
@@ -440,10 +436,12 @@ graph, network, msagl, layout, webgl, svg, worker, precomputed, dependencies, ma
 
 #### Captions
 
-- Twenty-four hundred packages and almost four thousand dependencies. Laid out ahead of time, and drawn live.
-- Page rank finds the four core hubs that almost every team leans on: log, config, http and trace.
-- Follow one package. Two hundred ninety-seven others depend on core log, so one change reaches every team.
-- Now the payments team. Two hundred eighty packages, and only two dependencies cross its border.
+- This is gh-aw's Go code: nearly two thousand files and eleven thousand dependencies between them. Laid out ahead of time, and drawn live.
+- Now run gh aw compile. Main hands off to the compile orchestrator, which walks every Markdown workflow.
+- First it parses: the frontmatter is read and validated against the workflow schema.
+- Then it compiles: the workflow package generates the Actions YAML and assembles its jobs.
+- One builder per job: the role check, activation, the agent itself and the safe outputs.
+- Finally the lock file is written, read back and checked, action pins and all.
 
 #### Reading
 
@@ -458,7 +456,7 @@ techniques: network-graph
 composition: single
 animation: semantic-zoom, staged-transition
 devices: highlight, annotation
-continuity: the queue in #feature-simulation showed one system over time; this graph shows how thousands of parts of one system depend on each other
+continuity: the queue in #feature-simulation showed one system over time; this graph shows how the files of one real codebase, gh-aw, depend on each other
 
 ### Or a small flow, laid out ahead of time {#feature-graph-flow}
 

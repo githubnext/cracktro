@@ -4,10 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Graph, msagl, readLayout, run } from "./layout.mjs";
-import { BRIDGES, deps, facts, HUBS, ICONS, isPerson, LAYOUT_FILE, MAINTAINERS, main as synthetic, OPTIONS, TOUR, TOUR_FILE } from "./synthetic.mjs";
+import { CLI_PATH, COMPILE_PATH, deps, facts, GROUPS, groupOf, JOB_FILES, LAYOUT_FILE, LOCK_FILES, main as ghaw, OPTIONS, PARSE_PATH, snapshot, TOUR, TOUR_FILE } from "./gh-aw-go.mjs";
 import * as Flow from "./flow.mjs";
 import { layoutDiagram } from "./diagram.mjs";
 import { run as tourCli } from "./tour.mjs";
+import { exportGraph } from "./codegraph-export.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
 
 const read = (/** @type {URL} */ u) => readFileSync(u, "utf8");
@@ -423,67 +424,77 @@ test("tour() fetches a precompiled tour from its URL and reuses it while fresh",
   assert.deepEqual(await Graph.tour(L, url), t);
 });
 
-test("the #feature-graph demo data is deterministic and its committed layout is current", () => {
-  const g = deps();
-  assert.deepEqual(deps(), g, "the same seed gives the same graph");
-  assert.notDeepEqual(deps(1).edges, g.edges);
+test("the #feature-graph demo is gh-aw's real Go file graph and its committed layout is current", () => {
+  const data = snapshot(), g = deps(data);
+  assert.equal(data.source.repository, "github/gh-aw");
+  assert.match(data.source.commit, /^[0-9a-f]{40}$/, "the snapshot records the gh-aw commit it was extracted from");
+  assert.equal(data.source.coverage.failed, 0, "gopls analyzed every file");
+  assert.equal(new Set(data.files).size, data.files.length, "file ids are unique");
+  for (const f of data.files) assert.match(f, /\.go$/);
+  assert.ok(!data.files.some(f => f.endsWith("_test.go")), "test files are left out");
+  for (const [a, b] of data.edges) assert.ok(a !== b && data.files[a] && data.files[b], "edges join two different known files");
+  const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url), "utf8");
+  const known = runtime.slice(runtime.indexOf("const AW_ICONS = {"), runtime.indexOf("\n  };", runtime.indexOf("const AW_ICONS = {")));
+  const icons = g.nodes.map(n => n.icon).filter(Boolean);
+  for (const i of new Set(icons)) assert.match(known, new RegExp(`^\\s+"?${i}"?:`, "m"), `${i} is a Cracktro Octicon`);
+  assert.ok(icons.length > g.nodes.length / 3 && icons.length < g.nodes.length * 2 / 3, "about half the files carry a role icon");
+  assert.equal(g.nodes.find(n => n.id === "cmd/gh-aw/main.go")?.icon, "github", "the entry point is marked");
   assert.match(LAYOUT_FILE, /\.cgl$/, "the demo ships its layout packed");
   const layout = Graph.decodeLayout(readFileSync(LAYOUT_FILE));
-  assert.equal(Graph.isStale(layout, g, OPTIONS), false, "re-run node graph/synthetic.mjs");
-  assert.equal(synthetic(["--check"]), 0);
+  assert.equal(Graph.isStale(layout, g, OPTIONS), false, "re-run node graph/gh-aw-go.mjs");
+  assert.equal(ghaw(["--check"]), 0);
   assert.equal(layout.nodes.length, g.nodes.length);
-  const runtime = read(new URL("../engine/runtime.js", import.meta.url));
-  const known = new Set(runtime.slice(runtime.indexOf("const AW_ICONS = {")).match(/^ {4}(\w+): \[/gm)?.map(m => m.trim().slice(0, -3)));
-  const icons = new Set(g.nodes.filter(n => !isPerson(n.id)).map(n => n.icon));
-  assert.deepEqual([...icons].sort(), [...new Set([...Object.values(ICONS), "star", "branch"])].sort(), "a mix of Octicons: one per team, stars for hubs, branches for bridges");
-  for (const i of icons) assert.ok(known.has(i), `${i} is a Cracktro Octicon`);
-  assert.ok(HUBS.every(id => g.nodes.find(n => n.id === id)?.icon === "star"));
-  assert.deepEqual(layout.nodes.map((/** @type {any} */ n) => n.icon), g.nodes.map(n => n.icon), "the packed layout carries every icon");
-  const people = layout.nodes.filter((/** @type {any} */ n) => isPerson(n.id));
-  assert.deepEqual(people.map((/** @type {any} */ n) => [n.id, n.image, n.shape]), MAINTAINERS.map(m => [m.id, Graph.MASCOTS[m.mascot], "circle"]), "every team has a round mascot maintainer");
-  assert.deepEqual(new Set(MAINTAINERS.map(m => m.mascot)), new Set(["mona", "ducky"]));
-  assert.equal(facts(g).maintainers, 8);
+  assert.deepEqual([...new Set(g.nodes.map(n => n.group))].sort(), [...GROUPS].sort(), "eight package groups (graph.md: 8 or fewer)");
+  assert.equal(groupOf("pkg/workflow/lint/rule.go"), "workflow");
+  assert.equal(groupOf("cmd/gh-aw/main.go"), "cmd");
 });
 
-test("the #feature-graph story quotes the synthetic graph's own numbers and ids", () => {
+test("the #feature-graph story quotes the gh-aw graph's own numbers and ids", () => {
   const f = facts();
   const ids = new Set(deps().nodes.map(n => n.id));
-  for (const id of [...HUBS, ...BRIDGES.flat()]) assert.ok(ids.has(id), id);
-  assert.equal(f.paymentsBridges, BRIDGES.length);
-  const story = JSON.stringify(TOUR);
+  for (const id of [...CLI_PATH, ...PARSE_PATH, ...COMPILE_PATH, ...JOB_FILES, ...LOCK_FILES]) assert.ok(ids.has(id), id);
+  const out = new Set(deps().edges.map(([a, b]) => `${a} ${b}`));
+  const calls = (/** @type {string} */ a, /** @type {string} */ b) => assert.ok(out.has(`${a} ${b}`), `${a} calls ${b}`);
+  for (const p of [CLI_PATH, PARSE_PATH, COMPILE_PATH]) for (let i = 1; i < p.length; i++) calls(p[i - 1], p[i]);
+  assert.equal(PARSE_PATH[0], CLI_PATH[CLI_PATH.length - 1], "parsing starts where the CLI path ends");
+  assert.equal(COMPILE_PATH[0], CLI_PATH[CLI_PATH.length - 1], "compiling starts where the CLI path ends");
+  assert.equal(JOB_FILES[0], COMPILE_PATH[COMPILE_PATH.length - 1], "the job builders hang off buildJobs");
+  for (const j of JOB_FILES.slice(1)) calls(JOB_FILES[0], j);
+  calls(LOCK_FILES[1], LOCK_FILES[0]);
+  calls(LOCK_FILES[1], LOCK_FILES[2]);
   const fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
-  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(story.includes(fmt(n)), `the story mentions ${fmt(n)}`);
-  assert.match(story, /only two dependencies cross its border/);
-  assert.match(story, new RegExp(`"${f.hub}"`));
+  const quoted = [f.nodes, f.edges, f.workflow, f.cli];
   const md = read(new URL("../starter/slides.md", import.meta.url));
-  const entry = md.slice(md.indexOf("{#feature-graph}"), md.indexOf("{#build-with-the-skill}"));
-  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(entry.includes(fmt(n)), `the summary mentions ${fmt(n)}`);
+  const start = md.indexOf("{#feature-graph}"), entry = md.slice(start, md.indexOf("\n### ", start));
+  const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
+  for (const n of quoted) assert.ok(entry.includes(fmt(n)), `the summary mentions ${fmt(n)}`);
+  for (const n of [f.nodes, f.edges, f.workflow, f.cli]) assert.ok(slide.includes(fmt(n)), `the speaker notes mention ${fmt(n)}`);
+  assert.doesNotMatch(entry + slide, /synthetic/i, "the data is real, not synthetic");
 });
 
-test("the #feature-graph tour is precompiled against the committed layout and flies over both payments bridges", () => {
+test("the #feature-graph tour is precompiled against the committed layout and follows one gh aw compile", () => {
   const layout = readLayout(LAYOUT_FILE);
   const t = JSON.parse(readFileSync(TOUR_FILE, "utf8"));
-  assert.equal(Graph.isTourStale(t, layout, TOUR), false, "synthetic-deps.tour.json is fresh (run node graph/synthetic.mjs)");
+  assert.equal(Graph.isTourStale(t, layout, TOUR), false, "gh-aw-go.tour.json is fresh (run node graph/gh-aw-go.mjs)");
   const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
   assert.match(slide, new RegExp(`const STOPS = ${TOUR.stops.length};`));
-  assert.match(slide, /assets\/graph\/synthetic-deps\.tour\.json/);
+  assert.match(slide, /assets\/graph\/gh-aw-go\.tour\.json/);
+  assert.match(slide, /assets\/graph\/gh-aw-go\.layout\.cgl/);
   const f = facts(), fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
   const text = [TOUR.start, ...TOUR.stops].map(s => s.caption).join(" ");
-  for (const n of [f.nodes, f.edges, f.hubDependents, f.payments]) assert.ok(text.includes(fmt(n)), `the tour mentions ${fmt(n)}`);
-  assert.equal(t.stops.length, 3);
+  for (const n of [f.nodes, f.edges, f.workflow, f.cli]) assert.ok(text.includes(fmt(n)), `the tour mentions ${fmt(n)}`);
+  assert.equal(t.stops.length, 5);
   assert.equal(t.start.kind, "overview");
   assert.ok(t.start.view && !t.start.select, "the tour opens zoomed in with nothing selected");
-  // MSAGL's own pageRank finds the synthetic hubs.
-  assert.deepEqual([...t.stops[0].nodes].sort(), [...HUBS].sort());
-  assert.deepEqual([...t.stops[0].select].sort(), [...HUBS].sort());
-  assert.deepEqual(t.stops[1].nodes.filter(isPerson), ["core/@mona"], "the hub's neighbours include its maintainer");
-  assert.equal(t.stops[1].nodes.length, f.hubDependents + 2);
-  assert.deepEqual(t.stops[1].select, [f.hub]);
-  const p = t.stops[2];
-  assert.equal(p.kind, "path");
-  const hops = p.path.slice(1).map((/** @type {string} */ id, /** @type {number} */ i) => [p.path[i], id].sort().join(" "));
-  for (const b of BRIDGES) assert.ok(hops.includes([...b].sort().join(" ")), `the route crosses ${b.join(" -> ")}`);
-  assert.ok(p.route.length > 8);
+  // The camera flies each traced call path exactly, hop by hop, along edge direction.
+  assert.equal(TOUR.directed, true);
+  for (const [k, p] of /** @type {[number, string[]][]} */ ([[0, CLI_PATH], [1, PARSE_PATH], [2, COMPILE_PATH]])) {
+    assert.equal(t.stops[k].kind, "path");
+    assert.deepEqual(t.stops[k].path, p);
+    assert.ok(t.stops[k].route.length > 8);
+  }
+  assert.deepEqual([...t.stops[3].nodes].sort(), [...JOB_FILES].sort());
+  assert.deepEqual([...t.stops[4].nodes].sort(), [...LOCK_FILES].sort());
 });
 
 test("the #feature-graph-flow demo is a small layered flow laid out at design time and baked into the slide as static SVG", () => {
@@ -518,4 +529,35 @@ test("the #feature-graph-flow demo is a small layered flow laid out at design ti
   assert.match(slide, /data-step="4"/, "stops dim everything not lit");
   assert.match(slide, /stage\.before\(layer\)/, "fills the window like #feature-graph's screen option");
   assert.match(slide, /leave: fromScreen/, "the drawing returns to the slide on leave");
+});
+
+test("codegraph-export folds a CodeGraph index into graph.md input, scoped and without tests", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const dir = mkdtempSync(join(tmpdir(), "cg-export-"));
+  try {
+    const db = join(dir, "codegraph.db");
+    const sql = new DatabaseSync(db);
+    sql.exec(`create table files (path text primary key);
+      create table nodes (id text primary key, kind text, name text, file_path text, start_line integer);
+      create table edges (id integer primary key autoincrement, source text, target text, kind text);
+      insert into files values ('src/a.ts'), ('src/b.ts'), ('src/a.test.ts'), ('vendor/v.js');
+      insert into nodes values ('a1', 'function', 'run', 'src/a.ts', 3), ('a2', 'function', 'stop', 'src/a.ts', 9),
+        ('b1', 'function', 'helper', 'src/b.ts', 1), ('t1', 'function', 'testRun', 'src/a.test.ts', 2),
+        ('v1', 'function', 'lib', 'vendor/v.js', 1), ('b2', 'variable', 'flag', 'src/b.ts', 7);
+      insert into edges (source, target, kind) values ('a1', 'b1', 'calls'), ('a2', 'b1', 'calls'), ('a1', 'a2', 'calls'),
+        ('t1', 'a1', 'calls'), ('a1', 'v1', 'calls'), ('a1', 'b2', 'references'), ('a1', 'b2', 'calls');`);
+    sql.close();
+    const file = await exportGraph(db, { include: ["src/"], noTests: true });
+    assert.deepEqual(file.nodes.map(n => [n.id, n.group]), [["src/a.ts", "src"], ["src/b.ts", "src"]]);
+    // Two calls from a.ts into b.ts merge into one edge; the call inside a.ts and the out-of-scope ones drop.
+    assert.deepEqual(file.edges, [["src/a.ts", "src/b.ts"]]);
+    assert.deepEqual(file.callSites, [3]);
+    assert.equal(file.coverage.outOfScopeEdges, 2);
+    const symbol = await exportGraph(db, { level: "symbol", include: ["src/"], noTests: true });
+    // A "call" to a variable is not a call between callables.
+    assert.deepEqual(symbol.edges, [["a1", "a2"], ["a1", "b1"], ["a2", "b1"]]);
+    await assert.rejects(exportGraph(db, { kinds: ["calls", "nope"] }), /unknown edge kind nope/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

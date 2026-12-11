@@ -206,9 +206,25 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const heard = [];
         v.play(tl.stops[1], { position: "Stop 2 of 2", onNode: (k, n) => heard.push(k + "/" + n), onArrive: () => heard.push("arrive") });
         out.play = { drawn: !!document.querySelector("#a .cg-cap"), sr: document.querySelector("#a .cg-sr").textContent };
-        await new Promise(r => setTimeout(r, 8000));
+        const cams = [], sample = () => { if (heard.includes("arrive")) return; cams.push({ ...v.camera(), t: performance.now() }); requestAnimationFrame(sample); };
+        requestAnimationFrame(sample);
+        for (const t0 = Date.now(); !heard.includes("arrive") && Date.now() - t0 < 15000;) await new Promise(r => setTimeout(r, 100));
+        // One continuous flight: away from the first and last 15% of the move, camera speed (screen px of pan plus
+        // log-zoom, per ms between drawn frames at least 150 ms apart, so a busy machine's long or uneven frames don't
+        // read as stops) never sinks to a near stop, as it did between separately eased legs.
+        const moves = cams.filter((c, i) => i && (c.x !== cams[i - 1].x || c.y !== cams[i - 1].y || c.k !== cams[i - 1].k));
+        const speed = [];
+        if (moves.length > 1) for (let t = moves[0].t; t + 150 <= moves.at(-1).t; t += 75) {
+          const p = moves.findLast(c => c.t <= t), c = moves.find(c => c.t >= p.t + 150);
+          if (!c) break;
+          speed.push((Math.hypot(c.x - p.x, c.y - p.y) * Math.sqrt(c.k * p.k) + 200 * Math.abs(Math.log(c.k / p.k))) / (c.t - p.t));
+        }
+        const cut = Math.round(speed.length * .15), mid = speed.slice(cut, speed.length - cut), peak = Math.max(...speed);
+        out.glide = { moved: speed.length > 4, stall: mid.length > 0 && Math.min(...mid) > peak * .05 };
+        out.glideSpeeds = { min: mid.length ? Math.min(...mid) : null, peak, frames: moves.length };
         out.heard = { got: heard.join(), want: [...tl.stops[1].path.map((_, k) => k + "/" + tl.stops[1].path.length), "arrive"].join() };
         const fr = tl.stops[1].frame, cm = v.camera();
+        out.walked = { edges: document.querySelectorAll("#a .cg-e.on").length, want: tl.stops[1].path.length - 1, trace: (document.querySelector("#a .cg-tr")?.getAttribute("d") || "").length > 0 };
         out.played = { on: document.querySelectorAll("#a .cg-n.on").length === tl.stops[1].nodes.length, framed: cm.x >= fr.x && cm.x <= fr.x + fr.w && cm.y >= fr.y - 60 / cm.k && cm.y <= fr.y + fr.h };
         const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, renderer: "svg", embed: true, tour: { start: { view: { x: 0, y: 0, w: 200, h: 120 }, caption: "Zero" }, stops: [{ caption: "One" }, { node: "db", neighbors: true, select: "db", caption: "Two" }] } });
         document.getElementById("t").appendChild(ts.el);
@@ -234,6 +250,12 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
           noCaption: bs.onNext() && !bs.el.querySelector(".cg-cap") && bs.describe() === "Spoken" && bs.el.querySelector("[aria-live]")?.textContent.includes("Spoken"),
           clear: nodes.length > 0 && nodes.every(n => n.top >= tr.bottom && n.bottom <= vr.bottom),
         };
+        // A one-node stop zooms until the node's label matches the deck body text (28px) on screen: 14px in this .5 scaled slide.
+        const bv = bs.viewer, bn = bv.layout.nodes.find(n => n.id === "db");
+        bv.play({ nodes: ["db"], frame: { x: bn.x - bn.w / 2, y: bn.y - bn.h / 2, w: bn.w, h: bn.h } }, { animate: false });
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const lab = [...bs.el.querySelectorAll(".cg-t")].find(t => t.textContent === bn.label);
+        out.readable = Math.round(parseFloat(getComputedStyle(lab).fontSize) * lab.getScreenCTM().a * 10) / 10;
         const stage = document.createElement("div");
         stage.className = "stage";
         stage.style.cssText = "position:absolute;left:100px;top:100px;width:400px;height:225px";
@@ -396,6 +418,9 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.played, { on: true, framed: true }, "the camera flies the route and ends framing the lit path");
     assert.equal(r.heard.got, r.heard.want, "onNode fires once per path node as it lights, then onArrive once the camera settles");
     assert.deepEqual(r.tourSlide, { steps: [0, 2], open: "Zero", opened: [0, 0], next: true, first: "One", again: true, second: "Two", lit: [3, 1], end: false, last: [2, 2], back: [2, 2], fwd: [0, 2], compiled: "msagl" });
+    assert.deepEqual(r.glide, { moved: true, stall: true }, `a path stop flies through its nodes without stopping between legs: ${JSON.stringify(r.glideSpeeds)}`);
+    assert.deepEqual(r.walked, { edges: r.walked.want, want: r.walked.want, trace: true }, "a path stop lights only the edges it walks and keeps its route traced");
+    assert.equal(r.readable, 14, "a focused node's label renders at the deck body size (28px) times the slide's .5 scale");
     assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
     assert.deepEqual(r.screen, { fills: true, under: true, through: true, hit: true, clear: true }, "a screen slide's viewer fills the window under the stage, which lets pointer events through, and frames below the inset");
     assert.deepEqual(r.screenLeft, { layers: 0, back: true, pe: "" }, "leaving puts the viewer back in its slide and restores the stage");

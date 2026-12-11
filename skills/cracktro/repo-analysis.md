@@ -24,7 +24,7 @@ automation, supply chain. Phase 3: lenses the story `intent.questions[]` asks.
 | Product | What is it, for whom, how mature? | README, docs, topics, releases, age, license |
 | Activity + flow | Is work moving? Where does it wait? | commits/week, PR + issue flow (`github-usage-mining.md`) |
 | Team shape | How many hands? Concentrated? Newcomers welcome? | active contributors, truck factor, first-time contributors, first response |
-| Code | Where does change concentrate? | size, languages, churn hotspots, ownership (`CODEOWNERS`) |
+| Code | Where does change concentrate? How is it wired? | size, languages, churn hotspots, ownership (`CODEOWNERS`); definitions, references and call graphs from a language server (`lsp.md`); large codebases: hybrid search (`qmd.md`) and an off-the-shelf code graph with impact and affected tests (`codegraph.md`) |
 | Delivery | How is change verified + shipped? | workflows, runs, releases, deploys (`github-actions.md`) |
 | Automation | Who/what does the work? | bot + agent share of PRs, comments, commits |
 | Supply chain + security | What does it depend on? How hardened? | SBOM, Dependabot, Scorecard checks, pinning, permissions |

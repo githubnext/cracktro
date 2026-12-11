@@ -3,7 +3,7 @@
 //
 //   node graph/bench.mjs [layout files...] [--runs <n>] [--mbps <n>] [--renderer webgl|svg] [--engine <graph.js>]
 //
-// Defaults to the #feature-graph demo layout (engine/assets/graph/synthetic-deps.layout.cgl); pass a JSON copy too
+// Defaults to the #feature-graph demo layout (engine/assets/graph/gh-aw-go.layout.cgl); pass a JSON copy too
 // (node graph/layout.mjs <layout.cgl> --out <layout.json>) to compare formats. Each file is served gzip-compressed (as
 // most static hosts do), decoded with CracktroGraph.decodeLayout and drawn by a fresh viewer; the report gives the
 // median of --runs (default 7) for: fetch (network and body), decode (JSON.parse or the packed decoder), view (viewer
@@ -19,7 +19,7 @@ import { gzipSync } from "node:zlib";
 import { findChrome, launch } from "../perf/perf.mjs";
 
 const ENGINE = new URL("../engine/", import.meta.url);
-const DEFAULTS = ["synthetic-deps.layout.cgl"].map(f => fileURLToPath(new URL(`assets/graph/${f}`, ENGINE)));
+const DEFAULTS = ["gh-aw-go.layout.cgl"].map(f => fileURLToPath(new URL(`assets/graph/${f}`, ENGINE)));
 
 export function parseArgs(argv) {
   const o = { files: /** @type {string[]} */ ([]), runs: 7, mbps: 0, renderer: "webgl", engine: "" };
