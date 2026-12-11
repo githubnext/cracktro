@@ -1349,160 +1349,6 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     return { x: box.x + box.w / 2, y: box.y + box.h / 2 - (top - bottom) / 2 / k, k };
   }
 
-  /** Mutable animation geometry isolated from immutable, precomputed anchor layouts. */
-  function growthState(layout, spec) {
-    validateLayout(layout);
-    const fail = text => { throw new Error(`CracktroGraph grow: ${text}`); };
-    const order = spec?.order;
-    if (!Array.isArray(order) || !order.length || new Set(order).size !== order.length) fail("order must contain unique node or cluster ids");
-    const clusters = new Map((layout.clusters || []).map(c => [c.id, c]));
-    const unitOf = id => {
-      while (id != null) {
-        const i = order.indexOf(id);
-        if (i >= 0) return i;
-        id = clusters.get(id)?.parent;
-      }
-      return -1;
-    };
-    const membership = layout.nodes.map(n => unitOf(n.id) < 0 ? unitOf(n.parent) : unitOf(n.id));
-    if (membership.some(i => i < 0)) fail("every node must belong to a unit in order");
-    const units = order.map((id, i) => {
-      const members = membership.flatMap((u, j) => u === i ? [j] : []);
-      if (!members.length) fail(`unit ${id} has no nodes (units must not overlap)`);
-      const parent = spec.parents?.[id];
-      const pi = parent == null ? -1 : order.indexOf(parent);
-      if (parent != null && (pi < 0 || pi >= i)) fail(`parent of ${id} must precede it in order`);
-      return { id, members, parent: pi, x: 0, y: 0, vx: 0, vy: 0, scale: 0 };
-    });
-    const levels = spec.levels || [{ count: order.length, layout }];
-    let last = 0;
-    const anchors = levels.map(level => {
-      if (!Number.isInteger(level.count) || level.count <= last || level.count > order.length) fail("level counts must increase up to order.length");
-      last = level.count;
-      const data = validateLayout(level.layout), byId = new Map(data.nodes.map(n => [n.id, n]));
-      const nodes = layout.nodes.map((n, i) => {
-        const anchor = byId.get(n.id);
-        if (membership[i] < level.count && !anchor) fail(`level ${level.count} is missing node ${n.id}`);
-        return anchor || n;
-      });
-      const boxes = units.map(u => {
-        const c = (data.clusters || []).find(c => c.id === u.id);
-        const b = c || bounds(u.members.map(i => nodes[i]), []);
-        return { x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w, h: b.h };
-      });
-      return { count: level.count, nodes, boxes, clusters: (layout.clusters || []).map(c => (data.clusters || []).find(a => a.id === c.id) || c) };
-    });
-    if (last !== order.length) fail("last level count must equal order.length");
-    // Settling returns to the viewer's final bake, including its exact bundled routes.
-    const final = anchors[anchors.length - 1];
-    if (final.nodes.some((n, i) => ["x", "y", "w", "h"].some(k => n[k] !== layout.nodes[i][k]))) fail("last level must match the viewer layout");
-    if (final.clusters.some((c, i) => ["x", "y", "w", "h"].some(k => c[k] !== layout.clusters[i][k]))) fail("last level clusters must match the viewer layout");
-    if (spec.initial != null && (!Number.isInteger(spec.initial) || spec.initial < 1 || spec.initial > order.length)) fail("initial must be an integer between 1 and order.length");
-    const frame = { ...layout, nodes: layout.nodes.map(n => ({ ...n })), clusters: (layout.clusters || []).map(c => ({ ...c })), bbox: { ...layout.bbox } };
-    const clusterUnits = frame.clusters.map(c => unitOf(c.id));
-    const clusterMembers = frame.clusters.map(c => layout.nodes.flatMap((n, i) => {
-      let id = n.parent;
-      while (id != null) { if (id === c.id) return [i]; id = clusters.get(id)?.parent; }
-      return [];
-    }));
-    const source = layout.nodes, initial = clamp(Math.floor(spec.initial ?? Math.min(2, order.length)), 1, order.length);
-    let count = 0, elapsed = 0, next = 900, gap = 900, blend = 0, done = false;
-    const levelFor = n => anchors.find(a => a.count >= n);
-    const spawn = () => {
-      const u = units[count], a = levelFor(count + 1).boxes[count], p = units[u.parent];
-      u.x = p ? p.x : a.x; u.y = p ? p.y : a.y; u.scale = 0;
-      for (const i of u.members) { frame.nodes[i].x = u.x; frame.nodes[i].y = u.y; }
-      count++;
-    };
-    const update = (h, snap = false) => {
-      const level = levelFor(count), q = snap ? 1 : 1 - 0.8 ** h;
-      let error = 0;
-      for (let i = 0; i < count; i++) {
-        const u = units[i], a = level.boxes[i];
-        if (snap) { u.x = a.x; u.y = a.y; u.scale = 1; u.vx = u.vy = 0; }
-        else {
-          u.vx = u.vx * 0.8 ** h + (a.x - u.x) * 0.015 * h;
-          u.vy = u.vy * 0.8 ** h + (a.y - u.y) * 0.015 * h;
-          u.x += u.vx * h; u.y += u.vy * h; u.scale += (1 - u.scale) * q;
-        }
-      }
-      if (!snap) for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) {
-        const a = units[i], b = units[j], ab = level.boxes[i], bb = level.boxes[j];
-        const dx = a.x - b.x, dy = a.y - b.y;
-        const ox = (ab.w * a.scale + bb.w * b.scale) / 2 - Math.abs(dx), oy = (ab.h * a.scale + bb.h * b.scale) / 2 - Math.abs(dy);
-        if (ox <= 0 || oy <= 0) continue;
-        if (ox < oy) { const d = (dx < 0 ? -1 : 1) * ox / 2; a.x += d; b.x -= d; }
-        else { const d = (dy < 0 ? -1 : 1) * oy / 2; a.y += d; b.y -= d; }
-      }
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (let i = 0; i < source.length; i++) {
-        const n = frame.nodes[i], u = units[membership[i]], a = level.nodes[i], box = level.boxes[membership[i]];
-        if (membership[i] >= count) { n.w = n.h = 0; continue; }
-        const x = u.x + (a.x - box.x) * u.scale, y = u.y + (a.y - box.y) * u.scale;
-        n.x += (x - n.x) * q; n.y += (y - n.y) * q; n.w = a.w * u.scale; n.h = a.h * u.scale;
-        error = Math.max(error, Math.abs(n.x - source[i].x), Math.abs(n.y - source[i].y), 1 - u.scale, Math.abs(u.vx), Math.abs(u.vy));
-        x0 = Math.min(x0, n.x - n.w / 2); x1 = Math.max(x1, n.x + n.w / 2);
-        y0 = Math.min(y0, n.y - n.h / 2); y1 = Math.max(y1, n.y + n.h / 2);
-      }
-      for (let i = 0; i < frame.clusters.length; i++) {
-        const c = frame.clusters[i], ui = clusterUnits[i], u = units[ui], original = layout.clusters[i];
-        const b = level.boxes[ui];
-        if (!u) {
-          let cx0 = Infinity, cy0 = Infinity, cx1 = -Infinity, cy1 = -Infinity;
-          for (const ni of clusterMembers[i]) {
-            if (membership[ni] >= count) continue;
-            const n = frame.nodes[ni];
-            cx0 = Math.min(cx0, n.x - n.w / 2); cy0 = Math.min(cy0, n.y - n.h / 2);
-            cx1 = Math.max(cx1, n.x + n.w / 2); cy1 = Math.max(cy1, n.y + n.h / 2);
-          }
-          if (snap) Object.assign(c, original);
-          else if (isFinite(cx0)) Object.assign(c, { x: cx0 - 20, y: cy0 - 20, w: cx1 - cx0 + 40, h: cy1 - cy0 + 40 });
-          else c.w = c.h = 0;
-          if (c.w) { x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x + c.w); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y + c.h); }
-          continue;
-        }
-        if (ui >= count) { c.w = c.h = 0; continue; }
-        // Frame descendants using the same rigid unit transform as their nodes.
-        const anchor = level.clusters[i] || original;
-        c.x = u.x + (anchor.x - b.x) * u.scale; c.y = u.y + (anchor.y - b.y) * u.scale;
-        c.w = anchor.w * u.scale; c.h = anchor.h * u.scale;
-        x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x + c.w); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y + c.h);
-      }
-      Object.assign(frame.bbox, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-      return error;
-    };
-    while (count < initial) spawn();
-    const opening = levelFor(count);
-    for (let i = 0; i < count; i++) {
-      const u = units[i], a = opening.boxes[i];
-      u.x = a.x; u.y = a.y; u.scale = 1;
-      for (const ni of u.members) Object.assign(frame.nodes[ni], { x: opening.nodes[ni].x, y: opening.nodes[ni].y });
-    }
-    update(0);
-    return {
-      layout: frame, units, membership,
-      get count() { return count; }, total: units.length,
-      get blend() { return blend; }, get done() { return done; },
-      visible(i) { return membership[i] < count; },
-      tick(dt) {
-        if (done) return false;
-        // Bound simulation work after tab suspension; cadence resumes without a burst.
-        dt = clamp(dt, 0, 64); elapsed += dt;
-        while (count < units.length && elapsed >= next) { spawn(); gap = Math.max(40, gap * 0.9); next += gap; }
-        const h = dt / 16, error = update(h);
-        if (count === units.length && error < 0.5) blend = Math.min(1, blend + dt / 600);
-        else blend = 0;
-        if (blend === 1) this.settle();
-        return !done;
-      },
-      settle() {
-        while (count < units.length) spawn();
-        update(1, true); blend = 1; done = true;
-        Object.assign(frame.bbox, layout.bbox);
-      },
-    };
-  }
-
   /**
    * Mounts a viewer for `layout` in `el`. Options: renderer (auto|svg|webgl), threshold, skin (name|object),
    * labels ("auto"|"always"|"never"), minLabelPx, maxLabels, controls (false hides the toolbar), search (false removes
@@ -1514,9 +1360,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
    * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), camera(), visible(), describe(), resize(), relocate(move), destroy() }.
    */
   function view(el, layoutData, opts = {}) {
-    const baked = validateLayout(layoutData);
-    let growth = opts.grow ? growthState(baked, opts.grow) : null;
-    const L = growth ? growth.layout : baked;
+    const L = validateLayout(layoutData);
     const doc = el.ownerDocument;
     const { h, s: svgEl } = ui();
     injectCss(doc);
@@ -1530,17 +1374,11 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     const groups = groupIndex(nodes);
     const adj = nodes.map(() => []), eAdj = nodes.map(() => []);
     edges.forEach((e, i) => { const a = index.get(e.source), b = index.get(e.target); if (a == null || b == null) return; adj[a].push(b); adj[b].push(a); eAdj[a].push(i); eAdj[b].push(i); });
-    const spatial = opts.grow ? { pick(x, y) {
-      for (let i = nodes.length - 1; i >= 0; i--) {
-        const n = nodes[i];
-        if (growth.visible(i) && Math.abs(x - n.x) <= n.w / 2 && Math.abs(y - n.y) <= n.h / 2) return i;
-      }
-      return -1;
-    } } : spatialIndex(nodes);
+    const spatial = spatialIndex(nodes);
     const colorOf = (n) => n.color || (n.group != null ? `var(--cg-p${groups.get(n.group) % (skin.palette || PALETTE).length})` : null);
     const seq = ++viewSeq;
     // Decorations (nodeDecor) and Octicons from the runtime's CracktroDeck.aw.icons; an unknown name draws no icon.
-    const decor = baked.nodes.map(n => nodeDecor(n, L.options?.padding ?? 10));
+    const decor = nodes.map(n => nodeDecor(n, L.options?.padding ?? 10));
     const D = ui(), icons = D.aw?.icons || {};
     const iconOf = nodes.map((n, i) => {
       if (!n.icon || (!decor[i].half && !n.image)) return null;
@@ -1835,12 +1673,10 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       if (host.hasPointerCapture?.(drag.id)) host.releasePointerCapture(drag.id);
       drag = null; host.classList.remove("drag");
     };
-    // Growth scales the 24 px sprite floor with its unit, so a newborn grows in instead of popping to the floor.
-    const spriteScale = (i) => !growth ? 1 : growth.visible(i) ? growth.units[growth.membership[i]].scale : 0;
     const pick = (x, y) => {
       if (kind === "webgl") for (let i = nodes.length - 1; i >= 0; i--) {
-        const n = nodes[i], m = 12 * spriteScale(i);
-        if (m > 0 && n.shape !== "point" && (n.image || iconOf[i]) && n.h * cam.k < 2 * m &&
+        const n = nodes[i], m = 12;
+        if (n.shape !== "point" && (n.image || iconOf[i]) && n.h * cam.k < 2 * m &&
           Math.abs(x - n.x) * cam.k <= m && Math.abs(y - n.y) * cam.k <= m) return i;
       }
       return spatial.pick(x, y);
@@ -2009,7 +1845,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       const svg = svgEl("svg", { "aria-hidden": "true" }, g);
       const mk = (tag, attrs, parent, ...kids) => { const e = svgEl(tag, attrs, ...kids); parent.appendChild(e); return e; };
       const defs = mk("defs", {}, g), gc = mk("g", {}, g), ge = mk("g", {}, g), ga = mk("g", {}, g), gn = mk("g", {}, g), gt = mk("g", {}, g);
-      for (const c of baked.clusters || []) {
+      for (const c of L.clusters || []) {
         const rect = mk("rect", { class: "cg-cluster", x: c.x, y: c.y, width: c.w, height: c.h, rx: 6 }, gc);
         if (c.label) mk("text", { class: "cg-cluster-label", x: c.x + 8, y: c.y + 13, textContent: c.label }, gc);
       }
@@ -2028,7 +1864,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       };
       const eEls = edges.map(e => mk("path", { class: "cg-e", d: e.d }, ge));
       const aEls = edges.map(e => e.arrow ? mk("polygon", { class: "cg-a", points: arrowPoints(e.arrow).join(" ") }, ga) : null);
-      const nEls = baked.nodes.map((n, i) => {
+      const nEls = nodes.map((n, i) => {
         const x = n.x - n.w / 2, y = n.y - n.h / 2;
         const c = colorOf(n), style = { ...(c ? { "--g": c } : {}), ...(n.image ? { fill: `url(#${patOf(n.image)})` } : {}) };
         const base = { class: openable(i) ? "cg-n cg-ev" : "cg-n", style }, title = svgEl("title", { textContent: n.label });
@@ -2037,50 +1873,22 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
         const rr = n.shape === "round" ? Math.min(n.h / 2, 12) : 3;
         return mk("rect", { ...base, x, y, width: n.w, height: n.h, rx: rr, ry: rr }, gn, title);
       });
-      const iEls = baked.nodes.map((n, i) => {
+      const iEls = nodes.map((n, i) => {
         if (!iconOf[i] || !decor[i].half) return null;
         const d = decor[i], c = colorOf(n), el = D.aw.icon(iconOf[i], n.x + d.ix, n.y + d.iy, d.half * 2, null);
         el.setAttribute("class", "cg-i"); if (c) el.style.setProperty("--g", c);
         gt.appendChild(el);
         return el;
       });
-      const tEls = baked.nodes.map((n, i) => {
+      const tEls = nodes.map((n, i) => {
         if (opts.labels === "never" || n.shape === "point" || !n.label) return null;
         const d = decor[i];
         return mk("text", { class: d.media ? "cg-t cg-tb" : "cg-t", x: n.x + d.lx, y: d.media ? n.y + n.h / 2 + LABEL_BELOW / 2 : n.y, textContent: n.label }, gt);
       });
       const etEls = edges.map(e => { if (!e.label || e.lx == null || opts.labels === "never") return null; return mk("text", { class: "cg-et", x: e.lx, y: e.ly, textContent: e.label }, gt); });
-      const clusterEls = [...gc.children];
-      const routes = opts.grow ? edges.map(e => pathPoints(e.d)) : null;
       host.prepend(svg);
       return {
         svg,
-        updateGrowth() {
-          nodes.forEach((n, i) => {
-            const a = baked.nodes[i], kx = n.w / a.w, ky = n.h / a.h;
-            const transform = `translate(${n.x},${n.y}) scale(${kx},${ky}) translate(${-a.x},${-a.y})`;
-            for (const el of [nEls[i], tEls[i], iEls[i]]) if (el) { el.style.display = growth.visible(i) ? "" : "none"; el.setAttribute("transform", transform); }
-          });
-          edges.forEach((e, i) => {
-            const a = nodes[index.get(e.source)], b = nodes[index.get(e.target)];
-            const show = growth.visible(index.get(e.source)) && growth.visible(index.get(e.target));
-            eEls[i].style.display = show ? "" : "none";
-            let path = `M${a.x},${a.y}L${b.x},${b.y}`;
-            if (growth.blend > 0) path = routes[i].map(([x, y], j, points) => {
-              const t = j / Math.max(1, points.length - 1), sx = a.x + (b.x - a.x) * t, sy = a.y + (b.y - a.y) * t;
-              return `${j ? "L" : "M"}${sx + (x - sx) * growth.blend},${sy + (y - sy) * growth.blend}`;
-            }).join("");
-            eEls[i].setAttribute("d", growth.done ? e.d : path);
-            if (aEls[i]) aEls[i].style.display = growth.done && show ? "" : "none";
-            if (etEls[i]) etEls[i].style.display = growth.done && show ? "" : "none";
-          });
-          let j = 0;
-          for (const c of L.clusters || []) {
-            const rect = clusterEls[j++];
-            for (const k of ["x", "y", "w", "h"]) rect.setAttribute(k === "w" ? "width" : k === "h" ? "height" : k, c[k]);
-            if (c.label) { const text = clusterEls[j++]; text.setAttribute("x", c.x + 8); text.setAttribute("y", c.y + 13); text.style.display = c.w ? "" : "none"; }
-          }
-        },
         // W and H are screen px; the viewBox maps them onto the (possibly transform-scaled) host.
         resize() { svg.setAttribute("viewBox", `0 0 ${r2(W)} ${r2(H)}`); },
         draw() { g.setAttribute("transform", `translate(${r2(W / 2 - cam.x * cam.k)},${r2(H / 2 - cam.y * cam.k)}) scale(${cam.k})`); },
@@ -2157,10 +1965,10 @@ void main(){gl_Position=toClip(a_p);float on=step(.5,a_h);vec3 c=mix(a_c.rgb,u_a
         "precision mediump float;varying vec4 v_c;void main(){gl_FragColor=v_c;}");
       // Nodes: one quad each; the fragment shader draws the shape with a signed distance and a pixel-wide border.
       // a_tex: atlas cell (u0, v0, span) and mode (0 none, 1 image, 2 icon); a_ib: icon box (dx, dy, half; layout units)
-      // and the evidence flag, which dashes the border. a_sprite: styled cell (u, v, span), then growth scale.
-      const nodeProg = compile(`precision highp float;attribute vec2 a_p;attribute vec2 a_uv;attribute vec2 a_sz;attribute float a_s;attribute vec3 a_c;attribute float a_h;attribute vec4 a_tex;attribute vec4 a_ib;attribute vec4 a_sprite;${VIEW}uniform float u_dim;uniform vec3 u_acc;
+      // and the evidence flag, which dashes the border. a_sprite: styled cell (u, v, span).
+      const nodeProg = compile(`precision highp float;attribute vec2 a_p;attribute vec2 a_uv;attribute vec2 a_sz;attribute float a_s;attribute vec3 a_c;attribute float a_h;attribute vec4 a_tex;attribute vec4 a_ib;attribute vec3 a_sprite;${VIEW}uniform float u_dim;uniform vec3 u_acc;
 varying vec2 v_uv;varying vec2 v_sz;varying float v_s;varying vec3 v_c;varying float v_a;varying float v_h;varying vec4 v_tex;varying vec4 v_ib;
-void main(){bool sprite=a_sprite.z>0.;float minimum=24.*a_sprite.w;bool compact=sprite&&a_sz.y*u_cam.z<minimum;vec2 sz=compact?vec2(minimum/u_cam.z):a_sz;gl_Position=toClip(a_p+a_uv*(sz-a_sz)*.5);v_uv=a_uv;v_sz=sz*u_cam.z;v_s=a_s;float on=step(.5,a_h);v_c=mix(a_c,u_acc,on);v_a=mix(1.-u_dim*.8,1.,on);v_h=a_h;v_tex=sprite&&(compact||a_tex.w<1.5||a_s>1.5)?vec4(a_sprite.xyz,3.):a_tex;v_ib=vec4(a_ib.xyz*u_cam.z,a_ib.w);}`,
+void main(){bool sprite=a_sprite.z>0.;float minimum=24.;bool compact=sprite&&a_sz.y*u_cam.z<minimum;vec2 sz=compact?vec2(minimum/u_cam.z):a_sz;gl_Position=toClip(a_p+a_uv*(sz-a_sz)*.5);v_uv=a_uv;v_sz=sz*u_cam.z;v_s=a_s;float on=step(.5,a_h);v_c=mix(a_c,u_acc,on);v_a=mix(1.-u_dim*.8,1.,on);v_h=a_h;v_tex=sprite&&(compact||a_tex.w<1.5||a_s>1.5)?vec4(a_sprite.xyz,3.):a_tex;v_ib=vec4(a_ib.xyz*u_cam.z,a_ib.w);}`,
         `precision mediump float;varying vec2 v_uv;varying vec2 v_sz;varying float v_s;varying vec3 v_c;varying float v_a;varying float v_h;varying vec4 v_tex;varying vec4 v_ib;uniform vec3 u_fill;uniform sampler2D u_tex;
 float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 void main(){vec2 h=v_sz*.5;vec2 p=v_uv*h;float d;
@@ -2177,19 +1985,12 @@ else{vec2 q=(p-v_ib.xy)/max(v_ib.z,.001);if(abs(q.x)<1.&&abs(q.y)<1.)f=mix(f,v_c
 vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
 
       // Geometry
-      const { line: lineV, lineEdge, tri: triV, triEdge } = edgeGeometry(baked, 8);
-      const bakedLine = opts.grow ? lineV.slice() : null, bakedTri = opts.grow ? triV.slice() : null;
-      const lineT = opts.grow ? new Float32Array(lineEdge.length) : null;
-      if (lineT) {
-        const counts = new Uint32Array(edges.length), offsets = new Uint32Array(edges.length);
-        for (const ei of lineEdge) counts[ei]++;
-        lineEdge.forEach((ei, j) => { const k = offsets[ei]++; lineT[j] = (Math.floor(k / 2) + k % 2) / Math.max(1, counts[ei] / 2); });
-      }
+      const { line: lineV, lineEdge, tri: triV, triEdge } = edgeGeometry(L, 8);
       const shapeId = s => s === "round" ? 1 : s === "ellipse" || s === "circle" || s === "point" ? 2 : s === "diamond" ? 3 : 0;
       const QUAD = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
       const atlas = textureAtlas();
       const nV = new Float32Array(nodes.length * 6 * 2), nUV = new Float32Array(nodes.length * 12), nSz = new Float32Array(nodes.length * 12), nS = new Float32Array(nodes.length * 6), nC = new Float32Array(nodes.length * 18);
-      const nT = new Float32Array(nodes.length * 24), nI = new Float32Array(nodes.length * 24), nSprite = new Float32Array(nodes.length * 24);
+      const nT = new Float32Array(nodes.length * 24), nI = new Float32Array(nodes.length * 24), nSprite = new Float32Array(nodes.length * 18);
       // Node stroke colors: one rgb() resolve per distinct color, not per node (thousands of nodes share a few groups).
       const fillStrokes = () => {
         const seen = new Map();
@@ -2205,7 +2006,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           const o = i * 6 + k;
           nV[o * 2] = n.x + u * n.w / 2; nV[o * 2 + 1] = n.y + v * n.h / 2;
           nUV[o * 2] = u; nUV[o * 2 + 1] = v; nSz[o * 2] = n.w; nSz[o * 2 + 1] = n.h; nS[o] = s;
-          nT.set(t, o * 4); nI.set(ib, o * 4); nSprite.set([...atlas.sprite(i), 1], o * 4);
+          nT.set(t, o * 4); nI.set(ib, o * 4); nSprite.set(atlas.sprite(i), o * 3);
         });
       });
       fillStrokes();
@@ -2235,38 +2036,6 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       const dpr = () => Math.min(root.devicePixelRatio || 1, 2);
       return {
         canvas,
-        updateGrowth() {
-          if (lost) return;
-          const mix = growth.blend;
-          for (let i = 0; i < nodes.length; i++) {
-            const n = nodes[i], scale = growth.visible(i) ? growth.units[growth.membership[i]].scale : 0;
-            for (let k = 0; k < 6; k++) {
-              const o = (i * 6 + k) * 2;
-              nV[o] = n.x + QUAD[k][0] * n.w / 2; nV[o + 1] = n.y + QUAD[k][1] * n.h / 2;
-              nSz[o] = n.w; nSz[o + 1] = n.h;
-              nSprite[o * 2 + 3] = scale;
-            }
-          }
-          for (let j = 0; j < lineEdge.length; j++) {
-            const e = edges[lineEdge[j]], ai = index.get(e.source), bi = index.get(e.target), a = nodes[ai], b = nodes[bi];
-            const t = growth.visible(ai) && growth.visible(bi) ? lineT[j] : 0;
-            const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
-            lineV[j * 2] = growth.visible(ai) && growth.visible(bi) ? x + (bakedLine[j * 2] - x) * mix : a.x;
-            lineV[j * 2 + 1] = growth.visible(ai) && growth.visible(bi) ? y + (bakedLine[j * 2 + 1] - y) * mix : a.y;
-          }
-          for (let j = 0; j < triEdge.length; j++) {
-            const e = edges[triEdge[j]], n = nodes[index.get(e.target)];
-            triV[j * 2] = n.x + (bakedTri[j * 2] - n.x) * mix;
-            triV[j * 2 + 1] = n.y + (bakedTri[j * 2 + 1] - n.y) * mix;
-          }
-          for (const [b, data] of [[B.nv, nV], [B.nsz, nSz], [B.sprite, nSprite], [B.lv, lineV], [B.tv, triV]]) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); }
-          let j = 0;
-          for (const c of L.clusters || []) {
-            const rect = clusterGroup.children[j++];
-            for (const k of ["x", "y", "w", "h"]) rect.setAttribute(k === "w" ? "width" : k === "h" ? "height" : k, c[k]);
-            if (c.label) { const text = clusterGroup.children[j++]; text.setAttribute("x", c.x + 8); text.setAttribute("y", c.y + 13); text.style.display = c.w ? "" : "none"; }
-          }
-        },
         resize() { const d = dpr(); for (const c of [canvas, overlay]) { c.width = Math.round(W * d); c.height = Math.round(H * d); } clusterSvg.setAttribute("viewBox", `0 0 ${r2(W)} ${r2(H)}`); },
         theme() {
           readColors(); edgeColors(); fillStrokes();
@@ -2297,7 +2066,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           if (triEdge.length) { attr(lineProg, "a_p", B.tv, 2); constant(lineProg, "a_c", triColor); attr(lineProg, "a_h", B.th, 1); gl.drawArrays(gl.TRIANGLES, 0, triEdge.length); }
           uniforms(nodeProg, dim);
           attr(nodeProg, "a_p", B.nv, 2); attr(nodeProg, "a_uv", B.nuv, 2); attr(nodeProg, "a_sz", B.nsz, 2); attr(nodeProg, "a_s", B.ns, 1); attr(nodeProg, "a_c", B.nc, 3); attr(nodeProg, "a_h", B.nh, 1);
-          attr(nodeProg, "a_tex", B.nt, 4); attr(nodeProg, "a_ib", B.ni, 4); attr(nodeProg, "a_sprite", B.sprite, 4);
+          attr(nodeProg, "a_tex", B.nt, 4); attr(nodeProg, "a_ib", B.ni, 4); attr(nodeProg, "a_sprite", B.sprite, 3);
           atlas.bind(nodeProg);
           gl.drawArrays(gl.TRIANGLES, 0, nodes.length * 6);
           drawLabels();
@@ -2479,10 +2248,9 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         ctx.fillStyle = C.fg;
         const fh = clamp(px, 10, 28), taken = [];
         for (const i of list.slice(0, max)) {
-          if (growth && !growth.visible(i)) continue;
           const n = nodes[i]; if (!n.label || n.shape === "point" && !(hlSet && hlSet.has(i))) continue;
           const sx = (n.x - cam.x) * cam.k + W / 2, sy = (n.y - cam.y) * cam.k + H / 2;
-          const floor = 24 * spriteScale(i), compact = (n.image || iconOf[i]) && n.shape !== "point" && n.h * cam.k < floor;
+          const floor = 24, compact = (n.image || iconOf[i]) && n.shape !== "point" && n.h * cam.k < floor;
           const height = compact ? floor : n.h * cam.k;
           const big = !compact && px >= minPx && n.h * cam.k >= 12, dc = decor[i];
           // Media labels hang below the node; others sit inside it when it is big enough, else just above it.
@@ -2498,41 +2266,8 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       }
     }
 
-    let growRaf = 0, growTime = 0, growCount = -1;
-    const growthFrame = (dt, snap = false) => {
-      if (snap) growth.settle(); else growth.tick(dt);
-      R.updateGrowth();
-      const end = fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom);
-      cam = snap || growth.done ? end : lerpCam(cam, end, 1 - 0.86 ** (dt / 16));
-      if (growCount !== growth.count) {
-        growCount = growth.count;
-        const text = opts.grow.caption ? opts.grow.caption(growCount, growth.total) : `${growCount} of ${growth.total}`;
-        capText = String(text); sr.textContent = capText;
-      }
-      R.draw();
-    };
-    const stopGrowth = () => { root.cancelAnimationFrame?.(growRaf); growRaf = 0; };
     const api = {
-      el: host, renderer: kind, layout: baked,
-      /** Replays opt-in growth; animate:false jumps to the final bake. */
-      grow(o = {}) {
-        if (!growth) throw new Error("CracktroGraph: configure grow before starting growth");
-        stopGrowth(); root.cancelAnimationFrame?.(anim);
-        const fresh = growthState(baked, opts.grow);
-        // Renderers retain the same node and cluster objects for the viewer's lifetime.
-        fresh.layout.nodes.forEach((n, i) => Object.assign(nodes[i], n));
-        fresh.layout.clusters.forEach((c, i) => Object.assign(L.clusters[i], c));
-        growth = fresh;
-        fresh.layout.nodes = nodes; fresh.layout.clusters = L.clusters; fresh.layout.bbox = L.bbox;
-        growCount = -1;
-        growthFrame(0, o.animate === false || reduced || !root.requestAnimationFrame);
-        if (growth.done) return;
-        growTime = root.performance.now();
-        const tick = t => { const dt = t - growTime; growTime = t; growthFrame(dt); if (!growth.done) growRaf = root.requestAnimationFrame(tick); else growRaf = 0; };
-        growRaf = root.requestAnimationFrame(tick);
-      },
-      stopGrowth,
-      growth: () => growth && ({ count: growth.count, total: growth.total, done: growth.done, blend: growth.blend }),
+      el: host, renderer: kind, layout: L,
       fit() { fit(true); },
       zoom(f) { zoomAt(f); },
       select(id) { select(id == null ? -1 : index.get(String(id)) ?? -1, true); },
@@ -2584,14 +2319,12 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       fullscreen(on) { return setFullscreen(on === undefined ? !fsOverlay : on); },
       isFullscreen() { return !!fsOverlay; },
       destroy() {
-        stopGrowth();
         setFullscreen(false);
         root.cancelAnimationFrame?.(anim); root.cancelAnimationFrame?.(raf);
         clearTimeout(fTimer); finder?.destroy();
         ro?.disconnect(); R.destroy(); host.remove();
       },
     };
-    if (growth) { R.updateGrowth(); fit(false); }
     return api;
   }
 
@@ -2618,7 +2351,6 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     const doc = root.document;
     if (!o || !o.id) throw new Error("CracktroGraph.slide: id is required");
     if (!o.graph && !o.layout && !o.src && !o.precomputed) throw new Error("CracktroGraph.slide: pass graph, layout, precomputed or src");
-    if (o.grow && (o.tour || o.story?.length)) throw new Error("CracktroGraph.slide: grow cannot be combined with story or tour");
     injectCss(doc);
     const { h } = ui();
     const status = h("p", { role: "status", style: "position:absolute;inset:auto 0 0 0;margin:0;opacity:.7;font:14px var(--mono, monospace);" });
@@ -2641,13 +2373,11 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     const story = o.story || [];
     // A tour opens in its start state (step -1), so every stop, the first included, is one → press of the slide.
     let v = null, step = o.tour ? -1 : 0, pending = null, ctrl = null, compiled = null, prep = null, active = false;
-    let growSpec = null, entry = 0;
     // Stop count before the tour compiles comes from its spec; a tour URL counts once loaded.
     const count = () => !o.tour ? story.length : compiled ? compiled.stops.length
       : Array.isArray(o.tour) ? o.tour.length : (o.tour.stops || []).length || 1;
     const apply = (animate = true) => {
       if (!v) return;
-      if (o.grow) return;
       // Step -1 is the tour's start state (spec.start: view, selection, caption), else the whole graph with nothing lit.
       if (o.tour) { const st = compiled?.stops[step]; if (step < 0) v.play(compiled?.start || { kind: "overview", nodes: [] }, { position: compiled?.start ? "Start" : "Whole graph", animate }); else if (st) { const i = step; v.play(st, { animate, position: `Stop ${i + 1} of ${compiled.stops.length}`, onNode: o.onNode && ((k, n) => o.onNode(k, n, i)), onArrive: o.onStop && (() => o.onStop(st, i)) }); } return; }
       const s = story[step];
@@ -2664,11 +2394,6 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       const signal = ctrl?.signal;
       return prep = (async () => {
         const data = await resolve(o, { ...o.options, signal, onStale: (r) => { status.textContent = "Laying out graph (precomputed layout is stale)…"; root.console?.warn?.(`CracktroGraph: ${r}`); } });
-        if (o.grow) {
-          const levels = await Promise.all((o.grow.levels || [{ count: o.grow.order.length, layout: data }]).map(async l => ({ ...l, layout: typeof l.layout === "string" ? validateLayout(await fetchLayout(l.layout)) : l.layout })));
-          growSpec = { ...o.grow, levels };
-          growthState(data, growSpec);
-        }
         const t = o.tour ? await tour(data, o.tour, { signal }) : null;
         if (t) { compiled = t; step = Math.min(step, compiled.stops.length - 1); }
         return data;
@@ -2678,7 +2403,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       if (!v) status.textContent = "Laying out graph…";
       const data = await prefetch();
       status.textContent = "";
-      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, grow: growSpec, home: Number.isFinite(o.screen) ? slot : undefined });
+      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, home: Number.isFinite(o.screen) ? slot : undefined });
       // The first state shows at once: the tour opens in it rather than flying in from the fitted graph.
       apply(false);
       return v;
@@ -2745,13 +2470,12 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       // Like other stepped slides: entering forward starts before the first step, backward on the last.
       enter(dir) {
         active = true;
-        const currentEntry = ++entry;
         if (dir != null) { const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; }
         syncScreen();
         if (dir != null && v && (!o.tour || compiled)) apply();
-        ensure().then(viewer => { if (o.grow && active && currentEntry === entry) viewer?.grow({ animate: !(dir < 0) }); });
+        ensure();
       },
-      leave() { active = false; entry++; if (!v) { ctrl?.abort(); pending = null; } else { v.stopGrowth(); v.fullscreen(false); } syncScreen(); },
+      leave() { active = false; if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); syncScreen(); },
       // Fetches and decodes the layout and tour without building the viewer; the deck calls it from a neighbouring slide.
       prefetch: () => prefetch().then(() => undefined),
       // Destroys an idle viewer (WebGL context, textures, DOM) and keeps its data; false while active or not built.
@@ -2772,6 +2496,6 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, MASCOTS, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
     layoutSync, routeFixedSync, layout, workerSource, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
-    arrowPoints, view, slide, growthState, injectCss, searchRank, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
+    arrowPoints, view, slide, injectCss, searchRank, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
   };
 });
