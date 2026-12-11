@@ -42,6 +42,26 @@ test("layoutDiagram is deterministic and returns slide-pixel boxes inside the fr
   assert.deepEqual(a.diagnostics, []);
 });
 
+test("nested diagram clusters are scaled, framed in SVG and included in layout-only output", () => {
+  const spec = JSON.parse(readFileSync(new URL("./clusters-example.json", import.meta.url), "utf8"));
+  const D = layoutDiagram(spec);
+  const clusters = new Map(D.clusters.map(c => [c.id, c]));
+  assert.equal(D.clusters.length, spec.clusters.length);
+  for (const n of D.nodes) {
+    const c = clusters.get(n.parent);
+    assert.ok(c && n.x >= c.x && n.y >= c.y && n.x + n.w <= c.x + c.w && n.y + n.h <= c.y + c.h, `${n.id} fits in ${n.parent}`);
+  }
+  for (const c of D.clusters.filter(c => c.parent)) {
+    const p = clusters.get(c.parent);
+    assert.ok(c.x >= p.x && c.y >= p.y && c.x + c.w <= p.x + p.w && c.y + c.h <= p.y + p.h, `${c.id} fits in ${c.parent}`);
+  }
+  const layoutText = toLayout(D);
+  const layout = new Function(`return ${layoutText.slice(layoutText.indexOf("\n") + 1)}`)();
+  assert.deepEqual(layout.clusters, D.clusters);
+  assert.match(toSvg(D), /class="dia-cluster-label"/);
+  assert.throws(() => layoutDiagram({ ...spec, placement: "fixed" }), /fixed placement does not support clusters/);
+});
+
 test("directed edges end at their target with a head aligned to the shaft, and the emitted snippet passes the arrow linter", () => {
   const D = layoutDiagram(clone(SPEC));
   for (const e of D.edges) {

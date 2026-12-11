@@ -1,0 +1,21 @@
+{
+  "clusters": [
+    { "id": "factory", "label": "Factory" },
+    { "id": "web-repo", "label": "Web repository", "parent": "factory" },
+    { "id": "api-repo", "label": "API repository", "parent": "factory" },
+    { "id": "ops-repo", "label": "Operations repository", "parent": "factory" }
+  ],
+  "nodes": [
+    { "id": "web", "label": "Web app", "parent": "web-repo" },
+    { "id": "api", "label": "API service", "parent": "api-repo" },
+    { "id": "database", "label": "Database", "parent": "api-repo" },
+    { "id": "runner", "label": "Runner", "parent": "ops-repo" }
+  ],
+  "edges": [
+    ["web", "api"],
+    ["api", "database"],
+    ["api", "runner"],
+    ["runner", "web"]
+  ],
+  "options": { "direction": "LR" }
+}

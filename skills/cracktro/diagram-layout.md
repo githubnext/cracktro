@@ -1,8 +1,8 @@
 # Static diagram layout (MSAGL at authoring time)
 
 `graph/diagram.mjs` uses MSAGL, the layout engine vendored in `engine/msagl.js`, while you **write** a slide. You
-describe the boxes and arrows as JSON. It returns node rectangles, routed edge paths, arrowheads and label positions in
-slide pixels. You bake that output into the slide as ordinary `CracktroDeck.s(...)` SVG. The shipped slide is static:
+describe the boxes, clusters and arrows as JSON. It returns node rectangles, cluster frames, routed edge paths,
+arrowheads and label positions in slide pixels. You bake that output into the slide as ordinary `CracktroDeck.s(...)` SVG. The shipped slide is static:
 it loads no `graph.js`, no worker and no MSAGL, appears instantly and looks the same everywhere.
 
 This is a tool for you, the authoring agent, and its output is a slide, not a viewer. Use it instead of guessing
@@ -20,6 +20,13 @@ coordinates by hand whenever a slide needs more than a few connected boxes.
 
 When a diagram needs more than about 40 nodes to fit the frame, it is usually two slides or a viewer. Split it before
 you shrink the labels.
+
+Automatic placement accepts the same hierarchy as the live graph viewer: declare clusters with unique `{ id, label,
+parent? }` entries and give each contained node a `parent` cluster id. The output contains cluster rectangles in the
+same scaled slide coordinates as nodes. The SVG and `--emit js` include their frames; `--emit layout` returns them in
+`clusters`. See [graph.md](graph.md#clusters) and the runnable
+[`clusters-example.json`](graph/clusters-example.json). Fixed placement remains for authored bounds and does not
+accept clusters.
 
 ## Workflow
 

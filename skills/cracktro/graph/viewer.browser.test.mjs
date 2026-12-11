@@ -13,6 +13,7 @@ import { msagl, Graph } from "./layout.mjs";
 const file = (/** @type {string} */ p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const SMALL = { nodes: [{ id: "api", group: "svc" }, { id: "db", shape: "ellipse", group: "data" }, { id: "cache", shape: "diamond" }], edges: [["api", "db", "reads"], ["api", "cache"], ["cache", "db"]] };
 const PRE = Graph.layoutSync(msagl(), SMALL, { direction: "LR" });
+const CLUSTERED = Graph.layoutSync(msagl(), JSON.parse(file("./clusters-example.json")), { direction: "LR" });
 const FILES = new Map([
   ["/runtime.js", file("../engine/runtime.js")],
   ["/msagl.js", file("../engine/msagl.js")],
@@ -26,7 +27,7 @@ const EV = { kind: "issue", title: "Tracking issue", lines: ["Ship it"], first: 
 const MEDIA = { nodes: [{ id: "mona", label: "Mona", image: "/avatar.svg" }, { id: "gone", image: "/missing.png" }, { id: "pr", icon: "pr", evidence: EV }, { id: "bot", icon: "copilot", shape: "circle" }, { id: "duck", mascot: "ducky" }],
   edges: [["mona", "pr"], ["gone", "pr"], ["pr", "bot"], ["duck", "pr"]] };
 const HTML = `<!doctype html><meta charset="utf-8">
-<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div><div id="m" style="width:600px;height:400px"></div><div id="n" style="width:600px;height:400px"></div><div id="q" style="width:600px;height:400px"></div>
+<div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div><div id="m" style="width:600px;height:400px"></div><div id="n" style="width:600px;height:400px"></div><div id="q" style="width:600px;height:400px"></div><div id="cs" style="width:600px;height:400px"></div><div id="cw" style="width:600px;height:400px"></div>
 <style>#q { color: #fff; background: #000; } body.light #q { color: #000; background: #fff; }</style>
 <script>
 // Count main-thread MSAGL: the page must never define it.
@@ -60,6 +61,11 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
       expression: `(async () => {
         const G = CracktroGraph, small = ${JSON.stringify(SMALL)};
         const out = { deckUi: typeof CracktroDeck?.h === "function" };
+        const csvg = G.view(document.getElementById("cs"), ${JSON.stringify(CLUSTERED)}, { renderer: "svg" });
+        const cweb = G.view(document.getElementById("cw"), ${JSON.stringify(CLUSTERED)}, { renderer: "webgl" });
+        out.clusters = { svg: csvg.el.querySelectorAll(".cg-cluster").length, svgLabels: csvg.el.querySelectorAll(".cg-cluster-label").length,
+          webgl: cweb.el.querySelectorAll(".cg-cluster").length, webglGroup: !!cweb.el.querySelector(".cg-cs g[transform]") };
+        csvg.destroy(); cweb.destroy();
         const l = await G.layout(small, { direction: "LR" });
         out.small = { algorithm: l.engine.algorithm, arrows: l.edges.filter(e => e.arrow).length, key: l.key === G.graphKey(small, { direction: "LR" }) };
         const v = G.view(document.getElementById("a"), l);
@@ -267,6 +273,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.equal(exceptionDetails, undefined, JSON.stringify(exceptionDetails?.exception?.description || exceptionDetails));
     const r = result.value;
     assert.equal(r.deckUi, true);
+    assert.deepEqual(r.clusters, { svg: 4, svgLabels: 4, webgl: 4, webglGroup: true }, "nested cluster frames render in SVG and above WebGL geometry");
     assert.deepEqual(r.small, { algorithm: "layered", arrows: 3, key: true });
     assert.deepEqual(r.svg, { renderer: "svg", nodes: 3, bar: true });
     assert.match(r.search, /^cache: 2 neighbors/);
