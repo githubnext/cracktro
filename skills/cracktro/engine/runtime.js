@@ -1536,7 +1536,8 @@
   const AW_MASCOT_NAMES = { mona: "Mona", ducky: "Ducky" };
   // Avatar base for `people: github` only; mascot decks never request it.
   const AW_GITHUB = "https://github.com/";
-  const AW_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+  // Legacy GitHub logins may end in or repeat hyphens (for example "Artur-"), so only the first character is restricted.
+  const AW_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
   /** @param {CracktroDeck.AwWho} p @param {number} [i] @returns {CracktroDeck.AwWhoFace} */
   const awWho = (p, i = 0) => {
     const sub = p.role ?? "";
@@ -1570,8 +1571,346 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
+  // Flock (boids): agents released over time from the edges of a box steer to their own target while keeping apart
+  // from (separation), turning with (alignment) and matching the speed of (speed alignment) neighbours; the social
+  // forces fade near the target, so agents whose targets overlap still land. Pure state, no DOM: `onMove` and `onSeat`
+  // draw. Speeds are px/s, forces px/s^2 and times ms.
+  /** @param {CracktroDeck.AwFlockOptions} o @returns {CracktroDeck.AwFlock} */
+  const awFlock = o => {
+    const { targets, width, height, edges = ["bottom", "left", "right"], flight = 24, speed = 760, force = 2600, slow = 260, onMove, onSeat } = o;
+    const sep = o.separation ?? 46,
+      near = o.neighbour ?? Math.max(sep * 2.2, 90),
+      fade = o.fade ?? sep * 4,
+      margin = o.margin ?? Math.max(width, height) * 0.35;
+    const W = { seek: 1, separation: 1.8, alignment: 0.7, speed: 0.5, ...o.weights };
+    /** @type {CracktroDeck.AwBoid[]} */
+    const boids = targets.map((t, i) => ({ i, tx: t.x, ty: t.y, x: t.x, y: t.y, vx: 0, vy: 0, at: t.at ?? 0, seated: true }));
+    /** @type {Map<number, CracktroDeck.AwBoid[]>} */
+    const grid = new Map();
+    const cell = (/** @type {number} */ x, /** @type {number} */ y) => (Math.floor(y / near) + 512) * 4096 + Math.floor(x / near) + 512;
+    let seated = boids.length,
+      t0 = -1,
+      last = 0;
+    const seat = (/** @type {CracktroDeck.AwBoid} */ b) => {
+      b.seated = true;
+      b.x = b.tx;
+      b.y = b.ty;
+      b.vx = b.vy = 0;
+      seated++;
+      onSeat?.(b);
+    };
+    /** @param {number} ms @param {number} dt */
+    const step = (ms, dt) => {
+      grid.clear();
+      /** @type {CracktroDeck.AwBoid[]} */
+      const live = [];
+      for (const b of boids)
+        if (!b.seated && b.at <= ms) {
+          live.push(b);
+          const k = cell(b.x, b.y);
+          const c = grid.get(k);
+          if (c) c.push(b);
+          else grid.set(k, [b]);
+        }
+      for (const b of live) {
+        const dx = b.tx - b.x,
+          dy = b.ty - b.y,
+          d = Math.hypot(dx, dy),
+          sp = Math.hypot(b.vx, b.vy);
+        if (d < 1.5 && sp < 30) {
+          seat(b);
+          continue;
+        }
+        // Arrive: full speed far away, slowing inside `slow`.
+        const want = speed * Math.min(1, d / slow);
+        let fx = ((dx / (d || 1)) * want - b.vx) * W.seek * 6,
+          fy = ((dy / (d || 1)) * want - b.vy) * W.seek * 6;
+        const social = Math.min(1, Math.max(0, d / fade - 0.25));
+        if (social > 0) {
+          let sx = 0,
+            sy = 0,
+            ax = 0,
+            ay = 0,
+            as = 0,
+            m = 0;
+          const cx = Math.floor(b.x / near),
+            cy = Math.floor(b.y / near);
+          for (let oy = -1; oy <= 1; oy++)
+            for (let ox = -1; ox <= 1; ox++) {
+              const c = grid.get((cy + oy + 512) * 4096 + cx + ox + 512);
+              if (c)
+                for (const n of c) {
+                  if (n === b) continue;
+                  const ex = b.x - n.x,
+                    ey = b.y - n.y,
+                    e = Math.hypot(ex, ey);
+                  if (e >= near) continue;
+                  if (e < sep && e > 0) {
+                    sx += ((ex / e) * (sep - e)) / sep;
+                    sy += ((ey / e) * (sep - e)) / sep;
+                  }
+                  const ns = Math.hypot(n.vx, n.vy) || 1;
+                  ax += n.vx / ns;
+                  ay += n.vy / ns;
+                  as += ns;
+                  m++;
+                }
+            }
+          fx += sx * force * W.separation * social;
+          fy += sy * force * W.separation * social;
+          if (m) {
+            const al = Math.hypot(ax, ay) || 1,
+              s0 = sp || 1;
+            fx += ((ax / al) * s0 - b.vx) * W.alignment * 4 * social;
+            fy += ((ay / al) * s0 - b.vy) * W.alignment * 4 * social;
+            const ds = as / m - sp;
+            fx += (b.vx / s0) * ds * W.speed * 4 * social;
+            fy += (b.vy / s0) * ds * W.speed * 4 * social;
+          }
+        }
+        const f = Math.hypot(fx, fy);
+        if (f > force) {
+          fx *= force / f;
+          fy *= force / f;
+        }
+        b.vx += fx * dt;
+        b.vy += fy * dt;
+        const v = Math.hypot(b.vx, b.vy);
+        if (v > speed) {
+          b.vx *= speed / v;
+          b.vy *= speed / v;
+        }
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        onMove?.(b);
+      }
+    };
+    /** @type {CracktroDeck.AwFlock} */
+    const api = {
+      boids,
+      get seated() {
+        return seated;
+      },
+      get done() {
+        return seated === boids.length;
+      },
+      reset() {
+        const rnd = awRand(o.seed ?? 7);
+        t0 = -1;
+        seated = 0;
+        // Each flight starts as a loose pack well outside the box, heading together for its targets, so separation
+        // and alignment play out on the way in rather than only at the seats.
+        const per = Math.max(1, flight);
+        for (let f = 0; f * per < boids.length; f++) {
+          const pack = boids.slice(f * per, (f + 1) * per);
+          const edge = edges[f % edges.length];
+          const r = sep * Math.sqrt(pack.length) * 0.9,
+            out = margin + r + rnd() * margin * 0.5;
+          let cx, cy;
+          if (edge === "bottom" || edge === "top") {
+            cx = width * (0.2 + rnd() * 0.6);
+            cy = edge === "bottom" ? height + out : -out;
+          } else {
+            cx = edge === "left" ? -out : width + out;
+            cy = height * (0.2 + rnd() * 0.6);
+          }
+          const mx = pack.reduce((a, b) => a + b.tx, 0) / pack.length,
+            my = pack.reduce((a, b) => a + b.ty, 0) / pack.length,
+            hd = Math.hypot(mx - cx, my - cy) || 1;
+          for (const b of pack) {
+            const a = rnd() * Math.PI * 2,
+              q = Math.sqrt(rnd()) * r;
+            b.x = cx + Math.cos(a) * q;
+            b.y = cy + Math.sin(a) * q;
+            b.vx = ((mx - cx) / hd) * speed * 0.6 + (rnd() - 0.5) * 160;
+            b.vy = ((my - cy) / hd) * speed * 0.6 + (rnd() - 0.5) * 160;
+            b.seated = false;
+            onMove?.(b);
+          }
+        }
+      },
+      settle() {
+        for (const b of boids) if (!b.seated) seat(b);
+      },
+      step(ms, dt) {
+        step(ms, dt);
+      },
+      tick(t) {
+        if (seated === boids.length) return true;
+        if (t0 < 0) t0 = last = t;
+        // A long gap (a still export runs the clock ahead, or the tab slept) lands everyone at once.
+        if (t - last > 1000) {
+          api.settle();
+          return true;
+        }
+        for (let dt = (t - last) / 1000; dt > 0; dt -= 1 / 60) step(t - t0, Math.min(dt, 1 / 60));
+        last = t;
+        return seated === boids.length;
+      },
+    };
+    return api;
+  };
+  // Community grid fit: the largest avatar (min..max) whose rows hold every group stacked top to bottom; when even
+  // `min` overflows, avatars keep `min` and overlap by shrinking the step between neighbours.
+  /** @param {{ width: number, height: number, counts: readonly number[], head: number, gap: number, min: number, max: number }} o */
+  const awCommunityFit = ({ width, height, counts, head, gap, min, max }) => {
+    const gut = (/** @type {number} */ s) => Math.max(2, Math.round(s * 0.12));
+    const need = (/** @type {number} */ size, /** @type {number} */ step) => {
+      const cols = Math.max(1, Math.floor((width - size) / step) + 1);
+      const h = counts.reduce((a, n) => a + head + (n ? (Math.ceil(n / cols) - 1) * step + size : 0), 0) + gap * Math.max(0, counts.length - 1);
+      return { cols, h };
+    };
+    const fits = (/** @type {number} */ s, /** @type {number} */ d) => need(s, d).h <= height;
+    let size = min,
+      step = min + gut(min);
+    if (fits(size, step)) {
+      let lo = min,
+        hi = Math.max(min, max);
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid, mid + gut(mid))) lo = mid;
+        else hi = mid;
+      }
+      size = Math.max(min, Math.floor(lo));
+      step = size + gut(size);
+    } else {
+      let lo = Math.max(1, min * 0.2),
+        hi = step;
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        if (fits(min, mid)) lo = mid;
+        else hi = mid;
+      }
+      step = Math.floor(lo * 100) / 100;
+    }
+    return { size, step, cols: need(size, step).cols, overlap: step < size };
+  };
+  // Community (`aw.crew` with `layout: "community"`): the contributor wall of an open-source README. Each group is a
+  // labelled block of round avatars filling the width; avatars never shrink below `min` and overlap instead. Images
+  // load only on the first reset() or tick(), so a deck does not fetch hundreds of avatars before the slide shows.
+  /** @param {CracktroDeck.AwCrewOptions} o @returns {CracktroDeck.AwVisual} */
+  const awCommunity = o => {
+    const { groups, width = 1680, height = 620, gap = 28, cell: max = 96, min = 40 } = o;
+    const HEAD = 52;
+    const fit = awCommunityFit({ width, height, counts: groups.map(g => g.members.length), head: HEAD, gap, min, max });
+    const { size, step, cols } = fit;
+    const used = Math.min(cols, Math.max(1, ...groups.map(g => g.members.length)));
+    const blockW = (used - 1) * step + size;
+    const left = (width - blockW) / 2;
+    // Request about twice the drawn size (GitHub serves square avatars at any `size`).
+    const px = Math.min(460, Math.max(40, Math.ceil((size * 2) / 20) * 20));
+    const el = h("div", { class: "cw cw-comm" + (fit.overlap ? " cw-lap" : ""), style: `width:${width}px;height:${height}px;--sz:${size}px` });
+    /** @type {HTMLImageElement[]} */
+    const imgs = [];
+    // Entrance: a flock (awFlock) from the bottom, left and right edges, released in list order; each member settles
+    // into its seat and the group count climbs as it does.
+    /** @type {HTMLElement[]} */
+    const cells = [];
+    /** @type {number[]} */
+    const groupOf = [];
+    /** @type {{ x: number, y: number, at: number }[]} */
+    const targets = [];
+    /** @type {{ span: HTMLElement, total: number, seated: number }[]} */
+    const tallies = [];
+    const total = groups.reduce((a, g) => a + g.members.length, 0);
+    const RELEASE = Math.min(14, 2600 / Math.max(1, total));
+    let top = 0,
+      n = 0;
+    groups.forEach((g, gi) => {
+      const c = g.color || "#4493f8";
+      const span = h("span", {}, String(g.members.length));
+      el.append(h("div", { class: "cw-ch", style: `left:${left}px;top:${top}px;width:${blockW}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), span));
+      top += HEAD;
+      const rows = Math.ceil(g.members.length / cols);
+      g.members.forEach((m, j) => {
+        const f = awWho(m, n);
+        let face;
+        if (f.kind === "engine") face = awFace(f, "cw-af");
+        else {
+          const img = h("img", { class: "cw-af", alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+          img.dataset.src = f.kind === "github" ? f.src.replace(/size=\d+$/, `size=${px}`) : f.src;
+          img.addEventListener("error", () => img.remove(), { once: true });
+          imgs.push(img);
+          face = img;
+        }
+        const r = Math.floor(j / cols),
+          x = left + (j % cols) * step,
+          y = top + r * step;
+        const a = h(
+            "div",
+            {
+              class: "cw-a",
+              style:
+                `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${c}`,
+              title: [f.label, f.sub].filter(Boolean).join(" · "),
+            },
+            face
+          );
+        el.append(a);
+        cells.push(a);
+        groupOf.push(gi);
+        targets.push({ x, y, at: n * RELEASE });
+        n++;
+      });
+      tallies.push({ span, total: g.members.length, seated: 0 });
+      top += (rows ? (rows - 1) * step + size : 0) + gap;
+    });
+    let loaded = false;
+    const load = () => {
+      if (loaded) return;
+      loaded = true;
+      for (const img of imgs) if (img.dataset.src) img.src = img.dataset.src;
+    };
+    const show = () => {
+      for (const g of tallies) {
+        const s = String(g.seated);
+        if (g.span.textContent !== s) g.span.textContent = s;
+      }
+    };
+    const flock = awFlock({
+      targets,
+      width,
+      height,
+      seed: o.seed,
+      separation: size * 1.15,
+      onMove(b) {
+        const a = cells[b.i].style;
+        a.opacity = "";
+        a.translate = `${(b.x - b.tx).toFixed(1)}px ${(b.y - b.ty).toFixed(1)}px`;
+        a.rotate = `${Math.max(-18, Math.min(18, b.vx * 0.03)).toFixed(1)}deg`;
+      },
+      onSeat(b) {
+        const a = cells[b.i].style;
+        a.translate = a.rotate = a.opacity = "";
+        tallies[groupOf[b.i]].seated++;
+      },
+    });
+    const settle = () => {
+      flock.settle();
+      show();
+    };
+    return {
+      el,
+      reset() {
+        load();
+        if (reducedMotion()) return settle();
+        for (const g of tallies) g.seated = 0;
+        flock.reset();
+        // Waiting members stay hidden off-stage until their release.
+        for (const c of cells) c.style.opacity = "0";
+        show();
+      },
+      tick(t) {
+        load();
+        if (reducedMotion()) return settle();
+        if (flock.done) return;
+        flock.tick(t);
+        show();
+      },
+    };
+  };
   // Crew (teams): people (and engine agents) as floating bubbles grouped in labelled, tinted boxes, or in labelled rows
-  // (`layout: "rows"`). Bubbles pop in staggered, spring to their home cell with a slow wobble, push apart and dodge
+  // (`layout: "rows"`), or a contributor wall (`layout: "community"`, see awCommunity). Bubbles pop in staggered, spring to their home cell with a slow wobble, push apart and dodge
   // the pointer; with reduced motion they sit still. Sizes follow `weight`, spinning rings `colors` (a conic ring of
   // several hues, keyed by `legend`) or the group colour. A group may name a `host` (lead) shown as a chip in its
   // header; with `stack`, consecutive one-person groups share a column. People resolve through aw.who.
@@ -1579,6 +1918,7 @@
   const awCrew = o => {
     const { groups, width = 1680, height = 620, gap = 36, cell: maxCell = 210, seed = 0x63726577, layout = "clusters", stack = false, legend } = o;
     if (!groups.length) throw new Error("CracktroDeck.aw.crew: no groups");
+    if (layout === "community") return awCommunity(o);
     const rowsLayout = layout === "rows";
     const PAD = 22,
       BOXGAP = 20,
@@ -2063,6 +2403,7 @@
       return awWho(p, i);
     },
     rand: awRand,
+    flock: awFlock,
     history: awHistory,
     activity: awActivity,
     crew: awCrew,
@@ -3923,7 +4264,18 @@
   @keyframes cw-in { from { opacity: 0; translate: 0 30px; scale: .98; } }
   @keyframes cw-pop { from { opacity: 0; scale: .6; } }
   @keyframes cw-spin { to { rotate: 360deg; } }
-  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span { animation: none; } .cw-face { transition: none; } }
+  /* aw.crew community wall: labelled blocks of round avatars; .cw-lap when they overlap to keep the minimum size */
+  .cw-comm { touch-action: auto; }
+  .cw-ch { position: absolute; display: flex; align-items: center; gap: 14px; height: 40px; border-bottom: 1px solid color-mix(in srgb, var(--c) 40%, #3d444d); }
+  .cw-ch > b { font: 600 20px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--c); }
+  .cw-ch > span { padding: 4px 10px; border-radius: 2em; font: 600 18px/1 var(--mono); color: #f0f6fc; background: color-mix(in srgb, var(--c) 30%, #3d444d); }
+  .cw-a { --ring: light-dark(#fff, #0d1117); position: absolute; width: var(--sz); height: var(--sz); border-radius: 50%;
+    background: color-mix(in srgb, var(--c) 22%, light-dark(#fff, #161b22)); box-shadow: 0 0 0 2px var(--ring); transition: scale .2s, box-shadow .2s; }
+  .cw-a:hover { z-index: 1; scale: 1.5; box-shadow: 0 0 0 2px var(--ring), 0 0 0 4px var(--c); }
+  .cw-af { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .cw-af.eng svg { width: 56%; height: 56%; }
+  .active .cw-ch { animation: cw-in .7s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
+  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span, .active .cw-ch { animation: none; } .cw-face, .cw-a { transition: none; } }
   `);
 
   // ---------- opt-in HTML card connectors ----------
