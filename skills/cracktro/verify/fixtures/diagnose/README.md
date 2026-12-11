@@ -18,3 +18,8 @@ animation sub-step; a settled screenshot shows nothing wrong.
 | `authored-steps` | `reveal()` steps described by `captions.steps`, as generated from `slides.md` Steps (control). | No findings. The announcement source is `authored`. |
 
 The deck intentionally logs one 404 for the missing image.
+
+`band-header.html` is a separate control page loading the unmodified minimal
+starter and its bundled fonts. Its generated `your-story` header must not
+report a kicker/title overlap during entrance; the test also moves the kicker
+into the title to check that genuine collisions remain detectable.

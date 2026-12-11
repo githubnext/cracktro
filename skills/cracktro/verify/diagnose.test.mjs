@@ -217,4 +217,18 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   assert.deepEqual(announced.log.slice(3).map(a => a[2]), steps("clean").map(a => a.text));
   assert.deepEqual(announced.live.slice(0, 2), ["status", "polite"]);
   assert.equal(announced.live[2], announced.log.at(-1)[2]);
+
+  // Use the shipped starter and its fonts: Mona Sans's content area extends well above its visible capitals.
+  await open("band-header.html?diagnose");
+  await js("document.fonts.ready");
+  assert.equal(await js('[...document.fonts].some(f => f.family === "Mona Sans" && f.status === "loaded")'), true);
+  const band = await d("scan", "your-story", { samples: 1 });
+  assert.deepEqual(band.findings.filter(f => f.kind === "overlap"), [], "the unmodified starter's kicker and title do not collide");
+  await js('document.querySelector(".bh").classList.add("bh-many")');
+  const denseBand = await d("scan", "your-story", { samples: 1 });
+  assert.deepEqual(denseBand.findings.filter(f => f.kind === "overlap"), [], "dense band headers also keep their existing typography");
+  await js('document.querySelector(".bh").classList.remove("bh-many")');
+  await js('document.querySelector(".bh .kicker").style.cssText = "position:relative;top:80px"');
+  const collision = await d("scan", "your-story", { samples: 1 });
+  assert.ok(collision.findings.some(f => f.kind === "overlap" && f.element.includes("kicker")), "an actual kicker/title collision remains detectable");
 });
