@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const source = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const helpers = new Function("h", `${source.slice(source.indexOf("  const chromeClass"), source.indexOf("  // Split text"))}
-return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler };`)(() => {});
+return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler, slideTarget };`)(() => {});
 
 const colors = new Function(`${source.slice(source.indexOf("  const DEFAULT_THEME"), source.indexOf("  const PATTERNS"))}
 return { DEFAULT_THEME, VISION, visionRgb, visionTheme, luminance, hexRgb };`)();
@@ -252,6 +253,33 @@ test("settlement waits for resources and two quiet frames, emitting one snapshot
   settler.frame();
   assert.equal(emitted.length, 2);
   assert.ok(emitted[1].revision > result.revision);
+});
+
+test("controller.go resolves stable ids, keeps clamped numeric navigation and rejects invalid targets", () => {
+  const { slideTarget } = helpers;
+  const slides = [{ id: "title" }, { id: "four-offline-apps" }, { id: "finale" }];
+  assert.equal(slideTarget(slides, "four-offline-apps"), 1);
+  assert.equal(slideTarget(slides, "#finale"), 2);
+  assert.deepEqual([0, 2, -5, 99, Infinity].map(n => slideTarget(slides, n)), [0, 2, 0, 2, 2]);
+  assert.throws(() => slideTarget(slides, "missing"), /unknown slide id "missing".*deck\(\)\.list\(\)/);
+  assert.throws(() => slideTarget(slides, "#"), /unknown slide id ""/);
+  for (const bad of [NaN, 1.5, undefined, null, {}]) assert.throws(() => slideTarget(slides, bad), TypeError);
+  assert.match(source, /go: \(target, options\) => go\(slideTarget\(slides, target\), options\)/);
+});
+
+test("diagnose() results stay actionable when JSON-serialized, with and without ?diagnose", () => {
+  const ctx = vm.createContext({ location: { href: "http://127.0.0.1/deck/" } });
+  ctx.window = ctx;
+  vm.runInContext(readFileSync(new URL("./diagnose.js", import.meta.url), "utf8"), ctx);
+  for (const enabled of [false, true]) {
+    const api = ctx.CracktroDiagnose.attach({ controller: {}, stage: {}, enabled, errors: [] });
+    const json = JSON.parse(JSON.stringify(api));
+    assert.equal(json.version, 1);
+    assert.equal(json.instrumented, enabled);
+    assert.deepEqual(json.methods.sort(), Object.keys(api).filter(k => typeof api[k] === "function").sort());
+    assert.match(json.hint, /diagnose\(\)\)\.scan/);
+    assert.equal(/\?diagnose/.test(json.hint), !enabled);
+  }
 });
 
 test("navigation invalidates settlement immediately and pending callers see the new slide", async () => {

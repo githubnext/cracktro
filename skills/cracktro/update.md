@@ -104,7 +104,10 @@ remake a slide just because it ranked last if its scores are sound.
 
 Follow Story Rank's remake procedure (briefs and preloads per `child-sessions.md`): one child session per selected slide,
 targeting the weakest criterion while preserving the slide ID and verified
-evidence. The ranking session alone regenerates captions and stores ranks, after
+evidence. Inline the complete brief, name the same reviewed skill release for a child-local install,
+and deliver its role inputs without coordinator-worktree reads. When isolation prevents the handoff,
+use `child-sessions.md`'s shared-checkout fallback and serialized Git writes.
+The ranking session alone regenerates captions and stores ranks, after
 merging each child (`story-rank.md` §Parallel sessions). Re-rank the remade
 slides from a fresh full-motion extract and store scores with `rank.mjs store`;
 report before and after totals and any remaining weak slides. If the preview

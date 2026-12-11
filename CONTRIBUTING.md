@@ -106,6 +106,35 @@ check the browser console and network panel, reproduce in a minimal deck, and
 confirm whether the failure is in `engine/` or in deck markup/data. The
 repository itself does not contain a configured deck to preview.
 
+## macOS browser setup
+
+Before starting a sandboxed Copilot session, install Playwright CLI and its
+browser from a regular macOS terminal. Do not rely on the sandbox to download
+them:
+
+```bash
+brew install playwright-cli
+playwright-cli install-browser chromium --with-deps
+```
+
+Homebrew has disabled its `chromium` cask because it fails Gatekeeper checks.
+Use Playwright's matching Chromium build instead. The sandbox needs the
+Homebrew bin directory on `PATH` and access to the browser cache (by default
+`~/Library/Caches/ms-playwright`). If you set `PLAYWRIGHT_BROWSERS_PATH`, use
+the same sandbox-accessible location for installation and for the session.
+
+Check from inside the sandbox that the preinstalled browser launches:
+
+```bash
+playwright-cli -s=cracktro-check open about:blank --browser=chromium
+playwright-cli -s=cracktro-check close
+```
+
+The Node browser and performance tests that launch Chrome directly do not
+search the Playwright cache. Set `CHROME_PATH` to an accessible browser
+executable, or preinstall Google Chrome with `brew install --cask google-chrome`
+in the host terminal for automatic discovery from `/Applications`.
+
 ## Test and environment notes
 
 Some tests exercise Cracktro inside a consuming repository. They need that

@@ -420,7 +420,25 @@ export const unloadedSlides = (html, ids) => {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { values: o } = parseArgs({ options: { dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false }, version: { type: "boolean", default: false } } });
+  const { values: o } = parseArgs({ options: { help: { type: "boolean", short: "h" }, dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false }, version: { type: "boolean", default: false } } });
+  if (o.help) {
+    console.log(`Usage: node <skill-dir>/scaffold.mjs [options]
+
+Create or update a Cracktro deck; existing talk files are preserved.
+
+  --dir DIR           Deck directory (default: the repository layout's deck)
+  --title TEXT        Title for a new deck
+  --voice DIR         Recorded voice track (default: the layout's voice)
+  --minimal           Start with a minimal authoring skeleton
+  --scheme MODE       auto (default), dark or light
+  --reading           Refresh captions.js (or legacy reading.js) from slides.md
+  --validate-sources  Validate existing talk files without scaffolding
+  --version           Print the installed release identity
+  -h, --help          Show this help without reading a deck layout
+
+Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
+    process.exit(0);
+  }
   if (o.version) {
     console.log(describeRelease(installedRelease()));
     process.exit(0);

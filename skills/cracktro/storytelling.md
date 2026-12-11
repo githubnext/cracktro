@@ -54,8 +54,9 @@ Each stage runs in a child session; `child-sessions.md` is the one role table (p
 brief template). Stage 1 is the Intent researcher, stage 2 the Evidence researcher, stages 3–4 the Story
 architect, stages 5–6 the Slide producer (it explores `concepts[]` and `metaphor` before building) and
 stage 7 the Editor, Rank runner and Rank reviewers. Separate research from creation so interpretation never
-leaks into evidence. Cache raw API output in `.cracktro-work/raw/` and reuse it; if unavailable, record exact
-queries in evidence `source`. The editor must use a fresh context.
+leaks into evidence. Cache raw API output in `.cracktro-work/raw/` and reuse it; deliver the relevant entries
+to isolated children using `child-sessions.md`'s input/output handoff, not coordinator-local paths.
+If unavailable, record exact queries in evidence `source`. The editor must use a fresh context.
 
 ## Dossier (one per workflow slide)
 
