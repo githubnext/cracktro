@@ -1,0 +1,172 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { collect, findLeaks, main, redact, render, sensitiveTerms } from "./digest.mjs";
+
+const ROOT = "11111111-1111-4111-8111-111111111111";
+const CHILD = "22222222-2222-4222-8222-222222222222";
+
+function writeSession(state, id, events) {
+  mkdirSync(join(state, id, "checkpoints"), { recursive: true });
+  writeFileSync(join(state, id, "events.jsonl"), events.map(event => JSON.stringify(event)).join("\n") + "\n{partial");
+}
+
+const start = (toolCallId, toolName, args) => ({ type: "tool.execution_start", data: { toolCallId, toolName, arguments: args } });
+const done = (toolCallId, data) => ({ type: "tool.execution_complete", data: { toolCallId, success: true, ...data } });
+
+function fixture() {
+  const state = mkdtempSync(join(tmpdir(), "cracktro-reflection-"));
+  writeSession(state, ROOT, [
+    { type: "session.start", data: { startTime: "t0", context: { repository: "acme/widgetry", branch: "acme/deck-branch", cwd: "/work/acme-widgetry" } } },
+    { type: "user.message", data: { content: "create a deck" } },
+    { type: "user.message", data: { content: "<system_notification>ignored</system_notification>" } },
+    start("c1", "create_session", { name: "Research", kickoff: { prompt: "You are the researcher" } }),
+    done("c1", { result: { content: `Created session "Research" (id: ${CHILD}) in project "widgetry".` } }),
+    start("t1", "task", { name: "prod-gizmo-lab", prompt: "Produce deck/gizmo-lab.js; commit with git -c user.name=\"Ada Example\" -c user.email=\"ada@example.com\" commit" }),
+    done("t1", { result: { content: "started in background" } }),
+    { type: "subagent.completed", data: { toolCallId: "t1", agentDisplayName: "prod-gizmo-lab", totalToolCalls: 7, durationMs: 4000 } },
+    start("s1", "bash", { command: "node .agents/skills/cracktro/story/check.mjs --help" }),
+    done("s1", { shellExecution: { exitCode: 1 }, result: { content: "error: ENOENT: no such file or directory, stat '/work/acme-widgetry/--help'\nall good line" } }),
+    start("s0", "bash", { command: "node .agents/skills/cracktro/story/check.mjs --help" }),
+    done("s0", { shellExecution: { exitCode: 1 }, result: { content: "error: ENOENT: no such file or directory, stat '/work/other/--help'" } }),
+    start("r1", "rename_branch", { name: "widget-talk" }),
+    done("r1", { result: { content: 'Branch renamed to "acme/widget-talk".' } }),
+    start("i1", "bash", { command: "gh issue create -R githubnext/cracktro --body-file x.md" }),
+    done("i1", { shellExecution: { exitCode: 0 }, result: { content: "https://github.com/githubnext/cracktro/issues/999" } }),
+    start("s2", "bash", { command: "cat .agents/skills/cracktro/slides.md" }),
+    done("s2", { shellExecution: { exitCode: 0 }, result: { content: "warning: this is documentation text\nrelease: vX.Y.Z\nmetadata:\n    github-ref: refs/tags/v0.2.4" } }),
+    start("v1", "view", { path: "/work/acme-widgetry/.agents/skills/cracktro/child-sessions.md" }),
+    done("v1", { result: { content: "…" } }),
+    start("f1", "invoke_canvas_action", { actionName: "evaluate_javascript" }),
+    { type: "tool.execution_complete", data: { toolCallId: "f1", success: false, error: { message: "undefined is not an object (evaluating 'slides[n].group')" } } },
+  ]);
+  writeFileSync(join(state, ROOT, "checkpoints", "index.md"), "| # | Title | File |\n|---|---|---|\n| 1 | Deck setup | 001.md |\n");
+  writeSession(state, CHILD, [
+    { type: "session.start", data: { context: { repository: "acme/widgetry", cwd: "/work/acme-child" } } },
+    { type: "user.message", data: { content: "Blocked: the sandbox denies reading /work/acme-widgetry/.cracktro-work/kickoffs/context-1.md" } },
+  ]);
+  return state;
+}
+
+test("collects a session tree into Cracktro reflection evidence", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  const [root, child] = collect([ROOT], { root: state });
+
+  assert.equal(child.id, CHILD);
+  assert.equal(child.parent, ROOT);
+  assert.match(child.userMessages[0].text, /^Blocked: the sandbox denies/);
+  assert.deepEqual(root.userMessages.map(message => message.text), ["create a deck"]);
+  assert.deepEqual(root.checkpoints, ["Deck setup"]);
+  assert.deepEqual(root.skillFiles, ["cracktro/child-sessions.md"]);
+  assert.deepEqual(root.skillVersions, ["v0.2.4"]);
+  assert.match(root.failedTools[0].error, /slides\[n\]\.group/);
+  assert.equal(root.shellFailures[0].exitCode, 1);
+  assert.equal(root.shellFailures[0].toolCallId, "s1");
+  assert.deepEqual(root.warnings, ["×2 error: ENOENT: no such file or directory, stat '…/--help'"],
+    "only output from executed Cracktro scripts, not docs printed with cat, counted without paths");
+  assert.deepEqual(root.issues, ["https://github.com/githubnext/cracktro/issues/999"]);
+  assert.deepEqual(root.subagents, [{ name: "prod-gizmo-lab", toolCalls: 7, durationMs: 4000, prompt: root.subagents[0].prompt }],
+    "a background task and its completion are one subagent");
+
+  assert.equal(collect([ROOT], { root: state, children: false }).length, 1);
+  const missing = collect(["33333333-3333-4333-8333-333333333333"], { root: state });
+  assert.equal(missing[0].missing, true);
+  assert.match(render(missing), /Not available in the local session state/);
+});
+
+test("redacts and detects identifying terms from the session", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  const sessions = collect([ROOT], { root: state });
+  const terms = sensitiveTerms(sessions);
+  const text = render(sessions);
+  const clean = redact(text, terms);
+
+  for (const leaked of ["acme", "widgetry", "deck-branch", "/work/acme-widgetry", "Ada Example", "ada@example.com", "gizmo-lab", ROOT]) {
+    assert.ok(text.includes(leaked), `fixture contains ${leaked}`);
+    assert.ok(!clean.includes(leaked), `redacted ${leaked}`);
+  }
+  assert.ok(clean.includes("cracktro/child-sessions.md"), "Cracktro's own names stay");
+  assert.deepEqual(findLeaks(clean, terms), []);
+  assert.deepEqual(findLeaks("Seen in <repo> at /Users/someone/x, ~/.copilot/session-state/x and ~/.claude/projects/x", terms),
+    ["<path>: /Users/someone", "<path>: ~/.copilot/session-state/x", "<path>: ~/.claude/projects/x"]);
+  assert.ok(findLeaks("the widgetry deck", terms).includes("<repo>: widgetry"));
+  assert.ok(findLeaks("pushed acme/widget-talk", terms).includes("<branch>: acme/widget-talk"), "renamed branches are identifying");
+  assert.deepEqual(findLeaks("the widgetry deck", sensitiveTerms(sessions, ["widgetry"])), []);
+});
+
+test("the CLI prints usage, rejects unknown options and gates drafts on leaks", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  const io = () => {
+    const out = { text: "", write(chunk) { this.text += chunk; } };
+    const err = { text: "", write(chunk) { this.text += chunk; } };
+    return { stdout: out, stderr: err };
+  };
+
+  let streams = io();
+  assert.equal(main(["--help"], streams), 0);
+  assert.match(streams.stdout.text, /^Usage:/);
+  streams = io();
+  assert.equal(main(["--bogus"], streams), 2);
+  assert.match(streams.stderr.text, /^error: .*--bogus/);
+
+  const draft = join(state, "issue.md");
+  writeFileSync(draft, "Reflection on a deck for acme/widgetry");
+  streams = io();
+  assert.equal(main(["--leaks", draft, ROOT, "--state-dir", state], streams), 1);
+  assert.match(streams.stderr.text, /<owner>\/<repo>: acme\/widgetry/);
+  writeFileSync(draft, "Reflection on a deck for <repo>");
+  streams = io();
+  assert.equal(main(["--leaks", draft, ROOT, "--state-dir", state], streams), 0);
+
+  streams = io();
+  assert.equal(main([ROOT, "--state-dir", state, "--redact"], streams), 0);
+  assert.doesNotMatch(streams.stdout.text, /widgetry|acme/);
+  assert.match(streams.stdout.text, /## S2 <id> \(child of S1\)/);
+});
+
+test("the CLI runs when reached through a symlinked path", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  const link = join(state, "digest-link.mjs");
+  symlinkSync(fileURLToPath(new URL("./digest.mjs", import.meta.url)), link);
+  const run = spawnSync(process.execPath, [link, "--help"], { encoding: "utf8" });
+  assert.equal(run.status, 0);
+  assert.match(run.stdout, /^Usage:/);
+});
+
+test("the leak check works from a consuming checkout without Copilot session logs", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-reflection-checkout-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => spawnSync("git", ["-C", dir, ...args], { encoding: "utf8" });
+  git("init", "-q", "-b", "talk-branch");
+  git("config", "user.name", "Grace Sample");
+  git("config", "user.email", "grace@example.org");
+  git("remote", "add", "origin", "https://github.com/hopper/compilers.git");
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: talk\nslides: talk/slides.md\n---\n");
+  mkdirSync(join(dir, "talk"));
+  writeFileSync(join(dir, "talk", "slides.md"), "### Nanoseconds {#wire-length}\n### Title {#title}\n");
+
+  const draft = join(dir, "issue.md");
+  const io = () => ({ stdout: { text: "", write(c) { this.text += c; } }, stderr: { text: "", write(c) { this.text += c; } } });
+  writeFileSync(draft, "Seen in hopper/compilers on talk-branch by Grace Sample (grace@example.org), slide wire-length, title slide.");
+  let streams = io();
+  assert.equal(main(["--leaks", draft, "--checkout", dir], streams), 1);
+  for (const leak of ["<owner>/<repo>: hopper/compilers", "<branch>: talk-branch", "<person>: Grace Sample", "<email>: grace@example.org", "<slide>: wire-length"]) {
+    assert.ok(streams.stderr.text.includes(leak), leak);
+  }
+  assert.ok(!streams.stderr.text.includes("<slide>: title"), "generic slide ids are not identifying");
+
+  writeFileSync(draft, "Seen in <repo> on <branch>; a <slide> and the title slide.");
+  streams = io();
+  assert.equal(main(["--leaks", draft, "--checkout", dir], streams), 0);
+  streams = io();
+  assert.equal(main(["--leaks", draft], streams), 2, "leaks mode needs a session or a checkout");
+});

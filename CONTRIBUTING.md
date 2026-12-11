@@ -241,6 +241,17 @@ finisher checks. The workflow records covered areas on the `memory/cracktro-debu
 branch and never edits `build/`, starter or generated decks, or workflow files.
 Recompile edits with `gh aw compile daily-cracktro-debug`.
 
+## Session reflections
+
+`skills/cracktro-reflection/` is a separate skill. Agents run it after a deck
+session to turn the session's evidence into one anonymized issue in this
+repository. The playbook is host-neutral (Copilot, Claude Code, Codex, Pi).
+`digest.mjs` condenses GitHub Copilot session logs, and its `--leaks` check
+takes identifying terms from a consuming checkout on any host. Test it with
+`node --test skills/cracktro-reflection/digest.test.mjs`. Reflection issues are
+ordinary issues: the factory acts on one only after a maintainer adds
+`cracktro:implement`.
+
 ## Cracktro repository factory
 
 The factory uses Pi with Copilot inference through `copilot-requests: write`.

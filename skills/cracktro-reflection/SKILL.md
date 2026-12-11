@@ -1,0 +1,240 @@
+---
+name: cracktro-reflection
+description: Reflect on a Cracktro session and all its child sessions and subagents to find what in the Cracktro skill led the agent astray (bugs, wrong or inconsistent instructions, missing guidance or tooling); verify each finding on current main, anonymize, and file one agent-actionable issue in githubnext/cracktro.
+license: MIT
+---
+
+# Cracktro reflection
+
+Goal: one session tree → one anonymized `githubnext/cracktro` issue. Each finding must be fixable by a
+coding agent that never saw the session. Run it after any deck build, update or debugging session,
+whether or not it succeeded.
+
+Rules:
+- Run in a fresh session or child chat, never inside the reviewed session (its context is too big).
+- Report Cracktro defects only: skill, scripts, docs. Never deck content, story or taste.
+- Work in `W="$TMPDIR/cracktro-reflection"`; set it in every new shell. Never commit or paste the raw digest.
+- `<skill-dir>` = this skill's directory (`.agents/skills/cracktro-reflection`, or
+  `skills/cracktro-reflection` in a Cracktro checkout).
+
+Plan; finish each step's **Out** before the next:
+
+| # | Step | Out |
+|---|---|---|
+| 1 | Scope | session list, host, cut-off time |
+| 2 | Digest | `$W/digest.md` |
+| 3 | Leads | list: evidence + how it misled + agent count |
+| 4 | Verify | findings with category, severity, `path:line`, main SHA |
+| 5 | Dedupe | findings minus known issues; planned comments |
+| 6 | Anonymize | `$W/issue.md`; leak check exit 0 |
+| 7 | Write | issue body per template |
+| 8 | File | issue URL; reply |
+
+## 1. Scope
+
+- Target: the session the user names, else the root of the current tree. If a creator exists, use the
+  creator's whole tree.
+- Include all delegated work: child sessions (including archived ones and chats), subagents and workers.
+- Skip reflection or session-analysis children; they are not evidence.
+- Session still running? Record a cut-off time, put "in progress at <time>" in the issue header, and
+  list unfinished leads in the reply, not the issue.
+
+Transcript locations (usual; confirm with host docs and config-dir variables):
+
+| Host | Transcript | Delegated work |
+|---|---|---|
+| GitHub Copilot | `~/.copilot/session-state/<id>/events.jsonl` (`$COPILOT_HOME`) + `checkpoints/` | `create_session` children: own folders; `task` subagents: parent log |
+| Claude Code | `~/.claude/projects/<cwd, non-alphanumerics→->/<id>.jsonl` (`$CLAUDE_CONFIG_DIR`) | `<id>/subagents/`; older: sidechain entries in the same file |
+| Codex CLI | `~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl` (`$CODEX_HOME`); first record = cwd | own rollout per session; match by cwd and time |
+| Pi | `~/.pi/agent/sessions/`, grouped by cwd | no built-in subagents; extensions log their own |
+
+Prefer host session tools over raw files when they exist. In Copilot: `list_sessions_and_chats`,
+`get_session`, `session_store_sql`.
+
+## 2. Digest
+
+Never read a transcript whole; coordinator logs reach tens of MB. Write `$W/digest.md` with these
+sections per session:
+
+1. Cracktro issues the session already filed
+2. User messages, including child replies and kickoffs
+3. Failed tools and non-zero shell exits, each with time and call id
+4. Cracktro script warnings and errors, deduplicated with `×N` counts, paths stripped
+5. Skill files read; subagent prompts; checkpoints or compaction summaries; final summaries
+
+Copilot:
+
+```sh
+mkdir -p "$W" && node <skill-dir>/digest.mjs <session-id> > "$W/digest.md"
+```
+
+It recurses into `create_session` children; `--json` gives structured output. For a session that isn't
+stored locally, use `session_store_sql` (`turns`, `tool_executions`, `checkpoints`) or
+`get_copilot_session_events`.
+
+Other hosts: `digest.mjs` can't parse their transcripts. Map the schema first
+(`jq -r '.type' <file> | sort | uniq -c`), find the fields for user text, tool calls, results and
+errors, then build the same sections with targeted `jq`. Keep each text item to a few hundred chars.
+
+Read in this order:
+1. Phase summaries (checkpoints or compactions): the fastest map of what went wrong.
+2. Digest sections, matched against the signals in step 3.
+3. Transcript slices by call id or time, only where a finding needs the exact command or output.
+
+Note any session you could not read; it goes in the issue.
+
+## 3. Leads
+
+| Signal | Likely defect |
+|---|---|
+| User corrects a result ("slide looks empty") | Bug + missing check |
+| Child blocked, or asks for something the brief assumed | Orchestration doesn't fit the host |
+| Coordinator adds rules to briefs that the skill lacks (font floor, safe zone, field format) | Missing or buried guidance |
+| Agent writes its own helper (splicer, mock DOM, audit snippet, `sed` normalize) | Missing tooling or path |
+| Same check error across several agents | Unclear schema or example |
+| Stack trace, `--help` read as a path, non-zero exit on valid input | CLI bug |
+| A warning says do X; another tool rejects X | Inconsistency |
+| Followed the docs exactly, got a wrong result | Wrong instruction |
+| The rule exists, but the agent never loaded that file | Routing gap (`SKILL.md`, preloads) |
+| Many compactions, long phases, unexplained retries | Step to split or script |
+| Final summary admits something unverified | Verification path broken on the host |
+
+Count each distinct error text and how many agents hit it; step 7 ranks findings by that count.
+
+Drop:
+- Host limits Cracktro can't change, unless Cracktro should document a fallback for them (for example,
+  headless Chrome blocked by a sandbox).
+- Model slips on a clear, correct, loaded rule, unless several agents misread it; then the wording is
+  the defect.
+- Problems in the consuming repository; story or design taste.
+
+## 4. Verify on main
+
+Category:
+
+| Category | Means |
+|---|---|
+| Bug | code crashes or produces wrong output |
+| Wrong instruction | following the docs gives a wrong result |
+| Inconsistency | two docs or tools disagree |
+| Missing guidance | the agent invented a rule |
+| Missing tooling | the agent wrote a helper |
+| Friction | it works, but wastes time or context |
+
+Severity, highest first: **Shipped wrong** (reached the user) > **Silent pass** (a check exits 0 while
+checking nothing or the wrong thing) > **Blocked** (stopped or fell back) > **Wasted** (retries or
+redone phases) > **Minor**.
+
+```sh
+gh repo clone githubnext/cracktro "$W/main" -- --depth 1 </dev/null
+git -C "$W/main" rev-parse HEAD
+cd "$(cd "$W/main" && pwd -P)"
+```
+
+- Use the real path (`pwd -P`). macOS `$TMPDIR` is a symlink, and some CLIs silently exit 0 there.
+  Empty output where output was expected = failed reproduction, not a pass.
+- Code findings: reproduce with `--help`, a minimal input or the nearest `node --test`. Else cite
+  `path:line`.
+- Re-run the deck's documented final checks with main's scripts against the consuming checkout
+  (read-only; scratch output in `$W`). A pass on a visibly wrong deck = finding.
+- Doc findings: quote the sentence with `path:line`, or show `rg -n` in `skills/cracktro` finds no rule.
+- Already fixed on main: drop it; at most list it under "Already fixed" with the commit.
+- Record the release the session used (digest "Cracktro versions seen", or `release` in the
+  consuming repository's `.github/cracktro.md`) and the main SHA.
+
+## 5. Dedupe
+
+1. Read the issues the session already filed first (digest section 1). They usually cover most
+   leads; report only what they miss.
+2. Search 2–3 distinctive terms per finding (error text, script, doc file). Read the bodies of likely
+   matches; field reports bundle findings.
+
+   ```sh
+   gh issue list -R githubnext/cracktro --state all --limit 50 --search "<terms>" </dev/null
+   ```
+
+| Match | Action |
+|---|---|
+| Open issue, same defect | Drop it. New evidence (host, reproduction) → plan a short comment |
+| Closed as fixed, reproduces on main | File it as a regression; link the old issue |
+| All findings covered | File nothing. New evidence → comment on the closest issue; else reply "nothing new" |
+
+## 6. Anonymize
+
+The issue is public.
+
+| Remove | Use instead |
+|---|---|
+| Consuming repo owner, name, URL, branch | `<owner>`, `<repo>`, `<branch>` |
+| Product or app names, slide ids or titles, quoted content or metrics | `<slide>`, or a generic phrase ("a 15-slide deck for a small hardware repo") |
+| People, emails | `<person>` |
+| Machine paths, session ids, the repo's commit ids | `<checkout>`, `$TMPDIR`, omit |
+
+Keep: Cracktro's file, script and function names, error messages (with paths and ids rewritten),
+versions, and counts or timings that matter ("12 of 13 producers", "~40 min lost").
+
+Fix the draft until this exits 0:
+
+```sh
+node <skill-dir>/digest.mjs --leaks "$W/issue.md" --checkout <consuming-checkout> [<copilot-session-id>]
+```
+
+- `--checkout`, any host: remote owner and name, local branches, Git identity, checkout path, layout
+  slide ids.
+- Copilot session ids: add the terms found in the logs.
+- Always: flags UUIDs, emails, and home, `$TMPDIR` or agent-state paths.
+- `--allow <term>`: accept a generic word flagged by mistake.
+- It can't see product names or story content. Reread the draft for those by hand.
+
+## 7. Write
+
+- One issue, ≤10 findings, ranked by severity and then by agent count. Merge findings that share a
+  root cause.
+- Each finding fits one PR: the factory turns a labeled issue into a draft PR with a regression test in
+  about 30 min.
+- Title: `Reflection (vX.Y.Z <task>): <top 1–2 findings in plain words>`.
+
+Template:
+
+````markdown
+Reflection on one <task, e.g. "autopilot default-deck build"> with Cracktro **vX.Y.Z**:
+<n> sessions, <n> subagents, <duration>, <host, e.g. "Copilot app on macOS, sandboxed children">.
+Findings verified against `main` at `<sha>`. Already reported: #N, #M (not repeated here).
+
+## Summary
+
+| # | Finding | Category | Severity | Where |
+|---|---|---|---|---|
+| 1 | <one line> | Bug | Shipped wrong | `skills/cracktro/engine/runtime.js` |
+
+## 1. <Imperative title, e.g. "Reject slide CSS that collapses section geometry">
+
+**What happened:** <anonymized evidence: what the agent did, what Cracktro did, the effect>
+**Why it misled the agent:** <the gap or contradiction, quoting the doc text>
+**Where:** `skills/cracktro/<path>:<line>` (<the function or sentence>)
+**Fix:** <the smallest change in the owning layer, plus the docs to update>
+**Done when:**
+- [ ] <a regression test that fails today, e.g. "node --test skills/cracktro/build/cli.test.mjs covers …">
+- [ ] <doc updated: file and section>
+
+---
+_Generated with the `cracktro-reflection` skill from session logs. Anonymized; no repository content,
+people, paths or credentials are included._
+````
+
+## 8. File
+
+- Interactive: show the summary table and the leak-check result, then ask. Autopilot: file directly.
+- `gh issue create -R githubnext/cracktro --title "<title>" --body-file "$W/issue.md" </dev/null`.
+- Label `bug` only if there is a bug finding; add no other labels. Never add `cracktro:implement`:
+  only a maintainer may authorize factory work.
+- Post the planned dedupe comments and link them from the new issue.
+- Reply with the URL and one line per finding. Delete `$W` unless the user asked to keep it.
+
+## Self-check (all true before filing)
+
+- [ ] Each finding names a Cracktro file and a test or doc change that proves the fix.
+- [ ] Each finding reproduces on, or is cited against, current main.
+- [ ] No finding duplicates an open issue; the issue lists the related issues it skipped.
+- [ ] The leak check exits 0, and a manual reread found no product, story or people details.
+- [ ] Host-only limits and model slips are dropped, or reframed as a missing documented fallback.
