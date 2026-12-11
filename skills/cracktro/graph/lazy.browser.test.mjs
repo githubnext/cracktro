@@ -108,7 +108,7 @@ test("graph slides load nothing with the deck, prefetch from a neighbour, build 
     await go("feature-graph");
     const entered = await state();
     assert.equal(entered.live, 1, "entering builds one WebGL viewer");
-    assert.ok(entered.atlas > 0, "the avatars load into the texture atlas on entry");
+    assert.equal(entered.atlas, 0, "the gh-aw graph has no node images, so entry loads no texture atlas pictures");
     assert.ok(!graphish().some(u => /flow/.test(u)), "the static #feature-graph-flow next door requests no graph file");
     assert.equal(times(graphish(), "/assets/graph/gh-aw-go.layout.cgl"), 1, "entry reuses the prefetched layout");
 
