@@ -23,6 +23,21 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### `verify/overflow.mjs` fails on text bleeding out of its box
+
+**What broke and who is affected:** `verify/overflow.mjs` now also exits 1 when visible text
+extends past the nearest ancestor with a background, border or box-shadow (for example, a wrapped
+caption spilling below a fixed-height card). Decks or CI jobs that passed before can now fail.
+Reports gain a `bleeds` array alongside `findings` and `overlaps`; log lines start with `BLEED`.
+
+**How to migrate:** Fix each reported text by shortening it, reducing its size or letting the box
+grow (for example, raise or remove a fixed `height`). Only for an intentional effect, add
+`data-cracktro-bleed="ignore"` to the text or its box. JSON consumers that count failures should
+include `bleeds`.
+
+**How to verify:** Run `node <skill-dir>/verify/overflow.mjs <deck-url>` and expect exit 0 with
+`0 text bleed finding(s)` in the summary.
+
 ### Graph viewers use WebGL by default, including small graphs
 
 **What broke and who is affected:** `CracktroGraph.view()` and `.slide()` now

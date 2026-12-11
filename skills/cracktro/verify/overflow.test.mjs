@@ -16,6 +16,7 @@ test("overflow help and argument errors need no browser package", async () => {
   assert.match(help.stdout, /1920x1080/);
   assert.match(help.stdout, /data-cracktro-overflow="ignore"/);
   assert.match(help.stdout, /text overlap/);
+  assert.match(help.stdout, /data-cracktro-bleed="ignore"/);
   assert.match(help.stdout, /no dependency is installed/);
   const invalid = spawnSync(process.execPath, [script, "javascript:alert(1)"], { encoding: "utf8" });
   assert.equal(invalid.status, 2);
@@ -97,9 +98,19 @@ const fixture = `<!doctype html><meta charset="utf-8"><body>
   <div style="position:absolute;left:0;top:0;width:10px;height:10px;overflow:hidden"><div style="position:absolute;left:650px;top:100px;white-space:nowrap">Clipped label</div></div>
   <div id="touch" style="position:absolute;z-index:1;left:100px;top:176px;width:300px;height:1px;background:red"></div>
   <div style="position:absolute;left:1100px;top:100px;background:#eee"><span>Unobscured card content</span></div>
+</section>
+<section class="slide">
+  <div style="position:absolute;left:100px;top:100px;width:300px;height:80px;box-sizing:border-box;padding:10px;display:grid;align-content:start;background:#eee;font:30px/36px monospace">
+    <b>Station</b><span id="tall-bleed">wraps past the bottom edge</span>
+  </div>
+  <div style="position:absolute;left:100px;top:300px;width:200px;height:60px;border:2px solid black;font:30px/36px sans-serif"><span id="wide-bleed" style="white-space:nowrap">A label wider than its frame</span></div>
+  <div style="position:absolute;left:100px;top:500px;box-shadow:inset 0 0 0 2px black;font:60px/.8 sans-serif">Snug tight line</div>
+  <div style="position:absolute;left:600px;top:100px;width:200px;height:60px;background:#eee"><span style="position:absolute;left:0;top:70px;white-space:nowrap">Hanging caption below the card</span></div>
+  <div style="position:absolute;left:600px;top:300px;width:200px;height:60px;background:#eee;overflow:hidden;white-space:nowrap">Clipped instead of bleeding</div>
+  <div data-cracktro-bleed="ignore" style="position:absolute;left:600px;top:500px;width:100px;height:40px;background:#eee;white-space:nowrap">Intentional spill effect</div>
 </section></template>
 <script>
-const [fit,bad,build,overlap]=document.getElementById("slides").content.children;
+const [fit,bad,build,overlap,bleed]=document.getElementById("slides").content.children;
 let step=0;
 let overlapStep=0;
 const slides=[
@@ -107,6 +118,7 @@ const slides=[
   {id:"dense",group:"dark",el:bad},
   {id:"build",group:"dark",el:build,enter(){step=0;build.firstChild.style.left="100px"},onNext(){if(step)return false;step++;build.firstChild.style.left="1900px";return true}},
   {id:"overlap",group:"dark",el:overlap,enter(){overlapStep=0;overlap.querySelector("#card").style.top="250px"},onNext(){if(overlapStep)return false;overlapStep++;overlap.querySelector("#card").style.top="159px";return true}},
+  {id:"bleed",group:"dark",el:bleed},
 ];
 CracktroDeck.create({slides,sound:{muted:true,cut(){},techno(){},slide(){},touch(){},step(){}},css:".slide{font:32px sans-serif}.slide table{border-collapse:collapse}"});
 </script>`;
@@ -183,6 +195,18 @@ test("rendered scaled stages detect overflow and text collisions on actual build
   assert.ok(overlap.overlaps.find(f => f.kind === "cover").height >= 10);
   assert.ok(overlapMessages.some(line => /OVERLAP overlap step 1: #subtitle.*covered by #card/.test(line)));
   assert.match(overlapMessages.at(-1), /^FAIL:/);
+  for (const report of [fits, builds, overlap]) assert.deepEqual(report.bleeds, []);
+  assert.deepEqual(dense.bleeds.map(f => f.selector), ["#negative"], "wrapped text taller than its fixed black box");
+  const bleedMessages = [];
+  const bleeds = await checkOverflow(page, [slides[4]], { log: line => bleedMessages.push(line) });
+  assert.deepEqual(bleeds.findings, []);
+  assert.deepEqual(bleeds.bleeds.map(({ selector, overflow }) => [selector, Object.keys(overflow).filter(edge => overflow[edge] > 0)]), [
+    ["#tall-bleed", ["bottom"]],
+    ["#wide-bleed", ["right"]],
+  ], JSON.stringify(bleeds.bleeds));
+  assert.ok(bleeds.bleeds[0].overflow.bottom > 20 && bleeds.bleeds[0].boxSelector.startsWith("section.slide"));
+  assert.ok(bleedMessages.some(line => /BLEED bleed step 0: #tall-bleed "wraps past the bottom edge" escapes its box .*\(bottom /.test(line)));
+  assert.match(bleedMessages.at(-1), /^FAIL:.* 2 text bleed finding/);
   await evaluate(async () => {
     const deck = CracktroDeck.deck();
     deck.go(1, { restart: true });
@@ -232,6 +256,7 @@ test("verification reuses browser loading, closes on errors and persists JSON re
   let closed = 0, walked = false, listener;
   const findings = [{ selector: "#long", kinds: ["text"], text: "too long", bounds: { left: 1800, top: 10, right: 2000, bottom: 50 }, overflow: { left: 0, top: 0, right: 80, bottom: 0 } }];
   const overlaps = [{ kind: "cover", selector: "#subtitle", otherSelector: "#card", text: "and publishing", width: 100, height: 20 }];
+  const bleeds = [{ selector: "#sub", text: "no saved token", boxSelector: "#card", overflow: { left: 0, top: 0, right: 0, bottom: 6 } }];
   const deck = {
     index: 0, go(index) { this.index = index; walked = true; }, async whenSettled() {},
     state() { return { index: this.index, settled: true }; }, step() { return false; },
@@ -241,7 +266,7 @@ test("verification reuses browser loading, closes on errors and persists JSON re
     on(name, callback) { if (name === "pageerror") listener = callback; },
     setDefaultTimeout() {}, async goto() { return { ok: () => true }; }, async waitForFunction() {},
     async evaluate(fn, arg) {
-      if (fn === inspectOverflow) return { stage: { width: 1920, height: 1080 }, findings, overlaps };
+      if (fn === inspectOverflow) return { stage: { width: 1920, height: 1080 }, findings, overlaps, bleeds };
       if (fn.toString().includes("document.fonts.ready")) return;
       const previous = globalThis.window;
       globalThis.window = { CracktroDeck: { deck: () => deck } };
@@ -272,6 +297,8 @@ test("verification reuses browser loading, closes on errors and persists JSON re
     findings.length = 0;
     assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 1, "CLI runner fails on overlap alone");
     overlaps.length = 0;
+    assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 1, "CLI runner fails on text bleed alone");
+    bleeds.length = 0;
     assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 0, "CLI runner succeeds when every frame fits");
   } finally { rmSync(workspace, { recursive: true, force: true }); }
 });

@@ -669,7 +669,7 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - Run `node <skill-dir>/verify/arrows.mjs <deck>` and require exit 0; fix each skewed or detached
   arrowhead per [arrows](arrows.md), then check the arrows on the rendered slide.
 - With browser prerequisites, run `node <skill-dir>/verify/overflow.mjs <deck-url>` across all initial
-  and consumed steps; require exit 0. Fix overflow or obvious text overlap (exit 1), investigate tool/runtime failures (exit 2),
+  and consumed steps; require exit 0. Fix overflow, obvious text overlap or text bleeding out of its card (exit 1), investigate tool/runtime failures (exit 2),
   and report missing prerequisites as not run. Opt out only intentional decoration, never text.
   See [setup](setup.md#optional-overflow-verification) for JSON/tolerance options and limitations;
   this does not replace the preview loop.
