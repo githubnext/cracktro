@@ -68,12 +68,24 @@ const revealSlides = ({h,reveal}) => {
     {id:"zero",group:"dark",el:zeroEl,...reveal(zeroEl)}];
 };
 const scheme=new URLSearchParams(location.search).get("scheme")||"dark",picked=new URLSearchParams(location.search).has("scheme");
+const lockFixture=new URLSearchParams(location.search).has("locks");
+const lockedSlides = lockFixture ? [
+  {id:"bonus",group:"light",lock:{tour:"short",notBefore:"2027-06-01"},
+    el:h("section",{class:"slide"},h("h2",{},"Bonus material")),enter(){window.bonusEnters=(window.bonusEnters||0)+1}},
+  {id:"date-only",group:"light",lock:{notBefore:"2027-06-01"},el:h("section",{class:"slide"},h("h2",{},"Dated material"))},
+  {id:"tour-only",group:"light",lock:{tour:"short"},el:h("section",{class:"slide"},h("h2",{},"Tour reward"))}
+] : [];
+if(lockFixture) Date.now=()=>Number(sessionStorage.getItem("lock-clock")||Date.parse("2027-05-31T23:59:59.999Z"));
+if(new URLSearchParams(location.search).has("progress")) lockedSlides.push(
+  {id:"progress",group:"light",lock:{afterSlides:["first","light"]},el:h("section",{class:"slide"},h("h2",{},"Progress reward"))}
+);
 CracktroDeck.create({
   kit(services){window.connectorKit=services;window.drawn=aw.pickEngine()("codex");return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
+  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
+  captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:undefined,
   themes:{light:{light:true}},bands:new URLSearchParams(location.search).has("band")?{dark:{title:"Agents behind a remarkably careful boundary",subtitle:"Design every workflow as if the agent is already compromised, then prove the walls hold",id:"dark-band",kicker:"Threat model",question:"What can a compromised agent still reach?",icon:"pr"},light:["Light","Tuple form"]}:undefined,tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
   css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
@@ -193,7 +205,89 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       },
     };
   }
+  async function waitForHeading(p, id, expected) {
+    let heading;
+    for (let i = 0; i < 40; i++) {
+      heading = await p.evaluate(id => window.CracktroDeck?.deck()?.list().find(s => s.id === id)?.heading, id).catch(() => null);
+      if (heading === expected) return;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.equal(heading, expected);
+  }
   try {
+    await t.test("slide locks gate stage, reading and captures until every requirement is met", async () => {
+      const p = await page("calendar/?locks&motion=off#bonus");
+      const locked = await p.evaluate(async () => {
+        const d = CracktroDeck.deck();
+        const card = document.querySelector(".active .cr-lock-card");
+        const stage = [card.querySelector("h2").textContent, card.querySelector("time").dateTime,
+          getComputedStyle(card).visibility, !!card.querySelector("svg"), !!window.bonusEnters];
+        const capture = await d.capture("bonus", { image: false });
+        d.setView("reading");
+        const reader = document.querySelector(".cracktro-reader");
+        const reading = [reader.querySelector("article").textContent, reader.querySelector("select option[value='3']").textContent];
+        d.setView("stage");
+        return { stage, capture, reading };
+      });
+      assert.deepEqual(locked.stage, ["Slide locked", "2027-06-01", "visible", true, false]);
+      assert.match(locked.capture.text, /Slide locked/);
+      assert.match(locked.reading[0], /Visit every stop/);
+      assert.equal(locked.reading[1], "Slide locked");
+      assert.doesNotMatch(locked.capture.text + locked.reading[0], /Bonus/);
+
+      const jumped = await page("calendar/?locks&motion=off#light&tour=short");
+      assert.equal(await jumped.evaluate(() => {
+        const d = CracktroDeck.deck();
+        d.go("tour-only");
+        return d.list().find(s => s.id === "tour-only").heading;
+      }), "Slide locked", "deep-linking to the last stop does not complete the tour");
+
+      await p.send("Page.bringToFront");
+      const enteredTour = await p.evaluate(async () => {
+        document.querySelector(".active .cr-lock-action").click();
+        const d = CracktroDeck.deck();
+        await d.whenSettled();
+        await d.capture("light", { image: false });
+        return [new URLSearchParams(location.hash.split("&").slice(1).join("&")).get("tour"), d.state().id, d.list().find(s => s.id === "tour-only").heading,
+          localStorage.getItem("cracktro-tour:/calendar/:short")];
+      });
+      assert.deepEqual(enteredTour, ["short", "first", "Slide locked", null], "exporting a stop does not complete it");
+      await p.evaluate(() => { setTimeout(() => CracktroDeck.deck().next(), 0); });
+      await waitForHeading(p, "tour-only", "Tour reward");
+      const persisted = await page("calendar/?locks&motion=off#tour-only");
+      assert.deepEqual(await persisted.evaluate(() => {
+        const d = CracktroDeck.deck();
+        return d.list().slice(-3).map(s => s.heading);
+      }), ["Slide locked", "Slide locked", "Tour reward"]);
+
+      await persisted.evaluate(() => {
+        sessionStorage.setItem("lock-clock", String(Date.parse("2027-06-01T00:00:00Z")));
+        setTimeout(() => { location.hash = "#bonus"; }, 0);
+      });
+      await waitForHeading(persisted, "bonus", "Bonus material");
+      assert.equal(await persisted.evaluate(() => CracktroDeck.deck().list().find(s => s.id === "date-only").heading), "Dated material");
+      assert.equal(await persisted.evaluate(() => window.bonusEnters), 1);
+    });
+    await t.test("slide prerequisites work outside tours and persist across reloads", async () => {
+      const p = await page("reward?progress&motion=off#progress");
+      assert.match(await p.evaluate(() => document.querySelector(".active .cr-lock-progress").textContent), /1, 2/);
+      const halfway = await p.evaluate(() => {
+        const d = CracktroDeck.deck();
+        d.go("first");
+        d.go("progress");
+        return document.querySelector(".active .cr-lock-progress").textContent;
+      });
+      assert.equal(halfway, "Visit these slides first: 2.");
+      const resumed = await page("reward?progress&motion=off#progress");
+      assert.equal(await resumed.evaluate(() => document.querySelector(".active .cr-lock-progress").textContent), halfway);
+      await resumed.evaluate(() => { setTimeout(() => CracktroDeck.deck().go("light"), 0); });
+      await waitForHeading(resumed, "progress", "Progress reward");
+      assert.deepEqual(await resumed.evaluate(() => {
+        const d = CracktroDeck.deck();
+        d.go("progress");
+        return [location.hash, document.querySelector(".active h2").textContent];
+      }), ["#progress", "Progress reward"]);
+    });
     await t.test("default starter uses reveal while preserving its chart and live map steps", async () => {
       const p = await page("tutorial?motion=off", 1600, 900, [{ name: "prefers-color-scheme", value: "dark" }]);
       const go = id => p.evaluate(async id => {
