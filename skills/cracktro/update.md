@@ -1,132 +1,233 @@
+---
+description: "Cracktro update playbook: move a deck to a newer Cracktro release, follow product changes, refresh data, fix every check and re-rank the slides."
+applyTo: "<deck>/**,<slides>,.github/cracktro.md"
+---
+
 # Update an existing Cracktro
 
-Use this playbook when asked to update, upgrade or refresh an existing deck.
-Work from the consuming repository root. Read its `.github/cracktro.md` first
-for `release`, `deck`, `slides`, preview, build, publishing and optional
-integrations. Inspect the worktree and preserve existing changes. If the
-layout is missing, follow [setup](setup.md) rather than guessing paths or
-scaffolding a replacement talk.
+Follow this playbook when asked to update, upgrade or refresh an existing deck,
+pick up a new Cracktro release or runtime, or check whether a deck uses
+Cracktro well. Update and upgrade are the same pass: a deck whose pin is
+already current still gets the usage scan, product review, data refresh,
+checks and Story Rank.
 
-## 1. Review the release and the product separately
+`<skill-dir>` is the installed skill directory (usually
+`.agents/skills/cracktro`). `<deck>`, `<slides>` and `release` come from
+`.github/cracktro.md`. Work from the repository root and keep scratch notes in
+the ignored `.cracktro-work/update/`. Never commit the installed skill or the
+scratch folder. Preserve existing worktree changes. Leave frozen slides (a
+`#### Frozen` field) alone unless the user names them. If `.github/cracktro.md`
+is missing, follow `setup.md` instead of guessing paths or scaffolding a
+replacement talk.
 
-- Record the layout's current release pin. Check the actual installed version
-  with `node <skill-dir>/scaffold.mjs --version` (if installed) and the deck
-  runtime stamp with `grep cracktro-release <deck>/runtime.js`. Report any
-  mismatch; use the layout pin as the baseline for release review, not the
-  local installation or the latest release. When started from the deck's
-  `README.md` update steps, the installed skill is already the latest
-  release: review it as the target before changing the pin.
-- Find the latest stable release from the canonical repository:
+## 1. Read the release-notes differential
 
-  ```sh
-  gh api repos/githubnext/cracktro/releases/latest \
-    --jq '{tag_name, immutable, html_url}'
-  gh release view <target-tag> -R githubnext/cracktro
-  ```
+1. Record the baseline: `release` from `.github/cracktro.md`, the deck stamp
+   (`grep cracktro-release <deck>/runtime.js`) and, if installed,
+   `node <skill-dir>/scaffold.mjs --version`. Report any mismatch; the layout
+   pin is the baseline, not the local installation or the latest release.
+   When started from the deck `README.md` update steps, the installed skill is
+   already the target: review it before changing the pin.
+2. Find the target:
 
-  Replace `<target-tag>` with the returned tag. If an enterprise SAML token
-  cannot read the public repository, use the [public releases page](https://github.com/githubnext/cracktro/releases)
-  without the restricted account to verify the target and read the notes.
-  Check that the release is immutable, then review the notes for **all** releases
-  between the current pin (exclusive) and the target (inclusive), not just the
-  latest. Check the target release's [release notes](release-notes.md) for migration steps, and use
-  linked changelogs or PRs for missing details. Look for new visualizations,
-  slide patterns, runtime or build changes, and breaking changes. If the pin
-  is already current, skip the version bump. If no suitable release can be
-  verified or the baseline is unclear, report the gap; do not guess a pin,
-  downgrade, or install from a branch or SHA.
-- Review the **product covered by the talk**, not just Cracktro's releases.
-  Start from the deck's last documented update or evidence baseline. Check the
-  product's release notes, changelog, docs or merged changes since then for
-  shipped features, changed behavior and retired capabilities. Match verified
-  changes against the slide list and the talk's audience and purpose. If
-  sources are unavailable, distinguish that from finding no changes.
+   ```sh
+   gh api repos/githubnext/cracktro/releases/latest --jq '{tag_name, immutable, html_url}'
+   ```
 
-## 2. Apply the reviewed release
+   If an enterprise SAML token cannot read the public repository, verify it on
+   the [public releases page](https://github.com/githubnext/cracktro/releases)
+   without the restricted account. Stop and report if no release can be
+   verified, it is not immutable or the baseline is unclear. Never guess a pin,
+   downgrade, or use a branch, SHA or `--pin`.
+3. Read **every** release after the baseline (exclusive) through the target
+   (inclusive) with `gh release view <tag> -R githubnext/cracktro`, oldest
+   first, plus the target's `<skill-dir>/release-notes.md` breaking-change
+   entries; follow linked changelogs or PRs for missing details. Write
+   `.cracktro-work/update/diff.md` with one row per change: release, kind
+   (breaking, new capability, fix, tooling), affected API or file, and the
+   entry's migration and verification steps.
 
-If upgrading, update the layout's `release` and documented install command,
-and any matching CI/build/publishing pins together. Install the exact same
-tag, replacing `<target-tag>` below. If the enterprise SAML token cannot
-read the repository, use the [Git-based install](setup.md#install-with-git)
-with that same tag in place of `gh skill install`.
+4. Review the **product covered by the talk**, not just Cracktro's releases.
+   From the deck's last documented update or evidence baseline, check the
+   product's release notes, changelog, docs or merged changes for shipped
+   features, changed behavior and retired capabilities, and add each verified
+   change to `diff.md` with the slides it touches. If sources are unavailable,
+   say so rather than reporting no changes.
+
+If the pin is already current, keep the release rows empty, skip step 4's
+version bump and continue: the rest of the playbook still applies.
+
+## 2. Scan current usage
+
+Inventory what the deck uses today so each diff row maps to real code:
+
+```sh
+rg -o --no-filename "CracktroDeck\.\w+|Cracktro[A-Z]\w*\.\w+|\baw\.\w+" <deck> -g '!runtime.js' -g '!*.min.js' | sort | uniq -c | sort -rn
+rg -n "CracktroDeck\.create\(" <deck>
+node <skill-dir>/story/check.mjs --inventory
+```
+
+Also record the slide count, bands and `#### Visualization`, `#### Rank`,
+`#### Evidence` and `#### Frozen` fields in `<slides>`, refresh plans under
+`<deck>/refresh/`, optional engines the deck loads (graph, kinetic, treemap,
+UAS explorer, simulation, voice) and host build, test and CI integrations.
+Search the deck, scripts and CI for every API or command named by a diff row
+(each release-notes entry says where to look). Save the result as
+`.cracktro-work/update/usage.md`, marking each diff row **affects deck**,
+**unused** or **unclear**.
+
+Before changing anything, serve the deck and capture the **before** baseline
+of every slide, still on the old runtime:
+
+```sh
+node <skill-dir>/verify/shoot.mjs <deck-url> --out .cracktro-work/update/before
+```
+
+Slides changed later in the update are not known yet, so capture them all.
+If the browser prerequisites are missing, report it and use preview-loop
+`.stage` captures of each slide's message step instead.
+
+## 3. Identify opportunities and decide what to change
+
+Compare the usage scan with what the target release offers: the diff's new
+capabilities and the current guides (`visual-language.md`, `slide-patterns.md`,
+`data-stories.md`, `graph.md`, `kinetic.md`, `treemap.md`, `uas-explorer.md`,
+`simulator.md`, `staleness.md`, `a11y.md`, `voice.md`, `speaker-notes.md`).
+Look for slides that hand-roll something a helper now does, repeat an
+archetype within a band, show static text where an interaction or measured
+data story would make the takeaway clearer, miss evidence, captions or notes,
+or carry stale data.
+
+Write `.cracktro-work/update/opportunities.md` with one row per candidate:
+slide ids, the takeaway it would sharpen, the capability, effort and a
+decision (**adopt** or **skip** with a reason). Adopt only where it makes an
+existing takeaway clearer, fits the evidence and respects the layout's
+`visualization` preference; never restyle the deck just to use something new.
+
+For each product row, update the affected slide first. Add, remove or reorder
+slides only when a change adds a distinct takeaway, makes a claim obsolete or
+changes the story's sequence. With no meaningful story change, leave the slide
+sequence and design alone. Either way, refresh due measurements with the
+existing per-slide plans in `data-refresh.md`, including dates, notes and
+evidence affected by changed values; if a source cannot be verified, keep the
+last verified snapshot with its date and report the gap, never presenting it
+as fresh.
+
+## 4. Pick up the new runtime
+
+Install the verified target tag as local tooling, then refresh the engine:
 
 ```sh
 gh skill install githubnext/cracktro "skills/cracktro@<target-tag>" --agent universal --force </dev/null
 node <skill-dir>/scaffold.mjs --version
 node <skill-dir>/scaffold.mjs
+grep cracktro-release <deck>/runtime.js
 ```
 
-Use the actual installed `<skill-dir>`. Do not use `--pin`, overwrite local
-skill or runtime customizations silently, or commit the installed skill.
-Confirm the scaffolded runtime stamp matches the installed tag. Scaffold
-refreshes engine files but preserves authored slides, shared deck code, HTML
-and existing captions. Apply any required authored-file migrations explicitly;
-use the new release's guides or starter as a reference, not as a replacement
-for the talk. If the pin is unchanged, reinstall the pinned release or rerun
-scaffold only as needed to reconcile missing or stale tooling and engine files.
+Use the actual installed `<skill-dir>`. If the SAML token cannot read the
+repository, use the Git-based install in `setup.md` with the same tag; if the
+chosen install fails, stop and report rather than switching methods or tags.
+Do not silently overwrite local skill or runtime customizations. Update
+`release` in `.github/cracktro.md`, the documented install command and any CI,
+build or publishing pins together. Confirm the runtime stamp matches the
+target. Scaffold refreshes engine files but preserves authored slides, shared
+deck code, HTML and existing captions; migrate those in step 6. If the pin is
+unchanged, reinstall the pinned release or rerun scaffold only to reconcile
+missing or stale tooling and engine files.
 
-When upgrading a deck that composed SVG markup strings, migrate its authored
-slides along with the runtime. The `aw` drawing helpers now return DOM nodes:
-pass them to `aw.svg(options, ...nodes)` or `s("svg", attrs, ...nodes)`, rather
-than interpolating or joining them. Build custom SVG children with `s()` and
-pass labels as plain text. Otherwise old slides can render object names or
-literal markup instead of artwork.
+## 5. Lint, build and fix all issues
 
-## 3. Decide what to change in the talk
+Run every check that applies and fix each finding at its source before moving
+on. Do not silence a check, loosen a threshold or add an ignore to pass it,
+except where a guide documents the opt-out for intentional decoration.
 
-- **New visualization or slide pattern:** adopt it only where it makes an
-  existing takeaway clearer, respects the layout's visualization preference
-  and fits the evidence. Read [visual language](visual-language.md) and
-  [slide patterns](slide-patterns.md); do not restyle the deck just to use a
-  new option.
-- **Meaningful product change:** update the affected slide first. Add, remove
-  or reorder slides only when the change adds a distinct takeaway, makes a
-  claim obsolete, or changes the story's sequence. Preserve stable IDs and
-  frozen slides unless the user explicitly names a frozen slide to change.
-  Keep the canonical slide list, deferred script tags, notes, captions and
-  evidence in sync per [slide maintenance](SKILL.md#agent-navigation-and-maintenance).
-- **No meaningful story or structure change:** leave the slide sequence and
-  design alone. Refresh measured data using the existing per-slide plans in
-  [data refresh](data-refresh.md), including dates, notes and evidence affected
-  by changed values. Do this for due measurements on a structural update too.
-  If a source cannot be verified, retain the last verified snapshot with its
-  date and report the gap; never present it as fresh.
+```sh
+node <skill-dir>/scaffold.mjs --reading   # static deck; host builds regenerate captions themselves
+for f in <deck>/*.js <deck>/deck/*.js; do node --check "$f"; done
+node <skill-dir>/scaffold.mjs --validate-sources
+node <skill-dir>/build/cli.mjs --check
+node <skill-dir>/story/check.mjs
+node <skill-dir>/refresh/evidence.mjs
+node <skill-dir>/verify/arrows.mjs <deck>
+node <skill-dir>/verify/smoke.mjs <deck-url>
+node <skill-dir>/verify/overflow.mjs <deck-url>
+```
 
-## 4. Run Story Rank and fix weak slides
+Also run the host's configured build (it regenerates captions, slide index and
+JSON-LD) and tests; with recorded voice, regenerate affected clips and check
+synchronization per `voice.md`. Open the deck in the preview loop (`SKILL.md`):
+check launch and navigation, step through changed slides, verify evidence
+links and look for clipping and `create` warnings or console errors. The browser checks need a served deck URL and
+their documented prerequisites; report any check that could not run
+separately from checks that passed.
 
-Run [Story Rank](story-rank.md) on the updated preview, even for a data-only
-refresh. If the preview serves stale metadata, regenerate it as described
-below before extracting slides. Use the rubric and rendered captures to
-confirm low scores; flags alone are not scores. Fix eligible slides with a
-confirmed rubric score of 0 or 1, starting with the worst and following the
-guide's selection limits per pass. Leave frozen slides alone, and do not
-remake a slide just because it ranked last if its scores are sound.
+## 6. Apply the release-notes findings
 
-Follow Story Rank's remake procedure (briefs and preloads per `child-sessions.md`): one child session per selected slide,
-targeting the weakest criterion while preserving the slide ID and verified
-evidence. Inline the complete brief, name the same reviewed skill release for a child-local install,
-and deliver its role inputs without coordinator-worktree reads. When isolation prevents the handoff,
-use `child-sessions.md`'s shared-checkout fallback and serialized Git writes.
-The ranking session alone regenerates captions and stores ranks, after
-merging each child (`story-rank.md` §Parallel sessions). Re-rank the remade
-slides from a fresh full-motion extract and store scores with `rank.mjs store`;
-report before and after totals and any remaining weak slides. If the preview
-or ranking prerequisites are unavailable, report the blocker rather than
-guessing scores or remaking slides without evidence.
+1. For each **affects deck** row, oldest release first, apply the entry's
+   migration by hand where scaffolding does not, then run its verification
+   check and record the result in `diff.md`. Resolve every **unclear** row by
+   reading the code; do not assume it is unused. Use the target's guides or
+   starter as a reference, never as a replacement for the talk. A deck that
+   composed SVG markup strings must also migrate: `aw` drawing helpers return
+   DOM nodes, so pass them to `aw.svg(options, ...nodes)` or
+   `s("svg", attrs, ...nodes)` instead of interpolating or joining them, build
+   custom SVG children with `s()` and pass labels as plain text.
+2. Apply the **adopt** rows from `opportunities.md`, the product-driven slide
+   changes and the data refresh. Keep the canonical slide list, deferred script
+   tags, notes, captions and evidence in sync per `SKILL.md` §Agent navigation
+   and maintenance. Each slide change goes to
+   its own child session (at most two at a time) per `child-sessions.md` and
+   `story-rank.md` §Remaking the selected slides, keeping the slide id, its
+   `<slides>` section, captions, notes, voice and verified evidence in sync.
+   Never invent data: keep measured numbers measured and label illustrative
+   ones.
+3. Merge each child, regenerate captions (`node <skill-dir>/scaffold.mjs
+   --reading` or the host build) and rerun step 5.
 
-## 5. Regenerate and verify
+## 7. Run Story Rank again
 
-- Run the configured host build to regenerate its captions, slide index and
-  JSON-LD. For the static deck, regenerate source reading/caption metadata with
-  `node <skill-dir>/scaffold.mjs --reading`; a normal scaffold rerun does not
-  overwrite existing captions. When recorded voice is configured, regenerate
-  affected clips and check synchronization per [voice](voice.md).
-- Use the layout's preview command and the [preview loop](SKILL.md#preview-loop).
-  Check launch and navigation after an engine refresh, step through changed
-  slides, verify evidence links and look for clipping or console errors. Run the
-  configured checks, or the [static smoke check](verify/smoke.md) if no host suite
-  is wired and its browser prerequisites are available.
-- Review the diff for the intended pins, engine files, authored changes and
-  tracked generated outputs. Report the old and new release (or that it stayed
-  pinned), what changed in the talk versus what was only refreshed, and anything
-  that could not be verified. Do not publish unless requested.
+Run it even for a data-only refresh. Rank the updated deck per `<skill-dir>/story-rank.md` from a fresh
+full-motion extract (`?motion=1`); regenerate a preview that serves stale
+metadata first. Confirm low scores from the rubric and rendered captures:
+flags alone are not scores. Use `signals --fresh` when the diff changed
+the runtime, extractor or rubric, or when stored ranks predate the target
+release; otherwise judge the slides `signals` lists, which include every slide
+changed in step 6. Then:
+
+- Remake eligible slides with a confirmed rubric score of 0 or 1, worst first,
+  within the guide's per-pass limits, one child session per slide. Do not
+  remake a slide only because it ranked last when its scores are sound.
+- Remake slides whose score dropped after the upgrade, and slides where an
+  **adopt** opportunity was deferred but now explains a weak criterion.
+- For decks built with `default-deck.md`, every non-frozen slide must also
+  keep a stored total of **80/100** or higher.
+
+Each child gets the complete brief, the same reviewed release for a
+child-local install and its inputs per `child-sessions.md` (including its
+shared-checkout fallback); the ranking session alone merges, regenerates
+captions and stores ranks (`story-rank.md` §Parallel sessions). Re-rank the
+remade slides, store scores with `rank.mjs store`, and rerun step 5 after the
+last merge. If the preview or ranking prerequisites are unavailable, report
+the blocker rather than guessing scores or remaking slides without evidence.
+
+## 8. Capture after and report
+
+Capture the **after** state of every slide whose code, data, runtime rendering
+or Story Rank remake changed, with the same command and viewport, into
+`.cracktro-work/update/after` (pass the changed ids to limit the run). Pick
+the step that carries each slide's message and pair it with the same step from
+the baseline; a new slide has no before, a removed slide no after.
+
+In the pull request, add a **Before / after** table with one row per changed
+slide (id, before, after, one-line reason). Upload and embed the images inline
+as PR attachments; never commit screenshots. If attachment upload is
+unavailable, say so in the PR and list the local capture paths.
+
+
+Report the old and new release (or that it stayed pinned), each applied
+migration with its verification result, adopted and skipped opportunities,
+Story Rank before and after totals with any remaining weak slides, the
+reviewed diff (pins, engine files, authored changes, tracked generated
+outputs), and every check that passed, failed or was blocked by a missing
+prerequisite. Separate what changed in the talk from what was only refreshed.
+Do not publish unless asked.

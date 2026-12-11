@@ -184,7 +184,7 @@ Before calling a deck complete, run these gates in order:
 |---|---|
 | `setup.md` | Discovering or changing layout, docs hosting, preview or deployment. |
 | `child-sessions.md` | Creating a deck, remaking slides or a multi-slide update: coordinator rules, child roles, preload lists and brief template. |
-| `update.md` | Updating an existing deck: reviewing releases, applying an upgrade, revising slides or refreshing data. |
+| `update.md` | Updating or upgrading an existing deck end to end: release-notes differential, usage scan, product changes, opportunities, new runtime, checks, migrations, data refresh and Story Rank. Default decks install it as `.github/instructions/cracktro-update.instructions.md`. |
 | `default-deck.md` | Researching and producing a repository's default talk: its agentic workflows, or its GitHub Actions CI/CD when it has none. |
 | `github-actions.md` | Understanding and explaining GitHub Actions CI/CD: Actions-only decks, pipeline, release or deploy slides. |
 | `storytelling.md` | Workflow-slide intent, evidence, narrative, concepts and review; routes to `story-*.md`. |
@@ -317,7 +317,9 @@ Missing dependencies, layout, browser or voice assets are blocked checks, not
 passes. The separate performance guard needs Node and Chrome (`perf.md`).
 
 A PR changing a slide should show a 16:9 `.stage` capture of each changed
-slide at the step carrying its message. Upload and embed captures inline;
+slide at the step carrying its message. A PR that updates existing slides shows
+before and after captures of each changed slide side by side (`update.md`
+§8). Upload and embed captures inline;
 do not commit screenshots. If attachment upload is unavailable, state that
 clearly. Follow the host's publishing instructions, not a reference deck's.
 

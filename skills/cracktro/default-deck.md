@@ -66,6 +66,10 @@ Before reporting the deck complete:
 4. Report the minimum, median and all sub-80 slide ids, along with each measured
    data source and snapshot. An empty evidence result is not a pass if any
    evidence reference could not be parsed.
+5. Install the update playbook: copy `<skill-dir>/update.md` to
+   `.github/instructions/cracktro-update.instructions.md` (keep an existing
+   copy) and replace `<deck>` and `<slides>` in its `applyTo` with the layout's
+   paths, so future agents update the deck the same way.
 
 ## Phases
 
@@ -77,7 +81,7 @@ Before reporting the deck complete:
 | 4 | Cluster, discover stories, compose the arc (stages 3–4) | `clusters.json`, dossier `narrative`, `deck.json` (gate) |
 | 5 | Build the branded theme, then the synth | `.cracktro-work/theme.md`; `SKINS`, `THEME`, `MUSIC`, `sound` in `deck.js` |
 | 6 | Explore concepts and generate slides (stages 5–6) | dossier `concepts[]`, `metaphor`; `deck.js`, `slides`, `refresh/<slug>.md`, voice |
-| 7 | Review, verify and publish (stage 7) | dossier `review`, preview captures, tests, PR |
+| 7 | Review, verify and publish (stage 7) | dossier `review`, preview captures, tests, update instructions, PR |
 
 ## Execution contract
 
@@ -699,6 +703,8 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - Tests (the layout's optional `tests` path and documented runner) and the
   performance guard (`perf.md`) when available; otherwise report them as not
   run. Do not assume a `docs/` application or gh-aw's browser spec.
+- Update instructions installed per construction gate 5; `applyTo` names the real deck, slides and
+  layout paths with no `<deck>` or `<slides>` placeholder left.
 - PR per `SKILL.md` Pull requests: inline captures of the title, inventory, one slide per band and the
   finale; list the context brief, cluster table, deck arc and story inventory in the description; name every
   illustrative strip.

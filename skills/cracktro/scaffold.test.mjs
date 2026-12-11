@@ -120,6 +120,19 @@ test("setup skill installs the release for the universal agent", () => {
   assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
 });
 
+test("update playbook is an installable instructions file whose skill paths exist", () => {
+  const skill = fileURLToPath(new URL("./", import.meta.url));
+  const text = readFileSync(join(skill, "update.md"), "utf8");
+  const front = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? "";
+  assert.match(front, /^description: "[^"]+"$/m);
+  assert.match(front, /^applyTo: "<deck>\/\*\*,<slides>,\.github\/cracktro\.md"$/m);
+  const paths = [...new Set([...text.matchAll(/<skill-dir>\/([\w./-]+\.(?:mjs|md|js))/g)].map(m => m[1]))];
+  assert.ok(paths.length > 5);
+  for (const path of paths) assert.ok(existsSync(join(skill, path)), path);
+  const scratch = new Set([...text.matchAll(/\.cracktro-work\/update\/([\w-]+\.md)/g)].map(m => m[1]));
+  for (const [, guide] of text.matchAll(/`([\w-]+\.md)`/g)) if (!scratch.has(guide)) assert.ok(existsSync(join(skill, guide)), guide);
+});
+
 test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps an existing one", t => {
   const dir = fixture(t);
   const readme = join(dir, "deck/README.md");
