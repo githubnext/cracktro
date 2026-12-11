@@ -139,6 +139,7 @@ the element, or the slide module file) and `hint`.
 | `flicker` | An element is visible, disappears between consecutive sub-steps, then returns. `visibleAt`, `firstSeen` and `reappears` give the addresses. | Error. |
 | `missing-asset` | An image failed to load, or the slide's network request returned 4xx/5xx. | Error. |
 | `runtime-error` | An uncaught exception or rejected promise. Captured from page start only with `?diagnose`. | Error. |
+| `unhighlighted-code` | A visible `pre`, or multi-line `code`, with at least two lines renders all its text in one colour (line-number gutters excluded). Colour it with ANSI SGR escapes and `CracktroDeck.ansi` (`mechanics.md` "Agentic source highlighting"). `lines` gives the line count. | Warning, settled only. |
 | `a11y` | `rule` is one of `image-alt`, `name`, `img-name`, `contrast`, `undescribed-change`, or any axe rule. | Per rule; axe `minor` is a warning. |
 
 Mark intentional effects so they are not reported:
@@ -146,6 +147,8 @@ Mark intentional effects so they are not reported:
   deliberate stack of cards.
 - `data-cracktro-overflow="ignore"`, for example a marquee or a deliberate
   crop.
+- `data-cracktro-highlight="ignore"`, for example ASCII art or plain output
+  in a `pre`.
 
 These cases are never reported:
 - text inside its own card or button (containment);

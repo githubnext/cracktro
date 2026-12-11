@@ -79,7 +79,7 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   const list = await d("list");
   assert.deepEqual(list.map(s => [s.id, s.steps, s.source]), [
     ["clean", 3, "deck/clean.js"], ["transient-overlap", 2, "deck/transient-overlap.js"], ["clip-parent", 1, "deck/clip-parent.js"], ["flicker", 2, "deck/flicker.js"],
-    ["assets", 1, "deck/assets.js"], ["transient-text", 2, "deck/transient-text.js"], ["described", 2, "deck/described.js"], ["authored-steps", 3, "deck/authored-steps.js"],
+    ["assets", 1, "deck/assets.js"], ["code", 1, "deck/code.js"], ["transient-text", 2, "deck/transient-text.js"], ["described", 2, "deck/described.js"], ["authored-steps", 3, "deck/authored-steps.js"],
   ]);
   // the timeline lists each animation boundary as an addressable sub-step without annotations in the deck
   const timeline = await d("timeline", "transient-overlap");
@@ -111,6 +111,7 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   assert.deepEqual(kinds("clip-parent"), ["error:clipped", "error:text-overflow"]);
   assert.equal(scans["clip-parent"].findings.find(f => f.kind === "clipped").by, "div.cp-window");
   assert.deepEqual(kinds("assets"), ["error:image-alt", "error:missing-asset", "error:offstage"]);
+  assert.deepEqual(scans.code.findings.map(f => [f.severity, f.kind, f.element, f.lines]), [["warning", "unhighlighted-code", "div.cd-grid>pre.cd-plain:nth-of-type(1)", 2]]);
 
   await d("seek", "clean@0");
   const svgFits = await js(`(() => {
@@ -181,7 +182,7 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   // time-aware accessibility: every meaningful text change in consecutive sub-steps has a textual equivalent
   const described = {};
   for (const { id } of list) described[id] = await d("describe", id, { samples: 1 });
-  for (const id of ["clean", "described", "authored-steps", "transient-overlap", "clip-parent", "assets"]) assert.deepEqual(described[id].findings, [], `${id} describes every change`);
+  for (const id of ["clean", "described", "authored-steps", "transient-overlap", "clip-parent", "assets", "code"]) assert.deepEqual(described[id].findings, [], `${id} describes every change`);
   const toast = described["transient-text"].findings;
   assert.deepEqual(toast.map(f => [f.rule, f.severity, f.change, f.text, f.transient]), [["undescribed-change", "error", "shown", "Saving draft", true]]);
   assert.equal(toast[0].address, "transient-text@1+500");

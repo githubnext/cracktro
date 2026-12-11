@@ -730,6 +730,25 @@
         const user = [...sl.querySelectorAll("*")].find(n => { const bg = style(n).backgroundImage; return bg.includes(e.name) || n.getAttribute("src") === name; });
         if (user) add({ kind: "missing-asset", severity: "error", element: eid(user), url: name, status: e.responseStatus, source: site(user) });
       }
+      // source code shown in one colour: ask for agent-written ANSI highlighting (CracktroDeck.ansi)
+      if (settled) for (const el of sl.querySelectorAll("pre, code")) {
+        if (el.localName === "code" && el.parentElement?.closest("pre")) continue;
+        if (!vis.get(el)?.visible || ignored(el, "highlight")) continue;
+        // innerText, not textContent: block-level line elements (.cr-ansi-l) carry no newline characters
+        const lines = (/** @type {HTMLElement} */ (el).innerText ?? el.textContent ?? "").split("\n").filter(l => l.trim()).length;
+        if (lines < 2) continue;
+        const colors = new Set();
+        let first = "";
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const p = n.parentElement;
+          // skip line-number gutters and other non-code decoration
+          if (!p || !n.textContent?.trim() || p.closest(".cr-ansi-n, [aria-hidden=true]") || style(p).userSelect === "none") continue;
+          first ||= n.textContent.trim();
+          colors.add(style(p).color);
+        }
+        if (colors.size === 1) add({ kind: "unhighlighted-code", severity: "warning", element: eid(el), text: first.slice(0, 40), lines, source: site(el), hint: 'colour the code with ANSI SGR escapes and render it with CracktroDeck.ansi (mechanics.md "Agentic source highlighting"); mark non-code text data-cracktro-highlight="ignore"' });
+      }
       // runtime exceptions
       for (const e of bridge.errors) if (e.kind !== "resource") add({ kind: "runtime-error", severity: "error", message: String(e.message).slice(0, 200), ...(e.source && { source: rel(e.source) }) });
       // accessibility basics (axe-core adds full rules when the page has window.axe)
