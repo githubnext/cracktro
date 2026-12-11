@@ -33,6 +33,6 @@ ask your coding agent to follow these steps from the repository root:
    choose the [Git-based install](https://github.com/githubnext/cracktro/blob/main/skills/cracktro/setup.md#install-with-git)
    instead, using the same verified `tag_name`. If the chosen install fails,
    stop and report; don't silently change methods or tags.
-4. Read `.agents/skills/cracktro/SKILL.md`, `.agents/skills/cracktro/update.md`,
-   then `.github/cracktro.md`. Follow `update.md`, with `release` as the
-   current pin and `tag_name` as the target to review.
+4. Read `.agents/skills/cracktro/SKILL.md`, then `.github/cracktro.md`.
+   Follow `.agents/skills/cracktro/update.md` step by step, with
+   `release` as the current pin and `tag_name` as the target to review.
