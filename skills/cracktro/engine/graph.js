@@ -1642,12 +1642,21 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     let drag = null, moved = false;
     const inBar = (e) => !!e.target?.closest?.(".cg-bar, .cg-find");
     const onWheel = (e) => { if (inBar(e)) return; e.preventDefault(); const [x, y] = pos(e); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), x, y); };
-    const onDown = (e) => { if (e.button || inBar(e)) return; host.setPointerCapture?.(e.pointerId); drag = { p: pos(e), c: { ...cam } }; moved = false; host.classList.add("drag"); };
+    // A press only takes pointer capture once it turns into a pan, so a click (on a node or on empty space) never holds
+    // the mouse; a pan also ends if its release was missed (the button is already up, or the browser cancels it).
+    const onDown = (e) => { if (e.button || inBar(e)) return; drag = { p: pos(e), c: { ...cam }, id: e.pointerId }; moved = false; };
+    const endDrag = () => {
+      if (!drag) return;
+      if (host.hasPointerCapture?.(drag.id)) host.releasePointerCapture(drag.id);
+      drag = null; host.classList.remove("drag");
+    };
     const onMove = (e) => {
       const p = pos(e);
+      if (drag && e.pointerType === "mouse" && !(e.buttons & 1)) endDrag();
       if (drag) {
         const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1];
-        if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+        if (!moved && Math.abs(dx) + Math.abs(dy) > 3) { moved = true; host.setPointerCapture?.(drag.id); host.classList.add("drag"); }
+        if (!moved) return;
         cam = { ...drag.c, x: drag.c.x - dx / cam.k, y: drag.c.y - dy / cam.k }; draw(); return;
       }
       if (inBar(e)) return;
@@ -1656,7 +1665,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     };
     const onUp = (e) => {
       if (!drag) return;
-      drag = null; host.classList.remove("drag");
+      endDrag();
       if (!moved) { const i = spatial.pick(...toWorld(...pos(e))); select(i); open(i); }
     };
     const onLeave = () => { if (hover >= 0) { hover = -1; if (selected < 0 && !touring) highlight(); } };
@@ -1688,6 +1697,8 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerup", onUp);
     host.addEventListener("pointerleave", onLeave);
+    host.addEventListener("pointercancel", endDrag);
+    host.addEventListener("lostpointercapture", endDrag);
     host.addEventListener("dblclick", (e) => { if (!inBar(e)) fit(true); });
     host.addEventListener("keydown", onKey);
 

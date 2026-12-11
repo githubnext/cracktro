@@ -248,6 +248,18 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         mv.el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
         out.media.opened = opened.join();
         out.media.describe = mv.describe();
+        // A click on empty space holds no pointer capture; a pan starts only after the pointer moves and ends once the
+        // mouse button is up, even when the pointerup was missed.
+        const ptr = (type, x, y, buttons) => mv.el.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: "mouse", isPrimary: true, button: type === "pointermove" ? -1 : 0, buttons, clientX: mr.left + x, clientY: mr.top + y, bubbles: true }));
+        const ex = 6, ey = mr.height - 6, cam0 = mv.camera();
+        ptr("pointerdown", ex, ey, 1);
+        out.media.click = { captured: mv.el.hasPointerCapture(1), drag: mv.el.classList.contains("drag") };
+        ptr("pointerup", ex, ey, 0);
+        ptr("pointerdown", ex, ey, 1); ptr("pointermove", ex + 40, ey, 1);
+        out.media.pan = { drag: mv.el.classList.contains("drag"), moved: mv.camera().x !== cam0.x };
+        const cam1 = mv.camera();
+        ptr("pointermove", ex + 80, ey, 0);
+        out.mouse = { click: out.media.click, pan: out.media.pan, released: { drag: mv.el.classList.contains("drag"), still: mv.camera().x === cam1.x } }; delete out.media.click; delete out.media.pan;
         mv.destroy();
         const sv = G.view(document.getElementById("n"), ml, { renderer: "svg" }), mona = ml.nodes.find(x => x.id === "mona");
         const monaT = [...sv.el.querySelectorAll(".cg-t")].find(t => t.textContent === "Mona");
@@ -313,6 +325,9 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.media, { textures: { entries: 5, cell: 128, size: 512, loaded: 2, failed: 1, dropped: 0 }, avatar: true, fallback: true, mascot: true, evb: 1, pointer: true, opened: "pr", describe: r.media.describe },
       "WebGL draws a loaded avatar from the atlas, keeps the plain fill for a failed one, draws the bundled ducky mascot, and an evidence node shows a pointer and opens on Enter");
     assert.match(r.media.describe, /Enter shows evidence/);
+    assert.deepEqual(r.mouse,
+      { click: { captured: false, drag: false }, pan: { drag: true, moved: true }, released: { drag: false, still: true } },
+      "a click on empty space never captures the mouse; a pan starts on movement and stops once the button is up");
     assert.deepEqual(r.svgMedia, { patterns: 3, filled: 3, icons: 2, dashed: 1, below: true, lit: 2 }, "SVG fills image nodes with patterns, draws Octicons, dashes evidence nodes and puts media labels below");
     assert.deepEqual(r.light, { node: true, overlay: "rgb(255, 255, 255)", find: "rgba(230, 234, 239, 0.933)" }, "full screen draws WebGL nodes, the overlay and the search in the theme current when it opens");
     assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
