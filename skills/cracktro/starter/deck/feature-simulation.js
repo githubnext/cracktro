@@ -3,10 +3,10 @@
 window.CracktroDeck.slide({
   id: "feature-simulation",
   css: `
-    .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 32px; padding: 24px 34px; }
-    .ct-sim-left { display: grid; gap: 14px; align-content: start; }
-    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; height: 260px; box-sizing: border-box; padding: 20px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
-    .ct-sim-knobs { min-height: 190px; }
+    .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); grid-template-rows: minmax(0, 1fr); gap: 32px; padding: 24px 34px; }
+    .ct-sim-left { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; }
+    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; box-sizing: border-box; padding: 20px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+
     .ct-sim-knobs .crk-panel { width: 100%; font-size: 15px; padding: .2em 1em; border-radius: 16px; }
     .ct-sim-knobs .crk-row { padding: .5em .2em; justify-content: space-between; }
     .ct-sim-plot { display: grid; grid-template-columns: 3ch minmax(0, 1fr); gap: 12px; min-height: 0; color: #9198a1; font: 500 18px/1 var(--mono); }

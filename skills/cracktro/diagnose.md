@@ -20,7 +20,7 @@ runtime. The agent CLI is `verify/diagnose.mjs`, and
    meaningful text change still has a textual equivalent (`a11y.md`).
 5. Capture `shoot <address>` only to judge aesthetics: colour, balance,
    typography, art. Defects that structured data cannot see also need one:
-   canvas, WebGL, or text painted inside an SVG/background image.
+   canvas, WebGL, or text baked into an image.
 
 ```bash
 D="node <skill-dir>/verify/diagnose.mjs http://127.0.0.1:<port>/<deck-path>/"
@@ -135,6 +135,7 @@ the element, or the slide module file) and `hint`.
 | `covered` | An opaque painted box sits in front of text (stacking order). | As `overlap`. |
 | `clipped` | `by` is the ancestor whose `overflow`/`clip-path` cuts the text; `visibleFraction` gives how much is still visible. | Error when settled and the ancestor does not scroll. |
 | `text-overflow` | HTML text spills out of its own box (`spill` in design pixels). SVG text has no equivalent layout box; clipping is reported separately. | Error when settled. |
+| `svg-text-distortion` | Visible SVG text is stretched unevenly or sheared, for example when an axis is drawn in a stretched `preserveAspectRatio="none"` chart. Preserve the SVG aspect ratio or render labels as HTML beside the plot. For intentional distortion, set `data-cracktro-text-distortion="ignore"` on the text or its container. | Warning, settled only. |
 | `offstage` | A visible element extends beyond the 1920×1080 stage. | Error when settled; warning mid-animation (entrances often start off-stage). |
 | `flicker` | An element is visible, disappears between consecutive sub-steps, then returns. `visibleAt`, `firstSeen` and `reappears` give the addresses. | Error. |
 | `missing-asset` | An image failed to load, or the slide's network request returned 4xx/5xx. | Error. |
