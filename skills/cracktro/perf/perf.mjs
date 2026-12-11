@@ -12,6 +12,9 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
+import createDebug from "../debug.mjs";
+
+const dbg = createDebug("cracktro:perf");
 
 // Budgets; every value is overridable with the flag of the same name (see --help).
 export const BUDGETS = {
@@ -108,6 +111,7 @@ export function launch(chrome, extra, timeoutMs = 60000) {
     ...extra,
     "about:blank",
   ];
+  dbg("launch %s (%d extra args, cdp timeout %dms)", chrome, extra.length, timeoutMs);
   const proc = spawn(chrome, args, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
   let id = 0,
     buf = "",
@@ -136,9 +140,10 @@ export function launch(chrome, extra, timeoutMs = 60000) {
   });
   let dead = null;
   const exited = new Promise(ok => proc.on("close", (code, signal) => ok({ code, signal })));
-  proc.on("error", e => (dead = e));
+  proc.on("error", e => (dbg("chrome spawn error: %s", e.message), (dead = e)));
   proc.stdio[3].on("error", () => {});
   exited.then(({ code, signal }) => {
+    dbg("chrome exited code=%s signal=%s", code, signal);
     const stderr = [stderrHead.trim(), stderrTail.trim()].filter(Boolean).join(" ... ").replace(/\s*\n\s*/g, " ");
     dead ??= new Error(`Chrome exited (${signal ? `signal ${signal}` : code}): ${stderr}`);
     pending.forEach(p => p.fail(dead));
@@ -149,6 +154,7 @@ export function launch(chrome, extra, timeoutMs = 60000) {
       const n = ++id;
       const timer = setTimeout(() => {
         pending.delete(n);
+        dbg("cdp timeout: %s (no reply after %dms)", method, timeoutMs);
         fail(new Error(`${method}: no reply from Chrome after ${timeoutMs / 1000}s`));
       }, timeoutMs);
       pending.set(n, { ok: v => (clearTimeout(timer), ok(v)), fail: e => (clearTimeout(timer), fail(e)), method });
@@ -156,6 +162,7 @@ export function launch(chrome, extra, timeoutMs = 60000) {
     });
   const close = async () => {
     if (!dead) await Promise.race([send("Browser.close").catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+    dbg("closing chrome (already dead: %s)", !!dead);
     proc.kill();
     await Promise.race([exited, new Promise(r => setTimeout(r, 2000))]);
     rmSync(profile, { recursive: true, force: true });
@@ -258,10 +265,13 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
     }
     o.root ??= layout.serve;
     o.path ??= `/${layout.page}`;
-  }
+    dbg("deck layout: root %s, page %s", o.root, o.path);
+  } else dbg("deck layout bypassed: root %s, page %s", o.root, o.path);
   const chrome = findChrome(o.chrome);
+  dbg("chrome lookup (--chrome %s, CHROME_PATH %s): %s", o.chrome ?? "unset", process.env.CHROME_PATH ? "set" : "unset", chrome ?? "not found");
   if (!chrome) throw new Error("No Chrome/Chromium found; pass --chrome or set CHROME_PATH.");
   const server = await serve(resolve(o.root));
+  dbg("static server on port %d", server.address().port);
   const cdp = launch(chrome, o["chrome-arg"], cdpTimeout);
   const beat = heartbeat(log, every);
   const phase = (p, announce) => (beat.set(p), announce && log(`… ${beat.elapsed()} ${p}`));
@@ -285,6 +295,7 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
     phase(`loading ${o.path}`, true);
     await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}${o.path}` });
     for (let i = 0; !(await evaluate("!!(window.__perf && __perf.deck)")); i++) {
+      if (i === 0 || i % 25 === 24) dbg("waiting for deck at %s (poll %d, %d page errors)", o.path, i + 1, pageErrors.length);
       if (i > 150) throw new Error(`deck did not start at ${o.path}: ${pageErrors.join("; ") || "no CracktroDeck.create call"}`);
       await sleep(100);
     }
@@ -294,11 +305,13 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
     const unknown = want.filter(id => !ids.includes(id));
     if (unknown.length) throw new Error(`unknown slide ids: ${unknown.join(", ")}`);
     const order = want.map(id => ids.indexOf(id));
+    dbg("deck has %d slides; measuring %d (settle %dms, window %dms, revisits %d)", ids.length, order.length, settle, win, revisits);
     const total = order.length;
     phase(`measuring ${total} slides`, true);
 
     const goTo = async n => {
       for (let i = 0; (await evaluate(`(__perf.deck.go(${n}), __perf.deck.current())`)) !== n; i++) {
+        if (i === 20) dbg("slow navigation to #%s: still not current after %d attempts", ids[n], i);
         if (i > 80) throw new Error(`could not navigate to #${ids[n]}`);
         await sleep(50);
       }
@@ -315,7 +328,7 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
 
     const rows = [];
     const violations = [];
-    const flag = (id, check, value, limit, detail = "") => violations.push({ slide: id, check, value, limit, detail, op: check.startsWith("min-") ? "<" : ">" });
+    const flag = (id, check, value, limit, detail = "") => (dbg("budget violation #%s %s: %s vs %s %s", id, check, value, limit, detail), violations.push({ slide: id, check, value, limit, detail, op: check.startsWith("min-") ? "<" : ">" }));
     await goTo(order[0]);
     await sleep(settle);
     for (const [i, n] of order.entries()) {
@@ -388,6 +401,7 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
       beat.set(`revisit ${r + 1}/${revisits}: collecting garbage`);
       tours.push(await tourState());
       const t = tours.at(-1);
+      dbg("revisit %d tour state: %o", r + 1, t);
       log(`… ${beat.elapsed()} revisit ${r + 1}/${revisits} done: elements ${t.els}, listeners ${t.listeners}, intervals ${t.intervals}, heap ${t.heapMb.toFixed(1)} MB`);
     }
     const growth = {};
