@@ -70,7 +70,7 @@ const scheme=new URLSearchParams(location.search).get("scheme")||"dark",picked=n
 CracktroDeck.create({
   kit(services){window.connectorKit=services;window.drawn=aw.pickEngine()("codex");return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
-  width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,
+  width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}}],
   themes:{light:{light:true}},tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
@@ -700,19 +700,19 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(result.marks, [1, 4]);
       assert.ok(result.laps.every((count, i) => count >= result.marks[i]));
     });
-    await t.test("slide animations loop at most three times per visit, then hold their last frame", async () => {
+    await t.test("slide animations loop eight times per visit by default, then hold their last frame", async () => {
       const p = await page("?motion=1#first", 1280, 720);
       const helpers = await p.evaluate(() => {
         const { s, aw } = CracktroDeck;
         const flow = aw.process({ svg: aw.svg({}, s("circle", { class: "fm-dot" }), s("rect", { id: "n1" })), seq: [[null, "n1"]], start: 100, step: 100, hold: 100 });
         flow.tick(1);
-        flow.tick(1051); // 3.5 cycles of 300 ms
+        flow.tick(2551); // 8.5 cycles of 300 ms
         const race = aw.race({ slow: { label: "slow", ms: 100 }, fast: { label: "fast", ms: 50 }, rest: 0, delay: 0 });
         race.tick(1);
-        race.tick(351); // 3.5 laps of 100 ms
-        return { cycle: flow.cycleIndex, slow: race.el.querySelector(".cn-slow .cn-pill > i").style.width };
+        race.tick(851); // 8.5 laps of 100 ms
+        return { loops: CracktroDeck.animationLoops(), cycle: flow.cycleIndex, slow: race.el.querySelector(".cn-slow .cn-pill > i").style.width };
       });
-      assert.deepEqual(helpers, { cycle: 2, slow: "99%" });
+      assert.deepEqual(helpers, { loops: 8, cycle: 7, slow: "99%" });
       const css = await p.evaluate(async () => {
         const deck = CracktroDeck.deck(), wait = ms => new Promise(done => setTimeout(done, ms));
         document.head.append(Object.assign(document.createElement("style"), { textContent: "@keyframes cr-loop-test { to { opacity: .5 } }" }));
@@ -722,7 +722,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         await wait(600);
         const [a] = probe.getAnimations();
         const { iterations, fill } = a.effect.getTiming();
-        a.currentTime = 5999;
+        a.currentTime = 15999;
         await wait(100);
         const done = a.playState;
         deck.go(1);
@@ -731,7 +731,27 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         await deck.whenSettled();
         return { iterations, fill, done, again: a.playState, same: probe.getAnimations()[0] === a, errors: window.errors };
       });
-      assert.deepEqual(css, { iterations: 3, fill: "forwards", done: "finished", again: "running", same: true, errors: [] });
+      assert.deepEqual(css, { iterations: 8, fill: "forwards", done: "finished", again: "running", same: true, errors: [] });
+      const endless = await page("?motion=1&loops=Infinity#first", 1280, 720);
+      const forever = await endless.evaluate(async () => {
+        const { s, aw } = CracktroDeck, wait = ms => new Promise(done => setTimeout(done, ms));
+        const flow = aw.process({ svg: aw.svg({}, s("circle", { class: "fm-dot" }), s("rect", { id: "n1" })), seq: [[null, "n1"]], start: 100, step: 100, hold: 100 });
+        flow.tick(1);
+        flow.tick(30151); // 100.5 cycles of 300 ms
+        document.head.append(Object.assign(document.createElement("style"), { textContent: "@keyframes cr-loop-test { to { opacity: .5 } }" }));
+        const probe = document.createElement("i");
+        probe.style.animation = "cr-loop-test 2s linear infinite";
+        document.querySelector(".slide.active").append(probe);
+        await wait(600);
+        const invalid = [0, 2.5, -1, "8", NaN].map(animationLoops => {
+          try { CracktroDeck.create({ animationLoops, slides: [] }); } catch (error) { return error.message; }
+        });
+        return { loops: String(CracktroDeck.animationLoops()), cycle: flow.cycleIndex, iterations: String(probe.getAnimations()[0].effect.getTiming().iterations), invalid };
+      });
+      assert.deepEqual(forever, {
+        loops: "Infinity", cycle: 100, iterations: "Infinity",
+        invalid: ["0", "2.5", "-1", '"8"', "NaN"].map(v => `CracktroDeck.create: animationLoops must be a positive integer or Infinity, not ${v}`),
+      });
     });
     await t.test("narrow default keeps mobile media behavior and authored helper classes", async () => {
       const p = await page("?motion=0");
