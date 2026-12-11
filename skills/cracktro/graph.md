@@ -113,6 +113,61 @@ viewer once you move two slides away (see Loading). Story steps take part in dec
 which light every node in that group. To navigate the graph, with routed fly-throughs along paths, use a `tour`
 instead of a `story` (see Tours).
 
+## Continuous growth
+
+Opt in with `grow` on a viewer or slide to reveal precomputed nodes or whole
+subgraphs without rebuilding the viewer or running MSAGL on the page:
+
+```js
+CracktroDeck.slide(CracktroGraph.slide({
+  id: "factory", precomputed: "factory-128.cgl",
+  grow: {
+    order: ["repo-0", "repo-1", /* ... */ "repo-127"],
+    parents: { "repo-1": "repo-0" /* each parent precedes its child */ },
+    initial: 2,
+    levels: [
+      { count: 2, layout: "factory-2.cgl" },
+      { count: 4, layout: "factory-4.cgl" },
+      // ... 8, 16, 32, 64 ...
+      { count: 128, layout: "factory-128.cgl" },
+    ],
+    caption: (count, total) => `${count} of ${total} repositories`,
+  },
+}));
+```
+
+`order` contains unique leaf-node or cluster ids. Every final node must belong
+to exactly one growth unit; a cluster unit includes its descendants. Use disjoint
+subgraphs (not their shared container) as units. `parents` maps growth units to
+earlier units; newcomers start at their parent's current center. Without a parent
+they start at their anchor. `initial` defaults to two units (one for a single-unit
+graph). The first new unit arrives after 900 ms; subsequent gaps shrink by 0.9 to a
+40 ms floor. Hidden-tab delays are bounded rather than spawning everything at once.
+
+Levels have increasing counts ending at `order.length`, and contain precomputed
+layouts with stable node and cluster ids. Each level must contain all nodes in the
+prefix it fills; the next larger level becomes the anchor as soon as growth crosses
+the current count. The last level must match the viewer's final node and cluster
+geometry. Omit `levels` to use only the final bake. Slide prefetch fetches URL levels;
+`view()` requires already decoded layout objects.
+
+Units spring toward anchors with frame-rate-adjusted damping and resolve pairwise
+overlaps along the shallower axis. Nodes scale in, the camera follows live bounds,
+and straight edges ease into the final baked routes after settling. The caption
+tracks the live count (accessibility only, like tour captions). The animation
+mutates separate geometry, never the precomputed layouts, and reuses the existing
+SVG/WebGL renderer and GPU buffers. Collision work is quadratic in growth units,
+so use subgraphs, not thousands of leaf nodes, as units for large graphs.
+
+A slide replays on forward entry, jumps to its settled state on backward entry or
+with reduced motion, and stops its animation on leave. `grow` cannot be combined
+with `story` or `tour`. On a direct viewer, call `viewer.grow()` to start or replay,
+`viewer.grow({ animate: false })` to settle immediately, and
+`viewer.stopGrowth()` to pause without discarding the frame.
+`viewer.growth()` returns `{ count, total, done, blend }`, or null without opt-in;
+`viewer.layout` remains the immutable final bake. Viewers without `grow` retain
+their existing geometry and navigation behavior.
+
 ## Loading
 
 A graph never costs the deck's initial load or unrelated slides. `graph/lazy.browser.test.mjs` enforces this
