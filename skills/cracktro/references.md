@@ -74,6 +74,87 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 | Microsoft's [MSAGL for JavaScript](https://github.com/microsoft/msagljs) | Supplies [layout for the graph viewer and static diagrams](graph.md). The [companion MSAGL skill](../msagljs/SKILL.md) documents where the engine's defaults need care. |
 | Landon Cox, [*Token Efficiency Is Security*](https://githubnext.com/posts/token-efficiency-is-security/) | Source for a [reference slide's subject](refresh/token-efficiency-is-security.md), not a runtime design source. |
 
+## Repository analysis
+
+This portfolio supports the [repository analysis playbook](repo-analysis.md), the
+[issue and PR mining guide](github-usage-mining.md) and the [GitHub Actions guide](github-actions.md).
+Each entry says what the source is good for and the pitfall it warns about or carries. Papers describe
+populations and associations, not rules for one repository: use them to choose questions and validity
+checks, not as benchmarks a deck must meet.
+
+### Methods, sampling and validity
+
+| Reference | Good for | Watch out |
+| --- | --- | --- |
+| Eirini Kalliamvakou and colleagues, [*The Promises and Perils of Mining GitHub*](https://doi.org/10.1145/2597073.2597074) (MSR 2014) and [*An in-depth study*](https://doi.org/10.1007/s10664-015-9393-5) (EMSE 2016) | The checklist behind [qualifying a repository](repo-analysis.md#2-qualify-the-repository-first). | Most repositories are personal or inactive; PRs merged outside GitHub look unmerged; many projects track issues elsewhere. |
+| Christian Bird and colleagues, [*The Promises and Perils of Mining Git*](https://doi.org/10.1109/MSR.2009.5069475) (MSR 2009) | History caveats for commit counts and authorship. | Rebases, squashes and imports rewrite who and when. |
+| Meiyappan Nagappan, Thomas Zimmermann and Christian Bird, [*Diversity in Software Engineering Research*](https://doi.org/10.1145/2491411.2491415) (FSE 2013) | Building a representative comparison sample. | Comparisons against "GitHub" in general are unfounded. |
+| Nuthan Munaiah and colleagues, [*Curating GitHub for Engineered Software Projects*](https://doi.org/10.1007/s10664-017-9512-6) (EMSE 2017); Ozren Dabic, Emad Aghajani and Gabriele Bavota, [*Sampling Projects in GitHub for MSR Studies*](https://arxiv.org/abs/2103.04682) (MSR 2021) and [SEART GitHub Search](https://seart-ghs.si.usi.ch/) | Filtering engineered projects and drawing matched samples by language, age, size and activity. | Filters encode assumptions; state the criteria. |
+| Valerio Cosentino, Javier Luis Cánovas Izquierdo and Jordi Cabot, [*A Systematic Mapping Study of Software Development With GitHub*](https://doi.org/10.1109/ACCESS.2017.2682323) (IEEE Access 2017) | A map of what GitHub studies measure. | Pre-Actions literature; check the date of any finding. |
+| Per Runeson and Martin Höst, [*Guidelines for Conducting and Reporting Case Study Research in Software Engineering*](https://doi.org/10.1007/s10664-008-9102-8) (EMSE 2009); Paul Ralph and colleagues, [*Empirical Standards for Software Engineering Research*](https://arxiv.org/abs/2010.03525) ([repository mining standard](https://acmsigsoft.github.io/EmpiricalStandards/docs/?standard=RepositoryMining)) | Treating one repository as a case and reporting sampling, data, filters and threats. | One case explains, it doesn't generalize. |
+| Kim Herzig, Sascha Just and Andreas Zeller, [*It's Not a Bug, It's a Feature*](https://doi.org/10.1109/ICSE.2013.6606585) (ICSE 2013) | Why labels and issue types need a manual spot check. | Many issues labelled as bugs aren't bugs. |
+| Jacek Śliwerski, Thomas Zimmermann and Andreas Zeller, [*When Do Changes Induce Fixes?*](https://doi.org/10.1145/1083142.1083147) (MSR 2005) | SZZ, the standard heuristic for bug-introducing commits. | Noisy; label any result as heuristic. |
+
+### Datasets and infrastructure
+
+| Reference | Good for | Watch out |
+| --- | --- | --- |
+| [GH Archive](https://www.gharchive.org/) (public events since 2011, also in BigQuery) | Cross-repository event history and ecosystem baselines. | Event payloads changed over time; no private activity; costs for large BigQuery scans. |
+| Georgios Gousios, [*The GHTorrent Dataset and Tool Suite*](https://doi.org/10.1109/MSR.2013.6624034) (MSR 2013) | Reproducing older studies. | Collection stopped in 2019; history only. |
+| Yuxing Ma and colleagues, [*World of Code*](https://doi.org/10.1109/MSR.2019.00031) (MSR 2019; [site](https://worldofcode.org/)) | Ecosystem-wide code reuse, author identity and project relationships. | Heavy infrastructure; access through the hosted service. |
+| Antoine Pietri, Diomidis Spinellis and Stefano Zacchiroli, [*The Software Heritage Graph Dataset*](https://doi.org/10.1109/MSR.2019.00030) (MSR 2019); [Software Heritage](https://www.softwareheritage.org/) | Archived code provenance across forges. | Code and history, not issues or PRs. |
+| [GitHub Innovation Graph](https://innovationgraph.github.com/) ([data](https://github.com/github/innovationgraph)) | Economy- and language-level aggregates for context. | Aggregated by economy and quarter; never a repository metric. |
+| [deps.dev](https://deps.dev/) and [ecosyste.ms](https://github.com/ecosyste-ms) | Dependents, dependencies, releases and advisories across package registries. | Dependents are undercounted; downloads include CI and mirrors. |
+
+### Collaboration, flow and people
+
+| Reference | Good for | Watch out |
+| --- | --- | --- |
+| Laura Dabbish and colleagues, [*Social Coding in GitHub*](https://doi.org/10.1145/2145204.2145396) (CSCW 2012) | Why visible activity shapes collaboration. | Qualitative; signals of attention aren't contribution quality. |
+| Georgios Gousios, Martin Pinzger and Arie van Deursen, [*An Exploratory Study of the Pull-Based Software Development Model*](https://doi.org/10.1145/2568225.2568260) (ICSE 2014); Jason Tsay, Laura Dabbish and James Herbsleb, [*Influence of Social and Technical Factors for Evaluating Contribution in GitHub*](https://doi.org/10.1145/2568225.2568315) (ICSE 2014) | PR acceptance and latency factors. | Associations, not causes; external merges distort acceptance. |
+| Xunhui Zhang and colleagues, [*Pull Request Latency Explained*](https://arxiv.org/abs/2108.09946) | Which factors relate to PR latency at each stage. | Effects vary by project and stage. |
+| Audris Mockus, Roy Fielding and James Herbsleb, [*Two Case Studies of Open Source Software Development*](https://doi.org/10.1145/567793.567795) (TOSEM 2002) | Core/periphery contribution structure. | Pre-GitHub; check patterns, don't assume them. |
+| Igor Steinmacher and colleagues, [*Social Barriers Faced by Newcomers*](https://doi.org/10.1145/2675133.2675215) (CSCW 2015) | Questions about newcomer response time and onboarding. | Prior history outside the window is unknown. |
+| Guilherme Avelino and colleagues, [*A Novel Approach for Estimating Truck Factors*](https://doi.org/10.1109/ICPC.2016.7503718) (ICPC 2016); Elgun Jabrayilzade and colleagues, [*Bus Factor in Practice*](https://doi.org/10.1145/3510457.3513082) (ICSE-SEIP 2022); [CHAOSS bus factor](https://chaoss.community/kb/metric-bus-factor/) | Estimating knowledge concentration. | Authorship misses tacit knowledge and reviews; never name people. |
+
+### Code evolution
+
+| Reference | Good for | Watch out |
+| --- | --- | --- |
+| Nachiappan Nagappan and Thomas Ball, [*Use of Relative Code Churn Measures to Predict System Defect Density*](https://doi.org/10.1145/1062455.1062514) (ICSE 2005); Adam Tornhill, [*Your Code as a Crime Scene*](https://pragprog.com/titles/atcrime2/your-code-as-a-crime-scene-second-edition/) and [Code Maat](https://github.com/adamtornhill/code-maat) | Churn hotspots and change coupling. | Hotspots aren't defects; exclude generated files and formatting sweeps. |
+| Christian Bird and colleagues, [*Don't Touch My Code!*](https://doi.org/10.1145/2025113.2025119) (FSE 2011) | Ownership as a code-quality question. | Industrial setting; ownership isn't enforced review. |
+| [scc](https://github.com/boyter/scc) | Fast size, language and complexity counts on a checkout. | Lines aren't effort or value. |
+
+### Continuous integration and GitHub Actions
+
+| Reference | Good for | Watch out |
+| --- | --- | --- |
+| Bogdan Vasilescu and colleagues, [*Quality and Productivity Outcomes Relating to Continuous Integration in GitHub*](https://doi.org/10.1145/2786805.2786850) (FSE 2015); Michael Hilton and colleagues, [*Usage, Costs, and Benefits of Continuous Integration in Open-Source Projects*](https://doi.org/10.1145/2970276.2970358) (ASE 2016) | Questions a CI story can ask: throughput, caught defects, cost. | Travis CI era; check whether results hold for Actions. |
+| Moritz Beller, Georgios Gousios and Andy Zaidman, [*TravisTorrent*](https://doi.org/10.1109/MSR.2017.24) (MSR 2017); Thomas Durieux and colleagues, [*An Analysis of 35+ Million Jobs of Travis CI*](https://doi.org/10.1109/ICSME.2019.00044) (ICSME 2019) | Failure classes, restarts and flakiness. | Classify failures before computing rates. |
+| Timothy Kinsman and colleagues, [*How Do Software Developers Use GitHub Actions to Automate Their Workflows?*](https://arxiv.org/abs/2103.12224) (MSR 2021); Alexandre Decan and colleagues, [*On the Use of GitHub Actions in Software Development Repositories*](https://doi.org/10.1109/ICSME55016.2022.00029) (ICSME 2022) | Common workflow roles, triggers and actions, which inform [pipeline roles](github-actions.md#2-map-the-pipeline). | Usage counts aren't quality. |
+| Mairieli Wessel and colleagues, [*GitHub Actions: The Impact on the Pull Request Process*](https://doi.org/10.1007/s10664-023-10369-w) (EMSE 2023) | Before/after questions when Actions arrive. | Effects differ across projects. |
+| Islem Bouzenia and Michael Pradel, [*Resource Usage and Optimization Opportunities in Workflows of GitHub Actions*](https://doi.org/10.1145/3597503.3623303) (ICSE 2024) | Duration, cost and waste questions. | Billed minutes aren't public; use duration. |
+| Igibek Koishybayev and colleagues, [*Characterizing the Security of GitHub CI Workflows*](https://www.usenix.org/conference/usenixsecurity22/presentation/koishybayev) (USENIX Security 2022); GitHub Security Lab, [*Preventing pwn requests*](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/); [actionlint](https://github.com/rhysd/actionlint), [zizmor](https://github.com/zizmorcore/zizmor) | Permissions, pinning, untrusted input and `pull_request_target` checks. | Static findings are candidates; confirm before claiming a vulnerability. |
+
+### Bots and coding agents
+
+| Reference | Good for | Watch out |
+| --- | --- | --- |
+| Mairieli Wessel and colleagues, [*The Power of Bots*](https://doi.org/10.1145/3274451) (CSCW 2018) | Roles bots play in projects. | Bot work isn't human workload. |
+| Mehdi Golzadeh and colleagues, [*A Ground-Truth Dataset and Classification Model for Detecting Bots in GitHub Issue and PR Comments*](https://doi.org/10.1016/j.jss.2021.110911) (JSS 2021; [BoDeGHa](https://github.com/mehdigolzadeh/BoDeGHa)); Tapajit Dey and colleagues, [*Detecting and Characterizing Bots that Commit Code*](https://doi.org/10.1145/3379597.3387478) (MSR 2020) | Finding bots that a `[bot]` suffix misses. | Classifiers err; keep unknown apart. |
+| Runzhi He and colleagues, [*Automating Dependency Updates in Practice*](https://arxiv.org/abs/2206.07230) (Dependabot) | Interpreting update-bot PR flow. | Merged update PRs aren't security outcomes. |
+| Hao Li, Haoxiang Zhang and Ahmed E. Hassan, [*The Rise of AI Teammates in Software Engineering 3.0*](https://arxiv.org/abs/2507.15003) (AIDev dataset); Miku Watanabe and colleagues, [*On the Use of Agentic Coding*](https://arxiv.org/abs/2509.14745) | Agent-authored PR cohorts and acceptance questions. | Preprints; agent detection depends on author and branch conventions. |
+
+### Popularity, health and security metrics
+
+| Reference | Good for | Watch out |
+| --- | --- | --- |
+| Hudson Borges and Marco Tulio Valente, [*What's in a GitHub Star?*](https://doi.org/10.1016/j.jss.2018.09.016) (JSS 2018); Hao He and colleagues, [*Six Million (Suspected) Fake Stars in GitHub*](https://arxiv.org/abs/2412.13459) | Reading star curves as attention. | Stars aren't usage; fake-star campaigns exist. |
+| [CHAOSS metrics](https://chaoss.community/kb-metrics-and-metrics-models/); Sean Goggins, Kevin Lumbard and Matt Germonprez, [*Open Source Community Health*](https://doi.org/10.1109/SoHeal52568.2021.00010) (SoHeal 2021); [Augur](https://github.com/chaoss/augur); Santiago Dueñas and colleagues, [*GrimoireLab*](https://doi.org/10.7717/peerj-cs.601) (PeerJ CS 2021) | Metric definitions, and narratives that give metrics meaning. | A metric needs the question and story it answers. |
+| Nicole Forsgren and colleagues, [*The SPACE of Developer Productivity*](https://doi.org/10.1145/3454122.3454124) (ACM Queue 2021); [DORA metrics](https://dora.dev/guides/dora-metrics/) | Several dimensions of productivity and delivery performance. | Activity alone isn't productivity; DORA needs production deployment data. |
+| [OpenSSF Scorecard](https://github.com/ossf/scorecard) ([checks](https://github.com/ossf/scorecard/blob/main/docs/checks.md)); Nusrat Zahan and colleagues, [*OpenSSF Scorecard: On the Path Toward Ecosystem-wide Automated Security Metrics*](https://arxiv.org/abs/2208.03412); [criticality score](https://github.com/ossf/criticality_score) | Automated supply-chain posture checks. | Heuristics; a score isn't security; some checks need admin-only settings. |
+| GitHub REST API: [community profile](https://docs.github.com/en/rest/metrics/community), [repository statistics](https://docs.github.com/en/rest/metrics/statistics), [dependency graph SBOM](https://docs.github.com/en/rest/dependency-graph/sboms) | Read-only repository signals used in the playbook. | Statistics exclude merge commits and are cached; a missing file isn't a missing practice. |
+
 ## Planning references and exclusions
 
 These items were recovered from planning notes or related skill material. They

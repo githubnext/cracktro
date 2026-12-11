@@ -1,6 +1,6 @@
 ---
 name: cracktro
-description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows. Mine GitHub issues and pull requests for workflow metrics such as time to merge.
+description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows, or of its GitHub Actions CI/CD when it has none. Mine GitHub issues and pull requests for workflow metrics such as time to merge.
 license: MIT
 ---
 
@@ -166,12 +166,14 @@ talk content.
 | `setup.md` | Discovering or changing layout, docs hosting, preview or deployment. |
 | `child-sessions.md` | Creating a deck, remaking slides or a multi-slide update: coordinator rules, child roles, preload lists and brief template. |
 | `update.md` | Updating an existing deck: reviewing releases, applying an upgrade, revising slides or refreshing data. |
-| `default-deck.md` | Researching and producing a repository's agentic-workflow talk. |
+| `default-deck.md` | Researching and producing a repository's default talk: its agentic workflows, or its GitHub Actions CI/CD when it has none. |
+| `github-actions.md` | Understanding and explaining GitHub Actions CI/CD: Actions-only decks, pipeline, release or deploy slides. |
 | `storytelling.md` | Workflow-slide intent, evidence, narrative, concepts and review; routes to `story-*.md`. |
 | `mechanics.md` | Bands, stable header ids, steps, navigation, transitions, CSS, sound or workflow diagrams. |
 | `content-rules.md` | Public copy, data, people, images or links; links to the separate gh-aw-only historical appendix. |
 | `workflow-prompts.md` | Optional `/agentic-workflows` prompt lines and phone dialogs. |
 | `data-refresh.md` | Reproducible measurements and per-slide refresh plans. |
+| `repo-analysis.md` | Analyzing a repository beyond its workflows: framing questions, qualifying the repo, team shape, code hotspots, supply chain, adoption, bots and agents, validity threats. Sources in `references.md` §Repository analysis. |
 | `github-usage-mining.md` | Mining GitHub issue and PR usage patterns (time to merge, review wait, backlog). Analysis-only reports skip deck layout and authoring; slide evidence also follows the deck workflow. |
 | `ado-pipelines.md` | Inventorying or mining Azure DevOps agentic pipelines compiled by ado-aw (`# @ado-aw` lock files). |
 | `refresh/evidence.md` | Creating, checking, mining or re-pinning Show evidence excerpts. |

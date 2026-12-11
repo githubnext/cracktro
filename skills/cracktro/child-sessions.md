@@ -66,10 +66,10 @@ order. Reading other guides is allowed only when the brief or a preload points t
 | Role | Phase | Preload (after `SKILL.md`) | Inputs | Writes, then stops |
 |---|---|---|---|---|
 | Layout scout | setup | `setup.md` | repository | proposed `.github/cracktro.md` and open questions in its reply; read-only |
-| Context researcher | 1 | `default-deck.md` §Rules, §1; `content-rules.md`; `brand.md` | repository, landing page | `context.md`, `brand.json`, `brand/` |
-| Inventory researcher | 2 | `default-deck.md` §Rules, §2; `gh-aw-experiments.md`; `ado-pipelines.md` only when `# @ado-aw` lock files exist | `context.md` | `inventory.json` |
-| Intent researcher | 3 | `storytelling.md`; `story-intent.md`; `workflow-prompts.md` | `context.md`, `inventory.json` rows of its batch | dossier `intent` per AW |
-| Evidence researcher | 3 | `storytelling.md`; `story-evidence.md`; `default-deck.md` §3; `data-refresh.md`; `refresh/evidence.md`; `content-rules.md` | dossiers with `intent`, `raw/` | dossier `evidence[]`, `raw/` cache, evidence ranges |
+| Context researcher | 1 | `default-deck.md` §Rules, §1; `repo-analysis.md` §Frame the questions, §Qualify the repository first; `content-rules.md`; `brand.md` | repository, landing page | `context.md`, `brand.json`, `brand/` |
+| Inventory researcher | 2 | `default-deck.md` §Rules, §2; AW decks: `gh-aw-experiments.md`; Actions-only decks: `github-actions.md` §Read one workflow, §Map the pipeline; `ado-pipelines.md` only when `# @ado-aw` lock files exist | `context.md` | `inventory.json` |
+| Intent researcher | 3 | `storytelling.md`; `story-intent.md`; AW decks: `workflow-prompts.md`; Actions-only decks: `github-actions.md` §Intent and evidence | `context.md`, `inventory.json` rows of its batch | dossier `intent` per AW or pipeline |
+| Evidence researcher | 3 | `storytelling.md`; `story-evidence.md`; `default-deck.md` §3; `repo-analysis.md` §Collect per lens, §Check validity; Actions-only decks: `github-actions.md` §Intent and evidence; `data-refresh.md`; `refresh/evidence.md`; `content-rules.md` | dossiers with `intent`, `raw/` | dossier `evidence[]`, `raw/` cache, evidence ranges |
 | Story architect | 4 | `storytelling.md`; `story-craft.md`; `default-deck.md` §4; `slide-patterns.md` (archetype names only) | `context.md`, `inventory.json`, all dossiers | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions |
 | Skin and synth designer | 5 | `default-deck.md` §5; `brand.md`; `theme.md`; `mechanics.md` §Themes, sound and audio isolation | `context.md`, `brand.json` | skin, themes, `MUSIC` and `sound` sections of `deck.js`; commit |
 | Shell builder | 6 | `default-deck.md` §Execution contract, §6; `mechanics.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, skin commit | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
@@ -79,9 +79,10 @@ order. Reading other guides is allowed only when the brief or a preload points t
 | Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | one band's records and captures, the anchor ids the brief names | JSON scores file; read-only |
 | Verifier | 7 | `SKILL.md` §Preview loop; `default-deck.md` §7; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
 
-- No AWs (Actions only, `default-deck.md` §2 "No AWs at all"): skip the Intent and Evidence researchers.
-  The Context and Inventory researchers record sources for every measured Actions fact, and the Story
-  architect writes a dossier per planned slide from them.
+- No AWs (Actions-only, `default-deck.md` "Repository modes"): batch Intent + Evidence researchers per
+  pipeline role, not AW cluster. Preload `github-actions.md`; drop `gh-aw-data.md`, `gh-aw-experiments.md`,
+  `workflow-prompts.md`. Story architect: Actions deck arc (`github-actions.md` §Story strategies for
+  Actions); no campaign, experiment, AW-proposal slide unless user asks.
 - Calibration anchors: in a deck's first build there are none; the brief says so and the reviewers score
   against the rubric alone. On later passes, the coordinator names three slides that already scored at
   least 80.

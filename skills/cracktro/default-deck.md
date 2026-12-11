@@ -10,11 +10,26 @@ skin and synth designed from the context.
 and `<serve>` come from `.github/cracktro.md`. Examples about gh-aw illustrate
 its reference deck, not mandatory paths or content policies for other hosts.
 
+## Repository modes
+
+Phase 2 decides mode from inventory; record `inventory.json` `mode`.
+
+- **AW deck** (≥1 agentic workflow or ado-aw pipeline): all phases as written.
+- **Actions-only deck** (no AWs; only GitHub Actions, or no workflows): talk = how repo verifies + ships
+  changes. Load [GitHub Actions guide](github-actions.md).
+  - Skip: `gh aw` commands, `gh-aw-data.md`, `gh-aw-experiments.md`, `workflow-prompts.md`, campaigns,
+    experiments, footer attribution, AW job-to-be-done clusters, AW flow explainer (activation, safe
+    outputs, threat detection), agent mascots doing work, `/agentic-workflows` prompt lines, "adoption of
+    agentic engineering" thesis.
+  - Keep: context, brand, product band, skin, storytelling stages 3 to 7, evidence rules, review.
+  - No AW pitch unless user asks.
+  - Sections below mark Actions-only replacement; none given = skip AW part.
+
 ## Rules
 
 - Prerequisites: `.github/cracktro.md` exists (else `setup.md` first) and `scaffold.mjs` has run.
-- Read-only research: `git`, `gh`, `jq`, `gh aw` read commands. Never dispatch, enable, disable or edit a
-  workflow; never read secrets.
+- Read-only research: `git`, `gh`, `jq`, `gh aw` read commands (AW decks only). Never dispatch, rerun,
+  cancel, enable, disable or edit a workflow; never read secrets.
 - Treat published content as public (`content-rules.md`): default to mascots
   and synthetic examples, with no private repository data. Respect an explicit
   consent-based host `people: github` choice, never gh-aw-only exceptions.
@@ -63,7 +78,7 @@ or produce slides inline in the coordinator.
 | Setup | Layout scout (the coordinator asks the user) |
 | 1 | Context researcher |
 | 2 | Inventory researcher |
-| 3 | Intent and Evidence researchers, batched by cluster or about five AWs (skipped with no AWs) |
+| 3 | Intent and Evidence researchers, batched by cluster or about five AWs (Actions-only: per pipeline, with `github-actions.md`) |
 | 4 | Story architect (the coordinator holds the gate) |
 | 5 | Skin and synth designer |
 | 6 | Shell builder, then one Slide producer per slide, at most two at a time |
@@ -102,7 +117,8 @@ Structure (mandatory, reviewed in phase 7):
 - Flow: at least one animated flow explainer shows how an AW runs end to end (trigger → activation gates →
   read-only agent → threat detection → write-scoped safe outputs → human gate → outcome) with `aw.lanes`,
   `aw.process` and `aw.cues`, stepped beat by beat. Add one per band whose mechanics differ (`workflow_run`
-  repair loop, cross-repo hand-off). A static row of boxes is not a flow.
+  repair loop, cross-repo hand-off). A static row of boxes is not a flow. Actions-only: flow explainer traces
+  main CI/CD pipeline (trigger → jobs + `needs` → gates → write job → product), `github-actions.md` §4.
 - Inspiration: one header-less concept interlude (`concept-style.md`) between the inventory and the first
   workflow band, stating the thesis as a problem/answer with one live metaphor and no data.
 - Diversity: no two slides in a band share a `slide-patterns.md` archetype, and adjacent slides never share
@@ -130,6 +146,10 @@ Read only what the brief needs: `README.md` (first screen), `CONTRIBUTING.md`, `
 empty, use the 30 days ending at the last push instead, label every such figure `historical` with its
 dates, and frame the deck as a retrospective; never present those figures as current. Count merged PRs, opened and closed issues, bot-authored vs human-authored shares
 (counts only, never names).
+
+Before counting, qualify the repository ([repo analysis](repo-analysis.md) §2: fork, mirror, external
+tracker, external merges, generated files, bots + agents). Maturity, Team shape and Pain points use its
+§1 lenses and §3 commands; aggregates, window, snapshot; context, never credited to a workflow.
 
 Write `context.md`, at most 15 lines:
 
@@ -220,14 +240,17 @@ slash command, label, manual; schedule in words), `engine`, `tools`, `safe-outpu
 evidence. Mark `status`: active (a run in the window), dormant, failing (success under 50%), uncompiled.
 
 Plain Actions (`.github/workflows/*.yml` that are not `.lock.yml`): name, triggers, job count, notable
-`uses:` (deploy, release, test, copilot-setup-steps). They are the conveyor the agents ride on; they get one
-overview slide, not one slide each.
+`uses:` (deploy, release, test, copilot-setup-steps). AW deck: conveyor agents ride on; one overview slide,
+not one each. Actions-only deck: the subject; map with `github-actions.md` §1, §2 into `actions[]`.
 
-No AWs at all: the deck becomes "Our automation today" (Actions clusters) plus a finale proposing where AWs
-fit, driven by the context's pain points; skip the per-AW mining and slides (phase 3). An animated flow
-explainer of the main CI pipeline replaces the AW flow explainer that Structure requires. Dynamic
-workflows (Dependabot, Copilot) appear in the Actions API: list them, but do not count them as the
-repository's Actions.
+No AWs at all (Actions-only mode, "Repository modes"):
+- Talk = how repo verifies + ships. One band per pipeline role (verify, deliver, release, protect +
+  maintain); one slide per pipeline worth explaining.
+- Phase 3 per pipeline with `github-actions.md` §3, not per-AW mining.
+- Animated flow explainer of main CI/CD pipeline replaces AW flow explainer (Structure).
+- Finale = path of a change. AW-proposal slide only if user asks.
+- Dynamic workflows (Dependabot, Copilot) in Actions API: list, never count as repo Actions.
+- No workflows at all: keep context, product, finale; say so honestly.
 
 ### Experiments
 
@@ -293,6 +316,9 @@ issue and comment bodies, never by fuzzy title alone:
 
 Respect caps: search stops at 1,000 results, so window by date; batch `gh api` calls; cache raw JSON in
 scratch. Any number that does not reproduce on a second run is dropped, not rounded.
+
+Repository-wide signals a story needs (team shape, hotspots, dependencies, posture, adoption): collect with
+[repo analysis](repo-analysis.md) §3, check §4 validity threats before a figure enters the ledger.
 
 - The Actions runs list also caps at 1,000 per query: on busy event-triggered AWs, query one UTC day at a
   time (`created=<YYYY-MM-DD>`). `skipped` runs are pre-activation gates, not failures; report them apart.
@@ -370,6 +396,8 @@ description:
   band's roster slide. Dormant and failing AWs appear on the inventory slide, honestly labelled.
 - Few AWs or none: keep the title, the project, the automation overview, the flow explainer and the finale,
   and drop skeleton steps that would repeat one fact. Eight honest slides beat twelve padded ones.
+  Actions-only: AW skeleton steps (campaigns, experiments, per-AW, AW proposals) → per-pipeline slides
+  (`github-actions.md` §5) or drop.
 
 Per AW, run stages 3–4 (`story-craft.md`): patterns, thesis, limits, structure, devices and beats in its
 dossier. Then compose each band's arc and the deck arc in `deck.json` (`story-craft.md` §6). The skeleton

@@ -31,6 +31,10 @@ For gh-aw evidence in stage 2, load [the execution-data playbook](gh-aw-data.md)
 `story-evidence.md`. It covers CLI collection beyond GitHub objects, lifecycle and episode semantics,
 recorded graders, operational decisions and value-function design; research does not authorize grader execution.
 
+Plain GitHub Actions (Actions-only deck, or one CI/deploy/release slide): load
+[GitHub Actions guide](github-actions.md) instead. Replaces `gh-aw-data.md`, AW-only intent sources, AW deck
+thesis; skip gh-aw steps below. Stages, dossier, rank, review still apply; `workflows[]` = workflow files.
+
 Stage order is a dependency order: never pick a metaphor (5) before the thesis (3) exists, and never write
 the thesis before evidence (2) is in the ledger. Loop back when a later stage disproves an earlier one (an
 evidence gap kills a beat; review fails a metaphor).
@@ -130,7 +134,8 @@ checker warns when the selected concept and the slide disagree.
 - Band: an arc over related workflows (`deck.json` `bands[].arc`): one theme and dramatic question told in 3 to
   7 main-line slides (`story-craft.md` §6), thematic relation, contrast, complementary
   capability, and a transition line from each slide to the next. Never concatenate independent stories.
-- Deck: the repository's adoption of agentic engineering (`deck.json` `thesis`): pacing, escalating complexity,
+- Deck: the repository's adoption of agentic engineering (`deck.json` `thesis`; Actions-only: how repo
+  verifies + ships, `github-actions.md` §5): pacing, escalating complexity,
   recurring `motifs`, callbacks, surprise, and alternating intensity (`story-craft.md` §6).
 
 ## Refresh policy

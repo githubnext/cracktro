@@ -130,7 +130,8 @@ while the deck's larger question stays open (Gulino). Bands are the deck's secti
   End each slide with a question the next slide in the band answers; record `bands[].transitions`. Vary
   neighbouring stories within the band. Bands are separate (`storytelling.md` "Deck inventory"): the first
   slide opens fresh after its band header, and no transition crosses into another band.
-- **Deck arc** (`deck.json` `thesis`): the repository's adoption of agentic engineering. Open in medias res,
+- **Deck arc** (`deck.json` `thesis`): the repository's adoption of agentic engineering (Actions-only: how
+  repo verifies + ships, `github-actions.md` §5). Open in medias res,
   then always give the product its own band right after the title: what the repository builds, for whom and
   its headline features in action (`default-deck.md` deck skeleton step 2), so the audience knows what the
   later bands keep running. Then escalate band by band, alternate measured "what is" and "what could be", put surprises after calmer slides,

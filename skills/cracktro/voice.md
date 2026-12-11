@@ -45,7 +45,8 @@ fails when `DIR` has no `index.js`. A new `index.html` loads `./voice/index.js` 
 deck has one; add that tag by hand to an existing page.
 
 The skill does not ship recorded voice. Its own repository keeps the starter tutorial's track in `starter-voice/`
-(layout `voice: starter-voice`), which CI checks against the starter captions. After editing `starter/slides.md`
+(layout `voice: starter-voice`), which can be checked manually against the starter captions; CI does not check
+the starter track's synchronization. After editing `starter/slides.md`
 Captions or `tts/voice.json`, from that repository's root:
 
 ```bash

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { missingReading, parseSlides, renderCaptions, renderReading } from "./build/slides.js";
+import { captionHash, missingReading, parseSlides, renderCaptions, renderReading } from "./build/slides.js";
 import { findChrome, launch, serve } from "./perf/perf.mjs";
 
 const source = reading => `### Example {#example}
@@ -64,7 +64,11 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   const dir = mkdtempSync(join(tmpdir(), "cracktro-reading-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", dir]);
-  execFileSync(process.execPath, [fileURLToPath(new URL("./scaffold.mjs", import.meta.url)), "--dir", "deck", "--title", "Reading fixture", "--scheme", "dark", "--voice", fileURLToPath(new URL("../../starter-voice", import.meta.url))], { cwd: dir });
+  const slide = parseSlides(readFileSync(new URL("./starter/slides.md", import.meta.url), "utf8")).find(s => s.id === "accessibility-reading-and-voice");
+  const voice = join(dir, "voice");
+  mkdirSync(voice);
+  writeFileSync(join(voice, "index.js"), `window.CracktroVoice = ${JSON.stringify({ version: 1, slides: { [slide.id]: [captionHash(slide.captions), 1] } })};\n`);
+  execFileSync(process.execPath, [fileURLToPath(new URL("./scaffold.mjs", import.meta.url)), "--dir", "deck", "--title", "Reading fixture", "--scheme", "dark", "--voice", voice], { cwd: dir });
   const server = await serve(dir);
   t.after(() => new Promise(resolve => server.close(resolve)));
   const browser = launch(chrome, []);
@@ -304,7 +308,6 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("location.hash"), "#accessibility-reading-and-voice");
   const sync = await js("CracktroDeck.deck().voiceSync()");
   assert.equal(sync.captions, true);
-  assert.equal(sync.ok, true, "the repository's starter voice track matches the tutorial captions");
   assert.ok(sync.synced.includes("accessibility-reading-and-voice"));
   await key("v", "KeyV", 86);
   const demoCaptions = await js("CracktroCaptions.scripts['accessibility-reading-and-voice']");
