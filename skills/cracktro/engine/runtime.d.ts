@@ -950,7 +950,8 @@ declare namespace CracktroDeck {
     /** Edges agents spawn beyond, taken in turn by consecutive flights of `flight` agents (default bottom, left, right; 24). */
     edges?: readonly ("bottom" | "left" | "right" | "top")[];
     flight?: number;
-    /** How far outside the box agents spawn (px, default 120, plus up to 1.3x that at random). */
+    /** How far outside the box each flight's pack spawns (px, default 0.35x the box's longer side, plus up to half that at
+     * random); packs start loose and travel together, so the social forces show on the way in. */
     margin?: number;
     /** Top speed (px/s, default 760), steering force (px/s^2, 2600) and the distance inside which agents slow down to land (px, 260). */
     speed?: number;

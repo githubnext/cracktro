@@ -1577,10 +1577,11 @@
   // draw. Speeds are px/s, forces px/s^2 and times ms.
   /** @param {CracktroDeck.AwFlockOptions} o @returns {CracktroDeck.AwFlock} */
   const awFlock = o => {
-    const { targets, width, height, edges = ["bottom", "left", "right"], flight = 24, margin = 120, speed = 760, force = 2600, slow = 260, onMove, onSeat } = o;
+    const { targets, width, height, edges = ["bottom", "left", "right"], flight = 24, speed = 760, force = 2600, slow = 260, onMove, onSeat } = o;
     const sep = o.separation ?? 46,
       near = o.neighbour ?? Math.max(sep * 2.2, 90),
-      fade = o.fade ?? sep * 4;
+      fade = o.fade ?? sep * 4,
+      margin = o.margin ?? Math.max(width, height) * 0.35;
     const W = { seek: 1, separation: 1.8, alignment: 0.7, speed: 0.5, ...o.weights };
     /** @type {CracktroDeck.AwBoid[]} */
     const boids = targets.map((t, i) => ({ i, tx: t.x, ty: t.y, x: t.x, y: t.y, vx: 0, vy: 0, at: t.at ?? 0, seated: true }));
@@ -1697,24 +1698,36 @@
         const rnd = awRand(o.seed ?? 7);
         t0 = -1;
         seated = 0;
-        boids.forEach((b, k) => {
-          const edge = edges[Math.floor(k / Math.max(1, flight)) % edges.length];
-          const out = margin + rnd() * margin * 1.3;
+        // Each flight starts as a loose pack well outside the box, heading together for its targets, so separation
+        // and alignment play out on the way in rather than only at the seats.
+        const per = Math.max(1, flight);
+        for (let f = 0; f * per < boids.length; f++) {
+          const pack = boids.slice(f * per, (f + 1) * per);
+          const edge = edges[f % edges.length];
+          const r = sep * Math.sqrt(pack.length) * 0.9,
+            out = margin + r + rnd() * margin * 0.5;
+          let cx, cy;
           if (edge === "bottom" || edge === "top") {
-            b.x = width / 2 + (rnd() - 0.5) * width * 0.5;
-            b.y = edge === "bottom" ? height + out : -out;
+            cx = width * (0.2 + rnd() * 0.6);
+            cy = edge === "bottom" ? height + out : -out;
           } else {
-            b.x = edge === "left" ? -out : width + out;
-            b.y = height * (0.25 + rnd() * 0.7);
+            cx = edge === "left" ? -out : width + out;
+            cy = height * (0.2 + rnd() * 0.6);
           }
-          const dx = b.tx - b.x,
-            dy = b.ty - b.y,
-            d = Math.hypot(dx, dy) || 1;
-          b.vx = (dx / d) * speed * 0.5 + (rnd() - 0.5) * 200;
-          b.vy = (dy / d) * speed * 0.5 + (rnd() - 0.5) * 200;
-          b.seated = false;
-          onMove?.(b);
-        });
+          const mx = pack.reduce((a, b) => a + b.tx, 0) / pack.length,
+            my = pack.reduce((a, b) => a + b.ty, 0) / pack.length,
+            hd = Math.hypot(mx - cx, my - cy) || 1;
+          for (const b of pack) {
+            const a = rnd() * Math.PI * 2,
+              q = Math.sqrt(rnd()) * r;
+            b.x = cx + Math.cos(a) * q;
+            b.y = cy + Math.sin(a) * q;
+            b.vx = ((mx - cx) / hd) * speed * 0.6 + (rnd() - 0.5) * 160;
+            b.vy = ((my - cy) / hd) * speed * 0.6 + (rnd() - 0.5) * 160;
+            b.seated = false;
+            onMove?.(b);
+          }
+        }
       },
       settle() {
         for (const b of boids) if (!b.seated) seat(b);
