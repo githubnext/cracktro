@@ -9,10 +9,11 @@ window.CracktroDeck.slide({
     .ct-sim-knobs { min-height: 190px; }
     .ct-sim-knobs .crk-panel { width: 100%; font-size: 15px; padding: .2em 1em; border-radius: 16px; }
     .ct-sim-knobs .crk-row { padding: .5em .2em; justify-content: space-between; }
-    .ct-sim-plot { min-height: 0; }
-    .ct-sim-svg { width: 100%; height: 100%; min-height: 0; }
+    .ct-sim-plot { display: grid; grid-template-columns: 3ch minmax(0, 1fr); gap: 12px; min-height: 0; color: #9198a1; font: 500 18px/1 var(--mono); }
+    .ct-sim-axis { position: relative; }
+    .ct-sim-tick { position: absolute; right: 0; transform: translateY(-50%); }
+    .ct-sim-svg { display: block; width: 100%; height: 100%; min-height: 0; }
     .ct-sim-svg .grid { stroke: #30363d; stroke-width: 2; }
-    .ct-sim-svg .tick { font: 500 16px var(--mono); fill: #9198a1; }
     .ct-sim-svg .line { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
     .ct-sim-svg .prep { stroke: #8b9cff; }
     .ct-sim-svg .review { stroke: var(--ac); }
@@ -34,11 +35,14 @@ window.CracktroDeck.slide({
     const AGENT_STEPS = [1, 2, 4];
     const ARRIVAL_RATE = 3, PREP_RATE = 1.25, REVIEW_RATE = 2.5;
     const UNITS_PER_ITEM = 16, WINDOW = 48, LIMIT = 100;
-    const svg = s("svg", { class: "ct-sim-svg", viewBox: "0 0 600 320", preserveAspectRatio: "none", "aria-hidden": "true" },
-      [0, 50, 100].map(n => [
-        s("line", { class: "grid", x1: 40, x2: 600, y1: 300 - (n / LIMIT) * 280, y2: 300 - (n / LIMIT) * 280 }),
-        s("text", { class: "tick", x: 30, y: 306 - (n / LIMIT) * 280, "text-anchor": "end" }, n)
-      ]),
+    const PLOT_HEIGHT = 320;
+    const ticks = [0, LIMIT / 2, LIMIT];
+    const y = (/** @type {number} */ n) => 300 - (Math.min(n, LIMIT) / LIMIT) * 280;
+    const axis = h("div", { class: "ct-sim-axis", "aria-hidden": "true" },
+      ticks.map(n => h("span", { class: "ct-sim-tick", style: `top: ${100 * y(n) / PLOT_HEIGHT}%` }, n))
+    );
+    const svg = s("svg", { class: "ct-sim-svg", viewBox: `0 0 600 ${PLOT_HEIGHT}`, preserveAspectRatio: "none", "aria-hidden": "true" },
+      ticks.map(n => s("line", { class: "grid", x1: 0, x2: 600, y1: y(n), y2: y(n) })),
       s("path", { class: "line prep", d: "" }),
       s("path", { class: "line review", d: "" })
     );
@@ -59,7 +63,7 @@ window.CracktroDeck.slide({
       class: "ct-sim-plot",
       role: "img",
       "aria-label": "Illustrative fluid queue. Three work-equivalent items arrive per hour. One agent prepares 1.25 per hour; one human review role can clear 2.5 per hour."
-    }, svg);
+    }, axis, svg);
     const chart = h(
       "div",
       { class: "ct-sim-chart" },
@@ -105,8 +109,7 @@ window.CracktroDeck.slide({
       plot.setAttribute("aria-label",
         `Illustrative fluid queue. ${rate(state.arrivalRate)} work-item equivalents arrive per hour; ${state.agents} agents prepare ${rate(state.prepRate)} each per hour; human review is capped at ${rate(state.reviewRate)} per hour.`);
       const [prepLine, reviewLine] = svg.querySelectorAll("path");
-      const x = (/** @type {number} */ i) => 40 + (i / (WINDOW - 1)) * 560;
-      const y = (/** @type {number} */ n) => 300 - (Math.min(n, LIMIT) / LIMIT) * 280;
+      const x = (/** @type {number} */ i) => (i / (WINDOW - 1)) * 600;
       const path = (/** @type {number[]} */ values) => values.map((n, i) => `${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join(" L");
       prepLine.setAttribute("d", state.prepHistory.length ? `M${path(state.prepHistory)}` : "");
       reviewLine.setAttribute("d", state.reviewHistory.length ? `M${path(state.reviewHistory)}` : "");
