@@ -13,7 +13,10 @@
             slide("Calm"),
             slide("Leaky interval", { enter: () => bad.has("interval") && setInterval(() => {}, 20) }),
             slide("Endless raf", { enter: () => { if (bad.has("raf")) { const loop = () => requestAnimationFrame(loop); loop(); } } }),
-            slide("Spinner", { enter() { if (bad.has("anim")) this.el.querySelector("h2").animate([{ opacity: 1 }, { opacity: 0.5 }], { duration: 400, iterations: Infinity }); } }),
+            slide("Spinner", { enter() {
+              // Infinite loops are capped by the runtime; this finite animation outlasts the offscreen samples.
+              if (bad.has("anim")) this.el.querySelector("h2").animate([{ opacity: 1 }, { opacity: 0.5 }], { duration: 400, iterations: 150 });
+            } }),
             slide("Grower", { tick() { if (bad.has("dom")) this.el.append(h("i"), h("i"), h("i"), h("i")); } }),
             slide("Burner", { tick() { if (bad.has("cpu")) for (const end = performance.now() + 20; performance.now() < end; ); } }),
             slide("Rest"),
