@@ -339,6 +339,12 @@ export function load(paths) {
   let deck = null;
   const files = [];
   for (const p of paths) {
+    if (!existsSync(p)) {
+      const guidance = /\.(?:json|md)$/i.test(basename(p))
+        ? `Create the dossier file at ${p}, or pass an existing dossier path.`
+        : `Create the stories directory with mkdir -p "${p}" and seed its dossiers.`;
+      throw new Error(`Story source does not exist: ${p}. ${guidance}`);
+    }
     if (statSync(p).isDirectory()) {
       for (const f of readdirSync(p).sort()) if (/\.(json|md)$/.test(f)) files.push(join(p, f));
     } else files.push(p);

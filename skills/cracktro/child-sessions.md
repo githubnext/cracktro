@@ -33,8 +33,9 @@ overrides those rules with serialized Git writes and coordinator integration of 
   child finishes. Never poll output files with `sleep`; `read_agent` does not read child sessions.
 - Concurrency: up to four research or story children (no browser) at a time; at most **two** children that
   open a browser, build voice or load the deck (theme designer, shell, slide producers, rank runner, verifier). Start the
-  next child when one finishes. The Layout scout, Context and Inventory researchers have no dependency on
-  each other: start them together.
+  next child when one finishes. In a shared `.git`, start the first child and wait until its branch is initialized
+  before creating the second, so concurrent branch renames do not contend on shared refs. The Layout scout,
+  Context and Inventory researchers have no dependency on each other: start them together.
 - Commit identity: follow `SKILL.md`'s name/email check before the coordinator's first commit.
   When either is missing, give every committing brief the exact
   `git -c user.name=<name> -c user.email=<email> commit` form with the confirmed identity.
@@ -88,6 +89,9 @@ Before launching each child:
    band context and inventory batch); transfer larger files, brand assets, records and captures through
    host-supported attachments or an explicit copy into the child's worktree by an authorized host.
    List each destination relative to the child's root and verify it exists before work starts.
+   For a slide producer, seed its dossier as `.cracktro-work/stories/<slide-id>.json` in that worktree
+   (create the ignored directory when needed) and name that child-local file as `STORY_FILE` in the
+   brief; never leave the child to infer or copy it from a coordinator path.
    A committed input may instead arrive on the named base branch; merge its prerequisite commit first.
    Keep scratch ignored: never force-add `.cracktro-work/` or commit raw/private evidence to transport it.
    Reference paths only after delivery is confirmed, and expand repository-relative paths in the child.
@@ -169,7 +173,8 @@ order. Reading other guides is allowed only when the brief or a preload points t
 - One slide producer per slide. It owns exactly its `deck/<id>.js` file and its `slides.md` section; it
   never edits `deck.js`, `index.html`, other slides or Rank fields, and never commits `captions.js`. When
   it needs a shared helper, it defines it locally in its slide file and names it in its reply; the
-  coordinator decides whether a shell child promotes it.
+  coordinator decides whether a shell child promotes it. A remake never deletes or edits the hero/title
+  slide or band-title slides; these structural slides are outside the selected content slide's ownership.
 - In a single-file deck (`deck.js` only), run slide producers one at a time, each rebasing on the last.
 
 ## Brief template
@@ -201,11 +206,49 @@ Release), incoming and outgoing transition questions, and the other slides of it
 
 ## Rules
 - Never invent data; label illustrative numbers. Keep the slide id. Headings stay unique deck-wide.
+- Preserve the hero/title slide and every band-title slide; a remake owns only its assigned content slide.
+- Use only the canonical slide-list vocabulary: Notes is `illustrative` or omitted. Visualization keys and ids:
+  - `slide-type`: `data`, `diagram`, `concept`, `guide`, `code`, `header`, `title`
+  - `analytical-intent`: `comparison`, `ranking`, `distribution`, `correlation`, `part-to-whole`, `temporal`, `flow`, `hierarchy`, `uncertainty`, `spatial`
+  - `narrative-pattern`: `contrast`, `reveal`, `accumulation`, `transformation`, `journey`, `anomaly`, `contextualization`, `rhythm`, `overview-to-detail`
+  - `techniques`: `bar-chart`, `dot-plot`, `slope-chart`, `dumbbell`, `bump-chart`, `histogram`, `strip-plot`,
+    `beeswarm`, `box-plot`, `quantile-dotplot`, `hops`, `interval-plot`, `scatter-plot`, `connected-scatter`,
+    `line-chart`, `area-chart`, `sparkline`, `timeline`, `calendar-heatmap`, `heatmap`, `stacked-bar`,
+    `waterfall`, `treemap`, `pie-chart`, `unit-chart`, `sankey`, `funnel`, `flow-diagram`, `swimlane`,
+    `network-graph`, `tree-diagram`, `map`, `small-multiples`, `big-number`, `table`, `data-comic`,
+    `code-listing`, `illustration`
+  - `composition`: `single`, `juxtaposed`, `superposed`, `sequential`, `nested`, `panels`, `dashboard`
+  - `animation`: `none`, `progressive-reveal`, `staged-transition`, `morph`, `playhead`, `semantic-zoom`, `outcome-loop`, `ambient`
+  - `devices`: `annotation`, `highlight`, `direct-labels`, `reference-line`, `pictograms`, `perspective`, `predict-reveal`, `evidence-drill`
+  - `continuity` is free text. `custom:<kebab-name>` is accepted for `techniques`, `composition` and `animation`.
+- Before including a suggested key point, verify it against the delivered data plan; omit it or flag the
+  discrepancy instead of repeating an unverified figure.
 - <role-specific rules: archetype to avoid, frozen slides, people mode, visibility gate>
 
 ## Verify
-<the exact commands: node --check, story/check.mjs, serve.mjs --port 0 and the printed URL,
-verify/diagnose.mjs, verify/overflow.mjs, verify/shoot.mjs for <id>, light and dark captures>
+Run from the repository root. Set `SKILL_DIR`, `DECK_DIR`, `JS_FILE`, `SLIDE_ID`, `STORY_FILE`,
+`SCORES_FILE` and `PREVIEW_URL` to the confirmed child-local paths and printed URL. `JS_FILE` is the
+owned slide module, whether the deck is split or single-file; `SCORES_FILE` is a temporary JSON array
+with this slide's current `{ "id": "<slide-id>", "scores": { ... } }` rubric entry.
+Use the editor rather than Python or heredoc string replacement for JS changes; after each edit run
+`node --check "$JS_FILE"`. Then run:
+
+```bash
+node "$SKILL_DIR/story/rank.mjs" total "$SLIDE_ID" --scores "$SCORES_FILE" --slides "$DECK_DIR/slides.md"
+node "$SKILL_DIR/story/check.mjs" --deck "$DECK_DIR" --slides "$DECK_DIR/slides.md" --no-rank "$STORY_FILE"
+node "$SKILL_DIR/refresh/evidence.mjs"
+# Run only if the repository root is safe to expose to local clients; start async and use its URL as PREVIEW_URL.
+node "$SKILL_DIR/serve.mjs" --dir "$DECK_DIR" --serve . --port 0
+node "$SKILL_DIR/verify/smoke.mjs" "$PREVIEW_URL"
+node "$SKILL_DIR/verify/overflow.mjs" "$PREVIEW_URL" "$SLIDE_ID"
+node "$SKILL_DIR/verify/diagnose.mjs" "$PREVIEW_URL" scan "$SLIDE_ID"
+node "$SKILL_DIR/verify/shoot.mjs" "$PREVIEW_URL" "$SLIDE_ID" --theme light --out "$TMPDIR/shoot-light"
+node "$SKILL_DIR/verify/shoot.mjs" "$PREVIEW_URL" "$SLIDE_ID" --theme dark --out "$TMPDIR/shoot-dark"
+```
+
+In the reply, list each check as `pass`, `skip` or `fail`, with a reason for every skip. Record
+`rank-total`, `node-check`, `story-check`, `evidence`, `smoke`, `overflow`, `diagnose`, `shoot-light` and
+`shoot-dark` separately. If the evidence check finds zero panels, report `skip` rather than `pass`.
 Stop your preview server afterwards.
 
 ## Finish

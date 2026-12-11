@@ -450,6 +450,10 @@ slides, and slide scoping alone cannot protect an authored element from
 runtime rules that already target its class. Avoid unscoped
 element rules such as `text`, `svg`, or `button` and state rules such as
 `.on`, `.off`, or `.head`; they can affect helpers and chrome.
+For slide-local styles, prefix every class and keyframe with that slide's id,
+for example `s-<slide-id>-label` and `s-<slide-id>-pulse`; a class such as
+`.ac` can collide with a deck-wide selector even when its markup belongs to one
+slide.
 
 ## CSS layout pitfalls
 

@@ -4,6 +4,7 @@ import { isMain } from "../is-main.mjs";
 // slides by storytelling quality and stores the ranks in the slides file. Usage and rubric: ../story-rank.md.
 //   node rank.mjs signals --extract extract.json [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
 //   node rank.mjs signals --url <deck> [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
+//   node rank.mjs total <slide-id> [--scores scores.json] [--slides FILE]
 //   node rank.mjs rank --records records.json [--scores scores.json] [--worst 10] [--all] [--json out.json] [--slides FILE]
 //   node rank.mjs store --records records.json --scores scores.json [--date YYYY-MM-DD] [--slides FILE]
 // Exit 0 ok, 1 invalid input, 2 tool error.
@@ -294,12 +295,33 @@ const read = f => JSON.parse(readFileSync(f, "utf8"));
 
 export async function main(argv = process.argv.slice(2), log = console.log) {
   const [cmd, ...rest] = argv;
-  const { values: o } = parseArgs({
+  const { values: o, positionals } = parseArgs({
     args: rest,
+    allowPositionals: true,
     options: { extract: { type: "string" }, url: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
   });
-  const file = o.slides ?? loadLayout().slides;
-  const load = () => parseSlides(readFileSync(file, "utf8"), String(file));
+  let file = o.slides;
+  const load = () => {
+    file ??= loadLayout().slides;
+    return parseSlides(readFileSync(file, "utf8"), String(file));
+  };
+  if (cmd === "total") {
+    if (positionals.length !== 1) throw new Error("total needs exactly one slide id");
+    if (o.scores) {
+      const selected = read(o.scores).filter(s => s.id === positionals[0]);
+      if (!selected.length) throw new Error(`scores file ${o.scores} has no entry for slide "${positionals[0]}"`);
+      const errors = validate([{ id: positionals[0] }], selected);
+      if (errors.length) throw new Error(errors.join("; "));
+      log(String(total(selected[0].scores)));
+    } else {
+      const slide = load().find(s => s.id === positionals[0]);
+      if (!slide) throw new Error(`unknown slide id "${positionals[0]}" in ${file}`);
+      if (!slide.rank) throw new Error(`slide "${slide.id}" has no stored Rank in ${file}`);
+      log(String(total(slide.rank.scores)));
+    }
+    return 0;
+  }
+  if (positionals.length) throw new Error(`${cmd || "rank"} does not accept positional arguments`);
   if (cmd === "signals") {
     if (!!o.extract === !!o.url) throw new Error("signals needs exactly one of --extract FILE or --url URL");
     const deck = o.deck ? readFileSync(o.deck, "utf8") : deckSource(loadLayout().deck);
@@ -355,7 +377,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
     return 0;
   }
-  log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | rank --records FILE [--scores FILE] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE [--date YYYY-MM-DD] [--slides FILE]");
+  log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE] [--slides FILE] | rank --records FILE [--scores FILE] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE [--date YYYY-MM-DD] [--slides FILE]");
   return cmd ? 1 : 0;
 }
 

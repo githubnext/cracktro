@@ -12,6 +12,7 @@ export const HELP = `Usage: node <skill-dir>/verify/shoot.mjs <url> [ids] [optio
 Capture each slide's initial frame and every step actually consumed by onNext.
 ids is an optional comma-separated list of stable slide ids (or more arguments).
 Always uses a 1280x720 viewport, reduced motion and the runtime's settled API.
+  --theme <light|dark>  Browser color scheme (default: light)
 
   --out <directory>  PNG output directory (default: screenshots)
   --timeout <ms>     Load/settle timeout (default: 10000)
@@ -31,15 +32,16 @@ Do not pass --user-data-dir; Playwright manages profile isolation and cleanup.
 export function parseCLI(args, { defaultOut = "screenshots" } = {}) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { help: { type: "boolean" }, out: { type: "string", ...(defaultOut && { default: defaultOut }) }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" } },
+    options: { help: { type: "boolean" }, theme: { type: "string", default: "light" }, out: { type: "string", ...(defaultOut && { default: defaultOut }) }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" } },
   });
   if (values.help) return { help: true };
   if (!positionals.length) throw new Error("A deck URL is required. Use --help for usage.");
   const url = new URL(positionals[0]);
   if (!["http:", "https:", "file:"].includes(url.protocol)) throw new Error("Deck URL must use http:, https: or file:.");
+  if (!["light", "dark"].includes(values.theme)) throw new Error("--theme must be light or dark.");
   const timeout = Number(values.timeout), maxSteps = Number(values["max-steps"]);
   if (!Number.isSafeInteger(timeout) || timeout <= 0 || !Number.isSafeInteger(maxSteps) || maxSteps <= 0) throw new Error("--timeout and --max-steps must be positive integers.");
-  return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), outDir: values.out && resolve(values.out), timeout, maxSteps };
+  return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), theme: values.theme, outDir: values.out && resolve(values.out), timeout, maxSteps };
 }
 
 function npmGlobalRoot() {
@@ -145,11 +147,11 @@ export async function launchBrowser(chromium, env = process.env) {
   }
 }
 
-export async function withBrowserPage({ url, timeout = 10000, chromium, viewport = { width: 1280, height: 720 } }, visit) {
+export async function withBrowserPage({ url, timeout = 10000, chromium, viewport = { width: 1280, height: 720 }, theme = "light" }, visit) {
   chromium ||= await loadPlaywright();
   const browser = await launchBrowser(chromium);
   try {
-    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: theme });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -164,8 +166,8 @@ export async function withBrowserPage({ url, timeout = 10000, chromium, viewport
   }
 }
 
-export async function withDeckPage({ url, ids = [], timeout = 10000, chromium }, visit) {
-  return withBrowserPage({ url: screenshotURL(url), timeout, chromium }, async page => {
+export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, theme = "light" }, visit) {
+  return withBrowserPage({ url: screenshotURL(url), timeout, chromium, theme }, async page => {
     await page.waitForFunction(() => window.CracktroDeck?.deck?.());
     const slides = await page.evaluate(() => {
       const deck = window.CracktroDeck.deck();
@@ -182,8 +184,8 @@ export async function withDeckPage({ url, ids = [], timeout = 10000, chromium },
   });
 }
 
-export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, log = console.log, ...options }) {
-  return withDeckPage({ ...options, timeout }, async (page, selected) => {
+export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, theme = "light", log = console.log, ...options }) {
+  return withDeckPage({ ...options, timeout, theme }, async (page, selected) => {
     await mkdir(outDir, { recursive: true });
     const count = await captureSlides(page, selected, { outDir, timeout, maxSteps, log });
     log(`Captured ${count} frames from ${selected.length} slides at 1280x720 in ${outDir}`);
