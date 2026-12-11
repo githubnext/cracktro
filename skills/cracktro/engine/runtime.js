@@ -1626,22 +1626,30 @@
     const el = h("div", { class: "cw cw-comm" + (fit.overlap ? " cw-lap" : "") + (pac ? " cw-arc" : ""), style: `width:${width}px;height:${height}px;--sz:${size}px` });
     /** @type {HTMLImageElement[]} */
     const imgs = [];
-    /** @type {HTMLElement[]} */
-    const cells = [];
-    // Arcade: a highlight runs through every group row by row, turning at each row end like a maze path.
-    /** @type {HTMLElement[]} */
-    const path = [];
+    // Entrance: members stream in from a gate at the bottom centre, highest-ranked first, arc to their seat and land
+    // with an overshoot while the group count climbs; once seated, a crowd wave sweeps the wall (top-left to bottom-right).
+    const gateX = width / 2 - size / 2,
+      gateY = height - size;
+    const FLY = 900;
+    /** @type {{ span: HTMLElement, total: number, lands: number[] }[]} */
+    const tallies = [];
     let top = P,
-      n = 0;
+      n = 0,
+      at = 450,
+      row0 = 0;
     groups.forEach((g, gi) => {
       const c = g.color || "#4493f8";
-      el.append(h("div", { class: "cw-ch", style: `left:${left - P}px;top:${top}px;width:${blockW + 2 * P}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), h("span", {}, String(g.members.length))));
+      const span = h("span", {}, String(g.members.length));
+      el.append(h("div", { class: "cw-ch", style: `left:${left - P}px;top:${top}px;width:${blockW + 2 * P}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), span));
       top += HEAD + P;
+      const rows = Math.ceil(g.members.length / cols);
       if (pac) {
-        const rows = Math.ceil(g.members.length / cols);
         const bh = (rows ? (rows - 1) * step + size : 0) + 2 * P;
         el.append(h("div", { class: "cw-mz", style: `left:${left - P}px;top:${top - P}px;width:${blockW + 2 * P}px;height:${bh}px;--c:${c};--i:${gi}` }));
       }
+      const gap_ = Math.min(14, 1100 / Math.max(1, g.members.length));
+      /** @type {number[]} */
+      const lands = [];
       g.members.forEach((m, j) => {
         const f = awWho(m, n);
         let face;
@@ -1653,31 +1661,35 @@
           imgs.push(img);
           face = img;
         }
+        const x = left + (j % cols) * step,
+          y = top + Math.floor(j / cols) * step;
+        const d = Math.round(at + j * gap_);
+        lands.push(d + FLY * 0.6);
         el.append(
-          (cells[n] = h(
+          h(
             "div",
             {
               class: "cw-a",
-              style: `left:${(left + (j % cols) * step).toFixed(1)}px;top:${(top + Math.floor(j / cols) * step).toFixed(1)}px;--c:${c};--i:${Math.min(n, 300)}`,
+              style:
+                `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${c};--dx:${(gateX - x).toFixed(1)}px;--dy:${(gateY - y).toFixed(1)}px;--d:${d}ms;` +
+                `--w:${(j % cols) * 24 + (row0 + Math.floor(j / cols)) * 70}ms`,
               title: [f.label, f.sub].filter(Boolean).join(" · "),
             },
             face
-          ))
+          )
         );
         n++;
       });
-      const rows = Math.ceil(g.members.length / cols);
-      const first = n - g.members.length;
-      for (let r = 0; r < rows; r++) {
-        const row = cells.slice(first + r * cols, Math.min(n, first + (r + 1) * cols));
-        path.push(...(r % 2 ? row.reverse() : row));
-      }
+      tallies.push({ span, total: g.members.length, lands });
+      at += g.members.length * gap_ + 250;
+      row0 += rows;
       // Arcade: pellets wait in the empty cells of the group's last row.
       if (pac && rows)
         for (let j = g.members.length; j < rows * cols; j++)
           el.append(h("i", { class: "cw-pd", "aria-hidden": "true", style: `left:${(left + (j % cols) * step + size / 2).toFixed(1)}px;top:${(top + (rows - 1) * step + size / 2).toFixed(1)}px;--c:${c}` }));
       top += (rows ? (rows - 1) * step + size : 0) + gap + P;
     });
+    el.style.setProperty("--wave", `${Math.round(at + FLY + 400)}ms`);
     let loaded = false;
     const load = () => {
       if (loaded) return;
@@ -1685,30 +1697,31 @@
       for (const img of imgs) if (img.dataset.src) img.src = img.dataset.src;
     };
     let t0 = 0;
-    /** @type {HTMLElement | undefined} */
-    let lit;
-    const light = (/** @type {HTMLElement | undefined} */ c) => {
-      if (c === lit) return;
-      lit?.classList.remove("cw-on");
-      (lit = c)?.classList.add("cw-on");
+    const count = (/** @type {number} */ ms) => {
+      for (const g of tallies) {
+        let k = 0;
+        while (k < g.total && g.lands[k] <= ms) k++;
+        const s = String(k);
+        if (g.span.textContent !== s) g.span.textContent = s;
+      }
     };
     return {
       el,
       reset() {
         load();
         t0 = 0;
-        light(undefined);
+        count(reducedMotion() ? Infinity : 0);
       },
       tick(t) {
         load();
-        if (!pac || !path.length || reducedMotion()) return light(undefined);
+        if (reducedMotion()) return count(Infinity);
         if (!t0) t0 = t;
-        light(path[Math.floor((t - t0) / 70) % path.length]);
+        count(t - t0);
       },
     };
   };
   // Crew (teams): people (and engine agents) as floating bubbles grouped in labelled, tinted boxes, or in labelled rows
-  // (`layout: "rows"`), or a static contributor wall (`layout: "community"`, see awCommunity). Bubbles pop in staggered, spring to their home cell with a slow wobble, push apart and dodge
+  // (`layout: "rows"`), or a contributor wall (`layout: "community"`, see awCommunity). Bubbles pop in staggered, spring to their home cell with a slow wobble, push apart and dodge
   // the pointer; with reduced motion they sit still. Sizes follow `weight`, spinning rings `colors` (a conic ring of
   // several hues, keyed by `legend`) or the group colour. A group may name a `host` (lead) shown as a chip in its
   // header; with `stack`, consecutive one-person groups share a column. People resolve through aw.who.
@@ -4065,9 +4078,17 @@
   .cw-af { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   .cw-af.eng svg { width: 56%; height: 56%; }
   .active .cw-ch { animation: cw-in .9s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
-  .active .cw-a { animation: cw-pop .6s cubic-bezier(.2,1.1,.3,1) both calc(var(--i) * 4ms + 250ms); }
+  /* Fly from the gate on an arc, land with an overshoot; then a crowd wave (on transform, so hover's scale still works). */
+  .active .cw-a { animation: cw-fly .9s linear backwards var(--d), cw-wave 7s ease-in-out infinite calc(var(--wave) + var(--w)); }
+  @keyframes cw-fly {
+    0% { opacity: 0; translate: var(--dx) var(--dy); scale: .3; animation-timing-function: cubic-bezier(.3,.6,.6,1); }
+    12% { opacity: 1; }
+    55% { translate: calc(var(--dx) * .3) calc(var(--dy) * .3 - 90px); scale: 1.3; animation-timing-function: cubic-bezier(.3,1.7,.55,1); }
+    100% { translate: 0 0; scale: 1; }
+  }
+  @keyframes cw-wave { 0%, 12%, 100% { transform: none; z-index: 0; } 4% { transform: translateY(calc(var(--sz) * -.4)) scale(1.2); z-index: 2; } }
   /* Arcade theme (an homage to classic maze games, in the group colours): dark board, a double-line maze per group,
-     pellets in empty cells and a highlight running the rows like a maze path. */
+     blinking pellets in empty cells. */
   .cw-arc { color-scheme: dark; background: #010409; border-radius: 18px; }
   .cw-arc .cw-ch { box-sizing: border-box; padding-left: 14px; border-bottom: 0; }
   .cw-arc .cw-ch > b { letter-spacing: .3em; }
@@ -4075,8 +4096,6 @@
   .cw-mz { position: absolute; box-sizing: border-box; border: 6px double color-mix(in srgb, var(--c) 70%, #010409); border-radius: 16px;
     box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 30%, transparent); }
   .active .cw-mz { animation: cw-in .9s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
-  .cw-arc .cw-a { transition: scale .7s, box-shadow .7s; }
-  .cw-arc .cw-a.cw-on { z-index: 1000; scale: 1.45; box-shadow: 0 0 0 2px #010409, 0 0 0 4px var(--c), 0 0 22px 4px var(--c); transition-duration: .05s; }
   .cw-pd { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: color-mix(in srgb, var(--c) 60%, #f0f6fc); }
   .cw-pd:nth-of-type(6n + 1) { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
   .active .cw-pd:nth-of-type(6n + 1) { animation: cw-blink 1.2s steps(2, jump-none) infinite; }

@@ -1030,9 +1030,11 @@ declare namespace CracktroDeck {
   interface AwCrewOptions {
     groups: readonly AwCrewGroup[];
     /** `clusters` (default): one tinted box per group, side by side; `rows`: one labelled row per group, top to bottom;
-     * `community`: a static README-style contributor wall, one labelled block of round avatars per group, top to bottom.
+     * `community`: a README-style contributor wall, one labelled block of round avatars per group, top to bottom.
      * Community ignores `weight`, `colors`, `host`, `cols`, `stack` and `legend`; avatars keep at least `min` pixels and
-     * overlap when they would not fit, and their images load only on the first `reset()` or `tick()`. */
+     * overlap when they would not fit, and their images load only on the first `reset()` or `tick()`. Members stream in
+     * from a gate at the bottom centre in list order while the group counts climb (from `tick()`), then a crowd wave
+     * sweeps the wall every 7 seconds; with reduced motion the wall is still and the counts full. */
     layout?: "clusters" | "rows" | "community";
     /** Clusters: consecutive one-person groups share a column, stacked (default false). */
     stack?: boolean;
@@ -1047,8 +1049,7 @@ declare namespace CracktroDeck {
     /** Community: the smallest avatar in pixels (default 40); more members overlap instead of shrinking. */
     min?: number;
     /** Community: `arcade`, an homage to classic maze games in the group colours: a dark board, a double-line maze
-     * around each group, blinking pellets in empty cells and, from `tick()`, a highlight running through the avatars row
-     * by row, turning at each row end (still with reduced motion). Other layouts ignore it. */
+     * around each group and blinking pellets in empty cells. Other layouts ignore it. */
     theme?: "arcade";
     /** Seed of the entrance scatter and wobble phases. */
     seed?: number;
