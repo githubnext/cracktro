@@ -10,7 +10,7 @@ The pieces:
 | Layer | What it does |
 |---|---|
 | Layout | [MSAGL](https://github.com/microsoft/msagljs)'s layout engine (`@msagl/core`), vendored as `engine/msagl.js`. It runs only in a dedicated Web Worker, or offline in Node through `graph/layout.mjs`. |
-| Viewer | A Cracktro viewer that can be reskinned. It draws with SVG for small graphs and WebGL for large ones. All DOM is built with the Cracktro UI framework (`CracktroDeck.h` / `CracktroDeck.s`, `--ui-*` tokens). |
+| Viewer | A Cracktro viewer that can be reskinned. It draws with WebGL from the first graph step and falls back to SVG when unavailable. All DOM is built with the Cracktro UI framework (`CracktroDeck.h` / `CracktroDeck.s`, `--ui-*` tokens). |
 | Precompute | `graph/layout.mjs` writes the layout ahead of time, as a packed `.cgl` file or JSON. The slide draws it on first entry with no layout wait, and lays out again in the worker only when it is stale. **This is the recommended way to ship any graph.** |
 | Slide | `CracktroGraph.slide()`: a deck slide with story steps that focus nodes, announce a caption and zoom. |
 
@@ -515,8 +515,9 @@ and `Z`, which is everything `layoutSync` writes.
 `{ el, renderer, layout, fit(), zoom(f), select(id), focus(ids, { neighbors, zoom, padding, animate, fit }),
 caption(text), play(stop, opts), camera(), visible(), describe(), resize(), relocate(move), fullscreen(on?), isFullscreen(), textures(), destroy() }`. `focus` takes node ids and `{ group }` entries.
 
-- **Renderer.** `renderer: "auto" | "svg" | "webgl"`. Auto switches to WebGL above `threshold` (default 1,500
-  nodes + edges) and falls back to SVG when WebGL is unavailable. SVG is crisp and inspectable. WebGL draws signed
+- **Renderer.** `renderer: "webgl"` is the default from the first step, regardless of graph size; an unavailable
+  WebGL context or insufficient vertex-attribute support falls back to SVG. Explicit `renderer: "svg"` stays SVG;
+  explicit `"auto"` preserves threshold-based selection (`threshold`, default 1,500 nodes + edges). SVG is crisp and inspectable. WebGL draws signed
   distance field (SDF) node shapes, line edges and arrowheads in a few draw calls, plus a culled 2D label overlay
   (`maxLabels`, default 400; `minLabelPx`, default 9; `labels: "auto" | "always" | "never"`).
 - **Toolbar** (`controls: false` hides it; slides hide it by default because one graph fills the slide and the
@@ -581,9 +582,17 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), relo
   text summary for the reading view.
 - `onSelect(node | null)` reports selections. `onOpen(node)` runs when an `evidence` node is clicked or opened with
   Enter. Outside a deck built with `CracktroDeck.create()`, there is no evidence panel, so this is the hook.
-- **Images and icons.** SVG fills a media shape with one `<pattern>` per URL. WebGL packs every distinct image and
-  icon into one texture atlas, with 128 px cells (32 px when there are many) in a texture of at most 2,048 px, then
-  samples it in the node shader. The shape's fill shows until a picture loads, and stays if the picture fails.
+- **Images and icons.** SVG fills a media shape with one `<pattern>` per URL. WebGL packs every distinct image,
+  icon and styled sprite into one mipmapped texture atlas, with 128 px cells (32 px when there are many) in a texture
+  of at most 2,048 px. Media nodes use styled sprites; icon chips keep their normal leading icon at readable scales
+  and become compact, centered sprites when their height falls below 24 CSS pixels. Sprites stay at least 24 CSS
+  pixels across, including on high-DPI screens; plain nodes keep their original size. The atlas repaints styled cells
+  only when resolved theme/palette colors change or their image loads, never on a camera change. Avatars show a
+  supplied `icon`, or the `person` glyph, until the image loads and on load failure. Unknown icons warn and keep
+  the node fill rather than blocking the remaining cells.
+  Engine marks (`icon: "claude"`, `"copilot"`, etc., with `shape: "circle"`) use `CracktroDeck.aw.brand()` and
+  `aw.fg()` colors. Use the engine name as the icon, not an operation glyph, to make engine changes visible.
+  People can use `image: CracktroDeck.aw.avatars[name]` with an optional fallback `icon`.
   Entries past the atlas's capacity keep their plain fill and warn. Images load at most 8 at a time with
   `crossOrigin="anonymous"`, so they must come from the deck's origin, a `data:` URL, or a host that sends CORS
   headers. GitHub avatars do. `textures()` returns the atlas counters `{ entries, cell, size, loaded, failed,

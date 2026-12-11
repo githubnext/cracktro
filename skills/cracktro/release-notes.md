@@ -23,6 +23,27 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Graph viewers use WebGL by default, including small graphs
+
+**What broke and who is affected:** `CracktroGraph.view()` and `.slide()` now
+select WebGL when `renderer` is omitted, instead of selecting SVG below 1,500
+nodes + edges. Consumers inspecting `.cg-n` SVG elements, styling those elements,
+or expecting small graph slides to keep an SVG viewer mounted are affected.
+WebGL media/icon nodes also remain readable as compact 24 CSS pixel sprites
+when zoomed out.
+
+**How to migrate:** leave `renderer` omitted for a consistent renderer from the
+first step. Add `renderer: "svg"` to viewers/slides whose integrations need SVG
+DOM, or `renderer: "auto"` to preserve the old threshold-based choice, with the
+same optional `threshold`. Explicit renderer overrides are unchanged; unavailable
+WebGL still falls back to SVG. No layout or `.cgl` rebake is needed. Edit authored
+slide/view options by hand; scaffolding does not rewrite existing calls.
+
+**How to verify:** inspect `viewer.renderer` (or `slide.viewer.renderer`) on the
+first graph step: it is `"webgl"` on a capable browser, or `"svg"` with a fallback
+warning when unsupported. An explicit `"svg"` remains SVG, and `"auto"` chooses
+SVG for small graphs.
+
 ### `scaffold.mjs --dir` must stay inside the repository or the temp folder
 
 **What broke and who is affected:** integrations that run
