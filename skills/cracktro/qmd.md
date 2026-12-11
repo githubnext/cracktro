@@ -69,3 +69,5 @@ faster CPU run. Open a hit with `qmd $IDX get qmd://code/path/file.ts:120:40`
 2. LSP (`lsp.md`) on those symbols for definitions, references and callers.
 3. Cite the file and line from source, not a search snippet; scores are
    relevance, not evidence.
+
+For callers, impact or a whole-repository graph without language servers, see `codegraph.md`.

@@ -4,7 +4,8 @@ Load this when a story needs facts about code structure: who calls what, where a
 what implements an interface, or a call/dependency graph of a repository for `graph.md`. A language server
 answers these from the compiler's own view of the code, so results follow imports, types and methods that
 text search (`grep`, or `qmd.md` when present) misses. Use text or semantic search to find candidates and
-the language server to prove the relationships.
+the language server to prove the relationships. For a fast whole-repository graph without installing language
+servers, or impact and affected-test queries, use `codegraph.md` and check the key edges here.
 
 `lsp/lsp.mjs` is a dependency-free, read-only LSP client and CLI distilled from gh-aw's `tools.lsp`
 integration (`actions/setup/js/lsp_client.cjs`, `lsp_mcp_*.cjs`). It speaks Content-Length framed JSON-RPC

@@ -8,6 +8,7 @@ import { CLI_PATH, COMPILE_PATH, deps, facts, GROUPS, groupOf, JOB_FILES, LAYOUT
 import * as Flow from "./flow.mjs";
 import { layoutDiagram } from "./diagram.mjs";
 import { run as tourCli } from "./tour.mjs";
+import { exportGraph } from "./codegraph-export.mjs";
 import { ESBUILD_VERSION, LICENSE_OUT, MSAGL_VERSION, OUT, provenance } from "./vendor.mjs";
 
 const read = (/** @type {URL} */ u) => readFileSync(u, "utf8");
@@ -528,4 +529,35 @@ test("the #feature-graph-flow demo is a small layered flow laid out at design ti
   assert.match(slide, /data-step="4"/, "stops dim everything not lit");
   assert.match(slide, /stage\.before\(layer\)/, "fills the window like #feature-graph's screen option");
   assert.match(slide, /leave: fromScreen/, "the drawing returns to the slide on leave");
+});
+
+test("codegraph-export folds a CodeGraph index into graph.md input, scoped and without tests", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const dir = mkdtempSync(join(tmpdir(), "cg-export-"));
+  try {
+    const db = join(dir, "codegraph.db");
+    const sql = new DatabaseSync(db);
+    sql.exec(`create table files (path text primary key);
+      create table nodes (id text primary key, kind text, name text, file_path text, start_line integer);
+      create table edges (id integer primary key autoincrement, source text, target text, kind text);
+      insert into files values ('src/a.ts'), ('src/b.ts'), ('src/a.test.ts'), ('vendor/v.js');
+      insert into nodes values ('a1', 'function', 'run', 'src/a.ts', 3), ('a2', 'function', 'stop', 'src/a.ts', 9),
+        ('b1', 'function', 'helper', 'src/b.ts', 1), ('t1', 'function', 'testRun', 'src/a.test.ts', 2),
+        ('v1', 'function', 'lib', 'vendor/v.js', 1), ('b2', 'variable', 'flag', 'src/b.ts', 7);
+      insert into edges (source, target, kind) values ('a1', 'b1', 'calls'), ('a2', 'b1', 'calls'), ('a1', 'a2', 'calls'),
+        ('t1', 'a1', 'calls'), ('a1', 'v1', 'calls'), ('a1', 'b2', 'references'), ('a1', 'b2', 'calls');`);
+    sql.close();
+    const file = await exportGraph(db, { include: ["src/"], noTests: true });
+    assert.deepEqual(file.nodes.map(n => [n.id, n.group]), [["src/a.ts", "src"], ["src/b.ts", "src"]]);
+    // Two calls from a.ts into b.ts merge into one edge; the call inside a.ts and the out-of-scope ones drop.
+    assert.deepEqual(file.edges, [["src/a.ts", "src/b.ts"]]);
+    assert.deepEqual(file.callSites, [3]);
+    assert.equal(file.coverage.outOfScopeEdges, 2);
+    const symbol = await exportGraph(db, { level: "symbol", include: ["src/"], noTests: true });
+    // A "call" to a variable is not a call between callables.
+    assert.deepEqual(symbol.edges, [["a1", "a2"], ["a1", "b1"], ["a2", "b1"]]);
+    await assert.rejects(exportGraph(db, { kinds: ["calls", "nope"] }), /unknown edge kind nope/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
