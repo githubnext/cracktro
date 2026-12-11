@@ -99,6 +99,8 @@
   const dbgPdf = debugLog("cracktro:pdf");
   // ---------- helpers ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
+  // Labels in these elements stay literal text even when they look like markup.
+  const SVG_TEXT_TAGS = new Set(["text", "tspan", "textPath", "title", "desc", "style", "script"]);
   /** @template {HTMLElement | SVGElement} T @param {T} el */
   const populateElement = (el, attrs, kids, svg = false) => {
     for (const [k, v] of Object.entries(attrs)) {
@@ -112,7 +114,10 @@
       else if (k === "textContent" || (!svg && k in el && k !== "class")) el[k] = v;
       else el.setAttribute(k, v);
     }
-    el.append(...kids.flat(Infinity).filter(k => k != null));
+    const children = kids.flat(Infinity).filter(k => k != null);
+    if (svg && !SVG_TEXT_TAGS.has(el.localName)) for (const k of children) if (typeof k === "string" && /<[a-z][\w:-]*[\s/>]/i.test(k))
+      throw new TypeError(`Pass SVG DOM children built with s() instead of markup strings: ${k.slice(0, 60)}`);
+    el.append(...children);
     return el;
   };
   // Fuzzy matching shared by the slide search and the graph viewer's node search (CracktroDeck.fuzzy). Both functions

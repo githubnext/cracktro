@@ -54,6 +54,11 @@ overrides those rules with serialized Git writes and coordinator integration of 
   their stale ranks and stops when both sides changed the same slide. On a generated captions conflict,
   take either side and regenerate; never hand-merge generated files. Store ranks only after every child
   that touched a ranked slide has merged and its slides were re-extracted and judged.
+- Close each child once it is done: after its branch has merged (or its reply was integrated) and no
+  follow-up is pending, archive the child session (`archive_session` or the host's equivalent) before
+  starting the next one. Finished children left open keep their worktree, browser and voice model and
+  count against the two-at-a-time limit when updating or remaking slides. Never archive a child with
+  unmerged commits, an open pull request or work still running.
 - After a child replies, check its stop condition (output file exists, check command exit 0, commit SHA),
   update the plan, and move on. Ask the child a follow-up only for a concrete defect; two round-trips at
   most, then fix it in a new child.
@@ -121,9 +126,11 @@ roles only after their inputs are complete. Single-file decks still have one pro
   separate sections of the same file. No brief-generator or splice helper is required.
 - Default to subagents making no commits: the coordinator reviews and commits each completed ownership
   set. If agents must commit, serialize **all** Git mutations (add, commit, merge, rebase, checkout);
-  the coordinator grants one writer at a time. Stage new owned files explicitly and use
-  `git commit --only -- <owned-paths>` (with the required message, identity and trailer) to exclude
-  unrelated staged work. Never use `git add .`, `git add -A` or `git commit -a`.
+  the coordinator grants one writer at a time. Stage new owned files explicitly and commit only the
+  owned paths with every option before `--`:
+  `git -c user.name=<name> -c user.email=<email> commit --only -m "<subject>" -m "<trailer>" -- <owned-paths>`.
+  Anything after `--` is a pathspec, so a `-m` placed there fails with `pathspec '-m' did not match`.
+  This excludes unrelated staged work. Never use `git add .`, `git add -A` or `git commit -a`.
 - Do not stash another agent's work, switch branches under running agents, or delete an `index.lock`
   to make progress. On a lock collision, stop Git writes, wait for the known writer to finish, inspect
   status and retry serially; an unexplained persistent lock is a blocker, not permission to remove it.

@@ -160,7 +160,7 @@ test("reveal rejects invalid data-lit lists and onStep before changing classes",
 });
 
 test("HTML and SVG builders append recursively nested children in order", () => {
-  const element = tag => ({ tag, append(...children) { this.children = children; }, setAttribute() {}, replaceChildren() {}, remove() {} });
+  const element = tag => ({ tag, localName: tag, append(...children) { this.children = children; }, setAttribute() {}, replaceChildren() {}, remove() {} });
   const document = { createElement: element, createElementNS: (ns, tag) => ({ ...element(tag), ns }) };
   const html = source.slice(source.indexOf("  // ---------- helpers ----------"), source.indexOf("  // Only runtime chrome"));
   const svgBuilders = [...source.matchAll(/      const s = \(tag, attrs = \{\}, \.\.\.kids\) => \{[\s\S]*?\n      \};/g)];
@@ -179,6 +179,12 @@ test("HTML and SVG builders append recursively nested children in order", () => 
     assert.throws(() => build("a", { [key]: "<b>ignored</b>" }), /Pass DOM children/);
     assert.doesNotThrow(() => build("a", { [key]: "" }));
   }
+  const [h, svgElement] = publicBuilders;
+  for (const markup of ['<rect width="4"/>', "<g>", ["x", ["<text x='1'>a</text>"]]])
+    assert.throws(() => svgElement("svg", {}, markup), /Pass SVG DOM children built with s\(\)/);
+  assert.deepEqual(svgElement("g", {}, "a < b", "x<1").children, ["a < b", "x<1"]);
+  assert.deepEqual(svgElement("text", {}, "<tspan>hi</tspan>").children, ["<tspan>hi</tspan>"]);
+  assert.deepEqual(h("code", {}, "<rect/>").children, ["<rect/>"]);
 });
 
 test("tile labels use a nonempty kicker only when the normalized heading exceeds 32 characters", () => {

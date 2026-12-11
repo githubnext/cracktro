@@ -158,7 +158,13 @@ export async function withBrowserPage({ url, timeout = 10000, chromium, viewport
     page.setDefaultTimeout(timeout);
     const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
     if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
-    const result = await visit(page);
+    let result;
+    try {
+      result = await visit(page);
+    } catch (error) {
+      if (errors.length) error.message = `Browser errors:\n${errors.join("\n")}\n${error.message}`;
+      throw error;
+    }
     if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
     return result;
   } finally {

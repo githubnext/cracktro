@@ -147,9 +147,10 @@ Plus:
    its verify check, record result in `diff.md`.
    - **unclear** row: read code to resolve; never assume unused.
    - Target guides/starter = reference, never replacement for talk.
-   - Deck composing SVG markup strings: `aw` drawing helpers return DOM nodes → pass to
-     `aw.svg(options, ...nodes)` or `s("svg", attrs, ...nodes)`; no interpolate/join. Custom SVG children
-     via `s()`; labels as plain text.
+   - Deck composing SVG markup strings or passing `innerHTML`/`outerHTML` to `h()`/`s()`: the runtime
+     throws at startup (`Pass DOM children instead of innerHTML` or `Pass SVG DOM children built with
+     s() instead of markup strings`). Migrate per [release notes](release-notes.md) §v0.1.15 (search commands,
+     before/after); scaffold never rewrites authored modules.
 2. Apply **adopt** rows, product slide changes, data refresh.
    - Keep in sync: canonical slide list, deferred script tags, notes, captions, evidence
      (`SKILL.md` §Agent navigation and maintenance).
@@ -157,7 +158,7 @@ Plus:
      `story-rank.md` §Remaking the selected slides. Keep slide id, `<slides>` section, voice,
      verified evidence.
 3. Merge each child → regenerate captions (`node <skill-dir>/scaffold.mjs --reading` or host build) →
-   rerun step 5.
+   archive the finished child session (`archive_session`) before starting the next → rerun step 5.
 
 ## 7. Story Rank again
 
@@ -179,7 +180,8 @@ Not: slide ranked last with sound scores.
 
 Child gets: complete brief, same reviewed release for child-local install, inputs per `child-sessions.md`
 (incl. shared-checkout fallback). Ranking session alone: merges, regenerates captions, runs
-`rank.mjs store` (`story-rank.md` §Parallel sessions). Re-rank remade slides, store, rerun step 5 after
+`rank.mjs store` (`story-rank.md` §Parallel sessions). Archive each child session once merged and done
+(`child-sessions.md`). Re-rank remade slides, store, rerun step 5 after
 last merge. Preview or rank prereqs missing: report blocker; no guessed scores, no evidence-free remakes.
 
 ## 8. After captures + report

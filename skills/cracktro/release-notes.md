@@ -23,6 +23,21 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### SVG builders throw on markup-string children
+
+**What broke and who is affected:** `s()`, `aw.svg()` and the other SVG builders now throw
+`TypeError: Pass SVG DOM children built with s() instead of markup strings` when a string child looks
+like markup (for example `'<rect …/>'`). Before, the string became a text node and the slide silently
+rendered literal `<rect …>` text. Decks still building SVG from strings (see the v0.1.15 entry below)
+now fail at startup instead. Labels inside `text`, `tspan`, `textPath`, `title` and `desc` stay
+literal even when they look like markup, plain text such as `"a < b"` is unaffected, and HTML builders
+(`h()`) are unchanged.
+
+**How to migrate:** apply the v0.1.15 migration below to every reported slide.
+
+**How to verify:** `node <skill-dir>/verify/smoke.mjs <deck-url>` exits 0; on failure it now prints the
+page error (`Browser errors: …`) above the start-up timeout.
+
 ### `verify/overflow.mjs` fails on text bleeding out of its box
 
 **What broke and who is affected:** `verify/overflow.mjs` now also exits 1 when visible text
@@ -167,3 +182,37 @@ reduced-motion or mid-animation text.
 **How to verify:** in the deck page,
 `typeof CracktroDeck.deck().capture === "function"` is `true`, and
 `rank.mjs signals` on the new extract exits 0 and prints `judge:`.
+
+## v0.1.15
+
+### `h()`/`s()` take DOM children; `innerHTML`, `outerHTML` and SVG markup strings are gone
+
+**What broke and who is affected:** `aw` drawing helpers return DOM nodes instead of markup strings,
+and `h()`/`s()` throw `TypeError: Pass DOM children instead of innerHTML` (or `outerHTML`) for any
+nonempty `innerHTML`/`outerHTML` attribute. Decks that concatenate or interpolate helper output,
+pass markup strings to `aw.svg(options, …)` or `s("svg", …)`, or set `innerHTML` are affected; the
+deck stops with "The talk could not start". Find usages in the consuming repository:
+
+```bash
+rg -n 'innerHTML:|outerHTML:' <deck>
+rg -n '<(svg|g|rect|circle|line|text|path|tspan|defs|marker)[ >/]' <deck>/deck <deck>/deck.js
+```
+
+**How to migrate:** rewrite each match by hand; `scaffold.mjs` refreshes the runtime but never edits
+authored slide modules or `deck.js` helpers. Build children with `s()` and pass nodes, never joined
+strings:
+
+```js
+// before
+h("div", { class: "title", innerHTML: `<b>${name}</b> ships` });
+aw.svg({ viewBox: "0 0 400 80" }, `<rect width="400" height="80"/>` + aw.box(opts));
+// after
+h("div", { class: "title" }, h("b", {}, name), " ships");
+aw.svg({ viewBox: "0 0 400 80" }, s("rect", { width: 400, height: 80 }), aw.box(opts));
+```
+
+Labels stay plain text children (`s("text", { x, y }, label)`). Shared `deck.js` helpers that return
+strings must return nodes (or arrays of nodes) too.
+
+**How to verify:** both searches above return no matches in authored code, and
+`node <skill-dir>/verify/smoke.mjs <deck-url>` exits 0.
