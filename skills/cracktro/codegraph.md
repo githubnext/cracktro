@@ -12,19 +12,29 @@ calls X, what breaks if X changes, which tests diff hits, import cycles). [CodeG
 
 Flow: index with CodeGraph, verify edges a slide claims with LSP. Checked on 1.6.7; rest: `codegraph help <command>`.
 
-## Install (pinned, no agent wiring)
+## Install (attested release, 3-day cooldown, no agent wiring)
 
-Needs Node.js. Tools folder outside checkout:
+Newest release at least 3 days old; standalone tarball (bundles Node). Tools folder outside checkout:
 
 ```bash
 export CODEGRAPH_TELEMETRY=0 CODEGRAPH_NO_DAEMON=1   # no telemetry, no background watcher
-npm i --prefix "$TOOLS/codegraph" @colbymchenry/codegraph@1.6.7
-export PATH="$TOOLS/codegraph/node_modules/.bin:$PATH"
+REPO=colbymchenry/codegraph
+CUTOFF=$(date -u -v-3d +%FT%TZ 2>/dev/null || date -u -d '3 days ago' +%FT%TZ)
+TAG=$(gh release list -R $REPO --exclude-drafts --exclude-pre-releases --limit 20 --json tagName,publishedAt \
+  --jq "[.[] | select(.publishedAt < \"$CUTOFF\")][0].tagName")
+OS=$(uname -s | tr A-Z a-z); ARCH=$(uname -m | sed 's/x86_64/x64/;s/aarch64/arm64/')
+ASSET=codegraph-$OS-$ARCH.tar.gz
+mkdir -p "$TOOLS/codegraph" && cd "$TOOLS/codegraph"
+gh release download "$TAG" -R $REPO -p "$ASSET" --clobber
+gh attestation verify "$ASSET" -R $REPO   # fails: stop, do not extract
+tar xzf "$ASSET" && export PATH="$PWD/codegraph-$OS-$ARCH/bin:$PATH"
 codegraph --version
 ```
 
-Never run `codegraph install`, bare `codegraph` or `npx @colbymchenry/codegraph`: they write MCP config and
-sections into user's agent instruction files. Skip `curl ... | sh` installer: unpinned.
+- Attestation signer: `colbymchenry/codegraph/.github/workflows/release.yml`. Other signer: stop.
+- Windows: `codegraph-win32-<arch>.zip`, same verify.
+- Never run `codegraph install`, bare `codegraph`, `npx @colbymchenry/codegraph` or `curl ... | sh`: they
+  write MCP config and sections into user's agent instruction files, or skip verification.
 
 ## Index
 
