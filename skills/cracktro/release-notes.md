@@ -23,6 +23,26 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### `scaffold.mjs --dir` must stay inside the repository or the temp folder
+
+**What broke and who is affected:** integrations that run
+`node <skill-dir>/scaffold.mjs --dir <path>` (or a layout `deck`) pointing
+outside the current repository root (`git rev-parse --show-toplevel`, or the
+working directory outside git) and outside the OS temp folder. The scaffold now
+exits 1 with `scaffold: deck directory … is outside the repository … and the
+temp folder …` and writes nothing. Absolute paths inside the repository are now
+honored as given; previously they were re-rooted under the repository (for
+example `--dir /abs/deck` wrote `<repo>/abs/deck`).
+
+**How to migrate:** run the scaffold from inside the repository that will hold
+the deck, or build the deck under the temp folder (`$TMPDIR`/`os.tmpdir()`) and
+copy it afterwards. Search CI and scripts for `scaffold.mjs --dir`. Nothing is
+regenerated for you.
+
+**How to verify:** `node <skill-dir>/scaffold.mjs --dir <deck>` succeeds for a
+deck inside the repository, and `--dir /outside/path` exits 1 without creating
+files.
+
 ### Slide animations loop at most three times
 
 **What broke and who is affected:** decks whose slides rely on endless motion.

@@ -316,7 +316,8 @@ when there is no corresponding host path>
 
 Template paths are examples; set actual `release`. Remove unavailable optional
 `tests` and `stories`. From repository root, run `node <skill-dir>/scaffold.mjs`: it creates a tutorial
-at `deck` without replacing talk content. `--minimal` creates a title, generated band header, one content
+at `deck` without replacing talk content. `--dir DIR` overrides `deck`; relative paths resolve from the
+repository root, and the scaffold refuses any directory outside that root or the OS temp folder. `--minimal` creates a title, generated band header, one content
 slide and finale instead; by default both follow the viewer's colour preference (`--scheme auto`);
 `--scheme dark` keeps them dark and `--scheme light` creates the skeleton as a light deck (see `theme.md` Light
 decks and colour schemes). All modes seed missing captions once; host builds refresh served/emitted metadata,

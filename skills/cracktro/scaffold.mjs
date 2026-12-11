@@ -22,9 +22,11 @@
 // The layout's `people` (mascots|github) and `engines` (workflow|random) modes are mirrored into index.html's
 // cracktro-people and cracktro-engines metas on every run.
 // Paths come from the repository's deck layout, LAYOUT front matter (`deck`, `slides`, `serve`), written on first
-// run per setup.md; --dir overrides `deck` (slides.md then sits beside it). No layout and no --dir is an error:
+// run per setup.md; --dir overrides `deck` (slides.md then sits beside it) and, like `deck`, must stay inside the
+// repository root or the OS temp folder. No layout and no --dir is an error:
 // the layout differs per repository, so it is discovered, never assumed.
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -39,6 +41,22 @@ export { LAYOUT, readLayout };
 const HERE = dirname(fileURLToPath(import.meta.url));
 const log = createDebug("cracktro:scaffold");
 export const ENGINE_DIR = join(HERE, "engine");
+
+const within = (base, path) => {
+  const rel = relative(base, path);
+  return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
+};
+// The deck directory the scaffold writes to: --dir (or the layout's `deck`), relative to the repository root unless
+// absolute, and only inside that root or the OS temp folder, so a mistyped path cannot write anywhere else.
+export function deckDirIn(root, dir, tmp = tmpdir()) {
+  const path = resolve(root, dir);
+  const bases = [resolve(root), resolve(tmp)];
+  try {
+    bases.push(realpathSync(tmp));
+  } catch {}
+  if (!bases.some(base => within(base, path))) throw new Error(`deck directory ${path} is outside the repository (${resolve(root)}) and the temp folder (${resolve(tmp)})`);
+  return path;
+}
 
 export function validateDeckSources(root, deckDir, slidesFile) {
   const repo = resolve(root);
@@ -418,7 +436,13 @@ if (isMain) {
     console.error(`scaffold: no deck layout; follow ${join(HERE, "setup.md")} to discover this repository's docs and write ${LAYOUT}, or pass --dir DIR`);
     process.exit(1);
   }
-  const dir = join(root, o.dir || layout.deck);
+  let dir;
+  try {
+    dir = deckDirIn(root, o.dir || layout.deck);
+  } catch (error) {
+    console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
   const slidesFile = o.dir || !layout.slides ? join(dir, "slides.md") : join(root, layout.slides);
   const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
   if (o["validate-sources"]) {

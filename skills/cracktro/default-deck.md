@@ -608,7 +608,8 @@ For a deck about a repository you do not own (a showcase, not an install):
 
 - Set `REPO=<owner>/<name>` for every helper; never write to that repository (no issues, PRs or comments).
 - Build in a project-local workspace: `node <skill-dir>/scaffold.mjs --dir <workspace>/site/cracktro --minimal`, with a workspace
-  `.github/cracktro.md` beside it, and validate the slide list with `loadSlides(<path>)` from `build/slides.js`.
+  `.github/cracktro.md` beside it (run it from inside `<workspace>`, or keep the workspace in the temp folder: the scaffold
+  refuses a `--dir` outside the current repository root and the temp folder), and validate the slide list with `loadSlides(<path>)` from `build/slides.js`.
 - Pick the layout `engines` from its workflows: `workflow` (default) shows each workflow's real engine.
 - Voice, tests and publishing need the owner's layout: report them as not run.
 
