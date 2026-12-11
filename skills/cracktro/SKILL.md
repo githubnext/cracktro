@@ -186,6 +186,7 @@ talk content.
 | `arrows.md` | Drawing or reviewing SVG arrows, wires and jump arcs; the `verify/arrows.mjs` broken-arrow linter. |
 | `data-stories.md`, `visual-language.md` | Honest encoding, accessibility, visualization preference and the Visualization field. |
 | [Temporal charts](temporal-charts/research.md) | Choosing playback, a persistent history, or both for a time series, moving map, or changing network. Includes an offline demo and study references. |
+| [Git history visualization](git-history-visualization.md) | Extracting a module-by-milestone heatmap from Git and drilling into a real code diff, with a reproducible build recipe and research references. |
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
 | `staleness.md` | Slide staleness: Evidence manifests, drift and decay scoring, the staleness CLI and the freshness workflow. |
 | `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
