@@ -1509,7 +1509,9 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
    * the full-screen node search), onSelect(node|null),
    * inset ({ top, bottom } in screen px, or a function of the viewer's client rect returning it): bands covered by content overlaid on the viewer
    * (a full-bleed slide's title), kept clear by fitted views and the toolbar; ignored in full screen.
-   * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), camera(), visible(), describe(), resize(), destroy() }.
+   * home (a function returning a client rect, a slide's in-slide box): the first frame draws the graph as fitted in that
+   * rect wherever the viewer is, and while the camera rests on that view or on a fit, a resize recomputes it.
+   * Returns { renderer, focus(ids, o), select(id), fit(), zoom(f), caption(text), camera(), visible(), describe(), resize(), relocate(move), destroy() }.
    */
   function view(el, layoutData, opts = {}) {
     const baked = validateLayout(layoutData);
@@ -1711,7 +1713,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       root.cancelAnimationFrame?.(anim);
       if (!animate || reduced || !root.requestAnimationFrame) { cam = c; draw(); done?.(); return; }
       const a = { ...cam };
-      run([{ dur, at: (e) => { cam = lerpCam(a, c, e); if (e === 1) done?.(); } }]);
+      run([{ dur, at: (e) => { cam = e === 1 ? c : lerpCam(a, c, e); if (e === 1) done?.(); } }]);
     };
     const ease = (p) => p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
     // Zoom interpolates in log space so a large zoom change feels uniform.
@@ -1786,7 +1788,22 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     const place = () => {
       bar.style.top = `${10 + insets().top / scale()}px`;
     };
-    const fit = (animate, dur, done) => setCam(fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom), animate, dur, done);
+    const fitView = () => fitCamera(L.bbox, W, H, 24, opts.maxFitZoom || 2, barSpace(), insets().bottom);
+    // A viewer with a home (a slide's window-sized layer) remembers the computed view it was last sent to (the fit or
+    // its home), so a resize recomputes that view instead of scaling whatever the camera shows.
+    let auto = null;
+    const fit = (animate, dur, done) => { const c = fitView(); if (opts.home) auto = { cam: c, again: fitView }; setCam(c, animate, dur, done); };
+    // home: the camera that draws the graph exactly where a fit inside opts.home() (the slide's own box, in client px)
+    // would, wherever the host is now; a window-sized layer opens on it, so its first frame matches the in-slide one.
+    const homeView = () => {
+      const r = opts.home?.(), hr = host.getBoundingClientRect();
+      if (!r || !(r.width > 0) || !(r.height > 0)) return fitView();
+      const i = typeof opts.inset === "function" ? opts.inset(r) : opts.inset;
+      const top = Math.max(0, +(i?.top) || 0) + (bar.hidden ? 0 : 44 * scale()), bottom = Math.max(0, +(i?.bottom) || 0);
+      const c = fitCamera(L.bbox, r.width, r.height, 24, opts.maxFitZoom || 2, top, bottom);
+      return { k: c.k, x: c.x - (r.left + r.width / 2 - hr.left - W / 2) / c.k, y: c.y - (r.top + r.height / 2 - hr.top - H / 2) / c.k };
+    };
+    const home = () => { root.cancelAnimationFrame?.(anim); cam = homeView(); auto = { cam, again: homeView }; draw(); };
     /** Frames the nodes in `set`; o: { padding, zoom, animate }. */
     const frame = (set, o = {}) => {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -1900,7 +1917,9 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       syncTheme();
       R.resize(); place();
-      if (first) { fit(false); return; }
+      if (first) { if (opts.home) home(); else fit(false); return; }
+      // A layer still showing its computed fit or home re-fits to the new size (the in-slide box scales with the deck).
+      if (auto && cam === auto.cam) { cam = auto.cam = auto.again(); draw(); return; }
       // Keep the same part of the graph in view when the viewer grows or shrinks (full screen, window resize).
       // The geometric mean of the two ratios makes a resize and its reverse cancel out.
       if (pw > 1 && ph > 1 && W > 1 && H > 1) cam = { ...cam, k: clamp(cam.k * Math.sqrt((W / pw) * (H / ph)), 1e-4, 64) };
@@ -2479,6 +2498,23 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         return `Graph: ${nodes.length} nodes, ${edges.length} edges, ${L.engine?.algorithm || "precomputed"} layout, ${kind} renderer`;
       },
       resize,
+      /**
+       * Runs move(), which moves the viewer elsewhere in the page (a slide's window-sized layer and back), and keeps the
+       * graph where it was on screen: same zoom, the camera shifted by how far the viewer's center moved.
+       */
+      relocate(move) {
+        const r0 = host.getBoundingClientRect();
+        move();
+        const r1 = host.getBoundingClientRect();
+        if (!(r0.width > 0 && r0.height > 0 && r1.width > 0 && r1.height > 0)) { resize(); return; }
+        root.cancelAnimationFrame?.(anim);
+        const pw = W, ph = H;
+        W = r1.width; H = r1.height;
+        syncTheme(); R.resize(); place();
+        cam = { ...cam, x: cam.x + (r1.left + W / 2 - r0.left - pw / 2) / cam.k, y: cam.y + (r1.top + H / 2 - r0.top - ph / 2) / cam.k };
+        auto = null;
+        draw();
+      },
       /** Enters (true), leaves (false) or toggles (no argument) full screen; returns whether it is now full screen. */
       fullscreen(on) { return setFullscreen(on === undefined ? !fsOverlay : on); },
       isFullscreen() { return !!fsOverlay; },
@@ -2506,8 +2542,10 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
    * o: { id, title, graph | layout | precomputed | src (see resolve()), options (layout options), skin, renderer, threshold, story: [{ focus, neighbors,
    *      caption, zoom }], tour (a tour spec, compiled tour or its URL; see tour(); replaces story),
    *      onStop(stop, index) when the camera settles on a tour stop, onNode(k, count, index) as a stop's path lights node k
-   *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), screen (while the
-   *      slide is active the viewer fills the whole window, under the slide's content and the deck chrome), inset (see
+   *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), screen (true: while the
+   *      slide is active the viewer fills the whole window, under the slide's content and the deck chrome; a number n:
+   *      only from story step n, or tour stop n, on; the layer opens on the in-slide framing and moves keep the graph
+   *      where it is on screen), inset (see
    *      view(); for content a host overlays on an embedded viewer), controls (default false: the deck's own dock
    *      already zooms, searches and goes full screen; true shows the graph toolbar), notes, group, className, embed }.
    */
@@ -2575,7 +2613,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       if (!v) status.textContent = "Laying out graph…";
       const data = await prefetch();
       status.textContent = "";
-      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, grow: growSpec });
+      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, grow: growSpec, home: from < Infinity ? slot : undefined });
       // The first state shows at once: the tour opens in it rather than flying in from the fitted graph.
       apply(false);
       return v;
@@ -2600,29 +2638,40 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       if (d === 1) prefetch().catch(() => {});
       else if (d > 1 && (o.release ?? v?.renderer === "webgl")) release();
     });
-    // screen: while active, the viewer moves to a window-sized layer just under the deck's stage (above its backdrop),
-    // so it fills the screen whatever the slide's letterboxing; the stage lets pointer events through to it.
+    // screen: while active (from step o.screen when it is a number), the viewer moves to a window-sized layer just under
+    // the deck's stage (above its backdrop), so it fills the screen whatever the slide's letterboxing; the stage lets
+    // pointer events through to it. An empty copy of the box keeps the in-slide geometry: the layer opens on that
+    // framing (the viewer's home), and moves in and out keep the graph where it is on screen.
+    const from = o.screen === true ? -Infinity : Number.isFinite(o.screen) ? o.screen : Infinity;
     let layer = null, mark = null, held = [];
+    const slot = () => (mark || box).getBoundingClientRect();
+    const move = (fn) => { if (v) v.relocate(fn); else fn(); };
     const toScreen = () => {
-      const stage = o.screen && !layer ? el.closest(".stage") : null;
+      const stage = !layer ? el.closest(".stage") : null;
       if (!stage) return;
       layer = h("div", { class: `cg-screen${stage.classList.contains("cracktro-stage-only") ? " cracktro-stage-only" : ""}`, "data-graph": o.id });
-      mark = doc.createComment("cracktro-graph-screen");
-      box.before(mark);
-      box.style.height = "100%";
-      layer.appendChild(box);
-      stage.before(layer);
+      mark = h("div", { "aria-hidden": "true", "data-cracktro-graph-screen": "", style: box.style.cssText });
+      move(() => {
+        box.before(mark);
+        box.style.height = "100%";
+        layer.appendChild(box);
+        stage.before(layer);
+      });
       held = [stage, el.closest(".slide")].filter(Boolean).map(n => [n, n.style.pointerEvents]);
       for (const [n] of held) n.style.pointerEvents = "none";
     };
     const fromScreen = () => {
       if (!layer) return;
-      box.style.height = "";
-      mark.replaceWith(box);
-      layer.remove();
+      const l = layer, m = mark;
+      move(() => {
+        box.style.height = "";
+        m.replaceWith(box);
+        l.remove();
+      });
       for (const [n, pe] of held) n.style.pointerEvents = pe;
       layer = mark = null; held = [];
     };
+    const syncScreen = () => { if (active && step >= from) toScreen(); else fromScreen(); };
     const s = {
       id: o.id, group: o.group || "graph", el, notes: o.notes, reading: o.reading, header: o.header,
       get viewer() { return v; },
@@ -2631,18 +2680,19 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       enter(dir) {
         active = true;
         const currentEntry = ++entry;
-        toScreen();
-        if (dir != null) { const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; if (v && (!o.tour || compiled)) apply(); }
+        if (dir != null) { const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; }
+        syncScreen();
+        if (dir != null && v && (!o.tour || compiled)) apply();
         ensure().then(viewer => { if (o.grow && active && currentEntry === entry) viewer?.grow({ animate: !(dir < 0) }); });
       },
-      leave() { active = false; entry++; if (!v) { ctrl?.abort(); pending = null; } else { v.stopGrowth(); v.fullscreen(false); } fromScreen(); },
+      leave() { active = false; entry++; if (!v) { ctrl?.abort(); pending = null; } else { v.stopGrowth(); v.fullscreen(false); } syncScreen(); },
       // Fetches and decodes the layout and tour without building the viewer; the deck calls it from a neighbouring slide.
       prefetch: () => prefetch().then(() => undefined),
       // Destroys an idle viewer (WebGL context, textures, DOM) and keeps its data; false while active or not built.
       release,
       get tour() { return compiled; },
-      onNext() { if (step < count() - 1) { step++; apply(); return true; } return false; },
-      onPrev() { if (step > (o.tour ? -1 : 0)) { step--; apply(); return true; } return false; },
+      onNext() { if (step < count() - 1) { step++; syncScreen(); apply(); return true; } return false; },
+      onPrev() { if (step > (o.tour ? -1 : 0)) { step--; syncScreen(); apply(); return true; } return false; },
       describe() { return v?.describe(); },
     };
     if (o.tour) s.steps = () => [step + 1, count()];

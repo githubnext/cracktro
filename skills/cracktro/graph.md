@@ -46,7 +46,7 @@ The pieces:
 | `graph/synthetic.mjs` | Generator for the starter deck's demo data, a SYNTHETIC package ecosystem (see Starter demo). |
 | `engine/assets/graph/synthetic-deps.layout.cgl`, `…/synthetic-deps.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/synthetic.mjs`. |
 | `graph/flow.mjs` | Design-time generator for the starter deck's small static demo, a SYNTHETIC release pipeline baked into its slide (see Starter demo). |
-| `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs`, `graph/lazy.browser.test.mjs` | Node and browser tests. The browser tests skip when Chrome is missing. |
+| `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs`, `graph/screen.browser.test.mjs`, `graph/lazy.browser.test.mjs` | Node and browser tests. The browser tests skip when Chrome is missing. |
 
 ## Putting a graph on a slide
 
@@ -513,7 +513,7 @@ and `Z`, which is everything `layoutSync` writes.
 
 `CracktroGraph.view(el, layout, opts)` mounts a viewer and returns
 `{ el, renderer, layout, fit(), zoom(f), select(id), focus(ids, { neighbors, zoom, padding, animate, fit }),
-caption(text), play(stop, opts), camera(), visible(), describe(), resize(), fullscreen(on?), isFullscreen(), textures(), destroy() }`. `focus` takes node ids and `{ group }` entries.
+caption(text), play(stop, opts), camera(), visible(), describe(), resize(), relocate(move), fullscreen(on?), isFullscreen(), textures(), destroy() }`. `focus` takes node ids and `{ group }` entries.
 
 - **Renderer.** `renderer: "auto" | "svg" | "webgl"`. Auto switches to WebGL above `threshold` (default 1,500
   nodes + edges) and falls back to SVG when WebGL is unavailable. SVG is crisp and inspectable. WebGL draws signed
@@ -566,8 +566,17 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
 - **Entire window**: `slide({ screen: true })` goes past the slide's letterboxing. While the slide is active, the viewer
   moves to a fixed, window-sized `.cg-screen` layer (`data-graph` is the slide id, for styling a scrim) just under the
   deck's stage and above its backdrop. The slide's own content and the deck chrome stay on top, and the stage and slide
-  let pointer events through to the graph. Leaving the slide puts the viewer back. Outside a deck stage it does
-  nothing.
+  let pointer events through to the graph. Leaving the slide puts the viewer back, so overviews, print and
+  thumbnails keep the in-slide copy. Outside a deck stage it does nothing.
+  `screen: n` moves the viewer to the layer only from story step `n` (or tour stop `n`; the tour's start state is
+  `-1`) on, and stepping back before `n` returns it to the slide. The graph's own background (`--cg-bg`) fills the
+  whole layer. Moves between the slide and the layer keep the camera continuous: the zoom stays the same and the
+  graph stays where it is on screen (`relocate(move)` does this for any viewer you move in the page).
+  A viewer first built in the layer opens on its home view (`view(el, layout, { home })`, a function returning the
+  in-slide box's client rect): the camera that draws the graph exactly where an in-slide fit would, so the first frame
+  matches the slide's thumbnail with no jump or blank frame. A story step with no focus then glides to fill the
+  window. While the camera rests on that home view or on a fit, resizing the window re-fits it; once you pan, zoom
+  or play a stop, a resize keeps the same part of the graph in view.
   The host is `role="application"`, and selections are announced in an `aria-live` region. `describe()` gives a
   text summary for the reading view.
 - `onSelect(node | null)` reports selections. `onOpen(node)` runs when an `evidence` node is clicked or opened with
@@ -615,6 +624,8 @@ node --test skills/cracktro/graph/
 The browser test runs in headless Chrome with SwiftShader WebGL and skips without Chrome. It checks that the page
 never loads `msagl.js` (layout is worker-only), the SVG and WebGL views, search, the full-screen node search (worker, options, highlight, key isolation), focus, a 3,000-node MDS layout,
 cancellation, stale-layout fallback, slide story steps, and tours compiled in the worker and played along their route.
+`screen.browser.test.mjs` checks the window-sized `screen` layer: `screen: n` from step `n`, camera continuity in and
+out, the home view's in-slide framing and re-fitting on resize.
 `lazy.browser.test.mjs` drives the starter deck and checks the Loading contract: no graph asset, worker or WebGL
 context on deck load, prefetch from the neighbour slide, viewer and atlas only on entry, release two slides away, and
 rebuilding without fetching again.
