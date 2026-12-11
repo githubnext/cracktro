@@ -1172,7 +1172,7 @@ example slide, under, U key, up arrow, main line, detour, kiosk skips examples, 
 
 [
   {"type":"text","text":"The stage shows a live crop of the deck grid: this slide's pattern above it, the main-line slides on either side of the pattern, and this example one level down. The steps draw each way out, then kiosk mode's route."},
-  {"type":"table","caption":"Ways out of an example slide","columns":["Key","Goes to"],"rows":[["↑ or U","The pattern this example hangs under"],["→ (after any in-slide steps)","The next main-line slide after the pattern"],["←","The main-line slide before the pattern"],["↓ past the last example","The first slide of the next band"],["Kiosk mode","Never lands here: it rides only the main line"]]},
+  {"type":"table","caption":"Ways out of an example slide","columns":["Key","Goes to"],"rows":[["↑ or U","The pattern this example hangs under"],["→ (after any in-slide steps)","The next main-line slide after the pattern"],["←","The main-line slide before the pattern"],["↓ past the last example","The first press wiggles the dock's column button as a warning; the next ↓ goes to the first slide of the next band"],["Kiosk mode","Never lands here: it rides only the main line"]]},
   {"type":"text","text":"Put worked cases down here. The main line has to make sense without them."}
 ]
 

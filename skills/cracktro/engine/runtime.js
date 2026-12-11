@@ -2954,7 +2954,10 @@
   .vnb.head { color: #0d1117; background: #f0f6fc; border-color: #f0f6fc; }
   .vnb.head svg { animation: vnudge 1.6s ease-in-out infinite; }
   @keyframes vnudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
-  @media (prefers-reduced-motion: reduce) { .vnb.head svg { animation: none; } }
+  .vnb.wiggle { color: var(--ui-hi); border-color: var(--ui-fg); }
+  .vnb.wiggle svg { animation: vwiggle .5s ease-in-out 2; }
+  @keyframes vwiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-18deg); } 40% { transform: rotate(14deg); } 60% { transform: rotate(-10deg); } 80% { transform: rotate(6deg); } }
+  @media (prefers-reduced-motion: reduce) { .vnb.head svg { animation: none; } .vnb.wiggle svg { animation: vwiggle .5s step-end 1; transform: none; } }
   body.light .vnb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
   body.light .vnb:hover { color: #1f2328; border-color: #818b98; }
   body.light .vnb.head { color: #ffffff; background: #1f2328; border-color: #1f2328; }
@@ -5995,14 +5998,25 @@
       const list = [col, ...col.kids.filter(k => vis(slides.indexOf(k)))];
       return list.length > 1 ? list : null;
     };
-    const vstep = d => {
+    // ↓ on a column's last example wiggles the dock button once (and a held ↓ stops there) before leaving for the next band
+    let vwarned = -1;
+    const vwiggle = () => {
+      vnb.classList.remove("wiggle");
+      void vnb.offsetWidth;
+      vnb.classList.add("wiggle");
+    };
+    vnb.addEventListener("animationend", e => e.animationName === "vwiggle" && vnb.classList.remove("wiggle"));
+    const vstep = (d, held) => {
       const list = colList(slides[cur]);
       if (!list) return band(d);
       const i = list.indexOf(slides[cur]) + d;
       if (i >= 0 && i < list.length) go(slides.indexOf(list[i]));
+      else if (d > 0 && (held || vwarned !== cur) && vnb.getClientRects().length) ((vwarned = cur), vwiggle());
       else band(d);
     };
     function paintColumn(n) {
+      if (n !== vwarned) vwarned = -1;
+      vnb.classList.remove("wiggle");
       const list = colList(slides[n]);
       vnb.classList.toggle("on", !!list);
       if (!list) return (vnb._nav = null);
@@ -6127,7 +6141,7 @@
         band(e.key === "PageDown" ? 1 : -1);
       } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        (e.shiftKey ? band : vstep)(e.key === "ArrowDown" ? 1 : -1);
+        e.shiftKey ? band(e.key === "ArrowDown" ? 1 : -1) : vstep(e.key === "ArrowDown" ? 1 : -1, e.repeat);
       } else if (e.key === "u" || e.key === "U") {
         const col = colOf(slides[cur]);
         if (col) go(slides.indexOf(col));

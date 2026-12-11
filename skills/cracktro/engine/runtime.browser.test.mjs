@@ -227,6 +227,35 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(await arrow(), ["0", "1px"]);
       assert.deepEqual(await p.evaluate(() => window.errors), []);
     });
+    await t.test("↓ on a column's last example wiggles the dock button once before leaving the band", async () => {
+      const p = await page("tutorial?motion=off", 1600, 900);
+      const r = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck(), list = deck.list();
+        const kids = list.filter(s => s.parent);
+        const last = kids.filter(s => !kids.some(k => k.parent === s.parent && k.index > s.index))[0];
+        const vnb = document.querySelector(".cr-vnb");
+        const down = repeat => document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", repeat, bubbles: true, cancelable: true }));
+        const band = () => deck.slides[deck.current()].band;
+        deck.go(last.index, { restart: true });
+        await deck.whenSettled();
+        const from = band();
+        down(false);
+        const first = { at: deck.current(), wiggle: vnb.classList.contains("wiggle") };
+        down(true);
+        const held = deck.current();
+        down(false);
+        await deck.whenSettled();
+        const left = band();
+        deck.go(last.index, { restart: true });
+        await deck.whenSettled();
+        down(false);
+        return { last: last.index, first, held, from, left, rewarned: deck.current() === last.index };
+      });
+      assert.deepEqual(r.first, { at: r.last, wiggle: true }, "the first ↓ stays and wiggles the column button");
+      assert.equal(r.held, r.last, "a held ↓ does not skip the warning");
+      assert.equal(r.left, r.from + 1, "the next ↓ moves to the next band");
+      assert.ok(r.rewarned, "coming back to the last example warns again");
+    });
     await t.test("opt-in reveal states follow deck steps, resets and reduced motion", async () => {
       for (const reduced of [false, true]) {
         const p = await page("?reveal=1&motion=on", 1600, 900,
