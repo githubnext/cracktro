@@ -210,16 +210,18 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         requestAnimationFrame(sample);
         for (const t0 = Date.now(); !heard.includes("arrive") && Date.now() - t0 < 15000;) await new Promise(r => setTimeout(r, 100));
         // One continuous flight: away from the first and last 15% of the move, camera speed (screen px of pan plus
-        // log-zoom, per ms over 150 ms windows, so a busy machine's uneven frames don't read as stops) never sinks to a
-        // near stop, as it did between separately eased legs.
+        // log-zoom, per ms between drawn frames at least 150 ms apart, so a busy machine's long or uneven frames don't
+        // read as stops) never sinks to a near stop, as it did between separately eased legs.
         const moves = cams.filter((c, i) => i && (c.x !== cams[i - 1].x || c.y !== cams[i - 1].y || c.k !== cams[i - 1].k));
         const speed = [];
         if (moves.length > 1) for (let t = moves[0].t; t + 150 <= moves.at(-1).t; t += 75) {
-          const p = moves.findLast(c => c.t <= t), c = moves.findLast(c => c.t <= t + 150);
-          speed.push((Math.hypot(c.x - p.x, c.y - p.y) * Math.sqrt(c.k * p.k) + 200 * Math.abs(Math.log(c.k / p.k))) / 150);
+          const p = moves.findLast(c => c.t <= t), c = moves.find(c => c.t >= p.t + 150);
+          if (!c) break;
+          speed.push((Math.hypot(c.x - p.x, c.y - p.y) * Math.sqrt(c.k * p.k) + 200 * Math.abs(Math.log(c.k / p.k))) / (c.t - p.t));
         }
         const cut = Math.round(speed.length * .15), mid = speed.slice(cut, speed.length - cut), peak = Math.max(...speed);
         out.glide = { moved: speed.length > 4, stall: mid.length > 0 && Math.min(...mid) > peak * .05 };
+        out.glideSpeeds = { min: mid.length ? Math.min(...mid) : null, peak, frames: moves.length };
         out.heard = { got: heard.join(), want: [...tl.stops[1].path.map((_, k) => k + "/" + tl.stops[1].path.length), "arrive"].join() };
         const fr = tl.stops[1].frame, cm = v.camera();
         out.walked = { edges: document.querySelectorAll("#a .cg-e.on").length, want: tl.stops[1].path.length - 1, trace: (document.querySelector("#a .cg-tr")?.getAttribute("d") || "").length > 0 };
@@ -416,7 +418,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.played, { on: true, framed: true }, "the camera flies the route and ends framing the lit path");
     assert.equal(r.heard.got, r.heard.want, "onNode fires once per path node as it lights, then onArrive once the camera settles");
     assert.deepEqual(r.tourSlide, { steps: [0, 2], open: "Zero", opened: [0, 0], next: true, first: "One", again: true, second: "Two", lit: [3, 1], end: false, last: [2, 2], back: [2, 2], fwd: [0, 2], compiled: "msagl" });
-    assert.deepEqual(r.glide, { moved: true, stall: true }, "a path stop flies through its nodes without stopping between legs");
+    assert.deepEqual(r.glide, { moved: true, stall: true }, `a path stop flies through its nodes without stopping between legs: ${JSON.stringify(r.glideSpeeds)}`);
     assert.deepEqual(r.walked, { edges: r.walked.want, want: r.walked.want, trace: true }, "a path stop lights only the edges it walks and keeps its route traced");
     assert.equal(r.readable, 14, "a focused node's label renders at the deck body size (28px) times the slide's .5 scale");
     assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
