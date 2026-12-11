@@ -109,6 +109,8 @@ test("graph slides load nothing with the deck, prefetch from a neighbour, build 
     const entered = await state();
     assert.equal(entered.live, 1, "entering builds one WebGL viewer");
     assert.equal(entered.atlas, 0, "the gh-aw graph has no node images, so entry loads no texture atlas pictures");
+    assert.equal(await evaluate(`[".cg", ".ct-graph-board"].map(q => getComputedStyle(document.querySelector(q))).every(s => [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].every(w => w === "0px"))`), true,
+      "the graph and its in-slide board draw no card border");
     assert.ok(!graphish().some(u => /flow/.test(u)), "the static #feature-graph-flow next door requests no graph file");
     assert.equal(times(graphish(), "/assets/graph/gh-aw-go.layout.cgl"), 1, "entry reuses the prefetched layout");
 

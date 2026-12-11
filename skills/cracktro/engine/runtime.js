@@ -1194,7 +1194,10 @@
   };
   // Every slide animation loops at most this many times per visit, then holds its finished frame: infinite CSS and Web
   // Animations in the current slide are capped by the frame loop, and aw.process / aw.race stop after this many cycles.
-  const MAX_LOOPS = 3;
+  // config.animationLoops sets it (a positive integer, or Infinity to never cap); CracktroDeck.animationLoops() reads it.
+  const DEFAULT_LOOPS = 8;
+  let MAX_LOOPS = DEFAULT_LOOPS;
+  const animationLoops = () => MAX_LOOPS;
   const awEase = (/** @type {number} */ u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
   // Start time of each step (ms from cycle start) and when the last one ends; a step lasts s[2] or `step`.
   /** @param {readonly CracktroDeck.AwStep[]} seq @param {number} start @param {number} step */
@@ -4185,6 +4188,10 @@
     if (SCHEME !== "auto" && !Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark", "light" or "auto", not ${JSON.stringify(SCHEME)}`);
     for (const [name, sk] of Object.entries(config.skins || {}))
       if (sk?.scheme !== undefined && !Object.hasOwn(SCHEMES, sk.scheme)) throw new Error(`CracktroDeck.create: skin ${JSON.stringify(name)} scheme must be "dark" or "light", not ${JSON.stringify(sk.scheme)}`);
+    const { animationLoops: LOOPS = DEFAULT_LOOPS } = config;
+    if (LOOPS !== Infinity && !(Number.isInteger(LOOPS) && LOOPS > 0))
+      throw new Error(`CracktroDeck.create: animationLoops must be a positive integer or Infinity, not ${typeof LOOPS === "number" ? LOOPS : JSON.stringify(LOOPS)}`);
+    MAX_LOOPS = LOOPS;
     // Bands start from the authored scheme's theme ("auto" decks are authored dark).
     const SCHEME_THEME = SCHEMES[SCHEME === "light" ? "light" : "dark"];
     const prefersLight = matchMedia("(prefers-color-scheme: light)");
@@ -5806,7 +5813,7 @@
     const loopCaps = new WeakMap();
     let loopSweep = -Infinity;
     const capLoops = (/** @type {Element} */ el, /** @type {number} */ t) => {
-      if (t - loopSweep < 400) return;
+      if (MAX_LOOPS === Infinity || t - loopSweep < 400) return;
       loopSweep = t;
       for (const a of el.getAnimations?.({ subtree: true }) || []) {
         const fx = a.effect;
@@ -10436,5 +10443,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, evidence, explain, math, phone, slide, create, synth, uiSound, deck: () => DECK, font, reducedMotion, now, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, evidence, explain, math, phone, slide, create, synth, uiSound, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

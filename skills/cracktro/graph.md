@@ -10,7 +10,7 @@ The pieces:
 | Layer | What it does |
 |---|---|
 | Layout | [MSAGL](https://github.com/microsoft/msagljs)'s layout engine (`@msagl/core`), vendored as `engine/msagl.js`. It runs only in a dedicated Web Worker, or offline in Node through `graph/layout.mjs`. |
-| Viewer | A Cracktro viewer that can be reskinned. It draws with SVG for small graphs and WebGL for large ones. All DOM is built with the Cracktro UI framework (`CracktroDeck.h` / `CracktroDeck.s`, `--ui-*` tokens). |
+| Viewer | A Cracktro viewer that can be reskinned. It draws with WebGL from the first graph step and falls back to SVG when unavailable. All DOM is built with the Cracktro UI framework (`CracktroDeck.h` / `CracktroDeck.s`, `--ui-*` tokens). |
 | Precompute | `graph/layout.mjs` writes the layout ahead of time, as a packed `.cgl` file or JSON. The slide draws it on first entry with no layout wait, and lays out again in the worker only when it is stale. **This is the recommended way to ship any graph.** |
 | Slide | `CracktroGraph.slide()`: a deck slide with story steps that focus nodes, announce a caption and zoom. |
 
@@ -46,7 +46,7 @@ The pieces:
 | `graph/gh-aw-go.mjs`, `graph/gh-aw-go.json` | The starter deck's demo data: a snapshot of gh-aw's real Go file dependency graph, extracted with gopls (`lsp.md`), and its generator (see Starter demo). |
 | `engine/assets/graph/gh-aw-go.layout.cgl`, `…/gh-aw-go.tour.json` | That demo's precomputed packed layout and compiled tour, written by `graph/gh-aw-go.mjs`. |
 | `graph/flow.mjs` | Design-time generator for the starter deck's small static demo, a SYNTHETIC release pipeline baked into its slide (see Starter demo). |
-| `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs`, `graph/lazy.browser.test.mjs` | Node and browser tests. The browser tests skip when Chrome is missing. |
+| `graph/graph.test.mjs`, `graph/diagram.test.mjs`, `graph/viewer.browser.test.mjs`, `graph/screen.browser.test.mjs`, `graph/lazy.browser.test.mjs` | Node and browser tests. The browser tests skip when Chrome is missing. |
 
 ## Putting a graph on a slide
 
@@ -462,10 +462,11 @@ and `Z`, which is everything `layoutSync` writes.
 
 `CracktroGraph.view(el, layout, opts)` mounts a viewer and returns
 `{ el, renderer, layout, fit(), zoom(f), select(id), focus(ids, { neighbors, zoom, padding, animate, fit }),
-caption(text), play(stop, opts), camera(), visible(), describe(), resize(), fullscreen(on?), isFullscreen(), textures(), destroy() }`. `focus` takes node ids and `{ group }` entries.
+caption(text), play(stop, opts), camera(), visible(), describe(), resize(), relocate(move), fullscreen(on?), isFullscreen(), textures(), destroy() }`. `focus` takes node ids and `{ group }` entries.
 
-- **Renderer.** `renderer: "auto" | "svg" | "webgl"`. Auto switches to WebGL above `threshold` (default 1,500
-  nodes + edges) and falls back to SVG when WebGL is unavailable. SVG is crisp and inspectable. WebGL draws signed
+- **Renderer.** `renderer: "webgl"` is the default from the first step, regardless of graph size; an unavailable
+  WebGL context or insufficient vertex-attribute support falls back to SVG. Explicit `renderer: "svg"` stays SVG;
+  explicit `"auto"` preserves threshold-based selection (`threshold`, default 1,500 nodes + edges). SVG is crisp and inspectable. WebGL draws signed
   distance field (SDF) node shapes, line edges and arrowheads in a few draw calls, plus a culled 2D label overlay
   (`maxLabels`, default 400; `minLabelPx`, default 9; `labels: "auto" | "always" | "never"`).
 - **Toolbar** (`controls: false` hides it; slides hide it by default because one graph fills the slide and the
@@ -515,15 +516,33 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
 - **Entire window**: `slide({ screen: true })` goes past the slide's letterboxing. While the slide is active, the viewer
   moves to a fixed, window-sized `.cg-screen` layer (`data-graph` is the slide id, for styling a scrim) just under the
   deck's stage and above its backdrop. The slide's own content and the deck chrome stay on top, and the stage and slide
-  let pointer events through to the graph. Leaving the slide puts the viewer back. Outside a deck stage it does
-  nothing.
+  let pointer events through to the graph. Leaving the slide puts the viewer back, so overviews, print and
+  thumbnails keep the in-slide copy. Outside a deck stage it does nothing.
+  `screen: n` moves the viewer to the layer only from story step `n` (or tour stop `n`; the tour's start state is
+  `-1`) on, and stepping back before `n` returns it to the slide. The graph's own background (`--cg-bg`) fills the
+  whole layer. Moves between the slide and the layer keep the camera continuous: the zoom stays the same and the
+  graph stays where it is on screen (`relocate(move)` does this for any viewer you move in the page).
+  With `screen: true`, a viewer first built in the layer still opens fitted to the whole window. With `screen: n`,
+  a viewer first built in the layer opens on its home view (`view(el, layout, { home })`, a function returning the
+  in-slide box's client rect): the camera that draws the graph exactly where an in-slide fit would, so the first frame
+  matches the slide's thumbnail with no jump or blank frame. A story step with no focus then glides to fill the
+  window. While the camera rests on that home view or on a fit, resizing the window re-fits it; once you pan, zoom
+  or play a stop, a resize keeps the same part of the graph in view.
   The host is `role="application"`, and selections are announced in an `aria-live` region. `describe()` gives a
   text summary for the reading view.
 - `onSelect(node | null)` reports selections. `onOpen(node)` runs when an `evidence` node is clicked or opened with
   Enter. Outside a deck built with `CracktroDeck.create()`, there is no evidence panel, so this is the hook.
-- **Images and icons.** SVG fills a media shape with one `<pattern>` per URL. WebGL packs every distinct image and
-  icon into one texture atlas, with 128 px cells (32 px when there are many) in a texture of at most 2,048 px, then
-  samples it in the node shader. The shape's fill shows until a picture loads, and stays if the picture fails.
+- **Images and icons.** SVG fills a media shape with one `<pattern>` per URL. WebGL packs every distinct image,
+  icon and styled sprite into one mipmapped texture atlas, with 128 px cells (32 px when there are many) in a texture
+  of at most 2,048 px. Media nodes use styled sprites; icon chips keep their normal leading icon at readable scales
+  and become compact, centered sprites when their height falls below 24 CSS pixels. Sprites stay at least 24 CSS
+  pixels across, including on high-DPI screens; plain nodes keep their original size. The atlas repaints styled cells
+  only when resolved theme/palette colors change or their image loads, never on a camera change. Avatars show a
+  supplied `icon`, or the `person` glyph, until the image loads and on load failure. Unknown icons warn and keep
+  the node fill rather than blocking the remaining cells.
+  Engine marks (`icon: "claude"`, `"copilot"`, etc., with `shape: "circle"`) use `CracktroDeck.aw.brand()` and
+  `aw.fg()` colors. Use the engine name as the icon, not an operation glyph, to make engine changes visible.
+  People can use `image: CracktroDeck.aw.avatars[name]` with an optional fallback `icon`.
   Entries past the atlas's capacity keep their plain fill and warn. Images load at most 8 at a time with
   `crossOrigin="anonymous"`, so they must come from the deck's origin, a `data:` URL, or a host that sends CORS
   headers. GitHub avatars do. `textures()` returns the atlas counters `{ entries, cell, size, loaded, failed,
@@ -545,6 +564,10 @@ properties on the `.cg` host (`--cg-bg`, `--cg-fg`, `--cg-node`, `--cg-stroke`, 
 renderers read the same variables. The default palette is Okabe-Ito, which stays distinguishable under the common
 color-vision deficiencies.
 
+The viewer and `slide()` never draw a card border or rounded frame around the graph: the `.cg` host is a borderless
+fill of `--cg-bg` (its only outline is the 2px keyboard focus ring). A slide that wants a framed card adds the border
+on its own container, for example `.my-graph { border: 1px solid #3d444d; border-radius: 16px; overflow: hidden; }`.
+
 ## Upgrading MSAGL
 
 1. Change `MSAGL_VERSION` (and, when needed, `ESBUILD_VERSION` or the `PINNED` transitive versions) in
@@ -564,6 +587,9 @@ node --test skills/cracktro/graph/
 The browser test runs in headless Chrome with SwiftShader WebGL and skips without Chrome. It checks that the page
 never loads `msagl.js` (layout is worker-only), the SVG and WebGL views, search, the full-screen node search (worker, options, highlight, key isolation), focus, a 3,000-node MDS layout,
 cancellation, stale-layout fallback, slide story steps, and tours compiled in the worker and played along their route.
+`screen.browser.test.mjs` checks the window-sized `screen` layer: `screen: n` from step `n`, camera continuity in and
+out, `screen: true` opening fitted to the window, the home view's in-slide framing for `screen: n` and re-fitting on
+resize.
 `lazy.browser.test.mjs` drives the starter deck and checks the Loading contract: no graph asset, worker or WebGL
 context on deck load, prefetch from the neighbour slide, viewer and atlas only on entry, release two slides away, and
 rebuilding without fetching again.

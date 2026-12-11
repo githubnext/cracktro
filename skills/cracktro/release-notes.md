@@ -23,6 +23,27 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Graph viewers use WebGL by default, including small graphs
+
+**What broke and who is affected:** `CracktroGraph.view()` and `.slide()` now
+select WebGL when `renderer` is omitted, instead of selecting SVG below 1,500
+nodes + edges. Consumers inspecting `.cg-n` SVG elements, styling those elements,
+or expecting small graph slides to keep an SVG viewer mounted are affected.
+WebGL media/icon nodes also remain readable as compact 24 CSS pixel sprites
+when zoomed out.
+
+**How to migrate:** leave `renderer` omitted for a consistent renderer from the
+first step. Add `renderer: "svg"` to viewers/slides whose integrations need SVG
+DOM, or `renderer: "auto"` to preserve the old threshold-based choice, with the
+same optional `threshold`. Explicit renderer overrides are unchanged; unavailable
+WebGL still falls back to SVG. No layout or `.cgl` rebake is needed. Edit authored
+slide/view options by hand; scaffolding does not rewrite existing calls.
+
+**How to verify:** inspect `viewer.renderer` (or `slide.viewer.renderer`) on the
+first graph step: it is `"webgl"` on a capable browser, or `"svg"` with a fallback
+warning when unsupported. An explicit `"svg"` remains SVG, and `"auto"` chooses
+SVG for small graphs.
+
 ### `scaffold.mjs --dir` must stay inside the repository or the temp folder
 
 **What broke and who is affected:** integrations that run
@@ -42,6 +63,32 @@ regenerated for you.
 **How to verify:** `node <skill-dir>/scaffold.mjs --dir <deck>` succeeds for a
 deck inside the repository, and `--dir /outside/path` exits 1 without creating
 files.
+
+### Slide animations loop eight times by default, configurable with `animationLoops`
+
+**What broke and who is affected:** decks that rely on the three-loop cap from
+the entry below. Infinite CSS and Web Animations in the current slide, and
+`aw.process` / `aw.race`, now play **eight** iterations per visit before
+holding their last frame, so `flow.cycleIndex` reaches 7. The new
+`CracktroDeck.create({ animationLoops })` option sets the cap (a positive
+integer, or `Infinity` to never cap); any other value makes `create` throw.
+`CracktroDeck.animationLoops()` returns the configured value. Find custom
+clamps with `rg "3 \* (cycle|lap)" deck/`.
+
+**How to migrate:**
+
+1. Update the vendored runtime with the rest of the skill (`update.md`).
+2. To keep the old behaviour, add `animationLoops: 3` to the deck's
+   `CracktroDeck.create({ … })` config; for endless motion, use
+   `animationLoops: Infinity`.
+3. Replace hard-coded clamps in custom `tick` loops:
+   `Math.min(t - start, 3 * cycle - 1)` becomes
+   `Math.min(t - start, CracktroDeck.animationLoops() * cycle - 1)`.
+
+**How to verify:** on a looping slide,
+`document.querySelector(".slide.active").getAnimations({ subtree: true })`
+reports `effect.getTiming().iterations` equal to `CracktroDeck.animationLoops()`
+(`8` by default; `Infinity` stays `Infinity`).
 
 ### Slide animations loop at most three times
 

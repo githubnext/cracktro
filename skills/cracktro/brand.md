@@ -54,6 +54,10 @@ Light product tokens (Primer light), for decks created with `scheme: "light"` an
 
 Brand hero ramp (marketing moments: title, band headers, finale): Green 1–6 `#bfffd1 #8cf2a6 #5fed83 #0fbf3e #08872b #0a241b`; brand grays `#f2f5f3 #e4ebe6 #b6bfb8 #909692 #232925 #101411`. For other ramps use the Primer Brand scales (`blue.0–9`, `purple.0–9`, ...), staying within one scale.
 
+This green ramp is GitHub's own hero and the starter's look. A deck about any other product replaces it
+with that product's hero ramp, researched by the Theme designer (`default-deck.md` §5); the rules on this
+page (neutral canvas, one accent, no rainbow) still apply to it.
+
 ## Semantic hues
 
 Keep meanings stable across the deck so colour carries information, not decoration:

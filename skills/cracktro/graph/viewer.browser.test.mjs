@@ -24,7 +24,7 @@ const FILES = new Map([
   ["/avatar.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#ff0000"/></svg>'],
 ]);
 const EV = { kind: "issue", title: "Tracking issue", lines: ["Ship it"], first: 1, href: "https://github.com/o/r/issues/1" };
-const MEDIA = { nodes: [{ id: "mona", label: "Mona", image: "/avatar.svg" }, { id: "gone", image: "/missing.png" }, { id: "pr", icon: "pr", evidence: EV }, { id: "bot", icon: "copilot", shape: "circle" }, { id: "duck", mascot: "ducky" }],
+const MEDIA = { nodes: [{ id: "mona", label: "Mona", image: "/avatar.svg" }, { id: "gone", image: "/missing.png", icon: "unknown-icon" }, { id: "pr", icon: "pr", evidence: EV }, { id: "bot", icon: "copilot", shape: "circle" }, { id: "duck", mascot: "ducky" }],
   edges: [["mona", "pr"], ["gone", "pr"], ["pr", "bot"], ["duck", "pr"]] };
 const HTML = `<!doctype html><meta charset="utf-8">
 <div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div><div id="m" style="width:600px;height:400px"></div><div id="n" style="width:600px;height:400px"></div><div id="q" style="width:600px;height:400px"></div><div id="cs" style="width:600px;height:400px"></div><div id="cw" style="width:600px;height:400px"></div>
@@ -53,6 +53,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
     const send = (/** @type {string} */ m, /** @type {any} */ p) => browser.send(m, p, sessionId);
     await send("Page.enable");
+    await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 2, mobile: false });
     const loaded = new Promise(done => browser.on((/** @type {any} */ e) => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(undefined); }));
     await send("Page.navigate", { url: `http://127.0.0.1:${/** @type {any} */ (server.address()).port}/` });
     await loaded;
@@ -69,7 +70,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         csvg.destroy(); cweb.destroy();
         const l = await G.layout(small, { direction: "LR" });
         out.small = { algorithm: l.engine.algorithm, arrows: l.edges.filter(e => e.arrow).length, key: l.key === G.graphKey(small, { direction: "LR" }) };
-        const v = G.view(document.getElementById("a"), l);
+        const v = G.view(document.getElementById("a"), l, { renderer: "svg" });
         out.svg = { renderer: v.renderer, nodes: document.querySelectorAll("#a .cg-n").length, bar: !!document.querySelector("#a .cg-bar[role=toolbar]") };
         const input = document.querySelector("#a .cg-bar input");
         input.value = "cache";
@@ -209,7 +210,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         out.heard = { got: heard.join(), want: [...tl.stops[1].path.map((_, k) => k + "/" + tl.stops[1].path.length), "arrive"].join() };
         const fr = tl.stops[1].frame, cm = v.camera();
         out.played = { on: document.querySelectorAll("#a .cg-n.on").length === tl.stops[1].nodes.length, framed: cm.x >= fr.x && cm.x <= fr.x + fr.w && cm.y >= fr.y - 60 / cm.k && cm.y <= fr.y + fr.h };
-        const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, embed: true, tour: { start: { view: { x: 0, y: 0, w: 200, h: 120 }, caption: "Zero" }, stops: [{ caption: "One" }, { node: "db", neighbors: true, select: "db", caption: "Two" }] } });
+        const ts = G.slide({ id: "t", layout: ${JSON.stringify(PRE)}, renderer: "svg", embed: true, tour: { start: { view: { x: 0, y: 0, w: 200, h: 120 }, caption: "Zero" }, stops: [{ caption: "One" }, { node: "db", neighbors: true, select: "db", caption: "Two" }] } });
         document.getElementById("t").appendChild(ts.el);
         ts.enter(); await ts.ready();
         const marks = () => [ts.el.querySelectorAll(".cg-n.on").length, ts.el.querySelectorAll(".cg-n.sel").length];
@@ -218,7 +219,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const sc = document.createElement("div");
         sc.style.cssText = "position:relative;width:1200px;height:700px;transform:scale(.5);transform-origin:0 0";
         document.body.appendChild(sc);
-        const bs = G.slide({ id: "b", title: "Bleed", layout: ${JSON.stringify(PRE)}, bleed: true, tour: [{ caption: "Spoken" }] });
+        const bs = G.slide({ id: "b", title: "Bleed", layout: ${JSON.stringify(PRE)}, renderer: "svg", bleed: true, tour: [{ caption: "Spoken" }] });
         bs.el.style.cssText += ";position:absolute;inset:0";
         sc.appendChild(bs.el);
         bs.enter(); await bs.ready();
@@ -240,7 +241,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         ss.className = "slide active";
         stage.appendChild(ss);
         document.body.appendChild(stage);
-        const ws = G.slide({ id: "w", layout: ${JSON.stringify(PRE)}, embed: true, screen: true, inset: r => ({ top: 30 - r.top, bottom: 0 }) });
+        const ws = G.slide({ id: "w", layout: ${JSON.stringify(PRE)}, renderer: "svg", embed: true, screen: true, inset: r => ({ top: 30 - r.top, bottom: 0 }) });
         ss.appendChild(ws.el);
         ws.enter(); await ws.ready();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -255,6 +256,43 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         };
         ws.leave();
         out.screenLeft = { layers: document.querySelectorAll(".cg-screen").length, back: ws.el.contains(ws.viewer.el), pe: stage.style.pointerEvents + ss.style.pointerEvents };
+        const compact = await G.layout({ nodes: [{ id: "engine", icon: "claude", shape: "circle", evidence: ${JSON.stringify(EV)} }] });
+        const mini = G.view(document.getElementById("m"), compact, { controls: false, labels: "never" });
+        mini.select("engine");
+        mini.zoom(.05 / mini.camera().k);
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const cg = mini.el.querySelector("canvas").getContext("webgl"), cr = mini.el.getBoundingClientRect(), cc = mini.camera(), cn = compact.nodes[0];
+        const cx = (cn.x - cc.x) * cc.k + cr.width / 2, cy = (cn.y - cc.y) * cc.k + cr.height / 2, cd = cg.drawingBufferWidth / cr.width;
+        const row = new Uint8Array(48 * cd * 4);
+        const drawArrays = cg.drawArrays;
+        const upload = cg.texSubImage2D;
+        let uploads = 0;
+        cg.texSubImage2D = function(...args) { uploads++; return upload.apply(this, args); };
+        cg.drawArrays = function(...args) {
+          drawArrays.apply(this, args);
+          if (args[0] === this.TRIANGLES) this.readPixels(Math.round((cx - 24) * cd), Math.round(this.drawingBufferHeight - cy * cd), 48 * cd, 1, this.RGBA, this.UNSIGNED_BYTE, row);
+        };
+        mini.resize(); await new Promise(r => requestAnimationFrame(r));
+        cg.drawArrays = drawArrays;
+        const cached = uploads === 0;
+        mini.el.style.setProperty("--cg-stroke", "#ff00ff");
+        mini.resize();
+        const themed = uploads > 0;
+        cg.texSubImage2D = upload;
+        let opaque = 0, branded = 0;
+        for (let i = 0; i < row.length; i += 4) {
+          if (row[i + 3] > 128) opaque++;
+          if (Math.abs(row[i] - 217) < 10 && Math.abs(row[i + 1] - 119) < 10 && Math.abs(row[i + 2] - 87) < 10) branded++;
+        }
+        mini.el.dispatchEvent(new PointerEvent("pointermove", { clientX: cr.left + cx + 8, clientY: cr.top + cy, bubbles: true }));
+        out.compact = { renderer: mini.renderer, dpr: cd, cssWidth: opaque / cd, branded: branded > 0, hit: mini.el.classList.contains("cg-open"), cached, themed, error: cg.getError() };
+        mini.destroy();
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(kind, ...args) { return kind === "webgl" ? null : getContext.call(this, kind, ...args); };
+        const fallback = G.view(document.getElementById("m"), compact);
+        out.fallback = { renderer: fallback.renderer, nodes: fallback.el.querySelectorAll(".cg-n").length };
+        fallback.destroy();
+        HTMLCanvasElement.prototype.getContext = getContext;
         const ml = await G.layout(${JSON.stringify(MEDIA)}), opened = [];
         const mv = G.view(document.getElementById("m"), ml, { renderer: "webgl", onOpen: n => opened.push(n.id) });
         for (let i = 0; i < 100 && mv.textures().loaded + mv.textures().failed < 3; i++) await new Promise(r => setTimeout(r, 50));
@@ -326,6 +364,15 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.equal(r.big.routing, "straight");
     assert.equal(r.big.nodes, 3000);
     assert.deepEqual(r.webgl, { renderer: "webgl", canvases: 2 });
+    assert.equal(r.compact.renderer, "webgl", "the first graph uses WebGL without a size threshold");
+    assert.equal(r.compact.dpr, 2);
+    assert.ok(r.compact.cssWidth >= 22 && r.compact.cssWidth <= 25, JSON.stringify(r.compact));
+    assert.equal(r.compact.branded, true, "engine icons retain their engine-colored disc at compact scale");
+    assert.equal(r.compact.hit, true, "the entire compact sprite remains interactive");
+    assert.equal(r.compact.cached, true, "an unchanged theme reuses its atlas");
+    assert.equal(r.compact.themed, true, "a changed palette repaints the sprite cells");
+    assert.equal(r.compact.error, 0, "sprite uploads, mipmaps and draws leave no WebGL error");
+    assert.deepEqual(r.fallback, { renderer: "svg", nodes: 1 }, "unavailable WebGL falls back to SVG on the first frame");
     assert.ok(Math.abs(r.wheel.inRatio - Math.exp(.03)) < 1e-9, "fine pixel trackpad deltas accumulate into zoom in");
     assert.ok(Math.abs(r.wheel.outRatio - Math.exp(-.06)) < 1e-9, "positive trackpad deltas zoom out");
     assert.deepEqual({ ...r.wheel, inRatio: undefined, outRatio: undefined }, {
@@ -352,7 +399,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.bleed, { fills: true, overlaid: true, noBar: true, noCaption: true, clear: true }, "a bleed slide fills the scaled slide, floats the title, leaves controls to the deck dock, speaks rather than draws captions and frames the graph below the title");
     assert.deepEqual(r.screen, { fills: true, under: true, through: true, hit: true, clear: true }, "a screen slide's viewer fills the window under the stage, which lets pointer events through, and frames below the inset");
     assert.deepEqual(r.screenLeft, { layers: 0, back: true, pe: "" }, "leaving puts the viewer back in its slide and restores the stage");
-    assert.deepEqual(r.media, { textures: { entries: 5, cell: 128, size: 512, loaded: 2, failed: 1, dropped: 0 }, avatar: true, fallback: true, mascot: true, evb: 1, pointer: true, opened: "pr", describe: r.media.describe },
+    assert.deepEqual(r.media, { textures: { entries: 10, cell: 128, size: 512, loaded: 2, failed: 1, dropped: 0 }, avatar: true, fallback: true, mascot: true, evb: 1, pointer: true, opened: "pr", describe: r.media.describe },
       "WebGL draws a loaded avatar from the atlas, keeps the plain fill for a failed one, draws the bundled ducky mascot, and an evidence node shows a pointer and opens on Enter");
     assert.match(r.media.describe, /Enter shows evidence/);
     assert.deepEqual(r.mouse,
