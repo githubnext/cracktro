@@ -114,8 +114,10 @@ const findConfigs = (src, file) => {
   const out = [];
   const code = maskNonCode(src);
   const literalStarts = new Set([...code.matchAll(/(?:\bevidence\s*:\s*|CracktroDeck\s*\.\s*evidence\s*\(\s*)\{/g)].map(m => m.index));
+  // Forwarding an excerpt that is defined as a literal elsewhere, e.g. `evidence: stage.evidence` in a shared helper.
+  const forwards = new Set([...code.matchAll(/\bevidence\s*:\s*[A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*\s*\??\.\s*evidence\b(?!\s*[\w$.?([])/g)].map(m => m.index));
   const candidates = [...code.matchAll(/\b(?:CracktroDeck\s*\.\s*evidence\s*\(|evidence\s*:)/g)];
-  const invalid = candidates.filter(m => !literalStarts.has(m.index));
+  const invalid = candidates.filter(m => !literalStarts.has(m.index) && !forwards.has(m.index));
   if (invalid.length) {
     const lines = invalid.map(m => src.slice(0, m.index).split("\n").length);
     throw new Error(`${file}:${lines.join(", ")}: unparsed evidence reference; evidence configs must be inline object literals`);
