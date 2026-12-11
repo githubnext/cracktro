@@ -7,6 +7,7 @@ import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
+import { focusOrderFindings } from "../a11y/lint-axe.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
 import { stampRuntime } from "../release.mjs";
 
@@ -819,13 +820,13 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       const p = await page("?motion=0", 1280, 720);
       const result = await p.evaluate(() => {
         const ctrl = (key, code) => !document.dispatchEvent(new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true }));
-        const tools = [...document.querySelectorAll(".cr-drb:not(.cl)")].map(b => [b.getAttribute("aria-label"), Math.round(b.getBoundingClientRect().left)]);
+        const tools = [...document.querySelectorAll(".cr-drb:not(.cl)")].map(b => [b.getAttribute("aria-label"), Math.round(b.getBoundingClientRect().left)]).sort((a, b) => a[1] - b[1]);
         const zoomed = ctrl("1", "Digit1");
         ctrl("1", "Digit1");
         return { tools, zoomed, ctrl4: ctrl("4", "Digit4"), spot: !!document.querySelector(".cr-spot, .spotting") };
       });
-      assert.deepEqual(result.tools.map(([label]) => label), ["Draw arrows", "Draw boxes", "Zoom"]);
-      assert.deepEqual(result.tools.slice(1).map(([, x], i) => result.tools[i][1] - x), [40, 40]);
+      assert.deepEqual(result.tools.map(([label]) => label), ["Zoom", "Draw boxes", "Draw arrows"]);
+      assert.deepEqual(result.tools.slice(1).map(([, x], i) => x - result.tools[i][1]), [40, 40]);
       assert.equal(result.zoomed, true);
       assert.equal(result.ctrl4, false);
       assert.equal(result.spot, false);
@@ -1124,6 +1125,48 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
           assert.equal(opened, true, "the dock button opens the break timer");
         }
       }
+    });
+    await t.test("Tab order follows the dock left to right, row by row, and skips the pointer-only slide dots", async () => {
+      for (const [width, height, kiosk] of [[1280, 720, false], [800, 700, false], [600, 700, false], [1280, 720, true]]) {
+        const p = await page("?motion=0", width, height), at = `${width}px${kiosk ? " kiosk" : ""}`;
+        if (kiosk) await p.evaluate(() => CracktroDeck.deck().kiosk(true));
+        await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+        // focus order is DOM order for tabindex >= 0, so read the chrome's sequential focus stops and their boxes
+        const { stops, dots } = await p.evaluate(() => {
+          const focusable = [...document.querySelectorAll("button, a[href], input, select, textarea, [tabindex]")]
+            .filter(el => el.tabIndex >= 0 && !el.disabled && !el.closest(".stage, [inert], dialog:not([open])") && el.checkVisibility?.({ visibilityProperty: true }));
+          return {
+            stops: focusable.map(el => {
+              const r = el.getBoundingClientRect();
+              return { label: el.getAttribute("aria-label") || el.className, inStage: false, top: r.top, bottom: r.bottom, left: r.left };
+            }),
+            dots: [...document.querySelectorAll(".cr-dots button")].filter(b => b.tabIndex >= 0).length,
+          };
+        });
+        assert.equal(dots, 0, `${at}: slide dots stay out of the Tab order`);
+        assert.ok(stops.length > 5, `${at}: dock buttons are focusable`);
+        assert.deepEqual(focusOrderFindings(stops, width), [], `${at}: dock Tab order`);
+      }
+    });
+    await t.test("Escape releases focus from a control nothing else handles, without leaving the slide", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const r = await p.evaluate(() => {
+        const at = location.hash, probe = document.createElement("div");
+        probe.tabIndex = 0;
+        document.querySelector(".stage section, .stage").append(probe);
+        const esc = el => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        probe.focus();
+        const before = document.activeElement === probe;
+        esc(probe);
+        const btn = document.querySelector(".cr-smb");
+        btn.focus();
+        esc(btn);
+        return { before, probe: document.activeElement === probe, btn: document.activeElement === btn, same: location.hash === at };
+      });
+      assert.ok(r.before, "the probe took focus");
+      assert.equal(r.probe, false, "Escape blurs a focused stage element");
+      assert.equal(r.btn, false, "Escape blurs a focused chrome button");
+      assert.ok(r.same, "Escape does not move between slides");
     });
     await t.test("the break timer opens with the clock sliding up and its controls sliding down, and ←/→ slide the time", async () => {
       const slides = async query => {

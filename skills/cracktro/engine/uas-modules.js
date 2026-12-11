@@ -28,6 +28,8 @@
   const item = (/** @type {string} */ r, /** @type {string} */ label, /** @type {any} */ inner, /** @type {Record<string, any> | null} */ extra = null) =>
     r ? S("g", { "data-ref": r, tabindex: "-1", role: "button", "aria-label": label ?? "", ...extra }, inner, S("title", null, label))
       : S("g", { ...extra }, inner, S("title", null, label));
+  /** A list row that inspects on Enter: the button role sits on an inner block so the list keeps valid <li> children. */
+  const listButton = (/** @type {any} */ r, /** @type {any[]} */ ...kids) => E("li", null, E("span", { "data-ref": r ?? "", tabindex: "-1", role: "button", style: "display:block" }, ...kids));
   const glyphAt = (/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {string} */ paint, cls = "") =>
     S("path", { class: cls, d: shape(kind, r), transform: `translate(${r1(x)} ${r1(y)})`, fill: kind === "cross" ? "none" : paint, stroke: kind === "cross" ? paint : "rgba(0,0,0,.55)", "stroke-width": kind === "cross" ? 2.5 : 1 });
   /** Hollow, dotted mark: the observation exists but the measured value is unavailable. */
@@ -566,7 +568,7 @@
       const log = [...(data.routing?.items || []).map((/** @type {any} */ r) => ({ t: r.t, body: [`${r.fallback ? "△ fallback" : r.kind === "policy" ? "■ policy" : "◇ route"} `, E("span", { class: "mono" }, `${r.from || "—"} → ${r.to || "—"}`), ` ${r.source || ""}`], r: itemRef("routing", r), s: r.session })),
         ...(data.transitions?.items || []).map((/** @type {any} */ x) => ({ t: x.t, body: [`${x.explained ? "⇄ switch" : "⚠ unexplained switch"} `, E("span", { class: "mono" }, `${x.from ?? ""} → ${x.to ?? ""}`), x.explained ? "" : " (no routing decision recorded)"], r: itemRef("transitions", x), s: x.session }))].sort((a, b) => a.t - b.t);
       fill(el, [legend(ctx), cards.length ? cards : note("No inference calls in range."), E("h4", null, "Who used which model"), grid, E("h4", null, "Latency vs prompt size"), scatter, E("h4", null, "Routing decisions and model transitions"),
-        log.length ? E("ol", { class: "mono", style: "font-size:14px;padding-left:22px" }, log.map(l => E("li", { "data-ref": l.r ?? "", tabindex: "-1", role: "button" }, `${fmt.clock(l.t)} · ${ctx.sessionLabel(l.s)} · `, l.body)))
+        log.length ? E("ol", { class: "mono", style: "font-size:14px;padding-left:22px" }, log.map(l => listButton(l.r, `${fmt.clock(l.t)} · ${ctx.sessionLabel(l.s)} · `, l.body)))
           : note("No routing decisions or model transitions recorded in range.")]);
     },
     describe(/** @type {any} */ data, /** @type {any} */ ctx) {
@@ -691,7 +693,7 @@
         E("h4", null, "Tool definition overhead"), defs.length ? E("table", null, thead("surface", "session", "tools", "deferred", "definition size"), E("tbody", null, defs.map((/** @type {any} */ d) => E("tr", null,
           E("td", null, d.surface ?? ""), E("td", null, ctx.sessionLabel(d.session) ?? ""), E("td", { class: "n" }, `${d.tools ?? "—"}`), E("td", { class: "n" }, `${d.deferred ?? "—"}`),
           E("td", { class: "n" }, d.size != null ? fmt.chars(d.size) : ["not recorded ", prov("unavailable")]))))) : note("No tool catalogue recorded."),
-        E("h4", null, "Failures and gateway blocks"), fails.length ? E("ol", { class: "mono", style: "font-size:14px;padding-left:22px" }, fails.map(x => E("li", { "data-ref": x.r ?? "", tabindex: "-1", role: "button" }, `${fmt.clock(x.t)} · ${x.txt}`))) : note("No failed or blocked MCP calls in range.")]);
+        E("h4", null, "Failures and gateway blocks"), fails.length ? E("ol", { class: "mono", style: "font-size:14px;padding-left:22px" }, fails.map(x => listButton(x.r, `${fmt.clock(x.t)} · ${x.txt}`))) : note("No failed or blocked MCP calls in range.")]);
     },
     describe(/** @type {any} */ data, /** @type {any} */ ctx) {
       const g = [...(data.byTool?.groups || [])].sort((a, b) => (b.measures.result.value || 0) - (a.measures.result.value || 0)), b = data.biggest?.items?.[0];
@@ -791,7 +793,7 @@
       const sec = (data.security?.items || []).filter(bad);
       const pipe = (data.safe?.items || []).map((/** @type {any} */ s) => {
         const step = (/** @type {any} */ v, /** @type {string} */ l) => E("span", { title: l }, `${v ? "●" : "○"} ${l}`);
-        return E("li", { "data-ref": itemRef("safeOutputs", s) ?? "", tabindex: "-1", role: "button" }, `${fmt.clock(s.t)} `, E("b", null, s.type || "output"), " ", step(s.request, "requested"), " → ", step(s.execution, "executed"),
+        return listButton(itemRef("safeOutputs", s), `${fmt.clock(s.t)} `, E("b", null, s.type || "output"), " ", step(s.request, "requested"), " → ", step(s.execution, "executed"),
           ` → ${s.status === "failed" ? "✗ failed" : s.status === "success" ? "✓ applied" : "… no result recorded"}${s.staged ? " (staged)" : ""}`);
       });
       fill(el, [E("div", { class: "uasx-kpis" }, kpi("network requests", String(data.network?.total || 0)), kpi("blocked destinations", String(hostRows.filter(r => r.blocked).length)), kpi("policy / gateway decisions", String(data.security?.total || 0)), kpi("safe outputs", String(data.safe?.total || 0)), kpi("audit checkpoints", String(data.audit?.total || 0))),
