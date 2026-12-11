@@ -1,6 +1,6 @@
 // Real-browser check of a graph slide's window-sized screen layer: `screen: n` moves the viewer to the layer only
-// from step n, moves in and out keep the graph where it is on screen, a viewer first built in the layer opens on the
-// in-slide framing (its home), and a viewer resting on its home or fit re-fits on resize. Needs Chrome or Chromium.
+// from step n, moves in and out keep the graph where it is on screen, `screen: true` still opens fitted to the window, a
+// `screen: n` viewer first built in the layer opens on the in-slide framing (its home), and a viewer resting on its home or fit re-fits on resize. Needs Chrome or Chromium.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -77,16 +77,25 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
         out.left = { layers: document.querySelectorAll(".cg-screen").length, inSlide: s.el.contains(s.viewer.el), pe: a.stage.style.pointerEvents + a.ss.style.pointerEvents };
         a.stage.remove();
 
-        // screen: true builds the viewer in the layer on its home view: the graph lands where the in-slide fit would.
+        // screen: true keeps its opening: a viewer built in the layer is fitted to the whole window.
         const b = deck();
         const t = G.slide({ id: "t", layout: L, embed: true, screen: true });
         b.ss.appendChild(t.el);
         t.enter(1); await t.ready();
-        const slot = t.el.querySelector("[data-cracktro-graph-screen]").getBoundingClientRect();
+        const wf = G.fitCamera(L.bbox, innerWidth, innerHeight, 24, 2, 0, 0), tc = t.viewer.camera();
+        out.whole = { layer: !!t.viewer.el.closest(".cg-screen"), fits: Math.abs(tc.k - wf.k) < 1e-9 && Math.abs(tc.x - wf.x) < 1e-9 && Math.abs(tc.y - wf.y) < 1e-9 };
+        t.leave(); b.stage.remove();
+
+        // screen: n builds a viewer that starts in the layer on its home view: the graph lands where the in-slide fit would.
+        const c0 = deck();
+        const u = G.slide({ id: "u", layout: L, embed: true, screen: 0 });
+        c0.ss.appendChild(u.el);
+        u.enter(1); await u.ready();
+        const slot = u.el.querySelector("[data-cracktro-graph-screen]").getBoundingClientRect();
         const fit = G.fitCamera(L.bbox, slot.width, slot.height, 24, 2, 0, 0);
         const want = L.nodes.map(n => [slot.left + slot.width / 2 + (n.x - fit.x) * fit.k, slot.top + slot.height / 2 + (n.y - fit.y) * fit.k]);
-        out.home = { layer: !!t.viewer.el.closest(".cg-screen"), matches: near(spots(t.viewer), want) };
-        t.leave(); b.stage.remove();
+        out.home = { layer: !!u.viewer.el.closest(".cg-screen"), matches: near(spots(u.viewer), want) };
+        u.leave(); c0.stage.remove();
 
         // A viewer with a home that rests on it re-fits when it resizes; after a pan it keeps its camera.
         const host = document.getElementById("r");
@@ -110,7 +119,8 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
     assert.deepEqual(r.into, { layer: true, placeholder: true, fills: true, kept: true }, "step n moves the viewer to the window-sized layer without moving the graph on screen");
     assert.deepEqual(r.back, { layers: 0, inSlide: true, kept: true, placeholder: false }, "stepping back before n returns the viewer to its slide where it was on screen");
     assert.deepEqual(r.left, { layers: 0, inSlide: true, pe: "" }, "leaving puts the viewer back and restores the stage");
-    assert.deepEqual(r.home, { layer: true, matches: true }, "a viewer built in the layer opens on the in-slide framing");
+    assert.deepEqual(r.whole, { layer: true, fits: true }, "screen: true still opens fitted to the whole window");
+    assert.deepEqual(r.home, { layer: true, matches: true }, "a screen: n viewer built in the layer opens on the in-slide framing");
     assert.equal(r.refit, true, "a viewer resting on its home re-fits on resize");
     assert.equal(r.panned, true, "after a pan a resize keeps the same part of the graph in view");
   } finally {

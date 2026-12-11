@@ -2609,8 +2609,8 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
    *      onStop(stop, index) when the camera settles on a tour stop, onNode(k, count, index) as a stop's path lights node k
    *      (hooks for sound or narration), bleed (the viewer fills the slide and the title floats over it), screen (true: while the
    *      slide is active the viewer fills the whole window, under the slide's content and the deck chrome; a number n:
-   *      only from story step n, or tour stop n, on; the layer opens on the in-slide framing and moves keep the graph
-   *      where it is on screen), inset (see
+   *      only from story step n, or tour stop n, on, and a viewer built in the layer opens on the in-slide framing; either
+   *      way moves keep the graph where it is on screen), inset (see
    *      view(); for content a host overlays on an embedded viewer), controls (default false: the deck's own dock
    *      already zooms, searches and goes full screen; true shows the graph toolbar), notes, group, className, embed }.
    */
@@ -2678,7 +2678,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       if (!v) status.textContent = "Laying out graph…";
       const data = await prefetch();
       status.textContent = "";
-      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, grow: growSpec, home: from < Infinity ? slot : undefined });
+      if (!v) v = view(box, data, { skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, grow: growSpec, home: Number.isFinite(o.screen) ? slot : undefined });
       // The first state shows at once: the tour opens in it rather than flying in from the fitted graph.
       apply(false);
       return v;
@@ -2705,8 +2705,9 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     });
     // screen: while active (from step o.screen when it is a number), the viewer moves to a window-sized layer just under
     // the deck's stage (above its backdrop), so it fills the screen whatever the slide's letterboxing; the stage lets
-    // pointer events through to it. An empty copy of the box keeps the in-slide geometry: the layer opens on that
-    // framing (the viewer's home), and moves in and out keep the graph where it is on screen.
+    // pointer events through to it. An empty copy of the box keeps the in-slide geometry, and moves in and out keep the
+    // graph where it is on screen. screen: true opens fitted to the window as it always has; screen: n opens on the
+    // in-slide framing (the viewer's home).
     const from = o.screen === true ? -Infinity : Number.isFinite(o.screen) ? o.screen : Infinity;
     let layer = null, mark = null, held = [];
     const slot = () => (mark || box).getBoundingClientRect();

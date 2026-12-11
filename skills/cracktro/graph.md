@@ -573,7 +573,8 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), relo
   `-1`) on, and stepping back before `n` returns it to the slide. The graph's own background (`--cg-bg`) fills the
   whole layer. Moves between the slide and the layer keep the camera continuous: the zoom stays the same and the
   graph stays where it is on screen (`relocate(move)` does this for any viewer you move in the page).
-  A viewer first built in the layer opens on its home view (`view(el, layout, { home })`, a function returning the
+  With `screen: true`, a viewer first built in the layer still opens fitted to the whole window. With `screen: n`,
+  a viewer first built in the layer opens on its home view (`view(el, layout, { home })`, a function returning the
   in-slide box's client rect): the camera that draws the graph exactly where an in-slide fit would, so the first frame
   matches the slide's thumbnail with no jump or blank frame. A story step with no focus then glides to fill the
   window. While the camera rests on that home view or on a fit, resizing the window re-fits it; once you pan, zoom
@@ -634,7 +635,8 @@ The browser test runs in headless Chrome with SwiftShader WebGL and skips withou
 never loads `msagl.js` (layout is worker-only), the SVG and WebGL views, search, the full-screen node search (worker, options, highlight, key isolation), focus, a 3,000-node MDS layout,
 cancellation, stale-layout fallback, slide story steps, and tours compiled in the worker and played along their route.
 `screen.browser.test.mjs` checks the window-sized `screen` layer: `screen: n` from step `n`, camera continuity in and
-out, the home view's in-slide framing and re-fitting on resize.
+out, `screen: true` opening fitted to the window, the home view's in-slide framing for `screen: n` and re-fitting on
+resize.
 `lazy.browser.test.mjs` drives the starter deck and checks the Loading contract: no graph asset, worker or WebGL
 context on deck load, prefetch from the neighbour slide, viewer and atlas only on entry, release two slides away, and
 rebuilding without fetching again.
