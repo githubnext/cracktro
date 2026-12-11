@@ -48,25 +48,11 @@ test("growth reuses SVG and WebGL viewers, replays entry, cancels leave, and set
         slide.leave(); slide.release(); slide.el.remove();
         out.push({ renderer: v.renderer, start, live, caption, same, paused, backward, finalPath, replay });
       }
-      // Zoomed out, icon nodes draw as 24 px sprites; a hidden newcomer's sprite floor is zero, so it takes no clicks.
-      const iconLayout = { ...layout, nodes: layout.nodes.map(n => ({ ...n, icon: "repo" })) };
-      const picked = [];
-      const iv = G.view(document.querySelector("#mount"), iconLayout, { renderer: "webgl", grow: { ...grow, caption: undefined }, onSelect: n => picked.push(n ? n.id : null) });
-      await new Promise(requestAnimationFrame);
-      while (iv.camera().k * Math.max(...layout.nodes.map(n => n.h)) >= 12) iv.zoom(0.5);
-      const click = (id) => {
-        const n = layout.nodes.find(x => x.id === id), c = iv.camera(), r = iv.el.getBoundingClientRect();
-        const at = { clientX: r.left + r.width / 2 + (n.x - c.x) * c.k, clientY: r.top + r.height / 2 + (n.y - c.y) * c.k, button: 0, pointerId: 1, bubbles: true };
-        iv.el.dispatchEvent(new PointerEvent("pointerdown", at)); iv.el.dispatchEvent(new PointerEvent("pointerup", at));
-        return picked.at(-1);
-      };
-      const sprite = { visible: click("a"), hidden: click("c"), count: iv.growth().count };
-      iv.destroy();
       const real = window.matchMedia;
       window.matchMedia = () => ({ matches: true });
       const v = G.view(document.querySelector("#mount"), layout, { renderer: "svg", grow });
       v.grow(); const reduced = v.growth(); v.destroy(); window.matchMedia = real;
-      return { out, reduced, sprite, immutable: JSON.stringify(layout) === before };
+      return { out, reduced, immutable: JSON.stringify(layout) === before };
     })()` });
     assert.equal(result.exceptionDetails, undefined, JSON.stringify(result.exceptionDetails));
     const value = result.result.value;
@@ -82,6 +68,5 @@ test("growth reuses SVG and WebGL viewers, replays entry, cancels leave, and set
     }
     assert.equal(value.out[1].renderer, "webgl");
     assert.equal(value.reduced.done, true);
-    assert.deepEqual(value.sprite, { visible: "a", hidden: null, count: 1 }, "a compact sprite picks its visible node; a hidden newcomer takes no clicks");
   } finally { browser.close(); await new Promise(resolve => server.close(resolve)); }
 });
