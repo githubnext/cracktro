@@ -90,7 +90,9 @@ behaviour that no available real run shows, and say so on the slide. Regenerate 
 ## Putting the explorer on a slide
 
 The simplest form is a full slide. Load `sim.js`, `uas.js`, `uas-explorer.js` and `uas-modules.js` in that order after
-`runtime.js`, for example lazily on first entry as `starter/deck/feature-uas-explorer.js` does.
+`runtime.js`, for example lazily on first entry as `starter/deck/feature-uas-explorer.js` does. The scaffold copies these
+files into a deck that references them (or with `--with uas`); the synthetic demo recording
+`assets/uas/synthetic-fan-out.jsonl` is copied only to a deck that still loads it by that path.
 
 ```js
 const X = window.CracktroUASExplorer;

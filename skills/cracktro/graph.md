@@ -20,7 +20,8 @@ The pieces:
   viewer or deck.gl. The viewer, toolbar, skins and interaction all belong to `graph.js`.
 - **Do not write a custom graph format or viewer; use `.cgl` plus `CracktroGraph`.**
 - **MSAGL is always vendored.** Ship `engine/msagl.js` beside `graph.js`. Never load MSAGL, or any other graph
-  library, from a CDN or a package manager at runtime. The scaffold copies the vendored files into the deck.
+  library, from a CDN or a package manager at runtime. The scaffold copies the vendored files into a deck whose sources reference
+  `CracktroGraph` or `graph.js` (or with `--with graph`).
 - **Layout never runs on the page.** `CracktroGraph.layout()` starts a dedicated worker (`new Worker(…, { name:
   "cracktro-graph" })`) that imports `msagl.js` and `graph.js`. There is no main-thread fallback. For a host that
   cannot start that worker, such as a deck opened from `file://`, precompute the layout.

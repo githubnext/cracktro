@@ -115,6 +115,15 @@ grep cracktro-release <deck>/runtime.js
 - Bump together: `release` in `.github/cracktro.md`, documented install command, CI/build/publish pins.
 - Stamp must equal target.
 - Scaffold refreshes engine only. Authored slides, shared deck code, HTML, captions kept → migrate in step 6.
+- Optional modules (`sim`, `kinetic`, `treemap`, `graph`, `uas`) are copied only when `index.html`, `deck.js` or
+  `deck/<id>.js` reference their global or file (`CracktroSim`, `CracktroGraph`, `graph.js`, …). Cracktro's own
+  `#feature-*` demo data (`assets/graph/gh-aw-go.*`, `assets/uas/synthetic-fan-out.jsonl`) is copied only while a
+  slide still loads it by that path. The scaffold prints the modules it copied (`optional: …`) and never deletes
+  files that are already in the deck. Engine files it no longer copies (e.g. left by an older scaffold) can be
+  removed in the same change if nothing in the deck loads them.
+- To add an optional module later, write the slide that uses its global (adding its `<script>` tag, e.g. `sim.js`
+  after `runtime.js`), then rerun `node <skill-dir>/scaffold.mjs`. To copy it before any slide uses it, run
+  `node <skill-dir>/scaffold.mjs --with graph,uas` (names above, comma-separated; `uas` also brings `sim`).
 - Pin unchanged: reinstall pinned release / rerun scaffold only to fix missing or stale tooling + engine.
 
 ## 5. Lint, build, fix all

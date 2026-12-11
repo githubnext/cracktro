@@ -10,7 +10,8 @@ files, or synchronising code with runtime events. For one static listing, use a 
 
 ## Load and author
 
-`kinetic.js` ships with the engine (the scaffold copies it beside `runtime.js`). It is opt-in, so add it to `index.html` after `runtime.js`
+`kinetic.js` ships with the engine (the scaffold copies it beside `runtime.js` once the deck references
+`CracktroKinetic` or `kinetic.js`, or with `--with kinetic`). It is opt-in, so add it to `index.html` after `runtime.js`
 and before the slide scripts:
 
 ```html

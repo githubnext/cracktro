@@ -23,6 +23,28 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Scaffold copies optional engine modules only when the deck uses them
+
+**What broke and who is affected:** `scaffold.mjs` used to copy every engine file into every deck: `sim.js`,
+`knobs.js`, `kinetic.js`, `treemap.js`, `graph.js`, `msagl.js`, `msagl-LICENSE.txt`, `uas.js`,
+`uas-explorer.js`, `uas-modules.js`, and Cracktro's own `#feature-*` demo data (`assets/graph/gh-aw-go.*`,
+`assets/uas/synthetic-fan-out.jsonl`). Now it copies each optional module only when the deck's
+`index.html`, `deck.js` or `deck/<id>.js` reference its global or file name, or when `--with <names>` asks for it.
+A new `index.html` loads `sim.js` only when the deck uses `CracktroSim`. This affects decks that load an
+optional module by a computed URL that the scan cannot see, and integrations that expect every engine file in
+the deck. The scaffold's `ENGINE` export still lists every shipped file; `CORE_ENGINE`, `OPTIONAL_ENGINE`
+and `engineFiles()` describe the split.
+
+**How to migrate:** rerun `node <skill-dir>/scaffold.mjs` and check its `optional: …` summary. If a module
+the deck needs is missing, reference its global or file in the slide that loads it, or run
+`node <skill-dir>/scaffold.mjs --with graph,uas` (choose from `sim`, `kinetic`, `treemap`, `graph`, `uas`,
+`graph-demo`, `uas-demo`). The scaffold never deletes existing files. Optional files left by an older
+scaffold that nothing in the deck loads (for example `assets/graph/gh-aw-go.layout.cgl`) can be deleted
+by hand.
+
+**How to verify:** the scaffold summary names only the modules your slides use, and
+`node <skill-dir>/verify/smoke.mjs <deck-url>` exits 0.
+
 ### SVG builders throw on markup-string children
 
 **What broke and who is affected:** `s()`, `aw.svg()` and the other SVG builders now throw

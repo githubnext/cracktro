@@ -5,7 +5,8 @@ explorer for weighted trees and forests. It complements the MSAGL
 [graph viewer](graph.md): use graphs for connections, treemaps for containment
 and relative size. No library, CDN, worker or package install is required.
 Load `runtime.js` first, then load `treemap.js` only on a slide that uses it.
-The scaffold ships both files but does not eagerly load the treemap engine.
+The scaffold copies `treemap.js` once the deck references `CracktroTreemap` or
+`treemap.js` (or with `--with treemap`), and never loads it eagerly.
 
 ## Input
 
