@@ -396,7 +396,7 @@ illustrative
 
 #### Summary
 
-A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through a typed SetAgents RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals. A hardware-style knob panel (agents knob, arrivals dial, fix-rate fader, burst button, reset) lets the reader move the threshold.
+A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through the simulator's typed Input RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals. A hardware-style knob panel (agents knob, arrivals dial, fix-rate fader, burst button, reset) lets the reader move the threshold.
 
 #### Keywords
 
@@ -407,7 +407,7 @@ simulation, simulator, micro-simulator, worker, queue, backlog, agents, discrete
 - One agent, and issues arrive faster than they get fixed. When does this line stop climbing?
 - At these illustrative rates, never. A second agent looks like progress, but the line still grows, just slower.
 - So how many agents does it take?
-- Four. Together they outpace arrivals, and the backlog drains, live, in a worker.
+- Three just clears it: together they fix 3.75 an hour against three arriving. Four give it more room, and the backlog drains, live, in a worker.
 
 #### Reading
 
@@ -1288,7 +1288,7 @@ presenting, booth, live talk, speaker tools
 
 #### Summary
 
-K runs the deck unattended on a 15-second clock, but with captions on, as kiosk starts, a slide stays until its last caption has rolled (about 35 seconds for this one); V waits for the last spoken word, at most 60 seconds more, and P holds the screen while a presenter drives.
+K runs the deck unattended on a 15-second clock, but with captions on, as kiosk starts, a slide stays until its last caption has rolled, even past the 15-second clock; V waits for the last spoken word, at most 60 seconds more, and P holds the screen while a presenter drives.
 
 #### Keywords
 
@@ -1305,7 +1305,7 @@ kiosk, K key, booth, lobby screen, auto-advance, kioskInterval, closed captions,
 
 #### Reading
 
-[{"type":"text","text":"A mock booth monitor sits beside a chart titled Seconds on this slide: one row per key, every bar starting at zero, and a dashed line at the 15-second clock. At first the deck waits in a browser window for the arrow key, forever."},{"type":"table","caption":"How long kiosk mode stays on this slide","columns":["Key","Stay","Why"],"rows":[["K, captions off","15 s","The kioskInterval clock, then the next main-line slide"],["K, captions on (the default)","About 35 s","Its 88 caption words roll at 3.2 words per second, then the last row stays 3 s"],["V","Up to 60 s more","Holds until the last spoken word, capped so a stalled voice never freezes the screen"],["P","Held","A linked presenter window drives; no clock runs"]]},{"type":"text","text":"The peak is the captions row overrunning the 15-second line: the screen never cuts a line off. The captions length is approximate because caption bursts vary slightly; the voice row shows the cap, not a measured length."}]
+[{"type":"text","text":"A mock booth monitor sits beside a chart titled Seconds on this slide: one row per key, every bar starting at zero, and a dashed line at the 15-second clock. At first the deck waits in a browser window for the arrow key, forever."},{"type":"table","caption":"How long kiosk mode stays on this slide","columns":["Key","Stay","Why"],"rows":[["K, captions off","15 s","The kioskInterval clock, then the next main-line slide"],["K, captions on (the default)","About 38 s","Its 94 caption words roll at 3.2 words per second, with a pause between turns, then the last row stays 3 s"],["V","Up to 60 s more","Holds until the last spoken word, capped so a stalled voice never freezes the screen"],["P","Held","A linked presenter window drives; no clock runs"]]},{"type":"text","text":"The peak is the captions row overrunning the 15-second line: the screen never cuts a line off. The captions length is approximate because caption bursts vary slightly; the voice row shows the cap, not a measured length."}]
 
 #### Visualization
 
