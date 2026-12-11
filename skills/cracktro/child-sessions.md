@@ -32,7 +32,7 @@ overrides those rules with serialized Git writes and coordinator integration of 
 - Wait for children by ending your turn: the host wakes the coordinator with an idle notification when a
   child finishes. Never poll output files with `sleep`; `read_agent` does not read child sessions.
 - Concurrency: up to four research or story children (no browser) at a time; at most **two** children that
-  open a browser, build voice or load the deck (shell, slide producers, rank runner, verifier). Start the
+  open a browser, build voice or load the deck (theme designer, shell, slide producers, rank runner, verifier). Start the
   next child when one finishes. The Layout scout, Context and Inventory researchers have no dependency on
   each other: start them together.
 - Commit identity: follow `SKILL.md`'s name/email check before the coordinator's first commit.
@@ -142,8 +142,9 @@ order. Reading other guides is allowed only when the brief or a preload points t
 | Intent researcher | 3 | `storytelling.md`; `story-intent.md`; AW decks: `workflow-prompts.md`; Actions-only decks: `github-actions.md` §Intent and evidence | `context.md`, `inventory.json` rows of its batch | dossier `intent` per AW or pipeline |
 | Evidence researcher | 3 | `storytelling.md`; `story-evidence.md`; `default-deck.md` §3; `repo-analysis.md` §Collect per lens, §Check validity; Actions-only decks: `github-actions.md` §Intent and evidence; `data-refresh.md`; `refresh/evidence.md`; `content-rules.md` | dossiers with `intent`, `raw/` | dossier `evidence[]`, `raw/` cache, evidence ranges |
 | Story architect | 4 | `storytelling.md`; `story-craft.md`; `default-deck.md` §4; `slide-patterns.md` (archetype names only) | `context.md`, `inventory.json`, all dossiers | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions |
-| Skin and synth designer | 5 | `default-deck.md` §5; `brand.md`; `theme.md`; `mechanics.md` §Themes, sound and audio isolation | `context.md`, `brand.json` | skin, themes, `MUSIC` and `sound` sections of `deck.js`; commit |
-| Shell builder | 6 | `default-deck.md` §Execution contract, §6; `mechanics.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, skin commit | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
+| Theme designer | 5 | `default-deck.md` §5. Build the branded theme, §Theme designer; `brand.md`; `theme.md`; `mechanics.md` §Themes | `context.md`, `brand.json`, `brand/`, band list from `stories/deck.json` | its own brand research in `brand/`, moodboard `theme.md`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, captures; commit |
+| Synth designer | 5 | `default-deck.md` §Synth designer; `mechanics.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | `MUSIC`, `THEME.prog` and `sound` sections of `deck.js`; commit |
+| Shell builder | 6 | `default-deck.md` §Execution contract, §6; `mechanics.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
 | Slide producer | 5–6 | `storytelling.md`; `story-delight.md`; `story-craft.md` §5; `data-stories.md`; `visual-language.md`; `slide-patterns.md`; `mechanics.md`; `content-rules.md`; `speaker-notes.md`; `arrows.md` when it draws arrows; `voice.md` when voice is configured | its dossier, its band from `stories/deck.json`, `context.md` | its `deck/<id>.js`, its `slides.md` section (with Visualization), its `refresh/<slug>.md`, its voice clip, dossier `concepts[]`, `layout`; commit |
 | Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review`, change requests in its reply; read-only for slide code |
 | Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | before the reviewers: `extract.json`, `records.json` and last-step captures of the slides to judge (steps 1, 2); after: rank, confirm, select and store (steps 4 to 7); commits only the Rank fields, after every child it judged has merged |
@@ -160,6 +161,9 @@ order. Reading other guides is allowed only when the brief or a preload points t
 - A small deck (fewer than about 12 AWs) may combine Intent and Evidence researchers per batch, and the
   Story architect may draft `deck.json` without a separate Narrative analyst; never combine research with
   slide production, and the Editor and Rank reviewers are always fresh.
+- The Theme designer is always a dedicated child, even for a small deck: it researches the repository's
+  visual identity itself and must not reuse the starter's green grid look (`default-deck.md` §5). Give it
+  web access for the landing page, docs and brand pages, and count it as a browser child.
 - Batch research children by cluster or by about five AWs each; deliver relevant `raw/` cache entries
   using the handoff above and coordinate queries so children do not repeat delivered cached work.
 - One slide producer per slide. It owns exactly its `deck/<id>.js` file and its `slides.md` section; it
@@ -224,11 +228,11 @@ flowchart LR
   I[Inventory] --> R
   R --> A[Story architect] --> G{Phase 4 gate}
   L --> G
-  G --> K[Skin and synth] --> H[Shell builder] --> P[Slide producers, 2 at a time]
+  G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, 2 at a time]
   P --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Rank runner: store] --> V[Verifier]
   N2 -->|below 80| P
 ```
 
-The coordinator merges after the skin, shell and each slide producer; runs the Editors, the Rank runner
+The coordinator merges after the theme, synth, shell and each slide producer; runs the Editors, the Rank runner
 and the Rank reviewers on the merged branch; sends change requests and sub-80 slides back to new slide-producer children
 (`story-rank.md` Remaking the selected slides); then runs the Verifier and prepares the PR itself.

@@ -3,8 +3,8 @@
 Load when a user launches cracktro in a repository that has no talk yet (only the scaffold starter, or an
 empty `slides` list), or asks for "the default deck" / "a deck about our workflows". Output: a complete deck
 that tells the story of this repository's agentic workflows (AWs) and GitHub Actions: researched context,
-a product band that shows what the repository is and what it does, clustered bands, one distinctive, evidence-backed story per AW (`storytelling.md`) with Show evidence, and a
-skin and synth designed from the context.
+a product band that shows what the repository is and what it does, clustered bands, one distinctive, evidence-backed story per AW (`storytelling.md`) with Show evidence, a
+theme branded to the repository by its own child session, and a synth designed from the context.
 
 `<skill-dir>` is the active installed skill directory; `<deck>`, `<slides>`
 and `<serve>` come from `.github/cracktro.md`. Examples about gh-aw illustrate
@@ -57,15 +57,15 @@ Phase 2 decides mode from inventory; record `inventory.json` `mode`.
 | 2 | Inventory AWs, campaigns and Actions | `inventory.json` |
 | 3 | Recover intent and mine evidence (`storytelling.md` stages 1–2) | dossier `intent`, `evidence[]`; evidence ranges in `inventory.json` |
 | 4 | Cluster, discover stories, compose the arc (stages 3–4) | `clusters.json`, dossier `narrative`, `deck.json` (gate) |
-| 5 | Design the skin and synth | `SKINS`, `THEME`, `MUSIC`, `sound` in `deck.js` |
+| 5 | Build the branded theme, then the synth | `.cracktro-work/theme.md`; `SKINS`, `THEME`, `MUSIC`, `sound` in `deck.js` |
 | 6 | Explore concepts and generate slides (stages 5–6) | dossier `concepts[]`, `metaphor`; `deck.js`, `slides`, `refresh/<slug>.md`, voice |
 | 7 | Review, verify and publish (stage 7) | dossier `review`, preview captures, tests, PR |
 
 ## Execution contract
 
 Follow [phases 1–4](#1-research-the-context) for research, inventory, evidence and the deck arc.
-Use the phase 4 gate before production. Then read [phase 5](#5-design-the-skin-and-synth)
-for the skin and isolated sound, [phase 6](#6-generate-slides) for production and
+Use the phase 4 gate before production. Then read [phase 5](#5-build-the-branded-theme-and-synth)
+for the branded theme and isolated sound, [phase 6](#6-generate-slides) for production and
 [phase 7](#7-review-verify-and-publish) for editorial review, evidence, preview, tests and PR requirements.
 Follow all seven phases. For active trials, use [gh-aw-experiments.md](gh-aw-experiments.md).
 
@@ -84,7 +84,7 @@ coordinator when children or subagents are available.
 | 2 | Inventory researcher |
 | 3 | Intent and Evidence researchers, batched by cluster or about five AWs (Actions-only: per pipeline, with `github-actions.md`) |
 | 4 | Story architect (the coordinator holds the gate) |
-| 5 | Skin and synth designer |
+| 5 | Theme designer (always its own child: brand research, palette, pattern, skin), then Synth designer |
 | 6 | Shell builder, then one Slide producer per slide, at most two at a time |
 | 7 | Editor per band, Rank runner and Rank reviewers per band, remake producers for change requests and sub-80 slides, then the Verifier |
 
@@ -467,10 +467,47 @@ milestones, not a mandatory list of releases; show team roles and agents without
 size, ownership or contribution. If the evidence is insufficient, omit the slide or label a synthetic
 visualization illustrative.
 
-## 5. Design the skin and synth
+## 5. Build the branded theme and synth
 
-Visual (`brand.md`, `theme.md`): one skin derived from `context.md` and `brand.json`, first in `SKINS`, named
-after the product.
+Every cracktro must look like the repository it is about, not like the starter. The starter's `night` look
+(green accents over a square grid on a green-black canvas) and the GitHub green hero ramp are GitHub's
+own identity: they are a neutral fallback, never the default answer for another product.
+
+### Theme designer: a dedicated child
+
+The coordinator always gives the theme its own child session (`child-sessions.md`, Theme designer); never
+fold it into the Context researcher, the Synth designer or the Shell builder, and never design it inline.
+The child receives `context.md`, `brand.json` and `.cracktro-work/brand/` and then does its own background
+research before choosing a single colour:
+
+1. **Identity sources.** Re-read the phase 1 sources and go further: the landing page and docs site (view
+   them, not just their CSS), `node <skill-dir>/refresh/brand.mjs` on every product page that differs from
+   the landing page (docs, playground, blog), the owner's avatar (`gh api "users/<owner>" --jq .avatar_url`),
+   the custom social preview, README logo and hero images (both `<picture>` variants), favicons and
+   `manifest.json` theme colours, brand, press or style-guide pages and their rules, release banners and
+   conference talks or videos the README links. Download into `.cracktro-work/brand/` and view each image.
+2. **Palette.** Pick the product's hero hue from the guidelines, else the logo, else the sniffed primary,
+   else the domain's visual motifs (`context.md`), in that order. Build one ramp of that hue for
+   `accent`, `--ui-accent`, the title gradient and `pal` glows, and a canvas `base` tinted toward it
+   (a very dark shade of the hero hue, or of its complement when the logo sits on that). Note each hex and
+   where it came from. When the brand is monochrome, take the hue from the logo's background, the docs'
+   link colour or the domain motif; do not fall back to green.
+3. **Background.** Choose `pattern`, `cell`, `ang`, `glow`, `drift` and `blend` from the graphical style
+   and motifs: structured or infrastructure `grid`; data or science `dots`; security or compliance
+   `cross`; writing or docs `lines`; calm or minimal `none`. Angle and `cell` echo the motif (diagonal for
+   motion, wide cells for calm, dense for precision). `grid` at the starter's cell is a choice to justify,
+   not a default.
+4. **Distinctness check.** Compare the first skin against the starter `night` look and against the decks
+   in other repositories the coordinator names, if any: it differs in canvas hue, accent hue and at least
+   one of `pattern`, `cell` or `ang`. A GitHub-owned product with a green identity may keep green; it
+   still needs its own pattern, glows and type.
+5. **Moodboard.** Write `.cracktro-work/theme.md` (at most 20 lines): sources visited with links, the
+   hero hue and ramp with each hex's origin, canvas, pattern and motion choices with their reason, fonts
+   and licences, guideline rules followed, and what was rejected (for example "green grid: starter
+   default, not the brand"). Return it inline to the coordinator.
+
+Then build the skin (`brand.md`, `theme.md`): one skin derived from the research, first in `SKINS`, named
+after the product, plus band `THEME`s, tokens and loader colours that carry it.
 
 - Brand: `skin.base` and `skin.pal` set the dark canvas and glows, `skin.uiAccent` the chrome `--ui-accent`
   and title gradient hue; band accents come from `skin.accents`, matched to the semantic hues (`brand.md`),
@@ -481,15 +518,24 @@ after the product.
 - Fonts: use a sniffed family only when it is OFL or similarly licensed and you ship it with its licence
   under the deck's `fonts/`; otherwise keep Mona Sans and Monaspace.
 - Keep a neutral fallback skin (the starter's) second in `SKINS` for projectors and print.
-- Pattern from the motifs: structured or infrastructure `grid`; data or science `dots`; security or
-  compliance `cross`; writing or docs `lines`; calm or minimal `none`. Angle and `cell` echo the motif
-  (diagonal for motion, wide cells for calm).
-- One accent hue per band from the semantic hues; neutral canvas; titles `#f0f6fc` or a single-hue gradient.
+- Title, intro and finale bands carry the product's hero hue, not the starter's green; other bands take one
+  accent hue each, from the brand ramp where it fits and from the semantic hues where colour carries
+  meaning; neutral text; titles `#f0f6fc` or a single-hue gradient of the hero hue.
+- Make the background pattern vary with the brand too: the skin's `dark` layer sets the pattern for every
+  band unless a band's meaning calls for its own (for example `cross` on a security band).
 - A light deck only when the author chose `scheme: "light"`: put the brand in the skin's `light` layer (pale
   `base`, light `pal`, dark `accent[2]`), titles `#1f2328`, and the light palette (`brand.md`, `theme.md`
   Light decks and colour schemes). For `scheme: "auto"`, keep the brand in `dark` and check the derived light
   mode; add `light`, `lightThemes` or `lightTokens` where the derived colours miss the brand.
 - Check contrast with the `theme.md` command; never red against green for opposing states.
+- Verify with `theme.md` Verify: capture the title slide, one dark band and one light band in the new skin,
+  view them next to a starter capture and redo the palette or pattern when they read as the same deck.
+  Commit the skin and themes; reply with the moodboard and the captures' locations.
+
+### Synth designer
+
+A separate child, started after the theme commit is merged, with `context.md`'s sound mood and the
+moodboard's tone.
 
 Synth: the tutorial ships a declarative `CracktroDeck.synth` example; replace or
 adapt it to the context rather than assuming a silent starter. Prefer
