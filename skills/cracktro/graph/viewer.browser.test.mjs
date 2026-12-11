@@ -116,6 +116,30 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         const w = G.view(document.getElementById("b"), big);
         await new Promise(r => setTimeout(r, 100));
         out.webgl = { renderer: w.renderer, canvases: document.querySelectorAll("#b canvas").length };
+        {
+          w.focus(["n12"]);
+          await new Promise(r => setTimeout(r, 50));
+          const wc = w.camera(), wr = w.el.getBoundingClientRect(), sx = wr.width * .7, sy = wr.height * .6;
+          const world = c => [(sx - wr.width / 2) / c.k + c.x, (sy - wr.height / 2) / c.k + c.y];
+          let wheelLeaks = 0;
+          const wheelSpy = () => wheelLeaks++;
+          document.addEventListener("wheel", wheelSpy);
+          const wheel = (deltaY, target = w.el.querySelector("canvas")) => {
+            const e = new WheelEvent("wheel", { deltaY, deltaMode: 0, clientX: wr.left + sx, clientY: wr.top + sy, bubbles: true, cancelable: true });
+            target.dispatchEvent(e);
+            return e.defaultPrevented;
+          };
+          const prevented = Array.from({ length: 20 }, () => wheel(-1)).every(Boolean), zoomed = w.camera();
+          await new Promise(r => setTimeout(r, 550));
+          const settled = w.camera(), anchor = world(wc), after = world(zoomed);
+          const outPrevented = wheel(40), zoomedOut = w.camera();
+          const barPrevented = wheel(-20, w.el.querySelector(".cg-bar input"));
+          out.wheel = { prevented, outPrevented, inRatio: zoomed.k / wc.k, outRatio: zoomedOut.k / settled.k,
+            anchored: Math.hypot(anchor[0] - after[0], anchor[1] - after[1]) < 1e-6,
+            interrupted: Math.hypot(settled.x - zoomed.x, settled.y - zoomed.y, settled.k - zoomed.k) < 1e-6,
+            barIgnored: !barPrevented && w.camera().k === zoomedOut.k, leaks: wheelLeaks, unfocused: document.activeElement !== w.el };
+          document.removeEventListener("wheel", wheelSpy);
+        }
         const named = [], RealWorker = window.Worker;
         window.Worker = class extends RealWorker { constructor(u, o) { super(u, o); named.push(o?.name); } };
         const fBox = w.el.querySelector(".cg-find"), fq = fBox.querySelector("input[role=combobox]"), fOut = fBox.querySelector("small");
@@ -302,6 +326,12 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.equal(r.big.routing, "straight");
     assert.equal(r.big.nodes, 3000);
     assert.deepEqual(r.webgl, { renderer: "webgl", canvases: 2 });
+    assert.ok(Math.abs(r.wheel.inRatio - Math.exp(.03)) < 1e-9, "fine pixel trackpad deltas accumulate into zoom in");
+    assert.ok(Math.abs(r.wheel.outRatio - Math.exp(-.06)) < 1e-9, "positive trackpad deltas zoom out");
+    assert.deepEqual({ ...r.wheel, inRatio: undefined, outRatio: undefined }, {
+      prevented: true, outPrevented: true, inRatio: undefined, outRatio: undefined, anchored: true,
+      interrupted: true, barIgnored: true, leaks: 1, unfocused: true,
+    }, "hover scrolling anchors at the pointer, interrupts camera animation and stays inside the viewer; toolbar scrolling is untouched");
     assert.deepEqual(r.find, {
       hiddenBefore: true, corner: true, slash: true,
       many: { text: r.find.many.text, options: 8, expanded: "true", first: "n12", mark: "n12" },

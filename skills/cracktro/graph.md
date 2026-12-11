@@ -471,7 +471,10 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), full
   the toolbar.
 - **Captions** are for accessibility only: story and tour captions (and `caption(text)`) are announced in the
   viewer's `aria-live` region and returned by `describe()`, never drawn over the graph.
-- **Interaction:** drag to pan, wheel to zoom, double-click to fit, and click a node to select it and its neighbors.
+- **Interaction:** drag to pan, wheel to zoom (including macOS two-finger trackpad scrolling while hovering,
+  without clicking or holding a modifier), double-click to fit, and click a node to select it and its neighbors.
+  Scroll up to zoom in and down to zoom out around the pointer in both SVG and WebGL. Manual zoom interrupts
+  camera animations; chart scrolling does not reach the deck, and scrolling over the toolbar or search stays unchanged.
   A click (on a node or empty space) never captures the pointer: capture starts only once a press moves into a pan,
   and the pan ends when the mouse button is up, even if the release happened outside the page.
   With nothing selected, focused or hovered, every node and edge is drawn in its dimmed, unselected state, so only
