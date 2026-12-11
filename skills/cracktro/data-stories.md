@@ -129,6 +129,8 @@ For temporal charts, see the [research summary and offline demo](temporal-charts
 
 Each recipe lists its states in step order; one state is one presenter step. Recipes marked † have no gh-aw reference yet, so they are good candidates for a new slide. Recipes combine a technique, a visual narrative pattern and an animation (`visual-language.md`); classify the slide you build from one in its `#### Visualization` field.
 
+For source-code evolution, use the [Git history build recipe](git-history-visualization.md): compare module activity across milestones, then open a verified code diff.
+
 | Recipe | States (→ = next step) | gh-aw reference |
 |---|---|---|
 | **Distribution + median** | axes and bins → bars grow (staggered) → median and p90 ticks → origin split or highlight → takeaway annotation | `#how-prs-land`, `#how-workflows-evolve` (log bins, Mann–Whitney footnote) |
