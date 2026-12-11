@@ -114,7 +114,7 @@ them:
 
 ```bash
 brew install playwright-cli
-playwright-cli install-browser chromium
+playwright-cli install-browser chromium --with-deps
 ```
 
 Homebrew has disabled its `chromium` cask because it fails Gatekeeper checks.
