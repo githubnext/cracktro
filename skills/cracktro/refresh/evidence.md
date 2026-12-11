@@ -69,9 +69,11 @@ file (local git objects, else `gh api` raw) and compares each line. Drift, stale
 or missing evidence exits non-zero, including with `--json`; an empty deck
 reports zero checked. A missing layout is an error, never a fallback to
 a framework-specific deck path. ANSI highlighting codes in `lines` (`mechanics.md` "Agentic source highlighting")
-are ignored by the comparison. It only sees inline object literals: an excerpt held in
-a variable (`evidence: ev`) is not checked, so write
-`const ev = { evidence: {...} }.evidence;` when a slide reuses one.
+are ignored by the comparison. Evidence configs must be inline object literals:
+an excerpt held in a variable (`evidence: ev`) or passed as a variable
+(`CracktroDeck.evidence(cfg)`) now fails with the file and line instead of
+silently disappearing from the check. When a slide reuses an excerpt, keep its
+config literal inline, for example `const ev = { evidence: {...} }.evidence;`.
 
 ## 4. Re-pin (regenerate)
 

@@ -49,6 +49,24 @@ Phase 2 decides mode from inventory; record `inventory.json` `mode`.
   band plan (theme, question, 3 to 7 slides), deck arc and AW theses. Interactive: confirm with the user.
   Autopilot: state assumptions and continue.
 
+## Construction gates
+
+Before reporting the deck complete:
+
+1. For a public repository, include at least one measured data story and its
+   reproducible `refresh/<slug>.md` plan; show source excerpts separately from
+   measured figures.
+2. Run `story/rank.mjs` for every non-frozen slide, including the title and band
+   headers. Store each score at **80/100 or higher** in `<slides>` and revise any
+   lower-scoring slide before continuing.
+3. Run `story/check.mjs` and the evidence check. The story check enforces the
+   Rank threshold by default; `--no-rank` is an explicit, reported opt-out and
+   does not count as passing the Rank gate. Run `story/rank.mjs signals` to
+   verify cached Rank fingerprints are current.
+4. Report the minimum, median and all sub-80 slide ids, along with each measured
+   data source and snapshot. An empty evidence result is not a pass if any
+   evidence reference could not be parsed.
+
 ## Phases
 
 | # | Phase | Output |

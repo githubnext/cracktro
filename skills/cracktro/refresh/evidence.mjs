@@ -62,6 +62,39 @@ const literalEnd = (src, open) => {
   throw new Error(`unterminated evidence literal at offset ${open}`);
 };
 
+const maskNonCode = src => {
+  const chars = src.split("");
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    if (c === '"' || c === "'" || c === "`") {
+      const quote = c;
+      chars[i] = " ";
+      for (i++; i < chars.length; i++) {
+        if (chars[i] === "\n") continue;
+        const current = chars[i];
+        chars[i] = " ";
+        if (current === "\\") {
+          if (i + 1 < chars.length && chars[i + 1] !== "\n") chars[++i] = " ";
+        } else if (current === quote) break;
+      }
+    } else if (c === "/" && chars[i + 1] === "/") {
+      for (; i < chars.length && chars[i] !== "\n"; i++) chars[i] = " ";
+    } else if (c === "/" && chars[i + 1] === "*") {
+      chars[i] = " ";
+      chars[++i] = " ";
+      for (; i < chars.length; i++) {
+        if (chars[i] === "*" && chars[i + 1] === "/") {
+          chars[i] = " ";
+          chars[++i] = " ";
+          break;
+        }
+        if (chars[i] !== "\n") chars[i] = " ";
+      }
+    }
+  }
+  return chars.join("");
+};
+
 // The nested `source: {...}` literal of a generated-item config, as [start, end) offsets into its text.
 const sourceRange = text => {
   const m = /\bsource:\s*\{/.exec(text);
@@ -77,9 +110,17 @@ const filePin = (cfg, title) => {
   return { owner, repo, sha, path };
 };
 
-const findConfigs = src => {
+const findConfigs = (src, file) => {
   const out = [];
-  for (const m of src.matchAll(/(?:\bevidence:\s*|CracktroDeck\.evidence\(\s*)\{/g)) {
+  const code = maskNonCode(src);
+  const literalStarts = new Set([...code.matchAll(/(?:\bevidence\s*:\s*|CracktroDeck\s*\.\s*evidence\s*\(\s*)\{/g)].map(m => m.index));
+  const candidates = [...code.matchAll(/\b(?:CracktroDeck\s*\.\s*evidence\s*\(|evidence\s*:)/g)];
+  const invalid = candidates.filter(m => !literalStarts.has(m.index));
+  if (invalid.length) {
+    const lines = invalid.map(m => src.slice(0, m.index).split("\n").length);
+    throw new Error(`${file}:${lines.join(", ")}: unparsed evidence reference; evidence configs must be inline object literals`);
+  }
+  for (const m of code.matchAll(/(?:\bevidence\s*:\s*|CracktroDeck\s*\.\s*evidence\s*\(\s*)\{/g)) {
     const start = m.index + m[0].length - 1,
       end = literalEnd(src, start),
       text = src.slice(start, end);
@@ -182,7 +223,13 @@ if (!["check", "repin", "mine"].includes(mode)) {
 }
 const decks = new Map();
 for (const file of DECKS) decks.set(file, await readFile(file, "utf8"));
-const configs = [...decks].flatMap(([file, text]) => findConfigs(text).map(c => ({ ...c, deckFile: file, line: `${relative(layout.deck, file)}:${c.line}` })));
+let configs;
+try {
+  configs = [...decks].flatMap(([file, text]) => findConfigs(text, relative(layout.deck, file)).map(c => ({ ...c, deckFile: file, line: `${relative(layout.deck, file)}:${c.line}` })));
+} catch (error) {
+  console.error(`evidence check: ${error.message}`);
+  process.exit(1);
+}
 // Replaces [start, end) of an excerpt's file; callers go from the end of each file so earlier offsets stay valid.
 const splice = (c, text) => {
   const src = decks.get(c.deckFile);
