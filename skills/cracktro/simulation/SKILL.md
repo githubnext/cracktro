@@ -60,18 +60,17 @@ Worked example: `../starter/deck/feature-simulation.js`.
 ## Factorio as a design reference
 
 Factorio is a reference for explanatory techniques, not reusable content. Its
-[live tutorial simulations](https://factorio.com/blog/post/fff-361) and
-[main-menu scenes](https://factorio.com/blog/post/fff-362) show the value of
-letting a working system, rather than a static illustration, demonstrate a
-mechanism. Borrow that principle only: model the actual subject of the talk and
-make the cause and consequence legible.
+live tutorial simulations and main-menu scenes (Wube Software, Friday Facts
+nos. 361 and 362) show how a working system can demonstrate a mechanism better
+than a static illustration. Borrow that principle only: model the actual subject
+of the talk and make the cause and consequence legible.
 
 - Separate things moving through a system from the rules that control them.
   Factorio's train-stop example makes reservations and station capacity
-  visible before trains create a bottleneck ([FFF #361](https://factorio.com/blog/post/fff-361)).
+  visible before trains create a bottleneck (Friday Facts no. 361).
 - Explain the invariant behind an optimization before showing its outcome.
   Factorio's belt optimization describes when item spacing stays unchanged,
-  then how that permits less work per tick ([FFF #176](https://factorio.com/blog/post/fff-176)).
+  then how that permits less work per tick (Friday Facts no. 176).
   Treat its reported performance figures as that example's results, not
   general benchmarks.
 - Keep any model faithful to cited behavior or clearly mark it illustrative.
