@@ -560,6 +560,10 @@ properties on the `.cg` host (`--cg-bg`, `--cg-fg`, `--cg-node`, `--cg-stroke`, 
 renderers read the same variables. The default palette is Okabe-Ito, which stays distinguishable under the common
 color-vision deficiencies.
 
+The viewer and `slide()` never draw a card border or rounded frame around the graph: the `.cg` host is a borderless
+fill of `--cg-bg` (its only outline is the 2px keyboard focus ring). A slide that wants a framed card adds the border
+on its own container, for example `.my-graph { border: 1px solid #3d444d; border-radius: 16px; overflow: hidden; }`.
+
 ## Upgrading MSAGL
 
 1. Change `MSAGL_VERSION` (and, when needed, `ESBUILD_VERSION` or the `PINNED` transitive versions) in

@@ -31,7 +31,7 @@
     .ct.ct-graph { padding: 64px 80px 72px; gap: 22px; }
     .ct.ct-graph .cr-head { position: relative; z-index: 1; pointer-events: none; text-shadow: 0 2px 14px #000c; }
     .ct.ct-graph .cr-head h2 { font-size: 56px; }
-    .ct.ct-graph > .ct-graph-board { position: absolute; inset: 0; display: grid; min-height: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: none; }
+    .ct.ct-graph > .ct-graph-board { position: absolute; inset: 0; display: grid; min-height: 0; overflow: hidden; }
     /* the window-sized graph layer carries a near-opaque scrim: a darker ground and a faint backdrop grid, so the
        graph's edges are the only lines that read */
     .cg-screen[data-graph="feature-graph"] { background: #010409d0; }
@@ -48,7 +48,7 @@
       const wait = h("p", { class: "ct-graph-wait", role: "status" }, "Loading the graph viewer…");
       const host = h("div", { class: "ct-graph-host" }, wait);
       const header = head("Features · graphs", ["Draw ", em("thousands"), " of nodes, live"]);
-      const board = h("div", { class: "ct-demo ct-graph-board" }, host);
+      const board = h("div", { class: "ct-graph-board" }, host);
       const el = h("section", { class: "slide ct features ct-graph" }, board, header);
       /** @type {any} */
       let inner = null;
