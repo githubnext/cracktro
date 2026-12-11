@@ -7,10 +7,13 @@ notes for the full upgrade range.
 
 ## Recording a breaking change
 
-Add an entry under the release that introduces the break. Use `Unreleased` if
-no release tag has been assigned yet. Cover documented runtime and build APIs,
-CLI flags and commands, configuration and data formats, and other public
-contracts that existing decks or integrations depend on.
+Add new entries at the top of `Unreleased`. When the Release workflow cuts a
+tag, it runs `node skills/cracktro/release.mjs notes <tag>`, which renames that
+section to the tag and starts a new empty `Unreleased`. Entries therefore stay
+under the release that introduced them; a tagged release never has entries
+under `Unreleased`. Cover documented runtime and build APIs, CLI flags and
+commands, configuration and data formats, and other public contracts that
+existing decks or integrations depend on.
 
 Each entry should tell an upgrading agent:
 
@@ -37,6 +40,8 @@ literal even when they look like markup, plain text such as `"a < b"` is unaffec
 
 **How to verify:** `node <skill-dir>/verify/smoke.mjs <deck-url>` exits 0; on failure it now prints the
 page error (`Browser errors: …`) above the start-up timeout.
+
+## v0.3.0
 
 ### `verify/overflow.mjs` fails on text bleeding out of its box
 
@@ -74,30 +79,10 @@ first graph step: it is `"webgl"` on a capable browser, or `"svg"` with a fallba
 warning when unsupported. An explicit `"svg"` remains SVG, and `"auto"` chooses
 SVG for small graphs.
 
-### `scaffold.mjs --dir` must stay inside the repository or the temp folder
-
-**What broke and who is affected:** integrations that run
-`node <skill-dir>/scaffold.mjs --dir <path>` (or a layout `deck`) pointing
-outside the current repository root (`git rev-parse --show-toplevel`, or the
-working directory outside git) and outside the OS temp folder. The scaffold now
-exits 1 with `scaffold: deck directory … is outside the repository … and the
-temp folder …` and writes nothing. Absolute paths inside the repository are now
-honored as given; previously they were re-rooted under the repository (for
-example `--dir /abs/deck` wrote `<repo>/abs/deck`).
-
-**How to migrate:** run the scaffold from inside the repository that will hold
-the deck, or build the deck under the temp folder (`$TMPDIR`/`os.tmpdir()`) and
-copy it afterwards. Search CI and scripts for `scaffold.mjs --dir`. Nothing is
-regenerated for you.
-
-**How to verify:** `node <skill-dir>/scaffold.mjs --dir <deck>` succeeds for a
-deck inside the repository, and `--dir /outside/path` exits 1 without creating
-files.
-
 ### Slide animations loop eight times by default, configurable with `animationLoops`
 
 **What broke and who is affected:** decks that rely on the three-loop cap from
-the entry below. Infinite CSS and Web Animations in the current slide, and
+the v0.2.3 entry. Infinite CSS and Web Animations in the current slide, and
 `aw.process` / `aw.race`, now play **eight** iterations per visit before
 holding their last frame, so `flow.cycleIndex` reaches 7. The new
 `CracktroDeck.create({ animationLoops })` option sets the cap (a positive
@@ -119,6 +104,30 @@ clamps with `rg "3 \* (cycle|lap)" deck/`.
 `document.querySelector(".slide.active").getAnimations({ subtree: true })`
 reports `effect.getTiming().iterations` equal to `CracktroDeck.animationLoops()`
 (`8` by default; `Infinity` stays `Infinity`).
+
+## v0.2.5
+
+### `scaffold.mjs --dir` must stay inside the repository or the temp folder
+
+**What broke and who is affected:** integrations that run
+`node <skill-dir>/scaffold.mjs --dir <path>` (or a layout `deck`) pointing
+outside the current repository root (`git rev-parse --show-toplevel`, or the
+working directory outside git) and outside the OS temp folder. The scaffold now
+exits 1 with `scaffold: deck directory … is outside the repository … and the
+temp folder …` and writes nothing. Absolute paths inside the repository are now
+honored as given; previously they were re-rooted under the repository (for
+example `--dir /abs/deck` wrote `<repo>/abs/deck`).
+
+**How to migrate:** run the scaffold from inside the repository that will hold
+the deck, or build the deck under the temp folder (`$TMPDIR`/`os.tmpdir()`) and
+copy it afterwards. Search CI and scripts for `scaffold.mjs --dir`. Nothing is
+regenerated for you.
+
+**How to verify:** `node <skill-dir>/scaffold.mjs --dir <deck>` succeeds for a
+deck inside the repository, and `--dir /outside/path` exits 1 without creating
+files.
+
+## v0.2.3
 
 ### Slide animations loop at most three times
 
@@ -146,6 +155,8 @@ Runtime chrome outside slides is unchanged.
 **How to verify:** on a looping slide, after three cycles
 `document.querySelector(".slide.active").getAnimations({ subtree: true })`
 reports `effect.getTiming().iterations` of `3` and `playState` `"finished"`.
+
+## v0.2.1
 
 ### Story Rank needs full motion and the runtime's final-frame capture
 

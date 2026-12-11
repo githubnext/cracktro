@@ -3,13 +3,15 @@
 // installer recorded upstream provenance. Sources are authoritative inputs only: `gh skill install` front matter
 // (`metadata.github-repo`, `metadata.github-ref`) for an installed skill, the release tag for the runtime bundle.
 // A source checkout or a copy without that metadata is unversioned; never guess from HEAD or the latest release.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isMain } from "./is-main.mjs";
 
 export const CANONICAL_REPO = "githubnext/cracktro";
 export const RELEASE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const SKILL_FILE = join(dirname(fileURLToPath(import.meta.url)), "SKILL.md");
+export const RELEASE_NOTES_FILE = join(dirname(fileURLToPath(import.meta.url)), "release-notes.md");
 
 // The one runtime.js line a release stamps; unversioned sources keep `(null)`.
 const MARKER = /\(null\); \/\/ cracktro-release$/m;
@@ -63,3 +65,38 @@ export const describeRelease = release =>
   release.tag
     ? `cracktro ${release.tag} (${CANONICAL_REPO})`
     : `cracktro unversioned (${release.repo ? `installed from ${release.repo}${release.ref ? ` at ${release.ref}` : ""}, not a ${CANONICAL_REPO} release tag` : "no gh skill install metadata; a source checkout or vendored copy"}); canonical releases: https://github.com/${CANONICAL_REPO}/releases`;
+
+// release-notes.md with its `## Unreleased` entries filed under `## <tag>` and a fresh empty `## Unreleased` above
+// them, as the Release workflow does when it cuts a tag. An empty Unreleased section is left as is.
+export const cutReleaseNotes = (text, tag) => {
+  if (!RELEASE_TAG.test(tag)) throw new Error(`Expected a vMAJOR.MINOR.PATCH tag, got "${tag}"`);
+  const headings = [...text.matchAll(/^## (.+?)[ \t]*$/gm)];
+  const unreleased = headings.filter(m => m[1] === "Unreleased");
+  if (unreleased.length !== 1) throw new Error(`release notes need exactly one "## Unreleased" section, found ${unreleased.length}`);
+  if (headings.some(m => m[1] === tag)) throw new Error(`release notes already have a "## ${tag}" section`);
+  const start = unreleased[0].index;
+  const next = headings.find(m => m.index > start);
+  const body = text.slice(start + unreleased[0][0].length, next?.index ?? text.length);
+  if (!body.trim()) return text;
+  return `${text.slice(0, start)}## Unreleased\n\n## ${tag}${text.slice(start + unreleased[0][0].length)}`;
+};
+
+if (isMain(import.meta.url)) {
+  const [command, tag, file = RELEASE_NOTES_FILE] = process.argv.slice(2);
+  if (command !== "notes" || !tag) {
+    console.error("usage: node release.mjs notes <vMAJOR.MINOR.PATCH> [release-notes.md]");
+    process.exit(2);
+  }
+  try {
+    const text = readFileSync(file, "utf8");
+    const cut = cutReleaseNotes(text, tag);
+    if (cut === text) console.log(`release notes: no Unreleased entries to file under ${tag}`);
+    else {
+      writeFileSync(file, cut);
+      console.log(`release notes: filed Unreleased entries under ${tag}`);
+    }
+  } catch (error) {
+    console.error(`release notes: ${error.message}`);
+    process.exit(1);
+  }
+}
