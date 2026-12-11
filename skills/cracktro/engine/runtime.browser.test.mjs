@@ -256,6 +256,36 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(r.left, r.from + 1, "the next ↓ moves to the next band");
       assert.ok(r.rewarned, "coming back to the last example warns again");
     });
+    await t.test("←/→ across a band edge wiggle the dock arrow once before leaving the band", async () => {
+      const p = await page("tutorial?motion=off", 1600, 900);
+      const r = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck(), head = deck.list().find(s => s.header && deck.slides[s.index].band > 0);
+        document.body.classList.add("compact-nav");
+        const key = (k, repeat = false) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, repeat, bubbles: true, cancelable: true }));
+        const wig = label => document.querySelector(`.cr-arrows button[aria-label="${label}"]`).classList.contains("wiggle");
+        const band = () => deck.slides[deck.current()].band;
+        deck.go(head.index, { restart: true });
+        await deck.whenSettled();
+        const from = band();
+        key("ArrowLeft");
+        const left1 = { at: deck.current(), wiggle: wig("Previous slide") };
+        key("ArrowLeft", true);
+        const held = deck.current();
+        key("ArrowLeft");
+        await deck.whenSettled();
+        const left2 = { band: band(), at: deck.current() };
+        key("ArrowRight");
+        const right1 = { at: deck.current(), wiggle: wig("Next slide") };
+        key("ArrowRight");
+        await deck.whenSettled();
+        return { head: head.index, from, left1, held, left2, right1, right2: deck.current() };
+      });
+      assert.deepEqual(r.left1, { at: r.head, wiggle: true }, "the first ← on a band header stays and wiggles the previous arrow");
+      assert.equal(r.held, r.head, "a held ← does not skip the warning");
+      assert.equal(r.left2.band, r.from - 1, "the next ← enters the band above");
+      assert.deepEqual(r.right1, { at: r.left2.at, wiggle: true }, "the first → at the band's end stays and wiggles the next arrow");
+      assert.equal(r.right2, r.head, "the next → enters the band below");
+    });
     await t.test("opt-in reveal states follow deck steps, resets and reduced motion", async () => {
       for (const reduced of [false, true]) {
         const p = await page("?reveal=1&motion=on", 1600, 900,

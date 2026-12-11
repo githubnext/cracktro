@@ -1038,7 +1038,7 @@ grid, band, band header, main line, right arrow, down arrow, up arrow, page down
 
 [
   {"type":"text","text":"The stage shows a live map of this deck: one row per band, its themed header first, one square per slide, and small squares for examples hanging below their pattern. The steps trace each arrow from this slide."},
-  {"type":"table","caption":"Moving through the grid","columns":["Key","Goes to"],"rows":[["→","The next slide on this band's main line; after the last one, the next band's header"],["↓ or PgDn","The next band's header, skipping the rest of this band (inside a column, ↓ walks its examples first; PgDn always jumps)"],["↑ or PgUp","Back up to the same position in the band above"]]},
+  {"type":"table","caption":"Moving through the grid","columns":["Key","Goes to"],"rows":[["→","The next slide on this band's main line; after the last one, the first press wiggles the dock's next arrow as a warning and the next → goes to the next band's header (← at a band's start works the same way)"],["↓ or PgDn","The next band's header, skipping the rest of this band (inside a column, ↓ walks its examples first; PgDn always jumps)"],["↑ or PgUp","Back up to the same position in the band above"]]},
   {"type":"text","text":"From the first slide, one ↓ per band visits every band, while → walks every slide on the way. Read across, skim down."}
 ]
 
