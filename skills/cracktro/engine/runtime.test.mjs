@@ -529,6 +529,29 @@ test("math formulas parse to MathML trees with fractions, scripts, limits and gl
   for (const bad of ["(a", "a)", "x_", "", "a / / b"]) assert.throws(() => mathParse(bad), /CracktroDeck\.math/, bad);
 });
 
+const flock = new Function(`${source.slice(source.indexOf("  // mulberry32"), source.indexOf("  // Community grid fit:"))} return awFlock;`)();
+
+test("aw.flock lands every agent on its target, deterministically and without a DOM", () => {
+  const run = seed => {
+    const targets = Array.from({ length: 60 }, (_, i) => ({ x: 100 + (i % 12) * 40, y: 100 + Math.floor(i / 12) * 40, at: i * 10 }));
+    const seats = [];
+    const f = flock({ targets, width: 800, height: 400, separation: 40, seed, onSeat: b => seats.push(b.i) });
+    assert.equal(f.done, true);
+    f.reset();
+    assert.equal(f.seated, 0);
+    assert.ok(f.boids.every(b => b.x < 0 || b.x > 800 || b.y > 400));
+    for (let t = 0; !f.tick(t) && t < 20000; t += 1000 / 60);
+    assert.equal(f.seated, 60);
+    for (const b of f.boids) assert.deepEqual([b.x, b.y], [b.tx, b.ty]);
+    return seats.join();
+  };
+  assert.equal(run(3), run(3));
+  const f = flock({ targets: [{ x: 10, y: 10 }, { x: 50, y: 10 }], width: 100, height: 100 });
+  f.reset();
+  f.tick(0);
+  assert.equal(f.tick(5000), true);
+});
+
 const communityFit = new Function(`${source.slice(source.indexOf("  // Community grid fit:"), source.indexOf("  // Community (`aw.crew`"))} return awCommunityFit;`)();
 
 test("community wall grows avatars to fit, then keeps the minimum size and overlaps", () => {

@@ -928,6 +928,64 @@ declare namespace CracktroDeck {
     tick?(time: number): void;
   }
 
+  /** One agent of `aw.flock`: its target (`tx`, `ty`), position, velocity (px/s), release time (ms) and whether it has landed. */
+  interface AwBoid {
+    readonly i: number;
+    tx: number;
+    ty: number;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    at: number;
+    seated: boolean;
+  }
+
+  interface AwFlockOptions {
+    /** Where each agent lands, in the box's coordinates, and when it is released (ms after the first tick, default 0). */
+    targets: readonly { x: number; y: number; at?: number }[];
+    /** The box agents fly into; `reset()` spawns them just outside it. */
+    width: number;
+    height: number;
+    /** Edges agents spawn beyond, taken in turn by consecutive flights of `flight` agents (default bottom, left, right; 24). */
+    edges?: readonly ("bottom" | "left" | "right" | "top")[];
+    flight?: number;
+    /** How far outside the box agents spawn (px, default 120, plus up to 1.3x that at random). */
+    margin?: number;
+    /** Top speed (px/s, default 760), steering force (px/s^2, 2600) and the distance inside which agents slow down to land (px, 260). */
+    speed?: number;
+    force?: number;
+    slow?: number;
+    /** Personal space (px, default 46), neighbour radius for alignment (default max(2.2x separation, 90)) and the
+     * distance from the target over which separation and alignment fade out (default 4x separation). */
+    separation?: number;
+    neighbour?: number;
+    fade?: number;
+    /** Steering weights: seek the target (1), separation (1.8), heading alignment (0.7) and speed alignment (0.5). */
+    weights?: Partial<Record<"seek" | "separation" | "alignment" | "speed", number>>;
+    /** Seed of the spawn scatter (default 7). */
+    seed?: number;
+    /** Draw an agent after it moves (and when `reset()` spawns it). */
+    onMove?(b: AwBoid): void;
+    /** An agent landed on its target. */
+    onSeat?(b: AwBoid): void;
+  }
+
+  /** A seeded boids simulation with no DOM; it starts settled until `reset()`. */
+  interface AwFlock {
+    readonly boids: readonly AwBoid[];
+    readonly seated: number;
+    readonly done: boolean;
+    /** Spawn every agent outside the box and restart the release clock. */
+    reset(): void;
+    /** Advance by `dt` seconds at `ms` since the start (release times are compared with `ms`). */
+    step(ms: number, dt: number): void;
+    /** Advance to slide time `t` (ms) in 1/60 s steps; a gap over a second lands everyone. True once all have landed. */
+    tick(t: number): boolean;
+    /** Land every agent now. */
+    settle(): void;
+  }
+
   /** A concept slide: a kicker, a neutral problem line, the green answer line(s) and one live visual, moving horizontally. */
   interface AwConceptOptions extends Partial<Omit<Slide, "el">> {
     group: string;
@@ -1032,9 +1090,9 @@ declare namespace CracktroDeck {
     /** `clusters` (default): one tinted box per group, side by side; `rows`: one labelled row per group, top to bottom;
      * `community`: a README-style contributor wall, one labelled block of round avatars per group, top to bottom.
      * Community ignores `weight`, `colors`, `host`, `cols`, `stack` and `legend`; avatars keep at least `min` pixels and
-     * overlap when they would not fit, and their images load only on the first `reset()` or `tick()`. Rows slide in
-     * from alternating sides, top to bottom, while the group counts climb (from `tick()`); with reduced motion the wall
-     * is still and the counts full. */
+     * overlap when they would not fit, and their images load only on the first `reset()` or `tick()`. Members flock in
+     * (`aw.flock`) from the bottom, left and right edges in list order while the group counts climb (from `tick()`);
+     * with reduced motion the wall is still and the counts full. */
     layout?: "clusters" | "rows" | "community";
     /** Clusters: consecutive one-person groups share a column, stacked (default false). */
     stack?: boolean;
@@ -1228,6 +1286,8 @@ declare namespace CracktroDeck {
     who(p: AwWho, i?: number): AwWhoFace;
     /** A seeded random source (mulberry32) on [0, 1). */
     rand(seed: number): () => number;
+    /** Boids: agents fly in from the box edges to their targets, with separation, heading and speed alignment (see AwFlock). */
+    flock(o: AwFlockOptions): AwFlock;
     /** A horizontal, scrolling timeline of dated events with a big outlined month, stepped by the slide. */
     history(o: AwHistoryOptions): AwHistory;
     /** A GitHub Insights-style contribution grid (one square per day) that fills up to a date, e.g. following `history`'s `onProgress`. */

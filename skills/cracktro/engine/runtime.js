@@ -1571,6 +1571,172 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
+  // Flock (boids): agents released over time from the edges of a box steer to their own target while keeping apart
+  // from (separation), turning with (alignment) and matching the speed of (speed alignment) neighbours; the social
+  // forces fade near the target, so agents whose targets overlap still land. Pure state, no DOM: `onMove` and `onSeat`
+  // draw. Speeds are px/s, forces px/s^2 and times ms.
+  /** @param {CracktroDeck.AwFlockOptions} o @returns {CracktroDeck.AwFlock} */
+  const awFlock = o => {
+    const { targets, width, height, edges = ["bottom", "left", "right"], flight = 24, margin = 120, speed = 760, force = 2600, slow = 260, onMove, onSeat } = o;
+    const sep = o.separation ?? 46,
+      near = o.neighbour ?? Math.max(sep * 2.2, 90),
+      fade = o.fade ?? sep * 4;
+    const W = { seek: 1, separation: 1.8, alignment: 0.7, speed: 0.5, ...o.weights };
+    /** @type {CracktroDeck.AwBoid[]} */
+    const boids = targets.map((t, i) => ({ i, tx: t.x, ty: t.y, x: t.x, y: t.y, vx: 0, vy: 0, at: t.at ?? 0, seated: true }));
+    /** @type {Map<number, CracktroDeck.AwBoid[]>} */
+    const grid = new Map();
+    const cell = (/** @type {number} */ x, /** @type {number} */ y) => (Math.floor(y / near) + 512) * 4096 + Math.floor(x / near) + 512;
+    let seated = boids.length,
+      t0 = -1,
+      last = 0;
+    const seat = (/** @type {CracktroDeck.AwBoid} */ b) => {
+      b.seated = true;
+      b.x = b.tx;
+      b.y = b.ty;
+      b.vx = b.vy = 0;
+      seated++;
+      onSeat?.(b);
+    };
+    /** @param {number} ms @param {number} dt */
+    const step = (ms, dt) => {
+      grid.clear();
+      /** @type {CracktroDeck.AwBoid[]} */
+      const live = [];
+      for (const b of boids)
+        if (!b.seated && b.at <= ms) {
+          live.push(b);
+          const k = cell(b.x, b.y);
+          const c = grid.get(k);
+          if (c) c.push(b);
+          else grid.set(k, [b]);
+        }
+      for (const b of live) {
+        const dx = b.tx - b.x,
+          dy = b.ty - b.y,
+          d = Math.hypot(dx, dy),
+          sp = Math.hypot(b.vx, b.vy);
+        if (d < 1.5 && sp < 30) {
+          seat(b);
+          continue;
+        }
+        // Arrive: full speed far away, slowing inside `slow`.
+        const want = speed * Math.min(1, d / slow);
+        let fx = ((dx / (d || 1)) * want - b.vx) * W.seek * 6,
+          fy = ((dy / (d || 1)) * want - b.vy) * W.seek * 6;
+        const social = Math.min(1, Math.max(0, d / fade - 0.25));
+        if (social > 0) {
+          let sx = 0,
+            sy = 0,
+            ax = 0,
+            ay = 0,
+            as = 0,
+            m = 0;
+          const cx = Math.floor(b.x / near),
+            cy = Math.floor(b.y / near);
+          for (let oy = -1; oy <= 1; oy++)
+            for (let ox = -1; ox <= 1; ox++) {
+              const c = grid.get((cy + oy + 512) * 4096 + cx + ox + 512);
+              if (c)
+                for (const n of c) {
+                  if (n === b) continue;
+                  const ex = b.x - n.x,
+                    ey = b.y - n.y,
+                    e = Math.hypot(ex, ey);
+                  if (e >= near) continue;
+                  if (e < sep && e > 0) {
+                    sx += ((ex / e) * (sep - e)) / sep;
+                    sy += ((ey / e) * (sep - e)) / sep;
+                  }
+                  const ns = Math.hypot(n.vx, n.vy) || 1;
+                  ax += n.vx / ns;
+                  ay += n.vy / ns;
+                  as += ns;
+                  m++;
+                }
+            }
+          fx += sx * force * W.separation * social;
+          fy += sy * force * W.separation * social;
+          if (m) {
+            const al = Math.hypot(ax, ay) || 1,
+              s0 = sp || 1;
+            fx += ((ax / al) * s0 - b.vx) * W.alignment * 4 * social;
+            fy += ((ay / al) * s0 - b.vy) * W.alignment * 4 * social;
+            const ds = as / m - sp;
+            fx += (b.vx / s0) * ds * W.speed * 4 * social;
+            fy += (b.vy / s0) * ds * W.speed * 4 * social;
+          }
+        }
+        const f = Math.hypot(fx, fy);
+        if (f > force) {
+          fx *= force / f;
+          fy *= force / f;
+        }
+        b.vx += fx * dt;
+        b.vy += fy * dt;
+        const v = Math.hypot(b.vx, b.vy);
+        if (v > speed) {
+          b.vx *= speed / v;
+          b.vy *= speed / v;
+        }
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        onMove?.(b);
+      }
+    };
+    /** @type {CracktroDeck.AwFlock} */
+    const api = {
+      boids,
+      get seated() {
+        return seated;
+      },
+      get done() {
+        return seated === boids.length;
+      },
+      reset() {
+        const rnd = awRand(o.seed ?? 7);
+        t0 = -1;
+        seated = 0;
+        boids.forEach((b, k) => {
+          const edge = edges[Math.floor(k / Math.max(1, flight)) % edges.length];
+          const out = margin + rnd() * margin * 1.3;
+          if (edge === "bottom" || edge === "top") {
+            b.x = width / 2 + (rnd() - 0.5) * width * 0.5;
+            b.y = edge === "bottom" ? height + out : -out;
+          } else {
+            b.x = edge === "left" ? -out : width + out;
+            b.y = height * (0.25 + rnd() * 0.7);
+          }
+          const dx = b.tx - b.x,
+            dy = b.ty - b.y,
+            d = Math.hypot(dx, dy) || 1;
+          b.vx = (dx / d) * speed * 0.5 + (rnd() - 0.5) * 200;
+          b.vy = (dy / d) * speed * 0.5 + (rnd() - 0.5) * 200;
+          b.seated = false;
+          onMove?.(b);
+        });
+      },
+      settle() {
+        for (const b of boids) if (!b.seated) seat(b);
+      },
+      step(ms, dt) {
+        step(ms, dt);
+      },
+      tick(t) {
+        if (seated === boids.length) return true;
+        if (t0 < 0) t0 = last = t;
+        // A long gap (a still export runs the clock ahead, or the tab slept) lands everyone at once.
+        if (t - last > 1000) {
+          api.settle();
+          return true;
+        }
+        for (let dt = (t - last) / 1000; dt > 0; dt -= 1 / 60) step(t - t0, Math.min(dt, 1 / 60));
+        last = t;
+        return seated === boids.length;
+      },
+    };
+    return api;
+  };
   // Community grid fit: the largest avatar (min..max) whose rows hold every group stacked top to bottom; when even
   // `min` overflows, avatars keep `min` and overlap by shrinking the step between neighbours.
   /** @param {{ width: number, height: number, counts: readonly number[], head: number, gap: number, min: number, max: number }} o */
@@ -1623,22 +1789,26 @@
     const el = h("div", { class: "cw cw-comm" + (fit.overlap ? " cw-lap" : ""), style: `width:${width}px;height:${height}px;--sz:${size}px` });
     /** @type {HTMLImageElement[]} */
     const imgs = [];
-    // Entrance: row by row, top to bottom, each row slides in from alternating sides while the group count climbs.
-    const SLIDE = 700,
-      ROW = 110;
-    /** @type {{ span: HTMLElement, total: number, lands: number[] }[]} */
+    // Entrance: a flock (awFlock) from the bottom, left and right edges, released in list order; each member settles
+    // into its seat and the group count climbs as it does.
+    /** @type {HTMLElement[]} */
+    const cells = [];
+    /** @type {number[]} */
+    const groupOf = [];
+    /** @type {{ x: number, y: number, at: number }[]} */
+    const targets = [];
+    /** @type {{ span: HTMLElement, total: number, seated: number }[]} */
     const tallies = [];
+    const total = groups.reduce((a, g) => a + g.members.length, 0);
+    const RELEASE = Math.min(14, 2600 / Math.max(1, total));
     let top = 0,
-      n = 0,
-      at = 350;
+      n = 0;
     groups.forEach((g, gi) => {
       const c = g.color || "#4493f8";
       const span = h("span", {}, String(g.members.length));
-      el.append(h("div", { class: "cw-ch", style: `left:${left}px;top:${top}px;width:${blockW}px;--c:${c};--d:${at - 200}ms` }, h("b", {}, g.name), span));
+      el.append(h("div", { class: "cw-ch", style: `left:${left}px;top:${top}px;width:${blockW}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), span));
       top += HEAD;
       const rows = Math.ceil(g.members.length / cols);
-      /** @type {number[]} */
-      const lands = [];
       g.members.forEach((m, j) => {
         const f = awWho(m, n);
         let face;
@@ -1653,24 +1823,23 @@
         const r = Math.floor(j / cols),
           x = left + (j % cols) * step,
           y = top + r * step;
-        const d = Math.round(at + r * ROW);
-        lands.push(d + SLIDE * 0.5);
-        el.append(
-          h(
+        const a = h(
             "div",
             {
               class: "cw-a",
               style:
-                `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${c};--d:${d}ms;--dx:${r % 2 ? 120 : -120}px`,
+                `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${c}`,
               title: [f.label, f.sub].filter(Boolean).join(" · "),
             },
             face
-          )
-        );
+          );
+        el.append(a);
+        cells.push(a);
+        groupOf.push(gi);
+        targets.push({ x, y, at: n * RELEASE });
         n++;
       });
-      tallies.push({ span, total: g.members.length, lands });
-      at += rows * ROW + 250;
+      tallies.push({ span, total: g.members.length, seated: 0 });
       top += (rows ? (rows - 1) * step + size : 0) + gap;
     });
     let loaded = false;
@@ -1679,27 +1848,51 @@
       loaded = true;
       for (const img of imgs) if (img.dataset.src) img.src = img.dataset.src;
     };
-    let t0 = 0;
-    const count = (/** @type {number} */ ms) => {
+    const show = () => {
       for (const g of tallies) {
-        let k = 0;
-        while (k < g.total && g.lands[k] <= ms) k++;
-        const s = String(k);
+        const s = String(g.seated);
         if (g.span.textContent !== s) g.span.textContent = s;
       }
+    };
+    const flock = awFlock({
+      targets,
+      width,
+      height,
+      seed: o.seed,
+      separation: size * 1.15,
+      onMove(b) {
+        const a = cells[b.i].style;
+        a.opacity = "";
+        a.translate = `${(b.x - b.tx).toFixed(1)}px ${(b.y - b.ty).toFixed(1)}px`;
+        a.rotate = `${Math.max(-18, Math.min(18, b.vx * 0.03)).toFixed(1)}deg`;
+      },
+      onSeat(b) {
+        const a = cells[b.i].style;
+        a.translate = a.rotate = a.opacity = "";
+        tallies[groupOf[b.i]].seated++;
+      },
+    });
+    const settle = () => {
+      flock.settle();
+      show();
     };
     return {
       el,
       reset() {
         load();
-        t0 = 0;
-        count(reducedMotion() ? Infinity : 0);
+        if (reducedMotion()) return settle();
+        for (const g of tallies) g.seated = 0;
+        flock.reset();
+        // Waiting members stay hidden off-stage until their release.
+        for (const c of cells) c.style.opacity = "0";
+        show();
       },
       tick(t) {
         load();
-        if (reducedMotion()) return count(Infinity);
-        if (!t0) t0 = t;
-        count(t - t0);
+        if (reducedMotion()) return settle();
+        if (flock.done) return;
+        flock.tick(t);
+        show();
       },
     };
   };
@@ -2197,6 +2390,7 @@
       return awWho(p, i);
     },
     rand: awRand,
+    flock: awFlock,
     history: awHistory,
     activity: awActivity,
     crew: awCrew,
@@ -4060,11 +4254,8 @@
   .cw-a:hover { z-index: 1; scale: 1.5; box-shadow: 0 0 0 2px var(--ring), 0 0 0 4px var(--c); }
   .cw-af { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   .cw-af.eng svg { width: 56%; height: 56%; }
-  .active .cw-ch { animation: cw-in .7s cubic-bezier(.2,.9,.2,1) both var(--d); }
-  /* Rows glide in from alternating sides (no overshoot) and fade up. */
-  .active .cw-a { animation: cw-slide .7s cubic-bezier(.16,1,.3,1) both var(--d); }
-  @keyframes cw-slide { from { opacity: 0; translate: var(--dx) 0; } }
-  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span, .active .cw-ch, .active .cw-a { animation: none; } .cw-face, .cw-a { transition: none; } }
+  .active .cw-ch { animation: cw-in .7s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
+  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span, .active .cw-ch { animation: none; } .cw-face, .cw-a { transition: none; } }
   `);
 
   // ---------- opt-in HTML card connectors ----------
