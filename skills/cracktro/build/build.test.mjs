@@ -113,7 +113,7 @@ test("public API resolves host layout, enhances only output, and is idempotent",
 test("build/check warn on stale tour/band ids and source captions but still generate fresh output", async t => {
   const f = fixture(t);
   const deckSource = `
-    const BANDS = { retired: ["Retired", "", "deleted-header"] };
+    const BANDS = { retired: ["Retired", "", "deleted-header"], templated: { title: "Templated", id: "gone-header", icon: ICON } };
     const TOURS = {
       short: { slides: ["opening", "deleted-slide"], bands: ["intro", "deleted-band"] },
       aliases: { s: ["ending"], b: ["finale"] },
@@ -131,6 +131,7 @@ test("build/check warn on stale tour/band ids and source captions but still gene
   assert.match(warnings.join("\n"), /tour "short" names unknown band ids: deleted-band/);
   assert.match(warnings.join("\n"), /band "retired" names unknown header slide id: deleted-header/);
   assert.match(warnings.join("\n"), /band "retired" matches no slide/);
+  assert.match(warnings.join("\n"), /band "templated" names unknown header slide id: gone-header/);
   assert.match(warnings.join("\n"), /tour "computed" slides cannot be checked statically/);
   assert.match(warnings.join("\n"), /stale source captions\.js.*content[\\/]talk\.md.*scaffold\.mjs --reading/);
   assert.doesNotMatch(warnings.join("\n"), /tour "aliases"/);

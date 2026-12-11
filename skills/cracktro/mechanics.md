@@ -116,7 +116,7 @@ const BANDS = {
 ```
 
 The object key `build` is the slide `group` and theme key; the third tuple
-element is the generated **header slide id**, hence `#build-with-the-skill`,
+element (or `id` in the object form below) is the generated **header slide id**, hence `#build-with-the-skill`,
 not a second group. Without the third element, normal heading-slug id
 generation applies. Starter mappings are:
 
@@ -126,6 +126,32 @@ generation applies. Starter mappings are:
 | `build` | Build with the skill | `build-with-the-skill` |
 | `move` | Navigate | `navigate` |
 | `show` | Present | `present` |
+
+### Band header template
+
+Instead of hand-designing a band's title slide, give its `BANDS` entry as an
+object and the runtime renders the header from that context:
+
+```js
+const BANDS = {
+  guard: {
+    title: "The boundary",                 // required: large display title
+    subtitle: "Assume the agent is compromised, then prove the walls hold",
+    id: "the-boundary",                    // optional pinned header id
+    kicker: "Threat model",                // optional short theme label after "Part NN / NN"
+    question: "What can a compromised agent still reach?", // optional dramatic question
+    icon: "lock",                          // optional AW icon name (copilot, pr, issue, lock, shieldCheck, ...) or 24x24 SVG path strings
+  },
+};
+```
+
+Tuples and objects may be mixed. Unknown keys, an empty `title`, non-string
+text fields or an unknown icon name throw when the deck is created. The
+header uses the band theme's colours; the title shrinks (to 45% at most) until
+it fits its column above the tiles, and long subtitles and questions shrink
+with it, so supplied text never overlaps the tiles. Speaker notes say "Why:"
+followed by the subtitle and question. Keep titles short anyway: the fit is a
+safety net, not a reason to write sentences.
 
 This table maps names, not runtime ordering: inspect the starter's slide
 source for first appearances. The minimal starter uses a `story` group and

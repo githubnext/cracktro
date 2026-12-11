@@ -407,7 +407,9 @@ description:
   under a column head (below).
 - Each cluster is a band (`group`) with a header (`Band header (<band>):` in `slides`) naming the problem it
   solves; its `deck.json` arc states the band's theme, the dramatic question it opens and how its last slide
-  answers it, and its slides follow the shape for its size (`story-craft.md` §6 Band shape). Header titles render at about 150 px in a 960 px column: keep them to two or three short words
+  answers it, and its slides follow the shape for its size (`story-craft.md` §6 Band shape). Render the header with
+  the band header template (`mechanics.md` §Band header template): put the theme in `kicker`, the problem in
+  `subtitle` and the arc's dramatic question in `question`, instead of designing a custom header slide. Header titles render at about 150 px in a 960 px column: keep them to two or three short words
   (about 12 characters per line), e.g. "The pipeline", not "How a command runs". Inside a band, order AWs as a pipeline (intake before review before improvement) and, for more than
   6, make the strongest AW the column head (`key`) and hang the rest `under` it (`mechanics.md`).
   Band-header cards and the slide map use the normalized heading as their label, except that a heading longer

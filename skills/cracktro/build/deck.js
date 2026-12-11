@@ -168,11 +168,12 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
   const groups = new Map(Object.entries(metadata.groups).filter(([id]) => ids.has(id)));
   const headers = new Set();
   if (record(metadata.bands)) for (const [band, spec] of Object.entries(metadata.bands)) {
-    if (Array.isArray(spec) && typeof spec[2] === "string") {
-      if (!ids.has(spec[2])) warnings.push(`${source}: band "${band}" names unknown header slide id: ${spec[2]}`);
+    const id = Array.isArray(spec) ? spec[2] : record(spec) ? spec.id : undefined;
+    if (typeof id === "string") {
+      if (!ids.has(id)) warnings.push(`${source}: band "${band}" names unknown header slide id: ${id}`);
       else {
-        groups.set(spec[2], band);
-        headers.add(spec[2]);
+        groups.set(id, band);
+        headers.add(id);
       }
     }
   }
