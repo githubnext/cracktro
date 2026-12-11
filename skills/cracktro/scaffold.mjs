@@ -85,12 +85,18 @@ export function validateDeckSources(root, deckDir, slidesFile) {
     }
   }
   const scan = directory => {
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
-      if (entry.isSymbolicLink()) {
+    const visit = path => {
+      const stat = lstatSync(path);
+      if (stat.isSymbolicLink()) {
         throw new Error(`Cracktro source contains symbolic links: ${relative(repo, path)}`);
       }
-      if (entry.isDirectory()) scan(path);
+      if (stat.isDirectory()) {
+        for (const entry of readdirSync(path)) visit(join(path, entry));
+      }
+    };
+    for (const entry of readdirSync(directory)) {
+      const path = join(directory, entry);
+      visit(path);
     }
   };
   scan(deck);
