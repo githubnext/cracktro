@@ -49,6 +49,22 @@ talk content.
   Use repository-local config or per-commit `git -c user.name=... -c user.email=...`;
   never borrow another author's identity from Git history.
 
+## Construction gates
+
+Before calling a deck complete, run these gates in order:
+
+1. For a public repository, include at least one measured data story with a committed
+   `refresh/<slug>.md` plan; keep source excerpts distinct from measured figures.
+2. Run `story/rank.mjs` on every non-frozen slide, including the title and band
+   headers. Store every score at **80/100 or higher** in `<slides>`; lower scores
+   must be revised and ranked again.
+3. Run `story/check.mjs` and the evidence check. The story check enforces the
+   Rank threshold by default; `--no-rank` is an explicit, reported opt-out, not a
+   passing Rank gate. Use `story/rank.mjs signals` to verify stored-rank freshness.
+4. Report the minimum, median and any sub-80 slide ids, plus the measured-data
+   source and snapshot. Never describe a zero-item evidence check as a pass when
+   evidence references were not parsed.
+
 ## Repository context
 
 - Resolve the consuming repository rather than hard-coding its owner, slug,

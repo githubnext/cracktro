@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSlides } from "../build/slides.js";
-import { checkBandSlides, checkDossier, checkStories, checkVisualConsistency, defaultPaths, extractStories, load } from "./check.mjs";
+import { checkBandSlides, checkDossier, checkRanks, checkStories, checkVisualConsistency, defaultPaths, extractStories, load, publicDataWarnings, rankSummary } from "./check.mjs";
+import { RUBRIC } from "../build/rank.js";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 
@@ -18,7 +19,7 @@ test("CLI help works without a repository or deck and writes nothing", t => {
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, "");
     assert.match(result.stdout, /Usage: node <skill-dir>\/story\/check\.mjs/);
-    for (const option of ["--deck", "--inventory", "--visuals", "--slides", "--tours", "--mode", "--json", "--publish", "--help", "-h", "dir-or-file", "deck.json"]) {
+    for (const option of ["--deck", "--inventory", "--visuals", "--slides", "--tours", "--mode", "--no-rank", "--publish", "--json", "--help", "-h", "dir-or-file", "deck.json"]) {
       assert.ok(result.stdout.includes(option), option);
     }
     assert.deepEqual(readdirSync(root), []);
@@ -111,6 +112,35 @@ const errorsOf = mutate => {
 
 test("a complete dossier passes", () => {
   assert.deepEqual(checkDossier(valid()), []);
+});
+
+test("the construction gate requires a current Rank of at least 80 except on frozen slides", () => {
+  const slides = [
+    { id: "opening" },
+    { id: "low", rank: { rubric: RUBRIC, scores: { thesis: 2, arc: 2, focus: 2, encoding: 3, evidence: 2, voice: 3, memorability: 3 } } },
+    { id: "stale", rank: { rubric: RUBRIC - 1, scores: { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 } } },
+    { id: "locked", frozen: "reviewed record" },
+  ];
+  assert.deepEqual(checkRanks(slides), [
+    "#opening: missing Rank (run story/rank.mjs and store a score of at least 80)",
+    "#low: Rank 78.8 is below the required 80",
+    `#stale: stale Rank rubric ${RUBRIC - 1} (current rubric is ${RUBRIC})`,
+  ]);
+  assert.deepEqual(checkRanks([{ id: "passing", rank: { rubric: RUBRIC, scores: { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 } } }]), []);
+});
+
+test("public all-illustrative decks without refresh plans warn, and Rank reports aggregate scores", () => {
+  const illustrative = [{ story: { status: "illustrative" } }, { story: { status: "illustrative" } }];
+  assert.match(publicDataWarnings(illustrative, "PUBLIC", []).join("\n"), /entirely ILLUSTRATIVE and has no refresh\/\*\.md plan/);
+  assert.deepEqual(publicDataWarnings(illustrative, "PRIVATE", []), []);
+  assert.deepEqual(publicDataWarnings(illustrative, "PUBLIC", ["measured.md"]), []);
+  assert.deepEqual(publicDataWarnings([{ story: { status: "measured" } }], "PUBLIC", []), []);
+  const slides = [
+    { id: "low", rank: { rubric: RUBRIC, scores: { thesis: 2, arc: 2, focus: 2, encoding: 3, evidence: 2, voice: 3, memorability: 3 } } },
+    { id: "high", rank: { rubric: RUBRIC, scores: { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 } } },
+    { id: "frozen", frozen: "reviewed", rank: { rubric: RUBRIC, scores: {} } },
+  ];
+  assert.deepEqual(rankSummary(slides), { min: 78.8, median: 89.4, below: ["low"] });
 });
 
 test("causal claims need attributed impact evidence", () => {
@@ -467,6 +497,25 @@ test("default checks include refresh story blocks and --publish requires slide r
   assert.match(publish.stderr, /publication needs review\.stage "slide"/);
 });
 
+test("the Rank gate runs by default and --no-rank explicitly bypasses it", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-rank-gate-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  mkdirSync(join(root, "public", "talk"), { recursive: true });
+  writeFileSync(join(root, ".github", "cracktro.md"), "---\ndeck: public/talk\nslides: public/talk/slides.md\nserve: public\n---\n");
+  writeFileSync(join(root, "public", "talk", "slides.md"), [
+    "### Opening {#opening}", "", "#### Summary", "", "Open the story.", "", "#### Keywords", "", "opening", "",
+    "#### Captions", "", "- Open.", "- Welcome.", "",
+  ].join("\n"));
+  const run = (...args) => spawnSync(process.execPath, [here("./check.mjs"), ...args], { cwd: root, encoding: "utf8" });
+  const blocked = run();
+  assert.equal(blocked.status, 1, blocked.stdout + blocked.stderr);
+  assert.match(blocked.stderr, /#opening: missing Rank/);
+  const skipped = run("--no-rank");
+  assert.equal(skipped.status, 0, skipped.stdout + skipped.stderr);
+  assert.match(skipped.stdout, /Rank gate disabled by --no-rank/);
+});
+
 test("empty default dossier directories fall through to populated scratch stories", t => {
   const root = mkdtempSync(join(tmpdir(), "cracktro-scratch-stories-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -512,7 +561,7 @@ test("--deck selects standalone dossiers and validates bookend bands without a l
   };
   const inventoryFile = join(stories, "deck.json");
   writeFileSync(inventoryFile, JSON.stringify(inventory));
-  const run = (...args) => spawnSync(process.execPath, [here("./check.mjs"), "--deck", deck, ...args], { cwd: root, encoding: "utf8" });
+  const run = (...args) => spawnSync(process.execPath, [here("./check.mjs"), "--deck", deck, "--no-rank", ...args], { cwd: root, encoding: "utf8" });
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.ok(result.stdout.includes(`story sources: ${stories}`), result.stdout);
@@ -542,7 +591,7 @@ test("explicit dossier-only examples are independent of an unrelated host's cano
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".github"));
   writeFileSync(join(root, ".github", "cracktro.md"), `---\ndeck: talk\nslides: ${here("../build/fixtures/visual-slides.md")}\n---\n`);
-  const result = spawnSync(process.execPath, [here("./check.mjs"), here("./examples/")], { cwd: root, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [here("./check.mjs"), "--no-rank", here("./examples/")], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /5 dossier\(s\), 0 error\(s\)/);
   assert.doesNotMatch(result.stderr, /must be the only slide|names unknown slide id/);
@@ -701,7 +750,7 @@ test("--visuals prints only the visualization inventory; --json is parseable", (
   assert.equal(inv.mode, "experimental");
   assert.deepEqual(Object.keys(inv), ["mode", "total", "coverage", "frequency", "diversity", "unseen", "repetition", "tours", "warnings"]);
   assert.equal(run("--visuals", "--slides", slides, "--mode", "loud").status, 1);
-  const both = run("--inventory", "--json", "--slides", slides, "--tours", tours, here("../refresh/daily-improvers.md"));
+  const both = run("--inventory", "--json", "--no-rank", "--slides", slides, "--tours", tours, here("../refresh/daily-improvers.md"));
   assert.equal(both.status, 0, both.stderr);
   assert.deepEqual(Object.keys(JSON.parse(both.stdout)), Object.keys(inv), "--inventory --json keeps stdout a single JSON document");
   assert.match(both.stderr, /^\| slide \| band \|/m);

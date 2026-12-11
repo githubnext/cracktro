@@ -79,10 +79,21 @@ test("evidence repins the optional host test file, not a guessed docs spec", t =
 
 test("an empty host deck succeeds without bundled examples", t => {
   const f = fixture(t);
-  writeFileSync(join(f.root, "public", "talk", "deck.js"), "const slides = [];\n");
+  writeFileSync(join(f.root, "public", "talk", "deck.js"), 'const slides = []; // evidence: ignored\nconst note = "CracktroDeck.evidence(config)";\n');
   const result = f.run();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /0 passed, 0 failed, 0 checked/);
+});
+
+test("evidence fails with a file and line when a non-literal config is present", t => {
+  const f = fixture(t);
+  for (const source of ["CracktroDeck.evidence(config);\n", "const slide = { evidence: getEvidence() };\n"]) {
+    writeFileSync(join(f.root, "public", "talk", "deck.js"), source);
+    const result = f.run();
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /evidence check: deck\.js:1: unparsed evidence reference/);
+    assert.match(result.stderr, /must be inline object literals/);
+  }
 });
 
 test("evidence checks and repins excerpts in a split deck's slide files, leaving deck.js alone", t => {

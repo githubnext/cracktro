@@ -11,10 +11,12 @@
 //   --json           print the visualization inventory as JSON instead of Markdown; stdout holds only that JSON
 //                    (the dossier table and summary go to stderr)
 // Visualization inventory warnings print as "warning: visual: ..." and never fail the run.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
+import { RUBRIC, total as rankTotal } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { isMain } from "../is-main.mjs";
 import { inventory as staleInventory, loadConfig as loadStalenessConfig, table as stalenessTable } from "../staleness/staleness.mjs";
@@ -443,11 +445,12 @@ export function checkVisualConsistency(dossiers, slides) {
 const VALUE_FLAGS = ["--deck", "--slides", "--tours", "--mode"];
 
 function parseArgs(argv) {
-  const opts = { inventory: false, visuals: false, json: false, publish: false, deck: "", slides: "", tours: "", mode: "", paths: [] };
+  const opts = { inventory: false, visuals: false, json: false, noRank: false, publish: false, deck: "", slides: "", tours: "", mode: "", paths: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") opts.help = true;
     else if (a === "--inventory" || a === "--visuals" || a === "--json" || a === "--publish") opts[a.slice(2)] = true;
+    else if (a === "--no-rank") opts.noRank = true;
     else if (VALUE_FLAGS.includes(a)) {
       const value = argv[++i];
       if (!value || value.startsWith("--")) throw new Error(`${a} needs a value`);
@@ -480,7 +483,68 @@ function visualSource(opts) {
   if (!opts.slides && !opts.deck && !layout) return { skip: missing };
   const file = opts.slides ? resolve(opts.slides) : opts.deck ? join(resolve(opts.deck), "slides.md") : layout.slides;
   const deck = opts.deck ? resolve(opts.deck) : opts.slides ? undefined : layout?.deck;
-  return { file, slides: loadSlides(file), mode: opts.mode || layout?.visualization || "editorial", deck, staleness: layout?.staleness };
+  if (!opts.slides && !opts.deck && !existsSync(file)) return { skip: `slides file not found: ${file}` };
+  return { file, slides: loadSlides(file), mode: opts.mode || layout?.visualization || "editorial", deck, root: layout?.root, staleness: layout?.staleness };
+}
+
+export function checkRanks(slides) {
+  const errors = [];
+  for (const slide of slides) {
+    if (slide.frozen) continue;
+    const rank = slide.rank;
+    if (!rank) {
+      errors.push(`#${slide.id}: missing Rank (run story/rank.mjs and store a score of at least 80)`);
+      continue;
+    }
+    if (rank.rubric !== RUBRIC) {
+      errors.push(`#${slide.id}: stale Rank rubric ${rank.rubric} (current rubric is ${RUBRIC})`);
+      continue;
+    }
+    const score = rankTotal(rank.scores);
+    if (score < 80) errors.push(`#${slide.id}: Rank ${score} is below the required 80`);
+  }
+  return errors;
+}
+
+export function publicDataWarnings(dossiers, visibility, refreshPlans) {
+  if (visibility !== "PUBLIC" || !dossiers.length || refreshPlans.length) return [];
+  if (!dossiers.every(({ story }) => story?.status === "illustrative")) return [];
+  return ["PUBLIC deck is entirely ILLUSTRATIVE and has no refresh/*.md plan; include measured data or confirm the deck remains private"];
+}
+
+function repositoryVisibility(root) {
+  try {
+    execFileSync("git", ["remote", "get-url", "origin"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return { visibility: null };
+  }
+  try {
+    const visibility = execFileSync("gh", ["repo", "view", "--json", "visibility", "--jq", ".visibility"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+    return { visibility };
+  } catch (error) {
+    const detail = error.stderr?.toString().trim() || error.message;
+    return { visibility: null, warning: `public-deck check skipped: cannot read repository visibility (${detail})` };
+  }
+}
+
+function refreshPlans(root) {
+  const dir = join(root, "refresh");
+  return existsSync(dir) && statSync(dir).isDirectory() ? readdirSync(dir).filter(file => file.endsWith(".md")) : [];
+}
+
+export function rankSummary(slides) {
+  const scores = slides.filter(slide => !slide.frozen && slide.rank?.rubric === RUBRIC).map(slide => rankTotal(slide.rank.scores)).sort((a, b) => a - b);
+  const median = scores.length
+    ? scores.length % 2
+      ? scores[(scores.length - 1) / 2]
+      : Math.round(((scores[scores.length / 2 - 1] + scores[scores.length / 2]) / 2) * 10) / 10
+    : null;
+  const below = slides.filter(slide => !slide.frozen && slide.rank?.rubric === RUBRIC && rankTotal(slide.rank.scores) < 80).map(slide => slide.id);
+  return { min: scores.length ? scores[0] : null, median, below };
 }
 
 // Slide staleness inventory (../staleness.md): stalest first, independent of Story Rank. Never fails the run.
@@ -522,6 +586,7 @@ Without paths, discover host dossiers from the layout, deck/stories or scratch s
   --tours FILE     JSON object mapping tour names to arrays of slide ids
   --mode MODE      analytical, editorial or experimental (default: layout or editorial)
   --publish        Require every story to have slide-stage review before publication
+  --no-rank        Skip the default Rank >= 80 gate (prints an explicit notice)
   --json           Print visualization inventory as JSON; other output goes to stderr
   -h, --help       Show this help without reading a deck layout
 
@@ -561,7 +626,7 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   }
   // A deck inventory also checks band membership and the title/finale against the canonical slides.
   let source = null;
-  if (opts.inventory || opts.slides || opts.deck || checkBands || loaded.dossiers.some(d => d.story?.visualization !== undefined)) {
+  if (opts.inventory || opts.slides || opts.deck || checkBands || (!opts.noRank && !opts.visuals) || loaded.dossiers.some(d => d.story?.visualization !== undefined)) {
     try {
       source = visualSource(opts);
       if (source.skip) {
@@ -574,8 +639,19 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
       source = null;
     }
   }
+  const info = opts.json ? console.error : console.log;
+  let ranks;
   if (source) {
     res.warnings.push(...checkVisualConsistency(loaded.dossiers, source.slides));
+    if (!opts.noRank) {
+      errors.push(...checkRanks(source.slides));
+      ranks = rankSummary(source.slides);
+    }
+    if (source.root && loaded.dossiers.length) {
+      const { visibility, warning } = repositoryVisibility(source.root);
+      if (warning) console.warn(`warning: ${warning}`);
+      res.warnings.push(...publicDataWarnings(loaded.dossiers, visibility, refreshPlans(source.root)));
+    }
     if (checkBands) {
       const bands = checkBandSlides(loaded.deck, source.slides);
       errors.push(...bands.errors);
@@ -583,7 +659,8 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
     }
   }
   // With --json, stdout holds only the visualization inventory JSON; everything else goes to stderr.
-  const info = opts.json ? console.error : console.log;
+  if (opts.noRank) info("notice: Rank gate disabled by --no-rank");
+  if (ranks) info(`story ranks: min ${ranks.min ?? "n/a"}, median ${ranks.median ?? "n/a"}, sub-80 ${ranks.below.length ? ranks.below.map(id => `#${id}`).join(", ") : "none"}`);
   if (!paths.length) info("note: no host story dossiers configured; set layout `stories` or pass dossier paths (bundled examples are not checked)");
   else if (!loaded.deck) info("note: deck-wide checks skipped (no deck.json supplied)");
   if (opts.inventory && res.inventory.length) {

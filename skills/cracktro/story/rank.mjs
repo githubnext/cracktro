@@ -3,6 +3,7 @@ import { isMain } from "../is-main.mjs";
 // Cracktro story rank: turns extracted slide records into review signals, validates judged rubric scores, ranks
 // slides by storytelling quality and stores the ranks in the slides file. Usage and rubric: ../story-rank.md.
 //   node rank.mjs signals --extract extract.json [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
+//   node rank.mjs signals --url <deck> [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
 //   node rank.mjs rank --records records.json [--scores scores.json] [--worst 10] [--all] [--json out.json] [--slides FILE]
 //   node rank.mjs store --records records.json --scores scores.json [--date YYYY-MM-DD] [--slides FILE]
 // Exit 0 ok, 1 invalid input, 2 tool error.
@@ -16,6 +17,43 @@ import { parseSlides } from "../build/slides.js";
 import { CRITERIA, RUBRIC, formatRank, total } from "../build/rank.js";
 
 export { CRITERIA, RUBRIC, total };
+
+export function rankingURL(value) {
+  const url = new URL(value);
+  if (!["http:", "https:", "file:"].includes(url.protocol)) throw new Error("Deck URL must use http:, https: or file:.");
+  const modes = new Set(["kiosk", "sound", "cc", "voice", "embed", "presenter", "motion"]);
+  for (const key of modes) url.searchParams.delete(key);
+  url.searchParams.set("motion", "1");
+  url.hash = url.hash.slice(1).split("&").filter((part, i) => {
+    if (i === 0 && !part.includes("=")) return true;
+    try { return !modes.has(decodeURIComponent(part.split("=")[0])); } catch { return true; }
+  }).join("&");
+  return url.href;
+}
+
+export async function extractURL({ url, timeout = 10000, chromium }) {
+  const target = rankingURL(url);
+  if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
+  const { loadPlaywright, launchBrowser } = await import("../verify/shoot.mjs");
+  chromium ||= await loadPlaywright();
+  const browser = await launchBrowser(chromium);
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    page.setDefaultTimeout(timeout);
+    const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout });
+    if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
+    await page.waitForFunction(() => window.CracktroDeck?.deck());
+    await page.addScriptTag({ path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
+    const records = await page.evaluate(() => window.CracktroRank.extract());
+    if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
+    return records;
+  } finally {
+    await browser.close();
+  }
+}
 
 const words = t => (t ? String(t).trim().split(/\s+/).filter(Boolean).length : 0);
 const tokens = t => new Set(String(t).toLowerCase().match(/[a-z0-9]{4,}/g) || []);
@@ -254,18 +292,20 @@ export function table(rows) {
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));
 
-export function main(argv = process.argv.slice(2), log = console.log) {
+export async function main(argv = process.argv.slice(2), log = console.log) {
   const [cmd, ...rest] = argv;
   const { values: o } = parseArgs({
     args: rest,
-    options: { extract: { type: "string" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
+    options: { extract: { type: "string" }, url: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
   });
   const file = o.slides ?? loadLayout().slides;
   const load = () => parseSlides(readFileSync(file, "utf8"), String(file));
   if (cmd === "signals") {
-    if (!o.extract) throw new Error("signals needs --extract FILE");
+    if (!!o.extract === !!o.url) throw new Error("signals needs exactly one of --extract FILE or --url URL");
     const deck = o.deck ? readFileSync(o.deck, "utf8") : deckSource(loadLayout().deck);
-    const extract = read(o.extract),
+    const timeout = Number(o.timeout);
+    if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer");
+    const extract = o.extract ? read(o.extract) : await extractURL({ url: o.url, timeout }),
       invalid = extractErrors(extract);
     if (invalid.length) {
       for (const e of invalid) log(`invalid extract: ${e}`);
@@ -315,13 +355,13 @@ export function main(argv = process.argv.slice(2), log = console.log) {
     if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
     return 0;
   }
-  log("usage: rank.mjs signals --extract FILE [--out FILE] [--fresh] [--slides FILE] [--deck FILE] | rank --records FILE [--scores FILE] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE [--date YYYY-MM-DD] [--slides FILE]");
+  log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | rank --records FILE [--scores FILE] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE [--date YYYY-MM-DD] [--slides FILE]");
   return cmd ? 1 : 0;
 }
 
 if (isMain(import.meta.url)) {
   try {
-    process.exitCode = main();
+    process.exitCode = await main();
   } catch (e) {
     console.error(`story rank: ${e.message}`);
     process.exitCode = 2;
