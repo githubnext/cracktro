@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { Script } from "node:vm";
 import { lintSource } from "../verify/arrows.mjs";
 import { edgeRoute, layoutDiagram, mapPath, pathSegments, pointAlong, run, toJs, toLayout, toSvg } from "./diagram.mjs";
 import { Graph, msagl } from "./layout.mjs";
@@ -40,6 +41,26 @@ test("layoutDiagram is deterministic and returns slide-pixel boxes inside the fr
   assert.ok(verify.lx > 0 && verify.ly > 0);
   assert.deepEqual(a.groups.map(g => g.group), ["client", "data"]);
   assert.deepEqual(a.diagnostics, []);
+});
+
+test("nested diagram clusters are scaled, framed in SVG and included in layout-only output", () => {
+  const spec = JSON.parse(readFileSync(new URL("./clusters-example.json", import.meta.url), "utf8"));
+  const D = layoutDiagram(spec);
+  const clusters = new Map(D.clusters.map(c => [c.id, c]));
+  assert.equal(D.clusters.length, spec.clusters.length);
+  for (const n of D.nodes) {
+    const c = clusters.get(n.parent);
+    assert.ok(c && n.x >= c.x && n.y >= c.y && n.x + n.w <= c.x + c.w && n.y + n.h <= c.y + c.h, `${n.id} fits in ${n.parent}`);
+  }
+  for (const c of D.clusters.filter(c => c.parent)) {
+    const p = clusters.get(c.parent);
+    assert.ok(c.x >= p.x && c.y >= p.y && c.x + c.w <= p.x + p.w && c.y + c.h <= p.y + p.h, `${c.id} fits in ${c.parent}`);
+  }
+  const layoutText = toLayout(D);
+  const layout = new Function(`return ${layoutText.slice(layoutText.indexOf("\n") + 1)}`)();
+  assert.deepEqual(layout.clusters, D.clusters);
+  assert.match(toSvg(D), /class="dia-cluster-label"/);
+  assert.throws(() => layoutDiagram({ ...spec, placement: "fixed" }), /fixed placement does not support clusters/);
 });
 
 test("directed edges end at their target with a head aligned to the shaft, and the emitted snippet passes the arrow linter", () => {
@@ -255,8 +276,9 @@ test("fixed routing CLI previews and bakes routes, but does not bake failed rout
 test("the #feature-diagram starter slide bakes the current layout of graph/feature-diagram.json", () => {
   const spec = JSON.parse(readFileSync(new URL("./feature-diagram.json", import.meta.url), "utf8"));
   const slide = readFileSync(new URL("../starter/deck/feature-diagram.js", import.meta.url), "utf8");
+  new Script(slide, { filename: "feature-diagram.js" });
   const D = layoutDiagram(spec);
   assert.deepEqual(D.diagnostics, [], "the spec fits its frame without warnings");
   assert.equal(D.engine.routing, "bundled");
-  assert.ok(slide.includes(toLayout(D, "graph/feature-diagram.json")), "re-run: node graph/diagram.mjs graph/feature-diagram.json --emit layout, and replace L in starter/deck/feature-diagram.js");
+  assert.ok(slide.replaceAll("\r\n", "\n").includes(toLayout(D, "graph/feature-diagram.json")), "re-run: node graph/diagram.mjs graph/feature-diagram.json --emit layout, and replace L in starter/deck/feature-diagram.js");
 });

@@ -76,6 +76,34 @@ CracktroDeck.slide(G.slide({
 }));
 ```
 
+## Clusters
+
+Use `clusters` to make nested MSAGL subgraphs. A cluster has a unique `id`, an optional display `label`, and an optional
+`parent` cluster id; nodes use `parent` to select their containing cluster. Edges continue to name leaf-node ids, so
+MSAGL routes edges that cross cluster boundaries as part of the parent graph. Layout JSON and packed `.cgl` both carry
+`clusters: [{ id, parent?, label, x, y, w, h }]`, and the viewer draws their frames in SVG and WebGL.
+
+```json
+{
+  "clusters": [
+    { "id": "factory", "label": "Factory" },
+    { "id": "repo-a", "parent": "factory", "label": "Repository A" },
+    { "id": "repo-b", "parent": "factory", "label": "Repository B" }
+  ],
+  "nodes": [
+    { "id": "people", "parent": "repo-a" },
+    { "id": "runner", "parent": "repo-b" }
+  ],
+  "edges": [["people", "runner"]]
+}
+```
+
+`graph/clusters-example.json` is a runnable three-repository example:
+`node <skill-dir>/graph/layout.mjs <skill-dir>/graph/clusters-example.json --out clusters.layout.cgl`.
+`graph/diagram.mjs` accepts the same hierarchy for automatic placement and includes frames in its JSON, SVG, and
+layout-only output. Fixed placement is for authored rectangles and does not accept clusters. MSAGL exposes clusters as
+nested `Graph` nodes; there is no separate `Subgraph` class or caller-created cluster-boundary port in the pinned API.
+
 The slide lays out, or loads, its graph on first entry, shows a status line while it works, and cancels the worker if
 you leave first. When a neighbouring slide is shown it fetches the data ahead of time, and it releases its WebGL
 viewer once you move two slides away (see Loading). Story steps take part in deck navigation: Next advances the step before the slide changes, and

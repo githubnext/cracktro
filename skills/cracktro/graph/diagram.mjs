@@ -9,7 +9,7 @@
 // JS object literal, for a slide that draws its own cards and connectors; js prints a ready-made CracktroDeck `s(...)`
 // SVG expression; svg writes a standalone preview to look at before baking.
 //
-// Spec: { title, placement: "auto" | "fixed", nodes: [id | { id, label, shape, group, x, y, w, h, step, lit, class }],
+// Spec: { title, placement: "auto" | "fixed", clusters: [{ id, label, parent? }], nodes: [id | { id, label, shape, group, parent, x, y, w, h, step, lit, class }],
 //         edges: [[source, target, label?] | { source, target, label, step, lit, class, directed }], directed,
 //         options: { algorithm, routing, direction, nodeSep, layerSep, shape, padding, minWidth, minHeight, simplify, edgePadding, edgeSeparation,
 //                    arrowLength, fontSize, charWidth, lineHeight },
@@ -154,9 +154,9 @@ function crossesBox(a, b, { x, y, w, h }) {
 
 /**
  * Spec (see the header) -> { format, version, title, frame, viewBox, scale, fontSize, edgeFontSize, lineHeight, box,
- * nodes: [{ id, label, lines, shape, x, y, w, h, cx, cy, rx?, group?, class?, step?, lit? }],
+ * nodes: [{ id, label, lines, shape, x, y, w, h, cx, cy, rx?, group?, parent?, class?, step?, lit? }],
  * edges: [{ source, target, d, shaft, head?, start, end, startAngle, endAngle, length, segments, label?, lx?, ly?,
- * class?, step?, lit? }], groups: [{ group, x, y, w, h }],
+ * class?, step?, lit? }], clusters: [{ id, parent?, label, x, y, w, h }], groups: [{ group, x, y, w, h }],
  * engine, diagnostics }. All coordinates are slide pixels inside the frame (0, 0)-(frame.w, frame.h).
  * `measure(text, px) -> { w, h }` replaces the character estimate (for example a canvas measure in a browser).
  */
@@ -189,9 +189,10 @@ export function layoutDiagram(spec, { measure } = {}) {
   const noEllipse = (shape, where) => { if (shape !== "ellipse") return shape; diagnostics.push(`${where}: ellipse drawn as round (avoid ellipses on slides)`); return "round"; };
   if (opts.shape) opts.shape = noEllipse(opts.shape, "options.shape");
   const nodesIn = fixed ? spec.nodes : (spec.nodes || []).map(n => n && typeof n === "object" && n.shape ? { ...n, shape: noEllipse(n.shape, `node ${n.id}`) } : n);
+  if (fixed && spec.clusters?.length) throw new Error("fixed placement does not support clusters; use automatic placement");
   const L = fixed
     ? Graph.routeFixedSync(msagl(), { nodes: nodesIn, edges: spec.edges, directed: spec.directed }, opts)
-    : Graph.layoutSync(msagl(), { nodes: nodesIn, edges: spec.edges || [], directed: spec.directed }, opts);
+    : Graph.layoutSync(msagl(), { nodes: nodesIn, clusters: spec.clusters, edges: spec.edges || [], directed: spec.directed }, opts);
   diagnostics.push(...L.diagnostics);
   if (!spec.title) diagnostics.push("no title: give the diagram a title for its accessible name");
   const pad = frame.pad || 0, bb = L.bbox;
@@ -214,6 +215,7 @@ export function layoutDiagram(spec, { measure } = {}) {
     if (!fixed && n.shape === "box") o.rx = r1(3 * k);
     if (n.shape === "round") o.rx = r1(Math.min(n.h / 2, 12) * k);
     if (n.group != null) o.group = n.group;
+    if (n.parent != null) o.parent = n.parent;
     if (x?.class) o.class = String(x.class);
     if (x?.step != null) o.step = x.step;
     if (x?.lit != null) o.lit = litSteps(x.lit);
@@ -234,6 +236,12 @@ export function layoutDiagram(spec, { measure } = {}) {
     if (x?.class) o.class = String(x.class);
     if (x?.step != null) o.step = x.step;
     if (x?.lit != null) o.lit = litSteps(x.lit);
+    return o;
+  });
+  const clusters = (L.clusters || []).map(c => {
+    const [x, y] = at([c.x, c.y]);
+    const o = { id: c.id, label: c.label, x: r1(x), y: r1(y), w: r1(c.w * k), h: r1(c.h * k) };
+    if (c.parent != null) o.parent = c.parent;
     return o;
   });
 
@@ -263,7 +271,7 @@ export function layoutDiagram(spec, { measure } = {}) {
     format: FORMAT, version: VERSION, title: spec.title || "", frame: { w: frame.w, h: frame.h }, viewBox: `0 0 ${frame.w} ${frame.h}`,
     scale: Math.round(k * 1000) / 1000, fontSize: r1(fontSize * k), edgeFontSize: r1(fontSize * 0.85 * k), lineHeight: options.lineHeight,
     box: { x: r1(ox), y: r1(oy), w: r1(bb.w * k), h: r1(bb.h * k) },
-    nodes, edges, groups,
+    nodes, edges, clusters, groups,
     engine: { name: "msagl", version: L.engine.version, algorithm: L.engine.algorithm, routing: L.engine.routing }, diagnostics,
   };
 }
@@ -288,6 +296,9 @@ function textLines(lines, x, y, px, lh) {
 export function tree(D, prefix = "dia") {
   const p = prefix;
   const step = o => ({ ...(o.step != null ? { "data-step": o.step } : {}), ...(o.lit ? { "data-lit": o.lit } : {}) });
+  const clusters = (D.clusters || []).map(c => ["g", { class: `${p}-cluster`, "data-id": c.id },
+    ["rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: 6 }],
+    ...(c.label ? [["text", { class: `${p}-cluster-label`, x: c.x + 8, y: c.y + 13 }, c.label]] : [])]);
   const edges = D.edges.map(e => {
     // --len (the arc length) lets slide CSS draw the edge on with stroke-dasharray.
     const kids = [["path", { class: `${p}-e`, d: e.d, style: `--len: ${e.length}` }]];
@@ -302,6 +313,7 @@ export function tree(D, prefix = "dia") {
     return ["g", { class: cls(`${p}-node`, n.group != null && `${p}-g-${slug(n.group)}`, n.class), "data-id": n.id, ...step(n) }, ...kids];
   });
   return ["svg", { class: p, viewBox: D.viewBox, role: "img", "aria-label": D.title || "Diagram" },
+    ...(clusters.length ? [["g", { class: `${p}-clusters` }, ...clusters]] : []),
     ["g", { class: `${p}-edges` }, ...edges], ["g", { class: `${p}-nodes` }, ...nodes]];
 }
 
@@ -323,13 +335,14 @@ export function toJs(D, prefix = "dia", source = "") {
 /**
  * Positions and routes only, as a JS object literal to paste into a slide's build(): the slide draws its own cards,
  * connectors and labels from it. nodes: { [id]: { x, y, w, h, cx, cy, step?, class? } }; edges: [{ from, to, d, head?,
- * length, start, mid, end, startAngle, midAngle, endAngle, label?, step?, class? }] in a w x h frame.
+ * length, start, mid, end, startAngle, midAngle, endAngle, label?, step?, class? }], clusters: [{ id, parent?, label, x, y, w, h }] in a w x h frame.
  */
 export function toLayout(D, source = "") {
   const lit = o => `{ ${Object.entries(o).map(([k, v]) => `${key(k)}: ${JSON.stringify(v)}`).join(", ")} }`;
   const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
   const nodes = D.nodes.map(n => `    ${key(n.id)}: ${lit(pick(n, ["x", "y", "w", "h", "cx", "cy", "step", "class"]))},`);
   const edges = D.edges.map(e => `    ${lit({ from: e.source, to: e.target, ...pick(e, ["d", "head", "length", "start", "mid", "end", "startAngle", "midAngle", "endAngle", "label", "step", "class"]) })},`);
+  const clusters = (D.clusters || []).map(c => `    ${lit(pick(c, ["id", "parent", "label", "x", "y", "w", "h"]))},`);
   return `// cracktro-layout: ${D.engine.algorithm}/${D.engine.routing}, scale ${D.scale}; generated by graph/diagram.mjs${source ? ` from ${source}` : ""}; edit the spec and re-run, never the coordinates
 ` +
     `{
@@ -341,7 +354,7 @@ ${nodes.join("\n")}
   edges: [
 ${edges.join("\n")}
   ],
-}
+${clusters.length ? `  clusters: [\n${clusters.join("\n")}\n  ],\n` : ""}}
 `;
 }
 
@@ -350,6 +363,7 @@ const esc = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 export function toSvg(D, prefix = "dia") {
   const p = prefix;
   const css = `.${p}{background:#0d1117;font-family:ui-sans-serif,system-ui,sans-serif}.${p}-e{fill:none;stroke:#8b949e;stroke-width:2}.${p}-h{fill:none;stroke:#8b949e;stroke-width:2;stroke-linejoin:round}` +
+    `.${p}-cluster rect{fill:#161b22;fill-opacity:.3;stroke:#8b949e;stroke-opacity:.7;stroke-width:1.5;stroke-dasharray:6 4}.${p}-cluster-label{fill:#e6edf3;font-size:12px}` +
     `.${p}-s{fill:#161b22;stroke:#58a6ff;stroke-width:2}.${p}-t{fill:#e6edf3;font-size:${D.fontSize}px;text-anchor:middle;dominant-baseline:central}` +
     `.${p}-el{fill:#8b949e;font-size:${D.edgeFontSize}px;text-anchor:middle;dominant-baseline:central}`;
   const emit = node => {

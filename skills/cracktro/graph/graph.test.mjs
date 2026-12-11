@@ -79,6 +79,38 @@ test("layoutSync lays out a labelled DAG with arrows, curves and stable keys", (
   assert.throws(() => Graph.layoutSync(msagl(), graph, { direction: "UP" }), /unknown direction/);
 });
 
+test("nested clusters contain their nodes, route cross-cluster edges, and survive packed layouts", () => {
+  const graph = JSON.parse(readFileSync(new URL("./clusters-example.json", import.meta.url), "utf8"));
+  const layout = Graph.layoutSync(msagl(), graph, graph.options);
+  const clusters = new Map(layout.clusters.map(c => [c.id, c]));
+  const contains = (outer, inner) => inner.x >= outer.x - 0.1 && inner.y >= outer.y - 0.1
+    && inner.x + inner.w <= outer.x + outer.w + 0.1 && inner.y + inner.h <= outer.y + outer.h + 0.1;
+  assert.equal(layout.clusters.length, graph.clusters.length);
+  for (const n of layout.nodes) {
+    const c = clusters.get(n.parent);
+    assert.ok(c && contains(c, { x: n.x - n.w / 2, y: n.y - n.h / 2, w: n.w, h: n.h }), `${n.id} fits in ${n.parent}`);
+  }
+  for (const c of layout.clusters.filter(c => c.parent)) assert.ok(contains(clusters.get(c.parent), c), `${c.id} fits in ${c.parent}`);
+  assert.ok(layout.edges.every(e => e.arrow && /^M/.test(e.d)), "cross-cluster routes retain their arrow tips");
+  assert.equal(Graph.isStale(layout, graph, graph.options), false);
+  const packed = Graph.decodeLayout(Graph.encodeLayout(layout));
+  assert.deepEqual(packed.clusters, layout.clusters);
+  assert.deepEqual(packed.nodes.map(n => n.parent), layout.nodes.map(n => n.parent));
+  assert.equal(Graph.isStale(layout, { ...graph, nodes: graph.nodes.map(n => n.id === "runner" ? { ...n, parent: "web-repo" } : n) }, graph.options), true);
+  assert.throws(() => Graph.routeFixedSync(msagl(), graph), /fixed routing does not support clusters/);
+});
+
+test("normalize diagnoses invalid cluster parents without leaving cyclic hierarchy", () => {
+  const g = Graph.normalize({
+    clusters: [{ id: "a", parent: "b" }, { id: "b", parent: "a" }, { id: "orphan" }],
+    nodes: [{ id: "n", parent: "missing" }], edges: [],
+  });
+  assert.ok(g.diagnostics.some(d => /cyclic parent/.test(d)));
+  assert.ok(g.diagnostics.some(d => /unknown parent missing/.test(d)));
+  assert.ok(g.clusters.every(c => !c.parent || g.clusters.some(p => p.id === c.parent)));
+  assert.equal(g.nodes[0].parent, undefined);
+});
+
 test("host MSAGL routing modes pass through to layout and produce packed layouts and tours", () => {
   const base = msagl(), seen = [];
   const host = {

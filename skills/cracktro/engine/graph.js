@@ -56,16 +56,30 @@
   const r2 = v => Math.round(v * 100) / 100;
 
   // ---------------------------------------------------------------------------------------------------- normalize
-  /** Loose input -> { nodes, edges, directed, diagnostics }. Accepts { nodes, edges }, { edges } or [[a, b], ...]. */
+  /** Loose input -> { nodes, clusters, edges, directed, diagnostics }. Accepts { nodes, clusters, edges }, { edges } or [[a, b], ...]. */
   function normalize(input) {
     const diagnostics = [];
     const src = Array.isArray(input) ? { edges: input } : input || {};
     const directed = src.directed !== false;
-    const nodes = [], byId = new Map();
+    const nodes = [], byId = new Map(), clusters = [], clusterById = new Map();
+    const addCluster = (c) => {
+      const o = typeof c === "object" && c ? c : { id: c };
+      const id = o.id == null ? "" : String(o.id);
+      if (!id) { diagnostics.push("cluster without an id dropped"); return; }
+      if (clusterById.has(id)) { diagnostics.push(`duplicate cluster ${id} merged`); Object.assign(clusterById.get(id), cleanCluster(o, id)); return; }
+      const clean = cleanCluster(o, id);
+      clusterById.set(id, clean); clusters.push(clean);
+    };
+    const cleanCluster = (o, id) => {
+      const c = { id, label: o.label == null ? id : String(o.label) };
+      if (o.parent != null) c.parent = String(o.parent);
+      return c;
+    };
     const add = (n) => {
       const o = typeof n === "object" && n ? n : { id: n };
       const id = o.id == null ? "" : String(o.id);
       if (!id) { diagnostics.push("node without an id dropped"); return; }
+      if (clusterById.has(id)) { diagnostics.push(`node ${id} conflicts with a cluster id and was dropped`); return; }
       if (byId.has(id)) { diagnostics.push(`duplicate node ${id} merged`); Object.assign(byId.get(id), clean(o, id)); return; }
       const c = clean(o, id);
       byId.set(id, c); nodes.push(c);
@@ -73,6 +87,7 @@
     const clean = (o, id) => {
       const c = { id, label: o.label == null ? id : String(o.label) };
       if (o.group != null) c.group = String(o.group);
+      if (o.parent != null) c.parent = String(o.parent);
       if (o.color) c.color = String(o.color);
       if (o.shape) c.shape = SHAPES.includes(o.shape) ? o.shape : (diagnostics.push(`node ${id}: unknown shape ${o.shape}`), "box");
       if (o.w > 0) c.w = +o.w;
@@ -90,7 +105,29 @@
       }
       return c;
     };
+    if (src.clusters != null && !Array.isArray(src.clusters)) diagnostics.push("clusters must be an array");
+    for (const c of Array.isArray(src.clusters) ? src.clusters : []) addCluster(c);
     for (const n of src.nodes || []) add(n);
+    for (const c of clusters) {
+      if (byId.has(c.id)) { diagnostics.push(`cluster ${c.id} conflicts with a node id and was dropped`); clusterById.delete(c.id); continue; }
+      if (c.parent && !clusterById.has(c.parent)) {
+        diagnostics.push(`cluster ${c.id}: unknown parent ${c.parent}; placed at root`);
+        delete c.parent;
+      }
+    }
+    for (const n of nodes) if (n.parent && !clusterById.has(n.parent)) {
+      diagnostics.push(`node ${n.id}: unknown parent ${n.parent}; placed at root`);
+      delete n.parent;
+    }
+    for (const c of clusters) {
+      if (!clusterById.has(c.id) || !c.parent) continue;
+      let parent = c.parent, cycle = false;
+      while (parent) {
+        if (parent === c.id) { cycle = true; break; }
+        parent = clusterById.get(parent)?.parent;
+      }
+      if (cycle) { diagnostics.push(`cluster ${c.id}: cyclic parent ${c.parent}; placed at root`); delete c.parent; }
+    }
     const edges = [];
     for (const e of src.edges || []) {
       const o = Array.isArray(e) ? { source: e[0], target: e[1], label: e[2] } : e || {};
@@ -107,7 +144,7 @@
       if (o.directed != null) c.directed = !!o.directed;
       edges.push(c);
     }
-    return { nodes, edges, directed, diagnostics };
+    return { nodes, clusters: clusters.filter(c => clusterById.has(c.id)), edges, directed, diagnostics };
   }
 
   // ------------------------------------------------------------------------------------------------------ choices
@@ -211,10 +248,12 @@
       // Media fields are appended only when present, so keys of graphs without them are unchanged.
       g.nodes.map(n => {
         const k = [n.id, n.label, nv(n.group), nv(n.color), nv(n.shape), nv(n.w), nv(n.h), nv(n.data)];
+        if (n.parent) k.push(n.parent);
         if (n.image || n.icon || n.evidence) k.push(nv(n.image), nv(n.icon), nv(n.evidence));
         return k;
       }),
       g.edges.map(e => [e.source, e.target, nv(e.label), nv(e.group), nv(e.directed)]),
+      ...(g.clusters.length ? [g.clusters.map(c => [c.id, nv(c.parent), c.label])] : []),
       layoutOptions(opts)]));
   }
   /** True when `layout` was not computed from `graph` (with the layout's own stored options unless `opts` is given). */
@@ -298,6 +337,7 @@
   function routeFixedSync(M, input, opts = {}) {
     if (!M?.routeEdges) throw new Error("CracktroGraph.routeFixedSync: the vendored MSAGL routing API is not loaded");
     if (!Array.isArray(input?.nodes) || !Array.isArray(input.edges)) throw new Error("fixed routing needs nodes and edges arrays");
+    if (input.clusters?.length || input.nodes.some(n => n?.parent != null)) throw new Error("fixed routing does not support clusters");
     const boxes = new Map();
     for (const n of input.nodes) {
       if (typeof n?.id !== "string" || !n.id.trim()) throw new Error("fixed routing: every node needs a nonempty string id");
@@ -330,9 +370,22 @@
     const algorithm = boxes ? "fixed" : chooseAlgorithm(g, opts.algorithm || "auto");
     const routing = boxes ? opts.routing : chooseRouting(g, algorithm, opts.routing || "auto", M.EdgeRoutingMode);
     const graph = new M.Graph("g"), gg = new M.GeomGraph(graph);
+    const clusterGraphs = new Map(), clusterGeoms = new Map();
+    const addClusterGraph = (c) => {
+      if (clusterGraphs.has(c.id)) return clusterGraphs.get(c.id);
+      const parent = c.parent ? addClusterGraph(g.clusters.find(x => x.id === c.parent)) : graph;
+      const subgraph = new M.Graph(c.id);
+      parent.addNode(subgraph);
+      const geom = new M.GeomGraph(subgraph);
+      clusterGraphs.set(c.id, subgraph);
+      clusterGeoms.set(c.id, geom);
+      return subgraph;
+    };
+    for (const c of g.clusters) addClusterGraph(c);
     const gnodes = new Map();
     for (const n of g.nodes) {
-      const node = graph.addNode(new M.Node(n.id)) || graph.findNode(n.id);
+      const node = new M.Node(n.id);
+      (n.parent ? clusterGraphs.get(n.parent) : graph).addNode(node);
       const gn = new M.GeomNode(node);
       const box = boxes?.get(n.id);
       gn.boundaryCurve = box
@@ -378,7 +431,39 @@
         const missing = gedges.filter(e => !e.curve).length;
         if (missing) throw new Error(`fixed routing: ${missing} of ${gedges.length} edges were not routed (${routing}); give the boxes more clearance, lower edgePadding, or try spline`);
       }
-    } else M.layoutGeomGraph(gg, token);
+    } else {
+      M.layoutGeomGraph(gg, token);
+      if (g.clusters.length) {
+        const depth = c => c.parent ? 1 + depth(g.clusters.find(p => p.id === c.parent)) : 0;
+        const ordered = [...g.clusters].sort((a, b) => depth(b) - depth(a));
+        for (const c of ordered) {
+          const children = [
+            ...g.nodes.filter(n => n.parent === c.id).map(n => gnodes.get(n.id)),
+            ...g.clusters.filter(child => child.parent === c.id).map(child => clusterGeoms.get(child.id)),
+          ];
+          const boxes = children.map(child => child instanceof M.GeomGraph ? child.boundingBox : child.boundaryCurve.boundingBox);
+          if (!boxes.length) continue;
+          const x0 = Math.min(...boxes.map(b => b.left)), x1 = Math.max(...boxes.map(b => b.right));
+          const y0 = Math.min(...boxes.map(b => b.bottom)), y1 = Math.max(...boxes.map(b => b.top));
+          const geom = clusterGeoms.get(c.id), bounds = geom.boundingBox;
+          const delta = new M.Point(bounds.center.x - (x0 + x1) / 2, bounds.center.y - (y0 + y1) / 2);
+          for (const n of g.nodes.filter(n => n.parent === c.id)) gnodes.get(n.id).translate(delta);
+          for (const child of g.clusters.filter(child => child.parent === c.id)) clusterGeoms.get(child.id).translate(delta);
+          const pad = Math.max(10, (opts.fontSize || 14) * 0.5);
+          const label = (opts.measure || estimateText)(c.label, opts.fontSize || 14);
+          const width = Math.max(x1 - x0, label.w) + pad * 2;
+          const center = bounds.center;
+          geom.boundingBox = M.Rectangle.mkPP(
+            new M.Point(center.x - width / 2, y0 + delta.y - pad),
+            new M.Point(center.x + width / 2, y1 + delta.y + pad + label.h),
+          );
+        }
+        for (const ge of gedges) ge.requireRouting();
+        gg.pumpTheBoxToTheGraphWithMargins();
+        if (routing === "none") for (const ge of gedges) ge.curve = null;
+        else M.routeEdges(gg, gedges, token);
+      }
+    }
 
     const nodes = g.nodes.map(n => {
       const c = gnodes.get(n.id).center;
@@ -386,11 +471,18 @@
       const o = { id: n.id, x: box ? box.x + n.w / 2 : r2(c.x), y: box ? box.y + n.h / 2 : r2(-c.y),
         w: n.w, h: n.h, shape: box ? "box" : shapeOf(n, opts), label: n.label };
       if (n.group != null) o.group = n.group;
+      if (n.parent != null) o.parent = n.parent;
       if (n.color) o.color = n.color;
       if (n.data !== undefined) o.data = n.data;
       if (n.image) o.image = n.image;
       if (n.icon) o.icon = n.icon;
       if (n.evidence) o.evidence = n.evidence;
+      return o;
+    });
+    const clusters = g.clusters.map(c => {
+      const b = clusterGeoms.get(c.id).boundingBox;
+      const o = { id: c.id, label: c.label, x: r2(b.left), y: r2(-b.top), w: r2(b.width), h: r2(b.height) };
+      if (c.parent != null) o.parent = c.parent;
       return o;
     });
     const edges = g.edges.map((e, i) => {
@@ -402,19 +494,19 @@
       if (e.group != null) o.group = e.group;
       return o;
     });
-    const bb = bounds(nodes, edges);
+    const bb = bounds(nodes, edges, clusters);
     const engine = { name: "msagl", version: MSAGL_VERSION, algorithm, routing, ms: Date.now() - t0 };
-    if (boxes) return { engine, bbox: bb, nodes, edges, diagnostics: g.diagnostics };
+    if (boxes) return { engine, bbox: bb, nodes, edges, clusters, diagnostics: g.diagnostics };
     const unrouted = routing === "none" ? 0 : gedges.filter(ge => !ge.curve).length;
     const diagnostics = unrouted ? [...g.diagnostics, `${unrouted} of ${gedges.length} edges were not routed and are drawn as straight center lines (${routing} routing failed${routing === "bundled" ? "; keep edgePadding below nodeSep / 2, see microsoft/msagljs#179" : ""})`] : g.diagnostics;
     return {
       format: FORMAT, version: FORMAT_VERSION, key, options: layoutOptions(opts),
       engine,
-      directed: g.directed, bbox: bb, nodes, edges, diagnostics,
+      directed: g.directed, bbox: bb, nodes, edges, clusters, diagnostics,
     };
   }
 
-  function bounds(nodes, edges) {
+  function bounds(nodes, edges, clusters = []) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of nodes) {
       // A media node's label hangs below it (nodeDecor), so fitted views keep it on screen.
@@ -422,6 +514,7 @@
       x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2 + below);
     }
     for (const e of edges || []) for (const [x, y] of pathPoints(e.d, 2)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    for (const c of clusters) { x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x + c.w); y1 = Math.max(y1, c.y + c.h); }
     if (!isFinite(x0)) return { x: 0, y: 0, w: 0, h: 0 };
     return { x: r2(x0), y: r2(y0), w: r2(x1 - x0), h: r2(y1 - y0) };
   }
@@ -1095,6 +1188,8 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
 .cg>svg,.cg>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cg .cg-e{fill:none;stroke:var(--cg-edge);stroke-opacity:var(--cg-edge-opacity);vector-effect:non-scaling-stroke;stroke-width:1.25}
 .cg .cg-a{fill:var(--cg-edge);fill-opacity:var(--cg-edge-opacity)}
+.cg .cg-cluster{fill:var(--cg-node);fill-opacity:.12;stroke:var(--cg-stroke);stroke-opacity:.55;stroke-dasharray:5 4;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.cg .cg-cluster-label{fill:var(--cg-fg);font:11px var(--cg-font);opacity:.75;pointer-events:none}
 .cg .cg-n{fill:var(--cg-node);stroke:var(--g,var(--cg-stroke));stroke-width:1.5;vector-effect:non-scaling-stroke}
 .cg .cg-t{fill:var(--cg-fg);font-size:14px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .cg .cg-et{fill:var(--cg-fg);font-size:12px;text-anchor:middle;dominant-baseline:central;opacity:.8;pointer-events:none;paint-order:stroke;stroke:var(--cg-bg);stroke-width:3px}
@@ -1705,7 +1800,11 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       const g = svgEl("g");
       const svg = svgEl("svg", { "aria-hidden": "true" }, g);
       const mk = (tag, attrs, parent, ...kids) => { const e = svgEl(tag, attrs, ...kids); parent.appendChild(e); return e; };
-      const defs = mk("defs", {}, g), ge = mk("g", {}, g), ga = mk("g", {}, g), gn = mk("g", {}, g), gt = mk("g", {}, g);
+      const defs = mk("defs", {}, g), gc = mk("g", {}, g), ge = mk("g", {}, g), ga = mk("g", {}, g), gn = mk("g", {}, g), gt = mk("g", {}, g);
+      for (const c of L.clusters || []) {
+        const rect = mk("rect", { class: "cg-cluster", x: c.x, y: c.y, width: c.w, height: c.h, rx: 6 }, gc);
+        if (c.label) mk("text", { class: "cg-cluster-label", x: c.x + 8, y: c.y + 13, textContent: c.label }, gc);
+      }
       // One pattern per image URL: the node's own fill shows until (or unless) the image loads, and the image is
       // cover-cropped to the node's box and clipped by its shape. SVG images need no CORS.
       const pats = new Map();
@@ -1766,7 +1865,13 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
       if (!gl) return null;
       const overlay = h("canvas", { "aria-hidden": "true" });
       const ctx = overlay.getContext("2d");
-      host.prepend(canvas, overlay);
+      const clusterGroup = svgEl("g");
+      for (const c of L.clusters || []) {
+        clusterGroup.appendChild(svgEl("rect", { class: "cg-cluster", x: c.x, y: c.y, width: c.w, height: c.h, rx: 6 }));
+        if (c.label) clusterGroup.appendChild(svgEl("text", { class: "cg-cluster-label", x: c.x + 8, y: c.y + 13, textContent: c.label }));
+      }
+      const clusterSvg = svgEl("svg", { "aria-hidden": "true", class: "cg-cs", style: { pointerEvents: "none" } }, clusterGroup);
+      host.prepend(clusterSvg, canvas, overlay);
       const css = root.getComputedStyle(host);
       const probe = h("canvas").getContext("2d");
       const rgb = (c, fallback = [0.5, 0.5, 0.5]) => {
@@ -1885,7 +1990,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       const dpr = () => Math.min(root.devicePixelRatio || 1, 2);
       return {
         canvas,
-        resize() { const d = dpr(); for (const c of [canvas, overlay]) { c.width = Math.round(W * d); c.height = Math.round(H * d); } },
+        resize() { const d = dpr(); for (const c of [canvas, overlay]) { c.width = Math.round(W * d); c.height = Math.round(H * d); } clusterSvg.setAttribute("viewBox", `0 0 ${r2(W)} ${r2(H)}`); },
         theme() {
           readColors(); edgeColors(); fillStrokes();
           if (!lost) { gl.bindBuffer(gl.ARRAY_BUFFER, B.nc); gl.bufferSubData(gl.ARRAY_BUFFER, 0, nC); }
@@ -1905,6 +2010,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         },
         draw() {
           if (lost) return;
+          clusterGroup.setAttribute("transform", `translate(${r2(W / 2 - cam.x * cam.k)},${r2(H / 2 - cam.y * cam.k)}) scale(${cam.k})`);
           gl.viewport(0, 0, canvas.width, canvas.height);
           gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
           gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -1919,7 +2025,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           gl.drawArrays(gl.TRIANGLES, 0, nodes.length * 6);
           drawLabels();
         },
-        destroy() { atlas.destroy(); canvas.remove(); overlay.remove(); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+        destroy() { atlas.destroy(); clusterSvg.remove(); canvas.remove(); overlay.remove(); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
         atlas: () => atlas.stats(),
       };
       /**
