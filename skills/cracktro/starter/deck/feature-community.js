@@ -6,7 +6,7 @@
 window.CracktroDeck.slide({
   id: "feature-community",
   css: `
-    .ct-cmy-board { display: grid; grid-template-rows: auto 1fr auto; gap: 22px; padding: 24px 34px 26px; }
+    .ct-cmy-board { display: grid; grid-template-rows: auto 1fr auto; gap: 22px; padding: 4px 0 0; }
     .ct-cmy-note { margin: 0; font: 600 30px/1.2 var(--sans); color: #c9d1d9; }
     .ct-cmy-note b { color: var(--ac); font-weight: 700; }
   `,
@@ -81,9 +81,8 @@ window.CracktroDeck.slide({
     const once = people.filter(p => p.closed === 1);
     const wall = aw.crew({
       layout: "community",
-      theme: "arcade",
-      width: 1560,
-      height: 560,
+      width: 1640,
+      height: 600,
       min: 40,
       groups: [
         { name: "Came back", color: "#5fed83", members: back.map(member) },
@@ -101,7 +100,7 @@ window.CracktroDeck.slide({
       head("Features · teams", ["A community wall: ", em(`${people.length} people`), ", one grid"]),
       h(
         "div",
-        { class: "ct-demo ct-cmy-board" },
+        { class: "ct-cmy-board" },
         h("div", { class: "ct-demo-label" }, `github/gh-aw README · Community Contributions · snapshot ${SNAPSHOT}`),
         wall.el,
         h("p", { class: "ct-cmy-note", "aria-hidden": "true" }, h("b", {}, `${back.length} came back`), ` for a second resolved issue; avatars keep 40px and overlap rather than shrink.`)

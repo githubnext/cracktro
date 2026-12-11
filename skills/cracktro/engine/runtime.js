@@ -1613,41 +1613,30 @@
   const awCommunity = o => {
     const { groups, width = 1680, height = 620, gap = 28, cell: max = 96, min = 40 } = o;
     const HEAD = 52;
-    // The arcade theme (an homage to classic maze games) insets every group in a maze frame, so the fit reserves its padding.
-    const pac = o.theme === "arcade";
-    const P = pac ? 14 : 0;
-    const fit = awCommunityFit({ width: width - 2 * P, height: height - 2 * P, counts: groups.map(g => g.members.length), head: HEAD + P, gap: gap + P, min, max });
+    const fit = awCommunityFit({ width, height, counts: groups.map(g => g.members.length), head: HEAD, gap, min, max });
     const { size, step, cols } = fit;
     const used = Math.min(cols, Math.max(1, ...groups.map(g => g.members.length)));
     const blockW = (used - 1) * step + size;
     const left = (width - blockW) / 2;
     // Request about twice the drawn size (GitHub serves square avatars at any `size`).
     const px = Math.min(460, Math.max(40, Math.ceil((size * 2) / 20) * 20));
-    const el = h("div", { class: "cw cw-comm" + (fit.overlap ? " cw-lap" : "") + (pac ? " cw-arc" : ""), style: `width:${width}px;height:${height}px;--sz:${size}px` });
+    const el = h("div", { class: "cw cw-comm" + (fit.overlap ? " cw-lap" : ""), style: `width:${width}px;height:${height}px;--sz:${size}px` });
     /** @type {HTMLImageElement[]} */
     const imgs = [];
-    // Entrance: members stream in from a gate at the bottom centre, highest-ranked first, arc to their seat and land
-    // with an overshoot while the group count climbs; once seated, a crowd wave sweeps the wall (top-left to bottom-right).
-    const gateX = width / 2 - size / 2,
-      gateY = height - size;
-    const FLY = 900;
+    // Entrance: row by row, top to bottom, each row slides in from alternating sides while the group count climbs.
+    const SLIDE = 700,
+      ROW = 110;
     /** @type {{ span: HTMLElement, total: number, lands: number[] }[]} */
     const tallies = [];
-    let top = P,
+    let top = 0,
       n = 0,
-      at = 450,
-      row0 = 0;
+      at = 350;
     groups.forEach((g, gi) => {
       const c = g.color || "#4493f8";
       const span = h("span", {}, String(g.members.length));
-      el.append(h("div", { class: "cw-ch", style: `left:${left - P}px;top:${top}px;width:${blockW + 2 * P}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), span));
-      top += HEAD + P;
+      el.append(h("div", { class: "cw-ch", style: `left:${left}px;top:${top}px;width:${blockW}px;--c:${c};--d:${at - 200}ms` }, h("b", {}, g.name), span));
+      top += HEAD;
       const rows = Math.ceil(g.members.length / cols);
-      if (pac) {
-        const bh = (rows ? (rows - 1) * step + size : 0) + 2 * P;
-        el.append(h("div", { class: "cw-mz", style: `left:${left - P}px;top:${top - P}px;width:${blockW + 2 * P}px;height:${bh}px;--c:${c};--i:${gi}` }));
-      }
-      const gap_ = Math.min(14, 1100 / Math.max(1, g.members.length));
       /** @type {number[]} */
       const lands = [];
       g.members.forEach((m, j) => {
@@ -1661,18 +1650,18 @@
           imgs.push(img);
           face = img;
         }
-        const x = left + (j % cols) * step,
-          y = top + Math.floor(j / cols) * step;
-        const d = Math.round(at + j * gap_);
-        lands.push(d + FLY * 0.6);
+        const r = Math.floor(j / cols),
+          x = left + (j % cols) * step,
+          y = top + r * step;
+        const d = Math.round(at + r * ROW);
+        lands.push(d + SLIDE * 0.5);
         el.append(
           h(
             "div",
             {
               class: "cw-a",
               style:
-                `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${c};--dx:${(gateX - x).toFixed(1)}px;--dy:${(gateY - y).toFixed(1)}px;--d:${d}ms;` +
-                `--w:${(j % cols) * 24 + (row0 + Math.floor(j / cols)) * 70}ms`,
+                `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${c};--d:${d}ms;--dx:${r % 2 ? 120 : -120}px`,
               title: [f.label, f.sub].filter(Boolean).join(" · "),
             },
             face
@@ -1681,15 +1670,9 @@
         n++;
       });
       tallies.push({ span, total: g.members.length, lands });
-      at += g.members.length * gap_ + 250;
-      row0 += rows;
-      // Arcade: pellets wait in the empty cells of the group's last row.
-      if (pac && rows)
-        for (let j = g.members.length; j < rows * cols; j++)
-          el.append(h("i", { class: "cw-pd", "aria-hidden": "true", style: `left:${(left + (j % cols) * step + size / 2).toFixed(1)}px;top:${(top + (rows - 1) * step + size / 2).toFixed(1)}px;--c:${c}` }));
-      top += (rows ? (rows - 1) * step + size : 0) + gap + P;
+      at += rows * ROW + 250;
+      top += (rows ? (rows - 1) * step + size : 0) + gap;
     });
-    el.style.setProperty("--wave", `${Math.round(at + FLY + 400)}ms`);
     let loaded = false;
     const load = () => {
       if (loaded) return;
@@ -4072,35 +4055,16 @@
   .cw-ch { position: absolute; display: flex; align-items: center; gap: 14px; height: 40px; border-bottom: 1px solid color-mix(in srgb, var(--c) 40%, #3d444d); }
   .cw-ch > b { font: 600 20px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--c); }
   .cw-ch > span { padding: 4px 10px; border-radius: 2em; font: 600 18px/1 var(--mono); color: #f0f6fc; background: color-mix(in srgb, var(--c) 30%, #3d444d); }
-  .cw-a { position: absolute; width: var(--sz); height: var(--sz); border-radius: 50%; background: color-mix(in srgb, var(--c) 22%, #161b22);
-    box-shadow: 0 0 0 2px #0d1117; transition: scale .2s, box-shadow .2s; }
-  .cw-a:hover { z-index: 1; scale: 1.5; box-shadow: 0 0 0 2px #0d1117, 0 0 0 4px var(--c); }
+  .cw-a { --ring: light-dark(#fff, #0d1117); position: absolute; width: var(--sz); height: var(--sz); border-radius: 50%;
+    background: color-mix(in srgb, var(--c) 22%, light-dark(#fff, #161b22)); box-shadow: 0 0 0 2px var(--ring); transition: scale .2s, box-shadow .2s; }
+  .cw-a:hover { z-index: 1; scale: 1.5; box-shadow: 0 0 0 2px var(--ring), 0 0 0 4px var(--c); }
   .cw-af { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   .cw-af.eng svg { width: 56%; height: 56%; }
-  .active .cw-ch { animation: cw-in .9s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
-  /* Fly from the gate on an arc, land with an overshoot; then a crowd wave (on transform, so hover's scale still works). */
-  .active .cw-a { animation: cw-fly .9s linear backwards var(--d), cw-wave 7s ease-in-out infinite calc(var(--wave) + var(--w)); }
-  @keyframes cw-fly {
-    0% { opacity: 0; translate: var(--dx) var(--dy); scale: .3; animation-timing-function: cubic-bezier(.3,.6,.6,1); }
-    12% { opacity: 1; }
-    55% { translate: calc(var(--dx) * .3) calc(var(--dy) * .3 - 90px); scale: 1.3; animation-timing-function: cubic-bezier(.3,1.7,.55,1); }
-    100% { translate: 0 0; scale: 1; }
-  }
-  @keyframes cw-wave { 0%, 12%, 100% { transform: none; z-index: 0; } 4% { transform: translateY(calc(var(--sz) * -.4)) scale(1.2); z-index: 2; } }
-  /* Arcade theme (an homage to classic maze games, in the group colours): dark board, a double-line maze per group,
-     blinking pellets in empty cells. */
-  .cw-arc { color-scheme: dark; background: #010409; border-radius: 18px; }
-  .cw-arc .cw-ch { box-sizing: border-box; padding-left: 14px; border-bottom: 0; }
-  .cw-arc .cw-ch > b { letter-spacing: .3em; }
-  .cw-arc .cw-ch > span { color: #010409; background: var(--c); }
-  .cw-mz { position: absolute; box-sizing: border-box; border: 6px double color-mix(in srgb, var(--c) 70%, #010409); border-radius: 16px;
-    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 30%, transparent); }
-  .active .cw-mz { animation: cw-in .9s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
-  .cw-pd { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: color-mix(in srgb, var(--c) 60%, #f0f6fc); }
-  .cw-pd:nth-of-type(6n + 1) { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
-  .active .cw-pd:nth-of-type(6n + 1) { animation: cw-blink 1.2s steps(2, jump-none) infinite; }
-  @keyframes cw-blink { 50% { opacity: .15; } }
-  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span, .active .cw-ch, .active .cw-a, .active .cw-mz, .active .cw-pd { animation: none; } .cw-face, .cw-a { transition: none; } }
+  .active .cw-ch { animation: cw-in .7s cubic-bezier(.2,.9,.2,1) both var(--d); }
+  /* Rows glide in from alternating sides (no overshoot) and fade up. */
+  .active .cw-a { animation: cw-slide .7s cubic-bezier(.16,1,.3,1) both var(--d); }
+  @keyframes cw-slide { from { opacity: 0; translate: var(--dx) 0; } }
+  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span, .active .cw-ch, .active .cw-a { animation: none; } .cw-face, .cw-a { transition: none; } }
   `);
 
   // ---------- opt-in HTML card connectors ----------
