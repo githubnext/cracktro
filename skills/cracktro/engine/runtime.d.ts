@@ -1029,17 +1029,23 @@ declare namespace CracktroDeck {
 
   interface AwCrewOptions {
     groups: readonly AwCrewGroup[];
-    /** `clusters` (default): one tinted box per group, side by side; `rows`: one labelled row per group, top to bottom. */
-    layout?: "clusters" | "rows";
+    /** `clusters` (default): one tinted box per group, side by side; `rows`: one labelled row per group, top to bottom;
+     * `community`: a static README-style contributor wall, one labelled block of round avatars per group, top to bottom.
+     * Community ignores `weight`, `colors`, `host`, `cols`, `stack` and `legend`; avatars keep at least `min` pixels and
+     * overlap when they would not fit, and their images load only on the first `reset()` or `tick()`. */
+    layout?: "clusters" | "rows" | "community";
     /** Clusters: consecutive one-person groups share a column, stacked (default false). */
     stack?: boolean;
     /** Key for member ring colours, drawn above the top right corner. */
     legend?: readonly { label: string; color: string }[];
-    /** Size of the visual (default 1680x620), gap between group boxes (36) and the largest cell (210). */
+    /** Size of the visual (default 1680x620), gap between group boxes (36; community 28) and the largest cell (210;
+     * community: the largest avatar, 96). */
     width?: number;
     height?: number;
     gap?: number;
     cell?: number;
+    /** Community: the smallest avatar in pixels (default 40); more members overlap instead of shrinking. */
+    min?: number;
     /** Seed of the entrance scatter and wobble phases. */
     seed?: number;
   }

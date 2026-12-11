@@ -1536,7 +1536,8 @@
   const AW_MASCOT_NAMES = { mona: "Mona", ducky: "Ducky" };
   // Avatar base for `people: github` only; mascot decks never request it.
   const AW_GITHUB = "https://github.com/";
-  const AW_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+  // Legacy GitHub logins may end in or repeat hyphens (for example "Artur-"), so only the first character is restricted.
+  const AW_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
   /** @param {CracktroDeck.AwWho} p @param {number} [i] @returns {CracktroDeck.AwWhoFace} */
   const awWho = (p, i = 0) => {
     const sub = p.role ?? "";
@@ -1570,8 +1571,101 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
+  // Community grid fit: the largest avatar (min..max) whose rows hold every group stacked top to bottom; when even
+  // `min` overflows, avatars keep `min` and overlap by shrinking the step between neighbours.
+  /** @param {{ width: number, height: number, counts: readonly number[], head: number, gap: number, min: number, max: number }} o */
+  const awCommunityFit = ({ width, height, counts, head, gap, min, max }) => {
+    const gut = (/** @type {number} */ s) => Math.max(2, Math.round(s * 0.12));
+    const need = (/** @type {number} */ size, /** @type {number} */ step) => {
+      const cols = Math.max(1, Math.floor((width - size) / step) + 1);
+      const h = counts.reduce((a, n) => a + head + (n ? (Math.ceil(n / cols) - 1) * step + size : 0), 0) + gap * Math.max(0, counts.length - 1);
+      return { cols, h };
+    };
+    const fits = (/** @type {number} */ s, /** @type {number} */ d) => need(s, d).h <= height;
+    let size = min,
+      step = min + gut(min);
+    if (fits(size, step)) {
+      let lo = min,
+        hi = Math.max(min, max);
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid, mid + gut(mid))) lo = mid;
+        else hi = mid;
+      }
+      size = Math.max(min, Math.floor(lo));
+      step = size + gut(size);
+    } else {
+      let lo = Math.max(1, min * 0.2),
+        hi = step;
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        if (fits(min, mid)) lo = mid;
+        else hi = mid;
+      }
+      step = Math.floor(lo * 100) / 100;
+    }
+    return { size, step, cols: need(size, step).cols, overlap: step < size };
+  };
+  // Community (`aw.crew` with `layout: "community"`): the contributor wall of an open-source README. Each group is a
+  // labelled block of round avatars filling the width; avatars never shrink below `min` and overlap instead. Images
+  // load only on the first reset() or tick(), so a deck does not fetch hundreds of avatars before the slide shows.
+  /** @param {CracktroDeck.AwCrewOptions} o @returns {CracktroDeck.AwVisual} */
+  const awCommunity = o => {
+    const { groups, width = 1680, height = 620, gap = 28, cell: max = 96, min = 40 } = o;
+    const HEAD = 52;
+    const fit = awCommunityFit({ width, height, counts: groups.map(g => g.members.length), head: HEAD, gap, min, max });
+    const { size, step, cols } = fit;
+    const used = Math.min(cols, Math.max(1, ...groups.map(g => g.members.length)));
+    const blockW = (used - 1) * step + size;
+    const left = (width - blockW) / 2;
+    // Request about twice the drawn size (GitHub serves square avatars at any `size`).
+    const px = Math.min(460, Math.max(40, Math.ceil((size * 2) / 20) * 20));
+    const el = h("div", { class: "cw cw-comm" + (fit.overlap ? " cw-lap" : ""), style: `width:${width}px;height:${height}px;--sz:${size}px` });
+    /** @type {HTMLImageElement[]} */
+    const imgs = [];
+    let top = 0,
+      n = 0;
+    groups.forEach((g, gi) => {
+      const c = g.color || "#4493f8";
+      el.append(h("div", { class: "cw-ch", style: `left:${left}px;top:${top}px;width:${blockW}px;--c:${c};--i:${gi}` }, h("b", {}, g.name), h("span", {}, String(g.members.length))));
+      top += HEAD;
+      g.members.forEach((m, j) => {
+        const f = awWho(m, n);
+        let face;
+        if (f.kind === "engine") face = awFace(f, "cw-af");
+        else {
+          const img = h("img", { class: "cw-af", alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+          img.dataset.src = f.kind === "github" ? f.src.replace(/size=\d+$/, `size=${px}`) : f.src;
+          img.addEventListener("error", () => img.remove(), { once: true });
+          imgs.push(img);
+          face = img;
+        }
+        el.append(
+          h(
+            "div",
+            {
+              class: "cw-a",
+              style: `left:${(left + (j % cols) * step).toFixed(1)}px;top:${(top + Math.floor(j / cols) * step).toFixed(1)}px;--c:${c};--i:${Math.min(n, 300)}`,
+              title: [f.label, f.sub].filter(Boolean).join(" · "),
+            },
+            face
+          )
+        );
+        n++;
+      });
+      const rows = Math.ceil(g.members.length / cols);
+      top += (rows ? (rows - 1) * step + size : 0) + gap;
+    });
+    let loaded = false;
+    const load = () => {
+      if (loaded) return;
+      loaded = true;
+      for (const img of imgs) if (img.dataset.src) img.src = img.dataset.src;
+    };
+    return { el, reset: load, tick: load };
+  };
   // Crew (teams): people (and engine agents) as floating bubbles grouped in labelled, tinted boxes, or in labelled rows
-  // (`layout: "rows"`). Bubbles pop in staggered, spring to their home cell with a slow wobble, push apart and dodge
+  // (`layout: "rows"`), or a static contributor wall (`layout: "community"`, see awCommunity). Bubbles pop in staggered, spring to their home cell with a slow wobble, push apart and dodge
   // the pointer; with reduced motion they sit still. Sizes follow `weight`, spinning rings `colors` (a conic ring of
   // several hues, keyed by `legend`) or the group colour. A group may name a `host` (lead) shown as a chip in its
   // header; with `stack`, consecutive one-person groups share a column. People resolve through aw.who.
@@ -1579,6 +1673,7 @@
   const awCrew = o => {
     const { groups, width = 1680, height = 620, gap = 36, cell: maxCell = 210, seed = 0x63726577, layout = "clusters", stack = false, legend } = o;
     if (!groups.length) throw new Error("CracktroDeck.aw.crew: no groups");
+    if (layout === "community") return awCommunity(o);
     const rowsLayout = layout === "rows";
     const PAD = 22,
       BOXGAP = 20,
@@ -3916,7 +4011,19 @@
   @keyframes cw-in { from { opacity: 0; translate: 0 30px; scale: .98; } }
   @keyframes cw-pop { from { opacity: 0; scale: .6; } }
   @keyframes cw-spin { to { rotate: 360deg; } }
-  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span { animation: none; } .cw-face { transition: none; } }
+  /* aw.crew community wall: labelled blocks of round avatars; .cw-lap when they overlap to keep the minimum size */
+  .cw-comm { touch-action: auto; }
+  .cw-ch { position: absolute; display: flex; align-items: center; gap: 14px; height: 40px; border-bottom: 1px solid color-mix(in srgb, var(--c) 40%, #3d444d); }
+  .cw-ch > b { font: 600 20px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--c); }
+  .cw-ch > span { padding: 4px 10px; border-radius: 2em; font: 600 18px/1 var(--mono); color: #f0f6fc; background: color-mix(in srgb, var(--c) 30%, #3d444d); }
+  .cw-a { position: absolute; width: var(--sz); height: var(--sz); border-radius: 50%; background: color-mix(in srgb, var(--c) 22%, #161b22);
+    box-shadow: 0 0 0 2px #0d1117; transition: scale .2s, box-shadow .2s; }
+  .cw-a:hover { z-index: 1; scale: 1.5; box-shadow: 0 0 0 2px #0d1117, 0 0 0 4px var(--c); }
+  .cw-af { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .cw-af.eng svg { width: 56%; height: 56%; }
+  .active .cw-ch { animation: cw-in .9s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 140ms + 150ms); }
+  .active .cw-a { animation: cw-pop .6s cubic-bezier(.2,1.1,.3,1) both calc(var(--i) * 4ms + 250ms); }
+  @media (prefers-reduced-motion: reduce) { .cw-ring, .active .cw-box, .active .cw-tag, .active .cw-b, .active .cw-key span, .active .cw-ch, .active .cw-a { animation: none; } .cw-face, .cw-a { transition: none; } }
   `);
 
   // ---------- opt-in HTML card connectors ----------

@@ -528,3 +528,27 @@ test("math formulas parse to MathML trees with fractions, scripts, limits and gl
   assert.deepEqual(mathParse("sqrt(a - 1.5)"), ["msqrt", ["mrow", ["mi", "a"], ["mo", "−"], ["mn", "1.5"]]]);
   for (const bad of ["(a", "a)", "x_", "", "a / / b"]) assert.throws(() => mathParse(bad), /CracktroDeck\.math/, bad);
 });
+
+const communityFit = new Function(`${source.slice(source.indexOf("  // Community grid fit:"), source.indexOf("  // Community (`aw.crew`"))} return awCommunityFit;`)();
+
+test("community wall grows avatars to fit, then keeps the minimum size and overlaps", () => {
+  const base = { width: 1600, height: 560, head: 52, gap: 28, min: 40, max: 96 };
+  const few = communityFit({ ...base, counts: [5, 3] });
+  assert.equal(few.size, 96 - 1);
+  assert.equal(few.overlap, false);
+  assert.ok(few.step > few.size);
+  const many = communityFit({ ...base, counts: [197, 252] });
+  assert.equal(many.size, 40);
+  assert.equal(many.overlap, true);
+  assert.ok(many.step < 40);
+  const rows = [197, 252].map(n => Math.ceil(n / many.cols));
+  const used = rows.reduce((a, r) => a + base.head + (r - 1) * many.step + many.size, 0) + base.gap;
+  assert.ok(used <= base.height, `wall of ${used}px overflows ${base.height}px`);
+  assert.ok(communityFit({ ...base, counts: [2000] }).step < many.step);
+});
+
+test("aw.who accepts legacy GitHub logins with trailing hyphens but rejects URL characters", () => {
+  const login = new RegExp(source.match(/const AW_LOGIN = \/(.+)\/;/)[1]);
+  for (const ok of ["Artur-", "mona", "a--b", "x1"]) assert.ok(login.test(ok), ok);
+  for (const bad of ["-mona", "mona/x", "a?b", "", "a".repeat(40)]) assert.ok(!login.test(bad), bad);
+});
