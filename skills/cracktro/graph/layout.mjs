@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Precomputes a Cracktro graph layout offline with the vendored MSAGL (engine/msagl.js), so a slide with a massive graph
 // loads a ready layout instead of laying out in the browser. See graph.md.
 //
@@ -97,6 +98,6 @@ export function run(argv = process.argv.slice(2), log = console.log) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try { process.exitCode = run(); } catch (err) { console.error(`cracktro: ${err.message}`); process.exitCode = 1; }
 }

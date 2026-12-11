@@ -16,6 +16,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
+import { isMain } from "../is-main.mjs";
 import { inventory as staleInventory, loadConfig as loadStalenessConfig, table as stalenessTable } from "../staleness/staleness.mjs";
 import {
   ANALYTICAL_INTENTS,
@@ -120,7 +121,7 @@ function checkVisualization(d, err) {
   for (const k of ["diversity", "encoding"]) if (!str(d.review?.tests?.[k])) err(`review.tests.${k} must record the check and verdict (visualization exploration)`);
 }
 
-export function checkDossier(d, where = d?.id ?? "?", { persisted = false } = {}) {
+export function checkDossier(d, where = d?.id ?? "?", { persisted = false, publish = false } = {}) {
   const errors = [];
   const err = msg => errors.push(`${where}: ${msg}`);
   if (!d || typeof d !== "object" || Array.isArray(d)) return [`${where}: dossier must be an object`];
@@ -215,20 +216,21 @@ export function checkDossier(d, where = d?.id ?? "?", { persisted = false } = {}
   for (const k of ["honesty", "grounding"]) if (score(r.scores?.[k]) && r.scores[k] < 2) err(`review.scores.${k} must be at least 2`);
   for (const k of ["removal", "substitution", "causality"]) if (!str(r.tests?.[k])) err(`review.tests.${k} must record the check and verdict`);
   if (!["plan", "slide"].includes(r.stage)) err('review.stage must be "plan" (before production) or "slide" (reviewed on captures)');
-  else if (persisted && r.stage !== "slide") err('a persisted story needs review.stage "slide" (reviewed on the shipped slide)');
+  else if (publish && r.stage !== "slide") err('publication needs review.stage "slide" (reviewed on the shipped slide)');
   if (!["editor", "self"].includes(r.reviewer)) err('review.reviewer must be "editor" (fresh context) or "self"');
   checkVisualization(d, err);
   return errors;
 }
 
-export function checkStories(dossiers, deck = null) {
+export function checkStories(dossiers, deck = null, { publish = false } = {}) {
   const errors = [];
   const warnings = [];
   const seen = new Map();
   if (!dossiers.length) errors.push("no story dossiers loaded");
   for (const { story, where, persisted } of dossiers) {
-    errors.push(...checkDossier(story, where, { persisted }));
+    errors.push(...checkDossier(story, where, { persisted, publish }));
     if (persisted && story?.review?.reviewer === "self") warnings.push(`${where}: review was not done by a fresh editor context`);
+    if (persisted && story?.review?.stage === "plan") warnings.push(`${where}: plan review is not publication-ready; rerun with --publish after slide review`);
     // A warning, not an error: persisted dossiers written before stage 5 recorded `visualization` keep passing until reworked.
     if (story?.status === "measured" && story.visualization === undefined) warnings.push(`${where}: no visualization exploration recorded (storytelling stage 5)`);
     if (story?.id) {
@@ -363,6 +365,13 @@ export function defaultPaths(root = findLayoutRoot(process.cwd()), deck = "") {
   const deckDir = deck ? resolve(deck) : layout.deck;
   const configured = options.stories && (!deck || deckDir === layout.deck) ? resolve(root, options.stories) : "";
   const candidates = [configured, join(deckDir, "stories"), join(root || dirname(deckDir), ".cracktro-work", "stories")].filter(Boolean);
+  const refresh = join(deckDir, "refresh");
+  const includeRefresh = paths => {
+    if (existsSync(refresh) && statSync(refresh).isDirectory() &&
+      readdirSync(refresh).some(f => f.endsWith(".md") && extractStories(readFileSync(join(refresh, f), "utf8")).length)
+    ) return [...new Set([...paths, refresh])];
+    return paths;
+  };
   for (const target of new Set(candidates)) {
     if (!existsSync(target)) {
       if (target === configured) return [target];
@@ -376,9 +385,9 @@ export function defaultPaths(root = findLayoutRoot(process.cwd()), deck = "") {
       statSync(join(target, f)).isFile() &&
       ((f.endsWith(".json") && f !== "deck.json") || (f.endsWith(".md") && extractStories(readFileSync(join(target, f), "utf8")).length))
     );
-    if (populated) return [target];
+    if (populated) return includeRefresh([target]);
   }
-  return configured ? [configured] : [];
+  return includeRefresh(configured ? [configured] : []);
 }
 
 export function checkBandSlides(deck, slides) {
@@ -434,11 +443,11 @@ export function checkVisualConsistency(dossiers, slides) {
 const VALUE_FLAGS = ["--deck", "--slides", "--tours", "--mode"];
 
 function parseArgs(argv) {
-  const opts = { inventory: false, visuals: false, json: false, deck: "", slides: "", tours: "", mode: "", paths: [] };
+  const opts = { inventory: false, visuals: false, json: false, publish: false, deck: "", slides: "", tours: "", mode: "", paths: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") opts.help = true;
-    else if (a === "--inventory" || a === "--visuals" || a === "--json") opts[a.slice(2)] = true;
+    else if (a === "--inventory" || a === "--visuals" || a === "--json" || a === "--publish") opts[a.slice(2)] = true;
     else if (VALUE_FLAGS.includes(a)) {
       const value = argv[++i];
       if (!value || value.startsWith("--")) throw new Error(`${a} needs a value`);
@@ -512,6 +521,7 @@ Without paths, discover host dossiers from the layout, deck/stories or scratch s
   --slides FILE    Visualization slides file (default: the layout's slides)
   --tours FILE     JSON object mapping tour names to arrays of slide ids
   --mode MODE      analytical, editorial or experimental (default: layout or editorial)
+  --publish        Require every story to have slide-stage review before publication
   --json           Print visualization inventory as JSON; other output goes to stderr
   -h, --help       Show this help without reading a deck layout
 
@@ -542,7 +552,7 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
     console.error(`error: ${e.message}`);
     return 1;
   }
-  const res = paths.length ? checkStories(loaded.dossiers, loaded.deck) : { errors: [], warnings: [], inventory: [] };
+  const res = paths.length ? checkStories(loaded.dossiers, loaded.deck, { publish: opts.publish }) : { errors: [], warnings: [], inventory: [] };
   const errors = [...loaded.errors, ...res.errors];
   const checkBands = loaded.deck && (!opts.paths.length || opts.deck || opts.slides);
   if (paths.length && !loaded.dossiers.length) {
@@ -596,4 +606,4 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   return errors.length ? 1 : 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+if (isMain(import.meta.url)) process.exitCode = main(process.argv.slice(2));

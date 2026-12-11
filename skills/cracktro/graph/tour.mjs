@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Precompiles a Cracktro graph tour offline with the vendored MSAGL (engine/msagl.js): resolves every stop of a tour
 // spec against a precomputed layout (graph/layout.mjs output) into a `cracktro-graph-tour` JSON, with shortest drawn
 // paths, MSAGL curve routes for the camera and pageRank-ranked stops. See graph.md.
@@ -41,6 +42,6 @@ export function run(argv = process.argv.slice(2), log = console.log) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try { process.exitCode = run(); } catch (err) { console.error(`cracktro: ${err.message}`); process.exitCode = 1; }
 }

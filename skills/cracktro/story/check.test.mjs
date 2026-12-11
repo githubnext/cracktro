@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,11 +18,24 @@ test("CLI help works without a repository or deck and writes nothing", t => {
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, "");
     assert.match(result.stdout, /Usage: node <skill-dir>\/story\/check\.mjs/);
-    for (const option of ["--deck", "--inventory", "--visuals", "--slides", "--tours", "--mode", "--json", "--help", "-h", "dir-or-file", "deck.json"]) {
+    for (const option of ["--deck", "--inventory", "--visuals", "--slides", "--tours", "--mode", "--json", "--publish", "--help", "-h", "dir-or-file", "deck.json"]) {
       assert.ok(result.stdout.includes(option), option);
     }
     assert.deepEqual(readdirSync(root), []);
   }
+});
+
+test("CLI entry points run through a symlinked skill directory", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-symlink-cli-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const linked = join(root, "skill");
+  symlinkSync(here("../"), linked, process.platform === "win32" ? "junction" : "dir");
+  const help = spawnSync(process.execPath, [join(linked, "story/check.mjs"), "--help"], { cwd: root, encoding: "utf8" });
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /Usage: node <skill-dir>\/story\/check\.mjs/);
+  const invalid = spawnSync(process.execPath, [join(linked, "scaffold.mjs"), "--invalid-option"], { cwd: root, encoding: "utf8" });
+  assert.notEqual(invalid.status, 0, "invalid scaffold arguments must not silently succeed");
+  assert.ok(invalid.stdout || invalid.stderr, "the CLI should report the invalid argument");
 });
 
 const valid = () => ({
@@ -218,7 +231,8 @@ test("editorial review gates publication", () => {
   );
   const persisted = valid();
   persisted.review.reviewer = "self";
-  assert.match(checkDossier(persisted, "p", { persisted: true }).join("\n"), /persisted story needs review\.stage "slide"/);
+  assert.deepEqual(checkDossier(persisted, "p", { persisted: true }), []);
+  assert.match(checkDossier(persisted, "p", { persisted: true, publish: true }).join("\n"), /publication needs review\.stage "slide"/);
   persisted.review.stage = "slide";
   const res = checkStories([{ story: persisted, where: "p", persisted: true }]);
   assert.deepEqual(res.errors, []);
@@ -430,6 +444,27 @@ test("default story targets belong to the host layout, never the installed skill
   writeFileSync(join(root, "research", "sample.json"), JSON.stringify({ id: "invalid" }));
   const invalid = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
   assert.equal(invalid.status, 1, invalid.stderr);
+});
+
+test("default checks include refresh story blocks and --publish requires slide review", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-refresh-stories-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github", "cracktro.md"), "---\ndeck: public/talk\nserve: public\n---\n");
+  const refresh = join(root, "public", "talk", "refresh");
+  mkdirSync(refresh, { recursive: true });
+  writeFileSync(join(refresh, "sample.md"), `# Refresh\n\n## Story\n\n\`\`\`json story\n${JSON.stringify(valid(), null, 2)}\n\`\`\`\n`);
+  assert.deepEqual(defaultPaths(root), [refresh]);
+
+  const result = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /1 dossier\(s\), 0 error\(s\)/);
+  assert.match(result.stderr, /plan review is not publication-ready/);
+  assert.ok(result.stdout.includes(realpathSync(refresh)), result.stdout);
+
+  const publish = spawnSync(process.execPath, [here("./check.mjs"), "--publish"], { cwd: root, encoding: "utf8" });
+  assert.equal(publish.status, 1, publish.stderr);
+  assert.match(publish.stderr, /publication needs review\.stage "slide"/);
 });
 
 test("empty default dossier directories fall through to populated scratch stories", t => {

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Cracktro slides-file merge: three-way merges the layout's slides.md slide by slide when a child session's branch
 // meets the coordinator's (child-sessions.md "Merging child branches"). A child owns its slides' canonical fields
 // (heading through Evidence); the coordinator owns every `#### Rank` (story/rank.mjs store). So a slide the child
@@ -123,7 +124,7 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (e) {

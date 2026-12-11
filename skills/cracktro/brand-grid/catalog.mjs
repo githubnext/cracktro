@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Brand Grid upstream catalog: the pinned simple-icons-font package (CC0-1.0 icon set data; the marks stay their owners'
 // trademarks, see its DISCLAIMER.md). No copy of the upstream logos is committed: `index` writes a compact searchable
 // index (slug, title, code point, catalog colour, glyph bounding box) and `install` copies the web font into a deck,
@@ -171,4 +172,4 @@ async function main(argv) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));
+if (isMain(import.meta.url)) await main(process.argv.slice(2));

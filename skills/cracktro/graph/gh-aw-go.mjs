@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // The starter deck's #feature-graph data: the REAL file-level dependency graph of github/gh-aw's Go code (see ../graph.md
 // Starter demo). gh-aw-go.json is a snapshot extracted with gopls through ../lsp/lsp.mjs (../lsp.md): one node per
 // non-test Go file that takes part in at least one call between gh-aw's own files, one edge [caller, callee] per pair
@@ -169,4 +170,4 @@ export function main(argv = process.argv.slice(2)) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main();

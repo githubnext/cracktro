@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Eval for ../lsp.md: runs lsp.mjs against real TypeScript, Python and Go servers on the fixtures in
 // ./fixtures and scores each query against hand-checked ground truth. Servers come from --tools or
 // CRACKTRO_LSP_TOOLS (see lsp.md "Install"). Languages whose server is missing are reported as blocked.
@@ -127,7 +128,7 @@ export async function evaluate(language, tools) {
   return results;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   const { values } = parseArgs({ options: { lang: { type: "string", multiple: true }, tools: { type: "string" }, json: { type: "boolean", default: false } } });
   const tools = values.tools ?? process.env.CRACKTRO_LSP_TOOLS;
   const report = {};

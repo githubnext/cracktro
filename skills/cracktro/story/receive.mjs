@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Story-rank receiver: a loopback HTTP endpoint the deck page POSTs to, so extracts and slide captures land on disk
 // instead of passing through the agent's context.
 //   node receive.mjs --dir "$TMPDIR/rank" [--port 4330]
@@ -51,7 +52,7 @@ export function serve(dir, port = 4330) {
     .listen(port, "127.0.0.1");
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (isMain(import.meta.url)) {
   const arg = k => {
     const i = process.argv.indexOf(k);
     return i > 0 ? process.argv[i + 1] : undefined;

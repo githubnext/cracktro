@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Read-only Language Server Protocol client and code-graph CLI (../lsp.md). Distilled from gh-aw's
 // `tools.lsp` integration (actions/setup/js/lsp_client.cjs and lsp_mcp_*.cjs): Content-Length framed
 // JSON-RPC over stdio, UTF-16 positions, one anchor file per project, readiness via published
@@ -720,7 +721,7 @@ function dominantLanguage(/** @type {string} */ root) {
   return best;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   main().then(
     code => (process.exitCode = code),
     error => {

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Measures how fast precomputed graph layouts load and reach their first frame in Chrome (see graph.md).
 //
 //   node graph/bench.mjs [layout files...] [--runs <n>] [--mbps <n>] [--renderer webgl|svg] [--engine <graph.js>]
@@ -120,6 +121,6 @@ export async function bench(argv = process.argv.slice(2), log = console.log) {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   bench().catch(err => { console.error(`graph bench: ${err.message}`); process.exitCode = 1; });
 }

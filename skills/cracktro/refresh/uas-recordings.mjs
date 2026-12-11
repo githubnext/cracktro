@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
 // Acquires Unified Agent Session (UAS) recordings with `gh aw logs --format jsonl` and writes sanitized presentation
 // copies plus a provenance manifest for the UAS explorer (../uas-explorer.md). Guide: ./uas-recordings.md.
 //
@@ -165,6 +166,6 @@ export async function main(argv = process.argv.slice(2), log = console.error) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   main().then(code => process.exit(code), e => { console.error(e.message); process.exit(1); });
 }
