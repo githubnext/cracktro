@@ -141,6 +141,13 @@ the element, or the slide module file) and `hint`.
 | `runtime-error` | An uncaught exception or rejected promise. Captured from page start only with `?diagnose`. | Error. |
 | `a11y` | `rule` is one of `image-alt`, `name`, `img-name`, `contrast`, `undescribed-change`, or any axe rule. | Per rule; axe `minor` is a warning. |
 
+Text collision checks use a font-ink estimate for single-line, axis-aligned HTML
+text, rather than counting the font's empty ascent/descent area as visible text.
+This avoids false kicker/title overlaps in animated band headers without
+changing their spacing or entrance. Wrapped, rotated and SVG text retain the
+conservative full text-range bounds; clipping, overflow and snapshot boxes
+also continue to use full bounds.
+
 Mark intentional effects so they are not reported:
 - `data-cracktro-overlap="ignore"` on an element or ancestor, for example a
   deliberate stack of cards.

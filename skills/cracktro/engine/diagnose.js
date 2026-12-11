@@ -382,6 +382,39 @@
       }
       return box;
     };
+    /** @type {CanvasRenderingContext2D | null | undefined} */
+    let inkContext;
+    // Range includes the font's ascent/descent whitespace, not just ink. Tight headings can share that whitespace.
+    const textInkRect = (/** @type {Element} */ el, /** @type {{left: number, top: number, right: number, bottom: number}} */ raw) => {
+      if (inkContext === undefined) inkContext = document.createElement("canvas").getContext("2d");
+      if (!inkContext || el instanceof SVGElement) return raw;
+      const s = style(el), nodes = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent?.trim());
+      if (s.writingMode !== "horizontal-tb" || nodes.length !== 1 || s.textTransform !== "none") return raw;
+      const range = document.createRange();
+      range.selectNodeContents(nodes[0]);
+      if (range.getClientRects().length !== 1) return raw;
+      // Only axis-aligned HTML text has a single vertical baseline in its screen-space rectangle.
+      for (let a = el; a; a = a.parentElement) {
+        const cs = style(a);
+        if (cs.rotate !== "none" || cs.scale !== "none" || cs.perspective !== "none") return raw;
+        if (cs.transform !== "none") {
+          const m = new DOMMatrixReadOnly(cs.transform);
+          if (!m.is2D || m.b || m.c || m.a <= 0 || m.d <= 0) return raw;
+        }
+      }
+      inkContext.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+      const m = inkContext.measureText(nodes[0].textContent || "");
+      const height = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
+      if (!(height > 0) || !(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent > 0)) return raw;
+      const scale = (raw.bottom - raw.top) / height;
+      // Keep a small ink fringe for antialiasing and font-axis differences; never expand beyond the original range.
+      const fringe = parseFloat(s.fontSize) * 0.05;
+      return {
+        ...raw,
+        top: raw.top + Math.max(0, m.fontBoundingBoxAscent - m.actualBoundingBoxAscent - fringe) * scale,
+        bottom: raw.bottom - Math.max(0, m.fontBoundingBoxDescent - m.actualBoundingBoxDescent - fringe) * scale,
+      };
+    };
     const MEDIA = /^(img|svg|canvas|video|iframe|picture|object|embed)$/;
     const painted = (/** @type {Element} */ el, /** @type {CSSStyleDeclaration} */ s) =>
       !transparent(s.backgroundColor) || s.backgroundImage !== "none" || ["Top", "Right", "Bottom", "Left"].some(e => parseFloat(/** @type {any} */ (s)[`border${e}Width`]) > 0 && /** @type {any} */ (s)[`border${e}Style`] !== "none");
@@ -681,7 +714,7 @@
           if (spill > 2 && !anyMotion(el)) add({ kind: "text-overflow", severity: settled ? "error" : "warning", element: eid(el), text: text.slice(0, 40), spill: round(spill), source: site(el), hint: "text spills out of its box; shorten it, reduce font-size or let the box grow" });
         }
         if (text) {
-          texts.push({ el, rect: clipRect(el, raw).rect, text, op: v.opacity });
+          texts.push({ el, rect: clipRect(el, textInkRect(el, raw)).rect, text, op: v.opacity });
           const k = contrast(el);
           const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
           if (settled && k && k.ratio < (large ? 3 : 4.5) && v.opacity > 0.9 && !fading(el)) add({ kind: "a11y", rule: "contrast", severity: "warning", element: eid(el), text: text.slice(0, 40), contrast: k.ratio, need: large ? 3 : 4.5, source: site(el) });
