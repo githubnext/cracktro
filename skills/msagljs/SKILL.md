@@ -51,6 +51,16 @@ The thresholds come from measured timings and visual comparisons:
 
 Timings are Node 26 on an Apple-silicon laptop.
 
+Always pick the best-looking option the time budget allows; when layout can run offline, the time budget rarely
+forces a worse look. Preference order:
+
+1. Edge bundling (`SplineBundling`) always on, for every graph: with layered (Sugiyama) layout for anything directed
+   or hierarchical, and with force or MDS otherwise. Fix spacing rather than disabling it when it fails.
+2. `Rectilinear` only for known orthogonal scenarios: circuit, wiring or hardware schematics, swimlane, BPMN or
+   flowchart-style process diagrams, UML-style boxes and grid-aligned panels.
+3. Unbundled `SugiyamaSplines` or `Spline` only when bundling cannot route the graph.
+4. `StraightLine` last: only when nothing else finishes in time, or as the error fallback below.
+
 ### Spacing and shapes
 
 Relative to the median node height `h`:

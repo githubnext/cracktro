@@ -66,12 +66,12 @@ nodes even if no edges connect to them. Use one box per item, covering visible a
 Run `node <skill-dir>/graph/diagram.mjs routes.json --emit svg --out /tmp/routes.svg`. The SVG shows proxy
 rectangles, not the artwork. Read stderr, inspect where strands converge and split, and adjust the artwork bounds
 or routing settings. Leave more than twice `edgePadding` between nearby boxes; if a bundle clutters the story,
-compare `routing: "spline"` with the same positions. Fixed placement defaults to `bundled` with `edgeSeparation: 2`
+tune `edgePadding`, `edgeSeparation` or the bounds rather than turning bundling off. Fixed placement defaults to `bundled` with `edgeSeparation: 2`
 and also accepts `spline`, `rectilinear` and `straight`. It never fits the drawing to the frame: `frame.w/h` set the
 preview `viewBox`, and flow direction, layout algorithm, fitting options and node shapes do not apply.
 Unknown endpoints, invalid bounds and missing routes are errors; the CLI does not bake fallback center lines.
-`straight` is useful for comparison, but does not avoid obstacles; check any crossing or clipping diagnostics
-before baking.
+`straight` is the last option: useful for comparison, but it does not avoid obstacles; check any crossing or
+clipping diagnostics before baking. Keep `bundled` (or `rectilinear` for orthogonal artwork).
 
 Once the routes look right, rerun with `--emit layout` and paste the result as `const L = …` in the slide.
 Render only its edges, in a group behind the existing artwork in the **same** SVG coordinate space:
@@ -120,7 +120,7 @@ the slide source and rerun it when artwork moves; Node callers can use `layoutDi
 | `lit` | A step number or an array of them, passed through as `data-lit` (space separated): `reveal` marks the item `.cr-reveal-lit` at those steps, for highlight stops after the build. |
 | `options.direction` | `TB` (default), `LR`, `BT`, `RL`. Choose LR for pipelines and request paths on a 16:9 slide; TB for trees and hierarchies. |
 | `options.algorithm` | `auto` (default: `layered` when directed, `force` when undirected), `layered`, `force`, `mds`. |
-| `options.routing` | `auto` (default: `sugiyama` for layered layouts, `bundled` for force layouts), `sugiyama` (layered only), `spline`, `straight`, `rectilinear`, `bundled`. |
+| `options.routing` | `auto` (default: `sugiyama` for layered layouts, `bundled` for force layouts), `sugiyama` (layered only), `spline`, `straight`, `rectilinear`, `bundled`. Always pass `bundled` (see Rules). |
 | `options.fontSize` | Label size in px at scale 1 (default 24; edge labels use 0.85 of it). Use the size the slide's body text uses. |
 | `options.charWidth`, `lineHeight` | The label estimate: em per character (default 0.6) and em per line (default 1.2). |
 | `options.padding`, `minWidth`, `minHeight` | Space around labels (default 16) and minimum node size. |
@@ -193,11 +193,12 @@ between adjacent layers stay nearly straight. Give it room: `edgePadding` 8 and 
 `fontSize` 22 to 28 keep the trunk's strands apart and clear of the cards. Keep `edgePadding` below half of
 `nodeSep`: above that, MSAGL's bundler silently gives up (microsoft/msagljs#179).
 
-Two diagnostics guard the routes:
+Bundling is always on (see Rules); fix these by adjusting spacing first, and switch to `spline` only as a last
+resort. Two diagnostics guard the routes:
 - `N of M edges were not routed`: MSAGL returned no route, and the edges fall back to straight centre lines
-  without arrowheads. Lower `edgePadding`, or switch to `spline`.
-- `edge a -> b passes through node c`: a route crosses another card. Lower `edgePadding`, widen `nodeSep` or
-  `layerSep`, or switch to `spline`.
+  without arrowheads. Lower `edgePadding` (below half of `nodeSep`), or widen `nodeSep`.
+- `edge a -> b passes through node c`: a route crosses another card. Lower `edgePadding`, or widen `nodeSep` or
+  `layerSep`.
 
 `--emit js` turns this output into the static tree below, with classes prefixed by `--prefix` (default `dia`):
 
@@ -282,8 +283,11 @@ worked example. It uses bundled routing, HTML cards, draw-on connectors, chips a
   library or a second copy of MSAGL.
 - The slide ships static markup only. Do not load `graph.js` or `msagl.js` for a baked diagram.
 - No ellipses. Use `box` or `round`, and `circle` only for small markers.
-- Keep the `auto` routing (Sugiyama splines in layered layouts). `rectilinear` can leave small jogs beside the nodes in layered layouts; use it only when
-  the preview is clean.
+- Edge bundling is always on: pass `routing: "bundled"` in every spec, with `layered` (Sugiyama) layout preferred,
+  following `graph.md` (Choosing layout and routing). Use `rectilinear` only for known orthogonal scenarios
+  (circuits, wiring, swimlanes, flowchart or UML-style boxes) when the preview has no jogs beside the nodes; unbundled
+  `spline` / `sugiyama` only when bundling cannot route after spacing fixes; `straight` last, never as the baked
+  result when a bundled route works.
 - Build everything with `CracktroDeck.h` / `CracktroDeck.s`, never `innerHTML`.
 - Re-run the tool whenever the spec changes, and run `verify/arrows.mjs` on the result.
 

@@ -263,6 +263,31 @@ node <skill-dir>/graph/flow.mjs --check   # exits 1 when the slide's generated b
   those nodes unless `strict: true`.
 - `normalize()` never throws on bad input. It drops or merges entries and lists what it changed in `diagnostics`.
 
+## Choosing layout and routing
+
+Always pick the best-looking combination for the scenario, not the cheapest. Precompute (Precomputed layouts) so
+layout cost is paid offline and never forces an uglier choice. Apply this preference order, in every MSAGL entry
+point (`graph/layout.mjs`, `graph/diagram.mjs`, `CracktroGraph.layout()`):
+
+1. **Layout: prefer `layered` (Sugiyama)** for any graph with a direction or hierarchy: dependencies, call graphs,
+   pipelines, request paths, ownership and org trees, state machines. Use `force` only for genuinely undirected
+   networks, and `mds` only when the graph is too large for layered layout to finish.
+2. **Routing: edge bundling is always on.** Pass `routing: "bundled"` explicitly for every graph and diagram, with
+   any layout and at any size: it merges edges that travel together into shared smooth trunks. Precompute with
+   `simplify: 2` so bundling stays affordable on thousands of edges. If the bundler reports unrouted edges, fix the
+   spacing (raise `nodeSep` / `layerSep`, adjust `edgePadding` / `edgeSeparation`) rather than turning bundling off.
+3. **`rectilinear` only for known orthogonal scenarios**: circuit, wiring, network-rack or hardware schematics,
+   swimlane, BPMN or flowchart-style process diagrams, UML-style class or component boxes, and grid-aligned panels
+   where right-angle connectors are the expected visual language. Check the preview for jogs beside nodes.
+4. **Unbundled curves (`sugiyama`, `spline`) only as a fallback** when bundling cannot route the graph even after
+   spacing fixes.
+5. **`straight` is the last option.** Use it only when nothing else finishes in an acceptable time and precomputing is
+   impossible (a graph built or edited live), or for comparison while debugging. Never ship straight lines when a
+   precomputed bundled layout is possible.
+
+The `auto` defaults below do not always bundle (layered layouts route with `sugiyama`, and large graphs fall back to
+`straight`), so always set `routing: "bundled"` explicitly.
+
 ## Layout options and massive graphs
 
 | Option | Values | Default (`auto`) |
@@ -292,7 +317,8 @@ nodes + edges, 30 s for 1,000 nodes and 1,600 edges). For massive graphs:
    "bundled"` affordable on thousands of nodes: the starter demo bundles 3,852 edges offline in about a minute.
    Pass `simplify: 2` (or `--simplify 2`) to keep the bundled file small; dense bundles otherwise carry thousands of
    points per edge.
-2. Live, use `routing: "straight"` and short or no labels. The WebGL viewer culls labels to what fits on screen anyway.
+2. Only when the graph must be laid out live and is too large for bundling or splines, fall back to
+   `routing: "straight"` with short or no labels. The WebGL viewer culls labels to what fits on screen anyway.
 3. Tell the story with `focus` steps. The overview shows shape, and each step zooms in on a neighborhood.
 4. Group nodes (`group`) rather than coloring them one by one, and keep groups to 8 or fewer so the palette stays
    distinguishable.
