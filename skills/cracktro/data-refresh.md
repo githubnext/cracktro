@@ -39,9 +39,10 @@ Never commit raw logs or expose private content on a public slide.
   - `## 2. Window & snapshot`: the window dates, the snapshot date, and how to roll them forward.
   - `## 3. Sources`
   - `## 4. Queries`: exact copy-paste commands with their filters, the output shape, and the current values as a baseline.
-  - `## 5. Update steps`: numbers, the window label on the slide, the speaker notes (they must still match `/illustrative|synthetic|simulated/i`), and the slide's Exception bullet in `content-rules.md`.
-  - `## 6. Validation`: `node --check`, a preview screenshot, and the content rules.
+  - `## 5. Update steps`: numbers, the window label on the slide, the speaker notes (they must still match `/illustrative|synthetic|simulated/i`), the slide's Exception bullet in `content-rules.md`, and the baselines in the companion Lean file.
+  - `## 6. Validation`: `node --check`, a preview screenshot, the content rules, and `lean <slide-id>.lean` plus the intent/math review ("Formalize refresh math in Lean" below).
   - `## 7. Pitfalls`: result caps (for example gh search stops at 1,000), fuzzy title search (filter with `startswith`), and any number that does not reproduce, with the reason.
+  - `## Lean` (required when the slide shows any formula, threshold or derived figure; omit for pure counts): the companion `.lean` path and a table `Claim on slide | Lean theorem | Code (path:line)` with one row per derived figure or formula.
   - `## Story` (required for slides built or reworked with `storytelling.md`; optional otherwise): one fenced
     block with info string `json story` holding the slide's dossier. Keep this after every refresh procedure section.
 - **Length and style:** about 150 lines at most; imperative and token-efficient.
@@ -50,7 +51,7 @@ Never commit raw logs or expose private content on a public slide.
   `reconsider` condition fires or new evidence contradicts the thesis. Run
   `node .github/skills/cracktro/story/check.mjs` (exit 0).
 - **The slide** must state its data window and snapshot date in a caption or panel label.
-- **Derived math:** prove every shown formula and derived figure (share, rate, median, growth, delta) in a companion Lean file and recheck it whenever a refresh changes a baseline (`lean.md`). Report unchecked proofs as unverified.
+- **Derived math:** formalize and validate it in Lean on every add and every refresh ("Formalize refresh math in Lean" below). Report unchecked proofs as unverified.
 - **When adding or changing a data slide:** write or update its refresh skill and its Exception bullet in `content-rules.md` in the same change, and add a row to the table below. When a refresh shows that a published number is wrong (for example because of a result cap or a parsing bug), fix the slide, its notes, its `content-rules.md` Exception bullet and the plan's baseline together.
 - **Repo widgets** (`repoWidget(id, name, stars, cls)` in `deck.js`, used on Ponytail Reviewer, Read the hits, not the files and Skills): the slide shows the hard-coded `stars` default and fetches the live count on https pages only. Refresh the default with `gh api repositories/<id> --jq .stargazers_count` and update the snapshot date in the slide's Exception bullet.
 
@@ -98,3 +99,34 @@ Show evidence excerpts are not measured data: add, check and re-pin them with `r
 | Instrument · Debug · Repeat | `refresh/instrument-debug-repeat.md` |
 | Grade the session, not just the answer | `refresh/grade-the-session-not-just-the-answer.md` |
 
+## Formalize refresh math in Lean
+
+A refresh recomputes numbers, so it can silently break the math or make the
+slide's wording false (a "grows" that now shrinks, a share past 100%, a median
+that flipped with an even count). Formalize the math once, then validate it on
+every refresh ([Verify slide math with Lean](lean.md)):
+
+1. **Inventory**: list every formula, threshold and derived figure on the slide,
+   its notes and its `## Story` ledger (share, rate, median, growth, delta,
+   per-run cost, projection), with the wording that states it and the code that
+   computes it (`refresh/<slug>.mjs`, a `jq` expression in `## 4. Queries`,
+   the `deck.js` constant). Pure counts read from a query need no proof.
+2. **Formalize**: in `<slide-id>.lean` next to the plan, write a `def` per
+   formula that mirrors the code exactly (rounding, integer division, clamping,
+   empty-window handling), a general `theorem` for each property the wording
+   relies on (bounded share, monotone growth, threshold regime) and a baseline
+   `theorem` per shown figure on the current values, each commented with
+   `-- intent:` and `-- code:`.
+3. **Validate intent against the math**: run `lean <slide-id>.lean` (exit 0, no
+   `sorry`) and the `lean.md` "Review intent, Lean and code" checklist. The
+   wording must say what the theorems prove: same variables and units, same
+   rounding, same boundary (`>` vs `≥`), no stronger claim than the window
+   supports.
+4. **On every refresh**: update the baseline theorems to the new values in the
+   same change as `deck.js`, recheck, and re-read the wording. When a new value
+   breaks a theorem or makes the wording false, fix the slide text, notes and
+   ledger to match the data; never adjust the numbers, weaken the theorem or add
+   an unstated hypothesis to keep old wording. When the refresh code or query
+   changes, update the mirroring `def` and repeat the review.
+5. **Report** per figure: the claim, theorem, code location and whether intent,
+   Lean and code agree; list unverified claims separately.
