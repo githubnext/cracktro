@@ -10,12 +10,13 @@ import createDebug from "./debug.mjs";
 
 const log = createDebug("cracktro:serve");
 
-export const HELP = `Usage: node <skill-dir>/serve.mjs [options]
+export const HELP = `Usage: node <skill-dir>/serve.mjs [deck-directory] [options]
 
 Preview a deck on loopback using the nearest .github/cracktro.md layout.
 
   --dir <directory>    Deck directory (overrides the layout)
-  --serve <directory>  Preview root (requires --dir; default: deck parent)
+  A single positional directory is an alias for --dir.
+  --serve <directory>  Preview root (requires a deck directory; default: deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
   --help               Show help without starting a server
 `;
@@ -36,6 +37,19 @@ const inside = (root, path) => {
 };
 const failure = (status, message) => Object.assign(new Error(message), { status });
 const pagePath = (serve, deck) => relative(serve, deck).split(sep).filter(Boolean).map(encodeURIComponent).join("/");
+
+export function parseCLI(args) {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: { dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" } },
+  });
+  if (values.help) return { help: true };
+  if (positionals.length > 1) throw new Error("Expected one positional deck directory at most; use --dir DIR.");
+  if (positionals.length && values.dir !== undefined) throw new Error("Deck directory was provided both positionally and with --dir.");
+  const dir = values.dir ?? positionals[0];
+  if (values.serve !== undefined && dir === undefined) throw new Error("--serve requires --dir or a positional deck directory.");
+  return { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) };
+}
 
 // Unlike the build layout loader, preview also supports deck === serve (a deck at /).
 export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329 } = {}) {
@@ -148,10 +162,10 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
 
 if (isMain(import.meta.url)) {
   try {
-    const { values } = parseArgs({ options: { dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" } } });
-    if (values.help) console.log(HELP);
+    const options = parseCLI(process.argv.slice(2));
+    if (options.help) console.log(HELP);
     else {
-      const { server, url, root } = await startPreview({ dir: values.dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) });
+      const { server, url, root } = await startPreview(options);
       console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
       server.on("error", error => {
         console.error(`serve: ${error.message}`);

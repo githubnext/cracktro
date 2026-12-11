@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseSlides } from "../build/slides.js";
 import { checkBandSlides, checkDossier, checkRanks, checkStories, checkVisualConsistency, defaultPaths, extractStories, load, publicDataWarnings, rankSummary } from "./check.mjs";
 import { RUBRIC } from "../build/rank.js";
+import { VOCABULARY } from "../build/visualization.js";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 
@@ -451,7 +452,8 @@ test("default story targets belong to the host layout, never the installed skill
   assert.deepEqual(defaultPaths(root), [join(root, "research")]);
   const missing = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
   assert.equal(missing.status, 1, missing.stderr);
-  assert.match(missing.stderr, /research/);
+  assert.match(missing.stderr, /Story source does not exist: .*research.*mkdir -p .*seed its dossiers/);
+  assert.doesNotMatch(missing.stderr, /ENOENT|stat/);
   mkdirSync(join(root, "research"));
   writeFileSync(join(root, "research", "sample.json"), JSON.stringify(valid()));
   writeFileSync(join(root, "research", "deck.json"), JSON.stringify({
@@ -630,6 +632,16 @@ test("child-sessions.md preloads name existing guides and sections", () => {
         assert.ok(headings.some(h => h.includes(s)), `${m[1]} §${s}`);
     }
   }
+  assert.match(guide, /Notes is `illustrative` or omitted/);
+  const normalizedGuide = guide.replace(/\s+/g, " ");
+  for (const [key, ids] of Object.entries(VOCABULARY)) {
+    const literalIds = ids.map(id => `\`${id}\``).join(", ");
+    assert.ok(normalizedGuide.includes(`- \`${key}\`: ${literalIds}`), `${key} vocabulary`);
+  }
+  for (const check of ["node-check", "story-check", "evidence", "smoke", "overflow", "diagnose", "shoot-light", "shoot-dark"])
+    assert.ok(guide.includes(check), `${check} checklist item`);
+  assert.match(guide, /Preserve the hero\/title slide and every band-title slide/);
+  assert.match(guide, /verify it against the delivered data plan/);
 });
 
 const scores = (v = 2) => ({ perception: v, accuracy: v, memorability: v, accessibility: v, originality: v, performance: v });

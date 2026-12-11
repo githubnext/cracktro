@@ -57,7 +57,7 @@ test("social rendering shares shoot's lifecycle, waits for assets, and preserves
   }; } };
   await renderSocial({ url: "http://example.test/og.html", outFile, chromium, log() {} });
   assert.equal(readFileSync(outFile, "utf8"), "PNG");
-  assert.deepEqual(calls.find(([name]) => name === "page")[1], { viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  assert.deepEqual(calls.find(([name]) => name === "page")[1], { viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: "light" });
   assert.ok(calls.findIndex(([name]) => name === "assets") < calls.findIndex(([name]) => name === "screenshot"));
   assert.deepEqual(calls.at(-1), ["close"]);
   rmSync(outFile);

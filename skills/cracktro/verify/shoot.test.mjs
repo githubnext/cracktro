@@ -12,6 +12,7 @@ test("CLI help works without optional browser packages", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./shoot.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
   assert.equal(result.status, 0);
   assert.match(result.stdout, /1280x720/);
+  assert.match(result.stdout, /--theme <light\|dark>/);
   assert.match(result.stdout, /No dependency is installed/);
 });
 
@@ -107,11 +108,34 @@ test("verification closes its browser after page setup, navigation, selection an
 test("CLI validates URLs, ids and safety options", () => {
   const options = parseCLI(["http://localhost:4321/talk/", "intro,steps", "outro", "--timeout", "500", "--max-steps", "17"]);
   assert.deepEqual(options.ids, ["intro", "steps", "outro"]);
+  assert.equal(options.theme, "light");
   assert.equal(options.timeout, 500);
   assert.equal(options.maxSteps, 17);
+  assert.equal(parseCLI(["http://localhost:4321/talk/", "--theme", "dark"]).theme, "dark");
   assert.throws(() => parseCLI([]), /URL is required/);
   assert.throws(() => parseCLI(["javascript:alert(1)"]), /must use/);
+  assert.throws(() => parseCLI(["https://example.test/", "--theme", "sepia"]), /--theme must be light or dark/);
   assert.throws(() => parseCLI(["https://example.test/", "--max-steps", "0"]), /positive integers/);
+});
+
+test("browser color scheme is applied to the context before navigation", async () => {
+  let contextOptions, navigated = false;
+  const page = {
+    on() {},
+    setDefaultTimeout() {},
+    async goto() { navigated = true; return { ok: () => true }; },
+  };
+  const chromium = {
+    async launch() {
+      return {
+        async newPage(options) { contextOptions = options; return page; },
+        async close() {},
+      };
+    },
+  };
+  await withBrowserPage({ url: "https://example.test/", chromium, theme: "dark" }, () => "captured");
+  assert.equal(contextOptions.colorScheme, "dark");
+  assert.equal(navigated, true);
 });
 
 test("selection follows stable ids and rejects unknown ids before walking", () => {

@@ -760,7 +760,9 @@ Host excludes must not disable the reusable skill's own tests.
 ### Optional screenshot verification
 
 `node <skill-dir>/verify/shoot.mjs <deck-url> <slide-ids> --out screenshots` captures initial and consumed-step
-frames; see [mechanics](mechanics.md#settled-state-and-screenshot-automation). It needs an existing optional
+frames; pass `--theme light` or `--theme dark` to set the browser color scheme before navigation, and capture both
+when reviewing theme-dependent slides. See
+[mechanics](mechanics.md#settled-state-and-screenshot-automation). It needs an existing optional
 `playwright`, `@playwright/test` or `playwright-core` installation (project, skill or global, including
 `@playwright/cli`) and Chromium. Set `CHROME_PATH` to an existing executable when needed
 (`playwright-core` requires it); `CHROME_PATH` alone does not provide the Playwright module.

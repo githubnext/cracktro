@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { shellQuote } from "./scaffold.mjs";
-import { startPreview } from "./serve.mjs";
+import { parseCLI, startPreview } from "./serve.mjs";
 
 const CLI = fileURLToPath(new URL("./serve.mjs", import.meta.url));
 const scaffold = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
@@ -18,6 +18,13 @@ test("server help works without a layout or starting a server", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Usage:.*serve\.mjs/);
   for (const option of ["--dir", "--serve", "--port", "--help"]) assert.ok(result.stdout.includes(option));
+});
+
+test("server CLI accepts one positional directory as --dir and rejects ambiguous forms", () => {
+  assert.deepEqual(parseCLI(["public/talk", "--serve", "public", "--port", "0"]), { dir: "public/talk", serve: "public", port: 0 });
+  assert.throws(() => parseCLI(["one", "two"]), /at most; use --dir/);
+  assert.throws(() => parseCLI(["public/talk", "--dir", "other"]), /both positionally and with --dir/);
+  assert.throws(() => parseCLI(["--serve", "public"]), /requires --dir or a positional/);
 });
 
 function fixture(t, deck = "public/talk", serve = "public") {

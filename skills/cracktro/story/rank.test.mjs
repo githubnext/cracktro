@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
+import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -228,6 +228,32 @@ test("store writes a parseable Rank field; rank reuses only current stored ranks
     ]
   );
   assert.deepEqual(merge([{ ...records[0], cached: false }], [], [slide]), []);
+});
+
+test("total prints one slide's stored rank without modifying slides.md", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-total-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "slides.md");
+  const source = writeRanks(MD, new Map([["s", { scores: { ...full, evidence: null }, fingerprint: "0123456789ab", rubric: RUBRIC, ranked: "2026-12-06" }]]));
+  writeFileSync(file, source);
+  const output = [];
+  assert.equal(await main(["total", "s", "--slides", file], line => output.push(line)), 0);
+  assert.deepEqual(output, ["100"]);
+  assert.equal(readFileSync(file, "utf8"), source);
+  await assert.rejects(main(["total", "missing", "--slides", file], () => {}), /unknown slide id "missing"/);
+});
+
+test("total validates and prints a score file without storing it", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-score-total-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "scores.json");
+  writeFileSync(file, JSON.stringify([{ id: "s", scores: { ...full, evidence: null } }]));
+  const output = [];
+  assert.equal(await main(["total", "s", "--scores", file], line => output.push(line)), 0);
+  assert.deepEqual(output, ["100"]);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), [{ id: "s", scores: { ...full, evidence: null } }]);
+  writeFileSync(file, JSON.stringify([{ id: "s", scores: { ...full, evidence: null, extra: 2 } }]));
+  await assert.rejects(main(["total", "s", "--scores", file], () => {}), /unknown criterion extra/);
 });
 
 test("receiver keeps names inside its folder and decodes data URLs", async () => {
