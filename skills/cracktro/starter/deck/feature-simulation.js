@@ -3,11 +3,11 @@
 window.CracktroDeck.slide({
   id: "feature-simulation",
   css: `
-    .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 32px; padding: 30px 34px; }
+    .ct-sim-board { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 32px; padding: 24px 34px; }
     .ct-sim-left { display: grid; gap: 14px; align-content: start; }
-    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; height: 330px; box-sizing: border-box; padding: 20px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    .ct-sim-chart { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; height: 260px; box-sizing: border-box; padding: 20px 24px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
     .ct-sim-knobs { min-height: 190px; }
-    .ct-sim-knobs .crk-panel { font-size: 15px; padding: .2em 1em; border-radius: 16px; }
+    .ct-sim-knobs .crk-panel { width: 100%; font-size: 15px; padding: .2em 1em; border-radius: 16px; }
     .ct-sim-knobs .crk-row { padding: .5em .2em; justify-content: space-between; }
     .ct-sim-plot { min-height: 0; }
     .ct-sim-svg { width: 100%; height: 100%; min-height: 0; }
@@ -24,13 +24,13 @@ window.CracktroDeck.slide({
     .ct-sim-agents { color: #c9d1d9; font: 500 17px var(--mono); }
     .ct-sim-agents strong { color: #f0f6fc; font-size: 24px; }
     .ct-sim-side { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
-    .ct-sim-metric { padding: 20px 22px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
+    .ct-sim-metric { padding: 14px 18px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
     .ct-sim-metric strong { display: block; margin-top: 10px; color: #f0f6fc; font: 700 46px/1 var(--display); font-variant-numeric: tabular-nums; }
     .ct-sim-metric.hot strong { color: var(--ac); }
     .ct-sim-metric small { display: block; margin-top: 8px; color: #9198a1; font: 500 16px var(--mono); }
     .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 22px; }
   `,
-  build: ({ h, s, head, em, at, steps }) => {
+  build: ({ h, s, head, em, steps }) => {
     const AGENT_STEPS = [1, 2, 4];
     const ARRIVAL_RATE = 3, PREP_RATE = 1.25, REVIEW_RATE = 2.5;
     const UNITS_PER_ITEM = 16, WINDOW = 48, LIMIT = 100;
@@ -48,6 +48,13 @@ window.CracktroDeck.slide({
     const reviewCapacity = h("strong", {}, "2.5");
     const agents = h("strong", {}, "1");
     const knobs = h("div", { class: "ct-sim-knobs", role: "group", "aria-label": "Simulation controls" });
+    const note = h("p", { class: "ct-sim-note" },
+      "Default illustrative rates: 3 items arrive per hour; each agent prepares 1.25; one human review role clears up to 2.5. Will a second agent drain both queues? Not a staffing forecast.");
+    const stepNotes = [
+      note.textContent,
+      "At defaults, two agents prepare 2.5/h: preparation still trails arrivals at 3/h, while review keeps up. Illustrative, not a staffing forecast.",
+      "At defaults, four agents can prepare 5/h. Preparation catches up, but review is capped at 2.5/h; its queue grows instead. Illustrative, not a staffing forecast.",
+    ];
     const plot = h("div", {
       class: "ct-sim-plot",
       role: "img",
@@ -79,10 +86,7 @@ window.CracktroDeck.slide({
           h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting for human review"), reviewQueue, h("small", {}, "work-item equivalents")),
           h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Merged"), merged, h("small", {}, "cumulative work-item equivalents")),
           h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Review capacity · fixed"), reviewCapacity, h("small", {}, "work-item equivalents / hour")),
-          h("p", { class: "ct-sim-note" }, "Default illustrative rates: 3 items arrive per hour; each agent prepares 1.25; one human review role clears up to 2.5. Will a second agent drain both queues?"),
-          at(1, h("p", { class: "ct-sim-note" }, "At the defaults, two agents prepare 2.5/h: preparation still trails arrivals at 3/h, while review can keep up.")),
-          at(2, h("p", { class: "ct-sim-note" }, "At the defaults, four agents can prepare 5/h. Preparation catches up, but review is capped at 2.5/h; its queue grows instead.")),
-          h("p", { class: "ct-sim-note" }, "A simplified flow model, not a staffing forecast: people and review decisions are not interchangeable machines.")
+          note
         )
       )
     );
@@ -92,6 +96,7 @@ window.CracktroDeck.slide({
     let unwire = [];
     const want = () => AGENT_STEPS[Number(el.dataset.step) || 0];
     const paint = () => {
+      note.textContent = stepNotes[Number(el.dataset.step) || 0];
       if (sim) sim.input({ agents: want() }).catch(() => {});
     };
     const draw = (/** @type {any} */ snap) => {
