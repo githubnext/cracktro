@@ -8,6 +8,9 @@ its own **child session** that preloads only the files its role needs and replie
 
 ## Coordinator rules
 
+Branch merges and per-child commits below apply to isolated worktrees. The shared-checkout fallback
+overrides those rules with serialized Git writes and coordinator integration of shared files.
+
 - Before the first child, check the target: `gh repo view "$REPO" --json isArchived,pushedAt`. For an
   archived or inactive repository, tell the user (interactive) or state it (autopilot), and put the
   retrospective window rule (`default-deck.md` §1) in every research brief.
@@ -23,8 +26,9 @@ its own **child session** that preloads only the files its role needs and replie
   reasoning effort and context tier unset so children inherit the coordinator's, unless the user chose
   one for children. Set `base_branch` to the deck branch for every child, and create a committing child
   only after merging every commit it builds on; a worktree from the default branch misses the layout, skin
-  and shell. Without `create_session`, use fresh subagents with the same briefs; without either, run the
-  roles in order in one session and state that limitation at handoff. Never skip a role's checks.
+  and shell. If isolated children cannot obtain their inputs or install the skill, or `create_session`
+  is unavailable, use the shared-checkout fallback below; without subagents either, run the roles in
+  order in one session and state that limitation at handoff. Never skip a role's checks.
 - Wait for children by ending your turn: the host wakes the coordinator with an idle notification when a
   child finishes. Never poll output files with `sleep`; `read_agent` does not read child sessions.
 - Concurrency: up to four research or story children (no browser) at a time; at most **two** children that
@@ -34,13 +38,9 @@ its own **child session** that preloads only the files its role needs and replie
 - Commit identity: follow `SKILL.md`'s name/email check before the coordinator's first commit.
   When either is missing, give every committing brief the exact
   `git -c user.name=<name> -c user.email=<email> commit` form with the confirmed identity.
-- Write each brief to `.cracktro-work/kickoffs/<role>-<id>.md` and keep the kickoff message short: the
-  user's request verbatim, then "read the brief at `<absolute path>` first and follow it exactly". Generate
-  many briefs with a script file in `.cracktro-work/` (for example `gen-kickoffs.mjs` reading `stories/deck.json`),
-  not a heredoc or long inline shell command: shell guards block `${…}` inside them.
-- Children run in their own worktrees, where ignored files are absent. Give every path as an absolute path
-  in the coordinator's checkout: the scratch folder, `<skill-dir>` (the installed skill is ignored; a child
-  that needs it inside its worktree copies it there and never commits it), and shared `raw/` caches.
+- Make every kickoff self-contained by default: include the complete role brief, not an instruction to
+  read a coordinator-local file. An optional `.cracktro-work/kickoffs/<role>-<id>.md` is the coordinator's
+  record, not the child's delivery mechanism. Follow the input and skill handoff below.
 - The coordinator is the only writer of tracked generated files (`captions.js`, or `reading.js` in older
   decks) and of `#### Rank` fields. Children commit their slide code, canonical `slides.md` fields and
   voice clips; they may regenerate captions locally to preview but never stage them, and never run
@@ -57,9 +57,80 @@ its own **child session** that preloads only the files its role needs and replie
   update the plan, and move on. Ask the child a follow-up only for a concrete defect; two round-trips at
   most, then fix it in a new child.
 
+## Isolated child handoff
+
+Children may be sandboxed to their own worktree. Neither an absolute coordinator path nor a sibling
+worktree makes a file readable there. Ignored `.cracktro-work/` inputs, installed skills and caches do
+not arrive through a branch merge. Never ask a child to read or copy from the coordinator worktree,
+weaken isolation, or retry a denied cross-worktree read.
+
+Before launching each child:
+
+1. Include the task, ownership, relevant user requirements, repository mode, layout values, phase-gate
+   decisions, checks and stop condition in the kickoff. Include the role's preload list from the table
+   below; guide names resolve against the child's own installation, not the coordinator's.
+2. Name the exact reviewed immutable release tag used by the coordinator. Read it from the installed
+   `SKILL.md` `metadata.github-ref` and confirm with `node <skill-dir>/scaffold.mjs --version`;
+   use the layout's pinned release only if it agrees. Never choose latest independently in each child,
+   substitute a branch or SHA, or use `--pin`. Resolve an unversioned install or mismatch before launch.
+   Include this bootstrap in the kickoff, replacing `vX.Y.Z` with that exact tag:
+
+   ```bash
+   gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force </dev/null
+   node .agents/skills/cracktro/scaffold.mjs --version
+   ```
+
+   Run from the child's repository root, keep the installation ignored, and require the printed tag to
+   match before loading `SKILL.md` and the role preloads. If that path differs, resolve the child-local
+   installed directory. On an install failure, report it; use `setup.md`'s Git install at the same tag
+   only when permitted, or return to the coordinator for the fallback. Do not copy the parent's install.
+3. Inventory the role-specific inputs in the table: inline small text/JSON (for example its dossier,
+   band context and inventory batch); transfer larger files, brand assets, records and captures through
+   host-supported attachments or an explicit copy into the child's worktree by an authorized host.
+   List each destination relative to the child's root and verify it exists before work starts.
+   A committed input may instead arrive on the named base branch; merge its prerequisite commit first.
+   Keep scratch ignored: never force-add `.cracktro-work/` or commit raw/private evidence to transport it.
+   Reference paths only after delivery is confirmed, and expand repository-relative paths in the child.
+4. Specify the return route too. Tracked outputs arrive through the child's commit; ignored dossiers,
+   research, caches and captures need a host transfer back or inline contents in the reply when small.
+   A reply naming an inaccessible path is not a handoff. The coordinator verifies received files before
+   starting dependent roles. If no supported transfer exists, choose the shared-checkout fallback.
+
+`raw/` is a logical cache, not a cross-worktree shared directory. Give researchers only the relevant
+cached responses and their query/window/snapshot metadata; merge returned cache additions before
+dispatching dependent batches. If a response was not delivered, record and coordinate any new query
+rather than assuming the child can read another session's cache.
+
+## Shared-checkout subagent fallback
+
+Use fresh `task` subagents (or the host's equivalent) sharing the coordinator's checkout when isolated
+children cannot bootstrap. Keep the same role boundaries, self-contained briefs, preloads and checks;
+state this fallback in the handoff. These agents share files, the index and HEAD: there are no child
+branches to merge. Use at most **two** active subagents, including research-only roles, and run dependent
+roles only after their inputs are complete. Single-file decks still have one producer at a time.
+
+- Assign disjoint output paths. Producers write only their slide module and assigned refresh/voice
+  files; return their canonical slide fields as a separate ignored per-slide text fragment or inline
+  reply. During parallel slide production, the coordinator alone integrates these into `slides.md`,
+  handles shared-shell changes and regenerates captions or stores ranks, after producers finish.
+  The Shell builder still owns shell setup in its earlier, sequential phase. Never let concurrent agents edit
+  separate sections of the same file. No brief-generator or splice helper is required.
+- Default to subagents making no commits: the coordinator reviews and commits each completed ownership
+  set. If agents must commit, serialize **all** Git mutations (add, commit, merge, rebase, checkout);
+  the coordinator grants one writer at a time. Stage new owned files explicitly and use
+  `git commit --only -- <owned-paths>` (with the required message, identity and trailer) to exclude
+  unrelated staged work. Never use `git add .`, `git add -A` or `git commit -a`.
+- Do not stash another agent's work, switch branches under running agents, or delete an `index.lock`
+  to make progress. On a lock collision, stop Git writes, wait for the known writer to finish, inspect
+  status and retry serially; an unexplained persistent lock is a blocker, not permission to remove it.
+  Worktrees also share refs and the stash list; do not use stash for cross-session handoff.
+- Validate the integrated deck after all writers finish. Report which outputs and checks belong to each
+  role; do not treat a shared-checkout subagent's intermediate HEAD as an isolated child commit.
+
 ## Roles and preloads
 
-Every child first reads `<skill-dir>/SKILL.md` and its brief, then **only** the preload files below, in
+Every child receives its brief inline, bootstraps the same skill release locally, then reads
+`<skill-dir>/SKILL.md` and **only** the preload files below, in
 order. Reading other guides is allowed only when the brief or a preload points there for the task at hand.
 `§` names a section heading to read; the rest of that file is skipped.
 
@@ -89,8 +160,8 @@ order. Reading other guides is allowed only when the brief or a preload points t
 - A small deck (fewer than about 12 AWs) may combine Intent and Evidence researchers per batch, and the
   Story architect may draft `deck.json` without a separate Narrative analyst; never combine research with
   slide production, and the Editor and Rank reviewers are always fresh.
-- Batch research children by cluster or by about five AWs each; they share `raw/` and never repeat a query
-  another child cached.
+- Batch research children by cluster or by about five AWs each; deliver relevant `raw/` cache entries
+  using the handoff above and coordinate queries so children do not repeat delivered cached work.
 - One slide producer per slide. It owns exactly its `deck/<id>.js` file and its `slides.md` section; it
   never edits `deck.js`, `index.html`, other slides or Rank fields, and never commits `captions.js`. When
   it needs a shared helper, it defines it locally in its slide file and names it in its reply; the
@@ -99,19 +170,25 @@ order. Reading other guides is allowed only when the brief or a preload points t
 
 ## Brief template
 
-Each brief is one Markdown file. Keep it under about 120 lines; link inputs rather than pasting them.
+Inline the complete brief in the kickoff. Aim for about 120 lines before input payloads; inline small
+inputs and deliver larger ones as described above, never replace required context with a parent path.
 
 ```markdown
 <Role> for the <product> cracktro deck. The user asked: "<verbatim request>".
 You own: <files or dossier fields>, in YOUR worktree. Do not edit anything else.
 
+## Bootstrap
+Reviewed Cracktro release: <exact tag>. Base branch/prerequisite commit: <branch, SHA>.
+<child-local install command and version check from Isolated child handoff>
+Shared-checkout fallback: <if applicable, existing local skill path, output ownership and Git writer>.
+
 ## Preload (read in this order, nothing else unless a preload points there)
-1. <absolute skill-dir>/SKILL.md
-2. <absolute skill-dir>/<guide>.md §<section>
+1. <child-local skill-dir>/SKILL.md
+2. <child-local skill-dir>/<guide>.md §<section>
 ...
 
 ## Inputs
-- <absolute path>: <what it holds>
+- <inline content, or confirmed child-local destination>: <what it holds and how it was delivered>
 
 ## Context
 <For a slide: its id, dossier path, band thesis and question, its role (Establisher, build, Peak,
@@ -130,8 +207,11 @@ Stop your preview server afterwards.
 ## Finish
 Commit only <paths> with the trailer the host requires<, using `git -c user.name=… -c user.email=… commit`
 when the coordinator found no identity>. Do not push or open a PR. Read-only roles: make no commits.
+Shared-checkout fallback: no commits unless the coordinator grants the serialized Git writer slot;
+then use a pathspec-only commit. Return ignored outputs via <host transfer or inline reply>.
 Reply in at most 10 lines: commit SHA, files changed, one-line description of the result,
-checks run and their results, capture path, blockers and helpers you added. Add up to 3 lines on anything
+checks run and their results, delivered capture location, blockers and helpers you added. Small inline
+output payloads are separate from this summary. Add up to 3 lines on anything
 unclear or wrong in your preloads.
 ```
 
