@@ -1,0 +1,350 @@
+// The simulation world: a fixed-timestep game loop over the repository model, with scriptable NPCs, ordered systems
+// and a deterministic event queue. It is the proven sim-game shape (accumulator loop with interpolation, a seeded
+// RNG, systems run in a fixed order, entity scripts as coroutines) and runs headless in Node for tests.
+"use strict";
+
+const { fail, text, isObject, random } = require("./util.js");
+const { HALL } = require("./catalog.js");
+const { normalize } = require("./model.js");
+const { defineMap } = require("./map.js");
+const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
+const BUILTIN = require("./scripts.js");
+const { resolveRef } = require("./refs.js");
+
+const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
+const NAME = /^[A-Za-z_][\w-]{0,39}$/;
+const games = new WeakSet();
+
+function scriptOf(name, value) {
+  if (typeof value === "function") return Object.freeze({ name, run: value, on: {} });
+  if (!isObject(value)) fail(`game.scripts.${name} must be a generator function or an object of hooks`);
+  for (const key of ["init", "update", "run"]) if (value[key] != null && typeof value[key] !== "function") fail(`game.scripts.${name}.${key} must be a function`);
+  if (value.on != null && !isObject(value.on)) fail(`game.scripts.${name}.on must be an object of event handlers`);
+  const on = { ...(value.on || {}) };
+  for (const [type, fn] of Object.entries(on)) if (typeof fn !== "function") fail(`game.scripts.${name}.on.${type} must be a function`);
+  return Object.freeze({ name, init: value.init, update: value.update, run: value.run, on: Object.freeze(on) });
+}
+
+/**
+ * Validates a game definition: { scripts, cast, defaultScript, systems, map, seed, step, speed }. A person runs
+ * person.script, else cast[person.id], else defaultScript. Scripts are trusted deck
+ * JavaScript (no sandbox). Returns a frozen game that createWorld() and view({ game }) accept.
+ */
+function defineGame(input = {}) {
+  if (games.has(input)) return input;
+  if (!isObject(input)) fail("game must be an object");
+  const step = input.step ?? 1 / 30;
+  if (typeof step !== "number" || !(step >= 1 / 240 && step <= MAX_FRAME)) fail("game.step must be a number of seconds from 1/240 to 0.25");
+  const speed = input.speed ?? 0.8;
+  if (typeof speed !== "number" || !(speed > 0 && speed <= MAX_SPEED)) fail(`game.speed must be a number of cells per second above 0 and at most ${MAX_SPEED}`);
+  const seed = input.seed;
+  if (seed != null && typeof seed !== "string" && !Number.isFinite(seed)) fail("game.seed must be a string or a number");
+  const scripts = new Map(Object.entries(BUILTIN).map(([name, s]) => [name, scriptOf(name, s)]));
+  if (input.scripts != null) {
+    if (!isObject(input.scripts)) fail("game.scripts must be an object of named scripts");
+    for (const [name, s] of Object.entries(input.scripts)) {
+      if (!NAME.test(name)) fail(`game.scripts name ${JSON.stringify(name)} must be an identifier of at most 40 characters`);
+      scripts.set(name, scriptOf(name, s));
+    }
+  }
+  const defaultScript = input.defaultScript ?? "patrol";
+  if (!scripts.has(defaultScript)) fail(`game.defaultScript "${defaultScript}" is not defined`);
+  const cast = new Map();
+  if (input.cast != null) {
+    if (!isObject(input.cast)) fail("game.cast must map person ids to script names");
+    for (const [id, name] of Object.entries(input.cast)) {
+      if (!scripts.has(name)) fail(`game.cast.${id} script "${name}" is not defined`);
+      cast.set(id, name);
+    }
+  }
+  const systems = input.systems ?? [];
+  if (!Array.isArray(systems) || !systems.every(s => typeof s === "function")) fail("game.systems must be an array of functions (world, dt)");
+  const map = input.map == null ? null : defineMap(input.map);
+  const game = Object.freeze({ seed, step, speed, scripts, cast, defaultScript, systems: Object.freeze([...systems]), map });
+  games.add(game);
+  return game;
+}
+
+// A signal is what a coroutine yields to wait: the world resumes it once done() is true, passing value().
+const signal = (done, value = () => undefined) => Object.freeze({ done, value });
+const isSignal = v => !!v && typeof v === "object" && typeof v.done === "function" && typeof v.value === "function";
+const isIterator = v => !!v && typeof v === "object" && typeof v.next === "function";
+const messageOf = err => String(err?.message || err).slice(0, 200);
+
+/**
+ * Creates a simulation world for a repository state. step() advances one fixed tick; advance(seconds) feeds real
+ * time through an accumulator and returns the interpolation alpha for rendering between the last two ticks.
+ */
+function createWorld(state, gameInput) {
+  const game = defineGame(gameInput ?? {});
+  let model = state?.byId ? state : normalize(state);
+  let plan = layout(model, null, game.map || undefined);
+  const rng = random(game.seed ?? model.name);
+  const listeners = new Map(), npcs = new Map(), runtime = new Map(), errors = [], broken = new Set();
+  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0;
+
+  const record = entry => { errors.push(Object.freeze({ ...entry, time })); if (errors.length > MAX_ERRORS) errors.shift(); };
+  function emit(type, detail = {}) {
+    if (typeof type !== "string" || !type) fail("emit: event type must be a non-empty string");
+    if (!isObject(detail)) fail(`emit ${type}: detail must be an object`);
+    queue.push(Object.freeze({ ...detail, type }));
+  }
+  function on(type, fn) {
+    if (typeof type !== "string" || !type) fail("on: event type must be a non-empty string (or \"*\")");
+    if (typeof fn !== "function") fail(`on ${type}: listener must be a function`);
+    if (!listeners.has(type)) listeners.set(type, new Set());
+    listeners.get(type).add(fn);
+    return () => listeners.get(type)?.delete(fn);
+  }
+
+  // ----- NPCs -----
+  // Ids and GitHub references ("#12", "owner/repo#7", issue or pull request URLs) name the same buildings.
+  const resolve = ref => (ref == null ? null : resolveRef(model, ref));
+  const idOf = ref => resolve(ref)?.id ?? String(ref);
+  const standAt = id => { const lot = plan.lots.get(id); return lot && doorOf(lot, { x: 1, z: 0 }); };
+  function crash(n, r, err) {
+    r.stopped = true; r.iter = null; r.wait = null; endWalk(n, r, false);
+    n.error = messageOf(err);
+    record({ id: n.id, script: n.script, message: n.error });
+    emit("npc:error", { id: n.id, script: n.script, message: n.error });
+  }
+  function guard(n, r, fn) {
+    if (r.stopped) return undefined;
+    try { return fn(); } catch (err) { crash(n, r, err); return undefined; }
+  }
+  function endWalk(n, r, result) {
+    const w = r.walk;
+    if (!w) return;
+    r.walk = null; n.walking = false; n.target = null; w.job.result = result;
+  }
+  function makeApi(n, r) {
+    const api = {
+      self: n, world,
+      get time() { return time; },
+      get memory() { return n.memory; },
+      random: () => rng(),
+      pick: list => (list && list.length ? list[Math.floor(rng() * list.length)] : undefined),
+      chance: p => rng() < p,
+      get: ref => resolve(ref),
+      lot: ref => plan.lots.get(idOf(ref)) || null,
+      find(filter) {
+        if (filter == null) return model.entities.slice();
+        if (typeof filter === "function") return model.entities.filter(filter);
+        if (!isObject(filter)) fail("find: filter must be a function or an object of fields");
+        return model.entities.filter(e => Object.entries(filter).every(([k, v]) => Array.isArray(v) ? v.includes(e[k]) : e[k] === v));
+      },
+      npcs: () => [...npcs.values()],
+      emit: (type, detail = {}) => emit(type, { ...detail, from: n.id }),
+      say(value, seconds = 2.5) {
+        const line = text(value, "say", 80);
+        if (!line) { n.speech = null; return; }
+        if (!(seconds > 0)) fail("say: seconds must be positive");
+        n.speech = { text: line, until: time + seconds };
+        emit("npc:said", { id: n.id, text: line });
+      },
+      place(target) {
+        endWalk(n, r, false);
+        let at;
+        if (isObject(target) && Number.isFinite(target.x) && Number.isFinite(target.z)) { at = { x: target.x, z: target.z }; n.lot = null; }
+        else {
+          const id = idOf(target);
+          at = standAt(id);
+          if (!at) fail(`place: unknown lot ${target}`);
+          n.lot = id;
+        }
+        n.x = n.px = at.x; n.z = n.pz = at.z;
+      },
+      walkTo(target) {
+        const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
+        endWalk(n, r, false);
+        if (!to) job.result = false;
+        else if (n.lot === id) job.result = true;
+        else {
+          const from = plan.lots.get(n.lot) || plan.lots.get(HALL);
+          const path = [{ x: n.x, z: n.z }];
+          for (const p of routeBetween(from, to).slice(1, -1)) {
+            const last = path[path.length - 1];
+            if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
+          }
+          if (path.length < 2) { n.lot = id; job.result = true; }
+          else { r.walk = { path, length: lengthOf(path), d: 0, target: id, job }; n.walking = true; n.target = id; n.lot = null; }
+        }
+        return signal(() => job.result !== undefined, () => job.result);
+      },
+      stop() { endWalk(n, r, false); },
+      speed(value) {
+        if (value === undefined) return r.speed;
+        if (typeof value !== "number" || !(value > 0 && value <= MAX_SPEED)) fail(`speed must be above 0 and at most ${MAX_SPEED} cells per second`);
+        return (r.speed = value);
+      },
+      wait(seconds) {
+        if (typeof seconds !== "number" || !(seconds >= 0)) fail("wait: seconds must be a non-negative number");
+        const until = time + seconds;
+        return signal(() => time >= until - 1e-9);
+      },
+      until(test) {
+        if (typeof test !== "function") fail("until: expects a function");
+        return signal(() => !!test());
+      },
+      waitFor(type, filter) {
+        if (typeof type !== "string" || !type) fail("waitFor: event type must be a non-empty string");
+        const job = { event: undefined };
+        r.waiters.push({ type, filter, job });
+        return signal(() => job.event !== undefined, () => job.event);
+      },
+    };
+    return Object.freeze(api);
+  }
+  function toSignal(value) {
+    if (value === undefined) return null;
+    if (typeof value === "number") return value > 0 ? (r => signal(() => time >= r - 1e-9))(time + value) : null;
+    if (isSignal(value)) return value;
+    fail(`a script yielded ${value === null ? "null" : typeof value}; yield nothing, a number of seconds or an api signal (wait, walkTo, waitFor, until)`);
+    return null;
+  }
+  function resume(n, r) {
+    if (!r.iter || r.stopped) return;
+    if (r.wait && !r.wait.done()) return;
+    const value = r.wait ? r.wait.value() : undefined;
+    r.wait = null;
+    guard(n, r, () => {
+      const res = r.iter.next(value);
+      if (res.done) r.iter = null;
+      else r.wait = toSignal(res.value);
+    });
+  }
+  function start(n, r) {
+    const s = r.script;
+    if (s.init) guard(n, r, () => s.init(n, r.api));
+    if (s.run) guard(n, r, () => { const out = s.run(n, r.api); r.iter = isIterator(out) ? out : null; });
+    resume(n, r);
+  }
+  function scriptName(person) { return person.script || game.cast.get(person.id) || game.defaultScript; }
+  function spawn(person) {
+    const name = scriptName(person), script = game.scripts.get(name);
+    if (!script) fail(`person ${person.id} script "${name}" is not defined`);
+    const hall = standAt(HALL);
+    const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
+      lot: HALL, target: null, walking: false, speech: null, error: null, memory: {} };
+    const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
+    r.api = makeApi(n, r);
+    npcs.set(n.id, n); runtime.set(n.id, r);
+    start(n, r);
+    emit("npc:spawned", { id: n.id, script: name });
+    return n;
+  }
+  function despawn(id) {
+    const n = npcs.get(id), r = runtime.get(id);
+    if (!n) return;
+    r.stopped = true; endWalk(n, r, false);
+    npcs.delete(id); runtime.delete(id);
+    emit("npc:despawned", { id });
+  }
+
+  // ----- the loop -----
+  function dispatch(event) {
+    for (const key of [event.type, "*"]) for (const fn of [...(listeners.get(key) || [])]) {
+      try { fn(event); } catch (err) { record({ event: event.type, message: messageOf(err) }); }
+    }
+    for (const [id, r] of runtime) {
+      const n = npcs.get(id), handler = r.script.on[event.type];
+      if (handler) guard(n, r, () => handler(n, event, r.api));
+      if (!r.waiters.length) continue;
+      r.waiters = r.waiters.filter(w => {
+        if (w.type !== event.type) return true;
+        const hit = guard(n, r, () => !w.filter || !!w.filter(event));
+        if (hit) w.job.event = event;
+        return !hit && !r.stopped;
+      });
+    }
+  }
+  function move(n, r, dt) {
+    const w = r.walk;
+    if (!w) return;
+    w.d = Math.min(w.length, w.d + r.speed * dt);
+    const p = pathAt(w.path, w.d);
+    n.x = p.x; n.z = p.z;
+    if (p.dx || p.dz) { n.dx = p.dx; n.dz = p.dz; }
+    if (w.d >= w.length - 1e-9) {
+      endWalk(n, r, true); n.lot = w.target;
+      emit("npc:arrived", { id: n.id, lot: w.target });
+    }
+  }
+  function step() {
+    const dt = game.step;
+    for (const n of npcs.values()) { n.px = n.x; n.pz = n.z; }
+    const events = queue; queue = [];
+    for (const event of events) dispatch(event);
+    game.systems.forEach((system, i) => {
+      if (broken.has(i)) return;
+      try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
+    });
+    for (const [id, r] of runtime) {
+      const n = npcs.get(id);
+      if (r.script.update) guard(n, r, () => r.script.update(n, r.api, dt));
+      resume(n, r);
+    }
+    for (const [id, r] of runtime) move(npcs.get(id), r, dt);
+    time += dt; frame++;
+    for (const n of npcs.values()) if (n.speech && time >= n.speech.until - 1e-9) n.speech = null;
+  }
+  function advance(seconds) {
+    if (typeof seconds !== "number" || !(seconds > 0)) return alpha;
+    acc += Math.min(seconds, MAX_FRAME);
+    let steps = 0;
+    while (acc >= game.step - 1e-12 && steps < MAX_STEPS) { step(); acc -= game.step; steps++; }
+    // Drop any backlog rather than spiral: a slow frame slows the city down instead of freezing it.
+    if (acc >= game.step) acc %= game.step;
+    acc = Math.max(0, acc);
+    return (alpha = acc / game.step);
+  }
+
+  // ----- data updates -----
+  const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
+  function update(next) {
+    next = next?.byId ? next : normalize(next);
+    for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
+    const before = model;
+    model = next; plan = layout(next, plan);
+    for (const e of next.entities) {
+      const old = before.byId.get(e.id);
+      if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
+      const changed = fieldsOf(e).filter(k => e[k] !== old[k]);
+      if (changed.length) emit("entity:changed", { id: e.id, kind: e.kind, changed, previous: Object.fromEntries(changed.map(k => [k, old[k]])) });
+    }
+    for (const e of before.entities) if (!next.byId.has(e.id)) emit("entity:removed", { id: e.id, kind: e.kind });
+    for (const id of [...npcs.keys()]) if (next.byId.get(id)?.kind !== "person") despawn(id);
+    for (const p of next.people) {
+      const n = npcs.get(p.id);
+      if (!n) { spawn(p); continue; }
+      const restart = scriptName(p) !== n.script;
+      n.person = p;
+      if (restart) { despawn(p.id); spawn(p); continue; }
+      const r = runtime.get(p.id);
+      if (r.walk && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
+      if (n.lot && !plan.lots.has(n.lot)) n.lot = null;
+    }
+    return world;
+  }
+
+  const world = {
+    get model() { return model; },
+    get plan() { return plan; },
+    get game() { return game; },
+    get time() { return time; },
+    get frame() { return frame; },
+    get alpha() { return alpha; },
+    get npcs() { return [...npcs.values()]; },
+    get errors() { return errors.slice(); },
+    npc: id => npcs.get(String(id)) || null,
+    resolve,
+    random: () => rng(),
+    step() { step(); return world; },
+    advance, update, on, emit,
+    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+  };
+  for (const p of model.people) spawn(p);
+  return world;
+}
+
+module.exports = { createWorld, defineGame };
