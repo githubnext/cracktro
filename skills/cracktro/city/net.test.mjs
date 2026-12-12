@@ -76,6 +76,19 @@ test("clients mirror the server's AI Credits economy", async () => {
   } finally { close(); }
 });
 
+test("dependencies sync as power towers between server and clients", async () => {
+  const { server, clients: [a], sync, close } = await setup({ data: state({ dependencies: [{ id: "lodash", version: "4.17.20", latest: "4.17.21", ecosystem: "npm" }] }) });
+  try {
+    assert.deepEqual(a.data().dependencies, server.data().dependencies);
+    assert.equal(a.model.byId.get("lodash").state, "outdated");
+    assert.equal(a.plan.lots.get("lodash").kind, "dependency");
+    await a.transact([{ op: "put", key: "dependencies/lodash", value: { version: "4.17.21", latest: "4.17.21", ecosystem: "npm" } }]);
+    await sync();
+    assert.equal(a.model.byId.get("lodash").state, "healthy");
+    assert.deepEqual(a.data(), server.data());
+  } finally { close(); }
+});
+
 test("concurrent merges both survive, and the server wins conflicts", async () => {
   const { server, clients: [a, b], sync, close } = await setup();
   try {

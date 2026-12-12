@@ -157,6 +157,19 @@
       pulls: sim.pulls.map(p => ({ id: p.id, number: num(p.id), title: p.title, state: p.state, size: p.size, checks: p.checks || undefined, review: p.review || undefined, author: p.author, closes: has(p.closes) })),
       runs: sim.runs.map(r => ({ id: r.id, number: num(r.id), name: r.name, status: r.status, for: has(r.for) })),
       agents: sim.agents.map(a => ({ id: a.id, name: a.name, engine: a.engine, status: a.status, for: has(a.for), workflow: WORKFLOWS[a.id] })),
+      // Power towers strung by ecosystem: healthy, outdated (breaking down) and Dependabot alerts (sparking).
+      dependencies: [
+        { id: "dep-react", name: "react", version: "18.3.1", latest: "18.3.1", ecosystem: "npm" },
+        { id: "dep-lodash", name: "lodash", version: "4.17.20", latest: "4.17.21", ecosystem: "npm" },
+        { id: "dep-axios", name: "axios", version: "0.21.1", latest: "1.7.9", severity: "high", number: 3, ecosystem: "npm" },
+        { id: "dep-vite", name: "vite", version: "5.4.0", latest: "5.4.0", ecosystem: "npm" },
+        { id: "dep-actions-checkout", name: "actions/checkout", version: "v4", latest: "v4", ecosystem: "actions" },
+        { id: "dep-actions-node", name: "actions/setup-node", version: "v3", latest: "v4", ecosystem: "actions" },
+        { id: "dep-actions-cache", name: "actions/cache", version: "v4", latest: "v4", ecosystem: "actions" },
+        { id: "dep-requests", name: "requests", version: "2.31.0", latest: "2.32.3", severity: "moderate", number: 5, ecosystem: "pip" },
+        { id: "dep-jinja2", name: "jinja2", version: "3.1.2", latest: "3.1.5", severity: "critical", number: 8, ecosystem: "pip" },
+        { id: "dep-numpy", name: "numpy", version: "2.1.0", latest: "2.1.0", ecosystem: "pip" },
+      ],
       people: [
         { id: "mona", avatar: "mona", label: "Maintainer", visits: ["branch", ...hot] },
         { id: "ducky-1", avatar: "ducky", label: "Contributor", visits: filed.length ? filed : ["branch"] },

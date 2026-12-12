@@ -294,6 +294,23 @@ test("Actions workflows validate jobs, steps and needs and export GitHub Actions
   assert.equal(C.toState(C.normalize(state())).runs[0].workflow, undefined, "the default workflow stays out of the state");
 });
 
+test("upgrading a dependency clears its Dependabot alert and repairs its tower", () => {
+  const world = C.createWorld(state({ dependencies: [
+    { id: "axios", version: "0.21.0", latest: "1.6.0", severity: "high", number: 7, ecosystem: "npm" },
+    { id: "react", version: "18.2.0", latest: "18.2.0", ecosystem: "npm" },
+  ] }), { seed: 2 });
+  const seen = [];
+  world.on("dependency:upgraded", e => seen.push([e.id, e.by]));
+  assert.equal(world.model.byId.get("axios").state, "alert");
+  assert.equal(world.upgrade("axios", "mona"), true);
+  const dep = world.model.byId.get("axios");
+  assert.deepEqual([dep.state, dep.version, dep.severity, dep.number], ["healthy", "1.6.0", "", 0]);
+  run(world, 0.1);
+  assert.deepEqual(seen, [["axios", "mona"]]);
+  assert.equal(world.upgrade("react"), false, "a healthy tower needs no upgrade");
+  assert.throws(() => world.upgrade("i1"), /unknown dependency i1/);
+});
+
 test("Actions runs dispatch through workflow_dispatch, run their jobs in needs order and survive data updates", () => {
   const world = C.createWorld(state({ runs: [{ id: "r1", status: "success" }] }), { seed: 2 });
   const seen = [];

@@ -49,6 +49,9 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
+  dependencies: [{ id, name, version, latest, ecosystem,   // power towers, see "Dependencies and power lines"
+                   severity: "low" | "moderate" | "high" | "critical", number, repo, url, // Dependabot alert
+                   state: "healthy" | "outdated" | "alert" }], // optional, derived when left out
   people: [{ id, avatar: "mona" | "ducky" | engine, label, visits: [entityId, …],
             script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
@@ -96,6 +99,35 @@ the health of the floors it builds from its own seeded normal distribution
 (`CracktroCity.quality`, `{ mean, spread }` per producer; Mona is the most
 careful, `pi` the most erratic). Tune it with the game's `quality` option.
 `summarize` counts `blocked` floors and `features`.
+
+#### Dependencies and power lines
+
+Each dependency is a lattice electrical pylon in the dependency district, south
+of the town hall. Power lines string the towers of each `ecosystem` (`npm`,
+`pip`, `actions`, …) together in `dependencies[]` order. Each span sags between
+the two towers' cross arms, and a lone tower of its ecosystem has none.
+`entity.line` is `{ prev, next }`, the neighbouring tower ids (or `""`).
+The first tower of each ecosystem takes its supply from the package registry
+outside the city. A feeder line on wooden poles runs from it to the nearest
+road, then along the road off the closest edge of the map. Its poles stand at
+the road's edge, clear of every lot.
+
+A tower has one of three states. When `state` is left out it is derived:
+`alert` when a Dependabot alert is given (`severity` or `number`), else
+`outdated` when `latest` differs from `version`, else `healthy`.
+
+- `healthy`: a straight steel tower with taut lines and a steady green beacon.
+- `outdated`: the tower starts to break down. It rusts and leans, one upper
+  arm snaps and droops, its lines sag and its amber beacon flickers.
+- `alert`: a Dependabot alert. The insulators spark and arc, one more per
+  severity step (`low` 1 to `critical` 4), the beacon blinks red, a critical
+  alert leans the tower and its lines glow red.
+
+A Dependabot alert `number` links to `security/dependabot/<number>`, and
+`alert 12` or that URL [resolves](#github-references) to the tower.
+`world.upgrade(id, by)` updates a dependency to its `latest` version,
+clears its alert and repairs its tower. `summarize` counts `dependencies`,
+`outdated` and `alerts`, and the toolbar shows their chips when they are not 0.
 
 ## GitHub references
 
@@ -196,6 +228,10 @@ The world adds:
   emits `pull:reviewed`, `pull:repaired`, `pull:merged`, `pull:ready` or
   `pull:built`. Scripts call the same actions on their NPC API, as that
   person.
+- `upgrade(id, by)`: updates a [dependency](#dependencies-and-power-lines) to
+  its `latest` version and clears its Dependabot alert. It throws on an
+  unknown id, returns `false` when the tower is already healthy and emits
+  `dependency:upgraded`. NPC scripts call `upgrade(ref)` as that person.
 - `code(issue, producer, by)`: a coding agent (producer: an engine id,
   `copilot` by default) opens a draft pull request that closes an open
   issue and returns its id, or `""` when the issue is closed. See
@@ -577,7 +613,7 @@ call `attach(world)` and then `active(true)`.
     opened.
   - `pickVital(key)` opens the picker for a vital sign (`"issues"`, `"pulls"`,
     `"merged"`, `"features"`, `"blocked"`, `"running"`, `"failing"`,
-    `"agents"` or `"people"`) and returns whether it opened (`false` when it
+    `"agents"`, `"dependencies"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
     lists nothing). `closeVital()` closes it and `pickingVital()` returns the
     open key or `null`.
 
@@ -715,6 +751,7 @@ The default legend is:
 | `p` | Pull requests |
 | `r` | Actions runs |
 | `a` | Agentic workflows |
+| `d` | Dependencies |
 | `*` | Park |
 | `~` | Water |
 | `=` | Plaza |
@@ -907,7 +944,7 @@ in Quake and Source:
   `avatar` and `label` instead.
 
 Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
-`runs/<id>`, `agents/<id>`, `people/<id>` or `flows/<from>><to>`):
+`runs/<id>`, `agents/<id>`, `dependencies/<id>`, `people/<id>` or `flows/<from>><to>`):
 
 | Op | Effect |
 | --- | --- |
