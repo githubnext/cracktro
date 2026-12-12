@@ -100,6 +100,7 @@ built-in Node tests do not depend on the linter.
 | Micro-simulators | `skills/cracktro/engine/sim.js`, `engine/sim.proto`, `skills/cracktro/sim.mjs`, `skills/cracktro/sim/` and `skills/cracktro/simulator.md` | Worker transport, JSON wire contract, clock, backpressure, slide lifecycle |
 | Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
 | Kinetic code stories | `skills/cracktro/engine/kinetic.js`, `skills/cracktro/kinetic/` (demo deck, tests, `research.md`) and `skills/cracktro/kinetic.md` | Declarative scenes and beats, FLIP layouts, line diffs and keys, WAAPI timelines, seek and cancel, reduced motion, slide hooks |
+| Live room | `skills/cracktro/room/` (server, QR encoder, phone page, demo deck, tests), `skills/cracktro/engine/room.js`, `skills/cracktro/serve.mjs` (`--room`) and `skills/cracktro/room.md` | Two listeners (loopback presenter API, participant listener), tokens and join codes, rate limits, SSE state, presence pill and join dialog |
 | Graphs | `skills/cracktro/engine/graph.js`, vendored `engine/msagl.js` (from `graph/vendor.mjs`), `skills/cracktro/graph/`, `skills/cracktro/graph.md` and `skills/cracktro/diagram-layout.md` | Worker-only layout, authoring-time static diagrams (`graph/diagram.mjs`), precompute keys and staleness, SVG/WebGL viewer, skins, MSAGL pins and licenses |
 | Treemaps | `skills/cracktro/engine/treemap.js`, `skills/cracktro/treemap/` and `skills/cracktro/treemap.md` | Hierarchy validation, weighted binary tiling, viewport/detail culling, canvas pan/zoom, branch/history/search navigation and full-screen lifecycle |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
@@ -194,6 +195,17 @@ To preview the demos, serve the skill directory so `../../engine/` resolves:
 
 ```bash
 node skills/cracktro/serve.mjs --dir skills/cracktro/kinetic/examples --serve skills/cracktro
+```
+
+The live room is tested in Node (rate limits, `serve.mjs --room` options) and,
+when Chrome is available, against the demo deck in `skills/cracktro/room/examples/`
+(presence pill, join dialog, QR decoding, key handling, window sync, join code
+rotation):
+
+```bash
+node --test skills/cracktro/room/room.test.mjs skills/cracktro/serve.test.mjs
+node --test skills/cracktro/room/room.browser.test.mjs
+node skills/cracktro/serve.mjs --dir skills/cracktro/room/examples --serve skills/cracktro --port 0 --room
 ```
 
 To debug a rendering defect at a step or mid-animation, serve a deck and run

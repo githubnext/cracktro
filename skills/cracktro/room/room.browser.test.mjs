@@ -1,0 +1,124 @@
+// Real-browser checks of engine/room.js on the demo deck (room/examples) served by serve.mjs --room: the presenter
+// token leaves the address bar, the presence pill counts participants live, clicking it opens the join dialog (QR code,
+// URL, join code, recent nicknames as text), the dialog keeps deck keys while open and closes with Esc, a linked window's
+// message opens and closes it, and New join code rotates the key. Needs Chrome or Chromium.
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { findChrome, launch } from "../perf/perf.mjs";
+import { startPreview } from "../serve.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const chrome = findChrome();
+
+async function join(base, key, nick) {
+  const res = await fetch(new URL("/api/join", base), {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, nick }),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+test("presence pill opens the join dialog and tracks who joined", { skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 120000 }, async t => {
+  const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  const browser = launch(/** @type {string} */ (chrome), []);
+  try {
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+    const send = (/** @type {string} */ m, /** @type {any} */ p) => browser.send(m, p, sessionId);
+    await send("Page.enable");
+    await send("Emulation.setDeviceMetricsOverride", { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.errors = []; addEventListener("error", e => errors.push(e.message)); addEventListener("unhandledrejection", e => errors.push(String(e.reason)));` });
+    const loaded = new Promise(done => browser.on((/** @type {any} */ e) => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(undefined); }));
+    await send("Page.navigate", { url: preview.presenter });
+    await loaded;
+    const evaluate = async (/** @type {string} */ expression) => {
+      const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+      return result.value;
+    };
+    const until = async (/** @type {string} */ expression, label) => {
+      for (const end = Date.now() + 10000; Date.now() < end; await new Promise(r => setTimeout(r, 50))) if (await evaluate(expression)) return;
+      assert.fail(`timed out waiting for ${label}: ${await evaluate(`document.querySelector(".crr-pill")?.textContent`)}`);
+    };
+    const key = async (/** @type {string} */ k, code) => {
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: { Escape: 27, ArrowRight: 39 }[k] });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: { Escape: 27, ArrowRight: 39 }[k] });
+    };
+    await evaluate(`CracktroDeck.deck().whenSettled({ timeout: 20000 })`);
+
+    // the token moves to sessionStorage and out of the address bar
+    assert.equal(await evaluate(`location.href.includes("room=")`), false);
+    assert.equal(await evaluate(`sessionStorage.getItem("cracktro.room.host")`), preview.room.room.hostToken);
+    await until(`document.querySelector(".crr-pill")?.textContent === "0 joined"`, "the pill to go live");
+    assert.equal(await evaluate(`CracktroRoom.status()`), "live");
+
+    const base = preview.room.join, firstKey = preview.room.room.joinKey();
+    assert.equal((await join(base, firstKey, "Ada")).status, 200);
+    assert.equal((await join(base, firstKey, "<img src=x onerror=x>")).status, 200);
+    await until(`document.querySelector(".crr-pill").textContent === "2 joined"`, "two participants");
+    assert.match(await evaluate(`document.querySelector(".crr-pill").getAttribute("aria-label")`), /2 people joined\. Open the join dialog/);
+
+    await evaluate(`document.querySelector(".crr-pill").click()`);
+    assert.equal(await evaluate(`document.querySelector("dialog.crr-join").open`), true);
+    const dialog = await evaluate(`(() => { const d = document.querySelector("dialog.crr-join"); return {
+      title: d.querySelector("h2").textContent, url: d.querySelector(".crr-url").textContent, code: d.querySelector(".crr-code").textContent,
+      count: d.querySelector(".crr-count").textContent, nicks: [...d.querySelectorAll(".crr-nicks li")].map(li => li.textContent),
+      images: d.querySelectorAll(".crr-nicks img").length, path: d.querySelector(".crr-qr path").getAttribute("d").length,
+      focus: document.activeElement.textContent }; })()`);
+    assert.deepEqual(dialog, {
+      title: "Join the room", url: base.replace(/\/$/, ""), code: firstKey, count: "2people joined (room for 500)",
+      nicks: ["<img src=x onerror=x>", "Ada"], images: 0, path: dialog.path, focus: "Close",
+    });
+    assert.ok(dialog.path > 100, "QR path drawn");
+
+    // The QR code decodes to the join URL where the browser ships a barcode detector.
+    const decoded = await evaluate(`(async () => {
+      if (typeof BarcodeDetector !== "function" || !(await BarcodeDetector.getSupportedFormats()).includes("qr_code")) return null;
+      const svg = document.querySelector(".crr-qr"), xml = new XMLSerializer().serializeToString(svg.cloneNode(true));
+      const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml.replace("<svg", '<svg width="400" height="400"').replace(/<rect /, '<rect fill="#fff" ').replace(/<path /, '<path fill="#000" '));
+      await img.decode();
+      const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }); c.getContext("2d").drawImage(img, 0, 0);
+      return (await new BarcodeDetector({ formats: ["qr_code"] }).detect(c))[0]?.rawValue ?? "";
+    })()`);
+    if (decoded === null) t.diagnostic("BarcodeDetector has no QR support here; QR decoding not checked");
+    else assert.equal(decoded, preview.room.room.joinURL());
+
+    // deck keys stay with the dialog; Esc closes it
+    const before = await evaluate(`CracktroDeck.deck().current()`);
+    await key("ArrowRight", "ArrowRight");
+    assert.equal(await evaluate(`CracktroDeck.deck().current()`), before, "ArrowRight does not change slides behind the dialog");
+    await key("Escape", "Escape");
+    assert.equal(await evaluate(`document.querySelector("dialog.crr-join").open`), false);
+    await key("ArrowRight", "ArrowRight");
+    await evaluate(`CracktroDeck.deck().whenSettled({ timeout: 20000 })`);
+    assert.equal(await evaluate(`CracktroDeck.deck().current()`), before + 1, "deck keys work again once closed");
+
+    // a linked window (same deck path) opens and closes the same dialog, and hears local closes without echoes
+    assert.equal(await evaluate(`(async () => {
+      const peer = new BroadcastChannel("cracktro-room:" + location.pathname), heard = [];
+      peer.onmessage = e => heard.push(e.data.open);
+      peer.postMessage({ t: "join", open: true });
+      await new Promise(r => setTimeout(r, 100));
+      const opened = document.querySelector("dialog.crr-join").open;
+      document.querySelector(".crr-close").click();
+      await new Promise(r => setTimeout(r, 100));
+      peer.postMessage({ t: "join", open: true });
+      await new Promise(r => setTimeout(r, 100));
+      peer.postMessage({ t: "join", open: false });
+      await new Promise(r => setTimeout(r, 100));
+      peer.close();
+      return JSON.stringify([opened, heard, document.querySelector("dialog.crr-join").open]);
+    })()`), JSON.stringify([true, [false], false]));
+
+    // New join code rotates the key: the dialog shows the new one and the old one stops working
+    await evaluate(`CracktroRoom.openJoin()`);
+    await evaluate(`[...document.querySelectorAll(".crr-actions button")].find(b => b.textContent === "New join code").click()`);
+    await until(`document.querySelector(".crr-code").textContent !== ${JSON.stringify(firstKey)}`, "the rotated key");
+    assert.equal(await evaluate(`document.querySelector(".crr-code").textContent`), preview.room.room.joinKey());
+    assert.equal((await join(base, firstKey, "Late")).status, 403);
+    assert.deepEqual(await evaluate(`errors`), []);
+  } finally {
+    await browser.close();
+    preview.server.close();
+  }
+});

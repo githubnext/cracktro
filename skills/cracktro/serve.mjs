@@ -210,7 +210,7 @@ if (isMain(import.meta.url)) {
       console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
       if (room) {
         console.log(`presenter: ${presenter}\n  Open this URL to run the room; it carries the presenter token, so do not share it.`);
-        console.log(`room: ${room.join} (participants join by scanning the QR code on the join slide)`);
+        console.log(`room: ${room.join} (click the joined count in the deck's top-right corner to show the join QR code)`);
         if (room.plaintext) console.warn("room: warning: participant traffic is unencrypted on the network; use --room-cert/--room-key or an https --room-url tunnel");
         room.server.on("error", error => {
           console.error(`room: ${error.message}`);

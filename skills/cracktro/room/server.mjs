@@ -252,8 +252,9 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     return presenterView();
   }
 
+  /** `ip` null: the request came through the --room-url tunnel, whose address is shared by every phone. */
   function joinRoom({ key, nick } = {}, ip = "") {
-    const wait = joinLimit(ip) || globalJoin.take();
+    const wait = (ip === null ? 0 : joinLimit(ip)) || globalJoin.take();
     if (wait) throw fail(429, "Too many join attempts; try again shortly", { "Retry-After": String(wait) });
     if (!sameSecret(key, joinKey)) throw fail(403, "This join code is not valid; scan the code on screen again");
     let name = sanitizeNick(nick);
@@ -324,8 +325,11 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     }
   }
 
-  /** Handles every request on the participant listener. `files` maps STATIC paths to Buffers; `origin(req)` lists allowed Origins. */
-  async function participant(req, res, files, origin) {
+  /**
+   * Handles every request on the participant listener. `files` maps STATIC paths to Buffers; `origin(req)` lists allowed
+   * Origins; `client` keys the per-address join limit (null: the shared tunnel address, global limit only).
+   */
+  async function participant(req, res, files, origin, client = req.socket.remoteAddress) {
     headers(res);
     try {
       const path = (req.url || "").split("?")[0];
@@ -346,7 +350,7 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
       }
       if (req.method !== "POST") throw fail(405, "Method not allowed", { Allow: "GET, HEAD, POST" });
       sameOrigin(req, origin(req));
-      if (path === "/api/join") return json(res, 200, joinRoom(await body(req, LIMITS.body), req.socket.remoteAddress));
+      if (path === "/api/join") return json(res, 200, joinRoom(await body(req, LIMITS.body), client));
       if (path === "/api/vote") {
         const who = participantFor(req);
         return json(res, 200, vote(who, await body(req, LIMITS.body)));
@@ -473,7 +477,10 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, cert, key,
     }
     if (tls) res.setHeader("Strict-Transport-Security", "max-age=31536000");
     const origin = r => [`${scheme}://${r.headers.host.toLowerCase()}`, ...(publicURL ? [publicURL.origin] : [])];
-    room.participant(req, res, files, origin);
+    // A tunnel (cloudflared, devtunnel) connects from loopback for every phone, so its address keys no per-address limit.
+    const remote = req.socket.remoteAddress || "";
+    const tunneled = publicURL && reqHost === publicURL.host && /^(127\.|::1$|::ffff:127\.)/.test(remote);
+    room.participant(req, res, files, origin, tunneled ? null : remote);
   };
   const server = tls ? createHttpsServer({ ...options, ...tls }, handler) : createHttpServer(options, handler);
   server.maxHeadersCount = 64;
