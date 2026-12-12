@@ -412,7 +412,9 @@ permission and runner ids. Recipes live in `engine/city/actions-table.js`.
 
 Players build the way a city builder places a zone:
 
-1. Hover an empty lot: it lights up and the cursor becomes a pointer. Any
+1. Hover an empty lot: it lights up and the cursor becomes a pointer. Empty
+   lots show a lawn, trees, a pond, a garden or a small parking lot, picked
+   per lot so the open city does not repeat; park terrain is always wooded. Any
    free lot takes an issue or an agent factory, whatever its district: issues,
    pull requests, Actions, agents or open ground. The build menu names the
    lot's district, which keeps its name. Streets, the town hall, terrain and
@@ -1500,7 +1502,7 @@ CommonJS with relative `require`s only:
 | `economy.js` | AI Credits economy: the gh-aw cost model, calendar, budget, guardrails and adoption Value |
 | `quality.js` | Floor health: per-producer quality distributions and seeded sampling |
 | `sound.js` | Declarative sound: spec validation, the seeded endless tune, event and interaction cues, and the WebAudio player |
-| `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
+| `render/` | Theme tokens, mesh builders, shaders and sign atlas, building prefabs and empty-lot scenes |
 | `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |

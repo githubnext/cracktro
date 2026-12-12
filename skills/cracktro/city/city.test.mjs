@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 const { ARCHITECTURES, architectureOf } = require("../engine/city/architecture.js");
 const { STRUCTURES, EFFECTS, feederRoute } = require("../engine/city/render/buildings.js");
 const { buffer, STRIDE } = require("../engine/city/render/mesh.js");
+const { LOT_SCENES, lotSceneOf, drawFreeLot } = require("../engine/city/render/lots.js");
 const { signOf } = require("../engine/city/render/atlas.js");
 const { heightOf } = require("../engine/city/layout.js");
 
@@ -195,6 +196,23 @@ test("dependencies are power towers: outdated ones break down, Dependabot alerts
     assert.equal(p.blocks.get(`${lot.bx},${lot.bz}`).kind, "dependency");
     assert.ok(lot.z > 0, `${e.id} stands in the dependency district south of the hall`);
   }
+});
+
+test("free lots vary between a lawn, trees, a pond, a garden and a parking lot, each inside its lot", () => {
+  const T = new Proxy({}, { get: (_, k) => (k === "light" ? false : [0.4, 0.5, 0.6]) });
+  const seen = new Set();
+  for (let i = 0; i < 100; i++) seen.add(lotSceneOf(i / 100));
+  assert.deepEqual([...seen].sort(), [...LOT_SCENES].sort(), "every scene has a share of lots");
+  const meshes = new Set();
+  for (const scene of LOT_SCENES) {
+    const solid = buffer(), shown = drawFreeLot({ T, solid, c: (rgb, a = 1, glow = 0) => [...rgb, a, glow], born: -1000 }, 3, -2, 0.1, scene);
+    assert.equal(shown, scene);
+    const v = solid.view();
+    assert.ok(v.every(Number.isFinite), `${scene}: finite mesh`);
+    for (let j = 0; j < v.length; j += STRIDE) assert.ok(Math.abs(v[j] - 3) <= 0.48 + 1e-5 && Math.abs(v[j + 2] + 2) <= 0.48 + 1e-5 && v[j + 1] >= 0, `${scene}: fits its lot`);
+    meshes.add(solid.count);
+  }
+  assert.equal(meshes.size, LOT_SCENES.length, "each scene draws something different");
 });
 
 test("power towers fit their lot, sag when outdated and throw more sparks the more severe their alert", () => {
