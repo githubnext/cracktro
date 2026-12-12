@@ -1,0 +1,207 @@
+# Live room
+
+Audience members join from their phones and take part in yes/no votes and timed
+quizzes while the presenter's deck reads the room live. Everything runs in
+Node.js from `serve.mjs`, with no dependencies and no external service.
+
+## Run it
+
+```sh
+node <skill-dir>/serve.mjs --dir <deck> --port 0 --room
+```
+
+The server prints two URLs:
+
+- `presenter:` opens the deck with the presenter token in its fragment
+  (`#room=…`). Open this exact URL on the presenting machine and do not share
+  it. `engine/room.js` moves the token to `sessionStorage` and removes it from
+  the address bar on load. The presenter window opened from the deck inherits
+  it.
+- `room:` is the participant origin that phones open. Most participants scan
+  the QR code in the join dialog. Anyone who can't scan opens this URL and
+  types the 6-character join code shown under it. A short `--room-url` makes
+  the URL easier to type.
+
+Try it on the demo deck in `room/examples/`:
+
+```sh
+node <skill-dir>/serve.mjs --dir <skill-dir>/room/examples --serve <skill-dir> --port 0 --room
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--room` | off | Start the participant listener and the presenter room API |
+| `--room-host <addr>` | `0.0.0.0` | Participant listener address |
+| `--room-port <n>` | `4330` | Participant listener port (`0` picks a free one) |
+| `--room-url <origin>` | LAN address | Public origin phones open, such as an `https://` tunnel; it must have no path |
+| `--room-cert <pem>`, `--room-key <pem>` | none | Serve the participant listener over TLS (both are required) |
+| `--room-max <n>` | `500` | Participant cap |
+
+On venue Wi-Fi without TLS, the server warns that participant traffic is
+unencrypted. Use `--room-cert`/`--room-key`, or put an HTTPS tunnel in front
+(for example `cloudflared` or `devtunnel` forwarding to the room port) and
+pass its origin as `--room-url`.
+
+## Presence pill and join dialog
+
+Add `room.js` to the deck after `runtime.js`. `scaffold.mjs` copies it when the
+deck mentions `CracktroRoom` or `room.js`, or when run with `--with room`:
+
+```html
+<script src="./runtime.js"></script>
+<script src="./room.js"></script>
+```
+
+Without a running room (a static export, Pages, a PDF, or `serve.mjs` without
+`--room`), `room.js` does nothing and adds no UI.
+
+While the deck runs in room mode, a presence pill in the top-right corner shows
+the live count, for example "12 joined", at all times. It stays visible in the
+audience, presenter, tour, kiosk and lobby views, and isn't faded with the idle
+dock. Embeds, video recordings, print and the reading view leave it out. It
+shows "room…" while connecting and "room offline" while reconnecting. A filled
+dot means live and a hollow ring means not live, so the state never relies on
+colour alone. The pill moves left of the speaker panel in the presenter view
+and below the tour panel during a tour.
+
+A deck window on the loopback preview that was opened without the presenter
+token (for example the plain deck URL) still shows the pill with the joined
+count, which it polls from the token-free `status` endpoint. Its status is
+`locked` and its dialog only explains how to open the presenter URL; it never
+shows the QR code, the join code or nicknames.
+
+Clicking the pill opens the join dialog, which shows:
+
+- the QR code, which encodes the join URL with the 128-bit join key;
+- the join URL and the 6-character join code (grouped, as in "K7P 4QX"), as
+  text;
+- the joined count and the cap;
+- the 24 most recent nicknames, newest first (always inserted as text);
+- **New join code**, which rotates the join key and code. People already in
+  the room stay in; the old code and QR code stop working at once;
+- **Close**. Esc and a click on the backdrop also close the dialog.
+
+When too many wrong codes were typed and typed codes are paused, the dialog
+says so under the code (see the security model).
+
+While the dialog is open it keeps the keyboard, so arrow keys and Space don't
+change slides behind it. Opening or closing it in the audience window or the
+presenter window does the same in the other window. Kiosk mode holds the
+current slide while the dialog is open.
+
+## `window.CracktroRoom`
+
+| Member | Description |
+|---|---|
+| `status()` | `off` (no room), `locked` (a room runs but this window has no token; only the count is known), `connecting`, `live`, `offline` (reconnecting) or `denied` (the server rejected the token, which is then discarded) |
+| `state()` | The latest presenter view, or `null` |
+| `on(fn)` | Calls `fn(state, status)` now and on every update; returns an unsubscribe function |
+| `command(body)` | Sends a presenter command and resolves to the new state |
+| `openJoin()`, `closeJoin()`, `joinOpen()` | Open, close or query the join dialog |
+
+The presenter view has this shape:
+
+```js
+{ version, max, count,
+  join: { url, base, key, code, paused, qr: { size, path } },
+  participants: [{ id, nick, score }],
+  poll }                      // the current poll with its live counts, or null
+```
+
+Commands are idempotent, so both windows can send the same one:
+
+| `op` | Fields | Effect |
+|---|---|---|
+| `poll` | `poll: { id, question, kind, choices, correct, seconds, lock }` | Make this poll current (registering it once). `kind` is `yesno` or `choice` (2-6 choices); `correct` is a choice index for quizzes; `seconds` (1-3600) sets a timer |
+| `open` / `close` / `clear` | `id` | Open voting, close it, or stop showing the poll; ignored unless `id` is the current poll |
+| `rotate` | | Issue a new join key and code, and resume typed codes if they were paused |
+| `kick` | `participant` | Remove a participant and issue a new join key and code, so the removed phone can't join again |
+
+## Security model
+
+- **Two listeners.** The deck and the presenter API stay on the loopback
+  preview server (`127.0.0.1`). Phones reach only the participant listener,
+  which serves the phone page and `/api/join`, `/api/vote`, `/api/leave` and
+  `/api/events`, never deck files.
+- **No file access.** The room server (`room/server.mjs` and its imports)
+  never reads or writes files. The phone page is built into
+  `room/phone/page.mjs` and served from memory, and all room state lives in
+  memory and ends with the process. The only file read is the
+  `--room-cert`/`--room-key` key pair, which `serve.mjs` loads once at
+  startup and passes to the room as PEM contents.
+- **Presenter token.** It is a 256-bit random bearer token and travels only in
+  the URL fragment and the `Authorization` header. Comparisons are
+  constant-time. Presenter requests also need a same-origin `Origin` and a
+  loopback `Host`.
+- **Join key (QR code).** It is a 128-bit random key carried in the QR
+  fragment (`#k=…`), so it stays out of server logs and `Referer` headers.
+- **Join code (typed).** For people who can't scan, the dialog also shows a
+  6-character code of capital letters and digits (A-Z, 0-9: 36^6, about 2.2
+  billion codes). Phones accept it in any case, with spaces or dashes. A short
+  code is safe only because it can be guessed only online, against one room,
+  with a room-wide budget:
+  - every wrong typed code counts, whichever address or tunnel sent it;
+  - after 100 wrong codes, the code rotates, and the dialog shows the new one
+    live;
+  - after 10 such automatic rotations, typed codes pause until the presenter
+    picks **New join code**; the QR code keeps working.
+
+  Between presenter rotations, an attacker gets at most 1,100 guesses, a
+  chance of about 1 in 2 million. The per-address and room-wide join limits
+  also apply. The tradeoff: someone can spend the budget on purpose to pause
+  typed joins, but scanning still works and **New join code** resumes them.
+  A code grants only participant rights, never presenter rights.
+- **Removing a rogue participant.** Kicking someone ends their session and
+  issues a new join key and code. The kicked phone still holds the old key,
+  so it can't join again; people already in the room stay in, and new
+  arrivals use the QR code and code now on screen. **New join code** does the
+  same without removing anyone, for example after a photo of the QR code
+  leaks.
+- **Room status.** `GET /.cracktro/room/api/status` on the loopback preview
+  needs no token and returns only `{ room: true, count }`, so deck windows
+  without the token can show the pill. It has the same `Host` and `Origin`
+  checks as the rest of the presenter API.
+- **Participants.** Each participant gets a random token, and the server
+  stores only its SHA-256 digest. Nicknames are NFKC-normalized, stripped of
+  control, format and bidi characters, and capped at 24 code points.
+  Duplicates get a numeric suffix.
+- **Limits.**
+  - Join attempts are limited per address (a burst of 20, then 2/s) and
+    across the room (a burst of 200, then 50/s).
+  - Behind `--room-url`, a tunnel reaches the server from loopback for every
+    phone. Requests on the tunnel host from loopback therefore skip the
+    per-address limit, and only the room-wide limit applies.
+  - Request bodies, header counts, stream counts and the poll history are
+    capped.
+  - Unknown `Host` headers get 421; cross-origin POSTs are rejected.
+- **Headers.** Every response sends a strict CSP (`default-src 'none'`, with
+  scripts and styles only from the same origin), `nosniff`, `no-referrer`,
+  `frame-ancestors 'none'`, COOP/CORP and `no-store`. HSTS is added under TLS.
+
+## Tests
+
+```sh
+node --test skills/cracktro/room/room.test.mjs skills/cracktro/serve.test.mjs
+node --test skills/cracktro/room/room.browser.test.mjs   # needs Chrome or Chromium (CHROME_PATH)
+```
+
+The browser test serves `room/examples/` with `--room` and checks:
+
+- the token leaves the address bar;
+- the pill counts participants who join, by join key or typed code;
+- the pill stays visible on a tour and in kiosk mode, and leaves embeds and
+  recordings;
+- a window without the token shows the count and a `locked` dialog with no
+  join code;
+- the dialog's QR code decodes (with `BarcodeDetector`, where available) to
+  the join URL;
+- nicknames render as text;
+- deck keys stay with the dialog;
+- the open state syncs between windows;
+- **New join code** revokes the old key and code.
+
+`room.test.mjs` also checks code normalization, the wrong-guess budget
+(automatic rotation, the pause and resuming on **New join code**) and the
+token-free status endpoint. It also checks that a kicked phone can't join
+again, and that `room/server.mjs` and everything it imports never touch the
+file system.
