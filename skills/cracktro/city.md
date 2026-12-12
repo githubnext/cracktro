@@ -313,7 +313,8 @@ note instead of changing the workflow. The status shows today's spend and
 whether the factory is stalled or broken. The result slot runs the workflow.
 
 The table edits a local world, so a viewer drawing a connected client replica
-has no crafting table. It uses the viewer's theme tokens. New blocks join the
+has no crafting table, and a [for real](#for-real-mode) city opens it read
+only. It uses the viewer's theme tokens. New blocks join the
 catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
 `engine/city/editor.js`.
 
@@ -412,14 +413,16 @@ The coding agent is a person the simulation adds, such as
 `{ avatar: "copilot", label: "Copilot coding agent", visits: [issueId], script: "coder" }`.
 It is drawn with its engine's badge and runs the built-in `coder` script:
 
-1. It walks from the central plaza to the issue's plot.
-2. It opens a draft pull request that closes the issue. The pull request
+1. It walks from the central plaza to the issue's plot and sits on it: it is
+   now the agent working on that task, drawn on a cushion in the middle of the
+   tile. The issue's tooltip names it, and its own tooltip names the issue.
+2. From its seat, it opens a draft pull request that closes the issue. The pull request
    takes the issue's title, and its health is drawn from the engine's quality.
    When the issue is `about` a feature, or one of that feature's floors, the
    pull request becomes a new floor of that feature. Otherwise it stands on the
    free lot nearest the plot.
-3. It builds the pull request and marks it ready for review.
-4. It walks back to the plaza and leaves the city.
+3. It builds the pull request and marks it ready for review, still seated.
+4. It stands up, walks back to the plaza and leaves the city.
 
 If the issue is closed, removed or reassigned before the pull request is open,
 the agent leaves without opening one. Each open issue gets one coding agent at
@@ -784,6 +787,10 @@ The built-in scripts, available in every game, are:
 - `greeter`: patrol, and say hi to whoever emits a `wave` event.
 - `coder`: the [coding agent](#coding-agents) the simulation summons when an
   issue is assigned to an engine.
+- `agent`: a coding agent supplied by the data, such as a
+  [mined Copilot task](#mining-a-playlist). It sits on the first issue in
+  `visits`, else stands by the first visited building, else waits at the
+  central plaza, and follows data updates that change `visits`.
 
 ```js
 const game = CracktroCity.defineGame({
@@ -856,14 +863,17 @@ A script is a generator coroutine `run(npc, api)` or a hooks object
 - Nothing, to resume on the next step.
 - A number of seconds to wait.
 - `api.wait(seconds)`.
-- `api.walkTo(lotId)`, which resolves to `true` on arrival.
+- `api.walkTo(lotId)`, which resolves to `true` on arrival at the lot's door.
+- `api.sit(lotId)`, which walks onto the lot and sits in its middle, resolving
+  to `true` once seated. The person stays seated (`npc.seated` is the lot id)
+  until it walks again or is placed; `walkTo` the same lot steps back to the door.
 - `api.waitFor(type, filter)`, which resolves to the event.
 - `api.until(() => condition)`.
 
 The `api` object provides:
 
 - `self`, `world`, `time` and `memory`.
-- Movement: `place(ref | { x, z })`, `walkTo(ref)`, `stop()` and
+- Movement: `place(ref | { x, z })`, `walkTo(ref)`, `sit(ref)`, `stop()` and
   `speed(value)`.
 - Speech: `say(text, seconds)`.
 - Events: `emit(type, detail)`.
@@ -1046,9 +1056,16 @@ The mapping follows the [data](#data) model, and logins never reach the page:
   real github.com page (`O`, or the toolbar's GitHub link). The live chip in
   the title shows the mode and the local time of the last poll.
 - Nothing is simulated: workflows never fire and assigned issues summon no
-  coding agent. Building on lots is off, and so are both crafting tables
-  (agentic workflows and Actions) unless the city can write (see
-  [Editing real workflows](#editing-real-workflows)). People still walk.
+  coding agent. Building on lots is off. People still walk.
+- Clicking an agent factory or an Actions run opens its crafting table. With
+  `--city-write` the table edits the real workflow file (see
+  [Editing real workflows](#editing-real-workflows)). With `--city-read` it
+  opens read only. The read-only table shows the city's view of the workflow,
+  which is the real triggers on a default workflow, not the real file. It says
+  so, and links to the real workflow on GitHub. Its blocks, recipe lines and
+  YAML or gh-aw export (with Copy) still show. It has no Inventory, Recipes or
+  Search tab, its settings are locked, blocks can't be picked up or dragged,
+  and the result slot does nothing.
 - The world's Actions operators follow GitHub. `runStatus(id)` reports the real
   run's state. It is `dispatchable` exactly when the real workflow has the
   `workflow_dispatch` trigger (`reason: "trigger"` otherwise), because GitHub
@@ -1209,6 +1226,13 @@ Sources:
 - `--source github` reads the newest `--limit` pull requests and issues each
   with `gh`. It knows when each opened, merged or closed, and which issues a
   pull request closes. The token needs read access to the repository.
+  When `gh` is signed in with OAuth (`gh auth login`), it also reads your
+  newest `--limit` Copilot cloud agent tasks (`gh agent-task list`) on the
+  repository. Each pull request with tasks becomes a Copilot coding agent
+  (script `agent`) from its first session until its last one finishes. It
+  sits on the issue the pull request closes, or stands by the pull request
+  when it closes none. Without OAuth, or for other people's tasks, the
+  playlist has no agents.
 
 Frames: `--bucket day`, `week` or `month` makes one frame per period, and
 `event` one per event. The default `auto` splits the events evenly into at

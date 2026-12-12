@@ -253,6 +253,11 @@ test("a client assigning an issue to Copilot summons a coding agent that replica
     assert.ok(agent, "the server summoned the agent");
     await until(() => b.npc(agent.id), "the agent to reach the replica");
     assert.deepEqual([b.npc(agent.id).person.avatar, b.npc(agent.id).person.label, b.npc(agent.id).script], ["copilot", "Copilot coding agent", "coder"]);
+    for (let i = 0; i < 30 * 20 && !server.world.npc(agent.id).seated; i++) server.step();
+    assert.equal(server.world.npc(agent.id).seated, "i2", "the agent sits on the issue's plot");
+    await sync();
+    assert.equal(b.npc(agent.id).seated, "i2", "replicas see it seated");
+    assert.equal(b.snapshot().npcs.find(n => n.id === agent.id).seated, "i2");
   } finally { close(); }
 });
 

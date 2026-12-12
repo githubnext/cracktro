@@ -66,6 +66,7 @@ message Npc {
   optional string target = 11;
   optional string avatar = 12;          // only for people the simulation added (coding agents), which have no row
   optional string label = 13;
+  optional string seated = 14;          // the lot whose tile the NPC sits on (a coding agent on its issue's plot)
 }
 
 message Delta {

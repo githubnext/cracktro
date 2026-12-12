@@ -80,14 +80,15 @@ function view(container, input, options = {}) {
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
   // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
-  // A live city in write mode edits the real workflow files instead (see live-table.js): the tables change drafts, and
-  // Propose opens a pull request with them. A read-only live city has neither table.
+  // A live city edits the real workflow files when it can write (see live-table.js): the tables change drafts, and
+  // Propose opens a pull request with them. A read-only live city opens both read only: its workflows change on GitHub,
+  // so the tables show the city's view of each workflow and link to the real one.
   const writing = live?.mode === "write";
   const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
-  const editing = live ? !!drafts : options.editor !== false && typeof world.setWorkflow === "function";
+  const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
   const table = profile => createEditor({
-    h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    h, world, octicon, readOnly: !!live && !drafts, link: e => (links && e?.url) || "", tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     // A draft edit leaves the world as it is, so only the table itself shows it.
     onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
@@ -585,11 +586,14 @@ function view(container, input, options = {}) {
     npcAt.clear();
     const t = still ? 1 : world.alpha;
     for (const n of world.npcs) {
-      const seed = hash(n.id), side = 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
+      // Walkers keep to their side of the road; a seated NPC (a coding agent on its issue's plot) sits in the middle
+      // of the tile, lower, on a cushion in the agent colour.
+      const seed = hash(n.id), side = n.seated ? 0 : 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
       const x = n.px + (n.x - n.px) * t + ox, z = n.pz + (n.z - n.pz) * t + oz;
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
-      flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
+      else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
       npcAt.set(n.id, { x, z });
     }
   }
@@ -879,9 +883,9 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? drafts ? " (click to edit its workflow file)" : " (click to craft and dispatch its workflow)" : ""}`),
-      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
-      ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
     const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
@@ -920,8 +924,17 @@ function view(container, input, options = {}) {
     if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
     const npc = e.kind === "person" && world.npc(e.id);
-    if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
-    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", who(e.assignee)]); }
+    if (npc) {
+      fields.push(["Script", npc.script]);
+      if (npc.seated) fields.push(["Sitting on", model.byId.get(npc.seated)?.label || npc.seated]);
+      if (npc.error) fields.push(["Error", short(npc.error, 80)]);
+    }
+    if (e.kind === "issue") {
+      if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]);
+      if (e.assignee) fields.push(["Assignee", who(e.assignee)]);
+      const seated = world.npcs.filter(n => n.seated === e.id);
+      if (seated.length) fields.push(["Agent", seated.map(n => n.person.label).join(", ")]);
+    }
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);
@@ -1319,7 +1332,7 @@ function view(container, input, options = {}) {
       // Escape first drops a block held on the cursor, then closes the dialog.
       if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }

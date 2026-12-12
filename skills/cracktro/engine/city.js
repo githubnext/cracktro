@@ -133,11 +133,12 @@ const ACTIONS = {
     const ok = world.dispatchRun(run.id), s = world.runStatus(run.id);
     return { ok, note: ok ? "Dispatched: the run is queued" : s.reason === "trigger" ? "Add the Manual dispatch (workflow_dispatch) trigger on the on tab to dispatch it" : "The run is already in progress" };
   },
-  statusText(run, s) {
+  statusText(run, s, readOnly) {
     const jobs = jobsLine(s);
     if (s.queued) return "Queued: waiting for a runner";
     if (s.running) return `Running${jobs ? ` \u00B7 ${jobs}` : ""}`;
     const last = run.state === "success" ? "Last run succeeded" : run.state === "failure" ? `Last run failed${s.failed ? ` in ${s.failed}` : ""}` : run.state === "cancelled" ? "Last run was cancelled" : "Idle";
+    if (readOnly) return last;
     return s.dispatchable ? `${last} \u00B7 click the result slot to dispatch` : `${last} \u00B7 add workflow_dispatch to dispatch it`;
   },
   recipe: {
@@ -985,16 +986,20 @@ const AGENT = {
 
 /**
  * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
- *   onClose() }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from actions-table.js). A
- * profile that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as
- * written, and save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
+ *   onClose(), readOnly, link(entity) => url }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
+ *   actions-table.js). A readOnly table shows the workflow without changing or running it: no inventory, recipes or search,
+ *   locked settings and an inert result slot; link(entity) points its "Read only" note at the real workflow. A profile
+ *   that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as written, and
+ *   save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
  * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env, profile = AGENT) {
   const { h, octicon, tone, world } = env;
   const { groups: GROUPS, stations: STATIONS, recipes: RECIPES } = profile;
   const STATION_OF = Object.fromEntries(STATIONS.flatMap(st => (st.groups || []).map(prefix => [prefix, st])));
-  const n = ++editors;
+  const n = ++editors, readOnly = !!env.readOnly;
+  // Read only: only the stations that show the workflow, never those that change it.
+  const SHOWN = readOnly ? STATIONS.filter(st => st.id !== "recipes" && st.id !== "search") : STATIONS;
   let id = null, returnFocus = null, note = "", tab = profile.home, held = null, query = "", job = null;
   // Where each block sits in each station's grid, per building (and per job), so blocks stay where they were placed.
   const layouts = new Map();
@@ -1011,18 +1016,23 @@ function createEditor(env, profile = AGENT) {
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
   const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
   const cursor = h("div", { class: "ccity-wf-cursor", "aria-hidden": "true", hidden: true });
+  const source = h("a", { class: "ccity-wf-source", target: "_blank", rel: "noopener noreferrer", hidden: true });
+  const lock = readOnly ? h("p", { class: "ccity-wf-lock" }, octicon("lock", "currentColor"), h("span", {}, "Read only: the city's view of this workflow, which changes on GitHub"), source) : null;
 
   const field = (key, input, about) => h("label", { class: "ccity-wf-field", title: about }, h("span", { class: "ccity-wf-key" }, `${key}:`), input, h("small", {}, about));
   const settle = patch => { note = ""; if (edit(patch)) render(); };
   const custom = profile.panels({ h, octicon, field, settle, edit: patch => edit(patch), fail: text => { note = text; render(); }, n });
+  if (readOnly) for (const panel of [...custom.settings, ...Object.values(custom.extras || {}).flat()]) for (const input of panel.querySelectorAll("input,select,textarea")) {
+    if (input.matches("select,[type=checkbox],[type=radio]")) input.disabled = true; else input.readOnly = true;
+  }
 
   // Grid stations: a grid, the arrow and the result slot that runs the crafted workflow, then the inventory. Stations
   // that craft one job's part (steps:, needs:) pick the job above the grid.
   const grids = {}, invs = {}, lines = {}, results = {}, pickers = {};
   function gridPanel(st) {
     grids[st.id] = h("div", { class: "ccity-wf-grid", role: "group", style: `--_wf-cols:${st.cols}`, "data-station": st.id,
-      "aria-label": `${st.title} grid: pick a block up, then choose a slot` });
-    results[st.id] = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-act": "run", "data-key": `result:${st.id}` });
+      "aria-label": readOnly ? `${st.title} grid, read only` : `${st.title} grid: pick a block up, then choose a slot` });
+    results[st.id] = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-act": "run", "data-key": `result:${st.id}`, ...(readOnly ? { "aria-disabled": "true" } : {}) });
     lines[st.id] = h("p", { class: "ccity-wf-recipe" });
     invs[st.id] = h("div", { class: "ccity-wf-chest", role: "group", "data-zone": "inv", "aria-label": "Inventory: pick up a block, or put the held block back" });
     if (st.perJob) pickers[st.id] = h("div", { class: "ccity-wf-jobs", role: "group", "aria-label": `Job whose ${st.title.toLowerCase()} you craft` });
@@ -1032,7 +1042,7 @@ function createEditor(env, profile = AGENT) {
         h("div", { class: "ccity-wf-craft" }, grids[st.id], h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), results[st.id]),
         lines[st.id]),
       ...(custom.extras?.[st.id] || []),
-      h("div", { class: "ccity-wf-table ccity-wf-inv", "data-zone": "inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), invs[st.id]),
+      ...(readOnly ? [] : [h("div", { class: "ccity-wf-table ccity-wf-inv", "data-zone": "inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), invs[st.id])]),
     ];
   }
 
@@ -1045,18 +1055,19 @@ function createEditor(env, profile = AGENT) {
   const saveButton = profile.save ? h("button", { type: "button", class: "ccity-wf-save", "data-act": "save", "data-key": "save", title: profile.save.title }, octicon("git-pull-request", "currentColor"), profile.save.label) : null;
   let saving = false;
 
-  const panels = Object.fromEntries(STATIONS.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
+  const panels = Object.fromEntries(SHOWN.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
     ...(st.groups ? gridPanel(st)
       : st.id === "settings" ? custom.settings
       : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, profile.recipe.hint), recipeList]
       : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
       : [h("div", { class: "ccity-wf-foot" }, copy), kept, markdown]))]));
-  const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind, hidden: true },
-    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), closeButton),
+  const el = h("div", { class: `ccity-wf${readOnly ? " ccity-wf-readonly" : ""}`, role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind,
+    ...(readOnly ? { "data-readonly": "true" } : {}), hidden: true },
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), closeButton),
     tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status, ...(saveButton ? [saveButton] : [])), tip, cursor);
 
   const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
-  const station = sid => STATIONS.find(st => st.id === sid);
+  const station = sid => SHOWN.find(st => st.id === sid);
   // The job a per-job station crafts: the chosen one while it is still in the workflow, else the first.
   const jobOf = spec => { const all = profile.jobs?.(spec) || []; if (!all.includes(job)) job = all[0] ?? null; return job; };
   const slotKey = st => `${id}|${st.id}${st.perJob ? `|${job}` : ""}`;
@@ -1071,7 +1082,7 @@ function createEditor(env, profile = AGENT) {
   }
   function edit(patch) {
     const e = entity();
-    if (!e) return false;
+    if (!e || readOnly) return false;
     try { profile.set(world, e.id, { ...profile.spec(e), ...patch }); }
     catch (err) { note = cleanError(err); render(); return false; }
     env.onChange?.(entity());
@@ -1093,6 +1104,7 @@ function createEditor(env, profile = AGENT) {
 
   // Minecraft hand: held = { key, from } where from is the grid slot the block was lifted from, or null from the inventory.
   function hold(key, from) {
+    if (readOnly) return;
     held = { key, from };
     note = `Holding ${label(key)}: choose a slot, or click the inventory or press Escape to put it back`;
   }
@@ -1130,7 +1142,7 @@ function createEditor(env, profile = AGENT) {
   // Shift-click: an inventory block goes to the first free slot (or comes out if it is crafted already); a grid block goes back.
   function quickMove(key) {
     const e = entity(), st = STATION_OF[blockOf(key).prefix];
-    if (!e || !st) return;
+    if (!e || !st || readOnly) return;
     const spec = profile.spec(e), pos = layout(st, spec).slice(), at = pos.indexOf(key), prefix = blockOf(key).prefix;
     held = null; note = "";
     if (at >= 0) {
@@ -1147,14 +1159,14 @@ function createEditor(env, profile = AGENT) {
   }
   function applyRecipe(i) {
     const e = entity(), [name, , , spec] = RECIPES[i];
-    if (!e) return;
+    if (!e || readOnly) return;
     for (const k of [...layouts.keys()]) if (k.startsWith(`${e.id}|`)) layouts.delete(k);
     held = null;
     if (edit(profile.recipe.patch(spec, profile.spec(e)))) { note = `Crafted the ${name} recipe`; tab = profile.home; render(); grids[tab].querySelector("button")?.focus(); }
   }
   function run() {
     const e = entity();
-    if (!e) return;
+    if (!e || readOnly) return;
     const { ok, note: why } = profile.dispatch(world, e);
     note = why;
     render(); env.onDispatch?.(ok);
@@ -1184,7 +1196,7 @@ function createEditor(env, profile = AGENT) {
     if (!block) return hideTip();
     const about = GROUPS[prefix][1], st = STATION_OF[prefix];
     tip.replaceChildren(h("strong", {}, block[0]), h("span", {}, profile.yaml(key)), h("span", {}, profile.lore(key, about, st)),
-      h("em", {}, held ? "Click a slot to place" : `Click to pick up \u00B7 shift-click to ${tab === st?.id || tab === "search" ? "quick-move" : "add"}`));
+      ...(readOnly ? [] : [h("em", {}, held ? "Click a slot to place" : `Click to pick up \u00B7 shift-click to ${tab === st?.id || tab === "search" ? "quick-move" : "add"}`)]));
     tip.hidden = false;
     const box = el.getBoundingClientRect(), r = target.getBoundingClientRect();
     const left = (x ?? r.right) - box.left + el.scrollLeft + 12, top = (y ?? r.top) - box.top + el.scrollTop - 4;
@@ -1200,19 +1212,19 @@ function createEditor(env, profile = AGENT) {
   }
 
   function slotButton(key, attrs) {
-    return h("button", { type: "button", class: "ccity-wf-slot", draggable: "true", ...attrs }, icon(key));
+    return h("button", { type: "button", class: "ccity-wf-slot", draggable: readOnly ? "false" : "true", ...attrs }, icon(key));
   }
   function renderGrid(st, spec) {
     const pos = layout(st, spec);
     grids[st.id].replaceChildren(...pos.map((key, i) => {
       const lifted = held && held.from === i && tab === st.id;
       if (!key) return h("button", { type: "button", class: "ccity-wf-slot ccity-wf-empty", "data-slot": String(i), "data-key": `grid:${st.id}:${i}`,
-        "aria-label": `Empty ${st.title.toLowerCase()} slot ${i + 1}${held ? `: place ${label(held.key)}` : ""}` });
+        "aria-label": `Empty ${st.title.toLowerCase()} slot ${i + 1}${held ? `: place ${label(held.key)}` : ""}`, ...(readOnly ? { "aria-disabled": "true" } : {}) });
       return slotButton(key, { "data-slot": String(i), "data-block": key, "data-key": `grid:${st.id}:${i}`, "data-kind": blockOf(key).prefix,
-        class: `ccity-wf-slot${lifted ? " ccity-wf-lifted" : ""}`, "aria-label": `${label(key)}, slot ${i + 1}${held ? (lifted ? ": held" : `: swap with ${label(held.key)}`) : ": pick up"}` });
+        class: `ccity-wf-slot${lifted ? " ccity-wf-lifted" : ""}`, "aria-label": `${label(key)}, slot ${i + 1}${readOnly ? "" : held ? (lifted ? ": held" : `: swap with ${label(held.key)}`) : ": pick up"}` });
     }));
     const crafted = pos.filter(Boolean);
-    invs[st.id].replaceChildren(...st.groups.flatMap(prefix => {
+    if (!readOnly) invs[st.id].replaceChildren(...st.groups.flatMap(prefix => {
       const [section, about, blocks, oct] = GROUPS[prefix];
       const row = Object.keys(blocks).map(b => `${prefix}:${b}`).filter(key => fits(st, key, spec));
       return [
@@ -1235,10 +1247,12 @@ function createEditor(env, profile = AGENT) {
     meta.replaceChildren(...profile.meta(e, keyed));
     meta.title = profile.metaTitle?.(e) || "";
     const s = profile.status(world, e.id), counts = profile.counts(spec, s, job);
-    tabs.replaceChildren(...STATIONS.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
+    tabs.replaceChildren(...SHOWN.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
       "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
     octicon(st.icon, "currentColor"), h("span", {}, st.tab || st.title), ...(counts[st.id] ? [h("span", { class: "ccity-wf-badge" }, String(counts[st.id]))] : []))));
-    for (const st of STATIONS) panels[st.id].hidden = st.id !== tab;
+    for (const st of SHOWN) panels[st.id].hidden = st.id !== tab;
+    const url = env.link?.(e) || "";
+    if (lock) { source.hidden = !url; source.textContent = url ? "Open on GitHub \u2197" : ""; if (url) source.href = url; else source.removeAttribute("href"); }
     const st = station(tab);
     if (st.groups) {
       renderGrid(st, spec);
@@ -1246,8 +1260,8 @@ function createEditor(env, profile = AGENT) {
       const result = results[st.id], r = profile.result(e, s, lines[st.id].textContent);
       result.replaceChildren(item(r.oct, r.tint), ...(r.count ? [h("span", { class: "ccity-wf-count" }, String(r.count))] : []));
       result.classList.toggle("ccity-wf-running", !!r.running);
-      result.title = r.title;
-      result.setAttribute("aria-label", r.aria);
+      result.title = readOnly ? "Read only" : r.title;
+      result.setAttribute("aria-label", readOnly ? `${profile.kind === "run" ? "Actions workflow" : "Agent factory"}, read only: ${lines[st.id].textContent}` : r.aria);
     }
     custom.fill(spec, s, tab, doc);
     if (tab === "recipes") recipeList.replaceChildren(...RECIPES.map(([name, oct, tint, recipe], i) => h("button", { type: "button", class: "ccity-wf-card", "data-recipe": String(i), "data-key": `recipe:${i}`,
@@ -1268,7 +1282,7 @@ function createEditor(env, profile = AGENT) {
       kept.textContent = parts.length ? `Kept as written, not as blocks: ${parts.join(" \u00B7 ")}` : "";
     }
     if (saveButton) saveButton.disabled = saving || !profile.save.dirty(e);
-    status.textContent = note || profile.statusText(e, s);
+    status.textContent = note || profile.statusText(e, s, readOnly);
     cursor.hidden = !held;
     cursor.replaceChildren(...(held ? [icon(held.key)] : []));
     el.classList.toggle("ccity-wf-holding", !!held);
@@ -1314,8 +1328,8 @@ function createEditor(env, profile = AGENT) {
     const t = e.target;
     if (t.getAttribute?.("role") === "tab" && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
       e.preventDefault();
-      const i = STATIONS.findIndex(st => st.id === tab), last = STATIONS.length - 1;
-      return select(STATIONS[e.key === "Home" ? 0 : e.key === "End" ? last : (i + (e.key === "ArrowRight" ? 1 : last)) % STATIONS.length].id, true);
+      const i = SHOWN.findIndex(st => st.id === tab), last = SHOWN.length - 1;
+      return select(SHOWN[e.key === "Home" ? 0 : e.key === "End" ? last : (i + (e.key === "ArrowRight" ? 1 : last)) % SHOWN.length].id, true);
     }
     if (e.key === "Enter" && e.shiftKey && t.dataset?.block) { e.preventDefault(); return quickMove(t.dataset.block); }
     const box = t.closest?.(".ccity-wf-grid,.ccity-wf-row");
@@ -1341,13 +1355,14 @@ function createEditor(env, profile = AGENT) {
   el.addEventListener("dragstart", e => {
     const t = e.target.closest?.("[data-block]");
     if (!t) return;
+    if (readOnly) { e.preventDefault(); return; }
     hideTip();
     e.dataTransfer.setData(DRAG, `${t.dataset.slot ?? ""}|${t.dataset.block}`);
     e.dataTransfer.effectAllowed = "move";
   });
   const dropTarget = e => e.target.closest?.("[data-slot],[data-zone=inv]");
   el.addEventListener("dragover", e => {
-    if (!e.dataTransfer?.types?.includes(DRAG)) return;
+    if (readOnly || !e.dataTransfer?.types?.includes(DRAG)) return;
     const t = dropTarget(e);
     for (const o of el.querySelectorAll(".ccity-wf-over")) if (o !== t) o.classList.remove("ccity-wf-over");
     if (t) { e.preventDefault(); t.classList.add("ccity-wf-over"); }
@@ -1355,7 +1370,7 @@ function createEditor(env, profile = AGENT) {
   el.addEventListener("drop", e => {
     for (const o of el.querySelectorAll(".ccity-wf-over")) o.classList.remove("ccity-wf-over");
     const t = dropTarget(e), [from, key] = (e.dataTransfer?.getData(DRAG) || "").split(/\|(.*)/s), st = STATION_OF[blockOf(key || "").prefix];
-    if (!t || !key || !st) return;
+    if (!t || !key || !st || readOnly) return;
     e.preventDefault();
     if (st.id !== tab) { quickMove(key); return; }
     held = { key, from: from === "" ? null : Number(from) };
@@ -1373,6 +1388,7 @@ function createEditor(env, profile = AGENT) {
   const api = {
     el,
     kind: profile.kind,
+    readOnly,
     get id() { return el.hidden ? null : id; },
     open(next) {
       const e = world.model.byId.get(String(next));
@@ -1393,7 +1409,7 @@ function createEditor(env, profile = AGENT) {
     },
     close() {
       if (el.hidden) return;
-      const e = entity(), patch = e && custom.flush?.(profile.spec(e), el.ownerDocument);
+      const e = entity(), patch = e && !readOnly && custom.flush?.(profile.spec(e), el.ownerDocument);
       if (patch) edit(patch);
       el.hidden = true; id = null; held = null; hideTip();
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
@@ -2482,7 +2498,7 @@ function connect(endpoint, options = {}) {
       n.samples.push({ t: d.time, x: rec.x, z: rec.z });
       if (n.samples.length > MAX_SAMPLES) n.samples.splice(0, n.samples.length - MAX_SAMPLES);
       if (!last) { n.x = n.px = rec.x; n.z = n.pz = rec.z; }
-      Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, target: rec.target,
+      Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, seated: rec.seated || null, target: rec.target,
         error: rec.error, speech: rec.speech ? { text: rec.speech } : null });
     }
     for (const gone of d.gone || []) npcs.delete(gone);
@@ -2579,7 +2595,7 @@ function connect(endpoint, options = {}) {
       return 0;
     },
     snapshot: () => ({ time, frame, revision, pending: pending.length, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z,
-      lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
     close() {
       if (closed && closed.code === Code.CANCELLED) return;
       watching.cancel?.();
@@ -2984,7 +3000,7 @@ function createServer(data, gameInput, options = {}) {
   function npcRecords() {
     return world.npcs.map(n => {
       const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
-        error: n.error, script: n.script, lot: n.lot, target: n.target };
+        error: n.error, script: n.script, lot: n.lot, seated: n.seated || null, target: n.target };
       // A person the simulation added (a coding agent) has no row: the record says who it is.
       if (!rows.has(`people/${n.id}`)) Object.assign(rec, { avatar: n.person.avatar, label: n.person.label });
       return [n.id, JSON.stringify(rec), rec];
@@ -4786,6 +4802,8 @@ const CSS = `
 .ccity .ccity-wf .ccity-wf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;color:var(--_cc-muted);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);font:600 11px var(--mono,ui-monospace,monospace);cursor:pointer}.ccity-wf-chip .ccity-wf-item{--_wf-s:24px}
 .ccity .ccity-wf .ccity-wf-chip[aria-pressed=true]{color:var(--_cc-fg);outline:2px solid var(--_cc-accent);outline-offset:-2px}
 .ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}.ccity-wf-foot .ccity-wf-save{margin-left:auto;font-weight:600}.ccity-wf-save:disabled{opacity:.55;cursor:default}.ccity-wf-kept{margin:6px 0}
+.ccity-wf-lock{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 0;color:var(--_cc-muted);font-size:11px}.ccity-wf-lock .ccity-oct{margin:0;width:12px;height:12px}.ccity-wf-source{color:var(--_cc-accent);font-weight:600}.ccity-wf-source[hidden]{display:none}
+.ccity .ccity-wf-readonly .ccity-wf-slot{cursor:default}.ccity .ccity-wf-readonly .ccity-wf-slot:hover{background:var(--_wf-slot)}.ccity-wf-readonly input:read-only,.ccity-wf-readonly textarea:read-only,.ccity-wf-readonly select:disabled,.ccity-wf-readonly input:disabled{opacity:.75;cursor:default}
 .ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
@@ -4922,20 +4940,20 @@ function* developer(npc, api) {
 }
 
 // A coding agent the simulation summons when an issue is assigned to its engine (see workflow.js summon): it walks
-// from the town hall to the issue's plot, opens a draft pull request that closes the issue, builds it, marks it ready
-// for review and goes home. It gives up and leaves when the issue is closed, removed or reassigned.
+// from the town hall to the issue's plot and sits on it while it works, as the agent assigned to that task. From
+// there it opens a draft pull request that closes the issue, builds it and marks it ready for review, then stands up
+// and goes home. It gives up and leaves when the issue is closed, removed or reassigned.
 function* coder(npc, api) {
   const issueId = npc.person.visits[0];
   const mine = () => (e => e?.kind === "issue" && e.state === "open" && e.assignee === npc.person.avatar)(api.get(issueId));
   api.place(HALL);
   if (mine()) {
     api.say("On it!");
-    yield api.walkTo(issueId);
+    yield api.sit(issueId);
     yield 1 + api.random();
     const pr = mine() ? api.code(issueId) : "";
     if (pr) {
       api.say("Building...", 3);
-      yield api.walkTo(pr);
       yield 3 + api.random() * 2;
       if (api.get(pr)?.state === "draft") { api.markReady(pr); api.say("Ready for review"); }
       yield 1.5;
@@ -4945,13 +4963,28 @@ function* coder(npc, api) {
   api.leave();
 }
 
+// A coding agent the data places, such as an in-progress Copilot agent task from `gh agent-task list`: it sits on the
+// plot of the first issue it visits, the task it works on, or stands by any other building it visits (the pull
+// request of a task that closes no issue), and waits at the town hall with nothing to visit. It follows its visits as
+// data updates change them.
+function* agent(npc, api) {
+  api.place(HALL);
+  let at = HALL;
+  for (;;) {
+    const e = npc.person.visits.map(v => api.get(v)).find(Boolean), id = e?.id ?? HALL;
+    if (id === at) { yield 0.5; continue; }
+    at = id;
+    yield e?.kind === "issue" ? api.sit(id) : api.walkTo(id);
+  }
+}
+
 // Patrol, and greet whoever sends a "wave" event (a client's emit carries its client id).
 const greeter = {
   run: patrol,
   on: { wave(npc, e, api) { api.say(`hi ${String(e.client ?? "there").slice(0, 40)}`); } },
 };
 
-module.exports = { patrol, wander, idle, reviewer, greeter, developer, coder };
+module.exports = { patrol, wander, idle, reviewer, greeter, developer, coder, agent };
 };
 
 defs["./slide.js"] = function (module, exports, require) {
@@ -6030,14 +6063,15 @@ function view(container, input, options = {}) {
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
   // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
-  // A live city in write mode edits the real workflow files instead (see live-table.js): the tables change drafts, and
-  // Propose opens a pull request with them. A read-only live city has neither table.
+  // A live city edits the real workflow files when it can write (see live-table.js): the tables change drafts, and
+  // Propose opens a pull request with them. A read-only live city opens both read only: its workflows change on GitHub,
+  // so the tables show the city's view of each workflow and link to the real one.
   const writing = live?.mode === "write";
   const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
-  const editing = live ? !!drafts : options.editor !== false && typeof world.setWorkflow === "function";
+  const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
   const table = profile => createEditor({
-    h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    h, world, octicon, readOnly: !!live && !drafts, link: e => (links && e?.url) || "", tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     // A draft edit leaves the world as it is, so only the table itself shows it.
     onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
@@ -6535,11 +6569,14 @@ function view(container, input, options = {}) {
     npcAt.clear();
     const t = still ? 1 : world.alpha;
     for (const n of world.npcs) {
-      const seed = hash(n.id), side = 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
+      // Walkers keep to their side of the road; a seated NPC (a coding agent on its issue's plot) sits in the middle
+      // of the tile, lower, on a cushion in the agent colour.
+      const seed = hash(n.id), side = n.seated ? 0 : 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
       const x = n.px + (n.x - n.px) * t + ox, z = n.pz + (n.z - n.pz) * t + oz;
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
-      flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
+      else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
       npcAt.set(n.id, { x, z });
     }
   }
@@ -6829,9 +6866,9 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? drafts ? " (click to edit its workflow file)" : " (click to craft and dispatch its workflow)" : ""}`),
-      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
-      ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
     const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
@@ -6870,8 +6907,17 @@ function view(container, input, options = {}) {
     if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
     const npc = e.kind === "person" && world.npc(e.id);
-    if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
-    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", who(e.assignee)]); }
+    if (npc) {
+      fields.push(["Script", npc.script]);
+      if (npc.seated) fields.push(["Sitting on", model.byId.get(npc.seated)?.label || npc.seated]);
+      if (npc.error) fields.push(["Error", short(npc.error, 80)]);
+    }
+    if (e.kind === "issue") {
+      if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]);
+      if (e.assignee) fields.push(["Assignee", who(e.assignee)]);
+      const seated = world.npcs.filter(n => n.seated === e.id);
+      if (seated.length) fields.push(["Agent", seated.map(n => n.person.label).join(", ")]);
+    }
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);
@@ -7269,7 +7315,7 @@ function view(container, input, options = {}) {
       // Escape first drops a block held on the cursor, then closes the dialog.
       if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -8280,6 +8326,28 @@ function createWorld(state, gameInput, options = {}) {
     if (!w) return;
     r.walk = null; n.walking = false; n.target = null; w.job.result = result;
   }
+  // Walks the roads to a lot's door. To sit, it then steps onto the middle of the lot's tile and stays seated there
+  // until it moves again; a seated NPC steps back to the door before walking anywhere else.
+  function go(n, r, target, sit) {
+    const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
+    endWalk(n, r, false);
+    const there = n.lot === id && (sit ? n.seated === id : !n.seated);
+    if (!to) job.result = false;
+    else if (there) job.result = true;
+    else {
+      const points = n.lot === id ? [standAt(id)] : routeBetween(plan.lots.get(n.lot) || plan.lots.get(HALL), to).slice(1, -1);
+      if (sit) points.push({ x: to.x, z: to.z });
+      const path = [{ x: n.x, z: n.z }];
+      for (const p of points) {
+        const last = path[path.length - 1];
+        if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
+      }
+      n.seated = null;
+      if (path.length < 2) { n.lot = id; n.seated = sit ? id : null; job.result = true; }
+      else { r.walk = { path, length: lengthOf(path), d: 0, target: id, sit, job }; n.walking = true; n.target = id; n.lot = null; }
+    }
+    return signal(() => job.result !== undefined, () => job.result);
+  }
   function makeApi(n, r) {
     const api = {
       self: n, world,
@@ -8315,25 +8383,10 @@ function createWorld(state, gameInput, options = {}) {
           if (!at) fail(`place: unknown lot ${target}`);
           n.lot = id;
         }
-        n.x = n.px = at.x; n.z = n.pz = at.z;
+        n.x = n.px = at.x; n.z = n.pz = at.z; n.seated = null;
       },
-      walkTo(target) {
-        const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
-        endWalk(n, r, false);
-        if (!to) job.result = false;
-        else if (n.lot === id) job.result = true;
-        else {
-          const from = plan.lots.get(n.lot) || plan.lots.get(HALL);
-          const path = [{ x: n.x, z: n.z }];
-          for (const p of routeBetween(from, to).slice(1, -1)) {
-            const last = path[path.length - 1];
-            if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
-          }
-          if (path.length < 2) { n.lot = id; job.result = true; }
-          else { r.walk = { path, length: lengthOf(path), d: 0, target: id, job }; n.walking = true; n.target = id; n.lot = null; }
-        }
-        return signal(() => job.result !== undefined, () => job.result);
-      },
+      walkTo: target => go(n, r, target, false),
+      sit: target => go(n, r, target, true),
       stop() { endWalk(n, r, false); },
       speed(value) {
         if (value === undefined) return r.speed;
@@ -8398,7 +8451,7 @@ function createWorld(state, gameInput, options = {}) {
     if (!script) fail(`person ${person.id} script "${name}" is not defined`);
     const hall = standAt(HALL);
     const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
-      lot: HALL, target: null, walking: false, speech: null, error: null, memory: {} };
+      lot: HALL, seated: null, target: null, walking: false, speech: null, error: null, memory: {} };
     const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
     r.api = makeApi(n, r);
     npcs.set(n.id, n); runtime.set(n.id, r);
@@ -8439,7 +8492,7 @@ function createWorld(state, gameInput, options = {}) {
     n.x = p.x; n.z = p.z;
     if (p.dx || p.dz) { n.dx = p.dx; n.dz = p.dz; }
     if (w.d >= w.length - 1e-9) {
-      endWalk(n, r, true); n.lot = w.target;
+      endWalk(n, r, true); n.lot = w.target; if (w.sit) n.seated = w.target;
       emit("npc:arrived", { id: n.id, lot: w.target });
     }
   }
@@ -8499,6 +8552,9 @@ function createWorld(state, gameInput, options = {}) {
       const r = runtime.get(p.id);
       if (r.walk && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
       if (n.lot && !plan.lots.has(n.lot)) n.lot = null;
+      // A seated NPC moves with its tile when the layout changes, and stands up when the tile is gone.
+      const seat = n.seated && plan.lots.get(n.seated);
+      if (seat) { n.x = n.px = seat.x; n.z = n.pz = seat.z; } else n.seated = null;
     }
     return world;
   }
@@ -8536,7 +8592,7 @@ function createWorld(state, gameInput, options = {}) {
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
     editIssue: (id, patch, by) => workflows.editIssue(id, patch, by),
-    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
