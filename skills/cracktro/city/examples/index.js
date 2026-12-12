@@ -17,7 +17,7 @@
   const WORKFLOWS = {
     "aw-triage": { on: "issues", outputs: ["add-labels", "add-comment"] },
     "aw-ci-doctor": { on: "pull_request", tools: ["bash", "github"], outputs: ["add-comment"] },
-    "aw-docs": { on: "push", tools: ["edit", "cache-memory", "repo-memory"], outputs: ["add-comment"] },
+    "aw-docs": { on: "push", tools: ["edit", "cache-memory", "repo-memory"], memoryBranch: "memory/docs", outputs: ["add-comment"] },
     "aw-tests": { on: "workflow_dispatch", tools: ["bash", "edit"], outputs: ["create-pull-request"] },
   };
   const sim = {
@@ -29,6 +29,8 @@
       { id: "aw-tests", name: "Test improver", engine: "copilot", status: "idle", for: null, busy: 0 },
     ],
     branch: "success",
+    // The aw-docs repo-memory branch: a data center whose files open in its content pane.
+    notes: ["# Daily docs", "- README: install section is current", "- city.md: data schema reviewed"],
   };
   const time = () => `${String(Math.floor(sim.clock / 60) % 24).padStart(2, "0")}:${String(sim.clock % 60).padStart(2, "0")}`;
   const log = text => { sim.events.push({ time: time(), text }); if (sim.events.length > 12) sim.events.shift(); };
@@ -80,6 +82,7 @@
       if (failed) { log(`${agent.name} could not finish ${target}`); return; }
       // A workflow with cache-memory or repo-memory remembers each finished run: its memory addon fills up.
       if (agent.memory != null) agent.memory = Math.min(8, agent.memory + 1);
+      if (agent.id === "aw-docs") sim.notes = [sim.notes[0], ...sim.notes.slice(1).slice(-10), `- ${target || "main"}: checked the docs`];
       if (target?.startsWith("issue-")) {
         const pull = { id: id("pull-"), title: `Fix: ${agent.guidance || sim.issues.find(i => i.id === target)?.title || target}`, state: "draft", size: 20 + Math.floor(random() * 600), checks: null, review: null, author: agent.engine, closes: target };
         sim.pulls.push(pull);
@@ -166,6 +169,7 @@
       pulls: sim.pulls.map(p => ({ id: p.id, number: num(p.id), title: p.title, state: p.state, size: p.size, checks: p.checks || undefined, review: p.review || undefined, author: p.author, closes: has(p.closes) })),
       runs: sim.runs.map(r => ({ id: r.id, number: num(r.id), name: r.name, status: r.status, for: has(r.for) })),
       agents: sim.agents.map(a => ({ id: a.id, name: a.name, engine: a.engine, status: a.status, for: has(a.for), memory: a.memory, workflow: WORKFLOWS[a.id] })),
+      memories: [{ id: "memory/docs", files: [{ path: "notes.md", content: `${sim.notes.join("\n")}\n` }, { path: "style.md", content: "Use sentence case for headings.\nKeep examples runnable.\n" }] }],
       // Power towers strung by ecosystem: healthy, outdated (breaking down) and Dependabot alerts (sparking).
       dependencies: [
         { id: "dep-react", name: "react", version: "18.3.1", latest: "18.3.1", ecosystem: "npm" },

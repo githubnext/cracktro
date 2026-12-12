@@ -11,7 +11,7 @@
 
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
 const { ACTION_TRIGGERS, ACTION_PERMISSIONS, ACTION_TRIGGER_YAML, DEFAULT_CRON, DEFAULT_ACTIONS } = require("./actions.js");
-const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT } = require("./workflow.js");
+const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MEMORY_BRANCH_NAME } = require("./workflow.js");
 
 const MAX_SOURCE = 64 * 1024;
 const KINDS = ["agent", "run"];
@@ -187,6 +187,15 @@ function readImports(sec) {
   const s = shape(sec), list = listOf(s.inline, s.items);
   return list && list.every(p => IMPORT.test(p)) ? { value: list, kept: [] } : { value: [], kept: [], locked: "imports: is not a list of workflow paths" };
 }
+// tools: repo-memory: branch-name: the branch the workflow's repo memory lives on. Read for the city's data centers;
+// the table never rewrites it (the repo-memory entry keeps its lines), so it is always locked.
+function readMemoryBranch(sec) {
+  const it = sec && !shape(sec).bad ? shape(sec).items.find(i => i.key === "repo-memory") : null;
+  const entry = it && !single(it) ? shape({ lines: [`${it.key}:`, ...it.lines.slice(1)] }).items.find(i => i.key === "branch-name") : null;
+  const v = entry && single(entry) ? scalar(entry.value) : null;
+  const value = v && MEMORY_BRANCH_NAME.test(v) && v !== "memory/default" ? v : "";
+  return { value, locked: "tools: repo-memory: kept as written" };
+}
 function readActionsOn(sec) {
   if (!sec) return { value: [], kept: [], locked: "on: is missing" };
   const s = shape(sec);
@@ -247,6 +256,7 @@ function parseSource(text, kind) {
     take("network", readNetwork(find("network")));
     take("permissions", mapIds(find("permissions"), "permissions", CLASSIFY.agentPerm));
     take("tools", mapIds(find("tools"), "tools", CLASSIFY.tools));
+    fields.memoryBranch = readMemoryBranch(find("tools"));
     take("outputs", mapIds(find("safe-outputs"), "safe-outputs", CLASSIFY.outputs));
     const timeoutKey = find("timeout-minutes") ? "timeout-minutes" : "timeout_minutes";
     take("timeoutMinutes", readScalar(find(timeoutKey), timeoutKey, v => (/^\d+$/.test(v) && +v >= 1 && +v <= 360 ? +v : undefined)));

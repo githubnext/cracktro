@@ -45,7 +45,7 @@ function urlOf(e, host, repo) {
   repo = e.repo || repo;
   if (!host || !repo) return "";
   const base = `${host}/${repo}`;
-  if (e.kind === "hall") return e.label ? `${base}/tree/${e.label.split("/").map(encodeURIComponent).join("/")}` : base;
+  if (e.kind === "hall" || e.kind === "memory") return e.label ? `${base}/tree/${e.label.split("/").map(encodeURIComponent).join("/")}` : base;
   if (!e.number) return "";
   return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : e.kind === "dependency" ? "security/dependabot" : "actions/runs"}/${e.number}`;
 }

@@ -3,7 +3,7 @@
 "use strict";
 
 const { hash } = require("../util.js");
-const { ENGINES, TRIGGERS, OUTPUTS, MAX_MEMORY } = require("../catalog.js");
+const { ENGINES, TRIGGERS, OUTPUTS, MAX_MEMORY, MAX_MEMORY_FILES } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { LOBBY } = require("../model.js");
 const { architecture } = require("./architecture.js");
@@ -50,6 +50,13 @@ function memory(ctx, e, lot, wf, wall, t0) {
     if (n < MAX_MEMORY) edges(lines, x + a.x0, a.base + n * a.step, z + a.z0, x + a.x1, top, z + a.z1, c(mix(T.line, T.bg, 0.3)), t0);
   }
 }
+
+// A repo-memory branch's data center: a low server hall whose front (+z) face shows one rack bay per file slot, lit
+// for each file the branch holds, with chillers on the roof and a branch rail on its east side.
+const DATA_CENTER = { x0: -0.34, x1: 0.3, z0: -0.26, z1: 0.26, y0: 0.05, y1: 0.36, bays: 8 };
+const bayOf = (i, x) => { const d = DATA_CENTER, w = (d.x1 - d.x0 - 0.06) / d.bays; return [x + d.x0 + 0.03 + i * w + 0.008, x + d.x0 + 0.03 + (i + 1) * w - 0.008]; };
+// Each bay holds two files (rows): files beyond the bays stack in its upper row.
+const racksOf = e => Math.min(e.files.length, MAX_MEMORY_FILES);
 
 // Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
 // its walls crack. A floor without a reported health keeps the plain colours.
@@ -196,6 +203,34 @@ const STRUCTURES = {
     });
     box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
     memory(ctx, e, lot, wf, wall, t0);
+  },
+  memory(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, d = DATA_CENTER, n = racksOf(e);
+    const wall = e.state === "empty" ? mix(T.building, T.bg, 0.2) : T.building, frame = c(mix(T.roof, T.fg, 0.12));
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, d.y0, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+    box(g, x + d.x0, d.y0, z + d.z0, x + d.x1, d.y1, z + d.z1, c(wall), t0, c(T.roof));
+    box(g, x + d.x0 - 0.001, d.y1 - 0.05, z + d.z0 - 0.001, x + d.x1 + 0.001, d.y1 - 0.03, z + d.z1 + 0.001, c(T.info, 1, e.state === "empty" ? 0.1 : 0.35), t0);
+    // Rack bays on the front face: two rows, lower then upper; a bay lights per file.
+    for (let i = 0; i < d.bays; i++) {
+      const [u0, u1] = bayOf(i, x);
+      for (let row = 0; row < 2; row++) {
+        const full = row * d.bays + i < n, y0 = d.y0 + 0.03 + row * 0.12;
+        box(g, u0, y0, z + d.z1, u1, y0 + 0.1, z + d.z1 + 0.012, full ? c(mix(T.info, wall, 0.35), 1, 0.25) : c(mix(wall, T.bg, 0.45)), t0);
+      }
+    }
+    // Rooftop chillers.
+    for (const cx of [-0.2, 0.0]) {
+      box(g, x + cx - 0.08, d.y1, z - 0.14, x + cx + 0.08, d.y1 + 0.07, z + 0.02, frame, t0, c(T.roof));
+      ring(g, x + cx, z - 0.06, 0.035, 0.055, d.y1 + 0.07, d.y1 + 0.075, c(mix(T.fg, T.bg, 0.4)), t0, 12);
+    }
+    // The branch rail: a mast on the east side with a commit node per stored file, up to the bays.
+    const rx = x + d.x1 + 0.06, rz = z + 0.12, top = d.y0 + 0.62;
+    box(g, rx - 0.01, d.y0, rz - 0.01, rx + 0.01, top, rz + 0.01, c(mix(T.fg, T.bg, 0.35)), t0);
+    for (let i = 0; i < Math.min(n, d.bays); i++) {
+      const y = d.y0 + 0.06 + i * 0.07;
+      box(g, rx - 0.022, y - 0.018, rz - 0.022, rx + 0.022, y + 0.018, rz + 0.022, c(T.info, 1, 0.6), t0);
+    }
+    edges(lines, x + d.x0, d.y0, z + d.z0, x + d.x1, d.y1, z + d.z1, c(mix(T.line, T.bg, 0.3)), t0);
   },
   // A dependency is a lattice power tower: four tapering legs, X-braced faces and two cross arms carrying insulators.
   // Power lines string it to the next tower of its ecosystem. An outdated tower rusts, leans, loses an arm and lets its
@@ -431,6 +466,21 @@ const EFFECTS = {
       sprite(ATLAS_SLOTS.indexOf(`out:${out}`), x + 0.34, 0.36, (sz0 + sz1) / 2, 0.08, t0);
     });
   },
+  // A data center's status LEDs blink while a workflow writes to its branch; the next empty bay pulses in.
+  memory(ctx, e, lot, t0) {
+    const { T, solid, alpha, c, stateColor, time, still } = ctx, x = lot.x, z = lot.z, d = DATA_CENTER, seed = hash(e.id), n = racksOf(e);
+    const writing = e.state === "writing";
+    for (let k = 0; k < n; k++) {
+      const i = k % d.bays, row = Math.floor(k / d.bays), [u0, u1] = bayOf(i, x), y = d.y0 + 0.11 + row * 0.12;
+      const on = writing ? (still ? 1 : hash(Math.floor(time * 6) + `${e.id}${k}`) > 0.4 ? 1 : 0.2) : 0.7;
+      box(solid, u1 - 0.025, y, z + d.z1 + 0.012, u1 - 0.008, y + 0.014, z + d.z1 + 0.02, c(writing ? T.run : T.ok, 1, on), t0);
+    }
+    if (writing && n < MAX_MEMORY_FILES) {
+      const i = n % d.bays, row = Math.floor(n / d.bays), [u0, u1] = bayOf(i, x), y0 = d.y0 + 0.03 + row * 0.12, on = still ? 0.6 : 0.35 + 0.35 * Math.sin(time * 4 + seed * 6);
+      box(alpha, u0, y0, z + d.z1, u1, y0 + 0.1, z + d.z1 + 0.03, c(T.info, 0.5 * on, 1), t0);
+    }
+    box(solid, x + d.x1 + 0.03, d.y0 + 0.62, z + 0.09, x + d.x1 + 0.09, d.y0 + 0.66, z + 0.15, c(stateColor(e), 1, 0.9), t0);
+  },
   // An aviation beacon tops every tower: steady green when healthy, a failing amber flicker when outdated and a red
   // blink with sparks arcing off its insulators under a Dependabot alert (more insulators the more severe the alert).
   dependency(ctx, e, lot, t0) {
@@ -457,4 +507,4 @@ const EFFECTS = {
   },
 };
 
-module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute, MEMORY };
+module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute, MEMORY, DATA_CENTER };
