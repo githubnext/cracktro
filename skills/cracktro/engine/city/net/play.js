@@ -1,7 +1,6 @@
 // Phone controllers send intentions to the presenter's simulation, never store edits or GitHub requests.
 "use strict";
 
-const { AVATARS } = require("../catalog.js");
 const { doorOf, roadAt } = require("../layout.js");
 const { text } = require("../util.js");
 const { copilotTask } = require("../workflow.js");
@@ -9,15 +8,11 @@ const { copilotTask } = require("../workflow.js");
 const PAGE = 40;
 
 function hostPlayers(world, room) {
-  if (world.live || !world.control) throw new Error("City play needs a local simulation");
+  if (world.live || !world.createPlayer) throw new Error("City play needs a local simulation");
   const players = new Map();
-  let version = -1, targets = [], actors = [];
+  let version = -1, targets = [];
   function refresh() {
     for (const p of players.values()) if (p.claim && !p.claim.active) release(p);
-    const taken = new Set([...players.values()].map(p => p.actor));
-    actors = world.model.people.filter(n => AVATARS.includes(n.avatar)).map(({ id, label, avatar }) => ({
-      id, label: `${avatar}: ${label} (${id})`, taken: taken.has(id),
-    }));
     targets = [];
     for (const n of world.npcs) {
       if (copilotTask(n))
@@ -45,7 +40,7 @@ function hostPlayers(world, room) {
     p.page = Math.min(p.page, pages - 1);
     const n = world.npc(p.actor);
     const b = world.plan.bounds;
-    pipe.send(from, JSON.stringify({ actors, actor: p.actor, message, page: p.page, pages,
+    pipe.send(from, JSON.stringify({ actor: p.actor, message, page: p.page, pages,
       bounds: [roadAt(b.minBx), roadAt(b.minBz), roadAt(b.maxBx + 1), roadAt(b.maxBz + 1)],
       targets: n ? targets.slice(p.page * PAGE, (p.page + 1) * PAGE) : [],
       position: n && [n.x, n.z] }));
@@ -54,18 +49,19 @@ function hostPlayers(world, room) {
     refresh();
     for (const [from, p] of players) send(from, p);
   }
-  function act(p, cmd) {
-    if (cmd.op === "join") return world.model.people.some(n => AVATARS.includes(n.avatar)) ? "Choose an available actor." : "No playable actors in this city.";
-    if (cmd.op === "select") {
-      if (cmd.actor === "") { release(p); return "Actor released."; }
-      if (cmd.actor === p.actor) return "Already selected.";
-      const claim = world.control(cmd.actor);
-      if (!claim) return "Actor unavailable.";
-      release(p);
-      p.actor = cmd.actor; p.claim = claim;
-      return "You control this actor.";
+  function act(from, p, cmd) {
+    if (cmd.op === "join") {
+      if (p.claim?.active) return "Already playing.";
+      const who = room.state()?.participants.find(person => person.id === from);
+      if (!who) return "Waiting for the room. Tap Play City again.";
+      const claim = world.createPlayer(who);
+      if (!claim) return "Your actor is unavailable.";
+      p.actor = claim.id; p.claim = claim;
+      return `Playing as ${world.npc(p.actor).person.label}.`;
     }
-    if (!p.claim?.active || cmd.actor !== p.actor) return "Select your actor first.";
+    if (cmd.actor !== p.actor) return "You can only control your own actor.";
+    if (!p.claim?.active) return "Tap Play City first.";
+    if (cmd.op === "leave") { release(p); return "You left City."; }
     const n = world.npc(p.actor), by = n.person.label;
     if (cmd.op === "page" && Number.isSafeInteger(cmd.page) && cmd.page >= 0) {
       p.page = cmd.page;
@@ -104,11 +100,10 @@ function hostPlayers(world, room) {
       try { cmd = JSON.parse(frame); } catch { cmd = null; }
       const p = players.get(from) || { actor: "", page: 0 };
       players.set(from, p);
-      const before = p.actor;
       let message;
-      try { message = cmd ? act(p, cmd) : "Invalid command."; }
+      try { message = cmd ? act(from, p, cmd) : "Invalid command."; }
       catch (err) { message = err.message; }
-      if (before !== p.actor || version !== world.version) {
+      if (version !== world.version) {
         refresh();
         for (const [id, other] of players) if (id !== from) send(id, other);
       }
@@ -117,7 +112,7 @@ function hostPlayers(world, room) {
     leave(from) {
       const p = players.get(from);
       players.delete(from);
-      if (p?.claim) { release(p); broadcast(); }
+      if (p?.claim) release(p);
     },
     reset,
     error(err) { reset(); console.error(err); },

@@ -3075,7 +3075,6 @@ defs["./net/play.js"] = function (module, exports, require) {
 // Phone controllers send intentions to the presenter's simulation, never store edits or GitHub requests.
 "use strict";
 
-const { AVATARS } = require("../catalog.js");
 const { doorOf, roadAt } = require("../layout.js");
 const { text } = require("../util.js");
 const { copilotTask } = require("../workflow.js");
@@ -3083,15 +3082,11 @@ const { copilotTask } = require("../workflow.js");
 const PAGE = 40;
 
 function hostPlayers(world, room) {
-  if (world.live || !world.control) throw new Error("City play needs a local simulation");
+  if (world.live || !world.createPlayer) throw new Error("City play needs a local simulation");
   const players = new Map();
-  let version = -1, targets = [], actors = [];
+  let version = -1, targets = [];
   function refresh() {
     for (const p of players.values()) if (p.claim && !p.claim.active) release(p);
-    const taken = new Set([...players.values()].map(p => p.actor));
-    actors = world.model.people.filter(n => AVATARS.includes(n.avatar)).map(({ id, label, avatar }) => ({
-      id, label: `${avatar}: ${label} (${id})`, taken: taken.has(id),
-    }));
     targets = [];
     for (const n of world.npcs) {
       if (copilotTask(n))
@@ -3119,7 +3114,7 @@ function hostPlayers(world, room) {
     p.page = Math.min(p.page, pages - 1);
     const n = world.npc(p.actor);
     const b = world.plan.bounds;
-    pipe.send(from, JSON.stringify({ actors, actor: p.actor, message, page: p.page, pages,
+    pipe.send(from, JSON.stringify({ actor: p.actor, message, page: p.page, pages,
       bounds: [roadAt(b.minBx), roadAt(b.minBz), roadAt(b.maxBx + 1), roadAt(b.maxBz + 1)],
       targets: n ? targets.slice(p.page * PAGE, (p.page + 1) * PAGE) : [],
       position: n && [n.x, n.z] }));
@@ -3128,18 +3123,19 @@ function hostPlayers(world, room) {
     refresh();
     for (const [from, p] of players) send(from, p);
   }
-  function act(p, cmd) {
-    if (cmd.op === "join") return world.model.people.some(n => AVATARS.includes(n.avatar)) ? "Choose an available actor." : "No playable actors in this city.";
-    if (cmd.op === "select") {
-      if (cmd.actor === "") { release(p); return "Actor released."; }
-      if (cmd.actor === p.actor) return "Already selected.";
-      const claim = world.control(cmd.actor);
-      if (!claim) return "Actor unavailable.";
-      release(p);
-      p.actor = cmd.actor; p.claim = claim;
-      return "You control this actor.";
+  function act(from, p, cmd) {
+    if (cmd.op === "join") {
+      if (p.claim?.active) return "Already playing.";
+      const who = room.state()?.participants.find(person => person.id === from);
+      if (!who) return "Waiting for the room. Tap Play City again.";
+      const claim = world.createPlayer(who);
+      if (!claim) return "Your actor is unavailable.";
+      p.actor = claim.id; p.claim = claim;
+      return `Playing as ${world.npc(p.actor).person.label}.`;
     }
-    if (!p.claim?.active || cmd.actor !== p.actor) return "Select your actor first.";
+    if (cmd.actor !== p.actor) return "You can only control your own actor.";
+    if (!p.claim?.active) return "Tap Play City first.";
+    if (cmd.op === "leave") { release(p); return "You left City."; }
     const n = world.npc(p.actor), by = n.person.label;
     if (cmd.op === "page" && Number.isSafeInteger(cmd.page) && cmd.page >= 0) {
       p.page = cmd.page;
@@ -3178,11 +3174,10 @@ function hostPlayers(world, room) {
       try { cmd = JSON.parse(frame); } catch { cmd = null; }
       const p = players.get(from) || { actor: "", page: 0 };
       players.set(from, p);
-      const before = p.actor;
       let message;
-      try { message = cmd ? act(p, cmd) : "Invalid command."; }
+      try { message = cmd ? act(from, p, cmd) : "Invalid command."; }
       catch (err) { message = err.message; }
-      if (before !== p.actor || version !== world.version) {
+      if (version !== world.version) {
         refresh();
         for (const [id, other] of players) if (id !== from) send(id, other);
       }
@@ -3191,7 +3186,7 @@ function hostPlayers(world, room) {
     leave(from) {
       const p = players.get(from);
       players.delete(from);
-      if (p?.claim) { release(p); broadcast(); }
+      if (p?.claim) release(p);
     },
     reset,
     error(err) { reset(); console.error(err); },
@@ -6253,7 +6248,7 @@ function slide(options) {
   let players = null;
   function startPlayers() {
     const room = globalThis.CracktroRoom;
-    if (!active || players || options.players === false || options.playlist || liveClient || !viewer?.world.control || viewer.world.live) return;
+    if (!active || players || options.players === false || options.playlist || liveClient || !viewer?.world.createPlayer || viewer.world.live) return;
     if (["connecting", "live", "offline"].includes(room?.status())) players = hostPlayers(viewer.world, room);
   }
   function stopPlayers() { players?.close(); players = null; }
@@ -7896,8 +7891,9 @@ function view(container, input, options = {}) {
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
       if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
       else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
-      npcAt.set(n.id, { x, z });
+      const y = (n.seated ? 0.24 : 0.3) + hop;
+      if (!n.person.photo) addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, y, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      npcAt.set(n.id, { x, y, z });
     }
   }
   function addSprite(b, cell, x, y, z, s, t0) {
@@ -7985,6 +7981,29 @@ function view(container, input, options = {}) {
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
+  // Room photos are transient and don't occupy slots in the fixed building and mascot atlas.
+  const portraits = new WeakMap();
+  function portrait(ctx, n, p, color) {
+    let img = portraits.get(n);
+    if (!img) {
+      img = h("img", { alt: "", decoding: "async", referrerpolicy: "no-referrer" });
+      img.crossOrigin = "anonymous";
+      img.onload = schedule;
+      img.src = n.person.photo;
+      portraits.set(n, img);
+    }
+    const r = Math.max(11, camera.k * 0.26);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke(); ctx.clip();
+    if (img.naturalWidth) ctx.drawImage(img, p.x - r, p.y - r, 2 * r, 2 * r);
+    else {
+      ctx.fillStyle = hex(theme.bg); ctx.fill();
+      ctx.fillStyle = color; ctx.font = `bold ${r}px ${theme.sans}`;
+      ctx.fillText(n.person.label.slice(1, 2).toUpperCase(), p.x, p.y);
+    }
+    ctx.restore();
+  }
   function drawLabels(b, still) {
     const ctx = labels.getContext("2d");
     bars = [];
@@ -8058,8 +8077,10 @@ function view(container, input, options = {}) {
     }
     // Speech bubbles from NPC scripts (api.say), above the walker.
     for (const n of world.npcs) {
-      const at = n.speech && npcAt.get(n.id);
-      if (at) { const p = project(b, at.x, 0.5, at.z); tag(short(n.speech.text, 40), p.x, p.y - 34, fg); }
+      const at = npcAt.get(n.id);
+      if (!at) continue;
+      if (n.person.photo) portrait(ctx, n, project(b, at.x, at.y, at.z), hex(T.accent));
+      if (n.speech) { const p = project(b, at.x, 0.5, at.z); tag(short(n.speech.text, 40), p.x, p.y - 34, fg); }
     }
     for (const id of [hovered, selected]) {
       const e = id && model.byId.get(id);
@@ -8092,7 +8113,11 @@ function view(container, input, options = {}) {
   }
   function pick(x, y) {
     const b = basis();
-    for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
+    for (const [id, at] of npcAt) {
+      if (!model.byId.has(id)) continue;
+      const p = project(b, at.x, 0.3, at.z);
+      if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id;
+    }
     let best = null, depth = Infinity;
     for (const e of model.entities) {
       if (e.kind === "hall") continue;
@@ -9908,16 +9933,16 @@ function createWorld(state, gameInput, options = {}) {
     resume(n, r);
   }
   function scriptName(person) { return person.script || game.cast.get(person.id) || game.defaultScript; }
-  function spawn(person) {
-    const name = scriptName(person), script = game.scripts.get(name);
+  function spawn(person, player = false) {
+    const name = player ? "idle" : scriptName(person), script = game.scripts.get(name);
     if (!script) fail(`person ${person.id} script "${name}" is not defined`);
     const hall = standAt(HALL);
     const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
       lot: HALL, seated: null, target: null, walking: false, speech: null, error: null, memory: {} };
-    const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
+    const r = { player, script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
     r.api = makeApi(n, r);
     npcs.set(n.id, n); runtime.set(n.id, r);
-    start(n, r);
+    if (!player) start(n, r);
     emit("npc:spawned", { id: n.id, script: name });
     return n;
   }
@@ -9935,7 +9960,7 @@ function createWorld(state, gameInput, options = {}) {
       try { fn(event); } catch (err) { record({ event: event.type, message: messageOf(err) }); }
     }
     for (const [id, r] of runtime) {
-      if (r.controlled) continue;
+      if (r.player) continue;
       const n = npcs.get(id), handler = r.script.on[event.type];
       if (handler) guard(n, r, () => handler(n, event, r.api));
       if (!r.waiters.length) continue;
@@ -9970,7 +9995,7 @@ function createWorld(state, gameInput, options = {}) {
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
     });
     for (const [id, r] of runtime) {
-      if (r.controlled) continue;
+      if (r.player) continue;
       const n = npcs.get(id);
       if (r.script.update) guard(n, r, () => r.script.update(n, r.api, dt));
       resume(n, r);
@@ -10006,7 +10031,10 @@ function createWorld(state, gameInput, options = {}) {
       if (changed.length) emit("entity:changed", { id: e.id, kind: e.kind, changed, previous: Object.fromEntries(changed.map(k => [k, old[k]])) });
     }
     for (const e of before.entities) if (!next.byId.has(e.id)) emit("entity:removed", { id: e.id, kind: e.kind });
-    for (const id of [...npcs.keys()]) if (next.byId.get(id)?.kind !== "person") despawn(id);
+    for (const [id, r] of runtime) {
+      // Room actors are transient. A deck update that introduces the same id always wins.
+      if (r.player ? next.byId.has(id) : next.byId.get(id)?.kind !== "person") despawn(id);
+    }
     for (const p of next.people) {
       const n = npcs.get(p.id);
       if (!n) { spawn(p); continue; }
@@ -10023,13 +10051,19 @@ function createWorld(state, gameInput, options = {}) {
     return world;
   }
 
-  // A claim belongs to this incarnation of the walker, not a future NPC with the same id.
-  function control(id) {
-    const n = npcs.get(id), r = runtime.get(id);
-    if (options.live || !n || !AVATARS.includes(n.person.avatar) || r.controlled) return null;
-    endWalk(n, r, false);
+  function createPlayer(participant) {
+    const id = `room:${participant.id}`;
+    if (options.live || model.byId.has(id) || runtime.has(id)) return null;
+    const { login, anonymous } = participant;
+    const avatar = anonymous ? login : "github";
+    const photo = anonymous ? null : participant.avatar;
+    if (anonymous ? !AVATARS.includes(login) : typeof photo !== "string" || !photo.startsWith("https://avatars.githubusercontent.com/")) return null;
+    const label = anonymous ? `${login} (${participant.id})` : `@${login}`;
+    const n = spawn({ id, kind: "person", avatar, photo, label, visits: [] }, true);
+    const r = runtime.get(id);
     const handle = {
-      get active() { return runtime.get(id) === r && r.controlled === handle && AVATARS.includes(n.person.avatar); },
+      id,
+      get active() { return runtime.get(id) === r; },
       walk(x, z) {
         const b = plan.bounds;
         if (!handle.active || !Number.isFinite(x) || !Number.isFinite(z) ||
@@ -10046,13 +10080,8 @@ function createWorld(state, gameInput, options = {}) {
         return true;
       },
       say: line => { if (handle.active) r.api.say(line); },
-      release() {
-        if (r.controlled !== handle) return;
-        endWalk(n, r, false);
-        r.controlled = null;
-      },
+      release() { if (handle.active) despawn(id); },
     };
-    r.controlled = handle;
     return handle;
   }
 
@@ -10071,7 +10100,7 @@ function createWorld(state, gameInput, options = {}) {
     resolve,
     random: () => rng(),
     step() { step(); return world; },
-    advance, update, on, emit, control,
+    advance, update, on, emit, createPlayer,
     dispatch: (id, target) => workflows.dispatch(id, target),
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),

@@ -187,6 +187,9 @@ link.close();
   `{ ch, data: [frames] }`, or `{ ch, closed: true }` when the owner goes away.
   The built-in phone subscribes to `city-play`; on this reserved channel
   `{ ch, open: true }` announces an active City slide, including to late joiners.
+  **Play City** creates a temporary actor for that participant ID. The
+  presenter uses the room roster for its GitHub photo or anonymous mascot,
+  not an identity or avatar supplied by a game command.
   It sends with `POST /api/send` and `{ ch, data: [frames] }` (1-64 strings,
   at most 16 KiB), which needs its own stream on that channel and an owner.
   The owner receives `{ ch, from, data }`, then `{ ch, from, closed: true }`

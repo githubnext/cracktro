@@ -295,16 +295,16 @@ function createWorld(state, gameInput, options = {}) {
     resume(n, r);
   }
   function scriptName(person) { return person.script || game.cast.get(person.id) || game.defaultScript; }
-  function spawn(person) {
-    const name = scriptName(person), script = game.scripts.get(name);
+  function spawn(person, player = false) {
+    const name = player ? "idle" : scriptName(person), script = game.scripts.get(name);
     if (!script) fail(`person ${person.id} script "${name}" is not defined`);
     const hall = standAt(HALL);
     const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
       lot: HALL, seated: null, target: null, walking: false, speech: null, error: null, memory: {} };
-    const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
+    const r = { player, script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
     r.api = makeApi(n, r);
     npcs.set(n.id, n); runtime.set(n.id, r);
-    start(n, r);
+    if (!player) start(n, r);
     emit("npc:spawned", { id: n.id, script: name });
     return n;
   }
@@ -322,7 +322,7 @@ function createWorld(state, gameInput, options = {}) {
       try { fn(event); } catch (err) { record({ event: event.type, message: messageOf(err) }); }
     }
     for (const [id, r] of runtime) {
-      if (r.controlled) continue;
+      if (r.player) continue;
       const n = npcs.get(id), handler = r.script.on[event.type];
       if (handler) guard(n, r, () => handler(n, event, r.api));
       if (!r.waiters.length) continue;
@@ -357,7 +357,7 @@ function createWorld(state, gameInput, options = {}) {
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
     });
     for (const [id, r] of runtime) {
-      if (r.controlled) continue;
+      if (r.player) continue;
       const n = npcs.get(id);
       if (r.script.update) guard(n, r, () => r.script.update(n, r.api, dt));
       resume(n, r);
@@ -393,7 +393,10 @@ function createWorld(state, gameInput, options = {}) {
       if (changed.length) emit("entity:changed", { id: e.id, kind: e.kind, changed, previous: Object.fromEntries(changed.map(k => [k, old[k]])) });
     }
     for (const e of before.entities) if (!next.byId.has(e.id)) emit("entity:removed", { id: e.id, kind: e.kind });
-    for (const id of [...npcs.keys()]) if (next.byId.get(id)?.kind !== "person") despawn(id);
+    for (const [id, r] of runtime) {
+      // Room actors are transient. A deck update that introduces the same id always wins.
+      if (r.player ? next.byId.has(id) : next.byId.get(id)?.kind !== "person") despawn(id);
+    }
     for (const p of next.people) {
       const n = npcs.get(p.id);
       if (!n) { spawn(p); continue; }
@@ -410,13 +413,19 @@ function createWorld(state, gameInput, options = {}) {
     return world;
   }
 
-  // A claim belongs to this incarnation of the walker, not a future NPC with the same id.
-  function control(id) {
-    const n = npcs.get(id), r = runtime.get(id);
-    if (options.live || !n || !AVATARS.includes(n.person.avatar) || r.controlled) return null;
-    endWalk(n, r, false);
+  function createPlayer(participant) {
+    const id = `room:${participant.id}`;
+    if (options.live || model.byId.has(id) || runtime.has(id)) return null;
+    const { login, anonymous } = participant;
+    const avatar = anonymous ? login : "github";
+    const photo = anonymous ? null : participant.avatar;
+    if (anonymous ? !AVATARS.includes(login) : typeof photo !== "string" || !photo.startsWith("https://avatars.githubusercontent.com/")) return null;
+    const label = anonymous ? `${login} (${participant.id})` : `@${login}`;
+    const n = spawn({ id, kind: "person", avatar, photo, label, visits: [] }, true);
+    const r = runtime.get(id);
     const handle = {
-      get active() { return runtime.get(id) === r && r.controlled === handle && AVATARS.includes(n.person.avatar); },
+      id,
+      get active() { return runtime.get(id) === r; },
       walk(x, z) {
         const b = plan.bounds;
         if (!handle.active || !Number.isFinite(x) || !Number.isFinite(z) ||
@@ -433,13 +442,8 @@ function createWorld(state, gameInput, options = {}) {
         return true;
       },
       say: line => { if (handle.active) r.api.say(line); },
-      release() {
-        if (r.controlled !== handle) return;
-        endWalk(n, r, false);
-        r.controlled = null;
-      },
+      release() { if (handle.active) despawn(id); },
     };
-    r.controlled = handle;
     return handle;
   }
 
@@ -458,7 +462,7 @@ function createWorld(state, gameInput, options = {}) {
     resolve,
     random: () => rng(),
     step() { step(); return world; },
-    advance, update, on, emit, control,
+    advance, update, on, emit, createPlayer,
     dispatch: (id, target) => workflows.dispatch(id, target),
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),

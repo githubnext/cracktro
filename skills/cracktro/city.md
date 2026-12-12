@@ -196,9 +196,10 @@ links the factory or run it edits. Pass `links: false` to the viewer to hide
 the links.
 
 Label synthetic data as synthetic, both in event text and on the slide. Feed
-real data from `gh` (issues, PRs, check runs and workflow runs). Keep people to
-the mascots, mapping maintainer to Mona and contributor to Ducky, and never put
-real people's pictures in the city.
+real data from `gh` (issues, PRs, check runs and workflow runs). Use mascots
+for repository contributors, mapping maintainer to Mona and contributor to
+Ducky. Only [room participants](#through-the-live-room) who choose **Play City**
+appear with their own GitHub avatars, never people imported from a repository.
 
 ## Agentic workflows
 
@@ -1107,9 +1108,11 @@ the deck with `--room`, and open the presenter URL. Enter a simulated
 show **Play City**. Set `players: false` on a slide to disable this. Live
 repositories, history playback and client replicas never host phone controls.
 
-1. Choose a free Mona or Ducky actor from the city's `people`. The actor's
-   script pauses until you release it, switch actors, disconnect or leave the
-   slide. Other players cannot take it while you control it.
+1. Tap **Play City** to bring your own actor into the city. It wears your
+   GitHub avatar or the Mona or Ducky mascot you joined with. Your room ID
+   controls only that actor, even when others chose the same mascot. Scripted
+   characters keep running. **Leave City**, disconnecting or leaving the slide
+   removes your actor without changing the deck's `people` or saved city.
 2. Tap anywhere on the map to walk there, use arrow keys with the map focused,
    or select a PR or task and choose **Walk there**. Blue marks your position
    and orange marks your selection. Watch the shared city for movement.
@@ -1558,7 +1561,7 @@ CommonJS with relative `require`s only:
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
-| `net/play.js` | Actor claims and validated phone commands for the presenter's simulation |
+| `net/play.js` | Participant-owned actors and validated phone commands for the presenter's simulation |
 | `playlist.js` | History playlists: validation, replayed states and the timed player |
 | `view.js`, `editor.js`, `actions-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), the crafting table (the agent profile and the Actions profile), slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |

@@ -54,7 +54,7 @@ function slide(options) {
   let players = null;
   function startPlayers() {
     const room = globalThis.CracktroRoom;
-    if (!active || players || options.players === false || options.playlist || liveClient || !viewer?.world.control || viewer.world.live) return;
+    if (!active || players || options.players === false || options.playlist || liveClient || !viewer?.world.createPlayer || viewer.world.live) return;
     if (["connecting", "live", "offline"].includes(room?.status())) players = hostPlayers(viewer.world, room);
   }
   function stopPlayers() { players?.close(); players = null; }

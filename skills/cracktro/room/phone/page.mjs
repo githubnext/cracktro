@@ -275,7 +275,6 @@ function phone() {
 
   const city = el("section", { class: "city", hidden: true, "aria-label": "City simulation" });
   const feedback = el("p", { class: "notice", role: "status" });
-  const actor = el("select", { "aria-label": "Actor", on: { change: () => play("select", { actor: actor.value }) } });
   const target = el("select", { "aria-label": "PR or Copilot task", on: { change: drawCity } });
   const message = el("input", { maxlength: 80, "aria-label": "Message", placeholder: "Message" });
   const map = el("canvas", { width: 640, height: 384, tabindex: 0, "aria-label": "Walk: tap the map or use arrow keys" });
@@ -286,7 +285,6 @@ function phone() {
       await api("/api/send", { ch: "city-play", data: [JSON.stringify(cmd)] });
     } catch (error) {
       feedback.textContent = error.message;
-      if (game) actor.value = game.actor;
     }
   }
   const action = (label, click) => el("button", { type: "button", on: { click } }, label);
@@ -301,8 +299,8 @@ function phone() {
   const actions = el("div", { class: "city-controls" }, action("Walk there", () => play("visit")), message, post, steer, ready, merge);
   const controls = el("div", { class: "city-controls" },
     el("p", { class: "muted" }, "Tap to walk. Blue is you, orange is your target. Watch the big screen as you move."),
-    map, target, pages, actions);
-  city.append(el("h2", {}, "City simulation"), joinCity, actor, feedback, controls);
+    map, target, pages, actions, action("Leave City", () => play("leave")));
+  city.append(el("h2", {}, "City simulation"), joinCity, feedback, controls);
   map.addEventListener("click", e => {
     const [x, z, right, bottom] = game.bounds, rect = map.getBoundingClientRect();
     play("walk", { x: x + (right - x) * (e.clientX - rect.left) / rect.width, z: z + (bottom - z) * (e.clientY - rect.top) / rect.height });
@@ -340,7 +338,7 @@ function phone() {
     if (event.closed || event.open) {
       game = null;
       city.hidden = !event.open;
-      actor.hidden = controls.hidden = true;
+      controls.hidden = true;
       joinCity.hidden = false;
       feedback.textContent = "Actions only affect this simulation.";
       message.value = "";
@@ -355,12 +353,8 @@ function phone() {
       const old = target.value;
       game = update;
       if (game.message) feedback.textContent = game.message;
-      joinCity.hidden = true;
-      actor.hidden = false;
+      joinCity.hidden = !!game.actor;
       controls.hidden = !game.actor;
-      actor.replaceChildren(el("option", { value: "" }, game.actor ? "Release actor" : "Choose actor"),
-        ...game.actors.map(a => el("option", { value: a.id, disabled: a.taken && a.id !== game.actor }, a.label)));
-      actor.value = game.actor;
       target.replaceChildren(el("option", { value: "" }, game.targets.length ? "Choose PR or Copilot task" : "No active PRs or tasks"),
         ...game.targets.map(t => el("option", { value: t.id }, t.label)));
       if (game.targets.some(t => t.id === old)) target.value = old;
