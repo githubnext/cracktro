@@ -755,6 +755,7 @@ code.
   | `what` | Result |
   |---|---|
   | `state` | The city summary. |
+  | `screenshot` | `{ city, time, frame, dataUrl }` with a PNG of the current map and labels, without advancing the simulation or including slide controls. |
   | `npcs` | NPCs with script, position, lot, target, seat, speech and error. `state` is `walking`, `seated`, `idle` or `error`. |
   | `npc` | One NPC by `ref` (id or person reference), with visited lots and script memory. |
   | `entities` | Buildings and people, by `kind` and `state`, with their lot. |
@@ -765,6 +766,8 @@ code.
 
   `match` is a case-insensitive substring, and `limit` caps items (default 50,
   maximum 500); lists report `total` and `more`.
+
+To save a rendering directly, run `node <skill-dir>/verify/diagnose.mjs <url> city town@1 screenshot --out /tmp/town.png` (replace `town@1` with the slide address). The CLI prints the file path and frame metadata instead of the image data.
 
 The same data is reachable through `verify/diagnose.mjs city` and
 `deck.diagnose().city()` (see `diagnose.md`), and the WebMCP tools

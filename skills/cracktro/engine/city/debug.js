@@ -7,7 +7,7 @@
 const { summarize } = require("./model.js");
 
 const MAX_EVENTS = 200, MAX_LIMIT = 500, DEFAULT_LIMIT = 50, MAX_DEPTH = 4, MAX_TEXT = 200;
-const QUERIES = Object.freeze(["state", "npcs", "npc", "entities", "entity", "events", "errors", "economy"]);
+const QUERIES = Object.freeze(["state", "npcs", "npc", "entities", "entity", "events", "errors", "economy", "screenshot"]);
 const NPC_STATES = Object.freeze({ walking: n => n.walking, seated: n => !!n.seated, idle: n => !n.walking && !n.error, error: n => !!n.error });
 const cities = new Map();
 let serial = 0;
@@ -131,6 +131,11 @@ function query(id, q = {}) {
   const entry = cityOf(id), { world } = entry, model = world.model, limit = limitOf(q.limit);
   const page = list => ({ total: list.length, ...(list.length > limit && { more: list.length - limit }), items: list.slice(0, limit) });
   switch (what) {
+    case "screenshot": {
+      const dataUrl = entry.snapshot?.();
+      if (!dataUrl?.startsWith("data:image/png;base64,")) bad(`screenshot unavailable for city ${entry.id}`);
+      return { city: entry.id, time: r3(world.time), frame: world.frame, dataUrl };
+    }
     case "state":
       return { ...summary(entry), flows: model?.flows.length ?? 0, recentEvents: entry.events.length, economy: plain(world.economy?.() ?? null) };
     case "npcs":

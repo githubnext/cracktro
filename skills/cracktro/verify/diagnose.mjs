@@ -2,7 +2,7 @@
 import { isMain } from "../is-main.mjs";
 // Agent-facing presentation diagnostics: drives engine/diagnose.js (CracktroDeck.deck().diagnose()) in headless
 // Chromium and prints compact JSON. See ../diagnose.md for the address format, finding kinds and limitations.
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -30,6 +30,7 @@ Commands:
                                 repository city game state: every live city, the cities on a slide at an
                                 address, or a read-only query (state, npcs, npc <id>, entities, entity <ref>,
                                 events, errors, economy) filtered by kind=, state=, script=, type=, match=, city=
+  city <address> screenshot     PNG of the city map and labels only (city=<id> selects a viewer)
 
 <element> is an id from snapshot output, a CSS selector, or text=<visible words>.
 
@@ -41,7 +42,7 @@ Options:
   --errors           scan/describe: report errors only
   --strict           exit 1 on warnings too
   --axe <file>       inject axe-core from a local file for full accessibility rules at settled positions
-  --out <file>       shoot output (default: <address>.png)
+  --out <file>       shoot or city screenshot output (default: <address>.png)
   --pretty           indent JSON
   --timeout <ms>     page load and settle timeout (default 15000)
   --help             show help
@@ -85,7 +86,7 @@ const CITY_KEYS = ["kind", "state", "script", "type", "match", "city", "ref"];
 export function cityQuery(args, limit) {
   const [target = null, what, ...rest] = args;
   if (what == null) return { target, query: null };
-  if (what.includes("=")) throw new Error(`city: name the query (state, npcs, npc, entities, entity, events, errors, economy) before ${what}.`);
+  if (what.includes("=")) throw new Error(`city: name the query (state, npcs, npc, entities, entity, events, errors, economy, screenshot) before ${what}.`);
   const query = { what, limit };
   for (const arg of rest) {
     const eq = arg.indexOf("=");
@@ -136,6 +137,7 @@ export async function withDiagnostics({ url, timeout = 15000, axe, chromium, vie
 export async function run(o, { chromium } = {}) {
   return withDiagnostics({ ...o, chromium }, async ({ page, call }) => {
     const [a, b] = o.args;
+    const pngPath = () => o.out || resolve(`${a.replace(/[^\w.@+-]+/g, "-")}.png`);
     let output, bad = 0, warn = 0;
     switch (o.command) {
       case "list": output = await call("list"); break;
@@ -171,12 +173,21 @@ export async function run(o, { chromium } = {}) {
       case "city": {
         const { target, query } = cityQuery(o.args, o.limit);
         output = await call("city", target, query);
+        if (query?.what === "screenshot") {
+          const { dataUrl, ...metadata } = output;
+          const prefix = "data:image/png;base64,";
+          if (!dataUrl?.startsWith(prefix)) throw new Error(output.hint || "City screenshot unavailable.");
+          const file = pngPath();
+          await mkdir(dirname(file), { recursive: true });
+          await writeFile(file, Buffer.from(dataUrl.slice(prefix.length), "base64"));
+          output = { ...metadata, file };
+        }
         bad = (output.cities ?? []).reduce((n, c) => n + (c.errors || 0), 0);
         break;
       }
       case "shoot": {
         const at = await call("seek", a);
-        const out = o.out || resolve(`${a.replace(/[^\w.@+-]+/g, "-")}.png`);
+        const out = pngPath();
         await mkdir(dirname(out), { recursive: true });
         await page.screenshot({ path: out });
         output = { ...at, file: out };

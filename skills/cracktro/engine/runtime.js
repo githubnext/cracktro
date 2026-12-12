@@ -11145,7 +11145,7 @@
       }));
       modelContext.waitForToolsUntil?.(register(tools));
       // Repository city game tools (engine/city.js, often loaded on demand by a city slide): read-only game state.
-      /** @returns {{ diagnostics(): unknown, query(city: string | null, query: Record<string, unknown>): unknown }} */
+      /** @returns {{ queries: readonly string[], diagnostics(): unknown, query(city: string | null, query: Record<string, unknown>): unknown }} */
       const city = () => {
         const C = /** @type {any} */ (window).CracktroCity;
         if (typeof C?.query !== "function") throw new Error("This Cracktro deck has not loaded a repository city.");
@@ -11165,9 +11165,9 @@
           },
           {
             name: "cracktro_city_query",
-            description: "Read a live repository city game's state for debugging: state, npcs, npc (ref = person id), entities (filter by kind and state), entity (ref = id or GitHub reference such as #12), events (recent world events, newest first; filter by type), errors (script and system errors) or economy. Never changes the game.",
+            description: "Read a live repository city game's state for debugging: state, npcs, npc (ref = person id), entities (filter by kind and state), entity (ref = id or GitHub reference such as #12), events (recent world events, newest first; filter by type), errors (script and system errors), economy or screenshot (map and labels as a PNG dataUrl). Never changes the game.",
             inputSchema: schema({
-              what: { type: "string", enum: ["state", "npcs", "npc", "entities", "entity", "events", "errors", "economy"] },
+              what: { type: "string", enum: city().queries },
               city: { type: "string", description: "A city id from cracktro_city_state (its slide id). Omit when one city is live." },
               ref: { type: "string", description: "npc and entity only: a person or building id, or a GitHub reference." },
               kind: { type: "string", description: "entities only: issue, pull, run, agent, feature, dependency or hall." },

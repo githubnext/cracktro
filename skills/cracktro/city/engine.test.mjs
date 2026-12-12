@@ -1006,6 +1006,7 @@ test("debug queries read a tracked world's game state as plain data and never ch
   const id = D.track({ id: "town", slide: "town", world, selected: () => "p1", active: () => true });
   try {
     assert.throws(() => D.query("nope", "state"), /unknown city nope; live cities: .*town/);
+    assert.throws(() => D.query("town", "screenshot"), /screenshot unavailable for city town/);
     run(world, 1);
     world.emit("custom:ping", { id: "m", note: "hello" });
     run(world, 0.2);
