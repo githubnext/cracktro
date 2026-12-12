@@ -148,6 +148,24 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.equal(linked.pull.text, "#13 \u2197");
     assert.deepEqual(linked.opened, [["https://github.com/octo-org/linked/pull/13", "_blank", "noopener,noreferrer"]]);
 
+    // Sound starts muted; the toolbar toggle and M play the synthesized score and cues through real WebAudio.
+    const sound = await evaluate(`(() => {
+      localStorage.removeItem("cracktro-city-sound");
+      const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
+      const v = CracktroCity.view(div, { name: "octo-org/sound", issues: [{ id: "i1" }] }, { renderer: "none" });
+      const button = v.el.querySelector("button.ccity-sound"), out = { muted: v.sound.muted, pressed: [button.getAttribute("aria-pressed")] };
+      button.click();
+      Object.assign(out, { playing: v.sound.playing, cue: v.sound.ui("select", { id: "i1" }), stored: localStorage.getItem("cracktro-city-sound") });
+      out.pressed.push(button.getAttribute("aria-pressed"));
+      v.el.querySelector(".ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
+      out.pressed.push(button.getAttribute("aria-pressed")); out.after = v.sound.playing;
+      const quiet = CracktroCity.view(div, { name: "octo-org/quiet" }, { renderer: "none", sound: false });
+      out.off = !quiet.el.querySelector("button.ccity-sound") && quiet.sound === null;
+      quiet.destroy(); v.destroy(); div.remove(); localStorage.removeItem("cracktro-city-sound");
+      return out;
+    })()`);
+    assert.deepEqual(sound, { muted: true, pressed: ["false", "true", "false"], playing: true, cue: true, stored: "on", after: false, off: true });
+
     // A server in a Web Worker: one client's replica drives a viewer, another client's transaction reaches it.
     const networked = await evaluate(`(async () => {
       const until = async ok => { for (let i = 0; i < 400 && !ok(); i++) await new Promise(r => setTimeout(r, 10)); return ok(); };

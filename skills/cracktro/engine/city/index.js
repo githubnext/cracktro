@@ -1,6 +1,7 @@
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineEconomy, sampleRun) and the networked server and client (createServer,
-// connect, worker, and the room bridge hostRoom and roomEndpoint) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and
+// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineEconomy, sampleRun, defineSound, composeBar,
+// cueEvents; createSound plays them through WebAudio) and the networked server and client (createServer, connect,
+// worker, and the room bridge hostRoom and roomEndpoint) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and
 // spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
 "use strict";
@@ -17,6 +18,7 @@ const { createWorld, defineGame, registerGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { gameIds } = require("./games.js");
 const { view } = require("./view.js");
+const { defineSound, composeBar, cueEvents, createSound, SCALES, VOICES } = require("./sound.js");
 const { slide } = require("./slide.js");
 const { Code, CityError, portEndpoint } = require("./net/rpc.js");
 const { createServer, SERVICE, METHODS } = require("./net/server.js");
@@ -28,6 +30,7 @@ const api = {
   normalize, layout, route, summarize, view, slide,
   defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
+  defineSound, composeBar, cueEvents, createSound, sound: Object.freeze({ scales: Object.keys(SCALES), voices: VOICES, defaults: defineSound() }),
   defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
