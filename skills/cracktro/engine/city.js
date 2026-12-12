@@ -747,6 +747,8 @@ const { Code, CityError, frame, parseFrame, toStatus } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
 
 const MAX_FRAMES = 64, MAX_BODY = 15 * 1024, WATCH = `/${SERVICE}/Watch`;
+const encoder = new TextEncoder();
+const utf8 = s => encoder.encode(s).length; // the room limits bodies in bytes
 
 /**
  * Hosts target (a createServer() server or a spawn() handle) for the participants of the live room. options: room
@@ -819,7 +821,7 @@ function roomEndpoint(options = {}) {
     try {
       while (queue.length && !closed) {
         let size = 40, n = 0;
-        for (let len; n < queue.length && n < MAX_FRAMES && size + (len = JSON.stringify(queue[n]).length + 1) <= MAX_BODY; n++) size += len;
+        for (let len; n < queue.length && n < MAX_FRAMES && size + (len = utf8(JSON.stringify(queue[n])) + 1) <= MAX_BODY; n++) size += len;
         if (!n) {
           // One frame over the pipe's body limit: fail that call locally instead of the whole connection.
           const id = parseFrame(queue.shift())?.id;

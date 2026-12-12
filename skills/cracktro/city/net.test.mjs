@@ -351,6 +351,25 @@ test("roomEndpoint fails with UNAVAILABLE when no presenter window hosts the cha
   } finally { preview.server.close(); }
 });
 
+test("roomEndpoint keeps each send under the room's byte limit for non-ASCII frames", async () => {
+  const { LIMITS } = await import("../room/server.mjs");
+  const bodies = [];
+  const fetch = async (/** @type {string} */ url, /** @type {any} */ init) => {
+    if (url.endsWith("/api/send")) {
+      bodies.push(init.body);
+      return new Response("{}", { status: 200 });
+    }
+    return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("data: {}\n\n")); } }), { status: 200 });
+  };
+  const endpoint = C.roomEndpoint({ url: "http://room", token: "t".repeat(32), fetch });
+  const frames = Array.from({ length: 30 }, (_, i) => `${i}:${"城".repeat(1000)}`);
+  for (const f of frames) endpoint.post(f);
+  for (let i = 0; i < 100 && bodies.flatMap(b => JSON.parse(b).data).length < frames.length; i++) await new Promise(r => setTimeout(r, 10));
+  endpoint.close();
+  assert.deepEqual(bodies.flatMap(b => JSON.parse(b).data), frames);
+  for (const b of bodies) assert.ok(Buffer.byteLength(b) <= LIMITS.pipeSend, `${Buffer.byteLength(b)} bytes`);
+});
+
 test("maps round-trip through the wire format and city.proto matches the service", () => {
   const map = C.defineMap({ grid: "~~~\n1Hi\n.pp", pins: { 1: "#13" }, districts: { issue: "Bugs" } });
   const again = C.defineMap(JSON.parse(JSON.stringify(C.mapInput(map))));

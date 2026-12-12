@@ -20,7 +20,7 @@
   const RECENT = 24;
   const LOCKED_POLL_MS = 3000;
   const PIPE = /^[a-z][a-z0-9_.-]{0,31}$/;
-  const PIPE_BATCH = 768 * 1024; // characters per pipe POST, under the server's 1 MiB body limit
+  const PIPE_BATCH = 960 * 1024; // UTF-8 bytes of JSON per pipe POST, under the server's 1 MiB body limit
   const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
   const SVG = "http://www.w3.org/2000/svg";
   const doc = root.document;
@@ -258,6 +258,8 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
   // ---------- pipe ----------
   /** @type {Map<string, { handlers: any, live: boolean, queue: [string, string][], busy: boolean }>} */
   const pipes = new Map();
+  const encoder = new TextEncoder();
+  const utf8 = s => encoder.encode(s).length;
   let stream = null;
   function call(fn, ...args) {
     try {
@@ -278,7 +280,12 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     p.busy = true;
     while (p.queue.length && pipes.get(ch) === p && token) {
       let size = 0, n = 0;
-      while (n < p.queue.length && (n === 0 || size + p.queue[n][1].length < PIPE_BATCH)) size += p.queue[n++][1].length;
+      // Measure each message as it is sent: JSON escaping and UTF-8 can make it much larger than the frame string.
+      for (; n < p.queue.length; n++) {
+        const len = utf8(JSON.stringify(p.queue[n])) + 1;
+        if (n && size + len > PIPE_BATCH) break;
+        size += len;
+      }
       const messages = p.queue.splice(0, n);
       let gone;
       try {
