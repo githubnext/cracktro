@@ -202,7 +202,8 @@ terms, then pass it as an `icon` file in the deck. Colours must be `#rrggbb`.
 Reveal, then the next slide. The presenter window (press P) shows the
 [operator toolbar](#operator-toolbar) with every command, and a question
 always waits for Start. Without a room (Pages, PDF, a second viewer) the
-slide runs a local countdown and reveal with no scoring; ← resets it. The
+slide runs a local countdown and reveal with no scoring; ← resets it. While
+the room is reconnecting, → moves on instead of sending a command. The
 reading view lists the question, the answers, the correct answer and the
 scoring rule, and a PDF shows the revealed answer.
 
@@ -223,7 +224,7 @@ vote or the leaderboard. The server keeps the timer, takes submissions, closes
 answers at the deadline and scores; deck windows and phones only render the
 state they receive and send inputs. Decks build them with
 `CracktroQuiz.slide`, `CracktroQuiz.vote` and `CracktroQuiz.leaderboard`
-(`engine/quiz.js`, see [slides.md](slides.md#live-quizzes)); the deck side
+(`engine/quiz.js`, see [Live quizzes](#live-quizzes)); the deck side
 sends commands with `CracktroRoom.activity(config)` and
 `CracktroRoom.act(id, action, round)`.
 

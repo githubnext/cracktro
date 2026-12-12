@@ -302,6 +302,8 @@
     return s === "live" || s === "connecting" || s === "offline";
   };
   const deckFlag = name => Boolean(root.CracktroDeck?.[name]);
+  // Commands go out only from a live room on a slide shown live (not an export or embed); otherwise → moves on.
+  const canCommand = id => room()?.status?.() === "live" && liveSlide === id && !deckFlag("embed");
   const calm = () => Boolean(root.CracktroDeck?.reducedMotion?.());
   // The room state and when it arrived: timers are derived from (elapsed + time since arrival).
   let seen = null, anchor = 0, subscribed = false;
@@ -474,8 +476,9 @@
           send(room().activity(activity));
         }
         function act(action) {
-          if (!inRoom() || liveSlide !== id || deckFlag("embed")) return;
+          if (!canCommand(id)) return false;
           send(command(activity, action, remote()));
+          return true;
         }
         function render() {
           const v = view();
@@ -602,7 +605,7 @@
             live.textContent = "";
           },
           steps() {
-            return [Math.min(2, steps(view())), 2];
+            return [inRoom() && !canCommand(id) ? 2 : Math.min(2, steps(view())), 2];
           },
           remaining: () => 0,
           onNext() {
@@ -621,8 +624,7 @@
               render();
               return true;
             }
-            act(at === 0 ? "start" : "reveal");
-            return true;
+            return act(at === 0 ? "start" : "reveal");
           },
           onPrev() {
             if (inRoom() || local.phase === "ready") return false;
@@ -711,10 +713,10 @@
             board.replaceChildren(h("p", { class: "cq-empty" }, "The live leaderboard is shown during the talk."));
             party.replaceChildren();
           },
-          steps: () => [hasToken() && remote()?.phase === "revealed" ? 1 : 0, hasToken() ? 1 : 0],
+          steps: () => [hasToken() && (remote()?.phase === "revealed" || !canCommand(id)) ? 1 : 0, hasToken() ? 1 : 0],
           onNext() {
-            if (!hasToken() || remote()?.phase === "revealed") return false;
-            if (liveSlide === id && !deckFlag("embed")) send(command(activity, "reveal", remote()));
+            if (!hasToken() || remote()?.phase === "revealed" || !canCommand(id)) return false;
+            send(command(activity, "reveal", remote()));
             return true;
           },
         };
