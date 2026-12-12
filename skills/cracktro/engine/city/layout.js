@@ -1,0 +1,138 @@
+// Lot layout and street routing. One cell is one world unit. Blocks of 2 x 2 lots repeat every 3 cells, so one-cell
+// roads run between them and every lot touches a road. The town hall fills block (0, 0) and sits at the world origin.
+"use strict";
+
+const { fail } = require("./util.js");
+const { HALL, KINDS } = require("./catalog.js");
+const { normalize } = require("./model.js");
+const { defineMap, DEFAULT_MAP } = require("./map.js");
+
+const PITCH = 3;
+const roadAt = k => PITCH * k - 1.5;
+const keyOf = (bx, bz) => `${bx},${bz}`;
+const lotOf = (e, bx, bz, slot) => ({ id: e.id, kind: e.kind, bx, bz, slot, x: PITCH * bx + (slot % 2) - 0.5, z: PITCH * bz + (slot >> 1) - 0.5 });
+
+/**
+ * Assigns every building a lot. Pass the previous layout to keep surviving buildings where they were, and a map
+ * definition (see defineMap) to pre-zone districts and reserve terrain; the previous layout's map is the default.
+ * Returns { lots, blocks, bounds, terrain, map }.
+ */
+function layout(model, previous, map) {
+  if (!model?.byId) model = normalize(model);
+  map = map == null ? previous?.map || DEFAULT_MAP : defineMap(map);
+  const { zoned, terrain, zones } = map;
+  const lots = new Map(), blocks = new Map();
+  blocks.set(keyOf(0, 0), { kind: "hall", bx: 0, bz: 0, slots: [HALL, HALL, HALL, HALL] });
+  lots.set(HALL, { id: HALL, kind: "hall", bx: 0, bz: 0, slot: -1, x: 0, z: 0 });
+  // Zoned map cells are empty blocks from the start, so their district fills them before it sprawls.
+  for (const [key, kind] of zoned) { const [bx, bz] = key.split(",").map(Number); blocks.set(key, { kind, bx, bz, slots: [null, null, null, null] }); }
+  const pending = { issue: [], pull: [], run: [], agent: [] };
+  for (const e of model.entities) {
+    if (e.kind === "hall") continue;
+    const old = previous?.lots?.get(e.id);
+    if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz))) {
+      const key = keyOf(old.bx, old.bz);
+      if (!blocks.has(key)) blocks.set(key, { kind: e.kind, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
+      const block = blocks.get(key);
+      if (block.kind === e.kind && block.slots[old.slot] == null) {
+        block.slots[old.slot] = e.id; lots.set(e.id, lotOf(e, old.bx, old.bz, old.slot)); continue;
+      }
+    }
+    pending[e.kind].push(e);
+  }
+  // Keep the previous zoning so new buildings move into their district's empty lots before it sprawls.
+  if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
+  const cost = (bx, bz, kind) => Math.hypot(bx, bz) - 0.5 * (bx * zones[kind][0] + bz * zones[kind][1]) / Math.hypot(zones[kind][0], zones[kind][1]);
+  const total = Object.values(pending).reduce((n, list) => n + Math.ceil(list.length / 4), 0) + blocks.size + terrain.size;
+  const e0 = map.extent;
+  const radius = Math.max(Math.ceil(Math.sqrt(total)) + 3, e0 ? Math.max(-e0.minBx, e0.maxBx, -e0.minBz, e0.maxBz) + 2 : 0);
+  const better = (a, b) => a.c < b.c - 1e-9 || (Math.abs(a.c - b.c) <= 1e-9 && (a.bz < b.bz || (a.bz === b.bz && a.bx < b.bx)));
+  const placeOne = (kind, e) => {
+    let best = null;
+    for (const b of blocks.values()) if (b.kind === kind && b.slots.includes(null)) {
+      const candidate = { c: cost(b.bx, b.bz, kind), bx: b.bx, bz: b.bz, block: b };
+      if (!best || better(candidate, best)) best = candidate;
+    }
+    if (!best) {
+      for (let bz = -radius; bz <= radius; bz++) for (let bx = -radius; bx <= radius; bx++) {
+        const key = keyOf(bx, bz);
+        if (blocks.has(key) || terrain.has(key)) continue;
+        const candidate = { c: cost(bx, bz, kind), bx, bz, block: null };
+        if (!best || better(candidate, best)) best = candidate;
+      }
+      best.block = { kind, bx: best.bx, bz: best.bz, slots: [null, null, null, null] };
+      blocks.set(keyOf(best.bx, best.bz), best.block);
+    }
+    const slot = best.block.slots.indexOf(null);
+    best.block.slots[slot] = e.id; lots.set(e.id, lotOf(e, best.bx, best.bz, slot));
+  };
+  // Round-robin across zones so the districts grow at the same pace.
+  const cursor = { issue: 0, pull: 0, run: 0, agent: 0 };
+  for (let left = KINDS.reduce((n, k) => n + pending[k].length, 0); left > 0;) {
+    for (const kind of KINDS) if (cursor[kind] < pending[kind].length) { placeOne(kind, pending[kind][cursor[kind]++]); left--; }
+  }
+  for (const [key, b] of blocks) if (b.slots.every(s => s == null)) blocks.delete(key);
+  let minBx = 0, maxBx = 0, minBz = 0, maxBz = 0;
+  const grow = (bx, bz) => { minBx = Math.min(minBx, bx); maxBx = Math.max(maxBx, bx); minBz = Math.min(minBz, bz); maxBz = Math.max(maxBz, bz); };
+  for (const b of blocks.values()) grow(b.bx, b.bz);
+  if (e0) { grow(e0.minBx, e0.minBz); grow(e0.maxBx, e0.maxBz); }
+  // A ring of parkland around the built-up area (and the map).
+  const r = map.ring;
+  return { lots, blocks, bounds: { minBx: minBx - r, maxBx: maxBx + r, minBz: minBz - r, maxBz: maxBz + r }, terrain, map };
+}
+
+const doorOf = (lot, toward) => lot.kind === "hall"
+  ? { x: toward.x >= 0 ? 1.5 : -1.5, z: 0 }
+  : { x: roadAt(lot.bx + (lot.slot % 2)), z: lot.z };
+const rowNear = (z, target) => {
+  const r0 = roadAt(Math.floor((z + 1.5) / PITCH)), r1 = r0 + PITCH;
+  return Math.abs(z - r1) + Math.abs(r1 - target) < Math.abs(z - r0) + Math.abs(r0 - target) ? r1 : r0;
+};
+/** Manhattan route along the roads from one lot's centre to another's, as [{ x, z }] corner points. */
+function route(plan, from, to) {
+  const a = plan.lots.get(String(from)), b = plan.lots.get(String(to));
+  if (!a || !b) fail(`route: unknown lot ${a ? to : from}`);
+  return routeBetween(a, b);
+}
+function routeBetween(a, b) {
+  const da = doorOf(a, b), db = doorOf(b, a), row = rowNear(da.z, db.z);
+  const points = [{ x: a.x, z: a.z }, da, { x: da.x, z: row }, { x: db.x, z: row }, db, { x: b.x, z: b.z }];
+  const out = [];
+  for (const p of points) {
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.x - p.x) < 1e-9 && Math.abs(last.z - p.z) < 1e-9) continue;
+    const prev = out[out.length - 2];
+    if (prev && last && ((Math.abs(prev.x - last.x) < 1e-9 && Math.abs(last.x - p.x) < 1e-9) || (Math.abs(prev.z - last.z) < 1e-9 && Math.abs(last.z - p.z) < 1e-9))) out.pop();
+    out.push({ x: p.x, z: p.z });
+  }
+  return out;
+}
+const lengthOf = path => path.reduce((n, p, i) => i ? n + Math.abs(p.x - path[i - 1].x) + Math.abs(p.z - path[i - 1].z) : 0, 0);
+/** A point d along a looping path (flows circulate). */
+const pointAt = (path, length, d) => {
+  if (path.length < 2 || length <= 0) return path[0] || { x: 0, z: 0 };
+  d = ((d % length) + length) % length;
+  return sample(path, d);
+};
+/** A point d along a path, clamped to its ends (walkers stop at their destination). */
+const pathAt = (path, d) => path.length < 2 ? { ...(path[0] || { x: 0, z: 0 }), dx: 0, dz: 0 } : sample(path, Math.max(0, d));
+function sample(path, d) {
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], seg = Math.abs(b.x - a.x) + Math.abs(b.z - a.z);
+    if (d <= seg || i === path.length - 1) { const t = seg ? Math.min(1, d / seg) : 0; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: Math.sign(b.x - a.x), dz: Math.sign(b.z - a.z) }; }
+    d -= seg;
+  }
+  return path[path.length - 1];
+}
+
+// Height of a building's roof, for picking, labels and the camera fit.
+const towerHeight = size => 0.9 + Math.min(3.2, Math.log2(1 + size / 25) * 0.55);
+function heightOf(e) {
+  if (e.kind === "hall") return 1.25;
+  if (e.kind === "issue") return 0.62;
+  if (e.kind === "run") return 1.1;
+  if (e.kind === "agent") return 1.15;
+  return e.state === "closed" ? 0.25 : towerHeight(e.size);
+}
+
+module.exports = { PITCH, roadAt, keyOf, layout, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, towerHeight, heightOf };

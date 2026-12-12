@@ -1,0 +1,871 @@
+// The WebGL viewer: renders a world (see world.js) as an isometric city with a DOM HUD, keyboard-navigable building
+// list, tooltips and camera controls. Building meshes come from render/buildings.js; NPCs are drawn from the world.
+"use strict";
+
+const { fail, clamp, hash } = require("./util.js");
+const { ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } = require("./catalog.js");
+const { OCTICONS } = require("./octicons.js");
+const { summarize } = require("./model.js");
+const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf } = require("./layout.js");
+const { createWorld } = require("./world.js");
+const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
+const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
+const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
+const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
+
+const root = globalThis;
+// Resolved while the bundle evaluates, so mascot photos load relative to engine/city.js.
+const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
+
+function ui() {
+  if (typeof root.CracktroDeck?.h !== "function") fail("load engine/runtime.js before creating a viewer");
+  return root.CracktroDeck;
+}
+
+let tooltipId = 0;
+function view(container, input, options = {}) {
+  const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
+  if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
+  const world = createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  let model = world.model, plan = world.plan;
+  if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
+  const label = options.label || `${model.name} repository city`;
+  const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings. Use the building list to navigate with a keyboard.` });
+  const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
+  const title = h("div", { class: "ccity-title" });
+  const stats = h("div", { class: "ccity-stats", role: "list", "aria-label": "Repository vital signs" });
+  const bar = h("div", { class: "ccity-bar", role: "toolbar", "aria-label": "City camera" });
+  const legend = h("details", { class: "ccity-legend" });
+  const ticker = h("div", { class: "ccity-ticker", hidden: true });
+  const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
+  const list = h("div", { class: "ccity-sr", role: "group", "aria-label": "Buildings" });
+  const info = h("div", { class: "ccity-info", role: "status", "aria-live": "polite" });
+  const map = h("div", { class: "ccity-map" }, canvas, labels,
+    h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list);
+  const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
+  // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
+  const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
+  container.append(host, themeProbe);
+
+  const listeners = [];
+  const on = (el, event, fn, opts) => { el.addEventListener(event, fn, opts); listeners.push(() => el.removeEventListener(event, fn, opts)); };
+  const reducedMotion = () => options.motion === false || deck.reducedMotion?.() === true;
+  const start = win.performance.now();
+  const clock = () => (win.performance.now() - start) / 1000;
+  let destroyed = false, active = options.active !== false, paused = !!options.paused, frame = 0, simTime = 0, lastTick = 0;
+  let selected = null, hovered = null, overlay = null, marker = null, returnFocus = null, tooltipTarget = null;
+  let width = 1, height = 1, ratio = 1, theme = null, born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
+  let yawStep = 0;
+  const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
+  let motion = null, tickerIndex = 0, tickerAt = 0;
+
+  // ----- theme -----
+  const paint = doc.createElement("canvas"); paint.width = paint.height = 1;
+  const paintCtx = paint.getContext("2d", { willReadFrequently: true });
+  const colorCache = new Map();
+  const rgb = (value, fallback) => {
+    value = String(value || "").trim();
+    if (!value) return rgb(fallback);
+    if (colorCache.has(value)) return colorCache.get(value);
+    let out = null;
+    if (paintCtx) {
+      paintCtx.clearRect(0, 0, 1, 1); paintCtx.fillStyle = "#000"; paintCtx.fillStyle = value;
+      if (paintCtx.fillStyle !== "#000000" || /^#0{3,6}$|^black$/i.test(value) || /rgb\(\s*0\s*,\s*0\s*,\s*0/.test(value)) {
+        paintCtx.fillRect(0, 0, 1, 1); const [r, g, b] = paintCtx.getImageData(0, 0, 1, 1).data; out = [r / 255, g / 255, b / 255];
+      }
+    }
+    if (!out) return fallback ? rgb(fallback) : [0.5, 0.5, 0.5];
+    if (colorCache.size > 256) colorCache.clear();
+    colorCache.set(value, out); return out;
+  };
+  function readTheme() {
+    const cs = win.getComputedStyle(overlay ? themeProbe : host), token = name => cs.getPropertyValue(name).trim();
+    const bg = rgb(token("--city-bg") || token("--ui-bg"), "#0d1117");
+    const light = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2] > 0.5;
+    const semantic = light ? LIGHT : DARK;
+    const fg = rgb(token("--city-fg") || token("--ui-hi"), light ? "#1f2328" : "#f0f6fc");
+    const t = { light, bg, fg, muted: rgb(token("--ui-fg"), light ? "#59636e" : "#9198a1"), line: rgb(token("--city-line") || token("--ui-line"), light ? "#d1d9e0" : "#3d444d"),
+      accent: rgb(token("--city-accent") || token("--ui-accent"), semantic.ok) };
+    for (const name of Object.keys(DARK)) t[name] = rgb(token(`--city-${name}`), semantic[name]);
+    t.ground = rgb(token("--city-ground"), hex(mix(bg, fg, light ? 0.05 : 0.045)));
+    t.road = rgb(token("--city-road"), hex(mix(bg, fg, light ? 0.16 : 0.12)));
+    t.building = rgb(token("--city-building"), hex(mix(bg, fg, light ? 0.3 : 0.22)));
+    t.roof = rgb(token("--city-roof"), hex(mix(t.building, light ? [0, 0, 0] : fg, 0.18)));
+    t.park = rgb(token("--city-park"), hex(mix(t.ground, t.ok, light ? 0.22 : 0.16)));
+    t.mono = token("--mono") || "ui-monospace, SFMono-Regular, Menlo, monospace";
+    t.sans = token("--sans") || "system-ui, sans-serif";
+    return t;
+  }
+  const stateColor = (e) => {
+    const s = e.kind === "pull" && e.checks && (e.state === "open" || e.state === "draft") ? e.checks : e.state;
+    if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
+    return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
+  };
+  const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
+
+  // ----- WebGL -----
+  let gl = null, prog = null, sprite = null, atlasTexture = null, glBuffers = null;
+  const atlas = doc.createElement("canvas"); atlas.width = ATLAS_CELL * ATLAS_COLS; atlas.height = ATLAS_CELL * ATLAS_ROWS;
+  const images = {};
+  const assetBase = options.assets ? new URL(options.assets, doc.baseURI).href : new URL(".", SELF_URL || doc.baseURI).href;
+  const staticSolid = buffer(), staticAlpha = buffer(), staticLines = buffer(), dynSolid = buffer(), dynAlpha = buffer();
+  let spriteData = new Float32Array(6 * 6 * 64), spriteCount = 0;
+  function compile(type, source) {
+    const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) fail(`shader: ${gl.getShaderInfoLog(s)}`);
+    return s;
+  }
+  function program(vs, fs, attributes, uniforms) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) fail(`program: ${gl.getProgramInfoLog(p)}`);
+    return { p, a: Object.fromEntries(attributes.map(n => [n, gl.getAttribLocation(p, n)])), u: Object.fromEntries(uniforms.map(n => [n, gl.getUniformLocation(p, n)])) };
+  }
+  function initGL() {
+    try { gl = canvas.getContext("webgl", { antialias: true, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false }) || canvas.getContext("experimental-webgl"); }
+    catch { gl = null; }
+    if (!gl || options.renderer === "none") { gl = null; return false; }
+    prog = program(VERTEX, FRAGMENT, ["aPos", "aNor", "aCol", "aGlow", "aBorn"], ["uMVP", "uLight", "uTime"]);
+    sprite = program(SPRITE_VERTEX, SPRITE_FRAGMENT, ["aPos", "aUV", "aAlpha"], ["uMVP", "uTex"]);
+    glBuffers = { staticSolid: gl.createBuffer(), staticAlpha: gl.createBuffer(), staticLines: gl.createBuffer(), dyn: gl.createBuffer(), sprites: gl.createBuffer() };
+    atlasTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    return true;
+  }
+  function drawAtlas(useImages) {
+    const ctx = atlas.getContext("2d"), aw = deck.aw, C = ATLAS_CELL, r = C / 2 - 6;
+    ctx.clearRect(0, 0, atlas.width, atlas.height);
+    ATLAS_SLOTS.forEach((slot, i) => {
+      const cx = (i % ATLAS_COLS) * C + C / 2, cy = Math.floor(i / ATLAS_COLS) * C + C / 2;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      if (SIGNS[slot]) {
+        // A GitHub state badge: white Octicon on the state's emphasis colour, ringed in the city background.
+        const [icon, tone] = SIGNS[slot];
+        ctx.fillStyle = hex(mix(theme[tone], [0, 0, 0], theme.light ? 0 : 0.2)); ctx.fill();
+        ctx.lineWidth = 7; ctx.strokeStyle = hex(theme.bg); ctx.stroke();
+        const s = r * 1.12 / 24; ctx.translate(cx - r * 0.56, cy - r * 0.56); ctx.scale(s, s); ctx.fillStyle = "#ffffff";
+        for (const d of OCTICONS[icon]) ctx.fill(new root.Path2D(d));
+        ctx.restore();
+      } else if (AVATARS.includes(slot)) {
+        const ring = slot === "mona" ? theme.info : theme.ok, img = images[slot];
+        ctx.fillStyle = hex(theme.building); ctx.fill(); ctx.clip();
+        if (useImages && img?.complete && img.naturalWidth) {
+          const s = Math.min(img.naturalWidth, img.naturalHeight);
+          ctx.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, cx - r, cy - r, r * 2, r * 2);
+        } else if (aw?.icons?.person) {
+          ctx.translate(cx - r * 0.6, cy - r * 0.6); ctx.scale(r * 1.2 / aw.grid("person"), r * 1.2 / aw.grid("person")); ctx.fillStyle = hex(theme.fg);
+          for (const d of aw.icons.person) ctx.fill(new root.Path2D(d));
+        }
+        ctx.restore(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = 8; ctx.strokeStyle = hex(ring); ctx.stroke();
+      } else {
+        const brand = aw?.brands?.[slot] || { bg: "#8957e5", fg: "#ffffff" };
+        ctx.fillStyle = brand.bg; ctx.fill();
+        if (brand.ring) { ctx.lineWidth = 5; ctx.strokeStyle = brand.ring; ctx.stroke(); }
+        if (aw?.icons?.[slot]) {
+          const s = r * 1.15 / aw.grid(slot); ctx.translate(cx - r * 0.575, cy - r * 0.575); ctx.scale(s, s); ctx.fillStyle = brand.fg;
+          for (const d of aw.icons[slot]) ctx.fill(new root.Path2D(d), "evenodd");
+        }
+        ctx.restore();
+      }
+    });
+  }
+  function uploadAtlas() {
+    if (!gl) return;
+    gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+    try { drawAtlas(true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas); }
+    catch {
+      // file:// pages taint the canvas with the mascot photos; fall back to drawn person marks.
+      drawAtlas(false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+    }
+  }
+  for (const name of AVATARS) {
+    const img = h("img", { alt: "", decoding: "async" });
+    if (!/^file:/i.test(assetBase)) img.crossOrigin = "anonymous";
+    img.onload = () => { if (!destroyed) { uploadAtlas(); schedule(); } };
+    img.src = new URL(AVATAR_FILES[name], assetBase).href;
+    images[name] = img;
+  }
+
+  // ----- camera -----
+  function basis() {
+    const { yaw, pitch } = camera, cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const back = [Math.sin(yaw) * cp, sp, Math.cos(yaw) * cp];
+    const forward = back.map(v => -v);
+    const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
+    const up = [right[1] * forward[2] - right[2] * forward[1], right[2] * forward[0] - right[0] * forward[2], right[0] * forward[1] - right[1] * forward[0]];
+    const eye = [camera.x + back[0] * 100, back[1] * 100, camera.z + back[2] * 100];
+    return { forward, right, up, eye };
+  }
+  function matrix(b) {
+    const { right: r, up: u, forward: f, eye } = b, hw = width / 2 / camera.k, hh = height / 2 / camera.k, n = 1, far = 260;
+    const v = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1];
+    const p = [1 / hw, 0, 0, 0, 0, 1 / hh, 0, 0, 0, 0, -2 / (far - n), 0, 0, 0, -(far + n) / (far - n), 1];
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let row = 0; row < 4; row++) { let s = 0; for (let k = 0; k < 4; k++) s += p[k * 4 + row] * v[c * 4 + k]; out[c * 4 + row] = s; }
+    return out;
+  }
+  const project = (b, x, y, z) => {
+    const d = [x - b.eye[0], y - b.eye[1], z - b.eye[2]];
+    return { x: width / 2 + dot(d, b.right) * camera.k, y: height / 2 - dot(d, b.up) * camera.k, depth: dot(d, b.forward) };
+  };
+  const ground = (b, sx, sy) => {
+    const xv = (sx - width / 2) / camera.k, yv = (height / 2 - sy) / camera.k;
+    const o = [b.eye[0] + b.right[0] * xv + b.up[0] * yv, b.eye[1] + b.up[1] * yv, b.eye[2] + b.right[2] * xv + b.up[2] * yv];
+    const t = -o[1] / b.forward[1];
+    return { x: o[0] + b.forward[0] * t, z: o[2] + b.forward[2] * t };
+  };
+  function extent() {
+    const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+    return { x0: PITCH * minBx - 1.5, x1: PITCH * maxBx + 1.5, z0: PITCH * minBz - 1.5, z1: PITCH * maxBz + 1.5 };
+  }
+  function fitCamera(yaw = camera.yaw) {
+    // Frame the built-up lots (plus a street of margin), not the parkland around them.
+    let e = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+    for (const lot of plan.lots.values()) e = { x0: Math.min(e.x0, lot.x - 1.6), x1: Math.max(e.x1, lot.x + 1.6), z0: Math.min(e.z0, lot.z - 1.6), z1: Math.max(e.z1, lot.z + 1.6) };
+    if (!Number.isFinite(e.x0)) e = extent();
+    const saved = { ...camera };
+    Object.assign(camera, { yaw, x: 0, z: 0, k: 1 });
+    const b = basis(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, 2.5]) {
+      const p = project(b, x, y, z); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+    }
+    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (height * 0.78) / (y1 - y0 || 1)), 6, 160);
+    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - height * 0.03);
+    const target = { x: g.x, z: g.z, k, yaw };
+    Object.assign(camera, saved);
+    return target;
+  }
+  function moveTo(target, duration = 420) {
+    if (reducedMotion() || duration <= 0) { Object.assign(camera, target); motion = null; schedule(); return; }
+    motion = { from: { ...camera }, to: { ...camera, ...target }, at: clock(), duration: duration / 1000 }; schedule();
+  }
+  function fit() { moveTo(fitCamera(camera.yaw + (motion ? motion.to.yaw - camera.yaw : 0))); }
+  function rotate(steps = 1) {
+    yawStep = ((yawStep + steps) % 4 + 4) % 4;
+    const from = motion?.to || camera, yaw = from.yaw + steps * Math.PI / 2;
+    // Rotate about the point at the centre of the screen.
+    const b = basis(), c = ground(b, width / 2, height / 2);
+    moveTo({ yaw, x: c.x, z: c.z, k: from.k });
+    announceText(`Rotated to view ${["south-east", "north-east", "north-west", "south-west"][yawStep]}.`);
+  }
+  function zoom(factor, sx = width / 2, sy = height / 2) {
+    const b = basis(), before = ground(b, sx, sy);
+    camera.k = clamp(camera.k * factor, 6, 220);
+    const after = ground(basis(), sx, sy);
+    camera.x += before.x - after.x; camera.z += before.z - after.z; motion = null; schedule();
+  }
+  function pan(dx, dy) {
+    const b = basis(), a = ground(b, width / 2, height / 2), c = ground(b, width / 2 - dx, height / 2 - dy);
+    camera.x += c.x - a.x; camera.z += c.z - a.z; motion = null; schedule();
+  }
+
+  // ----- scene -----
+  const entityHeight = id => heightOf(model.byId.get(id));
+  function rebuildRoutes() {
+    routes = model.flows.map((f, i) => {
+      const a = model.byId.get(f.from), b = model.byId.get(f.to);
+      const from = a.kind === "person" ? HALL : a.id, to = b.kind === "person" ? HALL : b.id;
+      if (from === to) return null;
+      const path = route(plan, from, to), offset = ((i % 3) - 1) * 0.11;
+      const shifted = path.map((p, j) => {
+        if (j === 0 || j === path.length - 1) return p;
+        return { x: p.x + offset, z: p.z + offset };
+      });
+      return { flow: f, path: shifted, length: lengthOf(shifted), seed: hash(`${f.from}>${f.to}`) };
+    }).filter(Boolean);
+    const groups = {};
+    for (const b of plan.blocks.values()) if (KINDS.includes(b.kind)) (groups[b.kind] ||= []).push(b);
+    districts = Object.entries(groups).map(([kind, bs]) => {
+      // Label the district at its block nearest the zone's diagonal, on the road in front of it.
+      const d = plan.map.zones[kind]; let best = bs[0];
+      for (const b of bs) if (b.bx * d[0] + b.bz * d[1] > best.bx * d[0] + best.bz * d[1]) best = b;
+      return { kind, x: PITCH * best.bx, z: PITCH * best.bz };
+    });
+  }
+  function buildStatic() {
+    staticSolid.reset(); staticAlpha.reset(); staticLines.reset();
+    const T = theme, e = extent(), ALWAYS = -1000;
+    const c = (rgbv, a = 1, glow = 0) => [rgbv[0], rgbv[1], rgbv[2], a, glow];
+    flat(staticSolid, e.x0 - 1, e.z0 - 1, e.x1 + 1, e.z1 + 1, -0.02, c(T.ground), ALWAYS);
+    const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+    for (let k = minBx; k <= maxBx + 1; k++) flat(staticSolid, roadAt(k) - 0.5, e.z0, roadAt(k) + 0.5, e.z1, 0, c(T.road), ALWAYS);
+    for (let k = minBz; k <= maxBz + 1; k++) flat(staticSolid, e.x0, roadAt(k) - 0.5, e.x1, roadAt(k) + 0.5, 0.001, c(T.road), ALWAYS);
+    const dash = c(mix(T.road, T.fg, 0.35));
+    for (let k = minBx; k <= maxBx + 1; k++) for (let z = e.z0; z < e.z1; z += 0.5) if (Math.abs(((z - roadAt(0)) % PITCH + PITCH) % PITCH) > 0.6) flat(staticSolid, roadAt(k) - 0.025, z, roadAt(k) + 0.025, z + 0.22, 0.004, dash, ALWAYS);
+    for (let k = minBz; k <= maxBz + 1; k++) for (let x = e.x0; x < e.x1; x += 0.5) if (Math.abs(((x - roadAt(0)) % PITCH + PITCH) % PITCH) > 0.6) flat(staticSolid, x, roadAt(k) - 0.025, x + 0.22, roadAt(k) + 0.025, 0.004, dash, ALWAYS);
+    // Parks: every free lot in the map gets trees, so the city reads as a planned grid. Map terrain blocks are
+    // never built on: water and plazas fill the whole block, while park blocks are always wooded.
+    const ground = { water: c(mix(T.info, T.ground, 0.6)), plaza: c(mix(T.road, T.fg, 0.12)) };
+    for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) {
+      const block = plan.blocks.get(keyOf(bx, bz)), terrain = plan.terrain.get(keyOf(bx, bz));
+      if (block?.kind === "hall") continue;
+      if (ground[terrain]) { flat(staticSolid, PITCH * bx - 1, PITCH * bz - 1, PITCH * bx + 1, PITCH * bz + 1, 0.003, ground[terrain], ALWAYS); continue; }
+      for (let slot = 0; slot < 4; slot++) {
+        if (block?.slots[slot]) continue;
+        const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5, r = terrain === "park" ? 0.5 : hash(`${bx},${bz},${slot}`);
+        flat(staticSolid, x - 0.48, z - 0.48, x + 0.48, z + 0.48, 0.003, c(T.park), ALWAYS);
+        const trees = r < 0.35 ? 1 : r < 0.8 ? 2 : 0;
+        for (let i = 0; i < trees; i++) {
+          const tx = x + (hash(`${r}${i}x`) - 0.5) * 0.5, tz = z + (hash(`${r}${i}z`) - 0.5) * 0.5, s = 0.14 + hash(`${r}${i}s`) * 0.08;
+          box(staticSolid, tx - 0.03, 0, tz - 0.03, tx + 0.03, 0.1, tz + 0.03, c(mix(T.building, T.bg, 0.3)), ALWAYS);
+          pyramid(staticSolid, tx, tz, s, 0.08, 0.08 + s * 2.8, c(mix(T.park, T.ok, T.light ? 0.3 : 0.24)), ALWAYS);
+        }
+      }
+    }
+    const still = reducedMotion();
+    for (const entity of model.entities) {
+      const lot = plan.lots.get(entity.id), t0 = still ? ALWAYS : (born.get(entity.id) ?? ALWAYS);
+      addBuilding(entity, lot, t0, c);
+      const hgt = heightOf(entity), r = entity.kind === "hall" ? 0.9 : 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
+      const x0 = lot.x - r, x1 = lot.x + r, z0 = lot.z - r, z1 = lot.z + r, sh = c([0, 0, 0], T.light ? 0.12 : 0.28), y = 0.008;
+      const hexagon = [[x0, z0], [x1, z0], [x1 + sx, z0 + sz], [x1 + sx, z1 + sz], [x0 + sx, z1 + sz], [x0, z1]];
+      for (let i = 1; i < 5; i++) tri(staticAlpha, [hexagon[0][0], y, hexagon[0][1]], [hexagon[i][0], y, hexagon[i][1]], [hexagon[i + 1][0], y, hexagon[i + 1][1]], sh, ALWAYS);
+    }
+    for (const r of routes) {
+      const col = c(T.accent, r.flow.active ? 0.38 : 0.18, 0.6), w = 0.05;
+      for (let i = 1; i < r.path.length; i++) {
+        const a = r.path[i - 1], b = r.path[i], y = 0.02;
+        const x0 = Math.min(a.x, b.x) - w, x1 = Math.max(a.x, b.x) + w, z0 = Math.min(a.z, b.z) - w, z1 = Math.max(a.z, b.z) + w;
+        flat(staticAlpha, x0, z0, x1, z1, y, col, ALWAYS);
+      }
+    }
+  }
+  function addBuilding(e, lot, t0, c) {
+    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor }, e, lot, t0);
+  }
+  function buildDynamic(time, still) {
+    dynSolid.reset(); dynAlpha.reset(); spriteCount = 0;
+    const T = theme, ALWAYS = -1000, b = basis();
+    const c = (v, a = 1, glow = 0) => [v[0], v[1], v[2], a, glow];
+    const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(time * 4);
+    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse };
+    for (const e of model.entities) {
+      const lot = plan.lots.get(e.id), t0 = still ? ALWAYS : (born.get(e.id) ?? ALWAYS), x = lot.x, z = lot.z, seed = hash(e.id);
+      const sign = signOf(e);
+      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + (e.kind === "run" ? -0.08 : 0), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
+      EFFECTS[e.kind]?.(fx, e, lot, t0);
+      const f = flash.get(e.id);
+      if (f && !still) {
+        const p = clamp((clock() - f) / 1.4, 0, 1);
+        if (p < 1) { const r = 0.5 + p * 0.5; box(dynAlpha, x - r, 0, z - r, x + r, 0.02 + (1 - p) * 0.6, z + r, c(stateColor(e), 0.25 * (1 - p), 1), ALWAYS); }
+        else flash.delete(e.id);
+      }
+    }
+    for (const [id, strength] of [[hovered, 0.35], [selected, 1]]) {
+      if (!id || !plan.lots.has(id)) continue;
+      const lot = plan.lots.get(id), r = (id === HALL ? 1.05 : 0.5) + (id === selected && !still ? 0.03 * Math.sin(time * 5) : 0), w = 0.05, y = 0.025;
+      const col = c(T.accent, strength, 1);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x - r + w, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x + r - w, lot.z - r, lot.x + r, lot.z + r, y, col, ALWAYS);
+    }
+    for (const r of routes) {
+      if (!r.flow.active) continue;
+      const count = Math.max(1, Math.round(r.length / 4));
+      for (let i = 0; i < count; i++) {
+        const p = pointAt(r.path, r.length, (still ? 0.5 : (time * 1.4 + r.seed * r.length)) + i * r.length / count), s = 0.07;
+        box(dynSolid, p.x - s, 0.03, p.z - s, p.x + s, 0.03 + s * 1.6, p.z + s, c(T.accent, 1, 0.9), ALWAYS);
+      }
+    }
+    // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
+    npcAt.clear();
+    const t = still ? 1 : world.alpha;
+    for (const n of world.npcs) {
+      const seed = hash(n.id), side = 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
+      const x = n.px + (n.x - n.px) * t + ox, z = n.pz + (n.z - n.pz) * t + oz;
+      const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
+      flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
+      addSprite(b, AVATARS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      npcAt.set(n.id, { x, z });
+    }
+  }
+  function addSprite(b, cell, x, y, z, s, t0) {
+    if (spriteCount + 6 > spriteData.length / 6) { const d = new Float32Array(spriteData.length * 2); d.set(spriteData); spriteData = d; }
+    // Sprites appear once their building has grown in.
+    const alpha = t0 < -100 ? 1 : clamp((clock() - t0 - 0.6) / 0.3, 0, 1);
+    if (alpha <= 0) return;
+    const u0 = (cell % ATLAS_COLS) / ATLAS_COLS, u1 = u0 + 1 / ATLAS_COLS;
+    const v0 = Math.floor(cell / ATLAS_COLS) / ATLAS_ROWS, v1 = v0 + 1 / ATLAS_ROWS;
+    const corner = (sx, sy) => [x + (b.right[0] * sx + b.up[0] * sy) * s, y + b.up[1] * sy * s, z + (b.right[2] * sx + b.up[2] * sy) * s];
+    const verts = [[-1, -1, u0, v1], [1, -1, u1, v1], [1, 1, u1, v0], [-1, -1, u0, v1], [1, 1, u1, v0], [-1, 1, u0, v0]];
+    for (const [sx, sy, u, v] of verts) {
+      const p = corner(sx, sy), o = spriteCount * 6;
+      spriteData[o] = p[0]; spriteData[o + 1] = p[1]; spriteData[o + 2] = p[2]; spriteData[o + 3] = u; spriteData[o + 4] = v; spriteData[o + 5] = alpha;
+      spriteCount++;
+    }
+  }
+
+  // ----- drawing -----
+  let triangles = 0;
+  function bindMesh() {
+    const F = 4, a = prog.a;
+    gl.enableVertexAttribArray(a.aPos); gl.vertexAttribPointer(a.aPos, 3, gl.FLOAT, false, STRIDE * F, 0);
+    gl.enableVertexAttribArray(a.aNor); gl.vertexAttribPointer(a.aNor, 3, gl.FLOAT, false, STRIDE * F, 3 * F);
+    gl.enableVertexAttribArray(a.aCol); gl.vertexAttribPointer(a.aCol, 4, gl.FLOAT, false, STRIDE * F, 6 * F);
+    gl.enableVertexAttribArray(a.aGlow); gl.vertexAttribPointer(a.aGlow, 1, gl.FLOAT, false, STRIDE * F, 10 * F);
+    gl.enableVertexAttribArray(a.aBorn); gl.vertexAttribPointer(a.aBorn, 1, gl.FLOAT, false, STRIDE * F, 11 * F);
+  }
+  let staticDirty = true;
+  function uploadStatic() {
+    for (const [name, buf] of [["staticSolid", staticSolid], ["staticAlpha", staticAlpha], ["staticLines", staticLines]]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers[name]); gl.bufferData(gl.ARRAY_BUFFER, buf.view(), gl.STATIC_DRAW);
+    }
+    staticDirty = false;
+  }
+  function render() {
+    frame = 0;
+    if (destroyed) return;
+    const now = clock(), still = reducedMotion();
+    if (motion) {
+      const p = clamp((now - motion.at) / motion.duration, 0, 1), s = p * p * (3 - 2 * p);
+      for (const key of ["x", "z", "k", "yaw"]) camera[key] = motion.from[key] + (motion.to[key] - motion.from[key]) * s;
+      if (p >= 1) motion = null;
+    }
+    if (!paused && active && !still) { const dt = Math.min(0.1, now - (lastTick || now)); simTime += dt; world.advance(dt); }
+    lastTick = now;
+    if (!theme) theme = readTheme();
+    if (staticDirty) { buildStatic(); if (gl) uploadStatic(); else staticDirty = false; }
+    buildDynamic(simTime, still);
+    const b = basis();
+    if (gl) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(theme.bg[0], theme.bg[1], theme.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const mvp = matrix(b);
+      gl.useProgram(prog.p);
+      gl.uniformMatrix4fv(prog.u.uMVP, false, mvp);
+      const L = [-0.42, 0.82, 0.38], ll = Math.hypot(...L); gl.uniform3f(prog.u.uLight, L[0] / ll, L[1] / ll, L[2] / ll);
+      gl.uniform1f(prog.u.uTime, now);
+      gl.disable(gl.BLEND); gl.depthMask(true);
+      gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.staticSolid); bindMesh(); gl.drawArrays(gl.TRIANGLES, 0, staticSolid.count);
+      gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.staticLines); bindMesh(); gl.drawArrays(gl.LINES, 0, staticLines.count);
+      gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.dyn); gl.bufferData(gl.ARRAY_BUFFER, dynSolid.view(), gl.DYNAMIC_DRAW); bindMesh(); gl.drawArrays(gl.TRIANGLES, 0, dynSolid.count);
+      if (spriteCount) {
+        gl.enable(gl.BLEND);
+        gl.useProgram(sprite.p); gl.uniformMatrix4fv(sprite.u.uMVP, false, mvp);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTexture); gl.uniform1i(sprite.u.uTex, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.sprites); gl.bufferData(gl.ARRAY_BUFFER, spriteData.subarray(0, spriteCount * 6), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(sprite.a.aPos); gl.vertexAttribPointer(sprite.a.aPos, 3, gl.FLOAT, false, 24, 0);
+        gl.enableVertexAttribArray(sprite.a.aUV); gl.vertexAttribPointer(sprite.a.aUV, 2, gl.FLOAT, false, 24, 12);
+        gl.enableVertexAttribArray(sprite.a.aAlpha); gl.vertexAttribPointer(sprite.a.aAlpha, 1, gl.FLOAT, false, 24, 20);
+        gl.drawArrays(gl.TRIANGLES, 0, spriteCount);
+        for (const n of Object.values(sprite.a)) gl.disableVertexAttribArray(n);
+        gl.useProgram(prog.p);
+      }
+      gl.enable(gl.BLEND); gl.depthMask(false);
+      gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.staticAlpha); bindMesh(); gl.drawArrays(gl.TRIANGLES, 0, staticAlpha.count);
+      gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.dyn); gl.bufferData(gl.ARRAY_BUFFER, dynAlpha.view(), gl.DYNAMIC_DRAW); bindMesh(); gl.drawArrays(gl.TRIANGLES, 0, dynAlpha.count);
+      gl.depthMask(true);
+      triangles = (staticSolid.count + staticAlpha.count + dynSolid.count + dynAlpha.count + spriteCount) / 3;
+    }
+    drawLabels(b);
+    tickTicker(now, still);
+    const growing = !still && [...born.values()].some(t => now - t < 1.6);
+    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
+  }
+  function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
+  function drawLabels(b) {
+    const ctx = labels.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
+    const T = theme, fg = hex(T.fg), bg = hex(T.bg);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `600 ${clamp(camera.k * 0.2, 9, 12)}px ${T.mono}`;
+    if (camera.k >= 20) for (const d of districts) {
+      const p = project(b, d.x, 0, d.z);
+      ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = hex(T.muted);
+      ctx.fillText(plan.map.districts[d.kind].toUpperCase().split("").join("\u2009"), p.x, p.y); ctx.restore();
+    }
+    const tag = (text, x, y, color, strong, icon) => {
+      ctx.font = `${strong ? 700 : 600} ${strong ? 13 : 11}px ${strong ? T.sans : T.mono}`;
+      const g = icon ? 18 : 0, w = ctx.measureText(text).width + 14 + g;
+      ctx.fillStyle = bg; ctx.globalAlpha = 0.88; roundRect(ctx, x - w / 2, y - 11, w, 22, 11); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = strong ? fg : color; ctx.fillText(text, x + g / 2, y + 0.5);
+      if (icon) {
+        ctx.save(); ctx.translate(x - w / 2 + 7, y - 7); ctx.scale(14 / 24, 14 / 24); ctx.fillStyle = color;
+        for (const d of OCTICONS[icon]) ctx.fill(new root.Path2D(d));
+        ctx.restore();
+      }
+    };
+    for (const e of model.entities) {
+      const lot = plan.lots.get(e.id);
+      if (e.kind === "hall") { const top = project(b, lot.x, heightOf(e) + 0.25, lot.z); tag(`${e.label}  ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[e.state]}`, top.x, top.y - 6, hex(stateColor(e)), true, "git-branch"); }
+      else if (failing(e) && e.state !== "failure") {
+        // Failing checks on a PR add a "!" beside its sign, so colour is never the only cue (failed runs already show x-circle).
+        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x, signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
+        ctx.beginPath(); ctx.arc(x, top.y - r * 0.6, r, 0, Math.PI * 2); ctx.fillStyle = hex(T.fail); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = bg; ctx.stroke();
+        ctx.font = `800 ${Math.round(r * 1.5)}px ${T.sans}`; ctx.fillStyle = "#ffffff"; ctx.fillText("!", x, top.y - r * 0.6 + 0.5);
+      }
+    }
+    // Speech bubbles from NPC scripts (api.say), above the walker.
+    for (const n of world.npcs) {
+      const at = n.speech && npcAt.get(n.id);
+      if (at) { const p = project(b, at.x, 0.5, at.z); tag(short(n.speech.text, 40), p.x, p.y - 34, fg); }
+    }
+    for (const id of [hovered, selected]) {
+      const e = id && model.byId.get(id);
+      if (!e || e.kind === "hall") continue;
+      if (e.kind === "person") { const at = npcAt.get(e.id); if (at) { const p = project(b, at.x, 0.5, at.z); tag(e.label, p.x, p.y - 10, hex(T.accent)); } continue; }
+      const lot = plan.lots.get(id), top = project(b, lot.x, signHeight(e), lot.z);
+      tag(short(e.label, 34), top.x, top.y - clamp(camera.k * 0.2, 9, 16) - 14, hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
+    }
+  }
+  const roundRect = (ctx, x, y, w, hh, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const short = (s, n) => s.length > n ? `${s.slice(0, n - 1)}\u2026` : s;
+
+  // ----- picking -----
+  function hull(points) {
+    points.sort((a, b) => a.x - b.x || a.y - b.y);
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), lower = [], upper = [];
+    for (const p of points) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p); }
+    for (const p of points.slice().reverse()) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p); }
+    return lower.slice(0, -1).concat(upper.slice(0, -1));
+  }
+  function inside(poly, x, y) {
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      if ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x) < 0) return false;
+    }
+    return poly.length > 2;
+  }
+  function pick(x, y) {
+    const b = basis();
+    for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
+    let best = null, depth = Infinity;
+    for (const e of model.entities) {
+      const lot = plan.lots.get(e.id), r = e.kind === "hall" ? 0.95 : 0.42, top = heightOf(e) + (e.kind === "agent" ? 0.35 : 0);
+      const corners = [];
+      for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [0, top]) corners.push(project(b, cx, cy, cz));
+      if (!inside(hull(corners), x, y)) continue;
+      const d = project(b, lot.x, top / 2, lot.z).depth;
+      if (d < depth) { depth = d; best = e.id; }
+    }
+    return best;
+  }
+
+  // ----- HUD -----
+  const swatch = color => h("span", { class: "ccity-dot", style: `background:${color}` });
+  const SVG = "http://www.w3.org/2000/svg";
+  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
+  const octicon = (name, color) => {
+    const svg = doc.createElementNS(SVG, "svg");
+    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
+    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
+    return svg;
+  };
+  // The mascot photo in a ring of its role colour (Mona maintainer blue, Ducky contributor green), as in the aw kit.
+  const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
+  const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
+  function describe(e) {
+    if (e.kind === "person") return `${e.avatar === "mona" ? "Mona" : "Ducky"} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
+    if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
+    let s = `${KIND_NAMES[e.kind]} ${e.label}: ${e.state}`;
+    if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
+    if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    return s;
+  }
+  function refreshHud() {
+    const T = theme || readTheme(), s = summarize(model), hall = model.branch;
+    title.replaceChildren(h("span", {}, model.name),
+      h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
+        `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
+    const chip = (icon, color, value, text) => h("span", { class: "ccity-chip", role: "listitem" }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
+    stats.replaceChildren(
+      chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
+      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
+      chip("git-merge", hex(T.done), s.merged, "merged"),
+      chip("sync", hex(T.run), s.running, "builds running"),
+      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
+      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
+      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"));
+    const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
+    legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
+      row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
+      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Tower: pull request (scaffold = draft, crane = open, purple roof = merged, rubble = closed)"),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
+      row([["agent", T.agent]], "Lab: agentic workflow, with its engine mark"),
+      row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
+      row([[null, T.accent]], "Packets: process flows between lots"),
+      h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
+    const groups = [["hall", "Town hall"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
+    list.replaceChildren(...groups.flatMap(([kind, heading]) => {
+      const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
+      if (!items.length) return [];
+      return [h("h3", {}, heading), ...items.map(e => {
+        const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
+        b.addEventListener("click", () => select(e.id, true));
+        b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
+        b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
+        return b;
+      })];
+    }));
+    tickerIndex = Math.max(0, model.events.length - 1); tickerAt = 0; tickTicker(clock(), true);
+  }
+  function tickTicker(now, still) {
+    const events = model.events;
+    ticker.hidden = !events.length;
+    if (!events.length) return;
+    if (!still && active && !paused && now - tickerAt > 6) { tickerIndex = (tickerIndex + 1) % events.length; tickerAt = now; }
+    else if (tickerAt && now - tickerAt <= 6 && ticker.dataset.index === String(tickerIndex)) return;
+    if (!tickerAt) tickerAt = now;
+    const e = events[tickerIndex];
+    ticker.dataset.index = String(tickerIndex);
+    ticker.replaceChildren(h("b", {}, "Advisor"), e.time ? `${e.time} \u00B7 ${e.text}` : e.text);
+  }
+  function announceText(text) { info.textContent = text; }
+  function hideTooltip() { tooltip.hidden = true; tooltipTarget?.removeAttribute("aria-describedby"); tooltipTarget = null; }
+  function showTooltip(id, point, target = canvas) {
+    const e = id && model.byId.get(id);
+    if (!e) { hideTooltip(); return; }
+    if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
+    tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
+    const fields = [];
+    if (e.kind === "person") { fields.push(["Mascot", e.avatar === "mona" ? "Mona" : "Ducky"]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Town hall"]); }
+    else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
+    const npc = e.kind === "person" && world.npc(e.id);
+    if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
+    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", ENGINE_NAMES[e.assignee] || (e.assignee === "mona" ? "Mona" : "Ducky")]); }
+    if (e.kind === "pull") {
+      if (e.checks) fields.push(["Checks", e.checks]);
+      if (e.review) fields.push(["Review", e.review]);
+      fields.push(["Size", `${e.size.toLocaleString()} lines`]);
+      if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
+      if (e.closes) fields.push(["Closes", model.byId.get(e.closes).label]);
+    }
+    if (e.kind === "agent") fields.push(["Engine", ENGINE_NAMES[e.engine]]);
+    if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
+    const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
+    if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
+    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
+      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
+    tooltip.hidden = false;
+    const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
+    tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
+    tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
+  }
+  function select(id, center = false) {
+    id = id == null ? null : String(id);
+    if (id && !model.byId.has(id)) fail(`select: unknown id ${id}`);
+    selected = id;
+    for (const b of list.querySelectorAll("button[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+    const e = id && model.byId.get(id);
+    announceText(e ? describe(e) : `${model.name}: ${model.entities.length - 1} buildings.`);
+    if (e && center) focus(id);
+    schedule(); options.onSelect?.(e || null);
+    return e || null;
+  }
+  function focus(id) {
+    const e = model.byId.get(String(id));
+    if (!e) fail(`focus: unknown id ${id}`);
+    const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id) || { x: 0, z: 0 }) : plan.lots.get(e.id);
+    moveTo({ x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+  }
+  function step(delta) {
+    const order = [...model.entities.map(e => e.id), ...model.people.map(p => p.id)];
+    const i = selected ? order.indexOf(selected) : -1;
+    select(order[((i + delta) % order.length + order.length) % order.length], true);
+  }
+
+  // ----- input -----
+  const pointers = new Map();
+  let gesture = null, moved = false;
+  const position = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (width / (r.width || 1)), y: (e.clientY - r.top) * (height / (r.height || 1)) }; };
+  const rebase = () => {
+    const ps = [...pointers.values()];
+    gesture = ps.length ? { camera: { ...camera }, center: ps.length > 1 ? { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 } : ps[0], distance: ps.length > 1 ? Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) : 0 } : null;
+  };
+  on(canvas, "pointerdown", e => {
+    canvas.focus({ preventScroll: true });
+    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, position(e)); moved = false; rebase();
+  });
+  on(canvas, "pointermove", e => {
+    const p = position(e);
+    if (!pointers.has(e.pointerId)) {
+      const id = pick(p.x, p.y);
+      if (e.pointerType !== "touch") showTooltip(id, { x: e.clientX, y: e.clientY });
+      if (hovered !== id) { hovered = id; schedule(); }
+      return;
+    }
+    pointers.set(e.pointerId, p);
+    const ps = [...pointers.values()], center = ps.length > 1 ? { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 } : p;
+    if (!moved && Math.hypot(center.x - gesture.center.x, center.y - gesture.center.y) < 4 && ps.length < 2) return;
+    moved = true; hideTooltip(); canvas.classList.add("ccity-drag");
+    Object.assign(camera, gesture.camera); motion = null;
+    if (ps.length > 1 && gesture.distance > 0) zoom(Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) / gesture.distance, gesture.center.x, gesture.center.y);
+    pan(center.x - gesture.center.x, center.y - gesture.center.y);
+  });
+  const endPointer = (e, activate) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
+    if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    if (activate && !moved) { const p = position(e); select(pick(p.x, p.y)); }
+  };
+  on(canvas, "pointerup", e => endPointer(e, true));
+  on(canvas, "pointercancel", e => endPointer(e, false));
+  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } });
+  on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
+  on(canvas, "wheel", e => { e.preventDefault(); const p = position(e); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0025), p.x, p.y); }, { passive: false });
+  const button = (text, hint, action) => { const b = h("button", { type: "button", title: hint, "aria-label": hint }, text); on(b, "click", action); bar.appendChild(b); return b; };
+  button("\u27F2", "Rotate left (Shift+R)", () => rotate(-1));
+  button("\u27F3", "Rotate right (R)", () => rotate(1));
+  button("\u2212", "Zoom out (-)", () => zoom(1 / 1.4));
+  button("+", "Zoom in (+)", () => zoom(1.4));
+  button("Fit", "Fit the city (0)", () => fit());
+  const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
+  const fullButton = button("Full screen", "Toggle full screen (F)", () => fullscreen(!overlay));
+  function pause(value = true) {
+    paused = !!value;
+    pauseButton.textContent = paused ? "Play" : "Pause";
+    pauseButton.setAttribute("aria-pressed", String(paused));
+    const hint = paused ? "Resume the simulation (P)" : "Pause the simulation (P)";
+    pauseButton.title = hint; pauseButton.setAttribute("aria-label", hint);
+    lastTick = 0; schedule(); return paused;
+  }
+  function fullscreen(value) {
+    if (destroyed || !!value === !!overlay) return !!overlay;
+    if (value) {
+      returnFocus = doc.activeElement;
+      const cs = win.getComputedStyle(host);
+      overlay = h("div", { class: "ccity-fs", role: "dialog", "aria-modal": "true", "aria-label": `${label}, full screen` });
+      for (const token of ["--ui-bg", "--ui-fg", "--ui-hi", "--ui-line", "--ui-accent", "--sans", "--mono", "--city-bg", "--city-fg", "--city-line", "--city-accent", "--city-ground", "--city-road", "--city-building", "--city-roof", "--city-park", ...Object.keys(DARK).map(k => `--city-${k}`)]) {
+        const value = cs.getPropertyValue(token); if (value) overlay.style.setProperty(token, value);
+      }
+      marker = doc.createComment("cracktro-city"); host.before(marker);
+      overlay.appendChild(host); doc.body.appendChild(overlay); canvas.focus();
+    } else {
+      marker.replaceWith(host); marker = null; overlay.remove(); overlay = null;
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = null;
+    }
+    fullButton.textContent = overlay ? "Exit full screen" : "Full screen";
+    fullButton.setAttribute("aria-pressed", String(!!overlay)); resize(); return !!overlay;
+  }
+  on(host, "keydown", e => {
+    e.stopPropagation();
+    if (e.key === "Escape") { e.preventDefault(); if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (overlay && e.key === "Tab") {
+      const all = [...host.querySelectorAll("button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
+      const first = all[0], last = all[all.length - 1];
+      if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target !== canvas && (e.key === " " || e.key === "Enter")) return;
+    let handled = true;
+    if (e.key === "+" || e.key === "=") zoom(1.4);
+    else if (e.key === "-" || e.key === "_") zoom(1 / 1.4);
+    else if (e.key === "0") fit();
+    else if (e.key === "r") rotate(1);
+    else if (e.key === "R") rotate(-1);
+    else if (e.key.toLowerCase() === "p") pause(!paused);
+    else if (e.key.toLowerCase() === "f") fullscreen(!overlay);
+    else if (e.key === "]") step(1);
+    else if (e.key === "[") step(-1);
+    else if (e.key === "Enter" && selected) focus(selected);
+    else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
+    else handled = false;
+    if (handled) { hideTooltip(); e.preventDefault(); }
+  });
+  // Keep wheel and pointer input from becoming deck gestures.
+  for (const event of ["wheel", "pointerdown", "pointerup", "touchstart", "touchmove", "touchend"]) on(host, event, e => e.stopPropagation());
+  on(canvas, "webglcontextlost", e => { e.preventDefault(); win.cancelAnimationFrame(frame); frame = 0; });
+  on(canvas, "webglcontextrestored", () => { initGL(); uploadAtlas(); staticDirty = true; schedule(); });
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    width = Math.max(1, canvas.clientWidth || r.width); height = Math.max(1, canvas.clientHeight || r.height);
+    ratio = Math.min(2, win.devicePixelRatio || 1);
+    for (const c of [canvas, labels]) { c.width = Math.round(width * ratio); c.height = Math.round(height * ratio); }
+    schedule();
+  }
+  const observer = new win.ResizeObserver(() => {
+    const fresh = !width || width === 1;
+    resize();
+    if (fresh && width > 1) Object.assign(camera, fitCamera());
+  });
+  observer.observe(canvas);
+  const themeObserver = new win.MutationObserver(() => { theme = readTheme(); staticDirty = true; uploadAtlas(); refreshHud(); schedule(); });
+  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
+
+  // ----- start -----
+  theme = readTheme();
+  const hasGL = initGL();
+  if (!hasGL) {
+    host.classList.add("ccity-nogl"); canvas.setAttribute("aria-label", `${label}. WebGL is unavailable; use the building list.`);
+    map.appendChild(h("p", { class: "ccity-nogl-msg" }, "WebGL is unavailable, so the city is shown as a list."));
+  } else uploadAtlas();
+  function seedBirths(previous) {
+    const now = clock();
+    for (const e of model.entities) if (!previous || !previous.has(e.id)) {
+      const lot = plan.lots.get(e.id);
+      born.set(e.id, previous ? now : now + 0.15 + Math.min(1.4, Math.hypot(lot.x, lot.z) * 0.06));
+    }
+  }
+  seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
+  resize(); Object.assign(camera, fitCamera()); pause(paused);
+
+  function update(state) {
+    const before = model.byId;
+    world.update(state);
+    model = world.model; plan = world.plan;
+    for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
+    for (const e of model.entities) {
+      const old = before.get(e.id);
+      if (old && (old.state !== e.state || old.checks !== e.checks)) flash.set(e.id, clock());
+    }
+    seedBirths(before);
+    if (selected && !model.byId.has(selected)) selected = null;
+    if (hovered && !model.byId.has(hovered)) hovered = null;
+    rebuildRoutes(); staticDirty = true; refreshHud(); schedule();
+    return api;
+  }
+  const api = {
+    el: host,
+    get model() { return model; },
+    get layout() { return plan; },
+    /** The simulation world driving the NPCs: on/emit events, npc(id), snapshot(), errors. */
+    get world() { return world; },
+    update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
+    isFullscreen: () => !!overlay, isPaused: () => paused,
+    locate(id) {
+      const e = model.byId.get(String(id));
+      if (!e) return null;
+      const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id)) : plan.lots.get(e.id);
+      if (!at) return null;
+      const p = project(basis(), at.x, e.kind === "person" ? 0.3 : heightOf(e) / 2, at.z);
+      return { x: p.x, y: p.y };
+    },
+    camera: () => ({ x: camera.x, z: camera.z, zoom: camera.k, yaw: Math.round(camera.yaw * 180 / Math.PI), pitch: Math.round(camera.pitch * 180 / Math.PI) }),
+    stats: () => ({ entities: model.entities.length, people: model.people.length, flows: model.flows.length, blocks: plan.blocks.size, triangles: Math.round(triangles), renderer: gl ? "webgl" : "none" }),
+    /** Renders now and returns a PNG data URL of the map, labels included. */
+    snapshot() {
+      render();
+      const out = doc.createElement("canvas"); out.width = canvas.width; out.height = canvas.height;
+      const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
+      return out.toDataURL("image/png");
+    },
+    resume() { active = true; lastTick = 0; schedule(); },
+    cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
+    destroy() {
+      if (destroyed) return;
+      fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
+      win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
+      pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
+    },
+  };
+  if (options.select != null) select(options.select);
+  if (options.focus != null) focus(options.focus);
+  if (options.screen) fullscreen(true);
+  schedule();
+  return api;
+}
+
+module.exports = { view, ui };
