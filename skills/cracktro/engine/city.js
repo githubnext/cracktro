@@ -3427,6 +3427,17 @@ function architecture(ctx, e, lot, y0, y1, t0) {
   const wall = mix(e.health == null || e.health >= 75 ? T.building : mix(T.building, T.fail, (75 - e.health) / 125), T.info, seed * 0.24);
   const roof = mix(T.roof, T.accent, seed * 0.4), lit = e.state === "merged" && (e.health == null || e.health >= 50);
   const cols = [c(wall), c(lit ? mix(roof, T.done, 0.3) : roof), c(lit ? mix(T.done, T.fg, 0.4) : mix(wall, T.bg, 0.55), 1, lit ? 0.8 : 0)];
+  // Each pane's light comes from a hash of the building and the pane's position, so the same city always looks the
+  // same. On a lit building some panes are dark and the rest are warm, purple, white or blue at different
+  // brightness, so a district of merged buildings does not read as one colour.
+  const dark = mix(wall, T.bg, 0.55);
+  const pane = (...at) => {
+    const key = at.map(n => n.toFixed(3)).join(","), h = hash(`${e.id}:pane:${key}`), dim = hash(`${e.id}:dim:${key}`);
+    if (!lit || h < 0.22) return c(mix(dark, T.bg, dim * 0.35));
+    const tint = h < 0.5 ? T.run : h < 0.7 ? T.done : h < 0.88 ? T.fg : T.info;
+    return c(mix(tint, T.fg, 0.25 + dim * 0.35), 1, 0.4 + dim * 0.6);
+  };
+  const glass = col => e.state !== "draft" && col === cols[2];
   const triangle = [];
   const sink = {
     v(x, y, z, nx, ny, nz, col, born) {
@@ -3442,12 +3453,12 @@ function architecture(ctx, e, lot, y0, y1, t0) {
     },
   };
   PREFABS[architectureOf(e).id](
-    (...args) => box(sink, ...args, t0),
+    (x0, y0, z0, x1, y1, z1, col) => box(sink, x0, y0, z0, x1, y1, z1, glass(col) ? pane(x0, y0, z0) : col, t0),
     (...args) => gable(sink, ...args, t0),
     (...args) => pyramid(sink, ...args, t0),
     ...(e.state === "draft" ? cols.map(() => c(mix(T.line, T.fg, 0.4))) : cols),
     {
-      round: (x, z, r0, r1, a, b, col, n) => frustum(sink, x, z, r0, r1, a, b, col, t0, n),
+      round: (x, z, r0, r1, a, b, col, n) => frustum(sink, x, z, r0, r1, a, b, glass(col) ? pane(x, a, z) : col, t0, n),
       ring(outer, inner, y0, y1, col) {
         frustum(sink, 0, 0, outer, outer, y0, y1, col, t0, 20, false);
         for (let i = 0; i < 20; i++) {
