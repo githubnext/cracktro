@@ -64,6 +64,8 @@ message Npc {
   string script = 9;
   optional string lot = 10;
   optional string target = 11;
+  optional string avatar = 12;          // only for people the simulation added (coding agents), which have no row
+  optional string label = 13;
 }
 
 message Delta {

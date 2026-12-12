@@ -1531,7 +1531,7 @@ const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
 const { constructionHeight } = require("./architecture.js");
-const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
+const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
 // Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
 const LOBBY = 0.1;
@@ -1663,7 +1663,8 @@ function normalize(input) {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
     if (people.length >= MAX_PEOPLE) fail(`more than ${MAX_PEOPLE} people`);
     const visits = o.visits == null ? [] : Array.isArray(o.visits) ? o.visits.slice(0, 12).map(String) : fail(`${where}: visits must be an array`);
-    const person = { id, kind: "person", avatar: oneOf(o.avatar, AVATARS, `${where} avatar`), label: text(o.label, `${where} label`, 60) || (o.avatar === "mona" ? "Maintainer" : "Contributor"), visits,
+    const person = { id, kind: "person", avatar: oneOf(o.avatar, [...AVATARS, ...ENGINES], `${where} avatar`),
+      label: text(o.label, `${where} label`, 60) || (o.avatar === "mona" ? "Maintainer" : ENGINES.includes(o.avatar) ? `${ENGINE_NAMES[o.avatar]} coding agent` : "Contributor"), visits,
       script: o.script == null ? "" : text(o.script, `${where} script`, 40) };
     add(person); people.push(person);
   });
@@ -1736,6 +1737,7 @@ defs["./net/client.js"] = function (module, exports, require) {
 "use strict";
 
 const { isObject } = require("../util.js");
+const { AVATARS, ENGINES } = require("../catalog.js");
 const { normalize } = require("../model.js");
 const { layout } = require("../layout.js");
 const { defineMap } = require("../map.js");
@@ -1746,6 +1748,9 @@ const { dataOf, applyOps, diffOps, clone } = require("./store.js");
 
 const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent" };
 const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
+// A person with no row (one the simulation added, such as a coding agent) comes from its NPC record.
+const personOf = rec => ({ id: rec.id, kind: "person", avatar: [...AVATARS, ...ENGINES].includes(rec.avatar) ? rec.avatar : "mona",
+  label: typeof rec.label === "string" && rec.label ? rec.label.slice(0, 60) : rec.id, visits: [], script: rec.script || "" });
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 /**
@@ -1822,7 +1827,7 @@ function connect(endpoint, options = {}) {
     for (const rec of d.npcs || []) {
       let n = npcs.get(rec.id);
       if (!n) {
-        n = { id: rec.id, person: model.byId.get(rec.id) || { id: rec.id, kind: "person", avatar: "mona", label: rec.id }, samples: [], memory: {} };
+        n = { id: rec.id, person: model.byId.get(rec.id) || personOf(rec), samples: [], memory: {} };
         npcs.set(rec.id, n);
       }
       const last = n.samples[n.samples.length - 1];
@@ -2334,6 +2339,8 @@ function createServer(data, gameInput, options = {}) {
     return world.npcs.map(n => {
       const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
         error: n.error, script: n.script, lot: n.lot, target: n.target };
+      // A person the simulation added (a coding agent) has no row: the record says who it is.
+      if (!rows.has(`people/${n.id}`)) Object.assign(rec, { avatar: n.person.avatar, label: n.person.label });
       return [n.id, JSON.stringify(rec), rec];
     });
   }
@@ -3969,13 +3976,37 @@ function* developer(npc, api) {
   }
 }
 
+// A coding agent the simulation summons when an issue is assigned to its engine (see workflow.js summon): it walks
+// from the town hall to the issue's plot, opens a draft pull request that closes the issue, builds it, marks it ready
+// for review and goes home. It gives up and leaves when the issue is closed, removed or reassigned.
+function* coder(npc, api) {
+  const issueId = npc.person.visits[0];
+  const mine = () => (e => e?.kind === "issue" && e.state === "open" && e.assignee === npc.person.avatar)(api.get(issueId));
+  api.place(HALL);
+  if (mine()) {
+    api.say("On it!");
+    yield api.walkTo(issueId);
+    yield 1 + api.random();
+    const pr = mine() ? api.code(issueId) : "";
+    if (pr) {
+      api.say("Building...", 3);
+      yield api.walkTo(pr);
+      yield 3 + api.random() * 2;
+      if (api.get(pr)?.state === "draft") { api.markReady(pr); api.say("Ready for review"); }
+      yield 1.5;
+    }
+  }
+  yield api.walkTo(HALL);
+  api.leave();
+}
+
 // Patrol, and greet whoever sends a "wave" event (a client's emit carries its client id).
 const greeter = {
   run: patrol,
   on: { wave(npc, e, api) { api.say(`hi ${String(e.client ?? "there").slice(0, 40)}`); } },
 };
 
-module.exports = { patrol, wander, idle, reviewer, greeter, developer };
+module.exports = { patrol, wander, idle, reviewer, greeter, developer, coder };
 };
 
 defs["./slide.js"] = function (module, exports, require) {
@@ -4971,7 +5002,7 @@ function view(container, input, options = {}) {
       const x = n.px + (n.x - n.px) * t + ox, z = n.pz + (n.z - n.pz) * t + oz;
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
       flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, AVATARS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
       npcAt.set(n.id, { x, z });
     }
   }
@@ -5150,10 +5181,12 @@ function view(container, input, options = {}) {
   const swatch = color => h("span", { class: "ccity-dot", style: `background:${color}` });
   // The mascot photo in a ring of its role colour (Mona maintainer blue, Ducky contributor green), as in the aw kit.
   const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
+  // A mascot (Mona, Ducky) or a coding agent's engine (Copilot, Claude, ...) by name.
+  const who = name => ENGINE_NAMES[name] || (name === "mona" ? "Mona" : "Ducky");
   const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
   function describe(e) {
     const ref = e.ref ? ` ${e.ref}` : "";
-    if (e.kind === "person") return `${e.avatar === "mona" ? "Mona" : "Ducky"} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
+    if (e.kind === "person") return `${who(e.avatar)} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
     let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
@@ -5243,11 +5276,11 @@ function view(container, input, options = {}) {
     if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
     tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
     const fields = [];
-    if (e.kind === "person") { fields.push(["Mascot", e.avatar === "mona" ? "Mona" : "Ducky"]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
+    if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
     const npc = e.kind === "person" && world.npc(e.id);
     if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
-    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", ENGINE_NAMES[e.assignee] || (e.assignee === "mona" ? "Mona" : "Ducky")]); }
+    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", who(e.assignee)]); }
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);
@@ -5257,7 +5290,7 @@ function view(container, input, options = {}) {
       else if (e.stack?.blocked) fields.push(["Blocked", "awaiting a developer's approval"]);
       else if (e.stack?.ready) fields.push(["Ready", "approved, can merge"]);
       fields.push(["Size", `${e.size.toLocaleString()} lines`]);
-      if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
+      if (e.author) fields.push(["Author", who(e.author)]);
       if (e.closes) fields.push(["Closes", model.byId.get(e.closes).label]);
     }
     if (e.kind === "feature") {
@@ -5275,7 +5308,7 @@ function view(container, input, options = {}) {
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
     if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
-    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
+    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
       h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
@@ -5720,12 +5753,14 @@ defs["./workflow.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail, isObject, hash, oneOf } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
 
-const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" });
+// The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
+const CODER = "coder", NEAR = 3;
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
@@ -5840,7 +5875,7 @@ function toState(model) {
  * An adopted pull request merges only once a developer approved it and every floor below it in its building merged:
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build().
- * host: { model, time, update(state), emit(type, detail), on(type, fn), economy, quality, random }.
+ * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random }.
  */
 function createRunner(host) {
   const economy = host.economy || createEconomy(host, null);
@@ -5867,11 +5902,12 @@ function createRunner(host) {
     }
   };
   host.on("entity:added", e => {
-    if (e.kind === "issue") fire("issues", e.id);
+    if (e.kind === "issue") { fire("issues", e.id); summon(e.id); }
     else if (e.kind === "pull") fire("pull_request", e.id);
   });
   host.on("entity:changed", e => {
     const now = host.model.byId.get(e.id);
+    if (e.kind === "issue" && (e.changed.includes("assignee") || e.changed.includes("state"))) summon(e.id);
     if (e.kind === "pull" && e.changed.includes("state") && now?.state === "merged") fire("push", e.id);
     if (e.kind === "pull" && e.changed.includes("review") && now?.review && now.review !== "pending") fire("pull_request_review", e.id);
     if (e.kind === "run" && e.changed.includes("state") && ["success", "failure", "cancelled"].includes(now?.state)) fire("workflow_run", now.for && host.model.byId.has(now.for) ? now.for : e.id);
@@ -6150,6 +6186,77 @@ function createRunner(host) {
     if (id) host.emit("pull:built", { id, feature: feature.id, producer, by });
     return id;
   }
+  // ----- coding agents -----
+  // An issue assigned to an engine (copilot, claude, ...) summons that engine's coding agent: a simulation-owned
+  // person running the coder script, who walks to the issue's plot, opens a draft pull request that closes it
+  // (code), builds it and leaves. One agent per open issue; issues assigned in the initial data summon none.
+  const agentOf = issueId => host.model.people.find(p => p.script === CODER && p.visits[0] === issueId);
+  function summon(issueId) {
+    const issue = host.model.byId.get(issueId);
+    if (issue?.kind !== "issue" || issue.state !== "open" || !ENGINES.includes(issue.assignee) || agentOf(issue.id)) return "";
+    if (host.model.people.length >= MAX_PEOPLE) return "";
+    let id = "";
+    edit(state => {
+      id = uid(state, `${issue.assignee}-agent`);
+      state.people.push({ id, avatar: issue.assignee, label: `${ENGINE_NAMES[issue.assignee]} coding agent`, visits: [issue.id], script: CODER });
+      own(id, "person", state);
+      say(state, `${ENGINE_NAMES[issue.assignee]} coding agent picked up ${issue.label}`);
+    });
+    host.emit("agent:assigned", { id, issue: issue.id, engine: issue.assignee });
+    return id;
+  }
+  /**
+   * A coding agent (producer: its engine) opens a draft pull request that closes an open issue. It is a floor of the
+   * feature the issue is about (an "about" flow to a feature, or to one of its floors); otherwise it stands on the
+   * free lot nearest the issue's plot. Returns its id, or "".
+   */
+  function code(issueId, producer, by = "") {
+    const issue = host.model.byId.get(String(issueId));
+    if (issue?.kind !== "issue") fail(`code: unknown issue ${issueId}`);
+    if (![...ENGINES, ...AVATARS].includes(producer)) fail(`code: producer is ${JSON.stringify(producer)}; expected one of ${[...ENGINES, ...AVATARS].join(", ")}`);
+    if (issue.state !== "open" || created >= MAX_CREATED) return "";
+    const about = host.model.flows.filter(f => f.from === issue.id).map(f => host.model.byId.get(f.to));
+    const feature = about.map(e => e?.kind === "feature" ? e : e?.kind === "pull" && e.feature ? host.model.byId.get(e.feature) : null)
+      .find(f => f && (f.stack?.floors.length ?? 0) < MAX_FLOORS);
+    let id = "";
+    edit(state => {
+      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      id = uid(state, `${issue.id}-pr`);
+      state.pulls.push({ id, title: issue.label, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
+        health: sampleHealth(quality, producer, rng), closes: issue.id, ...(feature ? { feature: feature.id } : {}) });
+      created++; own(id, "pull", state);
+      if (!feature) host.want?.(id, freeLot(issue.id));
+      say(state, `${by ? `${by} ` : ""}opened a draft pull request for ${issue.label}`);
+    });
+    if (id) host.emit("pull:built", { id, feature: feature?.id ?? "", issue: issue.id, producer, by });
+    return id;
+  }
+  // The free lot nearest a building (in its own block first), for the pull request a coding agent builds by its plot.
+  function freeLot(id) {
+    const plan = host.plan, lot = plan?.lots.get(id);
+    if (!lot) return null;
+    for (let r = 0; r <= NEAR; r++) {
+      const ring = [];
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === r) ring.push([lot.bx + dx, lot.bz + dz]);
+      ring.sort((a, b) => Math.hypot(a[0] - lot.bx, a[1] - lot.bz) - Math.hypot(b[0] - lot.bx, b[1] - lot.bz));
+      for (const [bx, bz] of ring) {
+        const key = `${bx},${bz}`, block = plan.blocks.get(key);
+        if ((bx === 0 && bz === 0) || plan.terrain?.has(key) || plan.map?.pinned?.has(key) || block?.pinned) continue;
+        const slot = block ? block.slots.indexOf(null) : 0;
+        if (slot >= 0) return { bx, bz, slot };
+      }
+    }
+    return null;
+  }
+  /** A simulation-owned person (a coding agent) leaves the city: it is removed and its NPC despawns. */
+  function leave(personId) {
+    const o = owned.get(String(personId));
+    if (o?.kind !== "person") return false;
+    owned.delete(String(personId));
+    edit(state => { state.people = state.people.filter(p => p.id !== String(personId)); });
+    host.emit("agent:left", { id: String(personId) });
+    return true;
+  }
   // ----- people file issues -----
   /**
    * Files a new open issue (see issues.js): a zoned plot is staked out in the issues district, linked to the building it is about
@@ -6198,7 +6305,7 @@ function createRunner(host) {
     host.emit("issue:edited", { id: issue.id, changed, ...next, by });
     return changed;
   }
-  return { tick, set, add, dispatch, status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, SHODDY };
+  return { tick, set, add, dispatch, status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
@@ -6453,6 +6560,9 @@ function createWorld(state, gameInput) {
       merge: ref => workflows.merge(idOf(ref), n.person.label),
       markReady: ref => workflows.markReady(idOf(ref), n.person.label),
       build: ref => workflows.build(idOf(ref), n.person.avatar, n.person.label),
+      // Coding agents (see the coder script): open a draft pull request that closes an issue, and leave the city.
+      code: ref => workflows.code(idOf(ref), n.person.avatar, n.person.label),
+      leave: () => workflows.leave(n.id),
       waitFor(type, filter) {
         if (typeof type !== "string" || !type) fail("waitFor: event type must be a non-empty string");
         const job = { event: undefined };
@@ -6624,12 +6734,13 @@ function createWorld(state, gameInput) {
     markReady: (id, by) => workflows.markReady(id, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
+    code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
     editIssue: (id, patch, by) => workflows.editIssue(id, patch, by),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
-  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy,
+  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`) });
   for (const p of model.people) spawn(p);

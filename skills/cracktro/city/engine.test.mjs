@@ -125,7 +125,7 @@ test("games and people validate script names", () => {
   assert.throws(() => C.defineGame({ cast: { m: "nope" } }), /game.cast.m script "nope" is not defined/);
   const cast = C.createWorld(state(), { defaultScript: "idle", cast: { m: "wander" } });
   assert.deepEqual(cast.npcs.map(n => [n.id, n.script]), [["m", "wander"], ["d", "idle"]]);
-  assert.deepEqual(C.scripts, ["patrol", "wander", "idle", "reviewer", "greeter", "developer"]);
+  assert.deepEqual(C.scripts, ["patrol", "wander", "idle", "reviewer", "greeter", "developer", "coder"]);
 });
 
 test("games are picked by id; game options never carry game code", () => {
@@ -500,6 +500,62 @@ test("people file issues: a zoned plot about a building, kept across updates, th
   assert.throws(() => world.fileIssue({ title: "  " }), /title is required/);
   assert.throws(() => world.fileIssue({ title: "x", assignee: "octocat" }), /assignee/);
   assert.throws(() => world.fileIssue({ title: "x", about: "nope" }), /unknown building/);
+});
+
+test("an issue assigned to a coding agent summons its NPC, who opens a draft pull request beside the plot, marks it ready and leaves", () => {
+  const world = C.createWorld(state({ issues: [{ id: "i1", assignee: "copilot" }, { id: "i2" }, { id: "i3" }] }), { seed: 1, economy: false }), events = [];
+  world.on("*", e => { if (["agent:assigned", "pull:built", "pull:ready", "agent:left"].includes(e.type)) events.push(e); });
+  run(world, 1);
+  assert.equal(world.model.people.length, 2, "issues assigned in the initial data summon no one");
+  const id = world.fileIssue({ title: "Add dark mode", assignee: "copilot" }, "Mona");
+  run(world, 0.1);
+  const agent = world.model.people.find(p => p.avatar === "copilot");
+  assert.deepEqual([agent.label, agent.visits, agent.script], ["Copilot coding agent", [id], "coder"]);
+  assert.ok(world.npc(agent.id), "the coding agent walks the city");
+  world.update(state());
+  assert.ok(world.model.byId.has(agent.id), "the agent survives data updates");
+  run(world, 40);
+  const pr = world.model.entities.find(e => e.kind === "pull" && e.closes === id);
+  assert.deepEqual([pr.label, pr.state, pr.author], ["Add dark mode", "open", "copilot"], "it built a pull request that closes the issue and marked it ready");
+  const lot = world.plan.lots.get(pr.id), plot = world.plan.lots.get(id);
+  assert.ok(Math.max(Math.abs(lot.bx - plot.bx), Math.abs(lot.bz - plot.bz)) <= 1, "the pull request stands beside the issue's plot");
+  assert.equal(world.model.byId.has(agent.id), false, "the agent left");
+  assert.equal(world.npc(agent.id), null);
+  assert.deepEqual(events.map(e => e.type), ["agent:assigned", "pull:built", "pull:ready", "agent:left"]);
+  assert.deepEqual(world.errors, []);
+});
+
+test("assigning an existing issue to an engine summons one coding agent, who builds a floor of the feature it is about", () => {
+  const data = state({ features: [{ id: "f", title: "Search" }], flows: [{ from: "i2", to: "f", label: "about" }] });
+  const world = C.createWorld(data, { seed: 2, economy: false });
+  run(world, 0.5);
+  const next = { ...data, issues: data.issues.map(i => i.id === "i2" ? { ...i, assignee: "claude" } : i) };
+  world.update(next);
+  world.update(next);
+  run(world, 0.1);
+  const agents = world.model.people.filter(p => p.script === "coder");
+  assert.deepEqual(agents.map(p => [p.avatar, p.visits[0]]), [["claude", "i2"]], "one agent per issue");
+  run(world, 40);
+  const pr = world.model.entities.find(e => e.kind === "pull" && e.closes === "i2");
+  assert.deepEqual([pr.feature, pr.author], ["f", "claude"]);
+  assert.equal(world.model.people.some(p => p.script === "coder"), false);
+  assert.throws(() => world.code("i1", "octocat"), /producer/);
+  assert.throws(() => world.code("nope"), /unknown issue/);
+  world.editIssue("i3", { assignee: "codex" }, "Mona");
+  run(world, 0.1);
+  assert.deepEqual(world.model.people.filter(p => p.script === "coder").map(p => [p.avatar, p.visits[0]]), [["codex", "i3"]], "editing an issue's assignee summons too");
+});
+
+test("a coding agent gives up and leaves when its issue is closed first", () => {
+  const world = C.createWorld(state(), { seed: 3, economy: false });
+  const id = world.fileIssue({ title: "Flaky test", assignee: "codex" });
+  run(world, 0.1);
+  assert.ok(world.model.people.some(p => p.avatar === "codex"), "the agent came");
+  const data = state();
+  world.update({ ...data, issues: [...world.model.entities.filter(e => e.kind === "issue").map(e => ({ id: e.id, title: e.label, state: e.id === id ? "closed" : e.state, ...(e.assignee ? { assignee: e.assignee } : {}) }))] });
+  run(world, 30);
+  assert.equal(world.model.entities.some(e => e.kind === "pull" && e.closes === id), false);
+  assert.equal(world.model.people.some(p => p.avatar === "codex"), false);
 });
 
 test("people edit issues: title, labels, assignee, about and state change in place and survive updates", () => {

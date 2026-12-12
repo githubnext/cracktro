@@ -3,12 +3,14 @@
 "use strict";
 
 const { fail, isObject, hash, oneOf } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
 
-const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" });
+// The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
+const CODER = "coder", NEAR = 3;
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
@@ -123,7 +125,7 @@ function toState(model) {
  * An adopted pull request merges only once a developer approved it and every floor below it in its building merged:
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build().
- * host: { model, time, update(state), emit(type, detail), on(type, fn), economy, quality, random }.
+ * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random }.
  */
 function createRunner(host) {
   const economy = host.economy || createEconomy(host, null);
@@ -150,11 +152,12 @@ function createRunner(host) {
     }
   };
   host.on("entity:added", e => {
-    if (e.kind === "issue") fire("issues", e.id);
+    if (e.kind === "issue") { fire("issues", e.id); summon(e.id); }
     else if (e.kind === "pull") fire("pull_request", e.id);
   });
   host.on("entity:changed", e => {
     const now = host.model.byId.get(e.id);
+    if (e.kind === "issue" && (e.changed.includes("assignee") || e.changed.includes("state"))) summon(e.id);
     if (e.kind === "pull" && e.changed.includes("state") && now?.state === "merged") fire("push", e.id);
     if (e.kind === "pull" && e.changed.includes("review") && now?.review && now.review !== "pending") fire("pull_request_review", e.id);
     if (e.kind === "run" && e.changed.includes("state") && ["success", "failure", "cancelled"].includes(now?.state)) fire("workflow_run", now.for && host.model.byId.has(now.for) ? now.for : e.id);
@@ -433,6 +436,77 @@ function createRunner(host) {
     if (id) host.emit("pull:built", { id, feature: feature.id, producer, by });
     return id;
   }
+  // ----- coding agents -----
+  // An issue assigned to an engine (copilot, claude, ...) summons that engine's coding agent: a simulation-owned
+  // person running the coder script, who walks to the issue's plot, opens a draft pull request that closes it
+  // (code), builds it and leaves. One agent per open issue; issues assigned in the initial data summon none.
+  const agentOf = issueId => host.model.people.find(p => p.script === CODER && p.visits[0] === issueId);
+  function summon(issueId) {
+    const issue = host.model.byId.get(issueId);
+    if (issue?.kind !== "issue" || issue.state !== "open" || !ENGINES.includes(issue.assignee) || agentOf(issue.id)) return "";
+    if (host.model.people.length >= MAX_PEOPLE) return "";
+    let id = "";
+    edit(state => {
+      id = uid(state, `${issue.assignee}-agent`);
+      state.people.push({ id, avatar: issue.assignee, label: `${ENGINE_NAMES[issue.assignee]} coding agent`, visits: [issue.id], script: CODER });
+      own(id, "person", state);
+      say(state, `${ENGINE_NAMES[issue.assignee]} coding agent picked up ${issue.label}`);
+    });
+    host.emit("agent:assigned", { id, issue: issue.id, engine: issue.assignee });
+    return id;
+  }
+  /**
+   * A coding agent (producer: its engine) opens a draft pull request that closes an open issue. It is a floor of the
+   * feature the issue is about (an "about" flow to a feature, or to one of its floors); otherwise it stands on the
+   * free lot nearest the issue's plot. Returns its id, or "".
+   */
+  function code(issueId, producer, by = "") {
+    const issue = host.model.byId.get(String(issueId));
+    if (issue?.kind !== "issue") fail(`code: unknown issue ${issueId}`);
+    if (![...ENGINES, ...AVATARS].includes(producer)) fail(`code: producer is ${JSON.stringify(producer)}; expected one of ${[...ENGINES, ...AVATARS].join(", ")}`);
+    if (issue.state !== "open" || created >= MAX_CREATED) return "";
+    const about = host.model.flows.filter(f => f.from === issue.id).map(f => host.model.byId.get(f.to));
+    const feature = about.map(e => e?.kind === "feature" ? e : e?.kind === "pull" && e.feature ? host.model.byId.get(e.feature) : null)
+      .find(f => f && (f.stack?.floors.length ?? 0) < MAX_FLOORS);
+    let id = "";
+    edit(state => {
+      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      id = uid(state, `${issue.id}-pr`);
+      state.pulls.push({ id, title: issue.label, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
+        health: sampleHealth(quality, producer, rng), closes: issue.id, ...(feature ? { feature: feature.id } : {}) });
+      created++; own(id, "pull", state);
+      if (!feature) host.want?.(id, freeLot(issue.id));
+      say(state, `${by ? `${by} ` : ""}opened a draft pull request for ${issue.label}`);
+    });
+    if (id) host.emit("pull:built", { id, feature: feature?.id ?? "", issue: issue.id, producer, by });
+    return id;
+  }
+  // The free lot nearest a building (in its own block first), for the pull request a coding agent builds by its plot.
+  function freeLot(id) {
+    const plan = host.plan, lot = plan?.lots.get(id);
+    if (!lot) return null;
+    for (let r = 0; r <= NEAR; r++) {
+      const ring = [];
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === r) ring.push([lot.bx + dx, lot.bz + dz]);
+      ring.sort((a, b) => Math.hypot(a[0] - lot.bx, a[1] - lot.bz) - Math.hypot(b[0] - lot.bx, b[1] - lot.bz));
+      for (const [bx, bz] of ring) {
+        const key = `${bx},${bz}`, block = plan.blocks.get(key);
+        if ((bx === 0 && bz === 0) || plan.terrain?.has(key) || plan.map?.pinned?.has(key) || block?.pinned) continue;
+        const slot = block ? block.slots.indexOf(null) : 0;
+        if (slot >= 0) return { bx, bz, slot };
+      }
+    }
+    return null;
+  }
+  /** A simulation-owned person (a coding agent) leaves the city: it is removed and its NPC despawns. */
+  function leave(personId) {
+    const o = owned.get(String(personId));
+    if (o?.kind !== "person") return false;
+    owned.delete(String(personId));
+    edit(state => { state.people = state.people.filter(p => p.id !== String(personId)); });
+    host.emit("agent:left", { id: String(personId) });
+    return true;
+  }
   // ----- people file issues -----
   /**
    * Files a new open issue (see issues.js): a zoned plot is staked out in the issues district, linked to the building it is about
@@ -481,7 +555,7 @@ function createRunner(host) {
     host.emit("issue:edited", { id: issue.id, changed, ...next, by });
     return changed;
   }
-  return { tick, set, add, dispatch, status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, SHODDY };
+  return { tick, set, add, dispatch, status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };

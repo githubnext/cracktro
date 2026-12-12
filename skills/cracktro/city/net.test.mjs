@@ -243,6 +243,19 @@ test("NPCs and predefined game scripts run on the server and stream to clients",
   } finally { close(); }
 });
 
+test("a client assigning an issue to Copilot summons a coding agent that replicas draw as Copilot", async () => {
+  const { server, clients: [a, b], sync, close } = await setup({ data: state({ people: [] }), game: { seed: 1, economy: false } });
+  try {
+    await a.transact([{ op: "put", key: "issues/i2", value: { assignee: "copilot" } }]);
+    server.step(); server.step();
+    await sync();
+    const agent = server.world.model.people.find(p => p.avatar === "copilot");
+    assert.ok(agent, "the server summoned the agent");
+    await until(() => b.npc(agent.id), "the agent to reach the replica");
+    assert.deepEqual([b.npc(agent.id).person.avatar, b.npc(agent.id).person.label, b.npc(agent.id).script], ["copilot", "Copilot coding agent", "coder"]);
+  } finally { close(); }
+});
+
 test("the worker bootstrap serves clients over transferred ports", async () => {
   const ctl = new MessageChannel(), got = [];
   ctl.port1.addEventListener("message", e => got.push(JSON.parse(e.data).k));
