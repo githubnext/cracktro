@@ -1,5 +1,5 @@
 /* Cracktro repository city: an isometric WebGL "sim city" of one repository's live state, driven by a small game
- * engine. Issues are houses, pull requests are towers, Actions runs are factories, agentic workflows are agent factories and the
+ * engine. Issues are zoned plots, pull requests are towers, Actions runs are factories, agentic workflows are agent factories and the
  * default branch is the town hall. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
  * the flows of a human/agent process glide along the streets as packets. Pure data and simulation functions
  * (normalize, layout, route, defineMap, defineGame, createWorld) run in Node; view() and slide() need
@@ -58,7 +58,7 @@ const zoneOf = kind => ZONE_OF[kind] || kind;
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
 const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
 const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "town hall", issue: "house", pull: "floor", feature: "building", run: "factory", agent: "agent factory", person: "walker" };
+const BUILDINGS = { hall: "town hall", issue: "zoned plot", pull: "floor", feature: "building", run: "factory", agent: "agent factory", person: "walker" };
 const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
@@ -961,7 +961,7 @@ module.exports = api;
 defs["./issue-form.js"] = function (module, exports, require) {
 // The issue permit: the form the city's issue tool opens after the player points at what an issue is about. It is
 // prefilled from that target (see suggestIssue), takes a title, label stickers and an assignee, files the issue in the
-// world (a house rises in the issues district) and offers the same issue as a prefilled GitHub "new issue" link.
+// world (a zoned plot is staked out in the issues district) and offers the same issue as a prefilled GitHub "new issue" link.
 "use strict";
 
 const { ENGINE_NAMES } = require("./catalog.js");
@@ -1006,7 +1006,7 @@ function createIssueForm(env) {
   };
   function render(focusText) {
     const model = world.model, target = draft.about ? model.byId.get(draft.about) : null;
-    about.textContent = target ? `About: ${target.label}${target.ref ? ` (${target.ref})` : ""}` : "A new house in the issues district";
+    about.textContent = target ? `About: ${target.label}${target.ref ? ` (${target.ref})` : ""}` : "A new zoned plot in the issues district";
     const labels = [...new Set([...Object.keys(LABELS), ...draft.labels])];
     stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), LABELS[l] || "", () => {
       draft.labels = draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l];
@@ -1291,7 +1291,7 @@ function sample(path, d) {
 // Height of a building's roof (a floor's ceiling), for picking, labels and the camera fit.
 function heightOf(e) {
   if (e.kind === "hall") return 1.25;
-  if (e.kind === "issue") return 0.62;
+  if (e.kind === "issue") return 0.2;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
@@ -3036,7 +3036,7 @@ const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { towerHeight } = require("../layout.js");
 const { LOBBY } = require("../model.js");
-const { box, flat, quad, gable, pyramid, edges } = require("./mesh.js");
+const { box, flat, quad, gable, pyramid, edges, ring, bar } = require("./mesh.js");
 const { mix } = require("./style.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
@@ -3117,21 +3117,31 @@ const STRUCTURES = {
     pyramid(g, x, z, 0.2, 1.08, 1.25, c(status, 1, 0.5), t0);
     box(g, x + 0.8, 0.06, z + 0.8, x + 0.83, 1.15, z + 0.83, c(mix(T.fg, T.bg, 0.4)), t0);
   },
+  // An issue is a zoned plot: planned work, nothing built yet. Seen from above, the plot is its Octicon laid out on the
+  // ground (issue-opened: a ring around a dot; issue-closed: a ring around a check mark). Survey stakes mark an open
+  // plot's corners; once assigned, cones and a site trailer show someone is on it.
   issue(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const open = e.state === "open", wall = open ? T.building : mix(T.building, T.bg, 0.35);
-    box(g, x - 0.32, 0, z - 0.28, x + 0.32, 0.36, z + 0.28, c(wall), t0);
-    gable(g, x - 0.36, z - 0.32, x + 0.36, z + 0.32, 0.36, 0.62, c(open ? T.roof : mix(T.roof, T.bg, 0.4)), t0);
-    const win = open ? c(T.run, 1, 1) : c(mix(wall, T.bg, 0.5));
-    for (const sx of [-0.16, 0.12]) {
-      box(g, x + sx, 0.12, z + 0.281, x + sx + 0.08, 0.24, z + 0.29, win, t0);
-      box(g, x + sx, 0.12, z - 0.29, x + sx + 0.08, 0.24, z - 0.281, win, t0);
+    const { T, solid: g, c } = ctx, x = lot.x, z = lot.z, open = e.state === "open";
+    const mark = open ? T.open : T.done;
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.02, z + 0.42, c(open ? mix(T.road, T.fg, 0.05) : mix(T.park, T.done, 0.12)), t0);
+    ring(g, x, z, 0.27, 0.35, 0.02, 0.05, c(mark, 1, open ? 0.45 : 0.2), t0);
+    if (open) ring(g, x, z, 0, 0.08, 0.02, 0.05, c(mark, 1, 0.45), t0);
+    else {
+      // The check mark, drawn in screen terms (u right, v down) for the default view, where right is (+x, -z).
+      const at = (u, v) => [x + (u + v) * Math.SQRT1_2, z + (v - u) * Math.SQRT1_2];
+      for (const [p, q] of [[[-0.15, -0.01], [-0.05, 0.09]], [[-0.07, 0.09], [0.16, -0.12]]]) bar(g, ...at(...p), ...at(...q), 0.065, 0.02, 0.05, c(mark, 1, 0.2), t0);
     }
-    for (const sz of [-0.14, 0.06]) {
-      box(g, x + 0.321, 0.12, z + sz, x + 0.33, 0.24, z + sz + 0.08, win, t0);
-      box(g, x - 0.33, 0.12, z + sz, x - 0.321, 0.24, z + sz + 0.08, win, t0);
+    if (!open) return;
+    const stake = c(mix(T.fg, T.bg, 0.25)), flag = c(mark, 1, 0.6);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const px = x + sx * 0.38, pz = z + sz * 0.38;
+      box(g, px - 0.012, 0.02, pz - 0.012, px + 0.012, 0.2, pz + 0.012, stake, t0);
+      box(g, px - 0.012, 0.15, pz - 0.006, px + 0.07 * -sx, 0.2, pz + 0.006, flag, t0);
     }
-    box(g, x - 0.05, 0, z + 0.28, x + 0.05, 0.16, z + 0.3, c(mix(T.roof, T.bg, 0.3)), t0);
+    if (!e.assignee) return;
+    const cone = c(T.warn, 1, 0.3);
+    for (const [cx, cz] of [[0.36, 0], [0, 0.36], [-0.36, 0]]) pyramid(g, x + cx, z + cz, 0.03, 0.02, 0.11, cone, t0);
+    box(g, x + 0.12, 0.02, z - 0.4, x + 0.36, 0.14, z - 0.28, c(mix(T.building, T.fg, 0.15)), t0, c(T.roof));
   },
   // A feature is a building: a lobby on its lot, its pull requests stacked on it as floors, a roof on top.
   feature(ctx, e, lot, t0) {
@@ -3383,7 +3393,26 @@ function edges(g, x0, y0, z0, x1, y1, z1, col, born) {
   }
 }
 
-module.exports = { STRIDE, buffer, tri, quad, box, flat, gable, pyramid, edges, dot };
+// A raised ring (an annulus from radius r0 to r1, y0 to y1) around (x, z); r0 = 0 makes a disc. n segments.
+function ring(g, x, z, r0, r1, y0, y1, col, born, n = 24) {
+  const c = [x, (y0 + y1) / 2, z], at = (r, i) => [x + Math.cos(i / n * 2 * Math.PI) * r, z + Math.sin(i / n * 2 * Math.PI) * r];
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = at(r1, i), [bx, bz] = at(r1, i + 1), [ix, iz] = at(r0, i), [jx, jz] = at(r0, i + 1);
+    if (r0 > 0) quad(g, [ix, y1, iz], [ax, y1, az], [bx, y1, bz], [jx, y1, jz], col, born);
+    else tri(g, [x, y1, z], [ax, y1, az], [bx, y1, bz], col, born);
+    quad(g, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], col, born, c);
+    if (r0 > 0) quad(g, [ix, y0, iz], [jx, y0, jz], [jx, y1, jz], [ix, y1, iz], col, born, [ix * 2 - x, c[1], iz * 2 - z]);
+  }
+}
+// A raised bar of width w from (ax, az) to (bx, bz): an oriented box, for strokes such as a check mark.
+function bar(g, ax, az, bx, bz, w, y0, y1, col, born) {
+  const len = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / len * w / 2, nz = (bx - ax) / len * w / 2;
+  const p = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]], c = [(ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2];
+  quad(g, ...p.map(([px, pz]) => [px, y1, pz]), col, born, c);
+  for (let i = 0; i < 4; i++) { const [px, pz] = p[i], [qx, qz] = p[(i + 1) % 4]; quad(g, [px, y0, pz], [qx, y0, qz], [qx, y1, qz], [px, y1, pz], col, born, c); }
+}
+
+module.exports = { STRIDE, buffer, tri, quad, box, flat, gable, pyramid, edges, ring, bar, dot };
 };
 
 defs["./render/style.js"] = function (module, exports, require) {
@@ -4140,7 +4169,7 @@ function view(container, input, options = {}) {
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => schedule(),
   }) : null;
-  // The issue tool: arm it (+ Issue or I), point at what the issue is about, fill in the permit and a house rises.
+  // The issue tool: arm it (+ Issue or I), point at what the issue is about, fill in the permit and a plot is zoned.
   const filing = options.issues !== false && typeof world.fileIssue === "function";
   let staking = false;
   const permit = filing ? createIssueForm({
@@ -4148,7 +4177,7 @@ function view(container, input, options = {}) {
     onOpen: () => sound?.ui("editor"),
     onFile: (id, issue) => {
       sync(); select(id, true); sound?.ui("issue", { id });
-      announceText(`Filed ${issue.label}: a new house in the issues district.`);
+      announceText(`Filed ${issue.label}: a new zoned plot in the issues district.`);
       options.onIssue?.(issue);
     },
     onClose: () => schedule(),
@@ -4749,7 +4778,7 @@ function view(container, input, options = {}) {
     refreshStats(T, s);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
-      row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
+      row([["issue-opened", T.open], ["issue-closed", T.done]], "Zoned plot: issue, open or closed"),
       row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Building: feature, its pull requests stacked as floors"),
       row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Floor: pull request (beams = draft, walls and crane = open, lit windows = merged, rubble = closed); a pull request without a feature is a one-floor tower"),
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
@@ -5612,7 +5641,7 @@ function createRunner(host) {
   }
   // ----- people file issues -----
   /**
-   * Files a new open issue (see issues.js): a house rises in the issues district, linked to the building it is about
+   * Files a new open issue (see issues.js): a zoned plot is staked out in the issues district, linked to the building it is about
    * by a flow, and every agent factory on: issues fires. Returns its id; throws on invalid input or a full city.
    */
   function file(input, by = "") {

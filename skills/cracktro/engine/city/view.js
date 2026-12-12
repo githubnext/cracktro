@@ -75,7 +75,7 @@ function view(container, input, options = {}) {
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => schedule(),
   }) : null;
-  // The issue tool: arm it (+ Issue or I), point at what the issue is about, fill in the permit and a house rises.
+  // The issue tool: arm it (+ Issue or I), point at what the issue is about, fill in the permit and a plot is zoned.
   const filing = options.issues !== false && typeof world.fileIssue === "function";
   let staking = false;
   const permit = filing ? createIssueForm({
@@ -83,7 +83,7 @@ function view(container, input, options = {}) {
     onOpen: () => sound?.ui("editor"),
     onFile: (id, issue) => {
       sync(); select(id, true); sound?.ui("issue", { id });
-      announceText(`Filed ${issue.label}: a new house in the issues district.`);
+      announceText(`Filed ${issue.label}: a new zoned plot in the issues district.`);
       options.onIssue?.(issue);
     },
     onClose: () => schedule(),
@@ -684,7 +684,7 @@ function view(container, input, options = {}) {
     refreshStats(T, s);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
-      row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
+      row([["issue-opened", T.open], ["issue-closed", T.done]], "Zoned plot: issue, open or closed"),
       row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Building: feature, its pull requests stacked as floors"),
       row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Floor: pull request (beams = draft, walls and crane = open, lit windows = merged, rubble = closed); a pull request without a feature is a one-floor tower"),
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),

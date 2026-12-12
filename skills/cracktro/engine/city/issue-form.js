@@ -1,6 +1,6 @@
 // The issue permit: the form the city's issue tool opens after the player points at what an issue is about. It is
 // prefilled from that target (see suggestIssue), takes a title, label stickers and an assignee, files the issue in the
-// world (a house rises in the issues district) and offers the same issue as a prefilled GitHub "new issue" link.
+// world (a zoned plot is staked out in the issues district) and offers the same issue as a prefilled GitHub "new issue" link.
 "use strict";
 
 const { ENGINE_NAMES } = require("./catalog.js");
@@ -45,7 +45,7 @@ function createIssueForm(env) {
   };
   function render(focusText) {
     const model = world.model, target = draft.about ? model.byId.get(draft.about) : null;
-    about.textContent = target ? `About: ${target.label}${target.ref ? ` (${target.ref})` : ""}` : "A new house in the issues district";
+    about.textContent = target ? `About: ${target.label}${target.ref ? ` (${target.ref})` : ""}` : "A new zoned plot in the issues district";
     const labels = [...new Set([...Object.keys(LABELS), ...draft.labels])];
     stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), LABELS[l] || "", () => {
       draft.labels = draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l];

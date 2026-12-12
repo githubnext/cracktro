@@ -147,7 +147,7 @@ function sample(path, d) {
 // Height of a building's roof (a floor's ceiling), for picking, labels and the camera fit.
 function heightOf(e) {
   if (e.kind === "hall") return 1.25;
-  if (e.kind === "issue") return 0.62;
+  if (e.kind === "issue") return 0.2;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);

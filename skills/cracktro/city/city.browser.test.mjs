@@ -218,7 +218,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     })()`);
     assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory"], holding: true, cursor: true });
 
-    // The issue tool (the demo has no host, so no GitHub link): arm + Issue, point at a building (here from the building list), fill in the permit and a house rises.
+    // The issue tool (the demo has no host, so no GitHub link): arm + Issue, point at a building (here from the building list), fill in the permit and a plot is zoned.
     const issued = await evaluate(`(() => {
       const el = demoViewer.el, bar = [...el.querySelectorAll(".ccity-bar button")].find(b => b.textContent === "+ Issue");
       const key = k => demoViewer.el.querySelector("canvas.ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));

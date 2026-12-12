@@ -434,7 +434,7 @@ function createRunner(host) {
   }
   // ----- people file issues -----
   /**
-   * Files a new open issue (see issues.js): a house rises in the issues district, linked to the building it is about
+   * Files a new open issue (see issues.js): a zoned plot is staked out in the issues district, linked to the building it is about
    * by a flow, and every agent factory on: issues fires. Returns its id; throws on invalid input or a full city.
    */
   function file(input, by = "") {

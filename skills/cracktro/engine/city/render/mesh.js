@@ -56,4 +56,23 @@ function edges(g, x0, y0, z0, x1, y1, z1, col, born) {
   }
 }
 
-module.exports = { STRIDE, buffer, tri, quad, box, flat, gable, pyramid, edges, dot };
+// A raised ring (an annulus from radius r0 to r1, y0 to y1) around (x, z); r0 = 0 makes a disc. n segments.
+function ring(g, x, z, r0, r1, y0, y1, col, born, n = 24) {
+  const c = [x, (y0 + y1) / 2, z], at = (r, i) => [x + Math.cos(i / n * 2 * Math.PI) * r, z + Math.sin(i / n * 2 * Math.PI) * r];
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = at(r1, i), [bx, bz] = at(r1, i + 1), [ix, iz] = at(r0, i), [jx, jz] = at(r0, i + 1);
+    if (r0 > 0) quad(g, [ix, y1, iz], [ax, y1, az], [bx, y1, bz], [jx, y1, jz], col, born);
+    else tri(g, [x, y1, z], [ax, y1, az], [bx, y1, bz], col, born);
+    quad(g, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], col, born, c);
+    if (r0 > 0) quad(g, [ix, y0, iz], [jx, y0, jz], [jx, y1, jz], [ix, y1, iz], col, born, [ix * 2 - x, c[1], iz * 2 - z]);
+  }
+}
+// A raised bar of width w from (ax, az) to (bx, bz): an oriented box, for strokes such as a check mark.
+function bar(g, ax, az, bx, bz, w, y0, y1, col, born) {
+  const len = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / len * w / 2, nz = (bx - ax) / len * w / 2;
+  const p = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]], c = [(ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2];
+  quad(g, ...p.map(([px, pz]) => [px, y1, pz]), col, born, c);
+  for (let i = 0; i < 4; i++) { const [px, pz] = p[i], [qx, qz] = p[(i + 1) % 4]; quad(g, [px, y0, pz], [qx, y0, qz], [qx, y1, qz], [px, y1, pz], col, born, c); }
+}
+
+module.exports = { STRIDE, buffer, tri, quad, box, flat, gable, pyramid, edges, ring, bar, dot };

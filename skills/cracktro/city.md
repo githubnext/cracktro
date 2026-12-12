@@ -1,7 +1,9 @@
 # Repository city
 
 `engine/city.js` (`CracktroCity`) draws one repository's state as an isometric
-WebGL "sim city": issues are houses, pull requests are towers, Actions runs are
+WebGL "sim city": issues are zoned plots (planned work, nothing built yet: the
+issue Octicon laid out on the ground, with survey stakes while open and cones
+and a site trailer once assigned), pull requests are towers, Actions runs are
 factories, agentic workflows are agent factories, and the default branch is the town hall.
 Mona (maintainer) and Ducky (contributor) walk between the lots they work on.
 Human and agent hand-offs glide along the roads as packets.
@@ -302,7 +304,7 @@ Players file new issues the way a city builder places a zone:
    GitHub default labels) and an assignee (Nobody, Mona, Ducky, Copilot, or
    the agent factory's engine), then press **File issue** or `Enter`.
 
-A house rises in the issues district, selected, with an `about` flow to its
+A zoned plot is staked out in the issues district, selected, with an `about` flow to its
 building, and every agent factory `on: issues` fires. When the repository has
 a host and `links` is not `false`, the permit also offers **Open on GitHub**,
 GitHub's new issue page prefilled with the same title, labels and a

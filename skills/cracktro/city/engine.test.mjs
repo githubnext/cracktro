@@ -468,7 +468,7 @@ test("workflow edits survive data updates, and new workflows can be added and di
   assert.ok(world.model.entities.some(e => e.kind === "issue" && e.labels.includes("agentic-workflow")), "workflow-created issues survive data updates");
 });
 
-test("people file issues: a house about a building, kept across updates, that triggers on: issues factories", () => {
+test("people file issues: a zoned plot about a building, kept across updates, that triggers on: issues factories", () => {
   const data = state({ host: "https://github.com", runs: [{ id: "r1", name: "CI", status: "failure", url: "https://github.com/octo-org/engine/actions/runs/7" }],
     agents: [{ id: "a", name: "Triage", engine: "copilot", workflow: { on: "issues", outputs: ["add-comment"] } }] });
   const world = C.createWorld(data, { seed: 1, economy: false }), filed = [];
@@ -485,6 +485,19 @@ test("people file issues: a house about a building, kept across updates, that tr
   assert.throws(() => world.fileIssue({ title: "  " }), /title is required/);
   assert.throws(() => world.fileIssue({ title: "x", assignee: "octocat" }), /assignee/);
   assert.throws(() => world.fileIssue({ title: "x", about: "nope" }), /unknown building/);
+});
+
+test("an issue is a low zoned plot: its Octicon on the ground, stakes while open, cones and a trailer once assigned", () => {
+  const { STRUCTURES } = require("../engine/city/render/buildings.js"), { buffer, STRIDE } = require("../engine/city/render/mesh.js");
+  const rgb = [0.5, 0.5, 0.5], T = Object.fromEntries(["road", "fg", "bg", "park", "building", "roof", "open", "done", "warn"].map(k => [k, rgb]));
+  const draw = e => {
+    const g = buffer(); STRUCTURES.issue({ T, solid: g, c: (col, a = 1, glow = 0) => [...col, a, glow] }, e, { x: 0, z: 0 }, 0);
+    const v = g.view(), ys = []; for (let i = 1; i < v.length; i += STRIDE) ys.push(v[i]);
+    return { count: g.count, top: Math.max(...ys) };
+  };
+  const open = draw({ state: "open", assignee: null }), assigned = draw({ state: "open", assignee: "copilot" }), closed = draw({ state: "closed", assignee: "copilot" });
+  for (const d of [open, assigned, closed]) assert.ok(d.top <= 0.2 + 1e-6, `no house: the plot stays low (${d.top})`);
+  assert.ok(assigned.count > open.count && open.count > closed.count, "cones and a trailer once assigned; a closed plot drops its stakes");
 });
 
 test("the issue tool prefills a permit from its target and links GitHub's new issue page", () => {
