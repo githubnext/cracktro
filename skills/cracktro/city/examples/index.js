@@ -422,7 +422,7 @@
               h("h1", {}, "Start empty, or open a repository."),
               h("p", {}, "An empty synthetic city is the default. Saved cities reopen from IndexedDB; a public repository is followed anonymously and read only."))),
           h("main", { class: "city-map" }, city.el),
-          h("footer", { class: "city-source" }, "Each city is saved in an IndexedDB database named after its repository."));
+          h("footer", { class: "city-source" }, "Every city is saved in one IndexedDB database for this deployment."));
         return {
           id: "repo-picker", group: "city", el,
           enter() { city.enter(); window.demoViewer = city.viewer; },

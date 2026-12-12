@@ -1762,8 +1762,8 @@ const net = require("./net/worker.js");
 const { hostRoom, roomEndpoint } = require("./net/room.js");
 const { live } = require("./real.js");
 const { publicRepo, fromRest, parseRepo } = require("./github.js");
-const { openSaved, dbName } = require("./saved.js");
-const { listSaved, emptyCity } = require("./picker.js");
+const { openSaved, listSaved, dbName } = require("./saved.js");
+const { emptyCity } = require("./picker.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
@@ -3899,17 +3899,15 @@ defs["./picker.js"] = function (module, exports, require) {
 // The repo picker: the start screen of a city slide with picker set (see slide.js and city.md, Repo picker). It offers
 // an empty synthetic repository (the default), the slide's own synthetic data, and any public GitHub repository read
 // anonymously (github.js), and lists the cities this browser saved (saved.js). A synthetic city's state and every
-// city's lot positions are saved in the repository's IndexedDB database as the player changes them.
+// city's lot positions are saved in the deployment's IndexedDB database as the player changes them.
 "use strict";
 
 const { toState } = require("./workflow.js");
 const { lotsOf } = require("./world.js");
 const { parseRepo } = require("./github.js");
-const { dbName } = require("./saved.js");
 
 const EMPTY = "synthetic/empty";
 const FORMAT = "cracktro-city-save/1";
-const SUFFIX = `/${dbName("x").split("/").pop()}`;
 const root = globalThis;
 
 /** An empty synthetic repository: no issues, pull requests or runs, just the town hall, Mona and Ducky. */
@@ -3918,18 +3916,6 @@ const emptyCity = (name = EMPTY) => ({
   people: [{ id: "mona", avatar: "mona", label: "Maintainer" }, { id: "ducky", avatar: "ducky", label: "Contributor" }],
   events: [{ text: "An empty synthetic repository: file an issue or build on a lot to start (synthetic)" }],
 });
-
-/** The repositories this browser saved a city for, newest name first; [] where IndexedDB cannot list databases. */
-async function listSaved(options = {}) {
-  const factory = options.indexedDB ?? root.indexedDB;
-  if (typeof factory?.databases !== "function") return [];
-  try {
-    const names = (await factory.databases()).map(d => String(d?.name || "")).filter(n => n.endsWith(SUFFIX)).map(n => n.slice(0, -SUFFIX.length));
-    return [...new Set(names)].filter(Boolean).sort();
-  } catch {
-    return [];
-  }
-}
 
 /** A synthetic city's save: its repository state (toState) and lot positions. */
 const saveOf = world => ({ format: FORMAT, version: world.version, saved: new Date().toISOString(), data: toState(world.model), lots: lotsOf(world.plan) });
@@ -3947,7 +3933,7 @@ function autosave(world, store, { timer = root, interval = 1500, lotsOnly = fals
     if (world.version === last) return writing;
     last = world.version;
     const value = lotsOnly ? { format: FORMAT, version: last, saved: new Date().toISOString(), lots: lotsOf(world.plan) } : saveOf(world);
-    writing = writing.then(() => store.put("state", value)).catch(e => root.console?.warn?.(`CracktroCity: could not save ${store.name}: ${e?.message || e}`));
+    writing = writing.then(() => store.put("state", value)).catch(e => root.console?.warn?.(`CracktroCity: could not save ${store.repo || store.name}: ${e?.message || e}`));
     return writing;
   };
   const tick = () => { write(); handle = timer.setTimeout(tick, interval); };
@@ -4023,7 +4009,7 @@ function renderPicker(doc, h, choices, onPick, onForget) {
   return { el, focus: () => startEmpty.focus({ preventScroll: true }) };
 }
 
-module.exports = { renderPicker, autosave, listSaved, emptyCity, saveOf, loadOf, EMPTY, FORMAT };
+module.exports = { renderPicker, autosave, emptyCity, saveOf, loadOf, EMPTY, FORMAT };
 };
 
 defs["./playlist.js"] = function (module, exports, require) {
@@ -5460,20 +5446,30 @@ module.exports = { CSS, DARK, LIGHT, mix, hex };
 };
 
 defs["./saved.js"] = function (module, exports, require) {
-// Saved repositories for the city's repo picker (see city.md, Repo picker): one IndexedDB database per repository,
-// named "<owner>/<name>/cracktro-city", with one object store of JSON values by key. The picker keeps a synthetic
-// city's state under "state" and a public repository's last snapshot under "github". openSaved() resolves null when
-// the browser has no IndexedDB (private windows, Node), so callers fall back to an unsaved city.
+// Saved cities for the city's repo picker (see city.md, Repo picker): one IndexedDB database per published deployment,
+// named "cracktro-city:<deployment>", holding every repository's city in one object store of JSON values keyed
+// "<repo>#<key>". The picker keeps a synthetic city's state under "state" and a public repository's last snapshot
+// under "github". IndexedDB is already per origin, so the deployment is the path a Pages project site lives under
+// ("/<repo>/" on <owner>.github.io) and the whole origin ("/") elsewhere. openSaved() resolves null when the browser has
+// no IndexedDB (private windows, Node), so callers fall back to an unsaved city.
 "use strict";
 
-const SUFFIX = "cracktro-city", STORE = "city", VERSION = 1;
+const PREFIX = "cracktro-city", STORE = "city", VERSION = 1;
 const root = globalThis;
 
-/** The IndexedDB database name for a repository: "<repo>/cracktro-city". */
-const dbName = repo => {
+/** The deployment a page belongs to: "/<repo>/" for a project site on <owner>.github.io, else the whole origin "/". */
+const deploymentOf = (location = root.location) => {
+  const site = /\.github\.io$/i.test(String(location?.hostname || "")) && String(location?.pathname || "/").match(/^\/([^/]+)\//);
+  return site ? `/${site[1]}/` : "/";
+};
+
+/** The IndexedDB database name for this deployment: options.database, or "cracktro-city:<deployment>". */
+const dbName = (options = {}) => (options.database ? String(options.database) : `${PREFIX}:${deploymentOf(options.location)}`);
+
+const repoName = repo => {
   const name = String(repo ?? "").trim();
-  if (!name || name.length > 200) throw new Error("a saved city needs a repository name");
-  return `${name}/${SUFFIX}`;
+  if (!name || name.length > 200 || name.includes("#")) throw new Error("a saved city needs a repository name");
+  return name;
 };
 
 const done = request => new Promise((resolve, reject) => {
@@ -5481,13 +5477,11 @@ const done = request => new Promise((resolve, reject) => {
   request.onerror = () => reject(request.error || new Error("IndexedDB request failed"));
 });
 
-/**
- * Opens the repository's saved city: resolves { name, get(key), put(key, value), delete(key), clear(), close() } (all
- * async; values are cloned as JSON), or null without IndexedDB. options.indexedDB replaces the browser's factory.
- */
-async function openSaved(repo, options = {}) {
-  const name = dbName(repo), factory = options.indexedDB ?? root.indexedDB;
+/** Opens the deployment's database: resolves { name, run(mode, act), close() }, or null without IndexedDB. */
+async function connect(options) {
+  const factory = options.indexedDB ?? root.indexedDB;
   if (!factory || typeof factory.open !== "function") return null;
+  const name = dbName(options);
   let db;
   try {
     const request = factory.open(name, VERSION);
@@ -5505,17 +5499,47 @@ async function openSaved(repo, options = {}) {
     const result = done(act(tx.objectStore(STORE)));
     return committed ? Promise.all([result, committed]).then(([value]) => value) : result;
   };
+  return { name, run, close: () => db.close() };
+}
+
+const keysOf = db => db.run("readonly", s => s.getAllKeys()).then(keys => keys.filter(k => typeof k === "string" && k.includes("#")));
+
+/**
+ * Opens a repository's saved city in the deployment's database: resolves { name, repo, get(key), put(key, value),
+ * delete(key), clear(), close() } (all async; values are cloned as JSON), or null without IndexedDB.
+ * options: { indexedDB (replaces the browser's factory), database (replaces the deployment's database name), location }.
+ */
+async function openSaved(repo, options = {}) {
+  const name = repoName(repo), db = await connect(options);
+  if (!db) return null;
+  const key = k => `${name}#${k}`;
   return {
-    name,
-    get: key => run("readonly", s => s.get(String(key))).then(v => (v === undefined ? null : v)),
-    put: (key, value) => run("readwrite", s => s.put(JSON.parse(JSON.stringify(value)), String(key))).then(() => undefined),
-    delete: key => run("readwrite", s => s.delete(String(key))).then(() => undefined),
-    clear: () => run("readwrite", s => s.clear()).then(() => undefined),
+    name: db.name, repo: name,
+    get: k => db.run("readonly", s => s.get(key(k))).then(v => (v === undefined ? null : v)),
+    put: (k, value) => db.run("readwrite", s => s.put(JSON.parse(JSON.stringify(value)), key(k))).then(() => undefined),
+    delete: k => db.run("readwrite", s => s.delete(key(k))).then(() => undefined),
+    async clear() {
+      const mine = (await keysOf(db)).filter(k => k.startsWith(key("")));
+      if (mine.length) await db.run("readwrite", s => mine.map(k => s.delete(k)).pop());
+    },
     close: () => db.close(),
   };
 }
 
-module.exports = { openSaved, dbName };
+/** The repositories saved in this deployment's database, by name; [] without IndexedDB. options as openSaved's. */
+async function listSaved(options = {}) {
+  const db = await connect(options);
+  if (!db) return [];
+  try {
+    return [...new Set((await keysOf(db)).map(k => k.slice(0, k.lastIndexOf("#"))))].filter(Boolean).sort();
+  } catch {
+    return [];
+  } finally {
+    db.close();
+  }
+}
+
+module.exports = { openSaved, listSaved, dbName, deploymentOf };
 };
 
 defs["./scripts.js"] = function (module, exports, require) {
@@ -5669,13 +5693,13 @@ const { view, ui } = require("./view.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
 const { live: connectLive } = require("./real.js");
 const { publicRepo } = require("./github.js");
-const { openSaved } = require("./saved.js");
-const { renderPicker, autosave, listSaved, emptyCity, loadOf } = require("./picker.js");
+const { openSaved, listSaved } = require("./saved.js");
+const { renderPicker, autosave, emptyCity, loadOf } = require("./picker.js");
 
 function slide(options) {
   // live: true follows the real repository when the deck was opened from the URL serve.mjs printed for --city-read or
   // --city-write, and falls back to data, world or playlist otherwise; a for-real client (CracktroCity.live()) needs none.
-  // picker: true or { empty, repos, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
+  // picker: true or { empty, repos, database, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
   // then the optional sample repository it offers.
   const picker = options?.picker ? (options.picker === true ? {} : options.picker) : null;
   if (picker && (typeof picker !== "object" || options.world != null || options.playlist != null || options.live)) fail("slide picker takes data at most: not world, playlist or live");
@@ -5771,20 +5795,21 @@ function slide(options) {
     });
     liveClient.start();
   };
-  // The repo picker: a choice opens the repository's saved city (saved.js), mounts it, autosaves it, and adds a
-  // "Switch repository" button that goes back to the picker.
+  // The repo picker: a choice opens the repository's saved city in the deployment's database (saved.js), mounts it,
+  // autosaves it, and adds a "Switch repository" button that goes back to the picker.
   let shown = null, picked = null, store = null, saver = null, switcher = null, turn = 0;
+  const savedIn = picker && { indexedDB: picker.indexedDB, database: picker.database };
   const unload = () => saver?.flush();
   const win = el.ownerDocument.defaultView;
   const showPicker = error => {
     const doc = el.ownerDocument, sample = typeof options.data === "function" ? options.data() : options.data;
     shown = renderPicker(doc, h, { empty: picker.empty, sample: sample?.name || null, repos: picker.repos, error,
-      saved: listSaved({ indexedDB: picker.indexedDB }) }, choose, forget);
+      saved: listSaved(savedIn) }, choose, forget);
     el.appendChild(shown.el);
     if (active) shown.focus();
   };
   const forget = async repo => {
-    const db = await openSaved(repo, { indexedDB: picker.indexedDB });
+    const db = await openSaved(repo, savedIn);
     await db?.clear(); db?.close();
   };
   const afterPick = () => {
@@ -5810,7 +5835,7 @@ function slide(options) {
   async function choose(choice) {
     const mine = ++turn;
     shown?.el.remove(); shown = null;
-    const db = await openSaved(choice.repo, { indexedDB: picker.indexedDB });
+    const db = await openSaved(choice.repo, savedIn);
     const saved = await db?.get("state").catch(() => null) ?? null;
     if (mine !== turn || destroyed) { db?.close(); return; }
     store = db; picked = choice;

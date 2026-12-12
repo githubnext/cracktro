@@ -767,13 +767,12 @@ test("the issue tool prefills a permit from its target and links GitHub's new is
   assert.equal(I.newIssueUrl(C.normalize(state({ host: false })), { title: "x" }), "", "no link without a repository host");
 });
 
-// A minimal in-memory IndexedDB factory: open/upgrade, one object store, get/put/delete/clear and databases().
+// A minimal in-memory IndexedDB factory: open/upgrade, one object store, get/getAllKeys/put/delete/clear.
 const fakeIndexedDB = () => {
   const dbs = new Map(), later = fn => setTimeout(fn, 0);
   const request = (run, tx) => { const r = {}; later(() => { try { r.result = run(); r.onsuccess?.(); } catch (e) { r.error = e; r.onerror?.(); } tx?.done(); }); return r; };
   return {
     dbs,
-    databases: async () => [...dbs.keys()].map(name => ({ name, version: 1 })),
     open(name) {
       const r = {};
       later(() => {
@@ -788,6 +787,7 @@ const fakeIndexedDB = () => {
             const clone = v => (v === undefined ? undefined : structuredClone(v));
             tx.objectStore = () => ({
               get: k => request(() => clone(data.get(k)), tx),
+              getAllKeys: () => request(() => [...data.keys()].sort(), tx),
               put: (v, k) => request(() => { if (mode !== "readwrite") throw new Error("read only"); data.set(k, clone(v)); return k; }, tx),
               delete: k => request(() => { data.delete(k); }, tx),
               clear: () => request(() => { data.clear(); }, tx),
@@ -803,21 +803,28 @@ const fakeIndexedDB = () => {
   };
 };
 
-test("openSaved keeps a repository's city in an IndexedDB database named after it, and listSaved finds it", async () => {
+test("openSaved keeps every repository's city in one IndexedDB database per deployment, and listSaved finds them", async () => {
   const indexedDB = fakeIndexedDB();
-  assert.equal(C.dbName("octo/city"), "octo/city/cracktro-city");
-  assert.throws(() => C.dbName(""), /repository name/);
+  assert.equal(C.dbName({ location: { hostname: "octo.github.io", pathname: "/talk/slides/index.html" } }), "cracktro-city:/talk/", "a Pages project site");
+  assert.equal(C.dbName({ location: { hostname: "octo.github.io", pathname: "/" } }), "cracktro-city:/", "a Pages user site");
+  assert.equal(C.dbName({ location: { hostname: "talks.example.com", pathname: "/talk/" } }), "cracktro-city:/", "any other origin is one deployment");
+  assert.equal(C.dbName({ database: "mine" }), "mine");
+  await assert.rejects(C.openSaved("", { indexedDB }), /repository name/);
   assert.equal(await C.openSaved("octo/city", { indexedDB: null }), null, "no IndexedDB: no saved city");
-  const db = await C.openSaved("octo/city", { indexedDB });
-  assert.equal(db.name, "octo/city/cracktro-city");
+  const where = { indexedDB, location: { hostname: "octo.github.io", pathname: "/talk/" } };
+  const db = await C.openSaved("octo/city", where);
+  assert.deepEqual([db.name, db.repo], ["cracktro-city:/talk/", "octo/city"]);
   assert.equal(await db.get("state"), null);
   await db.put("state", { data: { name: "octo/city" }, n: 1 });
+  await db.put("github", { repo: "octo/city" });
   assert.deepEqual(await db.get("state"), { data: { name: "octo/city" }, n: 1 });
-  await (await C.openSaved("synthetic/empty", { indexedDB })).put("state", {});
-  indexedDB.dbs.set("unrelated", new Map());
-  assert.deepEqual(await C.listSaved({ indexedDB }), ["octo/city", "synthetic/empty"], "only cities, by repository name");
+  await (await C.openSaved("synthetic/empty", where)).put("state", {});
+  await (await C.openSaved("octo/other", { indexedDB, database: "elsewhere" })).put("state", {});
+  assert.deepEqual([...indexedDB.dbs.keys()], ["cracktro-city:/talk/", "elsewhere"], "one database per deployment, not per repository");
+  assert.deepEqual(await C.listSaved(where), ["octo/city", "synthetic/empty"], "the deployment's cities, by repository name");
   await db.clear();
-  assert.equal(await db.get("state"), null, "clear forgets the city");
+  assert.deepEqual([await db.get("state"), await db.get("github")], [null, null], "clear forgets the city");
+  assert.deepEqual(await C.listSaved(where), ["synthetic/empty"], "and only that city");
 });
 
 test("a synthetic city round-trips through its save: state, lots and the player's chosen lots", async () => {

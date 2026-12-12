@@ -665,8 +665,8 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     // The repo picker: start empty (saved in IndexedDB as the player files an issue), switch, resume the saved city,
     // open a public repository anonymously (a stubbed api.github.com) read only, and report one that is missing.
     const picked = await evaluate(`(async () => {
-      const EMPTY = "synthetic/picker-test", gone = name => new Promise(r => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = r; });
-      await gone(EMPTY + "/cracktro-city"); await gone("octo/pub/cracktro-city");
+      const EMPTY = "synthetic/picker-test", DB = "cracktro-city:picker-test", gone = name => new Promise(r => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = r; });
+      await gone(DB);
       const until = async f => { for (let i = 0; i < 300; i++) { const v = f(); if (v) return v; await new Promise(r => setTimeout(r, 20)); } throw new Error("timed out"); };
       const requests = [];
       const fetch = async (url, init) => {
@@ -678,7 +678,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
         return body ? { ok: true, status: 200, headers: { get: () => null }, json: async () => body } : { ok: false, status: 404, headers: { get: () => null }, json: async () => ({ message: "Not Found" }) };
       };
       const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:900px;height:600px;z-index:99"; document.body.append(box);
-      const s = CracktroCity.slide({ id: "picker", embed: true, picker: { empty: EMPTY, repos: ["octo/pub"], fetch } });
+      const s = CracktroCity.slide({ id: "picker", embed: true, picker: { empty: EMPTY, repos: ["octo/pub"], database: DB, fetch } });
       box.append(s.el); s.enter();
       const out = { shown: !!s.el.querySelector(".ccity-picker"), focused: document.activeElement?.dataset.pick, viewer: !!s.viewer };
       s.el.querySelector('[data-pick="empty"]').click();
@@ -706,12 +706,15 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       input.value = "not a repo"; s.el.querySelector(".ccity-pick-gh form").requestSubmit();
       out.invalid = s.el.querySelector(".ccity-pick-error").textContent.includes("owner/name");
       s.destroy(); box.remove();
-      await gone(EMPTY + "/cracktro-city"); await gone("octo/pub/cracktro-city");
+      out.db = { saved: await CracktroCity.listSaved({ database: DB }), names: (await indexedDB.databases()).map(d => d.name).filter(n => n.includes("pub") || n.includes("picker-test")),
+        deployment: CracktroCity.dbName() };
+      await gone(DB);
       return out;
     })()`);
     assert.deepEqual(picked, { shown: true, focused: "empty", viewer: false, empty: { name: "synthetic/picker-test", buildings: 0, repo: "synthetic" },
       back: true, resumed: ["Saved plot"], public: { name: "octo/pub", issues: ["Public bug"], mode: "read", chip: "\u25CF Live \u00B7 public \u00B7 read only", anonymous: true },
-      readOnly: true, missing: "Could not open octo/missing", invalid: true });
+      readOnly: true, missing: "Could not open octo/missing", invalid: true,
+      db: { saved: ["octo/pub", "synthetic/picker-test"], names: ["cracktro-city:picker-test"], deployment: "cracktro-city:/" } });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

@@ -30,8 +30,8 @@ const net = require("./net/worker.js");
 const { hostRoom, roomEndpoint } = require("./net/room.js");
 const { live } = require("./real.js");
 const { publicRepo, fromRest, parseRepo } = require("./github.js");
-const { openSaved, dbName } = require("./saved.js");
-const { listSaved, emptyCity } = require("./picker.js");
+const { openSaved, listSaved, dbName } = require("./saved.js");
+const { emptyCity } = require("./picker.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,

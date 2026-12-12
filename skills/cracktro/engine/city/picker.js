@@ -1,17 +1,15 @@
 // The repo picker: the start screen of a city slide with picker set (see slide.js and city.md, Repo picker). It offers
 // an empty synthetic repository (the default), the slide's own synthetic data, and any public GitHub repository read
 // anonymously (github.js), and lists the cities this browser saved (saved.js). A synthetic city's state and every
-// city's lot positions are saved in the repository's IndexedDB database as the player changes them.
+// city's lot positions are saved in the deployment's IndexedDB database as the player changes them.
 "use strict";
 
 const { toState } = require("./workflow.js");
 const { lotsOf } = require("./world.js");
 const { parseRepo } = require("./github.js");
-const { dbName } = require("./saved.js");
 
 const EMPTY = "synthetic/empty";
 const FORMAT = "cracktro-city-save/1";
-const SUFFIX = `/${dbName("x").split("/").pop()}`;
 const root = globalThis;
 
 /** An empty synthetic repository: no issues, pull requests or runs, just the town hall, Mona and Ducky. */
@@ -20,18 +18,6 @@ const emptyCity = (name = EMPTY) => ({
   people: [{ id: "mona", avatar: "mona", label: "Maintainer" }, { id: "ducky", avatar: "ducky", label: "Contributor" }],
   events: [{ text: "An empty synthetic repository: file an issue or build on a lot to start (synthetic)" }],
 });
-
-/** The repositories this browser saved a city for, newest name first; [] where IndexedDB cannot list databases. */
-async function listSaved(options = {}) {
-  const factory = options.indexedDB ?? root.indexedDB;
-  if (typeof factory?.databases !== "function") return [];
-  try {
-    const names = (await factory.databases()).map(d => String(d?.name || "")).filter(n => n.endsWith(SUFFIX)).map(n => n.slice(0, -SUFFIX.length));
-    return [...new Set(names)].filter(Boolean).sort();
-  } catch {
-    return [];
-  }
-}
 
 /** A synthetic city's save: its repository state (toState) and lot positions. */
 const saveOf = world => ({ format: FORMAT, version: world.version, saved: new Date().toISOString(), data: toState(world.model), lots: lotsOf(world.plan) });
@@ -49,7 +35,7 @@ function autosave(world, store, { timer = root, interval = 1500, lotsOnly = fals
     if (world.version === last) return writing;
     last = world.version;
     const value = lotsOnly ? { format: FORMAT, version: last, saved: new Date().toISOString(), lots: lotsOf(world.plan) } : saveOf(world);
-    writing = writing.then(() => store.put("state", value)).catch(e => root.console?.warn?.(`CracktroCity: could not save ${store.name}: ${e?.message || e}`));
+    writing = writing.then(() => store.put("state", value)).catch(e => root.console?.warn?.(`CracktroCity: could not save ${store.repo || store.name}: ${e?.message || e}`));
     return writing;
   };
   const tick = () => { write(); handle = timer.setTimeout(tick, interval); };
@@ -125,4 +111,4 @@ function renderPicker(doc, h, choices, onPick, onForget) {
   return { el, focus: () => startEmpty.focus({ preventScroll: true }) };
 }
 
-module.exports = { renderPicker, autosave, listSaved, emptyCity, saveOf, loadOf, EMPTY, FORMAT };
+module.exports = { renderPicker, autosave, emptyCity, saveOf, loadOf, EMPTY, FORMAT };

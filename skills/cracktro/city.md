@@ -1272,8 +1272,12 @@ city. It offers:
   cookies. Suggested repositories show as buttons.
 - **Saved**: every city this browser has saved, with `×` to forget one.
 
-Each repository's city is saved in IndexedDB, in a database named after it:
-`<owner>/<name>/cracktro-city` (`CracktroCity.dbName(repo)`), store `city`.
+Every city is saved in one IndexedDB database per published deployment,
+`cracktro-city:<deployment>` (`CracktroCity.dbName()`), in its store `city`
+with keys `<repo>#<key>`. IndexedDB is already separate per origin, so the
+deployment is the path of a GitHub Pages project site (`/<repo>/` on
+`<owner>.github.io`, which every project site of that owner shares) and the
+whole origin (`/`) anywhere else. `picker.database` names another database.
 A synthetic city saves its repository state and building lots under `state`
 about every 1.5 seconds while it changes, when the slide is left and when the
 page is hidden, and reopens where it was left. It does not save the AI
@@ -1296,9 +1300,10 @@ is private shows "Could not open" on the picker.
 **Switch repository**, at the start of the camera toolbar, saves the city and
 goes back to the picker.
 
-Options, as `picker: { empty, repos, indexedDB, fetch, interval }`:
+Options, as `picker: { empty, repos, database, indexedDB, fetch, interval }`:
 `empty` names the empty repository (default `synthetic/empty`), `repos` the
-suggested public repositories, `interval` the poll interval in ms, and
+suggested public repositories, `interval` the poll interval in ms,
+`database` the IndexedDB database (default `CracktroCity.dbName()`), and
 `indexedDB` and `fetch` replace the browser's for tests. Give it `data` at
 most, not `world`, `playlist` or `live`.
 
@@ -1307,9 +1312,10 @@ most, not `world`, `playlist` or `live`.
   a choice as if picked (`sample: true` starts a synthetic city from `data`),
   and `slide.save()` writes the open city now.
 - `CracktroCity.publicRepo(name, { fetch, store, interval })` returns the
-  read-only client, `CracktroCity.openSaved(repo)` a repository's saved store
-  (`get`, `put`, `delete`, `clear`, `close`), and
-  `CracktroCity.listSaved()` the saved repository names.
+  read-only client, `CracktroCity.openSaved(repo, { database })` a
+  repository's saved store in the deployment's database (`get`, `put`,
+  `delete`, `clear`, `close`), and `CracktroCity.listSaved({ database })` the
+  repository names saved there.
 - `?debug=cracktro:city:github` logs the GitHub client.
 
 ## History playlists
@@ -1457,7 +1463,7 @@ CommonJS with relative `require`s only:
 | `view.js`, `editor.js`, `actions-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), the crafting table (the agent profile and the Actions profile), slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
 | `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, workflow files, writes and the per-tab confirmation) |
-| `picker.js`, `github.js`, `saved.js` | The repo picker: the start screen, empty city and autosave; the anonymous read-only GitHub REST client and its mapping to city data; the per-repository IndexedDB store |
+| `picker.js`, `github.js`, `saved.js` | The repo picker: the start screen, empty city and autosave; the anonymous read-only GitHub REST client and its mapping to city data; the deployment's IndexedDB store of saved cities |
 | `source.js`, `live-table.js` | For real mode: reading real workflow files into crafting table blocks and writing changed blocks back, keeping the rest as written; the drafts and live table profiles |
 
 ## Examples and tests

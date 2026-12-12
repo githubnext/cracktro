@@ -6,13 +6,13 @@ const { view, ui } = require("./view.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
 const { live: connectLive } = require("./real.js");
 const { publicRepo } = require("./github.js");
-const { openSaved } = require("./saved.js");
-const { renderPicker, autosave, listSaved, emptyCity, loadOf } = require("./picker.js");
+const { openSaved, listSaved } = require("./saved.js");
+const { renderPicker, autosave, emptyCity, loadOf } = require("./picker.js");
 
 function slide(options) {
   // live: true follows the real repository when the deck was opened from the URL serve.mjs printed for --city-read or
   // --city-write, and falls back to data, world or playlist otherwise; a for-real client (CracktroCity.live()) needs none.
-  // picker: true or { empty, repos, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
+  // picker: true or { empty, repos, database, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
   // then the optional sample repository it offers.
   const picker = options?.picker ? (options.picker === true ? {} : options.picker) : null;
   if (picker && (typeof picker !== "object" || options.world != null || options.playlist != null || options.live)) fail("slide picker takes data at most: not world, playlist or live");
@@ -108,20 +108,21 @@ function slide(options) {
     });
     liveClient.start();
   };
-  // The repo picker: a choice opens the repository's saved city (saved.js), mounts it, autosaves it, and adds a
-  // "Switch repository" button that goes back to the picker.
+  // The repo picker: a choice opens the repository's saved city in the deployment's database (saved.js), mounts it,
+  // autosaves it, and adds a "Switch repository" button that goes back to the picker.
   let shown = null, picked = null, store = null, saver = null, switcher = null, turn = 0;
+  const savedIn = picker && { indexedDB: picker.indexedDB, database: picker.database };
   const unload = () => saver?.flush();
   const win = el.ownerDocument.defaultView;
   const showPicker = error => {
     const doc = el.ownerDocument, sample = typeof options.data === "function" ? options.data() : options.data;
     shown = renderPicker(doc, h, { empty: picker.empty, sample: sample?.name || null, repos: picker.repos, error,
-      saved: listSaved({ indexedDB: picker.indexedDB }) }, choose, forget);
+      saved: listSaved(savedIn) }, choose, forget);
     el.appendChild(shown.el);
     if (active) shown.focus();
   };
   const forget = async repo => {
-    const db = await openSaved(repo, { indexedDB: picker.indexedDB });
+    const db = await openSaved(repo, savedIn);
     await db?.clear(); db?.close();
   };
   const afterPick = () => {
@@ -147,7 +148,7 @@ function slide(options) {
   async function choose(choice) {
     const mine = ++turn;
     shown?.el.remove(); shown = null;
-    const db = await openSaved(choice.repo, { indexedDB: picker.indexedDB });
+    const db = await openSaved(choice.repo, savedIn);
     const saved = await db?.get("state").catch(() => null) ?? null;
     if (mine !== turn || destroyed) { db?.close(); return; }
     store = db; picked = choice;
