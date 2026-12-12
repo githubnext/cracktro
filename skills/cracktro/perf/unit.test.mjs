@@ -1,12 +1,13 @@
 // Browser-free tests for the performance guard and the real #supply-chain-hardening slide, when present.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "../build/layout.js";
-import { heartbeat, launch, run } from "./perf.mjs";
+import { heartbeat, launch, run, serve } from "./perf.mjs";
 
 const skill = fileURLToPath(new URL("..", import.meta.url));
 // gh-aw's own slide; a deck without it (another repository) or without a deck layout skips its checks.
@@ -167,6 +168,32 @@ test("invalid numeric flags are rejected before any server or browser starts", a
     );
     assert.deepEqual(lines, [], `${flag}=${value} started the guard`);
   }
+});
+
+test("the static server stays inside its root, including sibling directories sharing the root prefix", async t => {
+  const parent = mkdtempSync(join(tmpdir(), "cracktro-perf-serve-"));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const root = join(parent, "deck");
+  mkdirSync(root);
+  mkdirSync(join(parent, "deck-secret"));
+  writeFileSync(join(root, "ok.txt"), "inside");
+  writeFileSync(join(parent, "deck-secret", "s.txt"), "outside");
+  const server = await serve(root);
+  t.after(() => server.close());
+  // http.request sends the path verbatim; fetch would normalize it.
+  const get = path =>
+    new Promise((resolve, reject) => {
+      request({ host: "127.0.0.1", port: server.address().port, path }, res => {
+        let body = "";
+        res.on("data", c => (body += c));
+        res.on("end", () => resolve({ status: res.statusCode, body }));
+      })
+        .on("error", reject)
+        .end();
+    });
+  assert.deepEqual(await get("/ok.txt"), { status: 200, body: "inside" });
+  assert.equal((await get("/..%2fdeck-secret%2fs.txt")).status, 404);
+  assert.equal((await get("/%")).status, 400);
 });
 
 test("a browser that never answers times out instead of hanging", { skip: process.platform === "win32" && "needs a POSIX shell" }, async t => {
