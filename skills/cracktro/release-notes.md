@@ -26,6 +26,35 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### City moves to Repotown
+
+**Breaking:** City is no longer implemented or maintained inside Cracktro.
+Decks use the checksum-pinned `githubnext/repotown` **v0.0.2** release through
+`CracktroRepotown.slide`, or call `RepoTown.mount` with their existing
+`CracktroRoom`. The same room roster and authenticated participant pipes power
+game play; no second room is created.
+
+Migrate `city.js` to `repotown.js`, `CracktroCity.slide` to
+`CracktroRepotown.slide`, and other `CracktroCity` APIs to `RepoTown` after
+`await CracktroRepotown.load()`. Replace `--with city` with
+`--with repotown`, rerun scaffolding and delete stale City assets from decks.
+Keep the entire scaffolded `repotown/` directory together: the release now
+uses native browser modules and a module worker. Replace `registerGame` files
+with a built-in game ID from `RepoTown.games` and data-only game options.
+Slide leave now destroys the mount and releases game channels; re-entering
+starts from authored options rather than resuming a parked simulation.
+`serve.mjs` City flags and programmatic City modes are removed; use Repotown's
+server for standalone play, live GitHub access, cloud tasks and history mining.
+The engine sources, game tools, protocol models and City maintenance workflows
+now belong upstream. See [Repotown integration](repotown.md) for examples,
+participant behavior and release upgrade instructions. Verify with
+`node --test skills/cracktro/repotown/repotown.test.mjs` and the room integration
+tests; game source tests run upstream.
+
+Game WebMCP tools are release-owned: use `repotown_city_state` and
+`repotown_city_query`, not `cracktro_city_*`. They are available by default
+while a viewer is mounted in a browser with WebMCP.
+
 ### City safe outputs take effect on delivery
 
 **What broke and who is affected:** simulated City workflows now finish

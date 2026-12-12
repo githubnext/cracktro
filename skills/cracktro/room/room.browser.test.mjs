@@ -6,7 +6,7 @@
 // presenter page's Web Worker serves participants over the room pipe (CracktroRoom.pipe, hostRoom, roomEndpoint).
 // Needs Chrome or Chromium.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
+import RepoTown from "../engine/repotown/repotown.js";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { findChrome, launch } from "../perf/perf.mjs";
@@ -169,7 +169,7 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
   }
 });
 
-test("the built-in phone joins and discovers City over WebSocket", { skip: !chrome, timeout: 20000 }, async () => {
+test("the built-in phone joins and discovers Repotown over WebSocket", { skip: !chrome, timeout: 20000 }, async () => {
   const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
   const browser = launch(chrome, []);
   const abort = new AbortController();
@@ -206,7 +206,6 @@ test("the built-in phone joins and discovers City over WebSocket", { skip: !chro
 });
 
 test("a city server in the presenter's Web Worker serves participants over the room pipe", { skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 120000 }, async () => {
-  const City = createRequire(import.meta.url)("../engine/city.js");
   const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
   const browser = launch(/** @type {string} */ (chrome), []);
   const clients = [];
@@ -230,19 +229,20 @@ test("a city server in the presenter's Web Worker serves participants over the r
     };
     await until(() => evaluate(`CracktroRoom.status() === "live"`), "the room to go live");
     // The presenter page hosts the server in a Web Worker and serves room participants over the "city" pipe.
-    await evaluate(`new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = "../../engine/city.js";
+    await evaluate(`new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = "../../engine/repotown.js";
       s.onload = resolve; s.onerror = reject; document.head.append(s); })`);
     await evaluate(`(async () => {
-      window.server = CracktroCity.spawn({ data: { name: "octo-org/room", issues: [{ id: "i1" }] } });
+      const RepoTown = await CracktroRepotown.load();
+      window.server = RepoTown.spawn({ data: { name: "octo-org/room", issues: [{ id: "i1" }] } });
       window.me = server.connect({ id: "presenter" });
       await Promise.all([server.ready, me.ready]);
-      window.hosted = CracktroCity.hostRoom(server);
+      window.hosted = RepoTown.hostRoom(server);
     })()`);
 
     const room = preview.room.room, key = room.joinKey();
     const [ada, bob, eve] = await Promise.all(["Ada", "Bob", "Eve"].map(login => room.join({ key, login, resolved: true }, null)));
     const connect = (/** @type {any} */ who, id = who.id) => {
-      const c = City.connect(City.roomEndpoint({ url: preview.room.join, token: who.token }), { id });
+      const c = RepoTown.connect(RepoTown.roomEndpoint({ url: preview.room.join, token: who.token }), { id });
       clients.push(c);
       return c;
     };
@@ -285,6 +285,61 @@ test("a city server in the presenter's Web Worker serves participants over the r
     })`);
     assert.ok(statuses.length >= 2, `split into batches: ${statuses}`);
     assert.deepEqual(statuses.filter(s => s !== 200), [], "no batch is rejected as too large");
+
+    // The deck adapter and release-owned phone UI share this exact room and participant credential.
+    await evaluate(`(async () => {
+      window.gameStage = document.createElement("div");
+      gameStage.className = "stage";
+      document.body.append(gameStage);
+      window.gameSlide = CracktroRepotown.slide({
+        id: "shared-game", backdrop: true, data: { name: "octo/phone", pulls: [{ id: "pr1", title: "Phone PR", state: "open" }] },
+      });
+      gameStage.append(gameSlide.el);
+      await gameSlide.enter();
+    })()`);
+    assert.equal(await evaluate("!!gameSlide.viewer"), true);
+    assert.equal(await evaluate(`RepoTown.diagnostics({ within: CracktroRepotown.backdropHosts(gameStage)[0] }).cities.length`), 1);
+    await evaluate(`gameSlide.el.dispatchEvent(new Event("pointerdown"))`);
+    assert.equal(await evaluate(`getComputedStyle(gameStage).visibility`), "hidden");
+    const phone = await browser.send("Target.createTarget", { url: "about:blank" });
+    const phoneSession = await browser.send("Target.attachToTarget", { targetId: phone.targetId, flatten: true });
+    const phoneSend = (method, params) => browser.send(method, params, phoneSession.sessionId);
+    const phoneJS = async expression => {
+      const { result, exceptionDetails } = await phoneSend("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+      return result.value;
+    };
+    await phoneSend("Page.enable");
+    await phoneSend("Page.navigate", { url: room.joinURL() });
+    await until(() => phoneJS("!!document.querySelector('input')"), "the phone join page");
+    await phoneSend("Input.insertText", { text: "mona" });
+    await phoneSend("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+    await until(() => phoneJS("!!document.querySelector('.room-game:not([hidden])')"), "Repotown discovery");
+    const token = await phoneJS('sessionStorage.getItem("cracktro.room.token")');
+    const count = room.state().count;
+    assert.equal(count, 4);
+    await phoneJS("document.querySelector('.room-game').click()");
+    await until(() => phoneJS("!!document.querySelector('.city:not([hidden])')"), "the upstream phone controls");
+    assert.equal(await phoneJS('sessionStorage.getItem("repotown.room.token")'), token);
+    assert.equal(room.state().count, count, "opening game controls does not join a second participant");
+    await until(() => evaluate(`CracktroRoom.state().count === ${count}`), "the presenter roster update");
+    await phoneJS("[...document.querySelectorAll('button')].find(b => b.textContent === 'Play City').click()");
+    await until(() => phoneJS("document.querySelector('.city .notice')?.textContent.startsWith('Playing as')"), "phone play")
+      .catch(async error => { throw new Error(`${error.message}: ${await phoneJS("document.body.textContent")}; presenter: ${await evaluate("JSON.stringify(errors)")}`); });
+    await until(() => evaluate("gameSlide.viewer.world.npcs.some(n => n.id.startsWith('room:'))"), "the roster-backed actor");
+    const actors = await evaluate("gameSlide.viewer.world.npcs.filter(n => n.id.startsWith('room:')).map(n => n.id)");
+    assert.equal(actors.length, 1);
+    assert.ok(room.state().participants.some(p => `room:${p.id}` === actors[0]));
+    await evaluate("gameSlide.leave()");
+    assert.equal(await evaluate(`gameStage.contains(gameSlide.el) && getComputedStyle(gameStage).visibility === "visible"`), true);
+    await until(() => phoneJS("document.querySelector('.city')?.hidden"), "the game channel to close");
+    assert.equal(room.state().count, count);
+    assert.equal(await evaluate("CracktroRoom.status()"), "live", "leaving a slide does not close the room");
+    await evaluate("gameSlide.enter()");
+    await until(() => phoneJS("document.querySelector('.city')?.hidden === false"), "game re-entry");
+    assert.equal(room.state().count, count);
+    await evaluate("gameSlide.destroy()");
+    await browser.send("Target.closeTarget", { targetId: phone.targetId });
     assert.deepEqual(await evaluate(`errors`), []);
   } finally {
     for (const c of clients) c.close();

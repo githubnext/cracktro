@@ -430,11 +430,11 @@ illustrative
 
 #### Summary
 
-A synthetic repository drawn as an isometric WebGL city by engine/city.js: issues are houses, features buildings whose floors are their pull requests, Actions runs factories, agentic workflows agent factories and main the town hall, each marked with its GitHub Octicon and state colour while Mona and Ducky walk between the lots they work on. Each step advances one story: Ducky files an issue, a Copilot agent factory opens a draft floor, CI fails and a Claude agent factory investigates, then Mona approves and merges and the issue closes.
+A synthetic repository drawn as an isometric WebGL city by the pinned Repotown release: issues are houses, features buildings whose floors are their pull requests, Actions runs factories, agentic workflows agent factories and main the town hall, each marked with its GitHub Octicon and state colour while Mona and Ducky walk between the lots they work on. Each step advances one story: Ducky files an issue, a Copilot agent factory opens a draft floor, CI fails and a Claude agent factory investigates, then Mona approves and merges and the issue closes.
 
 #### Keywords
 
-city, isometric, sim city, repository state, issues, features, pull requests, actions, runs, agentic workflows, octicons, mascots, webgl, game, city.js
+city, isometric, sim city, repository state, issues, features, pull requests, actions, runs, agentic workflows, octicons, mascots, webgl, game, repotown.js
 
 #### Captions
 

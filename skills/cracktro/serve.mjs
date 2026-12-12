@@ -1,16 +1,14 @@
 #!/usr/bin/env node
 import { isMain } from "./is-main.mjs";
 import { createServer } from "node:http";
-import { execFileSync } from "node:child_process";
 import { open, readFile, realpath, stat } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
-import { CITY_PREFIX, createRealCity, ghAwCompiler } from "./city/real.mjs";
-import { resolveRepo } from "./refresh/repo.mjs";
+import { participantAssets } from "./repotown/participant.mjs";
 import createDebug from "./debug.mjs";
 
 const log = createDebug("cracktro:serve");
@@ -24,7 +22,6 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
   --serve <directory>  Preview root (requires a deck directory; default: deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
   --help               Show help without starting a server
-  --city               Play a simulated city without a deck (optional ?config= JSON; see city.md)
 
 Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on loopback.
   --room               Start the participant listener and the presenter room API
@@ -34,15 +31,9 @@ Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on
   --room-cert <file>   TLS certificate (PEM) for the participant listener
   --room-key <file>    TLS private key (PEM) for the participant listener
   --room-max <number>  Participant cap (default: 500)
-  --city-tasks         With --room, let only the presenter start Copilot cloud tasks and open draft PRs on live City slides
 
-For real city (see city.md, For real mode): single player, so not with --room. The city slides that opt in
-show the repository's live GitHub state, polled with gh in the background, on real clock time.
-  --city-read          Follow the repository read only; detects GH_HOST or GITHUB_SERVER_URL
-  --city-write         Also file and edit issues, run workflows, merge pull requests and propose workflow edits for real
-                       (the first write in a browser tab asks "It's for real!" first)
-  --city-repo <owner/name>  Repository to follow (default: the current checkout's GitHub repository)
-  --city-interval <seconds> Seconds between gh polls, at least 5 (default: 30)
+Repository games use the pinned Repotown release (see repotown.md).
+Standalone play and live GitHub access belong to githubnext/repotown, not this server.
 `;
 
 const TYPES = {
@@ -69,7 +60,6 @@ export function parseCLI(args) {
       dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" },
       room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
       "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" },
-      city: { type: "boolean" }, "city-tasks": { type: "boolean" }, "city-read": { type: "boolean" }, "city-write": { type: "boolean" }, "city-repo": { type: "string" }, "city-interval": { type: "string" },
     },
   });
   if (values.help) return { help: true };
@@ -86,60 +76,18 @@ export function parseCLI(args) {
     url: values["room-url"], cert: values["room-cert"], key: values["room-key"],
     max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
   } : undefined;
-  const cityFlags = Object.keys(values).filter(k => k.startsWith("city-"));
-  if (values.city && (dir !== undefined || room || cityFlags.length)) throw new Error("--city cannot be combined with a deck, --room or live city flags");
-  const tasks = values["city-tasks"];
-  if (tasks && !room) throw new Error("--city-tasks requires --room");
-  const cityMode = values["city-write"] ? "write" : values["city-read"] || tasks ? "read" : null;
-  if (cityFlags.length && !cityMode) throw new Error(`--${cityFlags[0]} requires --city-read or --city-write`);
-  if (room && (values["city-read"] || values["city-write"])) throw new Error(`--city-${cityMode} is single player only; drop --room`);
-  const interval = values["city-interval"] === undefined ? 30 : Number(values["city-interval"]);
-  if (cityMode && !(Number.isFinite(interval) && interval >= 5 && interval <= 3600)) throw new Error("--city-interval must be a number of seconds from 5 to 3600");
-  const city = cityMode ? { mode: cityMode, repo: values["city-repo"], interval: interval * 1000 } : undefined;
   const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) };
-  if (values.city) return { ...options, standaloneCity: true };
-  return tasks ? { ...options, room, city: { ...city, tasks: true } } : room ? { ...options, room } : city ? { ...options, city } : options;
+  return room ? { ...options, room } : options;
 }
 
 // Unlike the build layout loader, preview also supports deck === serve (a deck at /).
 // With `room` (options for room/server.mjs startRoom, with `cert`/`key` as PEM file paths that are read here once),
 // also starts the participant listener and serves the presenter
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
-// With `city` ({ mode: "read" | "write", repo, interval, run }, see city/real.mjs createRealCity), polls the repository
-// (default: the one checked out in cwd) with gh and serves the for-real city API under /.cracktro/city/api/; the result
-// then includes `city` and `cityUrl`, the preview URL carrying the city token. Only the separate presenter task mode
-// combines a read-only repository view with `room`, using the presenter URL instead.
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, city: cityOptions, standaloneCity = false, env: environment = process.env } = {}) {
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, ...removed } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
-  if (standaloneCity) {
-    if (dir !== undefined || serveDir !== undefined || roomOptions || cityOptions) throw new Error("--city requires a standalone simulation");
-    serveDir = fileURLToPath(new URL(".", import.meta.url));
-    dir = join(serveDir, "city/play");
-  }
-  if (cityOptions?.tasks && (!roomOptions || cityOptions.mode !== "read")) throw new Error("--city-tasks requires a room and no other city writes");
-  if (cityOptions && roomOptions && !cityOptions.tasks) throw new Error(`--city-${cityOptions.mode === "write" ? "write" : "read"} is single player only; drop --room`);
+  if (removed.city || removed.standaloneCity) throw new Error("City modes moved to githubnext/repotown; see repotown.md");
   let live = null;
-  const env = { ...environment };
-  const serverUrl = env.GH_HOST ? `https://${env.GH_HOST}` : env.GITHUB_SERVER_URL;
-  let cityHost;
-  if (serverUrl) {
-    const url = new URL(serverUrl);
-    if (!/^https?:$/.test(url.protocol) || !/^[a-z0-9._:[\]-]+$/i.test(url.host) || url.username || url.password || url.pathname !== "/" || url.search || url.hash)
-      throw new Error("Expected GH_HOST to be a hostname or GITHUB_SERVER_URL to be an HTTP(S) origin");
-    env.GH_HOST = url.host;
-    cityHost = url.origin;
-  }
-  // Only the checkout the preview runs in names the repository, so writes never land in the skill's own repository.
-  const inCwd = (cmd, args) => { try { return execFileSync(cmd, args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
-  const repo = cityOptions ? cityOptions.repo ?? resolveRepo(env, [inCwd]) : null;
-  // An edited agentic workflow compiles in place in this checkout (its references resolve) when it is the city's repository.
-  let here = "";
-  if (cityOptions) try { here = resolveRepo({}, [inCwd]); } catch { /* not a GitHub checkout */ }
-  const checkout = here && typeof repo === "string" && here.toLowerCase() === repo.toLowerCase() ? inCwd("git", ["rev-parse", "--show-toplevel"]) || null : null;
-  // Only connect a room's task API after startRoom has issued the presenter credential.
-  const connectCity = () => createRealCity({ env, host: cityHost, compile: ghAwCompiler({ root: checkout, env }), ...cityOptions, room: () => Boolean(live), repo,
-    ...(live ? { token: live.room.hostToken } : {}) });
-  let real = cityOptions && !roomOptions ? connectCity() : null;
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
   let deck, serve;
   if (dir !== undefined) {
@@ -175,7 +123,6 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       // DNS rebinding defense: a page on another hostname resolved to 127.0.0.1 still sends its own Host.
       if (!hosts.has((req.headers.host || "").toLowerCase())) throw failure(403, "Host must be a loopback address");
       if (live && (req.url || "").startsWith(PRESENTER_PREFIX)) return await live.room.presenter(req, res);
-      if (real && (req.url || "").startsWith(CITY_PREFIX)) return await real.handle(req, res);
       if (req.method !== "GET" && req.method !== "HEAD") {
         res.setHeader("Allow", "GET, HEAD");
         throw failure(405, "Only GET and HEAD are supported");
@@ -215,12 +162,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       info = await file.stat();
       if (!info.isFile()) throw failure(404, "Not a regular file");
       // One snapshot keeps Content-Length and body consistent while an editor rewrites the file.
-      let body = await file.readFile();
-      if (path === index && (cityOptions?.tasks || (cityHost && cityHost !== "https://github.com"))) {
-        const cityMeta = (cityHost ? `<meta name="cracktro-city-host" content="${cityHost}">` : "") +
-          (cityOptions?.tasks ? '<meta name="cracktro-city-tasks" content="presenter">' : "");
-        body = Buffer.from(body.toString("utf8").replace(/<head\b[^>]*>|(?=<(?:body|script)\b)/i, head => head + cityMeta));
-      }
+      const body = await file.readFile();
       log("%s %s -> %s (%d bytes)", req.method, pathname, path, body.length);
       res.writeHead(200, {
         "Content-Type": TYPES[extname(path).toLowerCase()] || "application/octet-stream",
@@ -250,14 +192,6 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   hosts = new Set(["127.0.0.1", "localhost"].map(host => `${host}:${bound}`));
   const url = `http://127.0.0.1:${bound}/${page ? `${page}/` : ""}`;
   log("listening on 127.0.0.1:%d (requested %d), allowed hosts %s", bound, port, [...hosts].join(" "));
-  if (real) {
-    real.start();
-    const close = server.close.bind(server);
-    server.close = callback => { real.close(); server.closeAllConnections(); return close(callback); };
-    log("city: %s %s every %d ms", real.mode, real.repo, real.interval);
-    // Like the presenter token, the city token rides in the fragment; engine/city/real.js removes it on load.
-    return { server, url, root, city: real, cityUrl: `${url}#city=${real.token}` };
-  }
   if (!roomOptions) return { server, url, root };
   try {
     const { cert, key, ...rest } = roomOptions;
@@ -266,11 +200,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     const tls = cert ? { cert: await readFile(resolve(cwd, cert)), key: await readFile(resolve(cwd, key)) } : null;
     const mascots = Object.fromEntries(await Promise.all(ANONYMOUS.map(async name =>
       [name, await readFile(new URL(`./engine/assets/avatars/${name}.jpg`, import.meta.url))])));
-    live = await startRoom({ lookup: ghLookup(), mascots, ...rest, tls });
-    if (cityOptions?.tasks) {
-      real = connectCity();
-      real.start();
-    }
+    live = await startRoom({ lookup: ghLookup(), mascots, assets: await participantAssets(), ...rest, tls });
   } catch (error) {
     live?.server.close();
     server.close();
@@ -282,7 +212,6 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   });
   const close = server.close.bind(server);
   server.close = callback => {
-    real?.close();
     live.server.close();
     server.closeAllConnections();
     return close(callback);
@@ -297,14 +226,9 @@ if (isMain(import.meta.url)) {
     const options = parseCLI(process.argv.slice(2));
     if (options.help) console.log(HELP);
     else {
-      const { server, url, root, room, presenter, city, cityUrl } = await startPreview(options);
+      const { server, url, root, room, presenter } = await startPreview(options);
       console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
-      if (city) {
-        console.log(`city: ${cityUrl}\n  Open this URL for the for-real city of ${city.repo} (${city.mode === "write" ? "read and write" : "read only"}); it carries the city token, so do not share it.`);
-        if (city.mode === "write") console.warn("city: warning: write mode files and edits issues, runs workflows and merges pull requests on GitHub for real, as your gh account");
-      }
       if (room) {
-        if (options.city?.tasks) console.warn("city: the presenter can start billable Copilot cloud tasks and open draft pull requests as your gh account");
         console.log(`presenter: ${presenter}\n  Open this URL to run the room; it carries the presenter token, so do not share it.`);
         console.log(`room: ${room.join} (click the joined count in the deck's top-right corner to show the join QR code and the 6-character join code)`);
         if (room.plaintext) console.warn("room: warning: participant traffic is unencrypted on the network; use --room-cert/--room-key or an https --room-url tunnel");

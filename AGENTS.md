@@ -25,9 +25,8 @@ For this repository, Cracktro itself means the skill implementation in
   no string timers, no Blob or `data:` scripts, and no `importScripts` /
   `import()` of URLs that come from data, clients or participants. Code runs
   only from source files: the engine's own, or files written into the deck and
-  reviewed like any slide, such as a city game file that calls
-  `CracktroCity.registerGame`. Data, clients and participants choose games and
-  scripts by identifier; their inputs are data only. No inline scripts in
+  reviewed like any slide. RepoTown uses built-in game and script identifiers,
+  not game files. Client and participant inputs are data only. No inline scripts in
   decks: simulator models are `.js` files, never functions in a slide, and
   workers start from engine files (`new Worker(<engine file URL>)`), never
   from a Blob or source text.

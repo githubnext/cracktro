@@ -5,7 +5,7 @@ import { isMain } from "./is-main.mjs";
 //   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
-// (OPTIONAL_ENGINE: sim, kinetic, treemap, city, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
+// (OPTIONAL_ENGINE: sim, kinetic, treemap, repotown, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
 // index.html, deck.js or deck/<id>.js reference their globals or files, or --with names them. runtime.js is stamped
 // with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
@@ -136,6 +136,10 @@ export const CORE_ENGINE = [
   "assets/avatars/ducky.jpg",
 ];
 
+// Keep the complete release module graph, including the module worker, out of decks that don't use RepoTown.
+const repotown = JSON.parse(readFileSync(join(ENGINE_DIR, "repotown/release.json"), "utf8"));
+const repotownFiles = Object.keys(repotown.files).filter(name => !name.startsWith("phone.")).map(name => `repotown/${name}`);
+
 // Optional engine modules and demo assets, copied only when the deck's index.html, deck.js or deck/<id>.js mention
 // one of `uses` (a global or file name) or `--with <name>` asks for them; `needs` names modules they depend on.
 // The demo assets are Cracktro's own #feature-* data: only a deck that still loads them by path receives them.
@@ -147,8 +151,9 @@ export const OPTIONAL_ENGINE = {
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
-  // Isometric WebGL repository city (window.CracktroCity, city.md): loaded only by a slide that shows repository state.
-  city: { files: ["city.js"], uses: ["CracktroCity", "city.js"] },
+  // Deck lifecycle adapter and immutable upstream release, never rebuilt from local game sources.
+  repotown: { files: ["repotown.js", "repotown/release.json", ...repotownFiles],
+    uses: ["CracktroRepotown", "RepoTown", "repotown.js"], needs: ["room"] },
   // Graphs (window.CracktroGraph, graph.md): graph.js is loaded by a slide that shows a graph; its dedicated layout
   // worker imports the vendored MSAGL layout core (msagl.js, written by graph/vendor.mjs) from beside it.
   graph: { files: ["graph.js", "msagl.js", "msagl-LICENSE.txt"], uses: ["CracktroGraph", "graph.js", "msagl.js"] },

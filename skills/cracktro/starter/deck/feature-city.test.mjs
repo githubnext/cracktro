@@ -11,7 +11,7 @@ test("city slide hides its synthetic badge and navigation dots while active", ()
   const element = (tag, attrs = {}, ...children) => ({ tag, attrs, children });
   const window = {
     CracktroDeck: { slide(value) { module = value; } },
-    CracktroCity: {},
+    CracktroRepotown: {},
   };
   const document = {
     currentScript: null,

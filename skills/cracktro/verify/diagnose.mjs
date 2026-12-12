@@ -96,7 +96,7 @@ export function parseCLI(args) {
 }
 
 const CITY_KEYS = ["kind", "state", "script", "type", "match", "city", "ref"];
-/** city [address] [what] [ref] [key=value...] -> { target, query }: a CracktroCity.query() object, or null for a summary. */
+/** city [address] [what] [ref] [key=value...] -> { target, query }: a RepoTown.query() object, or null for a summary. */
 export function cityQuery(args, limit) {
   const [target = null, what, ...rest] = args;
   if (what == null) return { target, query: null };

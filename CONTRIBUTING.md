@@ -34,8 +34,7 @@ the fast suite. The fast runner executes `*.browser.test.mjs` and
 processes do not compete with Chrome or skew benchmark timings.
 
 The CI workflow runs the fast suite on pull requests and pushes to `main`.
-Pushes to `main` also run the [City TLA+ models](#city-protocol-models). The
-separate Performance workflow runs the performance suite only on pushes to
+The separate Performance workflow runs the performance suite only on pushes to
 `main`. The release workflow runs the fast suite. To run one test file directly:
 
 ```bash
@@ -93,38 +92,19 @@ install the linter, the check warns and skips linting. Once installed, lint
 violations and rule test failures still fail the check. The skill and its
 built-in Node tests do not depend on the linter.
 
-## City protocol models
+## Repotown integration
 
-With Java 17+ and the `tla2tools.jar` release pinned in
-[CI](.github/workflows/ci.yml), set `TLA_JAR` to its absolute path. From the
-repository root, run:
+The repository game is maintained in [githubnext/repotown](https://github.com/githubnext/repotown),
+including its protocol models, performance checks and game tests. Cracktro
+consumes the checksum-pinned public browser modules and phone assets, not
+the upstream development tree or standalone server.
+See [repotown.md](skills/cracktro/repotown.md) for provenance, upgrade commands,
+deck migration and the room/participant contract. Run the integration tests here:
 
 ```sh
-node --test skills/cracktro/city/net.test.mjs
-(
-  set -e
-  cd skills/cracktro/city/spec
-  for model in CityReplication CityRoom; do
-    java -Xmx2g -cp "$TLA_JAR" tlc2.TLC -workers 1 -cleanup "$model"
-  done
-)
+node --test skills/cracktro/repotown/repotown.test.mjs
+node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser.test.mjs
 ```
-
-- [CityReplication](skills/cracktro/city/spec/CityReplication.tla) starts after
-  two full Watches. Each client predicts up to two conditional puts or deletes,
-  one outstanding at a time. TLC checks confirmed rows against revision history
-  across delayed deltas, tombstone collection and ack-only responses. Eventual
-  convergence assumes processing and ordered delivery keep making progress
-  (credit eventually returns). The finite workload may terminate.
-- [CityRoom](skills/cracktro/city/spec/CityRoom.tla) checks bound Watch and
-  Transact effects for two participants and sequence numbers 1 and 2, including
-  omitted or mismatched IDs, duplicate requests, reserved events and invalid
-  batches. The room supplies a trusted sender; the model covers one connection
-  lifetime, not authentication, reconnects or transport failures.
-
-These are bounded protocol checks, not verification of the JavaScript. Keep
-the models and `net.test.mjs` aligned with `engine/city/net/`. For a TLC
-counterexample, reproduce the reported action sequence in that test suite.
 
 ## Find the right layer
 
@@ -140,9 +120,9 @@ counterexample, reproduce the reported action sequence in that test suite.
 | Micro-simulators | `skills/cracktro/engine/sim.js`, `engine/sim.proto`, `skills/cracktro/sim.mjs` and `sim-worker.cjs` (Node harness), `skills/cracktro/sim/` (reference models, `fixtures/` test models), `engine/assets/sim/` (starter model) and `skills/cracktro/simulator.md` | Worker transport, model files only (no inline models), JSON wire contract, clock, backpressure, slide lifecycle |
 | Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
 | Kinetic code stories | `skills/cracktro/engine/kinetic.js`, `skills/cracktro/kinetic/` (demo deck, tests, `research.md`) and `skills/cracktro/kinetic.md` | Declarative scenes and beats, FLIP layouts, line diffs and keys, WAAPI timelines, seek and cancel, reduced motion, slide hooks |
-| Live room | `skills/cracktro/room/` (server, activity types in `activity.mjs`, QR encoder, phone page, demo decks, tests), `skills/cracktro/engine/room.js`, `skills/cracktro/engine/quiz.js`, `skills/cracktro/engine/city/net/transport.js`, `skills/cracktro/serve.mjs` (`--room`) and `skills/cracktro/room.md` | Two listeners (loopback presenter API, participant listener), tokens and join codes, rate limits, WebSocket with SSE and long-poll fallbacks, slide sync, server-authoritative activities (quiz, vote, leaderboard: lifecycle, stretched timer deadline, scoring, reset), the pipe that relays opaque frames between the presenter window and participants, presence pill, join dialog and operator toolbar, quiz slides and soundtrack |
+| Live room | `skills/cracktro/room/` (server, activity types in `activity.mjs`, QR encoder, phone page, demo decks, tests, shared `transport.cjs`), `skills/cracktro/engine/room.js`, `skills/cracktro/engine/quiz.js`, `skills/cracktro/serve.mjs` (`--room`) and `skills/cracktro/room.md` | Two listeners (loopback presenter API, participant listener), tokens and join codes, rate limits, WebSocket with SSE and long-poll fallbacks, slide sync, server-authoritative activities (quiz, vote, leaderboard: lifecycle, stretched timer deadline, scoring, reset), the pipe that relays opaque frames between the presenter window and participants, presence pill, join dialog and operator toolbar, quiz slides and soundtrack |
 | Graphs | `skills/cracktro/engine/graph.js`, vendored `engine/msagl.js` (from `graph/vendor.mjs`), `skills/cracktro/graph/`, `skills/cracktro/graph.md` and `skills/cracktro/diagram-layout.md` | Worker-only layout, authoring-time static diagrams (`graph/diagram.mjs`), precompute keys and staleness, SVG/WebGL viewer, skins, MSAGL pins and licenses |
-| Repository city | `skills/cracktro/engine/city/` (modules), `skills/cracktro/engine/city.js` (generated by `node skills/cracktro/city/build.mjs`; `--check` verifies it), `skills/cracktro/engine/city.proto` (server protocol), `skills/cracktro/city/` (bundler, history miner `history.mjs`, for real mode server `real.mjs`, demo deck, tests) and `skills/cracktro/city.md` | Data validation, GitHub references and links, ASCII map definitions with pinned items, deterministic lot layout and street routing, fixed-timestep game world with events, systems, games chosen by id, built in or registered by deck game files (`registerGame`) with NPC scripts, authoritative Web Worker server with predicting client replicas, also served to room participants over the live room pipe (`net/`), WebGL isometric renderer with building prefabs and label/HUD fallback, Octicon signs, mascots, declarative synthesized sound (`sound.js`), history playlists mined from git or GitHub and replayed by a timed player (`playlist.js`), for real mode following a repository live through `serve.mjs --city-read`/`--city-write` (`real.js`, `real.mjs`), a repo picker that starts empty, reopens cities saved in one IndexedDB database per deployment or reads a public repository anonymously (`picker.js`, `saved.js`, `github.js`), theme tokens and slide lifecycle |
+| Repotown integration | `skills/cracktro/engine/repotown.js`, pinned `engine/repotown/` release artifacts, `skills/cracktro/repotown/` and `skills/cracktro/repotown.md` | Thin deck lifecycle adapter, release verification, shared room identity and pipe integration; game implementation and tooling live upstream |
 | Treemaps | `skills/cracktro/engine/treemap.js`, `skills/cracktro/treemap/` and `skills/cracktro/treemap.md` | Hierarchy validation, weighted binary tiling, viewport/detail culling, canvas pan/zoom, branch/history/search navigation and full-screen lifecycle |
 | Skill behavior and authoring rules | `skills/cracktro/SKILL.md` and the linked guide | Agent instructions and deck-authoring expectations |
 

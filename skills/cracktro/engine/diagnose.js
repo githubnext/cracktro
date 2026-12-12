@@ -617,12 +617,13 @@
       const list = root.CracktroSim?.diagnostics?.().instances.filter((/** @type {any} */ s) => s.slide === id) ?? [];
       return list.length ? { simulators: list.map((/** @type {any} */ s) => ({ locator: s.locator, status: s.status, position: s.position, runId: s.runId })) } : {};
     };
-    // Repository city games (engine/city.js) on this slide: one-line game state each; see city() for queries.
+    // Repository city games (repotown/repotown.js) on this slide: one-line game state each; see city() for queries.
     const citiesOn = (/** @type {number} */ index) => {
-      const C = root.CracktroCity;
+      const C = root.RepoTown;
       if (typeof C?.diagnostics !== "function") return [];
       const s = slideOf(index);
-      return C.diagnostics({ slide: s.id, within: s.el }).cities;
+      const hosts = root.CracktroRepotown?.backdropHosts(s.el) ?? [];
+      return [s.el, ...hosts].flatMap(within => C.diagnostics({ within }).cities);
     };
     const cities = (/** @type {number} */ index) => {
       const list = citiesOn(index);
@@ -1096,18 +1097,18 @@
     /**
      * Game state of the repository cities on a slide. With an address, seeks it first (so city(<slide>@2) reads the
      * game after step 2) and waits for the city to mount; with a live city id, reads that city as it is; with nothing,
-     * lists every live city. query is a CracktroCity.query() object ({ what: "npcs" }, { what: "entity", ref: "#12" }, …).
+     * lists every live city. query is a RepoTown.query() object ({ what: "npcs" }, { what: "entity", ref: "#12" }, …).
      * @param {string} [target] @param {any} [query] @param {any} [advance] Optional City time travel increment before querying.
      */
     const city = async (target, query, advance) => {
-      const C = root.CracktroCity;
+      const C = root.RepoTown;
       const read = (/** @type {string | null} */ id) => {
         // Seeking can load the city engine for the first time.
-        const engine = root.CracktroCity;
+        const engine = root.RepoTown;
         if (advance != null) engine.advanceTime(id, advance);
         return engine.query(id, query ?? { what: "state" });
       };
-      const none = "this page has no repository city; load engine/city.js and open a city slide";
+      const none = "this page has no repository city; load the repotown.js adapter and open a game slide";
       if (target == null || target === "") {
         if (typeof C?.diagnostics !== "function") return { cities: [], hint: none };
         return query || advance != null ? read(query?.city ?? null) : C.diagnostics();
@@ -1120,7 +1121,7 @@
       /** @type {any[]} */
       let found = [];
       for (const until = Date.now() + 5000; Date.now() < until; await new Promise(r => setTimeout(r, 50))) if ((found = citiesOn(at.index)).length) break;
-      if (!found.length) return { address: at.address, cities: [], hint: typeof C?.diagnostics === "function" ? `no live city on slide ${at.slide}` : none };
+      if (!found.length) return { address: at.address, cities: [], hint: typeof root.RepoTown?.diagnostics === "function" ? `no live city on slide ${at.slide}` : none };
       if (!query && advance == null) return { address: at.address, cities: found };
       const id = query?.city ?? found[0].id;
       if (!found.some(c => c.id === id)) throw new Error(`No city ${id} on slide ${at.slide}; cities: ${found.map(c => c.id).join(", ")}`);

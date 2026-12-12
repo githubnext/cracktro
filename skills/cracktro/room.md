@@ -2,7 +2,7 @@
 
 Audience members join from their phones, follow the slides and take part in
 live quizzes, unscored votes, a cumulative leaderboard and
-[City simulations](city.md#through-the-live-room) while the presenter's deck
+[Repotown games](repotown.md#shared-rooms-and-participants) while the presenter's deck
 reads the room live. Everything runs in
 Node.js from `serve.mjs`, with no dependencies and no external service.
 
@@ -334,10 +334,10 @@ The pipe lets deck code, such as a game server, exchange messages with phones
 over the connections the room already holds open: the presenter's event stream
 and each participant's `/api/events` stream. It relays opaque string frames on
 named channels and never reads them, so any protocol can ride on it. The
-[city engine](city.md#server-and-clients) uses it to serve participants from
+[Repotown release](repotown.md) uses it to serve participants from
 the presenter window.
 
-The presenter, phone page and City clients prefer **WebSocket** (`ws:` on
+The presenter, phone page and Repotown clients prefer **WebSocket** (`ws:` on
 HTTP, `wss:` on HTTPS). Join and leave still use HTTP. If a socket cannot be
 established, the clients try **server-sent events (SSE)**, then **HTTP long
 polling** if the event stream is unavailable or buffered. Both HTTP modes
@@ -383,9 +383,12 @@ link.close();
 - **Participant side.** A phone or custom client opens
   `GET /api/events?pipe=<channels>` and receives `event: pipe` messages
   `{ ch, data: [frames] }`, or `{ ch, closed: true }` when the owner goes away.
-  The built-in phone subscribes to `city-play`; on this reserved channel
-  `{ ch, open: true }` announces an active City slide, including to late joiners.
-  **Play City** creates a temporary actor for that participant ID. The
+  `{ ch, open: true }` announces an owned channel, including to late joiners.
+  The built-in phone subscribes to Repotown's upstream `city-play` channel.
+  **Play Repotown** opens the release-owned controls on this same listener,
+  reusing the participant credential, not creating another room or identity.
+  Use the back link to return to quizzes, votes and scores. Joining a game
+  creates a temporary actor for that participant ID. The
   presenter uses the room roster for its GitHub photo or anonymous mascot,
   not an identity or avatar supplied by a game command.
   It sends with `POST /api/send` and `{ ch, data: [frames] }` (1-64 strings,
@@ -447,8 +450,8 @@ link.close();
 - **Participants.** Each participant gets a random token, and the server
   stores only its SHA-256 digest. Usernames must match GitHub's login syntax
   (1-39 letters, digits or single inner hyphens; a leading `@` is dropped).
-  Pipe owners must validate participant data separately. City shows comments
-  and steering messages as plain text; set `players: false` on a City slide
+  Pipe owners must validate participant data separately. Repotown shows comments
+  and steering messages as plain text; set `players: false` on a Repotown slide
   to turn off participant control. Avatar URLs are built by the
   server from the validated login, never taken from phones. Duplicate
   usernames are refused, except the anonymous `mona` and `ducky`.

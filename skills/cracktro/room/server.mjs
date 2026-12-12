@@ -8,7 +8,7 @@ import { ACTIVITIES, ACTIVITY_ID, ACTIVITY_LIMITS } from "./activity.mjs";
 import { CSS, HTML, JS } from "./phone/page.mjs";
 import { encodeQR, qrPath } from "./qr.mjs";
 import { acceptSocket } from "./socket.mjs";
-import roomTransport from "../engine/city/net/transport.js";
+import roomTransport from "./transport.cjs";
 
 export const LIMITS = Object.freeze({
   body: 1024, commandBody: 8192, activities: 200, slideTitle: 120,
@@ -116,9 +116,9 @@ function limiter(burst, rate, now, cap = 10_000) {
  * `{ login, type }` with the canonical login, to null when no such user exists, and rejects when GitHub can't be asked.
  * serve.mjs passes room/github.mjs, which asks `gh api`; without it, such joins get 503. `mascots` maps ANONYMOUS
  * names to their JPEG bytes, served to phones at /avatars/<name>.jpg (serve.mjs reads them; this server never does).
- * @param {{ join: string, max?: number, now?: () => number, lookup?: ((login: string) => Promise<{ login: string, type?: string } | null>) | null, mascots?: Record<string, Buffer> }} options
+ * @param {{ join: string, max?: number, now?: () => number, lookup?: ((login: string) => Promise<{ login: string, type?: string } | null>) | null, mascots?: Record<string, Buffer>, assets?: Map<string, [Buffer, string]> }} options
  */
-export function createRoom({ join, max = 500, now = Date.now, lookup = null, mascots = {} } = {}) {
+export function createRoom({ join, max = 500, now = Date.now, lookup = null, mascots = {}, assets = new Map() } = {}) {
   if (!Number.isInteger(max) || max < 1 || max > LIMITS.maxParticipants) {
     throw new Error(`--room-max must be an integer from 1 to ${LIMITS.maxParticipants}`);
   }
@@ -517,7 +517,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
         participantStreamCount--;
         for (const ch of pipes || []) if (!listening(who, ch)) owners.get(ch) && send(owners.get(ch), pipeEvent({ ch, from: who.id, closed: true }));
       }, pipes);
-      if (pipes?.has("city-play") && owners.has("city-play")) send(res, pipeEvent({ ch: "city-play", open: true }));
+      for (const ch of pipes || []) if (owners.has(ch)) send(res, pipeEvent({ ch, open: true }));
       return;
     }
     if (presenterStreams.size >= LIMITS.presenterStreams) throw fail(429, "Too many presenter streams");
@@ -525,10 +525,8 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     stream(res, presenterStreams, presenterView(), () => release(res), pipes, LIMITS.pipeBody);
     for (const ch of pipes || []) {
       owners.set(ch, res);
-      if (ch === "city-play") {
-        const event = pipeEvent({ ch, open: true });
-        for (const who of participants.values()) for (const s of who.streams) if (subscribed.get(s)?.has(ch)) send(s, event);
-      }
+      const event = pipeEvent({ ch, open: true });
+      for (const who of participants.values()) for (const s of who.streams) if (subscribed.get(s)?.has(ch)) send(s, event);
     }
   }
 
@@ -674,7 +672,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
           res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": mascot.length, "Cache-Control": "public, max-age=86400" });
           return res.end(req.method === "HEAD" ? undefined : mascot);
         }
-        const asset = STATIC.get(path);
+        const asset = STATIC.get(path) ?? assets.get(path);
         if (asset) {
           const [data, type] = asset;
           res.writeHead(200, { "Content-Type": type, "Content-Length": data.length });
@@ -806,9 +804,9 @@ export function parseRoomURL(value) {
  * Starts the participant listener. `tls` holds the PEM certificate and key contents (serve.mjs reads the
  * --room-cert/--room-key files); the room server itself never touches the file system.
  * `lookup` and `mascots` are createRoom's GitHub username lookup and anonymous avatars.
- * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any, mascots?: Record<string, Buffer> }} options
+ * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any, mascots?: Record<string, Buffer>, assets?: Map<string, [Buffer, string]>, now?: () => number }} options
  */
-export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null, mascots = {}, now } = {}) {
+export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null, mascots = {}, assets, now } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--room-port must be an integer from 0 to 65535");
   if (tls && !(tls.cert && tls.key)) throw new Error("--room-cert and --room-key must be used together");
   const publicURL = url === undefined ? undefined : parseRoomURL(url);
@@ -844,7 +842,7 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
   if (publicURL) hosts.add(publicURL.host);
   const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
   // `now` (tests): the room's clock for rate limits and activity timers
-  room = createRoom({ join, max, lookup, mascots, ...(now ? { now } : {}) });
+  room = createRoom({ join, max, lookup, mascots, assets, ...(now ? { now } : {}) });
   server.on("upgrade", (req, socket, head) => {
     if (!hosts.has((req.headers.host || "").toLowerCase())) return socket.destroy();
     room.upgrade(req, socket, head, false, origin(req));

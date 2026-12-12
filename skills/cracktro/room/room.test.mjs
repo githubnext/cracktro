@@ -9,7 +9,7 @@ import { request } from "node:http";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { startPreview } from "../serve.mjs";
-import roomTransport from "../engine/city/net/transport.js";
+import roomTransport from "./transport.cjs";
 import { CODE, LIMITS, createRoom, normalizeCode, normalizeLogin, startRoom } from "./server.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -260,7 +260,7 @@ async function events(url, headers) {
 }
 
 test("phones discover City whether they join before or after the slide opens", { timeout: 10000 }, async () => {
-  const preview = await startPreview({ cwd: ROOT, dir: "city/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
   const open = [];
   try {
     const { room, join } = preview.room;
@@ -303,11 +303,15 @@ for (const mode of ["WebSocket", "SSE", "long poll"]) {
     async function pipe(reader) {
       let buffer = "";
       for (;;) {
+        let match;
+        while ((match = /event: pipe\ndata: (.+)\n\n/.exec(buffer))) {
+          const event = JSON.parse(match[1]);
+          if (!event.open) return event;
+          buffer = buffer.slice(match.index + match[0].length);
+        }
         const { value, done } = await reader.read();
         assert.ok(!done);
         buffer += value;
-        const match = /event: pipe\ndata: (.+)\n\n/.exec(buffer);
-        if (match) return JSON.parse(match[1]);
       }
     }
     try {
@@ -362,6 +366,7 @@ test("the pipe relays frames between the presenter window that owns a channel an
     const owner = await events(`${new URL("events", api)}?pipe=city`, host);
     open.push(owner);
     await owner.next();
+    assert.deepEqual(await mine.pipe(), { ch: "city", open: true });
     assert.equal((await events(`${new URL("events", api)}?pipe=city`, host)).status, 409, "one presenter stream owns a channel");
     assert.equal((await events(`${new URL("events", api)}?pipe=City`, host)).status, 400);
 
@@ -381,6 +386,7 @@ test("the pipe relays frames between the presenter window that owns a channel an
     const again = await events(`${phone}/api/events?pipe=city`, as);
     open.push(again);
     await again.next();
+    assert.deepEqual(await again.pipe(), { ch: "city", open: true });
     owner.close();
     assert.deepEqual(await again.pipe(), { ch: "city", closed: true }, "participants learn the owner is gone");
 
