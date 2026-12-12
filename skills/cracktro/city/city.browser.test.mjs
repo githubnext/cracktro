@@ -399,6 +399,26 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     })()`);
     assert.ok(workflowLot, "a free lot in the agentic workflows district is on screen");
     assert.deepEqual(built, { keyed: true, escaped: true, opened: true, factory: true, placed: true });
+    // Clicking a vital sign lists its buildings; choosing one selects it and centres the view on its lot.
+    const chipAt = await evaluate(`(() => { demoViewer.fit(); const r = demoViewer.el.querySelector('.ccity-stats [data-pick="issues"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...chipAt });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...chipAt, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...chipAt, button: "left", clickCount: 1 });
+    const picker = await evaluate(`(() => {
+      const el = demoViewer.el, menu = el.querySelector(".ccity-pick"), chip = el.querySelector('.ccity-stats [data-pick="issues"]');
+      const open = demoViewer.model.entities.filter(e => e.kind === "issue" && e.state === "open").map(e => e.id);
+      const items = [...menu.querySelectorAll("button[data-id]")], target = items[items.length - 1];
+      const out = { open: !menu.hidden && demoViewer.pickingVital() === "issues", expanded: chip.getAttribute("aria-expanded"), heading: menu.querySelector(".ccity-build-head").textContent,
+        items: items.map(b => b.dataset.id).join() === open.join(), focused: menu.contains(document.activeElement) };
+      const key = k => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+      key("Escape"); out.escaped = menu.hidden && document.activeElement === el.querySelector('.ccity-stats [data-pick="issues"]');
+      demoViewer.pickVital("issues"); menu.querySelector('button[data-id="' + target.dataset.id + '"]').click();
+      const lot = demoViewer.layout.lots.get(target.dataset.id), cam = demoViewer.camera();
+      Object.assign(out, { chosen: menu.hidden, selected: el.querySelector('.ccity-sr button[data-id="' + target.dataset.id + '"]').getAttribute("aria-pressed"),
+        centred: Math.hypot(cam.x - lot.x, cam.z - lot.z) < 1e-6, nothing: demoViewer.model.entities.some(e => e.kind === "run" && e.state === "failure") || !demoViewer.pickVital("failing") });
+      return out;
+    })()`);
+    assert.deepEqual(picker, { open: true, expanded: "true", heading: "Open issues", items: true, focused: true, escaped: true, chosen: true, selected: "true", centred: true, nothing: true });
     // Clicking an issue's plot reopens the permit to edit it: prefilled, with a state, and saved in place.
     const plot = await evaluate(`(() => {
       const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
