@@ -9,6 +9,7 @@ const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
+const { resolveRef } = require("./refs.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
@@ -97,6 +98,9 @@ function createWorld(state, gameInput) {
   }
 
   // ----- NPCs -----
+  // Ids and GitHub references ("#12", "owner/repo#7", issue or pull request URLs) name the same buildings.
+  const resolve = ref => (ref == null ? null : resolveRef(model, ref));
+  const idOf = ref => resolve(ref)?.id ?? String(ref);
   const standAt = id => { const lot = plan.lots.get(id); return lot && doorOf(lot, { x: 1, z: 0 }); };
   function crash(n, r, err) {
     r.stopped = true; r.iter = null; r.wait = null; endWalk(n, r, false);
@@ -121,8 +125,8 @@ function createWorld(state, gameInput) {
       random: () => rng(),
       pick: list => (list && list.length ? list[Math.floor(rng() * list.length)] : undefined),
       chance: p => rng() < p,
-      get: id => model.byId.get(String(id)) || null,
-      lot: id => plan.lots.get(String(id)) || null,
+      get: ref => resolve(ref),
+      lot: ref => plan.lots.get(idOf(ref)) || null,
       find(filter) {
         if (filter == null) return model.entities.slice();
         if (typeof filter === "function") return model.entities.filter(filter);
@@ -143,14 +147,15 @@ function createWorld(state, gameInput) {
         let at;
         if (isObject(target) && Number.isFinite(target.x) && Number.isFinite(target.z)) { at = { x: target.x, z: target.z }; n.lot = null; }
         else {
-          at = standAt(String(target));
+          const id = idOf(target);
+          at = standAt(id);
           if (!at) fail(`place: unknown lot ${target}`);
-          n.lot = String(target);
+          n.lot = id;
         }
         n.x = n.px = at.x; n.z = n.pz = at.z;
       },
       walkTo(target) {
-        const id = String(target), to = plan.lots.get(id), job = { result: undefined };
+        const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
         endWalk(n, r, false);
         if (!to) job.result = false;
         else if (n.lot === id) job.result = true;
@@ -332,6 +337,7 @@ function createWorld(state, gameInput) {
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
     npc: id => npcs.get(String(id)) || null,
+    resolve,
     random: () => rng(),
     step() { step(); return world; },
     advance, update, on, emit,

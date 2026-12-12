@@ -81,6 +81,7 @@ const { HALL, ENGINES, AVATARS } = require("./catalog.js");
 const { normalize, summarize } = require("./model.js");
 const { layout, route } = require("./layout.js");
 const { defineMap } = require("./map.js");
+const { parseRef, resolveRef } = require("./refs.js");
 const { createWorld, defineGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { view } = require("./view.js");
@@ -88,7 +89,7 @@ const { slide } = require("./slide.js");
 
 module.exports = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, defineGame, createWorld,
+  defineMap, defineGame, createWorld, parseRef, resolveRef,
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
 };
 };
@@ -102,6 +103,7 @@ const { fail } = require("./util.js");
 const { HALL, KINDS } = require("./catalog.js");
 const { normalize } = require("./model.js");
 const { defineMap, DEFAULT_MAP } = require("./map.js");
+const { resolveRef } = require("./refs.js");
 
 const PITCH = 3;
 const roadAt = k => PITCH * k - 1.5;
@@ -110,7 +112,8 @@ const lotOf = (e, bx, bz, slot) => ({ id: e.id, kind: e.kind, bx, bz, slot, x: P
 
 /**
  * Assigns every building a lot. Pass the previous layout to keep surviving buildings where they were, and a map
- * definition (see defineMap) to pre-zone districts and reserve terrain; the previous layout's map is the default.
+ * definition (see defineMap) to pre-zone districts, pin GitHub items to blocks and reserve terrain; the previous
+ * layout's map is the default. Pinned items always take their block, which no other building may use.
  * Returns { lots, blocks, bounds, terrain, map }.
  */
 function layout(model, previous, map) {
@@ -122,11 +125,24 @@ function layout(model, previous, map) {
   lots.set(HALL, { id: HALL, kind: "hall", bx: 0, bz: 0, slot: -1, x: 0, z: 0 });
   // Zoned map cells are empty blocks from the start, so their district fills them before it sprawls.
   for (const [key, kind] of zoned) { const [bx, bz] = key.split(",").map(Number); blocks.set(key, { kind, bx, bz, slots: [null, null, null, null] }); }
+  // Pinned blocks hold exactly the items their map cell names; the first resolved item sets the block's district.
+  const pinnedIds = new Set();
+  for (const [key, refs] of map.pinned) {
+    const [bx, bz] = key.split(",").map(Number);
+    let block = null;
+    for (const ref of refs) {
+      const e = resolveRef(model, ref);
+      if (!e || !KINDS.includes(e.kind) || pinnedIds.has(e.id) || (block && block.kind !== e.kind)) continue;
+      if (!block) { block = { kind: e.kind, bx, bz, slots: [null, null, null, null], pinned: true }; blocks.set(key, block); }
+      const slot = block.slots.indexOf(null);
+      block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
+    }
+  }
   const pending = { issue: [], pull: [], run: [], agent: [] };
   for (const e of model.entities) {
-    if (e.kind === "hall") continue;
+    if (e.kind === "hall" || pinnedIds.has(e.id)) continue;
     const old = previous?.lots?.get(e.id);
-    if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz))) {
+    if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz)) && !map.pinned.has(keyOf(old.bx, old.bz))) {
       const key = keyOf(old.bx, old.bz);
       if (!blocks.has(key)) blocks.set(key, { kind: e.kind, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
       const block = blocks.get(key);
@@ -137,7 +153,7 @@ function layout(model, previous, map) {
     pending[e.kind].push(e);
   }
   // Keep the previous zoning so new buildings move into their district's empty lots before it sprawls.
-  if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
+  if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
   const cost = (bx, bz, kind) => Math.hypot(bx, bz) - 0.5 * (bx * zones[kind][0] + bz * zones[kind][1]) / Math.hypot(zones[kind][0], zones[kind][1]);
   const total = Object.values(pending).reduce((n, list) => n + Math.ceil(list.length / 4), 0) + blocks.size + terrain.size;
   const e0 = map.extent;
@@ -145,14 +161,14 @@ function layout(model, previous, map) {
   const better = (a, b) => a.c < b.c - 1e-9 || (Math.abs(a.c - b.c) <= 1e-9 && (a.bz < b.bz || (a.bz === b.bz && a.bx < b.bx)));
   const placeOne = (kind, e) => {
     let best = null;
-    for (const b of blocks.values()) if (b.kind === kind && b.slots.includes(null)) {
+    for (const b of blocks.values()) if (b.kind === kind && !b.pinned && b.slots.includes(null)) {
       const candidate = { c: cost(b.bx, b.bz, kind), bx: b.bx, bz: b.bz, block: b };
       if (!best || better(candidate, best)) best = candidate;
     }
     if (!best) {
       for (let bz = -radius; bz <= radius; bz++) for (let bx = -radius; bx <= radius; bx++) {
         const key = keyOf(bx, bz);
-        if (blocks.has(key) || terrain.has(key)) continue;
+        if (blocks.has(key) || terrain.has(key) || map.pinned.has(key)) continue;
         const candidate = { c: cost(bx, bz, kind), bx, bz, block: null };
         if (!best || better(candidate, best)) best = candidate;
       }
@@ -237,6 +253,7 @@ module.exports = { PITCH, roadAt, keyOf, layout, route, routeBetween, doorOf, le
 defs["./map.js"] = function (module, exports, require) {
 // Map definitions: an ASCII block grid plus a legend that pre-zones districts and places terrain, as in tile-based sims.
 // One character is one city block (2 x 2 lots between roads). "H" marks the town hall, which is always block (0, 0).
+// Pins name real GitHub items ("#12", "owner/repo#7" or a URL) so a block always shows those issues or pull requests.
 "use strict";
 
 const { fail, isObject } = require("./util.js");
@@ -246,6 +263,7 @@ const TERRAIN = ["park", "water", "plaza"];
 const TILES = ["hall", ...KINDS, ...TERRAIN, "open"];
 const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", "*": "park", "~": "water", "=": "plaza", ".": "open" };
 const MAX_SIDE = 64;
+const MAX_PINS = 4;
 const maps = new WeakSet();
 const keyOf = (bx, bz) => `${bx},${bz}`;
 
@@ -256,8 +274,9 @@ function rowsOf(grid) {
 }
 
 /**
- * Validates a map definition and returns a frozen map for layout(): { zoned, terrain, extent, zones, districts, ring }.
- * zoned and terrain map "bx,bz" block keys to a district kind or a terrain type; extent is the grid's block bounds.
+ * Validates a map definition and returns a frozen map for layout(): { zoned, terrain, pinned, extent, zones, districts, ring }.
+ * zoned and terrain map "bx,bz" block keys to a district kind or a terrain type, pinned maps them to up to four
+ * references (entity ids or GitHub references, resolved by layout), and extent is the grid's block bounds.
  */
 function defineMap(input = {}) {
   if (maps.has(input)) return input;
@@ -271,7 +290,19 @@ function defineMap(input = {}) {
       legend[ch] = tile;
     }
   }
-  const zoned = new Map(), terrain = new Map();
+  const pins = {};
+  if (input.pins != null) {
+    if (!isObject(input.pins)) fail("map.pins must be an object");
+    for (const [ch, value] of Object.entries(input.pins)) {
+      if ([...ch].length !== 1) fail(`map.pins key ${JSON.stringify(ch)} must be one character`);
+      if (legend[ch]) fail(`map.pins ${JSON.stringify(ch)} is already the ${legend[ch]} tile`);
+      const refs = Array.isArray(value) ? value : [value];
+      if (!refs.length || refs.length > MAX_PINS) fail(`map.pins ${JSON.stringify(ch)} must name 1 to ${MAX_PINS} references`);
+      pins[ch] = refs.map(ref => (typeof ref === "string" || typeof ref === "number") && String(ref).trim() && String(ref).length <= 200
+        ? String(ref).trim() : fail(`map.pins ${JSON.stringify(ch)} has an invalid reference ${JSON.stringify(ref)}`));
+    }
+  }
+  const zoned = new Map(), terrain = new Map(), pinned = new Map();
   let extent = null;
   if (input.grid != null) {
     const rows = rowsOf(input.grid).map(row => [...row]);
@@ -280,7 +311,7 @@ function defineMap(input = {}) {
     const halls = [];
     rows.forEach((row, z) => row.forEach((ch, x) => {
       const tile = legend[ch];
-      if (!tile) fail(`map.grid row ${z + 1} column ${x + 1} has unknown tile ${JSON.stringify(ch)}`);
+      if (!tile && !pins[ch]) fail(`map.grid row ${z + 1} column ${x + 1} has unknown tile ${JSON.stringify(ch)}`);
       if (tile === "hall") halls.push([x, z]);
     }));
     if (halls.length !== 1) fail("map.grid needs exactly one town hall cell (H)");
@@ -288,7 +319,8 @@ function defineMap(input = {}) {
     extent = { minBx: -hx, maxBx: Math.max(...rows.map(r => r.length)) - 1 - hx, minBz: -hz, maxBz: rows.length - 1 - hz };
     rows.forEach((row, z) => row.forEach((ch, x) => {
       const tile = legend[ch], key = keyOf(x - hx, z - hz);
-      if (KINDS.includes(tile)) zoned.set(key, tile);
+      if (pins[ch]) pinned.set(key, pins[ch]);
+      else if (KINDS.includes(tile)) zoned.set(key, tile);
       else if (TERRAIN.includes(tile)) terrain.set(key, tile);
     }));
   }
@@ -312,7 +344,7 @@ function defineMap(input = {}) {
   }
   const ring = input.ring ?? 1;
   if (!Number.isInteger(ring) || ring < 0 || ring > 4) fail("map.ring must be an integer from 0 to 4");
-  const map = Object.freeze({ zoned, terrain, extent, zones: Object.freeze(zones), districts: Object.freeze(districts), ring });
+  const map = Object.freeze({ zoned, terrain, pinned, extent, zones: Object.freeze(zones), districts: Object.freeze(districts), ring });
   maps.add(map);
   return map;
 }
@@ -327,11 +359,18 @@ defs["./model.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail, text, oneOf, link } = require("./util.js");
+const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
-/** Validates a repository state and returns { name, branch, entities, people, flows, events, byId }. */
+/**
+ * Validates a repository state and returns { name, repo, host, url, branch, entities, people, flows, events, byId }.
+ * Entities with a number link back to GitHub; closes, for, visits and flow ends accept ids or GitHub references.
+ */
 function normalize(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) fail("state must be an object");
+  const name = text(input.name, "name", 100) || "repository";
+  const repo = REPO.test(name) ? name : "";
+  const host = input.host === false ? "" : (link(input.host ?? "https://github.com", "host") || "https://github.com").replace(/\/+$/, "");
   const byId = new Map(), entities = [], people = [], flows = [], events = [];
   const list = key => {
     const value = input[key];
@@ -345,6 +384,20 @@ function normalize(input) {
     if ((typeof id !== "string" && typeof id !== "number") || String(id).trim() === "") fail(`${where} needs an id`);
     return String(id).trim().slice(0, 120);
   };
+  // GitHub identity: an optional issue, pull request or run number, and the owning repository when it is not this one.
+  const github = (o, where) => {
+    let number = 0;
+    if (o.number != null) {
+      number = Number(o.number);
+      if (!Number.isSafeInteger(number) || number < 1) fail(`${where}: number must be a positive integer`);
+    }
+    let owner = "";
+    if (o.repo != null) {
+      if (typeof o.repo !== "string" || !REPO.test(o.repo)) fail(`${where}: repo must look like owner/name`);
+      if (o.repo.toLowerCase() !== repo.toLowerCase()) owner = o.repo;
+    }
+    return { number, repo: owner };
+  };
   const add = item => {
     if (byId.has(item.id)) fail(item.id === HALL ? `id "${HALL}" is reserved for the default branch` : `duplicate id ${item.id}`);
     byId.set(item.id, item);
@@ -353,12 +406,12 @@ function normalize(input) {
   };
   const branch = input.branch ?? {};
   if (typeof branch !== "object") fail("branch must be an object");
-  add({ id: HALL, kind: "hall", label: text(branch.name, "branch.name", 80) || "main", state: oneOf(branch.status ?? "pending", BRANCH_STATES, "branch.status"), url: link(branch.url, "branch.url") });
+  add({ id: HALL, kind: "hall", label: text(branch.name, "branch.name", 80) || "main", state: oneOf(branch.status ?? "pending", BRANCH_STATES, "branch.status"), url: link(branch.url, "branch.url"), number: 0, repo: "" });
   list("issues").forEach((o, i) => {
     const id = idOf(o, `issues[${i}]`), where = `issue ${id}`;
     const labels = o.labels == null ? [] : Array.isArray(o.labels) ? o.labels.slice(0, 8).map((l, j) => text(l, `${where} labels[${j}]`, 40)) : fail(`${where}: labels must be an array`);
     add({ id, kind: "issue", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.issue, `${where} state`), labels,
-      assignee: o.assignee == null ? "" : oneOf(o.assignee, [...AVATARS, ...ENGINES], `${where} assignee`), url: link(o.url, `${where} url`) });
+      assignee: o.assignee == null ? "" : oneOf(o.assignee, [...AVATARS, ...ENGINES], `${where} assignee`), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("pulls").forEach((o, i) => {
     const id = idOf(o, `pulls[${i}]`), where = `pull ${id}`;
@@ -366,17 +419,17 @@ function normalize(input) {
     if (!Number.isFinite(size) || size < 0) fail(`${where}: size must be a non-negative number of changed lines`);
     add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size,
       checks: o.checks == null ? "" : oneOf(o.checks, CHECKS, `${where} checks`), review: o.review == null ? "" : oneOf(o.review, REVIEWS, `${where} review`),
-      author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), url: link(o.url, `${where} url`) });
+      author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("runs").forEach((o, i) => {
     const id = idOf(o, `runs[${i}]`), where = `run ${id}`;
     add({ id, kind: "run", label: text(o.name, `${where} name`) || id, state: oneOf(o.status ?? "queued", STATES.run, `${where} status`),
-      for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`) });
+      for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("agents").forEach((o, i) => {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
     add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: oneOf(o.engine, ENGINES, `${where} engine`),
-      state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`) });
+      state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
@@ -386,23 +439,36 @@ function normalize(input) {
       script: o.script == null ? "" : text(o.script, `${where} script`, 40) };
     add(person); people.push(person);
   });
+  const seen = new Map();
+  for (const e of entities) {
+    e.url = urlOf(e, host, repo); e.ref = refOf(e, repo);
+    if (!e.number) continue;
+    const key = `${(e.repo || repo).toLowerCase()}${e.kind === "issue" || e.kind === "pull" ? "#" : " run "}${e.number}`;
+    if (seen.has(key)) fail(`${e.kind} ${e.id} and ${seen.get(key)} are both ${e.ref}`);
+    seen.set(key, `${e.kind} ${e.id}`);
+  }
+  const scope = { byId, entities, repo };
   const ref = (value, kinds, where) => {
-    if (!value) return;
-    const target = byId.get(value);
+    if (!value) return "";
+    const target = resolveRef(scope, value);
     if (!target || !kinds.includes(target.kind)) fail(`${where} references unknown ${kinds.join(" or ")} ${value}`);
+    return target.id;
   };
   for (const e of entities) {
-    if (e.kind === "pull") ref(e.closes, ["issue"], `pull ${e.id} closes`);
-    if (e.kind === "run") ref(e.for, ["pull", "hall"], `run ${e.id} for`);
-    if (e.kind === "agent") ref(e.for, ["issue", "pull"], `agent ${e.id} for`);
+    if (e.kind === "pull") e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`);
+    if (e.kind === "run") e.for = ref(e.for, ["pull", "hall"], `run ${e.id} for`);
+    if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull"], `agent ${e.id} for`);
   }
-  for (const p of people) for (const v of p.visits) ref(v, ["hall", ...KINDS], `person ${p.id} visits`);
+  for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS], `person ${p.id} visits`));
   list("flows").forEach((o, i) => {
     if (!o || typeof o !== "object") fail(`flows[${i}] must be an object`);
     if (flows.length >= MAX_FLOWS) fail(`more than ${MAX_FLOWS} flows`);
-    const from = String(o.from ?? ""), to = String(o.to ?? "");
-    if (!byId.has(from)) fail(`flows[${i}] from references unknown id ${from}`);
-    if (!byId.has(to)) fail(`flows[${i}] to references unknown id ${to}`);
+    const end = (value, side) => {
+      const raw = String(value ?? ""), target = resolveRef(scope, raw);
+      if (!target) fail(`flows[${i}] ${side} references unknown id ${raw}`);
+      return target.id;
+    };
+    const from = end(o.from, "from"), to = end(o.to, "to");
     if (from === to) fail(`flows[${i}] loops on ${from}`);
     flows.push({ from, to, label: text(o.label, `flows[${i}] label`, 60), active: o.active !== false });
   });
@@ -411,7 +477,7 @@ function normalize(input) {
     const value = text(o.text, `events[${i}] text`, 140);
     if (value) events.push({ time: text(o.time, `events[${i}] time`, 40), text: value });
   });
-  return { name: text(input.name, "name", 100) || "repository", branch: byId.get(HALL), entities, people, flows, events, byId };
+  return { name, repo, host, url: repo && host ? `${host}/${repo}` : "", branch: byId.get(HALL), entities, people, flows, events, byId };
 }
 
 /** Counts for the HUD and the screen-reader summary. */
@@ -490,6 +556,68 @@ const OCTICONS = {
 };
 
 module.exports = { OCTICONS };
+};
+
+defs["./refs.js"] = function (module, exports, require) {
+// GitHub references: link entities back to github.com (or GitHub Enterprise) and resolve "#12", "owner/repo#12" or a
+// GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls and runs.
+"use strict";
+
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const URL_PATH = /^https?:\/\/[^/?#]+\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/(issues|pull|actions\/runs)\/(\d+))?\/?(?:[?#].*)?$/i;
+const KIND_OF_PATH = { issues: ["issue"], pull: ["pull"], "actions/runs": ["run", "agent"] };
+
+/**
+ * Parses a reference: "#12" and "owner/repo#12" name an issue or pull request; an issue, pull request or Actions run
+ * URL names that item, and a repository URL names its default branch (the town hall). Anything else is an entity id.
+ * Returns { repo, number, kinds } or { id }.
+ */
+function parseRef(value) {
+  const s = String(value).trim();
+  let m = /^#(\d+)$/.exec(s);
+  if (m) return { repo: "", number: Number(m[1]), kinds: ["issue", "pull"] };
+  m = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)$/.exec(s);
+  if (m) return { repo: m[1].toLowerCase(), number: Number(m[2]), kinds: ["issue", "pull"] };
+  m = URL_PATH.exec(s);
+  if (m) return m[2] ? { repo: m[1].toLowerCase(), number: Number(m[3]), kinds: KIND_OF_PATH[m[2].toLowerCase()] } : { repo: m[1].toLowerCase(), number: 0, kinds: ["hall"] };
+  return { id: s };
+}
+
+/** Finds the entity a reference names in a normalized model: an exact id first, then a GitHub reference. */
+function resolveRef(model, value) {
+  if (value == null || value === "") return null;
+  const exact = model.byId.get(String(value));
+  if (exact) return exact;
+  const ref = parseRef(value);
+  if (ref.id != null) return null;
+  const repo = ref.repo || model.repo.toLowerCase();
+  if (!repo) return null;
+  for (const e of model.entities) {
+    if (!ref.kinds.includes(e.kind) || (e.repo || model.repo).toLowerCase() !== repo) continue;
+    if (e.kind === "hall" ? ref.number === 0 : e.number === ref.number) return e;
+  }
+  return null;
+}
+
+/** The GitHub URL of an entity: its own url, else one derived from host, repository and number. */
+function urlOf(e, host, repo) {
+  if (e.url) return e.url;
+  repo = e.repo || repo;
+  if (!host || !repo) return "";
+  const base = `${host}/${repo}`;
+  if (e.kind === "hall") return e.label ? `${base}/tree/${e.label.split("/").map(encodeURIComponent).join("/")}` : base;
+  if (!e.number) return "";
+  return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : "actions/runs"}/${e.number}`;
+}
+
+/** The short label of a reference: "#12" in the city's repository, "owner/repo#12" elsewhere, "run 123" for runs. */
+function refOf(e, repo) {
+  if (!e.number) return "";
+  if (e.kind === "issue" || e.kind === "pull") return `${e.repo && e.repo !== repo ? e.repo : ""}#${e.number}`;
+  return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}run ${e.number}`;
+}
+
+module.exports = { REPO, parseRef, resolveRef, urlOf, refOf };
 };
 
 defs["./render/atlas.js"] = function (module, exports, require) {
@@ -776,6 +904,7 @@ const CSS = `
 .ccity-pill{padding:2px 8px;border-radius:999px;border:1px solid currentColor}
 .ccity-stats{display:flex;flex-wrap:wrap;gap:5px}.ccity-chip{padding:5px 9px;border:1px solid var(--_cc-line);border-radius:999px;background:var(--_cc-panel);backdrop-filter:blur(10px);color:var(--_cc-muted)}.ccity-chip b{color:var(--_cc-fg);font-size:12px}
 .ccity-dot{display:inline-block;width:8px;height:8px;border-radius:2px;flex:none}.ccity-oct{display:inline-block;flex:none;vertical-align:-2px;margin-right:4px}.ccity-icons{display:inline-flex;gap:1px;flex:none}.ccity-icons .ccity-oct{margin:0}.ccity-face{width:15px;height:15px;border-radius:50%;border:1.5px solid;object-fit:cover;flex:none;vertical-align:-3px;box-sizing:border-box}.ccity-chip .ccity-icons{margin-right:4px;vertical-align:-3px}
+.ccity a.ccity-gh{display:inline-flex;align-items:center;font:600 12px var(--mono,ui-monospace,monospace);color:var(--_cc-accent);background:var(--_cc-panel);border:1px solid var(--_cc-line);border-radius:10px;padding:5px 10px;min-height:32px;box-sizing:border-box;text-decoration:none;max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ccity a.ccity-gh:hover,.ccity a.ccity-gh:focus-visible{text-decoration:underline}.ccity a.ccity-gh[hidden]{display:none}
 .ccity-bar{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:45%}
 .ccity-foot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}.ccity-foot>*{pointer-events:auto}
 .ccity-legend{max-width:min(380px,60%);padding:6px 10px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_cc-panel);backdrop-filter:blur(10px);font-size:12px}
@@ -923,6 +1052,7 @@ const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
 const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf } = require("./layout.js");
 const { createWorld } = require("./world.js");
+const { resolveRef } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
@@ -945,11 +1075,14 @@ function view(container, input, options = {}) {
   let model = world.model, plan = world.plan;
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
-  const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings. Use the building list to navigate with a keyboard.` });
+  const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
   const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
   const title = h("div", { class: "ccity-title" });
   const stats = h("div", { class: "ccity-stats", role: "list", "aria-label": "Repository vital signs" });
   const bar = h("div", { class: "ccity-bar", role: "toolbar", "aria-label": "City camera" });
+  // Links back to GitHub: the selected building's issue, pull request or run, else the repository.
+  const ghLink = h("a", { class: "ccity-gh", target: "_blank", rel: "noopener noreferrer", hidden: true });
+  const links = options.links !== false;
   const legend = h("details", { class: "ccity-legend" });
   const ticker = h("div", { class: "ccity-ticker", hidden: true });
   const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
@@ -1478,9 +1611,10 @@ function view(container, input, options = {}) {
   const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
   const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
   function describe(e) {
+    const ref = e.ref ? ` ${e.ref}` : "";
     if (e.kind === "person") return `${e.avatar === "mona" ? "Mona" : "Ducky"} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
-    let s = `${KIND_NAMES[e.kind]} ${e.label}: ${e.state}`;
+    let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     return s;
@@ -1520,7 +1654,7 @@ function view(container, input, options = {}) {
         return b;
       })];
     }));
-    tickerIndex = Math.max(0, model.events.length - 1); tickerAt = 0; tickTicker(clock(), true);
+    tickerIndex = Math.max(0, model.events.length - 1); tickerAt = 0; tickTicker(clock(), true); refreshLink();
   }
   function tickTicker(now, still) {
     const events = model.events;
@@ -1557,6 +1691,7 @@ function view(container, input, options = {}) {
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
+    if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
     tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
       h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     tooltip.hidden = false;
@@ -1565,10 +1700,32 @@ function view(container, input, options = {}) {
     tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
     tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
   }
+  function linkTarget() {
+    const e = selected && model.byId.get(selected);
+    if (!links) return null;
+    if (e?.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), hint: `Open ${e.ref || describe(e)} on GitHub (O)` };
+    return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
+  }
+  function refreshLink() {
+    const t = linkTarget();
+    ghLink.hidden = !t;
+    if (!t) { ghLink.removeAttribute("href"); return; }
+    ghLink.href = t.url; ghLink.textContent = `${t.text} \u2197`; ghLink.title = t.hint; ghLink.setAttribute("aria-label", t.hint);
+  }
+  function openSelected() {
+    const e = selected && model.byId.get(selected);
+    if (!links || !e?.url) return false;
+    win.open(e.url, "_blank", "noopener,noreferrer");
+    return true;
+  }
   function select(id, center = false) {
-    id = id == null ? null : String(id);
-    if (id && !model.byId.has(id)) fail(`select: unknown id ${id}`);
+    if (id != null) {
+      const e = resolveRef(model, id);
+      if (!e) fail(`select: unknown id ${id}`);
+      id = e.id;
+    }
     selected = id;
+    refreshLink();
     for (const b of list.querySelectorAll("button[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
     const e = id && model.byId.get(id);
     announceText(e ? describe(e) : `${model.name}: ${model.entities.length - 1} buildings.`);
@@ -1577,7 +1734,7 @@ function view(container, input, options = {}) {
     return e || null;
   }
   function focus(id) {
-    const e = model.byId.get(String(id));
+    const e = resolveRef(model, id);
     if (!e) fail(`focus: unknown id ${id}`);
     const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id) || { x: 0, z: 0 }) : plan.lots.get(e.id);
     moveTo({ x: at.x, z: at.z, k: Math.max(camera.k, 60) });
@@ -1635,6 +1792,7 @@ function view(container, input, options = {}) {
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   const fullButton = button("Full screen", "Toggle full screen (F)", () => fullscreen(!overlay));
+  bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
     pauseButton.textContent = paused ? "Play" : "Pause";
@@ -1666,7 +1824,7 @@ function view(container, input, options = {}) {
     e.stopPropagation();
     if (e.key === "Escape") { e.preventDefault(); if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
-      const all = [...host.querySelectorAll("button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
+      const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
       if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -1685,6 +1843,7 @@ function view(container, input, options = {}) {
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
     else if (e.key === "Enter" && selected) focus(selected);
+    else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
     if (handled) { hideTooltip(); e.preventDefault(); }
@@ -1750,8 +1909,10 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
+    open: () => openSelected(),
     locate(id) {
-      const e = model.byId.get(String(id));
+      const e = resolveRef(model, id);
       if (!e) return null;
       const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id)) : plan.lots.get(e.id);
       if (!at) return null;
@@ -1798,6 +1959,7 @@ const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
+const { resolveRef } = require("./refs.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
@@ -1886,6 +2048,9 @@ function createWorld(state, gameInput) {
   }
 
   // ----- NPCs -----
+  // Ids and GitHub references ("#12", "owner/repo#7", issue or pull request URLs) name the same buildings.
+  const resolve = ref => (ref == null ? null : resolveRef(model, ref));
+  const idOf = ref => resolve(ref)?.id ?? String(ref);
   const standAt = id => { const lot = plan.lots.get(id); return lot && doorOf(lot, { x: 1, z: 0 }); };
   function crash(n, r, err) {
     r.stopped = true; r.iter = null; r.wait = null; endWalk(n, r, false);
@@ -1910,8 +2075,8 @@ function createWorld(state, gameInput) {
       random: () => rng(),
       pick: list => (list && list.length ? list[Math.floor(rng() * list.length)] : undefined),
       chance: p => rng() < p,
-      get: id => model.byId.get(String(id)) || null,
-      lot: id => plan.lots.get(String(id)) || null,
+      get: ref => resolve(ref),
+      lot: ref => plan.lots.get(idOf(ref)) || null,
       find(filter) {
         if (filter == null) return model.entities.slice();
         if (typeof filter === "function") return model.entities.filter(filter);
@@ -1932,14 +2097,15 @@ function createWorld(state, gameInput) {
         let at;
         if (isObject(target) && Number.isFinite(target.x) && Number.isFinite(target.z)) { at = { x: target.x, z: target.z }; n.lot = null; }
         else {
-          at = standAt(String(target));
+          const id = idOf(target);
+          at = standAt(id);
           if (!at) fail(`place: unknown lot ${target}`);
-          n.lot = String(target);
+          n.lot = id;
         }
         n.x = n.px = at.x; n.z = n.pz = at.z;
       },
       walkTo(target) {
-        const id = String(target), to = plan.lots.get(id), job = { result: undefined };
+        const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
         endWalk(n, r, false);
         if (!to) job.result = false;
         else if (n.lot === id) job.result = true;
@@ -2121,6 +2287,7 @@ function createWorld(state, gameInput) {
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
     npc: id => npcs.get(String(id)) || null,
+    resolve,
     random: () => rng(),
     step() { step(); return world; },
     advance, update, on, emit,

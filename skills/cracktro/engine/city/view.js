@@ -8,6 +8,7 @@ const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
 const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf } = require("./layout.js");
 const { createWorld } = require("./world.js");
+const { resolveRef } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
@@ -30,11 +31,14 @@ function view(container, input, options = {}) {
   let model = world.model, plan = world.plan;
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
-  const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings. Use the building list to navigate with a keyboard.` });
+  const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
   const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
   const title = h("div", { class: "ccity-title" });
   const stats = h("div", { class: "ccity-stats", role: "list", "aria-label": "Repository vital signs" });
   const bar = h("div", { class: "ccity-bar", role: "toolbar", "aria-label": "City camera" });
+  // Links back to GitHub: the selected building's issue, pull request or run, else the repository.
+  const ghLink = h("a", { class: "ccity-gh", target: "_blank", rel: "noopener noreferrer", hidden: true });
+  const links = options.links !== false;
   const legend = h("details", { class: "ccity-legend" });
   const ticker = h("div", { class: "ccity-ticker", hidden: true });
   const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
@@ -563,9 +567,10 @@ function view(container, input, options = {}) {
   const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
   const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
   function describe(e) {
+    const ref = e.ref ? ` ${e.ref}` : "";
     if (e.kind === "person") return `${e.avatar === "mona" ? "Mona" : "Ducky"} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
-    let s = `${KIND_NAMES[e.kind]} ${e.label}: ${e.state}`;
+    let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     return s;
@@ -605,7 +610,7 @@ function view(container, input, options = {}) {
         return b;
       })];
     }));
-    tickerIndex = Math.max(0, model.events.length - 1); tickerAt = 0; tickTicker(clock(), true);
+    tickerIndex = Math.max(0, model.events.length - 1); tickerAt = 0; tickTicker(clock(), true); refreshLink();
   }
   function tickTicker(now, still) {
     const events = model.events;
@@ -642,6 +647,7 @@ function view(container, input, options = {}) {
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
+    if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
     tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
       h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     tooltip.hidden = false;
@@ -650,10 +656,32 @@ function view(container, input, options = {}) {
     tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
     tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
   }
+  function linkTarget() {
+    const e = selected && model.byId.get(selected);
+    if (!links) return null;
+    if (e?.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), hint: `Open ${e.ref || describe(e)} on GitHub (O)` };
+    return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
+  }
+  function refreshLink() {
+    const t = linkTarget();
+    ghLink.hidden = !t;
+    if (!t) { ghLink.removeAttribute("href"); return; }
+    ghLink.href = t.url; ghLink.textContent = `${t.text} \u2197`; ghLink.title = t.hint; ghLink.setAttribute("aria-label", t.hint);
+  }
+  function openSelected() {
+    const e = selected && model.byId.get(selected);
+    if (!links || !e?.url) return false;
+    win.open(e.url, "_blank", "noopener,noreferrer");
+    return true;
+  }
   function select(id, center = false) {
-    id = id == null ? null : String(id);
-    if (id && !model.byId.has(id)) fail(`select: unknown id ${id}`);
+    if (id != null) {
+      const e = resolveRef(model, id);
+      if (!e) fail(`select: unknown id ${id}`);
+      id = e.id;
+    }
     selected = id;
+    refreshLink();
     for (const b of list.querySelectorAll("button[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
     const e = id && model.byId.get(id);
     announceText(e ? describe(e) : `${model.name}: ${model.entities.length - 1} buildings.`);
@@ -662,7 +690,7 @@ function view(container, input, options = {}) {
     return e || null;
   }
   function focus(id) {
-    const e = model.byId.get(String(id));
+    const e = resolveRef(model, id);
     if (!e) fail(`focus: unknown id ${id}`);
     const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id) || { x: 0, z: 0 }) : plan.lots.get(e.id);
     moveTo({ x: at.x, z: at.z, k: Math.max(camera.k, 60) });
@@ -720,6 +748,7 @@ function view(container, input, options = {}) {
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   const fullButton = button("Full screen", "Toggle full screen (F)", () => fullscreen(!overlay));
+  bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
     pauseButton.textContent = paused ? "Play" : "Pause";
@@ -751,7 +780,7 @@ function view(container, input, options = {}) {
     e.stopPropagation();
     if (e.key === "Escape") { e.preventDefault(); if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
-      const all = [...host.querySelectorAll("button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
+      const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
       if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -770,6 +799,7 @@ function view(container, input, options = {}) {
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
     else if (e.key === "Enter" && selected) focus(selected);
+    else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
     if (handled) { hideTooltip(); e.preventDefault(); }
@@ -835,8 +865,10 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
+    open: () => openSelected(),
     locate(id) {
-      const e = model.byId.get(String(id));
+      const e = resolveRef(model, id);
       if (!e) return null;
       const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id)) : plan.lots.get(e.id);
       if (!at) return null;

@@ -26,6 +26,8 @@
   const time = () => `${String(Math.floor(sim.clock / 60) % 24).padStart(2, "0")}:${String(sim.clock % 60).padStart(2, "0")}`;
   const log = text => { sim.events.push({ time: time(), text }); if (sim.events.length > 12) sim.events.shift(); };
   const id = prefix => `${prefix}${sim.next++}`;
+  // Synthetic issue, pull request and run numbers, as GitHub would show them ("#104").
+  const num = value => Number(value.slice(value.lastIndexOf("-") + 1));
   const open = list => list.filter(item => item.state === "open" || item.state === "draft");
   const queueRun = (name, target) => {
     const run = { id: id("run-"), name, status: "queued", for: target, age: 0 };
@@ -141,10 +143,12 @@
     const filed = sim.issues.filter(i => i.state === "open").map(i => i.id).slice(-3);
     return {
       name: "octo-org/hello-city",
+      // No host: the numbers are synthetic, so the city shows them without linking to github.com.
+      host: false,
       branch: { name: "main", status: sim.branch },
-      issues: sim.issues.map(i => ({ id: i.id, title: i.title, state: i.state, assignee: i.assignee || undefined, labels: ["synthetic"] })),
-      pulls: sim.pulls.map(p => ({ id: p.id, title: p.title, state: p.state, size: p.size, checks: p.checks || undefined, review: p.review || undefined, author: p.author, closes: has(p.closes) })),
-      runs: sim.runs.map(r => ({ id: r.id, name: r.name, status: r.status, for: has(r.for) })),
+      issues: sim.issues.map(i => ({ id: i.id, number: num(i.id), title: i.title, state: i.state, assignee: i.assignee || undefined, labels: ["synthetic"] })),
+      pulls: sim.pulls.map(p => ({ id: p.id, number: num(p.id), title: p.title, state: p.state, size: p.size, checks: p.checks || undefined, review: p.review || undefined, author: p.author, closes: has(p.closes) })),
+      runs: sim.runs.map(r => ({ id: r.id, number: num(r.id), name: r.name, status: r.status, for: has(r.for) })),
       agents: sim.agents.map(a => ({ id: a.id, name: a.name, engine: a.engine, status: a.status, for: has(a.for) })),
       people: [
         { id: "mona", avatar: "mona", label: "Maintainer", visits: ["branch", ...hot] },
@@ -166,18 +170,20 @@
       dimmed: { title: "Dark dimmed", scheme: "dark", tokens: themeTokens("#212830", "#d1d7e0", "#9198a1", "#3d444d", "#478be6", { "--city-ground": "#262c36", "--city-road": "#3d444d" }) },
       contrast: { title: "High contrast", scheme: "dark", tokens: themeTokens("#010409", "#ffffff", "#b7bdc8", "#9ea7b3", "#71b7ff", { "--city-ok": "#26cd4d", "--city-open": "#26cd4d", "--city-fail": "#ff6a69", "--city-done": "#b780ff", "--city-run": "#f0b72f" }) },
     };
-    // The city as a small game: a hand-drawn map (one character per block) and a scripted reviewer NPC.
+    // The city as a small game: a hand-drawn map (one character per block) with pinned items and a scripted reviewer NPC.
     const game = CracktroCity.defineGame({
       seed: "hello-city",
       map: {
         grid: `
           ~~~~~~~~
-          .iii*pp.
+          1iii*pp2
           .iii*pp.
           **==H==*
           .aa*rrr.
           .aa*rrr.
         `,
+        // Pins hold a block for specific items, named like GitHub does: "#12", "owner/repo#12" or a URL.
+        pins: { 1: "#101", 2: "#116" },
         districts: { pull: "Review row" },
       },
       // Behaviour binds to people here, so the repository data stays portable.

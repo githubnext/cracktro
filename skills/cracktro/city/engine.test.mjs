@@ -124,3 +124,65 @@ test("games and people validate script names", () => {
   assert.deepEqual(cast.npcs.map(n => [n.id, n.script]), [["m", "wander"], ["d", "idle"]]);
   assert.deepEqual(C.scripts, ["patrol", "wander", "idle"]);
 });
+
+const linked = () => ({
+  name: "octo-org/engine",
+  branch: { name: "release/1.x" },
+  issues: [{ id: "i1", number: 12 }, { id: "i2", number: 7, repo: "octo-org/docs" }, { id: "i3" }],
+  pulls: [{ id: "p1", number: 13, closes: "#12" }, { id: "p2" }],
+  runs: [{ id: "r1", number: 4242, for: "https://github.com/octo-org/engine/pull/13" }],
+  people: [{ id: "m", avatar: "mona", visits: ["octo-org/docs#7"] }],
+  flows: [{ from: "#12", to: "#13" }],
+});
+
+test("GitHub references link entities back to GitHub and resolve to buildings", () => {
+  const m = C.normalize(linked());
+  const url = id => m.byId.get(id).url;
+  assert.equal(m.url, "https://github.com/octo-org/engine");
+  assert.equal(url("i1"), "https://github.com/octo-org/engine/issues/12");
+  assert.equal(url("i2"), "https://github.com/octo-org/docs/issues/7");
+  assert.equal(url("p1"), "https://github.com/octo-org/engine/pull/13");
+  assert.equal(url("r1"), "https://github.com/octo-org/engine/actions/runs/4242");
+  assert.equal(url("branch"), "https://github.com/octo-org/engine/tree/release/1.x");
+  assert.equal(url("i3"), "");
+  assert.deepEqual([m.byId.get("i1").ref, m.byId.get("i2").ref], ["#12", "octo-org/docs#7"]);
+  // References in closes, for, visits and flows resolve to ids.
+  assert.equal(m.byId.get("p1").closes, "i1");
+  assert.equal(m.byId.get("r1").for, "p1");
+  assert.deepEqual(m.people[0].visits, ["i2"]);
+  assert.deepEqual([m.flows[0].from, m.flows[0].to], ["i1", "p1"]);
+  for (const [ref, id] of [["#13", "p1"], ["octo-org/engine#12", "i1"], ["https://github.com/octo-org/docs/issues/7", "i2"],
+    ["https://github.com/octo-org/engine/actions/runs/4242", "r1"], ["https://github.com/octo-org/engine", "branch"], ["p2", "p2"]]) assert.equal(C.resolveRef(m, ref)?.id, id, ref);
+  assert.equal(C.resolveRef(m, "#99"), null);
+  assert.equal(C.normalize({ ...linked(), host: "https://ghe.example.com/" }).byId.get("i1").url, "https://ghe.example.com/octo-org/engine/issues/12");
+  assert.equal(C.normalize({ ...linked(), issues: [{ id: "i1", number: 12, url: "https://example.com/x" }], pulls: [], runs: [], flows: [], people: [] }).byId.get("i1").url, "https://example.com/x");
+  assert.throws(() => C.normalize({ ...linked(), pulls: [{ id: "p1", number: 13, closes: "#99" }] }), /pull p1 closes references unknown issue #99/);
+  assert.throws(() => C.normalize({ issues: [{ id: "a", number: 1 }, { id: "b", number: 1 }] }), /issue b and issue a are both #1/);
+  assert.throws(() => C.normalize({ issues: [{ id: "a", number: 0 }] }), /number must be a positive integer/);
+  assert.throws(() => C.normalize({ issues: [{ id: "a", repo: "nope" }] }), /repo must look like owner\/name/);
+});
+
+test("map pins reserve blocks for the GitHub items they name", () => {
+  const map = C.defineMap({ grid: "1H2\n.3.", pins: { 1: "#13", 2: ["octo-org/docs#7", "#12", "#13"], 3: "#404" } });
+  const plan = C.layout(linked(), null, map);
+  const at = id => { const l = plan.lots.get(id); return `${l.bx},${l.bz}`; };
+  assert.equal(at("p1"), "-1,0");
+  assert.deepEqual([at("i2"), at("i1")], ["1,0", "1,0"]);
+  assert.equal(plan.blocks.get("1,0").slots.filter(Boolean).length, 2, "a pin of another kind or an already pinned item is skipped");
+  assert.notEqual(at("i3"), "1,0", "unpinned buildings never move into a pinned block");
+  assert.notEqual(at("p2"), "-1,0");
+  for (const l of plan.lots.values()) assert.notEqual(`${l.bx},${l.bz}`, "0,1", "an unresolved pin keeps its block empty");
+  // Pins beat the previous layout.
+  const moved = C.layout(linked(), C.layout(linked()), map);
+  assert.equal(`${moved.lots.get("p1").bx},${moved.lots.get("p1").bz}`, "-1,0");
+  assert.throws(() => C.defineMap({ grid: "H", pins: { i: "#1" } }), /map.pins "i" is already the issue tile/);
+  assert.throws(() => C.defineMap({ grid: "H", pins: { 1: ["#1", "#2", "#3", "#4", "#5"] } }), /must name 1 to 4 references/);
+});
+
+test("scripts address buildings by GitHub reference", () => {
+  const world = C.createWorld(linked(), C.defineGame({ scripts: { *go(npc, api) { api.place("#12"); npc.memory.got = api.get("#13").id; yield api.walkTo("octo-org/docs#7"); api.say("there"); } }, defaultScript: "go" }));
+  assert.equal(world.npc("m").memory.got, "p1");
+  run(world, 30);
+  assert.equal(world.npc("m").lot, "i2");
+  assert.equal(world.resolve("#13").id, "p1");
+});

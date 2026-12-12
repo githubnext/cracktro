@@ -6,6 +6,7 @@ const { fail } = require("./util.js");
 const { HALL, KINDS } = require("./catalog.js");
 const { normalize } = require("./model.js");
 const { defineMap, DEFAULT_MAP } = require("./map.js");
+const { resolveRef } = require("./refs.js");
 
 const PITCH = 3;
 const roadAt = k => PITCH * k - 1.5;
@@ -14,7 +15,8 @@ const lotOf = (e, bx, bz, slot) => ({ id: e.id, kind: e.kind, bx, bz, slot, x: P
 
 /**
  * Assigns every building a lot. Pass the previous layout to keep surviving buildings where they were, and a map
- * definition (see defineMap) to pre-zone districts and reserve terrain; the previous layout's map is the default.
+ * definition (see defineMap) to pre-zone districts, pin GitHub items to blocks and reserve terrain; the previous
+ * layout's map is the default. Pinned items always take their block, which no other building may use.
  * Returns { lots, blocks, bounds, terrain, map }.
  */
 function layout(model, previous, map) {
@@ -26,11 +28,24 @@ function layout(model, previous, map) {
   lots.set(HALL, { id: HALL, kind: "hall", bx: 0, bz: 0, slot: -1, x: 0, z: 0 });
   // Zoned map cells are empty blocks from the start, so their district fills them before it sprawls.
   for (const [key, kind] of zoned) { const [bx, bz] = key.split(",").map(Number); blocks.set(key, { kind, bx, bz, slots: [null, null, null, null] }); }
+  // Pinned blocks hold exactly the items their map cell names; the first resolved item sets the block's district.
+  const pinnedIds = new Set();
+  for (const [key, refs] of map.pinned) {
+    const [bx, bz] = key.split(",").map(Number);
+    let block = null;
+    for (const ref of refs) {
+      const e = resolveRef(model, ref);
+      if (!e || !KINDS.includes(e.kind) || pinnedIds.has(e.id) || (block && block.kind !== e.kind)) continue;
+      if (!block) { block = { kind: e.kind, bx, bz, slots: [null, null, null, null], pinned: true }; blocks.set(key, block); }
+      const slot = block.slots.indexOf(null);
+      block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
+    }
+  }
   const pending = { issue: [], pull: [], run: [], agent: [] };
   for (const e of model.entities) {
-    if (e.kind === "hall") continue;
+    if (e.kind === "hall" || pinnedIds.has(e.id)) continue;
     const old = previous?.lots?.get(e.id);
-    if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz))) {
+    if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz)) && !map.pinned.has(keyOf(old.bx, old.bz))) {
       const key = keyOf(old.bx, old.bz);
       if (!blocks.has(key)) blocks.set(key, { kind: e.kind, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
       const block = blocks.get(key);
@@ -41,7 +56,7 @@ function layout(model, previous, map) {
     pending[e.kind].push(e);
   }
   // Keep the previous zoning so new buildings move into their district's empty lots before it sprawls.
-  if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
+  if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
   const cost = (bx, bz, kind) => Math.hypot(bx, bz) - 0.5 * (bx * zones[kind][0] + bz * zones[kind][1]) / Math.hypot(zones[kind][0], zones[kind][1]);
   const total = Object.values(pending).reduce((n, list) => n + Math.ceil(list.length / 4), 0) + blocks.size + terrain.size;
   const e0 = map.extent;
@@ -49,14 +64,14 @@ function layout(model, previous, map) {
   const better = (a, b) => a.c < b.c - 1e-9 || (Math.abs(a.c - b.c) <= 1e-9 && (a.bz < b.bz || (a.bz === b.bz && a.bx < b.bx)));
   const placeOne = (kind, e) => {
     let best = null;
-    for (const b of blocks.values()) if (b.kind === kind && b.slots.includes(null)) {
+    for (const b of blocks.values()) if (b.kind === kind && !b.pinned && b.slots.includes(null)) {
       const candidate = { c: cost(b.bx, b.bz, kind), bx: b.bx, bz: b.bz, block: b };
       if (!best || better(candidate, best)) best = candidate;
     }
     if (!best) {
       for (let bz = -radius; bz <= radius; bz++) for (let bx = -radius; bx <= radius; bx++) {
         const key = keyOf(bx, bz);
-        if (blocks.has(key) || terrain.has(key)) continue;
+        if (blocks.has(key) || terrain.has(key) || map.pinned.has(key)) continue;
         const candidate = { c: cost(bx, bz, kind), bx, bz, block: null };
         if (!best || better(candidate, best)) best = candidate;
       }

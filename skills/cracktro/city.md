@@ -31,20 +31,48 @@ a message that names the field.
 ```js
 {
   name: "octo-org/repo",
+  host: "https://github.com",             // optional GitHub Enterprise host, or false for no links
   branch: { name: "main", status: "success" | "failure" | "running" | "pending" },
-  issues: [{ id, title, state: "open" | "closed", assignee, labels }],
-  pulls: [{ id, title, state: "draft" | "open" | "merged" | "closed", size, // lines changed: tower height
+  issues: [{ id, number, repo, title, state: "open" | "closed", assignee, labels, url }],
+  pulls: [{ id, number, repo, title, state: "draft" | "open" | "merged" | "closed", size, // lines changed: tower height
             checks: "success" | "failure" | "running" | "pending",
-            review: "approved" | "changes" | "pending", author, closes }],
-  runs: [{ id, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for }],
-  agents: [{ id, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
-             status: "idle" | "running" | "success" | "failure", for }],
+            review: "approved" | "changes" | "pending", author, closes, url }],
+  runs: [{ id, number, repo, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for, url }],
+  agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
+             status: "idle" | "running" | "success" | "failure", for, url }],
   people: [{ id, avatar: "mona" | "ducky", label, visits: [entityId, …],
             script }],                    // optional NPC script name, see "NPC scripts"
   flows: [{ from, to, label, active }],
   events: [{ text, time }],               // the advisor ticker, oldest first
 }
 ```
+
+### GitHub references
+
+`number` is the real issue, pull request or Actions run number (the run id
+for runs and agents). `repo` names another repository (`"owner/name"`) for
+cross-repository items. When `name` looks like `owner/name`, the city derives
+each item's `url` on `host`: `/issues/N`, `/pull/N`, `/actions/runs/N`, and
+`/tree/<branch>` for the town hall. An explicit `url` wins, and `host: false`
+turns derived links off.
+
+Wherever the data, a map or a script names a building, it accepts an id or a
+GitHub reference:
+
+- `"#12"`: issue or pull request 12 in this repository.
+- `"owner/name#12"`: the same number in another repository.
+- An issue, pull request or Actions run URL, or the repository URL for the town
+  hall.
+
+That covers `closes`, `for`, `visits`, flow ends, map pins, `select`, `focus`,
+`locate` and the script `api`. Two items with the same reference throw.
+`CracktroCity.parseRef(ref)` and `CracktroCity.resolveRef(model, ref)` expose
+the parser and resolver.
+
+The tooltip and building list show each item's reference. The toolbar links
+to the selected item on GitHub, or to the repository when nothing is selected,
+and `O` opens the selection in a new tab. Pass `links: false` to the viewer to
+hide the links.
 
 Label synthetic data as synthetic, both in event text and on the slide. Feed
 real data from `gh` (issues, PRs, check runs and workflow runs). Keep people to
@@ -59,20 +87,23 @@ real people's pictures in the city.
   to place inside your own slide. Without it, `slide` returns a full `section`.
 - `CracktroCity.view(container, data, options)` returns a viewer with:
   - `update(data)`: animates births and state changes.
-  - `select(id)`, `focus(id)`, `fit()`, `rotate(steps)`, `zoom(factor)`.
+  - `select(ref)`, `focus(ref)`, `fit()`, `rotate(steps)`, `zoom(factor)`,
+    where `ref` is an id or a GitHub reference.
+  - `open()`: opens the selection on GitHub; returns `false` without a link.
   - `pause()`, `fullscreen(on)`, `pick(x, y)`.
   - `locate(id)`: canvas-internal pixels. Scale by
     `rect.width / canvas.clientWidth` for client coordinates.
   - `camera()`, `stats()`, `snapshot()`, `cancel()`, `resume()`, `destroy()`.
 
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
-  `renderer: "none"`, `select`, `focus`, `screen`, `onSelect`, `game` and
-  `map`. Pass a map either inside `game` or as `map`, not both.
+  `renderer: "none"`, `select`, `focus`, `screen`, `onSelect`, `links`,
+  `game` and `map`. Pass a map either inside `game` or as `map`, not both.
   `viewer.world` is the running game world.
 - `CracktroCity.slide` accepts `game` and `map` as well and passes them to the
   viewer.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
-  `defineMap`, `defineGame` and `createWorld`. `CracktroCity.scripts` lists the
+  `defineMap`, `defineGame`, `createWorld`, `parseRef` and `resolveRef`.
+  `CracktroCity.scripts` lists the
   built-in script names.
 
 Keyboard, once the map has focus:
@@ -83,6 +114,7 @@ Keyboard, once the map has focus:
 | `0` | Fit |
 | `R` | Rotate |
 | `[` / `]` | Step through buildings |
+| `O` | Open the selection on GitHub |
 | `P` | Pause |
 | `F` | Full screen |
 | `Escape` | Leave full screen |
@@ -135,8 +167,8 @@ Each step does the following, in order:
 The `world` object exposes:
 
 - `model`, `plan`, `game`, `time`, `frame`, `alpha`, `npcs` and `errors`.
-- `npc(id)`, `random()`, `step()`, `advance(dt)`, `update(data)`, `on`, `emit`
-  and `snapshot()`.
+- `npc(id)`, `resolve(ref)`, `random()`, `step()`, `advance(dt)`,
+  `update(data)`, `on`, `emit` and `snapshot()`.
 
 ## Maps
 
@@ -153,6 +185,7 @@ CracktroCity.defineMap({
     .aa*rr
   `,
   legend: { "#": "pull" },                 // optional extra or replacement tiles
+  pins: { 1: "#42", 2: ["#7", "#9"] },     // optional blocks reserved for specific items
   districts: { pull: "Review row" },       // optional district captions
   ring: 2,                                 // optional margin of blocks drawn around the city, 0-4 (default 1)
 })
@@ -177,6 +210,13 @@ a zoned block, or whose zoned blocks are full, takes the nearest free block, so
 the city keeps growing past the drawn map.
 Lots stay where they are across updates. A grid is at most 64 by 64. Errors
 name the row and column of a bad tile.
+
+A pin character reserves its block for up to four GitHub references or ids,
+so a real issue or pull request always stands on the same spot. The first
+resolved item sets the block's kind. Items of another kind, or ones already
+pinned, use the normal layout. No other building may use a pinned block, and a
+pin whose item is missing leaves its block empty. Pin characters cannot reuse
+legend tiles.
 
 ## NPC scripts
 
@@ -239,10 +279,12 @@ A generator can yield the following:
 The `api` object provides:
 
 - `self`, `world`, `time` and `memory`.
-- Movement: `place(lotId | { x, z })`, `walkTo`, `stop()` and `speed(value)`.
+- Movement: `place(ref | { x, z })`, `walkTo(ref)`, `stop()` and
+  `speed(value)`.
 - Speech: `say(text, seconds)`.
 - Events: `emit(type, detail)`.
-- Queries: `get(id)`, `find(filter | fn)`, `lot(id)` and `npcs()`.
+- Queries: `get(ref)`, `find(filter | fn)`, `lot(ref)` and `npcs()`.
+  A `ref` is an id or a GitHub reference such as `"#12"`.
 - Seeded randomness: `random()`, `pick(list)` and `chance(p)`.
 
 Scripts are trusted deck code and are not sandboxed. Load only scripts you
@@ -278,8 +320,8 @@ CommonJS with relative `require`s only:
 | Module | Owns |
 | --- | --- |
 | `util.js`, `catalog.js`, `octicons.js` | Helpers, vocabularies, limits and icons |
-| `model.js` | Data validation and summary |
-| `map.js` | Map grids, legend and terrain |
+| `model.js`, `refs.js` | Data validation, summary and GitHub references |
+| `map.js` | Map grids, legend, pins and terrain |
 | `layout.js` | Lots, blocks, roads and routing |
 | `world.js`, `scripts.js` | Game loop, events, systems and NPC scripts |
 | `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
@@ -296,4 +338,4 @@ CommonJS with relative `require`s only:
   maps, world loop, scripts and bundle freshness in Node.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback.
+  fallback, and the GitHub link and `O` key.

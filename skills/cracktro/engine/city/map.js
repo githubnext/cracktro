@@ -1,5 +1,6 @@
 // Map definitions: an ASCII block grid plus a legend that pre-zones districts and places terrain, as in tile-based sims.
 // One character is one city block (2 x 2 lots between roads). "H" marks the town hall, which is always block (0, 0).
+// Pins name real GitHub items ("#12", "owner/repo#7" or a URL) so a block always shows those issues or pull requests.
 "use strict";
 
 const { fail, isObject } = require("./util.js");
@@ -9,6 +10,7 @@ const TERRAIN = ["park", "water", "plaza"];
 const TILES = ["hall", ...KINDS, ...TERRAIN, "open"];
 const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", "*": "park", "~": "water", "=": "plaza", ".": "open" };
 const MAX_SIDE = 64;
+const MAX_PINS = 4;
 const maps = new WeakSet();
 const keyOf = (bx, bz) => `${bx},${bz}`;
 
@@ -19,8 +21,9 @@ function rowsOf(grid) {
 }
 
 /**
- * Validates a map definition and returns a frozen map for layout(): { zoned, terrain, extent, zones, districts, ring }.
- * zoned and terrain map "bx,bz" block keys to a district kind or a terrain type; extent is the grid's block bounds.
+ * Validates a map definition and returns a frozen map for layout(): { zoned, terrain, pinned, extent, zones, districts, ring }.
+ * zoned and terrain map "bx,bz" block keys to a district kind or a terrain type, pinned maps them to up to four
+ * references (entity ids or GitHub references, resolved by layout), and extent is the grid's block bounds.
  */
 function defineMap(input = {}) {
   if (maps.has(input)) return input;
@@ -34,7 +37,19 @@ function defineMap(input = {}) {
       legend[ch] = tile;
     }
   }
-  const zoned = new Map(), terrain = new Map();
+  const pins = {};
+  if (input.pins != null) {
+    if (!isObject(input.pins)) fail("map.pins must be an object");
+    for (const [ch, value] of Object.entries(input.pins)) {
+      if ([...ch].length !== 1) fail(`map.pins key ${JSON.stringify(ch)} must be one character`);
+      if (legend[ch]) fail(`map.pins ${JSON.stringify(ch)} is already the ${legend[ch]} tile`);
+      const refs = Array.isArray(value) ? value : [value];
+      if (!refs.length || refs.length > MAX_PINS) fail(`map.pins ${JSON.stringify(ch)} must name 1 to ${MAX_PINS} references`);
+      pins[ch] = refs.map(ref => (typeof ref === "string" || typeof ref === "number") && String(ref).trim() && String(ref).length <= 200
+        ? String(ref).trim() : fail(`map.pins ${JSON.stringify(ch)} has an invalid reference ${JSON.stringify(ref)}`));
+    }
+  }
+  const zoned = new Map(), terrain = new Map(), pinned = new Map();
   let extent = null;
   if (input.grid != null) {
     const rows = rowsOf(input.grid).map(row => [...row]);
@@ -43,7 +58,7 @@ function defineMap(input = {}) {
     const halls = [];
     rows.forEach((row, z) => row.forEach((ch, x) => {
       const tile = legend[ch];
-      if (!tile) fail(`map.grid row ${z + 1} column ${x + 1} has unknown tile ${JSON.stringify(ch)}`);
+      if (!tile && !pins[ch]) fail(`map.grid row ${z + 1} column ${x + 1} has unknown tile ${JSON.stringify(ch)}`);
       if (tile === "hall") halls.push([x, z]);
     }));
     if (halls.length !== 1) fail("map.grid needs exactly one town hall cell (H)");
@@ -51,7 +66,8 @@ function defineMap(input = {}) {
     extent = { minBx: -hx, maxBx: Math.max(...rows.map(r => r.length)) - 1 - hx, minBz: -hz, maxBz: rows.length - 1 - hz };
     rows.forEach((row, z) => row.forEach((ch, x) => {
       const tile = legend[ch], key = keyOf(x - hx, z - hz);
-      if (KINDS.includes(tile)) zoned.set(key, tile);
+      if (pins[ch]) pinned.set(key, pins[ch]);
+      else if (KINDS.includes(tile)) zoned.set(key, tile);
       else if (TERRAIN.includes(tile)) terrain.set(key, tile);
     }));
   }
@@ -75,7 +91,7 @@ function defineMap(input = {}) {
   }
   const ring = input.ring ?? 1;
   if (!Number.isInteger(ring) || ring < 0 || ring > 4) fail("map.ring must be an integer from 0 to 4");
-  const map = Object.freeze({ zoned, terrain, extent, zones: Object.freeze(zones), districts: Object.freeze(districts), ring });
+  const map = Object.freeze({ zoned, terrain, pinned, extent, zones: Object.freeze(zones), districts: Object.freeze(districts), ring });
   maps.add(map);
   return map;
 }

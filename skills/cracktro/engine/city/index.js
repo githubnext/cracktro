@@ -6,6 +6,7 @@ const { HALL, ENGINES, AVATARS } = require("./catalog.js");
 const { normalize, summarize } = require("./model.js");
 const { layout, route } = require("./layout.js");
 const { defineMap } = require("./map.js");
+const { parseRef, resolveRef } = require("./refs.js");
 const { createWorld, defineGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { view } = require("./view.js");
@@ -13,6 +14,6 @@ const { slide } = require("./slide.js");
 
 module.exports = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, defineGame, createWorld,
+  defineMap, defineGame, createWorld, parseRef, resolveRef,
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
 };
