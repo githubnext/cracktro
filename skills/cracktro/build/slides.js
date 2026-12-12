@@ -24,7 +24,7 @@ const parseSlide = (/** @type {string} */ line) => {
 };
 // `#### <Field>` -> field name.
 const parseField = (/** @type {string} */ line) => (line.startsWith("#### ") ? line.slice(5).trimEnd() : undefined);
-const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Steps", "Reading", "Visualization", "Evidence", "Rank"];
+const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Steps", "Reading", "Learning", "Visualization", "Evidence", "Rank"];
 const REQUIRED = ["Summary", "Keywords", "Captions"];
 const NOTES = new Set(["illustrative"]);
 // A stable `#id` link anchor: lowercase kebab-case.
@@ -36,7 +36,8 @@ const FENCE = /^\s*(```|~~~)/;
  * @typedef {import("./rank.js").Rank} Rank
  * @typedef {import("./staleness.js").Evidence} Evidence
  * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
- * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", visualization?: Visualization, evidence?: Evidence, rank?: Rank }} Slide
+ * @typedef {{ kind?: string, requirement?: string, completion?: string, teaches?: string[], assesses?: string[], requires?: string[] }} Learning
+ * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, evidence?: Evidence, rank?: Rank }} Slide
  * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `evidence` only with a `#### Evidence` field; `rank` only with a `#### Rank` field; `steps` only with a `#### Steps` field.
  */
 
@@ -175,6 +176,8 @@ export function parseSlides(text, source = "slides.md") {
         slide.reading = blocks;
       }
     }
+    const learning = fields.get("Learning");
+    if (learning) slide.learning = parseLearning(learning, fail, heading);
     const visual = fields.get("Visualization");
     if (visual) slide.visualization = parseVisualization(visual.lines, { fail, heading, index: visual.index });
     const manifest = fields.get("Evidence");
@@ -183,7 +186,57 @@ export function parseSlides(text, source = "slides.md") {
     if (stored) slide.rank = parseRank(stored.lines, { fail, heading, index: stored.index });
     slides.push(slide);
   }
+  const competencies = new Set(slides.flatMap(slide => [...(slide.learning?.teaches || []), ...(slide.learning?.assesses || [])]));
+  for (const block of blocks) {
+    const learning = block.fields.get("Learning");
+    if (!learning) continue;
+    let requires = false;
+    for (const line of learning.lines) {
+      if (/^[a-z]+:/.test(line.text)) requires = line.text.startsWith("requires:");
+      else if (requires) {
+        const id = line.text.trim().slice(2);
+        if (!competencies.has(id)) fail(line.index, `unknown competency "${id}" in Learning requires for "${block.heading}"`);
+      }
+    }
+  }
   return slides;
+}
+
+const LEARNING_ENUMS = {
+  kind: ["information", "demonstration", "quiz", "exercise", "simulation", "discussion", "classroom-activity", "reflection"],
+  requirement: ["optional", "recommended", "required"],
+  completion: ["viewed", "acknowledged", "attempted", "passed", "facilitator-approved"],
+};
+const LEARNING_LISTS = ["teaches", "assesses", "requires"];
+
+function parseLearning(field, fail, heading) {
+  if (!field.lines.length) fail(field.index, `empty Learning for "${heading}"`);
+  const result = {};
+  let list;
+  for (const line of field.lines) {
+    const item = /^  - ([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(line.text);
+    if (item && list) {
+      if (result[list].includes(item[1])) fail(line.index, `duplicate competency "${item[1]}" in Learning ${list} for "${heading}"`);
+      result[list].push(item[1]);
+      continue;
+    }
+    const match = /^([a-z]+):(?: (.+))?$/.exec(line.text);
+    if (!match) fail(line.index, `invalid Learning line for "${heading}": ${line.text}`);
+    const [, key, value] = match;
+    if (!Object.hasOwn(LEARNING_ENUMS, key) && !LEARNING_LISTS.includes(key)) fail(line.index, `unknown Learning key "${key}" for "${heading}"`);
+    if (Object.hasOwn(result, key)) fail(line.index, `duplicate Learning key "${key}" for "${heading}"`);
+    if (LEARNING_LISTS.includes(key)) {
+      if (value) fail(line.index, `Learning ${key} for "${heading}" must be an indented list`);
+      result[key] = [];
+      list = key;
+    } else {
+      if (!LEARNING_ENUMS[key].includes(value)) fail(line.index, `invalid Learning ${key} "${value || ""}" for "${heading}" (expected ${LEARNING_ENUMS[key].join(", ")})`);
+      result[key] = value;
+      list = undefined;
+    }
+  }
+  for (const key of LEARNING_LISTS) if (result[key] && !result[key].length) fail(field.index, `empty Learning ${key} for "${heading}"`);
+  return result;
 }
 
 const nonempty = value => typeof value === "string" && !!value.trim();
@@ -315,6 +368,7 @@ function readingData(slides, includeCaptions = false) {
     heading: slide.heading,
     summary: slide.summary.replace(/^Band header \([^)]*\):\s*/, ""),
     ...(Array.isArray(slide.reading) ? { blocks: slide.reading } : {}),
+    ...(slide.learning ? { learning: slide.learning } : {}),
     ...(slide.reading === "deck" || needsReading(slide) ? { needsDetail: true } : {}),
     ...(includeCaptions ? { captions: slide.captions } : {}),
     ...(includeCaptions && slide.steps ? { steps: slide.steps } : {}),

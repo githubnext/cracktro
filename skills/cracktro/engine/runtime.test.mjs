@@ -5,6 +5,45 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
+const createLearning = new Function(`${source.slice(source.indexOf("  function createLearning("), source.indexOf("  // ---------- diagnostics"))} return createLearning;`)();
+
+test("learner state separates visits, completion and competency, and finds nonlinear activities", () => {
+  const slides = [
+    { id: "intro", learning: { teaches: ["basics"] } },
+    { id: "quiz", learning: { requirement: "required", completion: "passed", assesses: ["safety"], requires: ["basics"] } },
+    { id: "exercise", learning: { completion: "attempted", teaches: ["safety"], requires: ["basics"] } },
+    { id: "plain" },
+  ];
+  const values = new Map();
+  const storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
+  const learner = createLearning(slides, storage, "deck");
+  learner.visit("intro");
+  learner.visit("plain");
+  assert.deepEqual(learner.state(), { visited: ["intro", "plain"], completed: [], competencies: [] });
+  assert.deepEqual(learner.activities("safety"), [
+    { id: "quiz", learning: slides[1].learning, missing: ["basics"], ready: false },
+    { id: "exercise", learning: slides[2].learning, missing: ["basics"], ready: false },
+  ]);
+  assert.deepEqual(learner.activities().filter(a => a.learning.requirement === "required").map(a => a.id), ["quiz"]);
+  learner.activities("safety")[0].learning.requires.push("changed");
+  assert.deepEqual(slides[1].learning.requires, ["basics"]);
+  assert.throws(() => learner.complete("quiz", "attempted"), /invalid completion/);
+  learner.complete("quiz", "passed");
+  assert.deepEqual(learner.state().competencies, []);
+  learner.demonstrate("basics");
+  assert.ok(learner.activities("safety").every(activity => activity.ready));
+  assert.throws(() => learner.demonstrate("unknown"), /unknown competency/);
+  assert.deepEqual(createLearning(slides, storage, "deck").state(), learner.state());
+  const snapshot = learner.state();
+  snapshot.visited.length = 0;
+  assert.deepEqual(learner.state().visited, ["intro", "plain"]);
+  const offline = createLearning(slides, { getItem() { throw Error(); }, setItem() { throw Error(); } }, "deck");
+  offline.visit("intro");
+  assert.deepEqual(offline.state().visited, ["intro"]);
+  const legacy = createLearning([{ id: "plain" }], storage, "other");
+  legacy.visit("plain");
+  assert.deepEqual(legacy.state().visited, []);
+});
 const helpers = new Function("h", `${source.slice(source.indexOf("  const chromeClass"), source.indexOf("  // Split text"))}
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler, slideTarget };`)(() => {});
 
