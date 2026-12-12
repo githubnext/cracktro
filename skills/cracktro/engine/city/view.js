@@ -50,7 +50,9 @@ function view(container, input, options = {}) {
   // options.live: a for-real client (see real.js) whose repository state the city follows; writes go to GitHub.
   const live = options.live ?? null;
   if (live && (options.world != null || typeof live.act !== "function" || typeof live.on !== "function" || !live.data)) fail("options.live must be a connected for-real client with data (await client.ready) and no options.world");
-  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), { live: !!live, lots: live?.lots ?? options.lots });
+  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), {
+    live: !!live, lots: live?.lots ?? options.lots, get rateLimits() { return live?.rateLimits; },
+  });
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
@@ -171,6 +173,7 @@ function view(container, input, options = {}) {
   }) : null;
   // ----- for real: writes change the real repository, so the first one in a tab asks for confirmation -----
   const liveChip = live ? h("span", { class: "ccity-pill ccity-live" }) : null;
+  const budgetAlert = live ? h("span", { class: "ccity-pill ccity-budget", role: "alert" }) : null;
   const realHead = h("h2", { id: `cracktro-city-real-${tooltipId}` }, "It's for real!");
   const realText = h("p", {});
   const realYes = h("button", { type: "button", class: "ccity-real-yes" }, "Do it for real");
@@ -239,8 +242,13 @@ function view(container, input, options = {}) {
   const listeners = [];
   const on = (el, event, fn, opts) => { el.addEventListener(event, fn, opts); listeners.push(() => el.removeEventListener(event, fn, opts)); };
   const reducedMotion = () => options.motion === false || deck.reducedMotion?.() === true;
-  const start = win.performance.now();
-  const clock = () => (win.performance.now() - start) / 1000;
+  const params = new URLSearchParams(win.location?.search);
+  const inRoom = () => (win.CracktroRoom?.status?.() ?? "off") !== "off";
+  let manual = params.has("cityTime") && (params.has("diagnose") || win.CRACKTRO_DIAGNOSE || params.has("debug"))
+    && !inRoom() && !params.has("room") && !/(?:^#|&)room=/.test(win.location?.hash)
+    && !live && !options.world && options.playlist == null && !options.picker && !deck.presenter;
+  let start = win.performance.now(), wall = 0;
+  const clock = () => manual ? wall : (win.performance.now() - start) / 1000;
   let destroyed = false, active = options.active !== false, paused = !!options.paused, frame = 0, simTime = 0, lastTick = 0;
   let selected = null, hovered = null, overlay = null, marker = null, returnFocus = null, tooltipTarget = null;
   let width = 1, height = 1, ratio = 1, theme = null, bars = [], born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
@@ -675,13 +683,32 @@ function view(container, input, options = {}) {
       for (const key of ["x", "z", "k", "yaw"]) camera[key] = motion.from[key] + (motion.to[key] - motion.from[key]) * s;
       if (p >= 1) motion = null;
     }
-    if (!paused && active && !still) { const dt = Math.min(0.1, now - (lastTick || now)); simTime += dt; world.advance(dt); }
+    if (!manual && !paused && active && !still) { const dt = Math.min(0.1, now - (lastTick || now)); simTime += dt; world.advance(dt); }
     lastTick = now;
     draw(now, still);
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
     const growing = !still && [...born.values()].some(t => now - t < 1.6);
-    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
+    if (!manual && !destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
+  }
+  function advanceTime(unit, seconds) {
+    if (!active) fail("time travel requires an active city");
+    const end = wall + seconds;
+    if (unit === "game" || (!paused && !reducedMotion())) {
+      // Feed at most one tick at a time: advance() drops long frames, and events stamp their effects with clock().
+      const step = world.game.step, from = wall, fraction = world.alpha;
+      let elapsed = 0;
+      for (let i = 1; elapsed < seconds; i++) {
+        const next = Math.min(seconds, (i - fraction) * step);
+        wall = from + next;
+        world.advance(next - elapsed);
+        elapsed = next;
+      }
+      simTime += seconds;
+    }
+    wall = end;
+    win.cancelAnimationFrame(frame);
+    render();
   }
   // Snapshots redraw the WebGL buffer without advancing the world or scheduling another frame.
   function draw(now, still) {
@@ -941,9 +968,14 @@ function view(container, input, options = {}) {
     return c.item;
   };
   // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
-  // A live city has no simulated economy, so it shows none.
+  // In a live city GitHub API budgets replace simulated credits.
   function economyChips(T) {
-    const e = live ? null : world.economy?.();
+    if (live) return Object.entries(world.rateLimits ?? {}).map(([key, b]) => {
+      const name = key === "rest" ? "REST" : "GraphQL";
+      return chip("zap", hex(b.low ? T.fail : T.accent), `${b.remaining}/${b.limit}`, name,
+        `GitHub ${name} ${key === "rest" ? "requests" : "points"} left; resets at ${new Date(b.reset * 1000).toLocaleTimeString()}`, null, key);
+    });
+    const e = world.economy?.();
     if (!e) return [];
     const low = e.broken || e.wallet < e.budget * 0.1, stalled = Object.values(e.factories).filter(f => f.stalled).length;
     return [
@@ -977,7 +1009,7 @@ function view(container, input, options = {}) {
   }
   function refreshHud() {
     const T = theme || readTheme(), s = summarize(model), hall = model.branch;
-    title.replaceChildren(h("span", {}, model.name), ...(liveChip ? [liveChip] : []),
+    title.replaceChildren(h("span", {}, model.name), ...(liveChip ? [liveChip, budgetAlert] : []),
       h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
         `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
     refreshStats(T, s);
@@ -1718,6 +1750,10 @@ function view(container, input, options = {}) {
     const canWrite = live.mode === "write";
     liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${chat ? "R&D (presenter)" : canWrite ? "read & write" : live.room ? "read only (room)" : live.anonymous ? "public \u00B7 read only" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
     liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${live.anonymous ? " anonymously, read only" : ""}${chat ? "; click an empty lot to start a cloud task" : canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    const low = Object.entries(world.rateLimits ?? {}).filter(([, b]) => b.low);
+    const names = low.map(([key]) => key === "rest" ? "REST" : "GraphQL").join(" & ");
+    const warning = low.length ? `! ${names} low: polling ${low.some(([, b]) => !b.remaining) ? "paused" : "slowed"}` : "";
+    if (budgetAlert.textContent !== warning) budgetAlert.textContent = warning;
     liveChip.classList.toggle("ccity-live-error", !!live.error);
   }
   let liveVersion = live?.version;
@@ -1725,6 +1761,7 @@ function view(container, input, options = {}) {
     if (destroyed) return;
     try { if (live.data && live.version !== liveVersion) { liveVersion = live.version; update(live.data); } } catch (err) { announceText(`GitHub data rejected: ${err.message}`); }
     refreshLive();
+    refreshStats();
   });
   refreshLive();
   if (active) live?.start();
@@ -1739,6 +1776,7 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    get timeTravel() { return manual && !inRoom(); },
     /** The sound player (see sound.js), or null with options.sound false. */
     get sound() { return sound; },
     /** Turns city sound on or off (from a user gesture, so browsers allow audio), and the deck's sound in a deck with sound; returns whether it is on. */
@@ -1823,7 +1861,14 @@ function view(container, input, options = {}) {
   // last, so a viewer whose options throw never registers.
   const debugId = track({ id: options.id, slide: options.id ?? null, el: host, world, live: () => !!live,
     active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera,
-    snapshot: api.snapshot });
+    wallTime: () => api.timeTravel ? wall : null, advanceTime, snapshot: api.snapshot });
+  if (manual && win.CracktroRoom?.on) listeners.push(win.CracktroRoom.on(() => {
+    if (!manual || !inRoom()) return;
+    manual = false;
+    start = win.performance.now() - wall * 1000;
+    lastTick = 0;
+    schedule();
+  }));
   schedule();
   return api;
 }

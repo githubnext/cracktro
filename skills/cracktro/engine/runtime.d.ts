@@ -708,7 +708,7 @@ declare namespace CracktroDeck {
      * Repository city game state (engine/city.js): every live city without a target; the cities on a slide address,
      * after seeking it; or one `CracktroCity.query()` result, such as `{ what: "npcs" }` or `{ what: "entity", ref: "#12" }`.
      */
-    city(target?: string | null, query?: { what?: string; city?: string; ref?: string; kind?: string; state?: string; script?: string; type?: string; match?: string; limit?: number }): Promise<unknown>;
+    city(target?: string | null, query?: { what?: string; city?: string; ref?: string; kind?: string; state?: string; script?: string; type?: string; match?: string; limit?: number }, advance?: { wall: number; game?: never } | { game: number; wall?: never }): Promise<unknown>;
     release(): Promise<void>;
     position(): unknown;
   }

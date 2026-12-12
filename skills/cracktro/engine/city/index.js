@@ -32,7 +32,7 @@ const { live } = require("./real.js");
 const { publicRepo, fromRest, parseRepo } = require("./github.js");
 const { openSaved, listSaved, dbName } = require("./saved.js");
 const { emptyCity } = require("./picker.js");
-const { query, diagnostics, QUERIES } = require("./debug.js");
+const { query, diagnostics, advanceTime, QUERIES } = require("./debug.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
@@ -47,7 +47,7 @@ const api = {
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   quality: QUALITY,
-  diagnostics, query, queries: QUERIES,
+  diagnostics, query, advanceTime, queries: QUERIES,
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
   get games() { return gameIds(); },
 };

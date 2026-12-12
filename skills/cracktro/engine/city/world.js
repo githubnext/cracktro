@@ -523,6 +523,7 @@ function createWorld(state, gameInput, options = {}) {
     get version() { return version; },
     get alpha() { return alpha; },
     get live() { return !!options?.live; },
+    get rateLimits() { return options?.rateLimits ?? null; },
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
     npc: id => npcs.get(String(id)) || null,

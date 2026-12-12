@@ -57,6 +57,10 @@ function untrack(id) {
 }
 
 const gameId = world => (typeof world.game === "string" ? world.game : world.game?.id ?? null);
+const clockInfo = entry => {
+  const wall = entry.wallTime?.();
+  return wall == null ? {} : { wallTime: r3(wall) };
+};
 const lotOf = (plan, id) => {
   const l = plan?.lots?.get(id);
   return l ? { bx: l.bx, bz: l.bz, slot: l.slot, x: r3(l.x), z: r3(l.z) } : null;
@@ -73,6 +77,7 @@ function summary(entry) {
     seed: typeof world.game === "object" ? world.game?.seed ?? null : null,
     replica: typeof world.revision === "number",
     live: !!(world.live || entry.live?.()),
+    ...clockInfo(entry),
     time: r3(world.time),
     frame: world.frame,
     version: world.version ?? world.revision ?? null,
@@ -117,6 +122,19 @@ function cityOf(id) {
   return entry || bad(`unknown city ${id}; live cities: ${[...cities.keys()].join(", ") || "none"}`);
 }
 
+// Separate from query(): WebMCP's read-only tools must never drive the clock.
+function advanceTime(id, delta) {
+  const entry = cityOf(id);
+  if (entry.wallTime?.() == null) bad("time travel requires ?diagnose&cityTime or ?debug&cityTime on a local simulation without a room, live source, external world or playlist");
+  const keys = delta && typeof delta === "object" ? Object.keys(delta) : [];
+  const [unit] = keys;
+  if (keys.length !== 1 || !["wall", "game"].includes(unit)) bad("pass exactly one of { wall: seconds } or { game: seconds }");
+  const seconds = delta[unit];
+  if (!Number.isFinite(seconds) || seconds < 0 || seconds > 3600) bad("seconds must be finite and between 0 and 3600");
+  entry.advanceTime(unit, seconds);
+  return summary(entry);
+}
+
 /**
  * Read-only game queries. query(city, { what, ref, kind, state, script, type, match, limit }): what is one of QUERIES;
  * ref names an NPC or building (an id or GitHub reference); kind, state, script, type and match (case-insensitive
@@ -134,7 +152,7 @@ function query(id, q = {}) {
     case "screenshot": {
       const dataUrl = entry.snapshot?.();
       if (!dataUrl?.startsWith("data:image/png;base64,")) bad(`screenshot unavailable for city ${entry.id}`);
-      return { city: entry.id, time: r3(world.time), frame: world.frame, dataUrl };
+      return { city: entry.id, time: r3(world.time), frame: world.frame, ...clockInfo(entry), dataUrl };
     }
     case "state":
       return { ...summary(entry), flows: model?.flows.length ?? 0, recentEvents: entry.events.length, economy: plain(world.economy?.() ?? null) };
@@ -180,4 +198,4 @@ const root = globalThis;
 if (root.document && typeof root.dispatchEvent === "function" && typeof root.CustomEvent === "function")
   Promise.resolve().then(() => root.dispatchEvent(new root.CustomEvent("cracktro:city-ready")));
 
-module.exports = { track, untrack, query, diagnostics, QUERIES };
+module.exports = { track, untrack, query, diagnostics, advanceTime, QUERIES };

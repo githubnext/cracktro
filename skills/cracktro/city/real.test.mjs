@@ -48,6 +48,7 @@ function fakeGh(raw = fixture()) {
   const calls = [];
   const run = async args => {
     calls.push(args);
+    if (args[0] === "api" && args[1] === "rate_limit") return JSON.stringify({ resources: raw.resources });
     const [a, b] = args;
     if (a === "api" && /\/contents\//.test(b)) {
       const path = b.split("/contents/")[1].split("?")[0];
@@ -65,6 +66,43 @@ function fakeGh(raw = fixture()) {
   };
   return { run, calls, writes: () => calls.filter(c => !((c[0] === "api" && !c[1].startsWith("--method=")) || c[0] === "repo" || c[1] === "list" || c[1] === "view")) };
 }
+
+test("either low API budget throttles polls; exhaustion preserves the snapshot until reset", async () => {
+  let t = 0;
+  const raw = fixture(), gh = fakeGh(raw);
+  const city = createRealCity({ repo: REPO, run: gh.run, interval: 1000, now: () => t });
+  const core = { limit: 100, remaining: 10, reset: 60 };
+  const graphql = { limit: 5000, remaining: 501, reset: 20 };
+  raw.resources = { core, graphql };
+  await city.poll();
+  const first = city.state(), calls = gh.calls.length;
+  assert.deepEqual(first.rateLimits, { rest: { ...core, low: true }, graphql: { ...graphql, low: false } });
+  assert.ok(first.data);
+  t = 3999; await city.poll();
+  assert.equal(gh.calls.length, calls);
+  core.remaining = 90; graphql.remaining = 499;
+  t = 4000; await city.poll();
+  assert.equal(city.state().rateLimits.graphql.low, true);
+  assert.equal(city.state().version, first.version);
+  const second = gh.calls.length;
+  t = 5000; await city.poll();
+  assert.equal(gh.calls.length, second);
+  graphql.remaining = 0;
+  t = 8000; await city.poll();
+  assert.equal(gh.calls.length, second + 1, "only the budget probe runs");
+  assert.equal(city.state().rateLimits.graphql.remaining, 0);
+  assert.match(city.state().error, /paused/);
+  assert.equal(city.state().updated, new Date(4000).toISOString());
+  assert.deepEqual(city.state().data, first.data);
+  t = 19999; await city.poll();
+  assert.equal(gh.calls.length, second + 1);
+  graphql.remaining = 5000; graphql.reset = 80;
+  t = 20000; await city.poll();
+  assert.equal(city.state().error, "");
+  assert.equal(city.state().rateLimits.graphql.low, false);
+  t += 1000; await city.poll();
+  assert.equal(city.state().updated, new Date(t).toISOString());
+});
 
 test("live links use GH_HOST before polling and when gh omits the repository URL", async () => {
   const raw = fixture();
@@ -371,6 +409,12 @@ test("the browser client reads the token from the fragment and acts only in writ
   assert.equal(requests[0][1].headers.Authorization, `Bearer ${token}`);
   await assert.rejects(client.act({ type: "pull.merge", id: "pull-4" }), /read only|read-only/);
   assert.equal(requests.length, 1, "a read-only client never posts");
+  let changes = 0;
+  client.on(() => changes++);
+  state.rateLimits = { rest: { remaining: 4, limit: 100, reset: 1000, low: true } };
+  await client.refresh();
+  assert.deepEqual(client.rateLimits, state.rateLimits);
+  assert.equal(changes, 1, "quota changes reach the HUD without a repository change");
 
   // A writing server, but a room runs in this window: the client reads only and never posts.
   let room = true;

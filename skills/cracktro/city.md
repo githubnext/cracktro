@@ -891,6 +891,42 @@ The same data is reachable through `verify/diagnose.mjs city` and
 engine loads lazily, so the tools appear once a city slide first loads it,
 signalled by the `cracktro:city-ready` window event.
 
+#### Time travel
+
+For a repeatable capture, use a seeded local game and add `--game` or `--wall`
+to a City query. Each CLI run opens a fresh page, freezes City at frame zero,
+seeks the slide step, advances the selected viewer and then reads it:
+
+```sh
+node <skill-dir>/verify/diagnose.mjs <url> city town@1 events --game 3
+node <skill-dir>/verify/diagnose.mjs <url> city town@1 screenshot --game 3 --out /tmp/town.png
+node <skill-dir>/verify/diagnose.mjs <url> city town@1 state --wall 0
+```
+
+For incremental debugging, load `?diagnose&cityTime` or
+`?debug=cracktro:city:*&cityTime` **before** mounting the viewer:
+
+```js
+const d = await CracktroDeck.deck().diagnose();
+await d.city("town@1", { what: "state" }, { wall: 0.5 });
+CracktroCity.advanceTime("town", { game: 2 });
+const shot = CracktroCity.query("town", "screenshot");
+```
+
+`wall` advances the viewer clock, including camera and building animations.
+The simulation follows unless paused or motion is reduced. `game` advances
+both clocks even then, without changing the pause setting. Pass exactly one
+increment (0–3600 seconds, fractions allowed). `advanceTime` returns the
+updated summary. State and screenshots include `wallTime` alongside `time`
+(completed game ticks) and `frame`; partial ticks carry over. The city stays
+frozen between calls. Reload and replay inputs to reach an earlier state.
+
+Only active, local simulations can step. Rooms (including reconnecting or
+locked rooms), live GitHub, picker saves, externally driven worlds including
+worker replicas, history playlists and presenter windows are incompatible.
+An incompatible viewer retains normal playback and stepping throws. WebMCP
+and `query()` stay read-only.
+
 ## Engine
 
 The city is a small simulation engine with a renderer on top. Its design
@@ -1362,6 +1398,15 @@ node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
   workflow file with `gh workflow view <id> --yaml`, at most once every 10
   minutes per workflow. It polls only while a browser asked for state in the last four
   intervals. The browser asks the server every 5 seconds.
+- Before each repository poll, `gh api rate_limit` checks REST (core requests)
+  and GraphQL (points). The live HUD shows remaining/limit for each available
+  budget, with its reset time on hover. At 10% or less in either, the HUD
+  warns and the server waits four intervals or until reset, whichever
+  comes first. At zero, even post-write refreshes pause until reset; the last
+  snapshot stays visible. The state API, live client and `viewer.world` expose
+  `rateLimits` with `rest` and `graphql` entries (`remaining`, `limit`, `reset`
+  in Unix seconds, `low`). Missing readings retain the last sample until its
+  reset; with neither available, `rateLimits` is `null`.
 - `serve.mjs` prints a `city:` URL. It is the preview URL with
   `#city=<token>`, like the room's presenter URL, so do not share it. Open it
   once. `engine/city/real.js` moves the token to the tab's `sessionStorage` and

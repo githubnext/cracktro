@@ -31,6 +31,7 @@ $D diff my-slide@1.0 my-slide@1          # appeared / disappeared / moved / brok
 $D describe my-slide                     # per sub-step text changes and step announcements
 $D shoot my-slide@1+300 --out /tmp/s.png # pixels at exactly that position
 $D city town@1 screenshot --out /tmp/town.png # city map and labels only
+$D city town@1 screenshot --game 2.5 --out /tmp/later.png # exact simulation offset
 ```
 
 Point the CLI at a preview URL from `serve.mjs` (SKILL.md, Preview loop). It
@@ -108,6 +109,12 @@ and runs it at settled positions.
 In the browser, `await CracktroDeck.deck().diagnose()` loads the library and
 returns the same API: `list`, `timeline`, `seek`, `snapshot`, `inspect`,
 `explain`, `diff`, `scan`, `describe`, `city`, `position` and `release`.
+For [City time travel](city.md#time-travel), add `--wall <seconds>` or
+`--game <seconds>` to a City query. The CLI enables `?diagnose&cityTime`
+before mounting, so no real time elapses in the viewer. In that mode an
+optional third argument to `city`, `{ wall: seconds }` or `{ game: seconds }`,
+advances the selected city before reading it.
+
 `city(target, query)` seeks `target` (a slide address, or a live city id),
 waits up to 5 s for its city to mount and returns `{ address, cities }`, or
 `{ address, ...result }` with a query object such as
