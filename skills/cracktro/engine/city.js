@@ -1386,7 +1386,7 @@ function createEditor(env, profile = AGENT) {
     if (!e || readOnly) return;
     for (const k of [...layouts.keys()]) if (k.startsWith(`${e.id}|`)) layouts.delete(k);
     held = null;
-    if (edit(profile.recipe.patch(spec, profile.spec(e)))) { note = `Crafted the ${name} recipe`; tab = profile.home; render(); grids[tab].querySelector("button")?.focus(); }
+    if (edit(profile.recipe.patch(spec, profile.spec(e)))) { note = `Crafted the ${name} recipe`; select(profile.home, true); }
   }
   function run() {
     const e = entity();
@@ -1626,7 +1626,7 @@ function createEditor(env, profile = AGENT) {
       if (id !== e.id) { tab = profile.home; job = null; }
       id = e.id; note = ""; held = null; el.hidden = false; render();
       if (opening) env.onOpen?.(e);
-      (grids[tab]?.querySelector("[data-block]") || tabs.querySelector("[aria-selected=true]") || closeButton).focus({ preventScroll: true });
+      (tabs.querySelector("[aria-selected=true]") || closeButton).focus({ preventScroll: true });
       return true;
     },
     // Escape first drops the held block back where it came from, like closing a Minecraft inventory with an item in hand.
