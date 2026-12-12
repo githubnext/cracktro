@@ -182,12 +182,12 @@ function createEconomy(host, settings, rng) {
     if (!a) return;
     pending.push({ agent: agent.id, output, target, ...a, due: host.time + a.after });
   }
-  /** Returns the adoption decisions due now, crediting the Value of adopted ones. */
-  function due() {
+  /** Returns the adoption decisions due now, crediting the Value of adopted ones. ready(entry) false keeps one waiting. */
+  function due(ready = () => true) {
     if (!pending.length) return [];
     const now = host.time, out = [];
     for (let i = 0; i < pending.length;) {
-      if (pending[i].due > now + 1e-9) { i++; continue; }
+      if (pending[i].due > now + 1e-9 || !ready(pending[i])) { i++; continue; }
       const p = pending.splice(i, 1)[0];
       if (p.adopted) {
         value += p.value;

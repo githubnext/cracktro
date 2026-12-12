@@ -12,6 +12,8 @@ const BUILT_IN = Object.freeze({
   stroll: Object.freeze({ defaultScript: "wander" }),
   // Everyone patrols and says hi to the client that emits a "wave" event.
   greet: Object.freeze({ defaultScript: "greeter" }),
+  // Everyone is a developer: approves, merges and builds pull request floors on the features' buildings.
+  build: Object.freeze({ defaultScript: "developer" }),
 });
 const DEFAULT_GAME = "town";
 const registered = new Map();

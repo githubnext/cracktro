@@ -34,9 +34,12 @@ a message that names the field.
   host: "https://github.com",             // optional GitHub Enterprise host, or false for no links
   branch: { name: "main", status: "success" | "failure" | "running" | "pending" },
   issues: [{ id, number, repo, title, state: "open" | "closed", assignee, labels, url }],
+  features: [{ id, title, url }],         // buildings; their pull requests are its floors
   pulls: [{ id, number, repo, title, state: "draft" | "open" | "merged" | "closed", size, // lines changed: tower height
             checks: "success" | "failure" | "running" | "pending",
-            review: "approved" | "changes" | "pending", author, closes, url }],
+            review: "approved" | "changes" | "pending", author, closes, url,
+            feature,                      // optional feature id: this pull request is a floor of it
+            health }],                    // optional floor quality, 0 to 100
   runs: [{ id, number, repo, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for, url }],
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
@@ -48,7 +51,31 @@ a message that names the field.
 }
 ```
 
-### GitHub references
+#### Features and floors
+
+A feature is a building and each of its pull requests is a floor. Floors stack
+on the feature's lot: merged floors at the bottom, then open ones, then drafts
+on top. A draft floor is a wireframe of beams, an open floor has walls, a
+merged floor is occupied with lit windows, and a closed floor has broken out
+and lies as rubble beside the building. A crane works on the top floor until
+it merges. A pull request without `feature` stays a standalone tower.
+
+An open pull request needs a developer's approval (`review: "approved"`) and
+green checks before it can merge. Until then it is blocked: it shows a barrier
+band and a blocked sign, and its feature's state is `blocked`. A floor can
+merge only once every floor below it has merged. A feature's state is
+`planned` (no floors), `building`, `blocked` or `shipped` (every floor merged
+or closed), and its health is the mean health of its merged floors.
+
+`health` (0 to 100) is a floor's quality. Healthy floors have clean walls and
+lit windows; below 75 the walls tint toward the failure colour and below 50
+they crack. Every floor producer, each agent engine and each avatar, draws
+the health of the floors it builds from its own seeded normal distribution
+(`CracktroCity.quality`, `{ mean, spread }` per producer; Mona is the most
+careful, `pi` the most erratic). Tune it with the game's `quality` option.
+`summarize` counts `blocked` floors and `features`.
+
+## GitHub references
 
 `number` is the real issue, pull request or Actions run number (the run id
 for runs and agents). `repo` names another repository (`"owner/name"`) for
@@ -122,6 +149,19 @@ The world adds:
   target, stalled, broken, today, maxAic, maxDailyAic }`).
 - `economy()`: the [AI Credits economy](#ai-credits-economy) snapshot, or
   `null` when the game turns it off.
+- Developer actions on [floors](#features-and-floors). Each throws on an
+  unknown id and returns `false` (or `""`) when it does not apply: `approve(id, by)`, `requestChanges(id, by)`,
+  `repair(id, producer, by)` (redraws the floor's health from the producer's
+  distribution and keeps the better value), `merge(id, by)` (only a ready
+  floor), `markReady(id, by)` (draft to open) and `build(feature, producer,
+  by)` (a new draft floor, at most 12 per feature; returns its id). Each
+  emits `pull:reviewed`, `pull:repaired`, `pull:merged`, `pull:ready` or
+  `pull:built`. Scripts call the same actions on their NPC API, as that
+  person.
+- An adopted agent pull request merges, and earns its Value, only once a
+  developer approves it; until then it blocks its building. A
+  `create-pull-request` output joins the feature of its target (or of the
+  agent's `for`) as a new floor, with health drawn from the agent's engine.
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
   (with the run's `aic` and `failed`) and `workflow:changed`, and the economy
@@ -381,6 +421,7 @@ is either an id or an object of data options:
 | `cast` | Person id to script name |
 | `defaultScript` | Script for everyone else (default: the game's) |
 | `map` | A [map](#maps) |
+| `quality` | Floor health distributions, producer to `{ mean, spread }` (mean 0 to 100, spread 0 to 50), merged over `CracktroCity.quality` |
 | `economy` | [AI Credits economy](#ai-credits-economy) settings `{ budget, maxAic, maxDailyAic, build }`, or `false` to turn it off |
 
 The built-in games are:
@@ -389,6 +430,7 @@ The built-in games are:
 - `stroll`: everyone wanders.
 - `greet`: everyone patrols and says hi to the client that emits a `wave`
   event.
+- `build`: everyone is a `developer`.
 
 Each person is an NPC driven by a script. A person runs, in order of
 precedence:
@@ -404,8 +446,11 @@ The built-in scripts, available in every game, are:
 - `patrol`: loop through `visits`, starting from the town hall.
 - `wander`: stroll between random buildings.
 - `idle`: stand at the first visited lot.
-- `reviewer`: walk to open pull requests and give a verdict from their checks;
-  say "Shipped!" when one merges.
+- `reviewer`: walk to open pull requests and give a verdict from their checks,
+  approving green ones; say "Shipped!" when one merges.
+- `developer`: approve blocked floors, first requesting changes and reworking
+  floors whose health is below 50; merge ready floors; mark drafts ready; and
+  build new draft floors on features.
 - `greeter`: patrol, and say hi to whoever emits a `wave` event.
 
 ```js
@@ -634,12 +679,13 @@ CommonJS with relative `require`s only:
 | Module | Owns |
 | --- | --- |
 | `util.js`, `catalog.js`, `octicons.js` | Helpers, vocabularies, limits and icons |
-| `model.js`, `refs.js` | Data validation, summary and GitHub references |
+| `model.js`, `refs.js` | Data validation, feature floor stacking, summary and GitHub references |
 | `map.js` | Map grids, legend, pins and terrain |
 | `layout.js` | Lots, blocks, roads and routing |
 | `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts, built-in games and the game-file registry (`registerGame`) |
 | `workflow.js` | Agentic workflow specs, gh-aw export and the workflow simulation |
 | `economy.js` | AI Credits economy: the gh-aw cost model, calendar, budget, guardrails and adoption Value |
+| `quality.js` | Floor health: per-producer quality distributions and seeded sampling |
 | `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
 | `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |

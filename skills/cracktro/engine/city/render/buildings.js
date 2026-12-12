@@ -6,12 +6,70 @@ const { hash } = require("../util.js");
 const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { towerHeight } = require("../layout.js");
+const { LOBBY } = require("../model.js");
 const { box, flat, quad, gable, pyramid, edges } = require("./mesh.js");
 const { mix } = require("./style.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
 // Output docks share the east edge: dock i of n spans this z range.
 const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
+
+// Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
+// its walls crack. A floor without a reported health keeps the plain colours.
+const SHODDY_CRACKS = 50;
+const wallOf = (T, health) => health == null || health >= 75 ? T.building : mix(T.building, T.fail, (75 - health) / 75 * 0.6);
+const litOf = (health, i) => health == null || hash(`${i}`) * 100 < health + 10;
+function cracks(lines, e, x, z, r, y0, y1, col, t0) {
+  const n = e.health < 25 ? 3 : e.health < 40 ? 2 : 1;
+  for (let k = 0; k < n; k++) {
+    let u = x - r + 0.1 + hash(`${e.id}c${k}`) * (2 * r - 0.2), y = y1 - 0.01;
+    const face = k % 2 ? z - r - 0.011 : z + r + 0.011;
+    for (let i = 0; i < 3 && y > y0 + 0.02; i++) {
+      const nu = u + (hash(`${e.id}${k}${i}`) - 0.5) * 0.12, ny = Math.max(y0 + 0.02, y - (y1 - y0) * 0.3);
+      lines.v(u, y, face, 0, 1, 0, col, t0); lines.v(nu, ny, face, 0, 1, 0, col, t0);
+      u = nu; y = ny;
+    }
+  }
+}
+// Window cells on the four faces of a storey from y0 to y1; lit cells are occupied, the rest dark.
+function windows(g, e, x, z, r, y0, y1, lit, dark, t0) {
+  const h = y1 - y0, wy0 = y0 + h * 0.3, wy1 = y0 + h * 0.72, n = 3, w = (2 * r - 0.1) / n;
+  for (let f = 0; f < 4; f++) for (let i = 0; i < n; i++) {
+    const a = -r + 0.05 + i * w + 0.02, b = a + w - 0.04, col = litOf(e.health, `${e.id}${f}${i}`) ? lit : dark;
+    if (f === 0) box(g, x + a, wy0, z + r, x + b, wy1, z + r + 0.008, col, t0);
+    if (f === 1) box(g, x + a, wy0, z - r - 0.008, x + b, wy1, z - r, col, t0);
+    if (f === 2) box(g, x + r, wy0, z + a, x + r + 0.008, wy1, z + b, col, t0);
+    if (f === 3) box(g, x - r - 0.008, wy0, z + a, x - r, wy1, z + b, col, t0);
+  }
+}
+// One floor of a feature's building: a pull request between stack.base and stack.top. Merged floors are occupied
+// (lit windows), open floors are walled but dark and wait for approval, drafts are bare beams and closed ones broke
+// out: rubble beside the building.
+function floor(ctx, e, lot, t0) {
+  const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, s = e.stack, r = 0.38;
+  if (s.floor < 0) {
+    const a = s.debris * 1.7 + hash(e.id) * 6, cx = x + Math.cos(a) * 0.47, cz = z + Math.sin(a) * 0.47;
+    for (let i = 0; i < 4; i++) {
+      const u = hash(`${e.id}${i}`), v = hash(`${e.id}${i}v`), w = 0.05 + u * 0.06;
+      box(g, cx - 0.08 + u * 0.12, 0, cz - 0.08 + v * 0.12, cx - 0.08 + u * 0.12 + w, 0.04 + v * 0.1, cz - 0.08 + v * 0.12 + w, c(mix(T.fail, T.bg, 0.45)), t0);
+    }
+    return;
+  }
+  const y0 = s.base, y1 = s.top, wall = wallOf(T, e.health);
+  // The slab under every storey.
+  box(g, x - r - 0.02, y0, z - r - 0.02, x + r + 0.02, y0 + 0.025, z + r + 0.02, c(mix(T.roof, T.bg, 0.15)), t0);
+  if (e.state === "draft") {
+    edges(lines, x - r, y0 + 0.025, z - r, x + r, y1, z + r, c(mix(T.line, T.fg, 0.35)), t0);
+    return;
+  }
+  const top = s.last ? c(e.state === "merged" ? mix(T.roof, T.done, 0.25) : T.roof) : c(wall);
+  box(g, x - r, y0 + 0.025, z - r, x + r, y1, z + r, c(wall), t0, top);
+  const dark = c(mix(wall, T.bg, 0.5));
+  windows(g, e, x, z, r, y0, y1, e.state === "merged" ? c(mix(T.run, T.fg, 0.35), 1, 0.9) : dark, dark, t0);
+  if (e.health != null && e.health < SHODDY_CRACKS) cracks(lines, e, x, z, r, y0, y1, c(mix(T.fail, T.bg, 0.2)), t0);
+  // Barrier tape: an unapproved floor blocks the building until a developer approves it.
+  if (s.blocked) box(g, x - r - 0.012, y0 + 0.03, z - r - 0.012, x + r + 0.012, y0 + 0.07, z + r + 0.012, c(T.warn, 1, 0.6), t0);
+}
 
 // Geometry born before the viewer started (or under reduced motion) skips the grow-in animation.
 const ALWAYS = -1000;
@@ -46,9 +104,22 @@ const STRUCTURES = {
     }
     box(g, x - 0.05, 0, z + 0.28, x + 0.05, 0.16, z + 0.3, c(mix(T.roof, T.bg, 0.3)), t0);
   },
+  // A feature is a building: a lobby on its lot, its pull requests stacked on it as floors, a roof on top.
+  feature(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z, top = e.stack.top;
+    box(g, x - 0.44, 0, z - 0.44, x + 0.44, 0.04, z + 0.44, c(mix(T.road, T.fg, 0.06)), t0);
+    box(g, x - 0.41, 0.04, z - 0.41, x + 0.41, LOBBY, z + 0.41, c(mix(T.building, T.fg, 0.12)), t0);
+    if (!e.stack.floors.length) {
+      // Planned: staked out, no floor built yet.
+      edges(lines, x - 0.38, LOBBY, z - 0.38, x + 0.38, 0.3, z + 0.38, c(mix(T.line, T.bg, 0.2)), t0);
+      return;
+    }
+    box(g, x - 0.4, top, z - 0.4, x + 0.4, top + 0.04, z + 0.4, c(stateColor(e), 1, e.state === "shipped" ? 0.4 : 0.1), t0);
+  },
   pull(ctx, e, lot, t0) {
+    if (e.stack?.feature) return floor(ctx, e, lot, t0);
     const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const full = towerHeight(e.size), r = 0.36, wall = T.building;
+    const full = towerHeight(e.size), r = 0.36, wall = wallOf(T, e.health);
     if (e.state === "closed") {
       for (let i = 0; i < 5; i++) {
         const a = hash(`${e.id}${i}`), b = hash(`${e.id}${i}b`), s = 0.08 + a * 0.08;
@@ -133,6 +204,22 @@ const STRUCTURES = {
   },
 };
 
+// A tower crane on a corner mast above full; the jib swings while a pull request is under construction. Hooks hang
+// to top. mast draws the mast too (floors have no static mast).
+function crane(ctx, x, z, full, top, seed, t0, mast = false) {
+  const { T, solid, c, time, still } = ctx, mastX = x + 0.33, mastZ = z + 0.33, y = full + 0.45;
+  if (mast) box(solid, mastX - 0.03, full, mastZ - 0.03, mastX + 0.03, y, mastZ + 0.03, c(T.run), t0);
+  const a = (still ? 0 : time * 0.5) + seed * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), px = -dz * 0.025, pz = dx * 0.025;
+  const jib = [[mastX - dx * 0.25 + px, mastZ - dz * 0.25 + pz], [mastX + dx * 0.75 + px, mastZ + dz * 0.75 + pz], [mastX + dx * 0.75 - px, mastZ + dz * 0.75 - pz], [mastX - dx * 0.25 - px, mastZ - dz * 0.25 - pz]];
+  const crane = c(T.run, 1, 0.2), cc = [mastX, y + 0.03, mastZ];
+  quad(solid, ...jib.map(([u, w]) => [u, y + 0.06, w]), crane, t0, cc);
+  quad(solid, ...jib.map(([u, w]) => [u, y, w]), crane, t0, cc);
+  box(solid, mastX - dx * 0.25 - 0.05, y - 0.06, mastZ - dz * 0.25 - 0.05, mastX - dx * 0.25 + 0.05, y, mastZ - dz * 0.25 + 0.05, c(mix(T.roof, T.bg, 0.2)), t0);
+  const hookD = 0.35 + (still ? 0.2 : 0.2 * Math.sin(time * 0.9 + seed * 9)), hx = mastX + dx * hookD, hz = mastZ + dz * hookD;
+  box(solid, hx - 0.006, top + 0.25, hz - 0.006, hx + 0.006, y, hz + 0.006, c(mix(T.fg, T.bg, 0.4)), t0);
+  box(solid, hx - 0.045, top + 0.18, hz - 0.045, hx + 0.045, top + 0.26, hz + 0.045, c(T.building), t0);
+}
+
 // (ctx, entity, lot, bornAt), every frame: ctx adds { alpha, sprite(cell, x, y, z, size, bornAt), basis, time, still, pulse }.
 const EFFECTS = {
   hall(ctx, e, lot, t0) {
@@ -144,25 +231,23 @@ const EFFECTS = {
   pull(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
     if (e.state === "closed") return;
+    if (e.stack?.feature) {
+      const s = e.stack, r = 0.39;
+      if (s.blocked) box(alpha, x - r - 0.03, s.base, z - r - 0.03, x + r + 0.03, s.top, z + r + 0.03, c(T.warn, 0.12 + 0.12 * pulse, 1), t0);
+      if (e.checks === "failure" || e.checks === "running") {
+        const y = (s.base + s.top) / 2, glow = e.checks === "running" ? pulse : 0.8;
+        box(solid, x + r, y - 0.03, z + r, x + r + 0.05, y + 0.03, z + r + 0.05, c(stateColor(e), 1, glow), t0);
+      }
+      if (s.last && e.state !== "merged") crane(ctx, x, z, s.top, s.top, seed, t0, true);
+      return;
+    }
     const top = e.state === "draft" ? towerHeight(e.size) : e.state === "open" ? Math.max(0.5, towerHeight(e.size) * 0.62) : towerHeight(e.size);
     if (e.checks) {
       const glow = e.checks === "running" ? pulse : 0.8;
       box(solid, x - 0.06, top, z - 0.06, x + 0.06, top + 0.12, z + 0.06, c(stateColor(e), 1, glow), t0);
       if (e.checks === "failure" || e.checks === "running") box(alpha, x - 0.12, top - 0.02, z - 0.12, x + 0.12, top + 0.18, z + 0.12, c(stateColor(e), 0.22 * glow, 1), t0);
     }
-    if (e.state === "open") {
-      // A tower crane on the corner mast; the jib swings while the pull request is open.
-      const full = towerHeight(e.size), mastX = x + 0.33, mastZ = z + 0.33, y = full + 0.45;
-      const a = (still ? 0 : time * 0.5) + seed * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), px = -dz * 0.025, pz = dx * 0.025;
-      const jib = [[mastX - dx * 0.25 + px, mastZ - dz * 0.25 + pz], [mastX + dx * 0.75 + px, mastZ + dz * 0.75 + pz], [mastX + dx * 0.75 - px, mastZ + dz * 0.75 - pz], [mastX - dx * 0.25 - px, mastZ - dz * 0.25 - pz]];
-      const crane = c(T.run, 1, 0.2), cc = [mastX, y + 0.03, mastZ];
-      quad(solid, ...jib.map(([u, w]) => [u, y + 0.06, w]), crane, t0, cc);
-      quad(solid, ...jib.map(([u, w]) => [u, y, w]), crane, t0, cc);
-      box(solid, mastX - dx * 0.25 - 0.05, y - 0.06, mastZ - dz * 0.25 - 0.05, mastX - dx * 0.25 + 0.05, y, mastZ - dz * 0.25 + 0.05, c(mix(T.roof, T.bg, 0.2)), t0);
-      const hookD = 0.35 + (still ? 0.2 : 0.2 * Math.sin(time * 0.9 + seed * 9)), hx = mastX + dx * hookD, hz = mastZ + dz * hookD;
-      box(solid, hx - 0.006, top + 0.25, hz - 0.006, hx + 0.006, y, hz + 0.006, c(mix(T.fg, T.bg, 0.4)), t0);
-      box(solid, hx - 0.045, top + 0.18, hz - 0.045, hx + 0.045, top + 0.26, hz + 0.045, c(T.building), t0);
-    }
+    if (e.state === "open") crane(ctx, x, z, towerHeight(e.size), top, seed, t0);
   },
   run(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);

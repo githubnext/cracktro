@@ -6,9 +6,59 @@ const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
 const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
+// Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
+const LOBBY = 0.1;
+// Height of a one-floor building: a pull request without a feature stands as a tower scaled by its changed lines.
+const towerHeight = size => 0.9 + Math.min(3.2, Math.log2(1 + size / 25) * 0.55);
+const floorHeight = size => 0.24 + Math.min(0.2, Math.log2(1 + size / 60) * 0.07);
+// A pull request may merge once it is approved and its checks are not failing or still going.
+const green = pull => pull.checks === "" || pull.checks === "success";
+
+/**
+ * Stacks every feature's pull requests into floors and marks what blocks each building. Merged pull requests are
+ * the occupied floors at the bottom, open ones are under construction above them and drafts are bare beams on top;
+ * closed ones broke out of the building and lie beside it. An open pull request without an approving review is
+ * blocked: its floor waits for a developer, and no floor above it can merge first. A pull request without a feature
+ * is its own one-floor building (the classic tower). Sets pull.stack and feature.stack and each feature's state.
+ */
+function stack(entities, byId) {
+  const floors = new Map();
+  for (const e of entities) if (e.kind === "feature") floors.set(e.id, []);
+  for (const e of entities) if (e.kind === "pull" && e.feature) floors.get(e.feature).push(e);
+  const rank = { merged: 0, open: 1, draft: 2, closed: 3 };
+  for (const e of entities) {
+    if (e.kind !== "pull" || e.feature) continue;
+    const blocked = e.state === "open" && e.review !== "approved";
+    e.stack = { feature: "", floor: e.state === "closed" ? -1 : 0, base: 0.05, top: e.state === "closed" ? 0.25 : towerHeight(e.size), blocked,
+      ready: e.state === "open" && !blocked && green(e), last: true };
+  }
+  for (const [id, pulls] of floors) {
+    const feature = byId.get(id), sorted = pulls.slice().sort((a, b) => rank[a.state] - rank[b.state]);
+    let y = LOBBY, floor = 0, below = true, broke = 0;
+    const count = { merged: 0, open: 0, draft: 0, closed: 0, blocked: 0 };
+    for (const p of sorted) {
+      count[p.state]++;
+      if (p.state === "closed") { p.stack = { feature: id, floor: -1, base: 0, top: 0.2, blocked: false, ready: false, debris: broke++, last: false }; continue; }
+      const h = floorHeight(p.size), blocked = p.state === "open" && p.review !== "approved";
+      if (blocked) count.blocked++;
+      p.stack = { feature: id, floor: floor++, base: y, top: y + h, blocked, ready: p.state === "open" && !blocked && green(p) && below, last: false };
+      if (p.state !== "merged") below = false;
+      y += h;
+    }
+    const roof = sorted.filter(p => p.state !== "closed").pop();
+    if (roof) roof.stack.last = true;
+    // A building's health is the mean health of its occupied (merged) floors that report one.
+    const rated = sorted.filter(p => p.state === "merged" && p.health != null);
+    const health = rated.length ? Math.round(rated.reduce((n, p) => n + p.health, 0) / rated.length) : null;
+    feature.stack = { floors: sorted.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
+    feature.state = count.blocked ? "blocked" : count.open + count.draft ? "building" : count.merged ? "shipped" : "planned";
+  }
+}
+
 /**
  * Validates a repository state and returns { name, repo, host, url, branch, entities, people, flows, events, byId }.
- * Entities with a number link back to GitHub; closes, for, visits and flow ends accept ids or GitHub references.
+ * Entities with a number link back to GitHub; closes, for, feature, visits and flow ends accept ids or GitHub
+ * references. Features are buildings whose floors are the pull requests that name them (see stack()).
  */
 function normalize(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) fail("state must be an object");
@@ -51,6 +101,10 @@ function normalize(input) {
   const branch = input.branch ?? {};
   if (typeof branch !== "object") fail("branch must be an object");
   add({ id: HALL, kind: "hall", label: text(branch.name, "branch.name", 80) || "main", state: oneOf(branch.status ?? "pending", BRANCH_STATES, "branch.status"), url: link(branch.url, "branch.url"), number: 0, repo: "" });
+  list("features").forEach((o, i) => {
+    const id = idOf(o, `features[${i}]`), where = `feature ${id}`;
+    add({ id, kind: "feature", label: text(o.title, `${where} title`) || id, state: "planned", url: link(o.url, `${where} url`), number: 0, repo: "" });
+  });
   list("issues").forEach((o, i) => {
     const id = idOf(o, `issues[${i}]`), where = `issue ${id}`;
     const labels = o.labels == null ? [] : Array.isArray(o.labels) ? o.labels.slice(0, 8).map((l, j) => text(l, `${where} labels[${j}]`, 40)) : fail(`${where}: labels must be an array`);
@@ -61,9 +115,11 @@ function normalize(input) {
     const id = idOf(o, `pulls[${i}]`), where = `pull ${id}`;
     const size = o.size == null ? 0 : Number(o.size);
     if (!Number.isFinite(size) || size < 0) fail(`${where}: size must be a non-negative number of changed lines`);
-    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size,
+    const health = o.health == null ? null : Number(o.health);
+    if (health != null && !(health >= 0 && health <= 100)) fail(`${where}: health must be a number from 0 to 100`);
+    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size, health: health == null ? null : Math.round(health),
       checks: o.checks == null ? "" : oneOf(o.checks, CHECKS, `${where} checks`), review: o.review == null ? "" : oneOf(o.review, REVIEWS, `${where} review`),
-      author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), url: link(o.url, `${where} url`), ...github(o, where) });
+      author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), feature: o.feature == null ? "" : String(o.feature), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("runs").forEach((o, i) => {
     const id = idOf(o, `runs[${i}]`), where = `run ${id}`;
@@ -100,11 +156,12 @@ function normalize(input) {
     return target.id;
   };
   for (const e of entities) {
-    if (e.kind === "pull") e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`);
+    if (e.kind === "pull") { e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`); e.feature = ref(e.feature, ["feature"], `pull ${e.id} feature`); }
     if (e.kind === "run") e.for = ref(e.for, ["pull", "hall"], `run ${e.id} for`);
-    if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull"], `agent ${e.id} for`);
+    if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull", "feature"], `agent ${e.id} for`);
   }
-  for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS], `person ${p.id} visits`));
+  stack(entities, byId);
+  for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS, "feature"], `person ${p.id} visits`));
   list("flows").forEach((o, i) => {
     if (!o || typeof o !== "object") fail(`flows[${i}] must be an object`);
     if (flows.length >= MAX_FLOWS) fail(`more than ${MAX_FLOWS} flows`);
@@ -127,10 +184,11 @@ function normalize(input) {
 
 /** Counts for the HUD and the screen-reader summary. */
 function summarize(model) {
-  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, people: model.people.length };
+  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, people: model.people.length };
   for (const e of model.entities) {
     if (e.kind === "issue") s[e.state === "open" ? "openIssues" : "closedIssues"]++;
-    else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; }
+    else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; if (e.stack?.blocked) s.blocked++; }
+    else if (e.kind === "feature") s.features++;
     else if (e.kind === "run") { if (e.state === "running") s.running++; else if (e.state === "failure") s.failing++; else if (e.state === "queued") s.queued++; }
     else if (e.kind === "agent") { s.agents++; if (e.state === "running") s.activeAgents++; }
   }
@@ -138,4 +196,4 @@ function summarize(model) {
 }
 
 
-module.exports = { normalize, summarize };
+module.exports = { normalize, summarize, floorHeight, towerHeight, LOBBY };
