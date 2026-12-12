@@ -44,7 +44,8 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
             review: "approved" | "changes" | "pending", author, closes, url,
             feature,                      // optional feature id: stack in pulls[] dependency order
             health }],                    // optional floor quality, 0 to 100
-  runs: [{ id, number, repo, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for, url }],
+  runs: [{ id, number, repo, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for, url,
+           workflow: { on, jobs, runsOn, permissions } }], // optional, see "Actions crafting table"
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
@@ -316,6 +317,46 @@ has no crafting table. It uses the viewer's theme tokens. New blocks join the
 catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
 `engine/city/editor.js`.
 
+### Actions crafting table
+
+Clicking an Actions run (or pressing `Enter` on it in the building list) opens
+the same crafting table for its GitHub Actions workflow. It has the same
+interactions, and its result slot dispatches the run.
+
+| Tab | Grid | GitHub Actions |
+| --- | --- | --- |
+| Jobs | 3×3: the workflow's jobs; a new job starts with its usual steps | `jobs:` |
+| Steps | 4×3 for the job picked above the grid | `jobs.<job>.steps:` (`uses:` or `run:`) |
+| Needs | 4×2 for the picked job; only the workflow's other jobs | `jobs.<job>.needs:` |
+| on | 3×3 triggers | `on:` |
+| Runner | 1 slot | `runs-on:` |
+| Perms | 3×3 token scopes; a write scope replaces the same scope's read | `permissions:` |
+| Settings | Fields | `timeout-minutes:`, `concurrency: group:`, `cancel-in-progress:`, `on: schedule: cron:` |
+| Recipes | Six ready-made workflows: Node CI, Release, Pages deploy, CodeQL, Nightly e2e and Container | |
+| Search | Every block, filtered by name, key or description | |
+| YAML | The exported `.github/workflows` file and a copy button | |
+
+A run's workflow defaults to `push`, `pull_request` and `workflow_dispatch`
+with a `build` job and a `test` job that needs it. A job needs at least one
+step, and needs that form a cycle show a note instead of changing the
+workflow. Clicking the result slot dispatches the run when the workflow has
+the `workflow_dispatch` trigger and the run is not queued or running: the run
+queues, then runs its jobs in `needs` order, step by step, and passes or fails
+(seeded); a failed job skips the jobs that need it. The status shows each
+job's state while it runs and the job that failed after.
+
+The world adds `setActions(id, spec)` (validates and sets a run's workflow; it
+survives later `update(data)` calls), `dispatchRun(id)` (`false` without
+`workflow_dispatch` or while the run is queued or running) and
+`runStatus(id)` (`{ state, running, queued, dispatchable, reason, until,
+failed, jobs: [{ id, state }] }`, where `reason` is `"trigger"`, `"busy"` or
+`""`). It emits `actions:dispatched` (`{ id, jobs }`), `actions:started`
+(`{ id }`), `actions:completed` (`{ id, conclusion, failed }`) and
+`workflow:changed`. `CracktroCity.defineActions(spec)` validates a spec (a job
+is a job id or `{ id, needs, steps }`), `toYaml(run, branch)` exports the
+workflow file, and `CracktroCity.actions` lists the trigger, job, step,
+permission and runner ids. Recipes live in `engine/city/actions-table.js`.
+
 ### Filing issues
 
 Players build the way a city builder places a zone:
@@ -520,7 +561,9 @@ call `attach(world)` and then `active(true)`.
   - `healthBars()`: the building health bars drawn in the last frame, as
     `{ id, health, x, y, width }` in the same pixels as `locate`.
   - `camera()`, `stats()`, `snapshot()`, `cancel()`, `resume()`, `destroy()`.
-  - `editWorkflow(ref)`, `closeEditor()` and `editing()` (the open agent id or
+  - `editWorkflow(ref)` (an agent factory), `editActions(ref)` (an Actions
+    run, see [Actions crafting table](#actions-crafting-table)),
+    `closeEditor()` and `editing()` (the id whose crafting table is open, or
     `null`).
   - `newIssue(ref)` opens the [issue permit](#filing-issues) about `ref` (omit
     it for a general issue). `closeIssue()` closes the build menu and the
@@ -544,6 +587,7 @@ call `attach(world)` and then `active(true)`.
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
   `renderer: "none"`, `select`, `focus`, `screen`, `inset`, `onSelect`, `links`,
   `editor: false` (no crafting table), `onWorkflow(agent, spec)`,
+  `onActions(run, spec)`,
   `onEditor(open)` (the crafting table opened or closed),
   `issues: false` (no issue permit), `onIssue(issue)`,
   `onIssueEdit(issue, changed)`,
@@ -559,7 +603,7 @@ call `attach(world)` and then `active(true)`.
   `CracktroCity.definePlaylist` validates one.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
   `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`,
-  `defineWorkflow`, `toMarkdown`, `toState`, `defineEconomy`, `sampleRun`,
+  `defineWorkflow`, `toMarkdown`, `defineActions`, `toYaml`, `toState`, `defineEconomy`, `sampleRun`,
   `defineSound`, `composeBar` and `cueEvents`.
   `CracktroCity.economy` holds the cost and value models and the defaults.
   `CracktroCity.games` lists the defined game ids, `registerGame` adds one
@@ -1169,6 +1213,7 @@ CommonJS with relative `require`s only:
 | `layout.js` | Lots, blocks, roads and routing |
 | `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts, built-in games and the game-file registry (`registerGame`) |
 | `workflow.js` | Agentic workflow specs, gh-aw export and the workflow simulation |
+| `actions.js` | GitHub Actions workflow specs for runs, YAML export and the dispatched run simulation |
 | `economy.js` | AI Credits economy: the gh-aw cost model, calendar, budget, guardrails and adoption Value |
 | `quality.js` | Floor health: per-producer quality distributions and seeded sampling |
 | `sound.js` | Declarative sound: spec validation, the seeded endless tune, event and interaction cues, and the WebAudio player |
@@ -1178,7 +1223,7 @@ CommonJS with relative `require`s only:
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
 | `playlist.js` | History playlists: validation, replayed states and the timed player |
-| `view.js`, `editor.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), crafting-table workflow editor, slide wrapper and public API |
+| `view.js`, `editor.js`, `actions-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), the crafting table (the agent profile and the Actions profile), slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
 | `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, writes and the per-tab confirmation) |
 

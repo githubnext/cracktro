@@ -1,5 +1,5 @@
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineEconomy, sampleRun, defineSound, composeBar,
+// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineActions, toYaml, defineEconomy, sampleRun, defineSound, composeBar,
 // cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
 // and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
 // run in Node; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
@@ -8,6 +8,7 @@
 
 const { HALL, ENGINES, AVATARS, TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 const { defineWorkflow, toMarkdown, toState } = require("./workflow.js");
+const { defineActions, toYaml, ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS } = require("./actions.js");
 const { COST, VALUE, DEFAULTS, DAY, DAYS, defineEconomy, sampleRun } = require("./economy.js");
 const { normalize, summarize } = require("./model.js");
 const { QUALITY } = require("./quality.js");
@@ -32,6 +33,8 @@ const api = {
   normalize, layout, route, summarize, view, slide,
   defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
+  defineActions, toYaml, actions: Object.freeze({ triggers: Object.keys(ACTION_TRIGGERS), jobs: Object.keys(ACTION_JOBS), steps: Object.keys(ACTION_STEPS),
+    permissions: Object.keys(ACTION_PERMISSIONS), runners: Object.keys(RUNNERS) }),
   defineSound, composeBar, cueEvents, createSound, sound: Object.freeze({ scales: Object.keys(SCALES), voices: VOICES, defaults: defineSound() }),
   definePlaylist, play, playlist: Object.freeze({ format: PLAYLIST }),
   defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),

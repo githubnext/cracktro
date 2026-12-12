@@ -30,6 +30,458 @@ function load(id) {
   return module.exports;
 }
 
+defs["./actions-table.js"] = function (module, exports, require) {
+// The Actions crafting table: the crafting table profile (see editor.js) for an Actions run's GitHub Actions workflow.
+// The Jobs grid crafts jobs:, the Steps and Needs grids craft the chosen job's steps: and needs:, the Triggers grid
+// crafts on:, the Runner slot fuels runs-on: and the Permissions grid fills permissions:. The Settings anvil names
+// timeout-minutes, concurrency and the schedule's cron, the Recipe book fills every station at once, Search finds any
+// block and YAML shows the exported workflow file. The result slot dispatches the run (workflow_dispatch).
+"use strict";
+
+const { ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS, JOB_STEPS, STEP_YAML, toYaml } = require("./actions.js");
+
+// Each block prefix is [YAML key, description, blocks, octicon].
+const GROUPS = {
+  job: ["jobs", "jobs of the workflow", ACTION_JOBS, "stack"],
+  step: ["steps", "the job's steps", ACTION_STEPS, "terminal"],
+  need: ["needs", "jobs that must pass first", ACTION_JOBS, "git-merge"],
+  on: ["on", "events that start a run", ACTION_TRIGGERS, "zap"],
+  runner: ["runs-on", "the machine every job runs on", RUNNERS, "cpu"],
+  perm: ["permissions", "GITHUB_TOKEN scopes", ACTION_PERMISSIONS, "lock"],
+};
+const keys = (prefix, ids) => ids.map(id => `${prefix}:${id}`);
+const ids = (prefix, list) => list.filter(k => k.startsWith(`${prefix}:`)).map(k => k.slice(prefix.length + 1));
+const jobOf = (spec, job) => spec.jobs.find(j => j.id === job) || spec.jobs[0];
+const withJob = (spec, job, patch) => ({ jobs: spec.jobs.map(j => (j.id === job ? { ...j, ...patch } : j)) });
+const STATIONS = [
+  { id: "jobs", title: "Jobs", icon: "stack", size: 9, cols: 3, groups: ["job"], one: [], need: ["job"],
+    read: spec => keys("job", spec.jobs.map(j => j.id)),
+    write(list, spec) {
+      const kept = ids("job", list);
+      return { jobs: kept.map(id => {
+        const old = spec.jobs.find(j => j.id === id);
+        return old ? { ...old, needs: old.needs.filter(n => kept.includes(n)) } : { id, needs: [], steps: JOB_STEPS[id] };
+      }) };
+    } },
+  { id: "steps", title: "Steps", icon: "terminal", size: 12, cols: 4, groups: ["step"], one: [], need: ["step"], perJob: true,
+    read: (spec, job) => keys("step", jobOf(spec, job).steps), write: (list, spec, job) => withJob(spec, job, { steps: ids("step", list) }) },
+  { id: "needs", title: "Needs", icon: "git-merge", size: 8, cols: 4, groups: ["need"], one: [], perJob: true, empty: "Add another job on the Jobs tab first",
+    available: (key, spec, job) => key.slice(5) !== job && spec.jobs.some(j => j.id === key.slice(5)),
+    read: (spec, job) => keys("need", jobOf(spec, job).needs), write: (list, spec, job) => withJob(spec, job, { needs: ids("need", list) }) },
+  { id: "triggers", title: "Triggers", tab: "on", icon: "zap", size: 9, cols: 3, groups: ["on"], one: [], need: ["on"],
+    read: spec => keys("on", spec.on), write: list => ({ on: ids("on", list) }) },
+  { id: "runner", title: "Runner", icon: "cpu", size: 1, cols: 1, groups: ["runner"], one: ["runner"], need: ["runner"],
+    read: spec => [`runner:${spec.runsOn}`], write: (list, spec) => ({ runsOn: ids("runner", list)[0] || spec.runsOn }) },
+  { id: "permissions", title: "Permissions", tab: "Perms", icon: "lock", size: 9, cols: 3, groups: ["perm"], one: [],
+    read: spec => keys("perm", spec.permissions), write: list => ({ permissions: ids("perm", list) }) },
+  { id: "settings", title: "Settings", icon: "gear" },
+  { id: "recipes", title: "Recipe book", tab: "Recipes", icon: "book" },
+  { id: "search", title: "Search", icon: "search" },
+  { id: "yaml", title: "YAML", icon: "file-code", export: true },
+];
+// Whole GitHub Actions workflows that fill every station at once.
+const RECIPES = [
+  ["Node CI", "check-circle", "ok", { on: ["push", "pull_request", "workflow_dispatch"], jobs: [{ id: "lint" }, { id: "build" }, { id: "test", needs: ["build"] }], permissions: ["contents:read"] }],
+  ["Release", "rocket", "done", { on: ["release", "workflow_dispatch"], jobs: [{ id: "build", steps: ["checkout", "setup-node", "install", "build", "upload-artifact"] }, { id: "release", needs: ["build"] }],
+    permissions: ["contents:write"] }],
+  ["Pages deploy", "globe", "open", { on: ["push", "workflow_dispatch"], jobs: [{ id: "docs" }, { id: "deploy", needs: ["docs"] }], permissions: ["contents:read", "pages:write", "id-token:write"],
+    concurrency: "pages", cancelInProgress: false }],
+  ["CodeQL", "shield", "fail", { on: ["push", "pull_request", "schedule", "workflow_dispatch"], jobs: [{ id: "security" }], permissions: ["contents:read", "actions:read", "security-events:write"], cron: "0 6 * * 1" }],
+  ["Nightly e2e", "browser", "info", { on: ["schedule", "workflow_dispatch"], jobs: [{ id: "build" }, { id: "e2e", needs: ["build"] }], permissions: ["contents:read"], cron: "0 3 * * *", timeoutMinutes: 30 }],
+  ["Container", "container", "info", { on: ["push", "workflow_dispatch"], jobs: [{ id: "test" }, { id: "package", needs: ["test"] }], permissions: ["contents:read", "packages:write"],
+    concurrency: "container-${{ github.ref }}", cancelInProgress: true }],
+];
+const RESET = { runsOn: "ubuntu-latest", permissions: [], timeoutMinutes: null, concurrency: "", cancelInProgress: false, cron: "" };
+const TONES = { success: "ok", failure: "fail", running: "run", queued: "idle", cancelled: "idle" };
+
+function yaml(key) {
+  const [prefix, id] = key.split(/:(.*)/s);
+  if (prefix === "step") return STEP_YAML[id].uses ? `uses: ${STEP_YAML[id].uses}` : `run: ${STEP_YAML[id].run}`;
+  if (prefix === "perm") return `permissions: ${id.replace(":", ": ")}`;
+  return `${GROUPS[prefix][0]}: ${id}`;
+}
+const dispatchable = spec => spec.on.includes("workflow_dispatch");
+const jobsLine = s => s.jobs.filter(j => j.state).map(j => `${j.id} ${j.state}`).join(" \u00B7 ");
+
+const ACTIONS = {
+  kind: "run", groups: GROUPS, stations: STATIONS, recipes: RECIPES, home: "jobs", yaml,
+  spec: e => e.workflow,
+  jobs: spec => spec.jobs.map(j => j.id),
+  set: (world, id, spec) => world.setActions(id, spec),
+  status: (world, id) => world.runStatus(id),
+  lore: (key, about, st) => `${about} \u00B7 ${st.title} tab`,
+  needNote: (key, prefix) => (prefix === "job" ? "Every workflow needs a job: pick another one from the inventory to swap it"
+    : prefix === "step" ? "Every job needs a step: pick another one from the inventory to swap it"
+    : prefix === "runner" ? "Every workflow runs on a runner: pick another one from the inventory to swap it"
+    : "Every workflow needs an on: trigger: pick another one from the inventory to swap it"),
+  meta: (run, keyed) => ["Actions run \u00B7 ", keyed(`runs-on: ${run.workflow.runsOn}`), ` \u00B7 ${run.state}`],
+  counts: (spec, s, job) => ({ jobs: spec.jobs.length, steps: jobOf(spec, job).steps.length, needs: jobOf(spec, job).needs.length, triggers: spec.on.length, runner: 1,
+    permissions: spec.permissions.length, settings: [spec.timeoutMinutes, spec.concurrency, spec.cron].filter(v => v != null && v !== "").length }),
+  sentence(st, spec, run, keyed, job) {
+    const j = jobOf(spec, job);
+    if (st.id === "steps") return [keyed(`${j.id}: steps: ${j.steps.join(", ")}`)];
+    if (st.id === "needs") return [keyed(`${j.id}: needs: [${j.needs.join(", ")}]`), j.needs.length ? "" : " \u00B7 starts right away"];
+    if (st.id === "triggers") return [keyed(`on: ${spec.on.join(", ")}`), dispatchable(spec) ? " \u00B7 dispatchable" : " \u00B7 add workflow_dispatch to dispatch it"];
+    if (st.id === "runner") return [keyed(`runs-on: ${spec.runsOn}`)];
+    if (st.id === "permissions") return [keyed(`permissions: ${spec.permissions.map(p => p.replace(":", ": ")).join(", ") || "none"}`)];
+    return spec.jobs.flatMap((x, i) => [...(i ? [" \u00B7 "] : []), keyed(x.needs.length ? `${x.id} \u2190 ${x.needs.join(", ")}` : x.id)]);
+  },
+  result: (run, s, line) => ({ oct: s.running || s.queued ? "sync" : "play", tint: TONES[run.state] || "idle", running: s.running || s.queued,
+    title: s.running || s.queued ? `Run ${run.state}` : s.dispatchable ? "Click to dispatch the run (workflow_dispatch)" : "Add the workflow_dispatch trigger to dispatch the run",
+    aria: `Crafted Actions workflow: ${line} ${s.running || s.queued ? `Run ${run.state}.` : s.dispatchable ? "Dispatch it now." : "Add workflow_dispatch to dispatch it."}` }),
+  dispatch(world, run) {
+    const ok = world.dispatchRun(run.id), s = world.runStatus(run.id);
+    return { ok, note: ok ? "Dispatched: the run is queued" : s.reason === "trigger" ? "Add the Manual dispatch (workflow_dispatch) trigger on the on tab to dispatch it" : "The run is already in progress" };
+  },
+  statusText(run, s) {
+    const jobs = jobsLine(s);
+    if (s.queued) return "Queued: waiting for a runner";
+    if (s.running) return `Running${jobs ? ` \u00B7 ${jobs}` : ""}`;
+    const last = run.state === "success" ? "Last run succeeded" : run.state === "failure" ? `Last run failed${s.failed ? ` in ${s.failed}` : ""}` : run.state === "cancelled" ? "Last run was cancelled" : "Idle";
+    return s.dispatchable ? `${last} \u00B7 click the result slot to dispatch` : `${last} \u00B7 add workflow_dispatch to dispatch it`;
+  },
+  recipe: {
+    hint: "Pick a recipe to fill every station at once.",
+    patch: spec => ({ ...RESET, ...spec }),
+    tag: spec => `on: ${spec.on.join(", ")}`,
+    ingredients: spec => keys("job", spec.jobs.map(j => j.id)),
+    aria: (name, spec) => `${name} recipe: on: ${spec.on.join(", ")}, jobs: ${spec.jobs.map(j => j.id).join(", ")}`,
+  },
+  exporter: { text: (run, branch) => toYaml(run, branch), copy: "Copy YAML", title: "Copy the GitHub Actions workflow YAML", what: "workflow YAML" },
+  searchPlaceholder: "Search blocks: job, step, need, trigger, runner, permission\u2026",
+  // The Settings anvil: the keys that are values rather than blocks.
+  panels({ h, octicon, field, settle, fail }) {
+    const timeout = h("input", { type: "number", min: "1", max: "360", step: "1", inputmode: "numeric", "data-key": "set:timeoutMinutes", "aria-label": "timeout-minutes: minutes before each job is cancelled" });
+    const group = h("input", { type: "text", "data-key": "set:concurrency", spellcheck: false, placeholder: "ci-${{ github.ref }}", "aria-label": "concurrency: group: runs in one group never overlap" });
+    const cancel = h("input", { type: "checkbox", "data-key": "set:cancelInProgress", "aria-label": "concurrency: cancel-in-progress: a new run cancels the group's run in progress" });
+    const cron = h("input", { type: "text", "data-key": "set:cron", spellcheck: false, placeholder: "0 6 * * *", "aria-label": "on: schedule: cron: when the schedule trigger fires" });
+    const settings = [
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("hourglass", "currentColor"), "Limits"),
+        h("div", { class: "ccity-wf-fields" }, field("timeout-minutes", timeout, "minutes before each job is cancelled, 1 to 360"))),
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("sync", "currentColor"), "concurrency:"),
+        h("div", { class: "ccity-wf-fields" }, field("group", group, "runs in one group never overlap"), field("cancel-in-progress", cancel, "a new run cancels the one in progress"))),
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("clock", "currentColor"), "on: schedule:"),
+        h("div", { class: "ccity-wf-fields" }, field("cron", cron, "five fields, used by the Schedule trigger"))),
+    ];
+    timeout.addEventListener("change", () => {
+      const value = timeout.value.trim() === "" ? null : Number(timeout.value);
+      if (value != null && !(Number.isInteger(value) && value >= 1 && value <= 360)) return fail("timeout-minutes must be a whole number from 1 to 360");
+      settle({ timeoutMinutes: value });
+    });
+    group.addEventListener("change", () => settle({ concurrency: group.value.trim() }));
+    cancel.addEventListener("change", () => settle({ cancelInProgress: cancel.checked }));
+    cron.addEventListener("change", () => settle({ cron: cron.value.trim().replace(/\s+/g, " ") }));
+    return {
+      settings,
+      fill(spec, s, tab, doc) {
+        if (tab !== "settings") return;
+        for (const [input, value] of [[timeout, spec.timeoutMinutes ?? ""], [group, spec.concurrency], [cron, spec.cron]]) if (doc.activeElement !== input) input.value = String(value);
+        cancel.checked = spec.cancelInProgress;
+      },
+    };
+  },
+};
+
+module.exports = { ACTIONS, ACTIONS_RECIPES: RECIPES };
+};
+
+defs["./actions.js"] = function (module, exports, require) {
+// GitHub Actions workflows: an Actions run building runs a workflow of triggers (on:), jobs ordered by needs:, each
+// a list of steps, on one runner (runs-on:) with token permissions:. This module validates the specs, exports them as
+// GitHub Actions YAML and simulates a dispatched run inside a world: queued, then its jobs run in needs: order, then
+// success or failure.
+"use strict";
+
+const { fail, isObject } = require("./util.js");
+
+// Every catalog entry is a block [name, octicon, tone], like the agentic workflow catalogs.
+const ACTION_TRIGGERS = {
+  push: ["Push", "repo-push", "done"], pull_request: ["Pull request", "git-pull-request", "open"],
+  workflow_dispatch: ["Manual dispatch", "play", "agent"], schedule: ["Schedule", "clock", "run"],
+  merge_group: ["Merge queue", "git-merge", "done"], release: ["Release published", "rocket", "done"],
+  workflow_call: ["Reusable call", "workflow", "info"], workflow_run: ["After a workflow", "sync", "run"],
+  issues: ["Issue opened", "issue-opened", "open"],
+};
+const ACTION_JOBS = {
+  build: ["Build", "package", "info"], test: ["Test", "check-circle", "ok"], lint: ["Lint", "search", "warn"],
+  e2e: ["End-to-end", "browser", "info"], security: ["Security scan", "shield", "fail"], docs: ["Docs", "book", "done"],
+  package: ["Package", "container", "info"], release: ["Release", "rocket", "done"], deploy: ["Deploy", "globe", "open"],
+};
+const ACTION_STEPS = {
+  checkout: ["Checkout", "git-branch", "idle"], "setup-node": ["Setup Node.js", "package", "ok"],
+  "setup-python": ["Setup Python", "package", "info"], "setup-go": ["Setup Go", "package", "open"],
+  cache: ["Cache", "database", "info"], install: ["Install", "terminal", "idle"], build: ["Build", "tools", "idle"],
+  test: ["Test", "check-circle", "ok"], lint: ["Lint", "search", "warn"], playwright: ["Playwright", "browser", "info"],
+  pytest: ["pytest", "check-circle", "ok"], "go-test": ["go test", "check-circle", "open"],
+  "upload-artifact": ["Upload artifact", "package", "idle"], "download-artifact": ["Download artifact", "package", "idle"],
+  "codeql-init": ["CodeQL init", "shield", "fail"], "codeql-analyze": ["CodeQL analyze", "shield", "fail"],
+  docker: ["Docker build", "container", "info"], "upload-pages": ["Upload Pages", "file-code", "done"],
+  "deploy-pages": ["Deploy Pages", "globe", "open"], "gh-release": ["GitHub release", "rocket", "done"],
+};
+const RUNNERS = {
+  "ubuntu-latest": ["Ubuntu", "terminal", "info"], "windows-latest": ["Windows", "browser", "info"],
+  "macos-latest": ["macOS", "command-palette", "idle"], "ubuntu-24.04-arm": ["Ubuntu Arm", "cpu", "ok"],
+  "self-hosted": ["Self-hosted", "gear", "warn"],
+};
+// GITHUB_TOKEN scopes, each at read or write.
+const ACTION_PERMISSIONS = {
+  "contents:read": ["Contents read", "file-code", "idle"], "contents:write": ["Contents write", "file-code", "warn"],
+  "pull-requests:write": ["Pull requests write", "git-pull-request", "open"], "issues:write": ["Issues write", "issue-opened", "open"],
+  "checks:write": ["Checks write", "check-circle", "ok"], "statuses:write": ["Statuses write", "sync", "run"],
+  "actions:read": ["Actions read", "play", "run"], "packages:write": ["Packages write", "package", "info"],
+  "pages:write": ["Pages write", "globe", "done"], "id-token:write": ["ID token write", "lock", "agent"],
+  "deployments:write": ["Deployments write", "rocket", "done"], "security-events:write": ["Security events write", "shield", "fail"],
+};
+// What each step exports to: a uses: action with its with: inputs, or a run: command.
+const STEP_YAML = {
+  checkout: { uses: "actions/checkout@v4" }, "setup-node": { uses: "actions/setup-node@v4", with: { "node-version": 22, cache: "npm" } },
+  "setup-python": { uses: "actions/setup-python@v5", with: { "python-version": "\"3.12\"" } }, "setup-go": { uses: "actions/setup-go@v5", with: { "go-version": "stable" } },
+  cache: { uses: "actions/cache@v4", with: { path: "~/.cache", key: "${{ runner.os }}-${{ hashFiles('**/*.lock') }}" } },
+  install: { run: "npm ci" }, build: { run: "npm run build" }, test: { run: "npm test" }, lint: { run: "npm run lint" },
+  playwright: { run: "npx playwright install --with-deps && npx playwright test" }, pytest: { run: "pytest" }, "go-test": { run: "go test ./..." },
+  "upload-artifact": { uses: "actions/upload-artifact@v4", with: { name: "dist", path: "dist" } }, "download-artifact": { uses: "actions/download-artifact@v4", with: { name: "dist", path: "dist" } },
+  "codeql-init": { uses: "github/codeql-action/init@v3" }, "codeql-analyze": { uses: "github/codeql-action/analyze@v3" },
+  docker: { uses: "docker/build-push-action@v6", with: { push: false } }, "upload-pages": { uses: "actions/upload-pages-artifact@v3", with: { path: "dist" } },
+  "deploy-pages": { uses: "actions/deploy-pages@v4" }, "gh-release": { run: "gh release create \"$GITHUB_REF_NAME\" dist/* --generate-notes", env: { GH_TOKEN: "${{ github.token }}" } },
+};
+// The steps a job starts with when it is added without any.
+const JOB_STEPS = {
+  build: ["checkout", "setup-node", "install", "build"], test: ["checkout", "setup-node", "install", "test"],
+  lint: ["checkout", "setup-node", "install", "lint"], e2e: ["checkout", "setup-node", "install", "playwright"],
+  security: ["checkout", "codeql-init", "codeql-analyze"], docs: ["checkout", "setup-node", "install", "build", "upload-pages"],
+  package: ["checkout", "docker"], release: ["checkout", "download-artifact", "gh-release"], deploy: ["deploy-pages"],
+};
+const MAX_STEPS = 12, MAX_TIMEOUT = 360, MAX_CONCURRENCY = 120;
+const CRON = /^[0-9*/,A-Za-z-]+( [0-9*/,A-Za-z-]+){4}$/;
+const DEFAULT_CRON = "0 6 * * *";
+
+const list = (value, catalog, where) => {
+  if (value == null) return [];
+  if (typeof value === "string") value = [value];
+  if (!Array.isArray(value)) fail(`${where} must be an array`);
+  const out = [];
+  for (const id of value) {
+    if (!Object.hasOwn(catalog, id)) fail(`${where} has ${JSON.stringify(id)}; expected one of ${Object.keys(catalog).join(", ")}`);
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+};
+
+/** Orders jobs so each comes after the jobs it needs; fails on a cycle. */
+function order(jobs, where) {
+  const out = [], done = new Set();
+  while (out.length < jobs.length) {
+    const next = jobs.filter(j => !done.has(j.id) && j.needs.every(n => done.has(n)));
+    if (!next.length) fail(`${where}.jobs needs: form a cycle (${jobs.filter(j => !done.has(j.id)).map(j => j.id).join(", ")})`);
+    for (const j of next) { out.push(j); done.add(j.id); }
+  }
+  return out;
+}
+
+const DEFAULT = defineActions({
+  on: ["push", "pull_request", "workflow_dispatch"],
+  jobs: [{ id: "build" }, { id: "test", needs: ["build"] }],
+  permissions: ["contents:read"],
+});
+
+/**
+ * Validates a GitHub Actions workflow spec and returns it frozen: { on, runsOn, jobs, permissions, timeoutMinutes,
+ * concurrency, cancelInProgress, cron }. on is a list of triggers (at least one); jobs is a list of { id, needs, steps }
+ * (a job id alone takes its default steps) where needs names other jobs of the workflow, without cycles, and steps are
+ * step ids (at least one each). runsOn is the runner, permissions are GITHUB_TOKEN scopes such as "contents:read" (a
+ * write drops the same scope's read), timeoutMinutes caps each job, concurrency names a concurrency group and
+ * cancelInProgress cancels the group's earlier run; cron is the schedule trigger's cron. A missing spec is the default:
+ * push, pull request and manual dispatch build then test on Ubuntu.
+ */
+function defineActions(input, where = "workflow") {
+  if (input == null && DEFAULT) return DEFAULT;
+  if (!isObject(input)) fail(`${where} must be an object`);
+  const on = list(input.on ?? ["workflow_dispatch"], ACTION_TRIGGERS, `${where}.on`);
+  if (!on.length) fail(`${where}.on needs at least one trigger`);
+  const runsOn = input.runsOn ?? "ubuntu-latest";
+  if (!Object.hasOwn(RUNNERS, runsOn)) fail(`${where}.runsOn is ${JSON.stringify(runsOn)}; expected one of ${Object.keys(RUNNERS).join(", ")}`);
+  const rawJobs = input.jobs ?? [{ id: "build" }];
+  if (!Array.isArray(rawJobs) || !rawJobs.length) fail(`${where}.jobs must be a non-empty array`);
+  const seen = new Set();
+  const jobs = rawJobs.map((j, i) => {
+    const job = typeof j === "string" ? { id: j } : j;
+    if (!isObject(job)) fail(`${where}.jobs[${i}] must be an object or a job id`);
+    if (!Object.hasOwn(ACTION_JOBS, job.id)) fail(`${where}.jobs[${i}].id is ${JSON.stringify(job.id)}; expected one of ${Object.keys(ACTION_JOBS).join(", ")}`);
+    if (seen.has(job.id)) fail(`${where}.jobs has ${job.id} twice`);
+    seen.add(job.id);
+    const steps = list(job.steps ?? JOB_STEPS[job.id], ACTION_STEPS, `${where}.jobs.${job.id}.steps`);
+    if (!steps.length) fail(`${where}.jobs.${job.id}.steps needs at least one step`);
+    if (steps.length > MAX_STEPS) fail(`${where}.jobs.${job.id}.steps has more than ${MAX_STEPS} steps`);
+    return { id: job.id, needs: list(job.needs, ACTION_JOBS, `${where}.jobs.${job.id}.needs`), steps };
+  });
+  for (const job of jobs) {
+    if (job.needs.includes(job.id)) fail(`${where}.jobs.${job.id}.needs cannot include itself`);
+    const missing = job.needs.find(n => !seen.has(n));
+    if (missing) fail(`${where}.jobs.${job.id}.needs ${missing}, which is not a job of this workflow`);
+  }
+  order(jobs, where);
+  let permissions = list(input.permissions, ACTION_PERMISSIONS, `${where}.permissions`);
+  permissions = permissions.filter(p => !(p.endsWith(":read") && permissions.includes(p.replace(/:read$/, ":write"))));
+  const timeout = input.timeoutMinutes ?? null, concurrency = input.concurrency ?? "", cron = input.cron ?? "";
+  if (timeout != null && !(Number.isInteger(timeout) && timeout >= 1 && timeout <= MAX_TIMEOUT)) fail(`${where}.timeoutMinutes must be a whole number of minutes from 1 to ${MAX_TIMEOUT}`);
+  if (typeof concurrency !== "string" || concurrency.length > MAX_CONCURRENCY || /[\r\n"\\]/.test(concurrency)) fail(`${where}.concurrency must be a one-line group name of at most ${MAX_CONCURRENCY} characters`);
+  if (typeof input.cancelInProgress !== "boolean" && input.cancelInProgress != null) fail(`${where}.cancelInProgress must be true or false`);
+  if (typeof cron !== "string" || (cron && !CRON.test(cron.trim()))) fail(`${where}.cron must be five cron fields such as ${DEFAULT_CRON}`);
+  return Object.freeze({
+    on: Object.freeze(on), runsOn,
+    jobs: Object.freeze(jobs.map(j => Object.freeze({ id: j.id, needs: Object.freeze(j.needs), steps: Object.freeze(j.steps) }))),
+    permissions: Object.freeze(permissions), timeoutMinutes: timeout, concurrency: concurrency.trim(),
+    cancelInProgress: !!input.cancelInProgress, cron: cron.trim(),
+  });
+}
+
+const TRIGGER_YAML = {
+  push: ["push:", "  branches: [{branch}]"], pull_request: ["pull_request:", "  branches: [{branch}]"], workflow_dispatch: ["workflow_dispatch:"],
+  schedule: ["schedule:", "  - cron: \"{cron}\""], merge_group: ["merge_group:"], release: ["release:", "  types: [published]"],
+  workflow_call: ["workflow_call:"], workflow_run: ["workflow_run:", "  workflows: [CI]", "  types: [completed]"], issues: ["issues:", "  types: [opened]"],
+};
+
+/** Exports an Actions run { label | name, workflow } as a GitHub Actions workflow YAML file. */
+function toYaml(run, branch = "main") {
+  if (!isObject(run)) fail("toYaml: expects an Actions run");
+  const spec = defineActions(run.workflow);
+  const name = String(run.label ?? run.name ?? "CI").replace(/\s+/g, " ").trim() || "CI";
+  const lines = [`name: ${JSON.stringify(name)}`, "on:", ...spec.on.flatMap(t => TRIGGER_YAML[t].map(l => `  ${l.replace("{branch}", branch).replace("{cron}", spec.cron || DEFAULT_CRON)}`))];
+  if (spec.permissions.length) lines.push("permissions:", ...spec.permissions.map(p => `  ${p.replace(":", ": ")}`));
+  if (spec.concurrency) lines.push("concurrency:", `  group: ${JSON.stringify(spec.concurrency)}`, `  cancel-in-progress: ${spec.cancelInProgress}`);
+  lines.push("jobs:");
+  for (const job of spec.jobs) {
+    lines.push(`  ${job.id}:`);
+    if (job.needs.length) lines.push(`    needs: [${job.needs.join(", ")}]`);
+    lines.push(`    runs-on: ${spec.runsOn}`);
+    if (spec.timeoutMinutes != null) lines.push(`    timeout-minutes: ${spec.timeoutMinutes}`);
+    lines.push("    steps:");
+    for (const step of job.steps) {
+      const y = STEP_YAML[step];
+      if (y.uses) lines.push(`      - uses: ${y.uses}`);
+      else lines.push(`      - name: ${ACTION_STEPS[step][0]}`, `        run: ${y.run}`);
+      for (const key of ["with", "env"]) if (y[key]) lines.push(`        ${key}:`, ...Object.entries(y[key]).map(([k, v]) => `          ${k}: ${v}`));
+    }
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+// Simulated timing, in world seconds: a dispatched run waits for a runner, then each job sets up and runs its steps.
+const QUEUED = 1, SETUP = 0.6, STEP = 0.5, FAIL = 0.2;
+
+/**
+ * The Actions simulation inside a world's runner. dispatch() queues a run whose workflow has the workflow_dispatch
+ * trigger; tick() starts it, runs its jobs in needs: order (jobs without a path between them run in parallel) and
+ * finishes it as success, or failure when a job fails (seeded) and skips the jobs that need it.
+ * host: { model, time, edit(fn), emit(type, detail), random }.
+ */
+function createActions(host) {
+  const rng = host.random || (() => 0.5);
+  const overrides = new Map(), runs = new Map();
+  const runOf = (id, where) => { const e = host.model.byId.get(String(id)); if (e?.kind !== "run") fail(`${where}: unknown Actions run ${id}`); return e; };
+  // Each job's start and end, relative to the end of the queue.
+  function schedule(spec) {
+    const end = {};
+    return order(spec.jobs, "workflow").map(j => {
+      const start = Math.max(0, ...j.needs.map(n => end[n]));
+      end[j.id] = start + SETUP + STEP * j.steps.length;
+      return { id: j.id, needs: j.needs, start, end: end[j.id] };
+    });
+  }
+  // The failed job and every job that needs it, directly or not.
+  function skipped(plan, failed) {
+    const out = new Set();
+    if (!failed) return out;
+    let grew = true;
+    while (grew) { grew = false; for (const j of plan) if (!out.has(j.id) && j.needs.some(n => n === failed || out.has(n))) { out.add(j.id); grew = true; } }
+    return out;
+  }
+  const phase = (r, t) => (t < r.start + QUEUED ? "queued" : t < r.until ? "running" : r.failed ? "failure" : "success");
+  const jobState = (r, j, t) => {
+    const at = t - r.start - QUEUED;
+    if (r.skip.has(j.id)) return at >= r.plan.find(p => p.id === r.failed).end ? "skipped" : "queued";
+    if (at < j.start) return "queued";
+    if (at < j.end) return "running";
+    return j.id === r.failed ? "failure" : "success";
+  };
+
+  function withOverrides(model) {
+    if (!overrides.size && ![...runs.values()].some(r => !r.done)) return model;
+    let touched = false;
+    const entities = model.entities.map(e => {
+      if (e.kind !== "run") return e;
+      const workflow = overrides.get(e.id), r = runs.get(e.id), state = r && !r.done ? r.phase : null;
+      if (!workflow && !state) return e;
+      touched = true;
+      return { ...e, ...(workflow ? { workflow } : {}), ...(state ? { state } : {}) };
+    });
+    if (!touched) return model;
+    const byId = new Map(model.byId);
+    for (const e of entities) if (e.kind === "run") byId.set(e.id, e);
+    return { ...model, entities, byId };
+  }
+  function set(id, spec) {
+    const run = runOf(id, "setWorkflow");
+    const workflow = defineActions(spec, `run ${run.id} workflow`);
+    overrides.set(run.id, workflow);
+    if (runs.get(run.id)?.done) runs.delete(run.id);
+    host.edit(() => {});
+    host.emit("workflow:changed", { id: run.id });
+    return workflow;
+  }
+  function status(id) {
+    const e = host.model.byId.get(String(id)), r = runs.get(String(id)), t = host.time;
+    if (e?.kind !== "run") return null;
+    const busy = e.state === "queued" || e.state === "running";
+    const reason = !e.workflow.on.includes("workflow_dispatch") ? "trigger" : busy ? "busy" : "";
+    return { state: e.state, running: e.state === "running", queued: e.state === "queued", dispatchable: !reason, reason,
+      until: r && !r.done ? r.until : null, failed: r?.done || (r && t >= r.until) ? r.failed : null,
+      jobs: r ? r.plan.map(j => ({ id: j.id, state: jobState(r, j, Math.min(t, r.until)) })) : e.workflow.jobs.map(j => ({ id: j.id, state: "" })) };
+  }
+  function dispatch(id) {
+    const run = runOf(id, "dispatch");
+    if (!status(run.id).dispatchable) return false;
+    const plan = schedule(run.workflow), failed = rng() < FAIL ? plan[Math.floor(rng() * plan.length)].id : null, skip = skipped(plan, failed);
+    const last = Math.max(...plan.filter(j => !skip.has(j.id)).map(j => j.end));
+    const r = { start: host.time, until: host.time + QUEUED + last, plan, failed, skip, phase: "queued", done: false };
+    runs.set(run.id, r);
+    host.edit(state => {
+      const o = state.runs.find(x => x.id === run.id);
+      if (o) o.status = "queued";
+      state.events.push({ time: "", text: `${run.label}: dispatched (workflow_dispatch)`.slice(0, 140) });
+    });
+    host.emit("actions:dispatched", { id: run.id, jobs: plan.map(j => j.id) });
+    return true;
+  }
+  function tick() {
+    const t = host.time;
+    for (const [id, r] of [...runs]) {
+      const e = host.model.byId.get(id);
+      if (e?.kind !== "run") { runs.delete(id); overrides.delete(id); continue; }
+      if (r.done) continue;
+      const next = phase(r, t);
+      if (next === r.phase) continue;
+      r.phase = next;
+      const finished = next === "success" || next === "failure";
+      if (finished) r.done = true;
+      host.edit(state => {
+        const o = state.runs.find(x => x.id === id);
+        if (o) o.status = next;
+        if (finished) state.events.push({ time: "", text: `${e.label}: ${next === "success" ? "passed" : `failed in ${r.failed}`}`.slice(0, 140) });
+      });
+      host.emit(finished ? "actions:completed" : "actions:started", { id, ...(finished ? { conclusion: next, failed: r.failed } : {}) });
+    }
+    for (const id of overrides.keys()) if (host.model.byId.get(id)?.kind !== "run") overrides.delete(id);
+  }
+  return { set, dispatch, status, tick, withOverrides };
+}
+
+module.exports = {
+  ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS, JOB_STEPS, STEP_YAML,
+  defineActions, toYaml, createActions, DEFAULT_ACTIONS: DEFAULT,
+};
+};
+
 defs["./architecture.js"] = function (module, exports, require) {
 "use strict";
 
@@ -370,6 +822,8 @@ defs["./editor.js"] = function (module, exports, require) {
 // the rest of the frontmatter, the Recipe book fills every station at once, Search finds any block and gh-aw shows the
 // exported markdown. Blocks follow the Minecraft hand: click picks a block up onto the cursor, click a slot to place or
 // swap it, click the inventory to put it back; shift-click quick-moves; drag and drop works too.
+// The table itself is generic: a profile names its stations, blocks, recipes, settings and export, so Actions runs get
+// their own table (see actions-table.js) with the same hand, drag and drop, search and keyboard.
 "use strict";
 
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES } = require("./catalog.js");
@@ -407,9 +861,8 @@ const STATIONS = [
   { id: "settings", title: "Settings", icon: "gear" },
   { id: "recipes", title: "Recipe book", tab: "Recipes", icon: "book" },
   { id: "search", title: "Search", icon: "search" },
-  { id: "md", title: "gh-aw", icon: "file-code" },
+  { id: "md", title: "gh-aw", icon: "file-code", export: true },
 ];
-const STATION_OF = Object.fromEntries(STATIONS.flatMap(st => (st.groups || []).map(prefix => [prefix, st])));
 // The recipe book: whole gh-aw workflows that fill every station at once. Budgets stay as they were.
 const RECIPES = [
   ["Issue triage", "issue-opened", "open", { on: "issues", reaction: "eyes", tools: ["github"], outputs: ["add-labels", "add-comment"], permissions: ["issues"],
@@ -431,26 +884,120 @@ const RESET = { engine: null, reaction: null, stopAfter: "", timeoutMinutes: nul
 const DRAG = "application/x-cracktro-block";
 let editors = 0;
 
-const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: GROUPS[prefix]?.[2][id] }; };
 // "safe-outputs: create-issue"; the prompt is the markdown body rather than a frontmatter key.
 function yaml(key) {
-  const { prefix, id } = blockOf(key);
+  const [prefix, id] = key.split(/:(.*)/s);
   return prefix === "in" ? "markdown body" : prefix === "net" ? `network: allowed: ${id}` : prefix === "perm" ? `permissions: ${id}: read` : `${GROUPS[prefix][0]}: ${id}`;
 }
-const label = key => { const { block } = blockOf(key); return block ? `${yaml(key)} \u00B7 ${block[0]}` : key; };
 const cleanError = err => String(err?.message || err).replace(/^.*?\bworkflow\.?\s*/, "").trim();
 
+// The agent factory profile: the gh-aw crafting table.
+const AGENT = {
+  kind: "agent", groups: GROUPS, stations: STATIONS, recipes: RECIPES, home: "craft", yaml,
+  spec: e => e.workflow,
+  set: (world, id, spec) => world.setWorkflow(id, spec),
+  status: (world, id) => world.workflowStatus(id),
+  lore: (key, about, st) => (key.startsWith("in:") ? "the prompt below the frontmatter" : `${about} \u00B7 ${st.title} tab`),
+  needNote: (key, prefix) => (prefix === "in" ? "Every workflow has a prompt: move it to another slot, or edit it below the grid"
+    : `Every workflow needs an ${GROUPS[prefix][0]}: block: pick another one from the inventory to swap it`),
+  meta: (a, keyed) => ["Agent factory \u00B7 ", keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`],
+  metaTitle: a => ENGINE_NAMES[a.engine],
+  counts: wf => ({ craft: wf.tools.length + wf.outputs.length + 2, engine: wf.engine ? 1 : 0, network: wf.network.length, permissions: wf.permissions.length,
+    settings: [wf.reaction, wf.stopAfter, wf.timeoutMinutes, wf.maxAic, wf.maxDailyAic].filter(v => v != null && v !== "").length + wf.imports.length }),
+  sentence(st, wf, a, keyed) {
+    if (st.id === "engine") return [keyed(`engine: ${wf.engine || a.engine}`), wf.engine ? "" : " \u00B7 the agent's default"];
+    if (st.id === "network") return [keyed(`network: allowed: ${wf.network.join(", ") || "none"}`), wf.network.length ? "" : " \u00B7 the firewall blocks egress"];
+    if (st.id === "permissions") return [keyed(`permissions: ${wf.permissions.map(p => `${p}: read`).join(", ") || "none"}`)];
+    const parts = [`on: ${wf.on}`];
+    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
+    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
+    if (wf.prompt) parts.push("markdown body");
+    return parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)]));
+  },
+  result: (a, s, line) => ({ oct: "agent", tint: "agent", count: s.queued, running: s.running, title: s.running ? "Running" : "Click to run the crafted workflow",
+    aria: `Crafted agent factory: ${line} ${s.running ? "Running." : "Run it now."}` }),
+  dispatch(world, a) {
+    const ok = world.dispatch(a.id);
+    return { ok, note: ok ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full" };
+  },
+  statusText(a, s) {
+    const spend = s.maxDailyAic == null ? "" : ` \u00B7 ${s.today}/${s.maxDailyAic} AIC today`;
+    return (s.broken ? "Broken: the monthly AI Credits budget ran out" : s.stalled ? "Stalled: max-daily-ai-credits reached, resumes tomorrow"
+      : s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle") + spend;
+  },
+  recipe: {
+    hint: "Pick a recipe to fill every station at once. Budgets stay as they are.",
+    patch: (spec, wf) => ({ ...RESET, ...spec, maxAic: wf.maxAic, maxDailyAic: wf.maxDailyAic }),
+    tag: spec => `on: ${spec.on}`,
+    ingredients: spec => [...keys("do", spec.tools), ...keys("out", spec.outputs)],
+    aria: (name, spec) => `${name} recipe: on: ${spec.on}, tools: ${spec.tools.join(", ") || "none"}, safe-outputs: ${spec.outputs.join(", ")}`,
+  },
+  exporter: { text: (a, branch) => toMarkdown(a, branch), copy: "Copy gh-aw", title: "Copy the gh-aw workflow markdown", what: "gh-aw markdown" },
+  searchPlaceholder: "Search blocks: trigger, tool, output, network, permission\u2026",
+  // The prompt book under the Craft grid and the Settings anvil: the frontmatter keys that are values rather than blocks.
+  panels({ h, octicon, field, settle, edit, fail, n }) {
+    const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
+    const book = h("div", { class: "ccity-wf-book" }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt \u00B7 markdown body"), prompt);
+    const reaction = h("select", { "data-key": "set:reaction", "aria-label": "on: reaction: the emoji added to the triggering item" },
+      h("option", { value: "" }, "none"), ...Object.entries(REACTIONS).map(([r, emoji]) => h("option", { value: r }, `${emoji} ${r}`)));
+    const stopAfter = h("input", { type: "text", "data-key": "set:stopAfter", placeholder: "+30d", spellcheck: false, "aria-label": "on: stop-after: stop triggering after this delta" });
+    const number = (key, max) => h("input", { type: "number", min: "1", ...(max ? { max: String(max) } : {}), step: "1", inputmode: "numeric", "data-key": `set:${key}` });
+    const timeout = number("timeoutMinutes", 360);
+    timeout.setAttribute("aria-label", "timeout-minutes: minutes before the agent job is cancelled");
+    const maxAic = number("maxAic"), maxDailyAic = number("maxDailyAic");
+    maxAic.setAttribute("aria-label", "max-ai-credits: AI Credits one run may spend before it fails");
+    maxDailyAic.setAttribute("aria-label", "max-daily-ai-credits: AI Credits a game day of runs may spend before the factory stalls");
+    const imports = h("textarea", { rows: 3, "data-key": "set:imports", spellcheck: false, placeholder: "shared/mcp/tavily.md\ngithubnext/agentics/shared/reporting.md@v1", "aria-label": "imports: one workflow path per line" });
+    const caps = h("div", { class: "ccity-wf-fields" },
+      field("max-ai-credits", maxAic, "AI Credits one run may spend"),
+      field("max-daily-ai-credits", maxDailyAic, "AI Credits a game day may spend"));
+    const settings = [
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("zap", "currentColor"), "on:"),
+        h("div", { class: "ccity-wf-fields" }, field("reaction", reaction, "emoji on the triggering item"), field("stop-after", stopAfter, "stop triggering after, such as +30d"))),
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("hourglass", "currentColor"), "Limits"),
+        h("div", { class: "ccity-wf-fields" }, field("timeout-minutes", timeout, "minutes before the job is cancelled, 1 to 360")), caps),
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("file-code", "currentColor"), "imports:"), imports),
+    ];
+    prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
+    reaction.addEventListener("change", () => settle({ reaction: reaction.value || null }));
+    stopAfter.addEventListener("change", () => settle({ stopAfter: stopAfter.value.trim() }));
+    imports.addEventListener("change", () => settle({ imports: imports.value.split("\n").map(x => x.trim()).filter(Boolean) }));
+    for (const [input, key, name] of [[timeout, "timeoutMinutes", "timeout-minutes"], [maxAic, "maxAic", "max-ai-credits"], [maxDailyAic, "maxDailyAic", "max-daily-ai-credits"]]) input.addEventListener("change", () => {
+      const value = input.value.trim() === "" ? null : Number(input.value);
+      if (value != null && !(Number.isFinite(value) && value > 0)) return fail(`${name} must be a positive number`);
+      settle({ [key]: value });
+    });
+    return {
+      settings, extras: { craft: [book] },
+      fill(wf, s, tab, doc) {
+        if (doc.activeElement !== prompt) prompt.value = wf.prompt;
+        if (tab !== "settings") return;
+        for (const [input, value] of [[reaction, wf.reaction ?? ""], [stopAfter, wf.stopAfter], [timeout, wf.timeoutMinutes ?? ""], [maxAic, wf.maxAic ?? ""], [maxDailyAic, wf.maxDailyAic ?? ""], [imports, wf.imports.join("\n")]])
+          if (doc.activeElement !== input) input.value = String(value);
+        maxAic.placeholder = String(s.maxAic ?? ""); maxDailyAic.placeholder = String(s.maxDailyAic ?? "");
+        caps.hidden = s.maxDailyAic == null;
+      },
+      // Closing while typing in the prompt keeps what was typed.
+      flush: (wf, doc) => (doc.activeElement === prompt && prompt.value !== wf.prompt ? { prompt: prompt.value } : null),
+    };
+  },
+};
+
 /**
- * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(agent), onOpen(agent), onDispatch(ok),
- *   onClose() }.
- * Returns { el, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
+ * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
+ *   onClose() }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from actions-table.js).
+ * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
-function createEditor(env) {
+function createEditor(env, profile = AGENT) {
   const { h, octicon, tone, world } = env;
+  const { groups: GROUPS, stations: STATIONS, recipes: RECIPES } = profile;
+  const STATION_OF = Object.fromEntries(STATIONS.flatMap(st => (st.groups || []).map(prefix => [prefix, st])));
   const n = ++editors;
-  let id = null, returnFocus = null, note = "", tab = "craft", held = null, query = "";
-  // Where each block sits in each station's grid, per agent, so blocks stay where they were placed.
+  let id = null, returnFocus = null, note = "", tab = profile.home, held = null, query = "", job = null;
+  // Where each block sits in each station's grid, per building (and per job), so blocks stay where they were placed.
   const layouts = new Map();
+  const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: GROUPS[prefix]?.[2][id] }; };
+  const label = key => { const { block } = blockOf(key); return block ? `${profile.yaml(key)} \u00B7 ${block[0]}` : key; };
   const keyed = text => h("span", { class: "ccity-wf-key" }, text);
   const item = (oct, tint) => h("span", { class: "ccity-wf-item", style: `background:${tone(tint)}` }, octicon(oct, "#ffffff"));
   const icon = key => { const { block } = blockOf(key); return item(block[1], block[2]); };
@@ -463,96 +1010,81 @@ function createEditor(env) {
   const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
   const cursor = h("div", { class: "ccity-wf-cursor", "aria-hidden": "true", hidden: true });
 
-  // Grid stations: a grid, the arrow and the result slot that runs the crafted workflow, then the inventory.
-  const grids = {}, invs = {}, lines = {}, results = {};
-  const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
-  const book = h("div", { class: "ccity-wf-book" }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt \u00B7 markdown body"), prompt);
+  const field = (key, input, about) => h("label", { class: "ccity-wf-field", title: about }, h("span", { class: "ccity-wf-key" }, `${key}:`), input, h("small", {}, about));
+  const settle = patch => { note = ""; if (edit(patch)) render(); };
+  const custom = profile.panels({ h, octicon, field, settle, edit: patch => edit(patch), fail: text => { note = text; render(); }, n });
+
+  // Grid stations: a grid, the arrow and the result slot that runs the crafted workflow, then the inventory. Stations
+  // that craft one job's part (steps:, needs:) pick the job above the grid.
+  const grids = {}, invs = {}, lines = {}, results = {}, pickers = {};
   function gridPanel(st) {
     grids[st.id] = h("div", { class: "ccity-wf-grid", role: "group", style: `--_wf-cols:${st.cols}`, "data-station": st.id,
       "aria-label": `${st.title} grid: pick a block up, then choose a slot` });
     results[st.id] = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-act": "run", "data-key": `result:${st.id}` });
     lines[st.id] = h("p", { class: "ccity-wf-recipe" });
     invs[st.id] = h("div", { class: "ccity-wf-chest", role: "group", "data-zone": "inv", "aria-label": "Inventory: pick up a block, or put the held block back" });
+    if (st.perJob) pickers[st.id] = h("div", { class: "ccity-wf-jobs", role: "group", "aria-label": `Job whose ${st.title.toLowerCase()} you craft` });
     return [
+      ...(st.perJob ? [pickers[st.id]] : []),
       h("div", { class: "ccity-wf-table" },
         h("div", { class: "ccity-wf-craft" }, grids[st.id], h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), results[st.id]),
         lines[st.id]),
-      ...(st.id === "craft" ? [book] : []),
+      ...(custom.extras?.[st.id] || []),
       h("div", { class: "ccity-wf-table ccity-wf-inv", "data-zone": "inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), invs[st.id]),
     ];
   }
 
-  // The Settings anvil: the frontmatter keys that are values rather than blocks.
-  const field = (key, input, about) => h("label", { class: "ccity-wf-field", title: about }, h("span", { class: "ccity-wf-key" }, `${key}:`), input, h("small", {}, about));
-  const reaction = h("select", { "data-key": "set:reaction", "aria-label": "on: reaction: the emoji added to the triggering item" },
-    h("option", { value: "" }, "none"), ...Object.entries(REACTIONS).map(([r, emoji]) => h("option", { value: r }, `${emoji} ${r}`)));
-  const stopAfter = h("input", { type: "text", "data-key": "set:stopAfter", placeholder: "+30d", spellcheck: false, "aria-label": "on: stop-after: stop triggering after this delta" });
-  const number = (key, max) => h("input", { type: "number", min: "1", ...(max ? { max: String(max) } : {}), step: "1", inputmode: "numeric", "data-key": `set:${key}` });
-  const timeout = number("timeoutMinutes", 360);
-  timeout.setAttribute("aria-label", "timeout-minutes: minutes before the agent job is cancelled");
-  const maxAic = number("maxAic"), maxDailyAic = number("maxDailyAic");
-  maxAic.setAttribute("aria-label", "max-ai-credits: AI Credits one run may spend before it fails");
-  maxDailyAic.setAttribute("aria-label", "max-daily-ai-credits: AI Credits a game day of runs may spend before the factory stalls");
-  const imports = h("textarea", { rows: 3, "data-key": "set:imports", spellcheck: false, placeholder: "shared/mcp/tavily.md\ngithubnext/agentics/shared/reporting.md@v1", "aria-label": "imports: one workflow path per line" });
-  const caps = h("div", { class: "ccity-wf-fields" },
-    field("max-ai-credits", maxAic, "AI Credits one run may spend"),
-    field("max-daily-ai-credits", maxDailyAic, "AI Credits a game day may spend"));
-  const settings = [
-    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("zap", "currentColor"), "on:"),
-      h("div", { class: "ccity-wf-fields" }, field("reaction", reaction, "emoji on the triggering item"), field("stop-after", stopAfter, "stop triggering after, such as +30d"))),
-    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("hourglass", "currentColor"), "Limits"),
-      h("div", { class: "ccity-wf-fields" }, field("timeout-minutes", timeout, "minutes before the job is cancelled, 1 to 360")), caps),
-    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("file-code", "currentColor"), "imports:"), imports),
-  ];
-
   const recipeList = h("div", { class: "ccity-wf-recipes", role: "group", "aria-label": "Recipes" });
-  const search = h("input", { type: "search", class: "ccity-wf-search", "data-key": "search", placeholder: "Search blocks: trigger, tool, output, network, permission\u2026", "aria-label": "Search every block" });
+  const search = h("input", { type: "search", class: "ccity-wf-search", "data-key": "search", placeholder: profile.searchPlaceholder, "aria-label": "Search every block" });
   const found = h("div", { class: "ccity-wf-row", role: "group", "aria-label": "Search results: click to add or remove, drag into a grid" });
   const markdown = h("pre", { class: "ccity-wf-md" });
-  const copy = h("button", { type: "button", "data-act": "copy", title: "Copy the gh-aw workflow markdown", "aria-label": "Copy the gh-aw workflow markdown" }, octicon("copy", "currentColor"), "Copy gh-aw");
+  const copy = h("button", { type: "button", "data-act": "copy", title: profile.exporter.title, "aria-label": profile.exporter.title }, octicon("copy", "currentColor"), profile.exporter.copy);
 
   const panels = Object.fromEntries(STATIONS.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
     ...(st.groups ? gridPanel(st)
-      : st.id === "settings" ? settings
-      : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, "Pick a recipe to fill every station at once. Budgets stay as they are."), recipeList]
+      : st.id === "settings" ? custom.settings
+      : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, profile.recipe.hint), recipeList]
       : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
       : [h("div", { class: "ccity-wf-foot" }, copy), markdown]))]));
-  const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, hidden: true },
+  const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind, hidden: true },
     h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), closeButton),
     tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status), tip, cursor);
 
-  const agent = () => (id && world.model.byId.get(id)?.kind === "agent" ? world.model.byId.get(id) : null);
+  const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
   const station = sid => STATIONS.find(st => st.id === sid);
-  function layout(st, wf) {
-    const list = st.read(wf), size = Math.max(st.size, Math.ceil(list.length / st.cols) * st.cols);
-    const pos = (layouts.get(`${id}|${st.id}`) || []).slice(0, size).map(k => (list.includes(k) ? k : null));
+  // The job a per-job station crafts: the chosen one while it is still in the workflow, else the first.
+  const jobOf = spec => { const all = profile.jobs?.(spec) || []; if (!all.includes(job)) job = all[0] ?? null; return job; };
+  const slotKey = st => `${id}|${st.id}${st.perJob ? `|${job}` : ""}`;
+  const fits = (st, key, spec) => !st.available || st.available(key, spec, jobOf(spec));
+  function layout(st, spec) {
+    const list = st.read(spec, jobOf(spec)), size = Math.max(st.size, Math.ceil(list.length / st.cols) * st.cols);
+    const pos = (layouts.get(slotKey(st)) || []).slice(0, size).map(k => (list.includes(k) ? k : null));
     while (pos.length < size) pos.push(null);
     for (const k of list) if (!pos.includes(k)) pos[pos.indexOf(null)] = k;
-    layouts.set(`${id}|${st.id}`, pos);
+    layouts.set(slotKey(st), pos);
     return pos;
   }
   function edit(patch) {
-    const a = agent();
-    if (!a) return false;
-    try { world.setWorkflow(a.id, { ...a.workflow, ...patch }); }
+    const e = entity();
+    if (!e) return false;
+    try { profile.set(world, e.id, { ...profile.spec(e), ...patch }); }
     catch (err) { note = cleanError(err); render(); return false; }
-    env.onChange?.(agent());
+    env.onChange?.(entity());
     return true;
   }
   // Writes a station's new slot positions back to the workflow; the positions stay even if the spec order is the same.
   function commit(st, pos) {
-    const a = agent();
-    if (!a) return;
-    const list = pos.filter(Boolean);
-    layouts.set(`${a.id}|${st.id}`, pos);
-    const patch = st.write(list, a.workflow);
-    if (Object.entries(patch).every(([k, v]) => JSON.stringify(v) === JSON.stringify(a.workflow[k]))) { render(); return; }
+    const e = entity();
+    if (!e) return;
+    const list = pos.filter(Boolean), spec = profile.spec(e);
+    layouts.set(slotKey(st), pos);
+    const patch = st.write(list, spec, jobOf(spec));
+    if (Object.entries(patch).every(([k, v]) => JSON.stringify(v) === JSON.stringify(spec[k]))) { render(); return; }
     edit(patch);
   }
-  // A workflow always has a trigger and a prompt: their last block can move between slots but never leave the grid.
+  // A workflow always has its required blocks (a trigger, a prompt, a job...): the last one can move but never leave the grid.
   const gone = (st, pos, key) => { const { prefix } = blockOf(key); return !!st.need?.includes(prefix) && pos.filter(k => k && blockOf(k).prefix === prefix).length === 1; };
-  const needNote = key => (blockOf(key).prefix === "in" ? "Every workflow has a prompt: move it to another slot, or edit it below the grid"
-    : `Every workflow needs an ${GROUPS[blockOf(key).prefix][0]}: block: pick another one from the inventory to swap it`);
+  const needNote = key => profile.needNote(key, blockOf(key).prefix);
 
   // Minecraft hand: held = { key, from } where from is the grid slot the block was lifted from, or null from the inventory.
   function hold(key, from) {
@@ -560,10 +1092,11 @@ function createEditor(env) {
     note = `Holding ${label(key)}: choose a slot, or click the inventory or press Escape to put it back`;
   }
   function placeAt(st, i) {
-    const a = agent();
-    if (!a || !held) return;
-    const pos = layout(st, a.workflow).slice(), occupant = pos[i], { key } = held, prefix = blockOf(key).prefix;
+    const e = entity();
+    if (!e || !held) return;
+    const spec = profile.spec(e), pos = layout(st, spec).slice(), occupant = pos[i], { key } = held, prefix = blockOf(key).prefix;
     if (STATION_OF[prefix] !== st) { note = `${label(key)} belongs on the ${STATION_OF[prefix].title} tab`; render(); return; }
+    if (!fits(st, key, spec)) { held = null; note = `${label(key)} does not fit here`; render(); return; }
     note = "";
     const at = pos.indexOf(key);
     if (held.from != null || at >= 0) {
@@ -580,9 +1113,9 @@ function createEditor(env) {
     commit(st, pos);
   }
   function putBack(st) {
-    const a = agent();
-    if (!a || !held) return;
-    const pos = layout(st, a.workflow).slice(), { key, from } = held;
+    const e = entity();
+    if (!e || !held) return;
+    const pos = layout(st, profile.spec(e)).slice(), { key, from } = held;
     held = null; note = "";
     if (from == null) { render(); return; }
     if (gone(st, pos, key)) { note = needNote(key); render(); return; }
@@ -591,14 +1124,15 @@ function createEditor(env) {
   }
   // Shift-click: an inventory block goes to the first free slot (or comes out if it is crafted already); a grid block goes back.
   function quickMove(key) {
-    const a = agent(), st = STATION_OF[blockOf(key).prefix];
-    if (!a || !st) return;
-    const pos = layout(st, a.workflow).slice(), at = pos.indexOf(key), prefix = blockOf(key).prefix;
+    const e = entity(), st = STATION_OF[blockOf(key).prefix];
+    if (!e || !st) return;
+    const spec = profile.spec(e), pos = layout(st, spec).slice(), at = pos.indexOf(key), prefix = blockOf(key).prefix;
     held = null; note = "";
     if (at >= 0) {
       if (gone(st, pos, key)) { note = needNote(key); render(); return; }
       pos[at] = null;
     } else {
+      if (!fits(st, key, spec)) { note = `${label(key)} does not fit here`; render(); return; }
       const j = st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : -1, free = j >= 0 ? j : pos.indexOf(null);
       if (free < 0) { note = `The ${st.title} grid is full: take a block out first`; render(); return; }
       pos[free] = key;
@@ -607,17 +1141,17 @@ function createEditor(env) {
     commit(st, pos);
   }
   function applyRecipe(i) {
-    const a = agent(), [name, , , spec] = RECIPES[i];
-    if (!a) return;
-    for (const st of STATIONS) layouts.delete(`${a.id}|${st.id}`);
+    const e = entity(), [name, , , spec] = RECIPES[i];
+    if (!e) return;
+    for (const k of [...layouts.keys()]) if (k.startsWith(`${e.id}|`)) layouts.delete(k);
     held = null;
-    if (edit({ ...RESET, ...spec, maxAic: a.workflow.maxAic, maxDailyAic: a.workflow.maxDailyAic })) { note = `Crafted the ${name} recipe`; tab = "craft"; render(); grids.craft.querySelector("button")?.focus(); }
+    if (edit(profile.recipe.patch(spec, profile.spec(e)))) { note = `Crafted the ${name} recipe`; tab = profile.home; render(); grids[tab].querySelector("button")?.focus(); }
   }
   function run() {
-    const a = agent();
-    if (!a) return;
-    const ok = world.dispatch(a.id);
-    note = ok ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full";
+    const e = entity();
+    if (!e) return;
+    const { ok, note: why } = profile.dispatch(world, e);
+    note = why;
     render(); env.onDispatch?.(ok);
   }
   function select(next, focus) {
@@ -627,12 +1161,12 @@ function createEditor(env) {
     if (focus) tabs.querySelector(`[data-tab="${next}"]`)?.focus();
   }
 
-  // The Minecraft tooltip: the block name, then grey lore lines with its gh-aw key and section.
+  // The Minecraft tooltip: the block name, then grey lore lines with its YAML key and section.
   function showTip(key, target, x, y) {
     const { prefix, block } = blockOf(key);
     if (!block) return hideTip();
     const about = GROUPS[prefix][1], st = STATION_OF[prefix];
-    tip.replaceChildren(h("strong", {}, block[0]), h("span", {}, yaml(key)), h("span", {}, prefix === "in" ? "the prompt below the frontmatter" : `${about} \u00B7 ${st.title} tab`),
+    tip.replaceChildren(h("strong", {}, block[0]), h("span", {}, profile.yaml(key)), h("span", {}, profile.lore(key, about, st)),
       h("em", {}, held ? "Click a slot to place" : `Click to pick up \u00B7 shift-click to ${tab === st?.id || tab === "search" ? "quick-move" : "add"}`));
     tip.hidden = false;
     const box = el.getBoundingClientRect(), r = target.getBoundingClientRect();
@@ -651,8 +1185,8 @@ function createEditor(env) {
   function slotButton(key, attrs) {
     return h("button", { type: "button", class: "ccity-wf-slot", draggable: "true", ...attrs }, icon(key));
   }
-  function renderGrid(st, wf) {
-    const pos = layout(st, wf);
+  function renderGrid(st, spec) {
+    const pos = layout(st, spec);
     grids[st.id].replaceChildren(...pos.map((key, i) => {
       const lifted = held && held.from === i && tab === st.id;
       if (!key) return h("button", { type: "button", class: "ccity-wf-slot ccity-wf-empty", "data-slot": String(i), "data-key": `grid:${st.id}:${i}`,
@@ -663,71 +1197,55 @@ function createEditor(env) {
     const crafted = pos.filter(Boolean);
     invs[st.id].replaceChildren(...st.groups.flatMap(prefix => {
       const [section, about, blocks, oct] = GROUPS[prefix];
+      const row = Object.keys(blocks).map(b => `${prefix}:${b}`).filter(key => fits(st, key, spec));
       return [
         h("h4", {}, octicon(oct, "currentColor"), ...(prefix === "in" ? [about] : [keyed(`${section}:`), ` \u00B7 ${about}`])),
-        h("div", { class: "ccity-wf-row" }, ...Object.keys(blocks).map(b => {
-          const key = `${prefix}:${b}`;
-          return slotButton(key, { "data-inv": key, "data-block": key, "data-key": `inv:${key}`, "aria-pressed": String(crafted.includes(key)), "aria-label": label(key) });
-        })),
+        row.length ? h("div", { class: "ccity-wf-row" }, ...row.map(key =>
+          slotButton(key, { "data-inv": key, "data-block": key, "data-key": `inv:${key}`, "aria-pressed": String(crafted.includes(key)), "aria-label": label(key) })))
+          : h("p", { class: "ccity-wf-hint" }, st.empty || "Nothing to add"),
       ];
     }));
-  }
-  function sentence(st, wf, a) {
-    if (st.id === "engine") return [keyed(`engine: ${wf.engine || a.engine}`), wf.engine ? "" : " \u00B7 the agent's default"];
-    if (st.id === "network") return [keyed(`network: allowed: ${wf.network.join(", ") || "none"}`), wf.network.length ? "" : " \u00B7 the firewall blocks egress"];
-    if (st.id === "permissions") return [keyed(`permissions: ${wf.permissions.map(p => `${p}: read`).join(", ") || "none"}`)];
-    const parts = [`on: ${wf.on}`];
-    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
-    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
-    if (wf.prompt) parts.push("markdown body");
-    return parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)]));
+    if (st.perJob) pickers[st.id].replaceChildren(h("span", { class: "ccity-wf-key" }, "jobs:"), ...profile.jobs(spec).map(j =>
+      h("button", { type: "button", class: "ccity-wf-chip", "data-job": j, "data-key": `job:${st.id}:${j}`, "aria-pressed": String(j === job), title: `Craft the ${j} job` }, icon(`job:${j}`), j)));
   }
 
   function render() {
-    const a = agent();
-    if (!a) return;
-    const wf = a.workflow, doc = el.ownerDocument, focusKey = el.contains(doc.activeElement) ? doc.activeElement.dataset?.key : null;
-    heading.textContent = a.label;
-    meta.replaceChildren("Agent factory \u00B7 ", keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`);
-    meta.title = ENGINE_NAMES[a.engine];
-    const counts = { craft: wf.tools.length + wf.outputs.length + 2, engine: wf.engine ? 1 : 0, network: wf.network.length, permissions: wf.permissions.length,
-      settings: [wf.reaction, wf.stopAfter, wf.timeoutMinutes, wf.maxAic, wf.maxDailyAic].filter(v => v != null && v !== "").length + wf.imports.length };
+    const e = entity();
+    if (!e) return;
+    const spec = profile.spec(e), doc = el.ownerDocument, focusKey = el.contains(doc.activeElement) ? doc.activeElement.dataset?.key : null;
+    jobOf(spec);
+    heading.textContent = e.label;
+    meta.replaceChildren(...profile.meta(e, keyed));
+    meta.title = profile.metaTitle?.(e) || "";
+    const s = profile.status(world, e.id), counts = profile.counts(spec, s, job);
     tabs.replaceChildren(...STATIONS.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
       "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
     octicon(st.icon, "currentColor"), h("span", {}, st.tab || st.title), ...(counts[st.id] ? [h("span", { class: "ccity-wf-badge" }, String(counts[st.id]))] : []))));
     for (const st of STATIONS) panels[st.id].hidden = st.id !== tab;
-    const s = world.workflowStatus(a.id), st = station(tab);
+    const st = station(tab);
     if (st.groups) {
-      renderGrid(st, wf);
-      lines[st.id].replaceChildren(...sentence(st, wf, a));
-      const result = results[st.id];
-      result.replaceChildren(item("agent", "agent"), ...(s.queued ? [h("span", { class: "ccity-wf-count" }, String(s.queued))] : []));
-      result.classList.toggle("ccity-wf-running", s.running);
-      result.title = s.running ? "Running" : "Click to run the crafted workflow";
-      result.setAttribute("aria-label", `Crafted agent factory: ${lines[st.id].textContent} ${s.running ? "Running." : "Run it now."}`);
+      renderGrid(st, spec);
+      lines[st.id].replaceChildren(...profile.sentence(st, spec, e, keyed, job));
+      const result = results[st.id], r = profile.result(e, s, lines[st.id].textContent);
+      result.replaceChildren(item(r.oct, r.tint), ...(r.count ? [h("span", { class: "ccity-wf-count" }, String(r.count))] : []));
+      result.classList.toggle("ccity-wf-running", !!r.running);
+      result.title = r.title;
+      result.setAttribute("aria-label", r.aria);
     }
-    if (doc.activeElement !== prompt) prompt.value = wf.prompt;
-    if (tab === "settings") {
-      for (const [input, value] of [[reaction, wf.reaction ?? ""], [stopAfter, wf.stopAfter], [timeout, wf.timeoutMinutes ?? ""], [maxAic, wf.maxAic ?? ""], [maxDailyAic, wf.maxDailyAic ?? ""], [imports, wf.imports.join("\n")]])
-        if (doc.activeElement !== input) input.value = String(value);
-      maxAic.placeholder = String(s.maxAic ?? ""); maxDailyAic.placeholder = String(s.maxDailyAic ?? "");
-      caps.hidden = s.maxDailyAic == null;
-    }
-    if (tab === "recipes") recipeList.replaceChildren(...RECIPES.map(([name, oct, tint, spec], i) => h("button", { type: "button", class: "ccity-wf-card", "data-recipe": String(i), "data-key": `recipe:${i}`,
-      "aria-label": `${name} recipe: on: ${spec.on}, tools: ${spec.tools.join(", ") || "none"}, safe-outputs: ${spec.outputs.join(", ")}` },
-    item(oct, tint), h("span", { class: "ccity-wf-card-text" }, h("strong", {}, name), keyed(`on: ${spec.on}`)),
-    h("span", { class: "ccity-wf-card-ings", "aria-hidden": "true" }, ...[...keys("do", spec.tools), ...keys("out", spec.outputs)].map(icon)))));
+    custom.fill(spec, s, tab, doc);
+    if (tab === "recipes") recipeList.replaceChildren(...RECIPES.map(([name, oct, tint, recipe], i) => h("button", { type: "button", class: "ccity-wf-card", "data-recipe": String(i), "data-key": `recipe:${i}`,
+      "aria-label": profile.recipe.aria(name, recipe) },
+    item(oct, tint), h("span", { class: "ccity-wf-card-text" }, h("strong", {}, name), keyed(profile.recipe.tag(recipe))),
+    h("span", { class: "ccity-wf-card-ings", "aria-hidden": "true" }, ...profile.recipe.ingredients(recipe).map(icon)))));
     if (tab === "search") {
-      const q = query.trim().toLowerCase(), crafted = new Set(STATIONS.filter(x => x.groups).flatMap(x => x.read(wf)));
+      const q = query.trim().toLowerCase(), crafted = new Set(STATIONS.filter(x => x.groups).flatMap(x => x.read(spec, job)));
       const hits = Object.entries(GROUPS).flatMap(([prefix, [, , blocks]]) => Object.keys(blocks).map(b => `${prefix}:${b}`))
-        .filter(key => !q || `${label(key)} ${GROUPS[blockOf(key).prefix][1]}`.toLowerCase().includes(q));
+        .filter(key => fits(STATION_OF[blockOf(key).prefix], key, spec) && (!q || `${label(key)} ${GROUPS[blockOf(key).prefix][1]}`.toLowerCase().includes(q)));
       found.replaceChildren(...(hits.length ? hits.map(key => slotButton(key, { "data-inv": key, "data-block": key, "data-key": `find:${key}`, "aria-pressed": String(crafted.has(key)),
         "aria-label": `${label(key)}: ${crafted.has(key) ? "remove" : "add"}` })) : [h("p", { class: "ccity-wf-hint" }, "No block matches")]));
     }
-    if (tab === "md") markdown.textContent = toMarkdown(a, env.branch?.() || "main");
-    const spend = s.maxDailyAic == null ? "" : ` \u00B7 ${s.today}/${s.maxDailyAic} AIC today`;
-    status.textContent = note || ((s.broken ? "Broken: the monthly AI Credits budget ran out" : s.stalled ? "Stalled: max-daily-ai-credits reached, resumes tomorrow"
-      : s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle") + spend);
+    if (st.export) markdown.textContent = profile.exporter.text(e, env.branch?.() || "main");
+    status.textContent = note || profile.statusText(e, s);
     cursor.hidden = !held;
     cursor.replaceChildren(...(held ? [icon(held.key)] : []));
     el.classList.toggle("ccity-wf-holding", !!held);
@@ -745,6 +1263,7 @@ function createEditor(env) {
     if (t.dataset.act === "copy") return copyMarkdown();
     if (t.dataset.tab) return select(t.dataset.tab);
     if (t.dataset.recipe) return applyRecipe(Number(t.dataset.recipe));
+    if (t.dataset.job) { job = t.dataset.job; if (held && held.from != null) held = null; note = ""; return render(); }
     if (t.dataset.slot != null && st?.groups) {
       const i = Number(t.dataset.slot), key = t.dataset.block;
       if (e.shiftKey && key) return quickMove(key);
@@ -759,7 +1278,7 @@ function createEditor(env) {
       hold(key, null); render(); moveCursor(e.clientX, e.clientY);
       // Keyboard: jump to the slot it would fill, as Minecraft controllers do.
       if (keyboard) {
-        const pos = layout(st, agent().workflow), prefix = blockOf(key).prefix, j = pos.indexOf(key) >= 0 ? pos.indexOf(key)
+        const pos = layout(st, profile.spec(entity())), prefix = blockOf(key).prefix, j = pos.indexOf(key) >= 0 ? pos.indexOf(key)
           : st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : pos.indexOf(null);
         grids[st.id].children[Math.max(0, j)]?.focus();
       }
@@ -819,33 +1338,24 @@ function createEditor(env) {
     if (t.dataset.slot != null) placeAt(st, Number(t.dataset.slot)); else putBack(st);
   });
 
-  prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
-  const settle = patch => { note = ""; if (edit(patch)) render(); };
-  reaction.addEventListener("change", () => settle({ reaction: reaction.value || null }));
-  stopAfter.addEventListener("change", () => settle({ stopAfter: stopAfter.value.trim() }));
-  imports.addEventListener("change", () => settle({ imports: imports.value.split("\n").map(x => x.trim()).filter(Boolean) }));
-  for (const [input, key, name] of [[timeout, "timeoutMinutes", "timeout-minutes"], [maxAic, "maxAic", "max-ai-credits"], [maxDailyAic, "maxDailyAic", "max-daily-ai-credits"]]) input.addEventListener("change", () => {
-    const value = input.value.trim() === "" ? null : Number(input.value);
-    if (value != null && !(Number.isFinite(value) && value > 0)) { note = `${name} must be a positive number`; render(); return; }
-    settle({ [key]: value });
-  });
   search.addEventListener("input", () => { query = search.value; render(); });
   function copyMarkdown() {
-    const text = markdown.textContent, nav = el.ownerDocument.defaultView?.navigator;
-    const done = ok => { note = ok ? "Copied the gh-aw markdown" : "Copy failed: select the gh-aw markdown below"; render(); note = ""; };
+    const text = markdown.textContent, nav = el.ownerDocument.defaultView?.navigator, what = profile.exporter.what;
+    const done = ok => { note = ok ? `Copied the ${what}` : `Copy failed: select the ${what} below`; render(); note = ""; };
     if (nav?.clipboard?.writeText) nav.clipboard.writeText(text).then(() => done(true), () => done(false));
     else done(false);
   }
 
   const api = {
     el,
+    kind: profile.kind,
     get id() { return el.hidden ? null : id; },
     open(next) {
       const e = world.model.byId.get(String(next));
-      if (e?.kind !== "agent") return false;
+      if (e?.kind !== profile.kind) return false;
       const opening = el.hidden;
       if (opening) returnFocus = el.ownerDocument.activeElement;
-      if (id !== e.id) tab = "craft";
+      if (id !== e.id) { tab = profile.home; job = null; }
       id = e.id; note = ""; held = null; el.hidden = false; render();
       if (opening) env.onOpen?.(e);
       (grids[tab]?.querySelector("[data-block]") || tabs.querySelector("[aria-selected=true]") || closeButton).focus({ preventScroll: true });
@@ -859,17 +1369,18 @@ function createEditor(env) {
     },
     close() {
       if (el.hidden) return;
-      if (el.ownerDocument.activeElement === prompt && agent() && prompt.value !== agent().workflow.prompt) edit({ prompt: prompt.value });
+      const e = entity(), patch = e && custom.flush?.(profile.spec(e), el.ownerDocument);
+      if (patch) edit(patch);
       el.hidden = true; id = null; held = null; hideTip();
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null; env.onClose?.();
     },
-    refresh() { if (el.hidden) return; if (!agent()) api.close(); else render(); },
+    refresh() { if (el.hidden) return; if (!entity()) api.close(); else render(); },
   };
   return api;
 }
 
-module.exports = { createEditor, INGREDIENTS, RECIPES };
+module.exports = { createEditor, AGENT, INGREDIENTS, RECIPES, cleanError };
 };
 
 defs["./games.js"] = function (module, exports, require) {
@@ -933,7 +1444,7 @@ module.exports = { BUILT_IN, DEFAULT_GAME, gameOf, gameIds, callerFile, add, wit
 
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineEconomy, sampleRun, defineSound, composeBar,
+// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineActions, toYaml, defineEconomy, sampleRun, defineSound, composeBar,
 // cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
 // and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
 // run in Node; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
@@ -942,6 +1453,7 @@ defs["./index.js"] = function (module, exports, require) {
 
 const { HALL, ENGINES, AVATARS, TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 const { defineWorkflow, toMarkdown, toState } = require("./workflow.js");
+const { defineActions, toYaml, ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS } = require("./actions.js");
 const { COST, VALUE, DEFAULTS, DAY, DAYS, defineEconomy, sampleRun } = require("./economy.js");
 const { normalize, summarize } = require("./model.js");
 const { QUALITY } = require("./quality.js");
@@ -966,6 +1478,8 @@ const api = {
   normalize, layout, route, summarize, view, slide,
   defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
+  defineActions, toYaml, actions: Object.freeze({ triggers: Object.keys(ACTION_TRIGGERS), jobs: Object.keys(ACTION_JOBS), steps: Object.keys(ACTION_STEPS),
+    permissions: Object.keys(ACTION_PERMISSIONS), runners: Object.keys(RUNNERS) }),
   defineSound, composeBar, cueEvents, createSound, sound: Object.freeze({ scales: Object.keys(SCALES), voices: VOICES, defaults: defineSound() }),
   definePlaylist, play, playlist: Object.freeze({ format: PLAYLIST }),
   defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
@@ -1561,6 +2075,7 @@ defs["./model.js"] = function (module, exports, require) {
 const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
+const { defineActions } = require("./actions.js");
 const { constructionHeight } = require("./architecture.js");
 const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
@@ -1680,7 +2195,7 @@ function normalize(input) {
   list("runs").forEach((o, i) => {
     const id = idOf(o, `runs[${i}]`), where = `run ${id}`;
     add({ id, kind: "run", label: text(o.name, `${where} name`) || id, state: oneOf(o.status ?? "queued", STATES.run, `${where} status`),
-      for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), ...github(o, where) });
+      for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), workflow: defineActions(o.workflow, `${where} workflow`), ...github(o, where) });
   });
   list("agents").forEach((o, i) => {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
@@ -4158,6 +4673,9 @@ const CSS = `
 .ccity-wf-fields{display:flex;flex-wrap:wrap;gap:10px 16px}.ccity-wf-field{display:inline-flex;flex-direction:column;gap:4px}.ccity-wf-field input,.ccity-wf-field select{width:10em}.ccity-wf-field small,.ccity-wf-hint{color:var(--_cc-muted);font-size:11px;margin:0}.ccity-wf-search{width:100%}
 .ccity-wf-recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
 .ccity .ccity-wf .ccity-wf-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;padding:8px;text-align:left;background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);cursor:pointer}.ccity-wf-card>.ccity-wf-item{--_wf-s:40px;grid-row:span 2}.ccity-wf-card-text{display:flex;flex-direction:column}.ccity-wf-card-ings{display:flex;gap:2px}.ccity-wf-card-ings .ccity-wf-item{--_wf-s:24px}
+.ccity-wf-jobs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ccity .ccity-wf .ccity-wf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;color:var(--_cc-muted);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);font:600 11px var(--mono,ui-monospace,monospace);cursor:pointer}.ccity-wf-chip .ccity-wf-item{--_wf-s:24px}
+.ccity .ccity-wf .ccity-wf-chip[aria-pressed=true]{color:var(--_cc-fg);outline:2px solid var(--_cc-accent);outline-offset:-2px}
 .ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}
 .ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
@@ -4929,6 +5447,7 @@ const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { architectureOf } = require("./architecture.js");
 const { createEditor } = require("./editor.js");
+const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
 const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
@@ -4988,17 +5507,37 @@ function view(container, input, options = {}) {
     for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
     return svg;
   };
-  // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs).
+  // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
+  // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
+  // A live city has neither: its workflows change on GitHub, and Run workflow dispatches them there.
   const editing = !live && options.editor !== false && typeof world.setWorkflow === "function";
-  const editor = editing ? createEditor({
+  const table = profile => createEditor({
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
-    onChange: e => { sync(); if (e) options.onWorkflow?.(e, e.workflow); },
+    onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
-  }) : null;
+  }, profile);
+  const agentTable = editing ? table() : null;
+  const actionsTable = editing && typeof world.setActions === "function" ? table(ACTIONS) : null;
+  const tables = [agentTable, actionsTable].filter(Boolean);
+  // One facade over the crafting tables: at most one is open, and open() picks the table for the entity's kind.
+  const editor = tables.length ? {
+    els: tables.map(t => t.el),
+    get el() { return (tables.find(t => t.id) || tables[0]).el; },
+    get id() { return tables.find(t => t.id)?.id ?? null; },
+    open(id) {
+      const t = tables.find(x => x.kind === world.model.byId.get(String(id))?.kind);
+      if (!t) return false;
+      for (const other of tables) if (other !== t) other.close();
+      return t.open(id);
+    },
+    cancel: () => tables.some(t => t.cancel()),
+    close() { for (const t of tables) t.close(); },
+    refresh() { for (const t of tables) t.refresh(); },
+  } : null;
   // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
   // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
   // Clicking an issue's plot reopens the permit to edit it.
@@ -5077,7 +5616,7 @@ function view(container, input, options = {}) {
   const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
   const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -5749,7 +6288,7 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? " (click to craft and dispatch its workflow)" : ""}`),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
@@ -5814,6 +6353,9 @@ function view(container, input, options = {}) {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
+    if (e.kind === "run" && e.workflow) {
+      fields.push(["Jobs", e.workflow.jobs.map(j => j.id).join(", ")], ["On", e.workflow.on.join(", ")]);
     }
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
@@ -5927,7 +6469,7 @@ function view(container, input, options = {}) {
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   // ----- building on empty lots -----
   // A live city files issues in the issues district (I), since GitHub has no lots.
-  const kindsHere = lot => (live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!editor)));
+  const kindsHere = lot => (live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable)));
   /** The free lot under the screen point that something can be built on, or null. */
   function freeLot(x, y) {
     if (!permit && !editor) return null;
@@ -5995,7 +6537,7 @@ function view(container, input, options = {}) {
     const about = selected && model.byId.get(selected);
     closeBuild(false);
     if (kind === "issue") { if (!permit) return false; editor?.close(); return permit.open(about && about.kind !== "hall" ? about : null, lot); }
-    if (kind !== "agent" || !editor) return false;
+    if (kind !== "agent" || !agentTable) return false;
     let id;
     try { id = world.addWorkflow({}, { lot }); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); canvas.focus({ preventScroll: true }); return false; }
     sync(); select(id, true); editor.open(id); sound?.ui("build", { id });
@@ -6064,10 +6606,12 @@ function view(container, input, options = {}) {
   }
   on(pickFilter, "input", () => renderPick());
   on(doc, "pointerdown", e => { if (!pickMenu.hidden && !pickMenu.contains(e.target) && !e.target.closest?.("[data-pick]")) closePick(false); }, true);
-  // Opens an entity's editor: the crafting table for an agent factory, the permit for an issue. Returns whether one opened.
+  // Opens an entity's editor: the crafting table for an agent factory or an Actions run, the permit for an issue. Returns
+  // whether one opened.
   function edit(e) {
-    if (e?.kind === "agent" && editor || e?.kind === "issue" && editingIssues) closePick(false);
-    if (e?.kind === "agent" && editor) { permit?.close(false); return editor.open(e.id); }
+    const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable;
+    if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
+    if (crafted) { permit?.close(false); return editor.open(e.id); }
     if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
     return false;
   }
@@ -6326,7 +6870,9 @@ function view(container, input, options = {}) {
     /** Turns city sound on or off (from a user gesture, so browsers allow audio), and the deck's sound in a deck with sound; returns whether it is on. */
     setSound: value => toggleSound(!!value),
     /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
-    editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
+    editWorkflow: id => { const e = resolveRef(model, id); return !!(e?.kind === "agent" && editor?.open(e.id)); },
+    /** Opens the GitHub Actions crafting table for an Actions run; returns false for other buildings or without the table. */
+    editActions: id => { const e = resolveRef(model, id); return !!(e?.kind === "run" && actionsTable && editor.open(e.id)); },
     closeEditor: () => editor?.close(),
     /**
      * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue). Returns
@@ -6334,7 +6880,7 @@ function view(container, input, options = {}) {
      */
     newIssue: ref => fileAbout(ref ?? null),
     /** Opens the issue permit to edit an issue (an id or GitHub reference); returns false for other buildings or replicas. */
-    editIssue: ref => edit(resolveRef(model, ref)),
+    editIssue: ref => { const e = resolveRef(model, ref); return e?.kind === "issue" && edit(e); },
     /** The id of the issue the permit is editing, or null. */
     editingIssue: () => permit?.editing ?? null,
     /** Closes the build menu and the issue permit. */
@@ -6354,7 +6900,7 @@ function view(container, input, options = {}) {
     pickingVital: () => pickKey,
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
-    /** The id of the agent whose workflow editor is open, or null. */
+    /** The id of the agent or Actions run whose crafting table is open, or null. */
     editing: () => editor?.id ?? null,
     /** The for-real client (options.live) or null. */
     get live() { return live; },
@@ -6413,6 +6959,7 @@ const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGI
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
+const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
@@ -6515,7 +7062,7 @@ function toState(model) {
     if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
     else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
     else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
-    else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
     else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
   }
   for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
@@ -6530,11 +7077,13 @@ function toState(model) {
  * Floors (pull requests) a factory builds draw their health from its engine's quality distribution (see quality.js).
  * An adopted pull request merges only once a developer approved it and every floor below it in its building merged:
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
- * build floors through review(), repair(), merge(), markReady() and build().
- * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, live }.
+ * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
+ * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
+ * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
  * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
- * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch and workflow
- * edits throw, because those changes happen on GitHub and arrive with the next poll.
+ * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
+ * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
+ * real run: its GitHub state and whether its real workflow has the workflow_dispatch trigger, with no simulated jobs.
  */
 function createRunner(host) {
   const economy = host.economy || createEconomy(host, null);
@@ -6612,6 +7161,7 @@ function createRunner(host) {
     return id;
   };
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
+  const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
 
   function apply(state, agent, target, depth) {
     const a = state.agents.find(o => o.id === agent.id);
@@ -6691,6 +7241,7 @@ function createRunner(host) {
   function tick() {
     if (live) return;
     const now = host.time;
+    actions.tick();
     for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") { runs.delete(id); economy.forget(id); }
     if (economy.clock() && broken) { broken = false; refill(); }
     adopt();
@@ -6732,8 +7283,9 @@ function createRunner(host) {
     }
   }
 
-  // Specs set from the editor survive later data updates for the same agent id.
+  // Specs set from the editor survive later data updates for the same agent or run id.
   function withOverrides(model) {
+    model = actions.withOverrides(model);
     if (!overrides.size) return model;
     let touched = false;
     const entities = model.entities.map(e => {
@@ -6971,10 +7523,12 @@ function createRunner(host) {
   if (live) {
     const real = name => () => fail(`${name}: a live city changes on GitHub, not in the simulation`);
     const no = () => false, none = () => "";
-    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, file: real("fileIssue"), editIssue: real("editIssue"),
-      withOverrides, carry, economy: snapshot, review: no, repair: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
+    // Nothing is ever dispatched here, so the status is the real run's: its state, and its real triggers decide dispatchable.
+    const runStatus = id => { const s = actions.status(id); return s && { ...s, until: null, failed: null, jobs: [] }; };
+    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
+      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
   }
-  return { tick, set, add, dispatch, status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
+  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
@@ -7398,6 +7952,9 @@ function createWorld(state, gameInput, options = {}) {
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
     workflowStatus: id => workflows.status(id),
+    setActions: (id, spec) => workflows.setActions(id, spec),
+    dispatchRun: id => workflows.dispatchRun(id),
+    runStatus: id => workflows.runStatus(id),
     economy: () => workflows.economy(),
     approve: (id, by) => workflows.review(id, "approved", by),
     requestChanges: (id, by) => workflows.review(id, "changes", by),
@@ -7414,7 +7971,7 @@ function createWorld(state, gameInput, options = {}) {
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
   const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
-    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), live: !!options?.live });
+    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);
   return world;
 }
