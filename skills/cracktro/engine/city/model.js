@@ -149,7 +149,7 @@ function normalize(input) {
     if (!Number.isInteger(memory) || memory < 0 || memory > MAX_MEMORY) fail(`${where}: memory must be an integer from 0 to ${MAX_MEMORY}`);
     add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
-      workflow, memory, ...github(o, where) });
+      workflow, memory, ...(o.lab === true ? { lab: true } : {}), ...github(o, where) });
   });
   list("dependencies").forEach((o, i) => {
     const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;

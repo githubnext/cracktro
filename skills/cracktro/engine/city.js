@@ -2799,7 +2799,7 @@ function normalize(input) {
     if (!Number.isInteger(memory) || memory < 0 || memory > MAX_MEMORY) fail(`${where}: memory must be an integer from 0 to ${MAX_MEMORY}`);
     add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
-      workflow, memory, ...github(o, where) });
+      workflow, memory, ...(o.lab === true ? { lab: true } : {}), ...github(o, where) });
   });
   list("dependencies").forEach((o, i) => {
     const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;
@@ -4800,7 +4800,8 @@ defs["./real.js"] = function (module, exports, require) {
 // (before the deck rewrites the hash), keeps it in sessionStorage and drops it from the address bar. live() then
 // polls the serve process for the repository's real state and sends write actions to it; the serve process runs gh.
 // Writes are single player: while a room runs in this window (CracktroRoom), the client reports read mode and act()
-// refuses before anything is sent. ?debug=cracktro:city:real logs polls, writes and refusals (never the token).
+// refuses before anything is sent. The separate task() endpoint requires --room --city-tasks and a presenter token.
+// ?debug=cracktro:city:real logs polls, writes and refusals (never the token).
 "use strict";
 
 const PREFIX = "/.cracktro/city/api/";
@@ -4829,6 +4830,11 @@ const ROOM_REFUSAL = "Write is not allowed in room mode: the for-real city is si
 const storage = () => { try { return root.sessionStorage || null; } catch { return null; } };
 /** Reads #city=<token> from the address, stores it for this tab and removes it from the address bar and history. */
 function readToken(loc = root.location, hist = root.history, store = storage()) {
+  // room.js consumes and removes #room even when City is lazy-loaded. Never
+  // duplicate the presenter credential in a second fragment or storage key.
+  if (root.document?.querySelector?.('meta[name="cracktro-city-tasks"]')?.content === "presenter") {
+    try { return store?.getItem("cracktro.room.host") || null; } catch { return null; }
+  }
   if (loc?.hash) {
     const parts = loc.hash.slice(1).split("&"), i = parts.findIndex(p => p.startsWith("city="));
     if (i >= 0) {
@@ -4887,6 +4893,7 @@ function live(options = {}) {
   const emit = () => { for (const fn of [...listeners]) { try { fn(client); } catch (e) { root.console?.error?.(e); } } };
   const apply = next => {
     if (!next || typeof next !== "object") return;
+    if (next.tasks && next.version < state.version) return;
     const changed = next.version !== state.version || next.error !== state.error || next.updated !== state.updated;
     if (next.mode !== state.mode) log("server mode %s for %s", next.mode, next.repo);
     if (next.version !== state.version) log("version %d -> %d (updated %s)", state.version, next.version, next.updated);
@@ -4911,6 +4918,14 @@ function live(options = {}) {
     get repo() { return state.repo; },
     get url() { return state.url; },
     get data() { return state.data; },
+    get tasks() { return state.tasks; },
+    get lots() { return state.lots; },
+    async task(action) {
+      if (!state.tasks) throw new Error("Cloud tasks require the room presenter and --city-tasks");
+      const out = await call("task", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action) });
+      apply(out.state);
+      return out;
+    },
     get updated() { return state.updated; },
     get error() { return state.error; },
     /** The repository's labels, [{ name, color }], which the permit offers. */
@@ -5608,6 +5623,16 @@ const STRUCTURES = {
   // and one loading dock per safe output on the east side (THEN).
   agent(ctx, e, lot, t0) {
     const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z, wf = e.workflow || DEFAULT_WORKFLOW;
+    if (e.lab) {
+      // Glass laboratory with stacked observation decks and a rooftop beacon.
+      for (const y of [0, 0.26, 0.52]) {
+        box(g, x - 0.38, y, z - 0.34, x + 0.38, y + 0.06, z + 0.34, c(T.roof), t0);
+        box(g, x - 0.32, y + 0.06, z - 0.28, x + 0.32, y + 0.26, z + 0.28, c(mix(T.info, T.building, 0.55), 1, 0.35), t0);
+      }
+      box(g, x - 0.37, 0.78, z - 0.33, x + 0.37, 0.84, z + 0.33, c(T.agent), t0);
+      pyramid(g, x, z, 0.22, 0.84, 1.04, c(T.roof), t0);
+      return;
+    }
     const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building, tone = TRIGGERS[wf.on][2];
     box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
     box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
@@ -5867,6 +5892,12 @@ const EFFECTS = {
   agent(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
     const wf = e.workflow || DEFAULT_WORKFLOW, running = e.state === "running";
+    if (e.lab) {
+      const r = running && !still ? 0.09 + 0.035 * Math.sin(time * 5) : 0.08;
+      box(solid, x - r, 1.02, z - r, x + r, 1.02 + 2 * r, z + r, c(stateColor(e), 1, 1), t0);
+      sprite(ATLAS_SLOTS.indexOf(signOf(e)), x, 1.4, z, 0.17, t0);
+      return;
+    }
     box(solid, x - 0.035, 0.95, z + 0.08, x + 0.035, 1.0, z + 0.15, c(stateColor(e), 1, 0.9), t0);
     if (running && !still) {
       // Work items ride the conveyor from the intake to the docks while the workflow runs.
@@ -6160,6 +6191,10 @@ const CSS = `
 .ccity-tip-gh{display:block;margin-top:8px;padding-top:6px;border-top:1px solid var(--_cc-line);font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--_cc-accent)}
 .ccity-details{width:min(520px,92vw);max-height:85dvh;margin:auto;padding:18px 24px 24px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;user-select:text;border:1px solid var(--_cc-line);border-radius:16px;background:var(--_cc-bg);color:var(--_cc-fg);box-shadow:0 16px 64px #0006;font:14px/1.55 var(--sans,system-ui,sans-serif)}
 .ccity-details::backdrop{background:#01040980;backdrop-filter:blur(3px)}
+.ccity-chat{width:min(660px,94vw)}.ccity-chat-log{overflow:auto;max-height:42dvh;white-space:pre-wrap;overscroll-behavior:contain}
+.ccity-chat-log>div{margin:0 0 14px;padding:10px 14px}.ccity-chat-log>.ccity-chat-you{margin-left:12%;border-radius:16px 16px 3px 16px;background:color-mix(in srgb,var(--_cc-accent) 14%,var(--_cc-bg))}
+.ccity-chat textarea{resize:vertical}.ccity-chat small{color:var(--_cc-muted)}.ccity-chat form button{padding:6px 12px;color:inherit;border:1px solid var(--_cc-line)}
+.ccity-chat form button[type=submit]{background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}.ccity-chat button:disabled{opacity:.55;cursor:not-allowed}.ccity-chat button[hidden]{display:none}
 .ccity-details-bar{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--_cc-muted)}
 .ccity-details-bar [role=status]{margin-left:auto;font-size:12px}
 .ccity-details button{display:inline-grid;place-items:center;vertical-align:middle;padding:0;border:0;border-radius:6px;background:transparent;color:var(--_cc-muted)}
@@ -7150,11 +7185,11 @@ defs["./source.js"] = function (module, exports, require) {
 
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
 const { ACTION_TRIGGERS, ACTION_PERMISSIONS, ACTION_TRIGGER_YAML, DEFAULT_CRON, DEFAULT_ACTIONS } = require("./actions.js");
-const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MEMORY_BRANCH_NAME } = require("./workflow.js");
+const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS, MEMORY_BRANCH_NAME } = require("./workflow.js");
 
 const MAX_SOURCE = 64 * 1024;
 const KINDS = ["agent", "run"];
-const KEY = /^(\s*)("([^"]*)"|'([^']*)'|[A-Za-z0-9_$][\w$./-]*)[ \t]*:(?=[ \t]|$)(.*)$/;
+const KEY = /^(\s*)("((?:[^"\\]|\\.)*)"|'((?:[^']|'')*)'|[^\s#'":[\]{},-](?:[^:#]*[^\s:#])?)[ \t]*:(?=[ \t]|$)(.*)$/;
 const ITEM = /^(\s*)-(?:[ \t]+(.*)|[ \t]*)$/;
 const indentOf = line => /^ */.exec(line)[0].length;
 const blank = line => /^\s*(#.*)?$/.test(line);
@@ -7175,13 +7210,21 @@ function scalar(raw) {
   if (/^[|>[{&*!%@`]/.test(v)) return null;
   return v.replace(/\s+#.*$/, "");
 }
-/** A one-line flow sequence such as [push, pull_request] as its items; null otherwise. */
-function flow(raw) {
-  const v = String(raw ?? "").trim().replace(/\s+#.*$/, ""), m = /^\[(.*)\]$/.exec(v);
-  if (!m || /[[\]{}]/.test(m[1])) return null;
-  const items = m[1].split(",").map(x => x.trim()).filter(Boolean).map(scalar);
-  return items.includes(null) ? null : items;
+// The closing bracket and comment marker can also appear inside quotes.
+const FLOW = /^\s*\[((?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\]"'])*)\](?:\s+#.*)?\s*$/;
+// Keep the spelling of flow entries, including quoted commas and hashes.
+function flowTokens(raw) {
+  const m = FLOW.exec(raw);
+  if (!m) return null;
+  const inner = m[1].trim(), tokens = [], token = /("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,'"\[\]{}]+)\s*(?:,\s*|$)/y;
+  while (token.lastIndex < inner.length) {
+    const part = token.exec(inner);
+    if (!part || !part[1].trim() || scalar(part[1]) == null || (!/^['"]/.test(part[1]) && /(?:^|\s)#|:\s/.test(part[1]))) return null;
+    tokens.push(part[1].trim());
+  }
+  return tokens;
 }
+const flow = raw => flowTokens(raw)?.map(scalar) ?? null;
 const plain = value => (/^[A-Za-z0-9_][\w./@+-]*$/.test(value) && !/^(true|false|null|yes|no|on|off|~)$/i.test(value) ? value : JSON.stringify(value));
 const same = (a, b) => JSON.stringify(Array.isArray(a) ? [...a].sort() : a ?? null) === JSON.stringify(Array.isArray(b) ? [...b].sort() : b ?? null);
 
@@ -7224,7 +7267,22 @@ function shape(sec) {
 const single = item => item.lines.slice(1).every(blank);
 // Template lines nest by two spaces; they follow the file's own indent.
 const nest = (lines, ind) => lines.map(l => { const m = /^( *)(.*)$/.exec(l); return ind + ind.repeat(m[1].length / 2) + m[2]; });
-const header = (s, name) => (s && !s.inline ? s.head : `${s?.name ?? name}:`);
+// Replace only a scalar's value, retaining its key, spacing, quote style and trailing comment.
+function replaceValue(line, value) {
+  const raw = KEY.exec(line)[5], old = raw.trimStart();
+  const list = FLOW.exec(old);
+  const token = list ? `[${list[1]}]` : /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|.*?)(?=\s+#|\s*$)/.exec(old)[0];
+  const start = line.length - old.length;
+  if (value && /^['"]/.test(token)) value = token[0] + value + token[0];
+  else if (/^[+-]\d+$/.test(value)) value = JSON.stringify(value);
+  return line.slice(0, value ? start : line.length - raw.length) + value + old.slice(token.length);
+}
+const header = (s, name) => !s ? `${name}:` : s.inline ? replaceValue(s.head, "") : s.head;
+function trailing(lines) {
+  let end = lines.length;
+  while (end && blank(lines[end - 1])) end--;
+  return lines.slice(end);
+}
 
 // ----- reading -----------------------------------------------------------------------------------------------------
 
@@ -7256,8 +7314,9 @@ function listOf(inline, items) {
 // The nested list of one map entry (such as network: allowed:): its flow value, or its block items.
 function entryList(item) {
   const inline = String(item.value || "").trim().replace(/^#.*$/, "");
-  if (inline) return flow(inline);
-  return listOf("", shape({ lines: [`${item.key}:`, ...item.lines.slice(1)] }).items);
+  const s = shape(item);
+  if (s.bad || (inline && s.items.length)) return null;
+  return listOf(inline, s.items);
 }
 
 function readAgentOn(sec) {
@@ -7270,7 +7329,7 @@ function readAgentOn(sec) {
     items = s.items;
   } else {
     const names = s.inline ? flow(s.inline) ?? [scalar(s.inline)] : [];
-    if (names.includes(null)) return { ...base, on: { value: "workflow_dispatch", locked: `on: ${clip(s.inline)}` } };
+    if (names.includes(null) || new Set(names).size !== names.length) return { ...base, on: { value: "workflow_dispatch", locked: `on: ${clip(s.inline)}` } };
     items = names.map(key => ({ key, value: "", lines: [] }));
   }
   const out = { ...base, kept: [] };
@@ -7324,7 +7383,9 @@ function readScalar(sec, label, check) {
 function readImports(sec) {
   if (!sec) return { value: [], kept: [] };
   const s = shape(sec), list = listOf(s.inline, s.items);
-  return list && list.every(p => IMPORT.test(p)) ? { value: list, kept: [] } : { value: [], kept: [], locked: "imports: is not a list of workflow paths" };
+  if (!list || !list.every(p => IMPORT.test(p))) return { value: [], kept: [], locked: "imports: is not a list of workflow paths" };
+  if (list.length > MAX_IMPORTS || new Set(list).size !== list.length) return { value: [], kept: [], locked: "imports: too many or repeated paths" };
+  return { value: list, kept: [] };
 }
 // tools: repo-memory: branch-name: the branch the workflow's repo memory lives on. Read for the city's data centers;
 // the table never rewrites it (the repo-memory entry keeps its lines), so it is always locked.
@@ -7376,12 +7437,15 @@ function parseSource(text, kind) {
   if (!KINDS.includes(kind)) throw error(`kind must be ${KINDS.join(" or ")}`);
   if (typeof text !== "string") throw error("the file must be text");
   if (text.length > MAX_SOURCE) throw error(`the file is larger than ${MAX_SOURCE / 1024} KB`);
-  const lines = text.split(/\r?\n/), eol = /\r\n/.test(text) ? "\r\n" : "\n";
-  let fm = lines, body = null, open = null, close = null;
+  const lines = text.split(/\r?\n/), endings = text.match(/\r?\n/g) || [], eol = endings[0] || "\n";
+  let fm = lines, body = null, open = null, close = null, suffix = "";
   if (kind === "agent") {
-    const end = lines[0].trim() === "---" ? lines.findIndex((l, i) => i > 0 && l.trim() === "---") : -1;
-    if (end > 0) { open = lines[0]; close = lines[end]; fm = lines.slice(1, end); body = lines.slice(end + 1).join("\n"); }
-    else { fm = []; body = lines.join("\n"); }
+    const end = /^\uFEFF?---[ \t]*$/.test(lines[0]) ? lines.findIndex((l, i) => i > 0 && /^---[ \t]*$/.test(l)) : -1;
+    if (end > 0) {
+      open = lines[0]; close = lines[end]; fm = lines.slice(1, end);
+      suffix = text.slice(lines.slice(0, end + 1).reduce((n, l, i) => n + l.length + (i < end ? endings[i].length : 0), 0));
+      body = lines.slice(end + 1).join("\n");
+    } else { fm = []; suffix = text; body = lines.join("\n"); }
   }
   const secs = split(fm), find = key => secs.find(s => s.key === key);
   const fields = {}, kept = [];
@@ -7402,17 +7466,38 @@ function parseSource(text, kind) {
     take("imports", readImports(find("imports")));
     fields.maxAic = { value: null, locked: "max-ai-credits is a simulation budget" };
     fields.maxDailyAic = { value: null, locked: "max-daily-ai-credits is a simulation budget" };
-    fields.prompt = { value: body };
+    fields.prompt = { value: body.replace(/\r/g, "\n") };
   } else {
     take("on", readActionsOn(find("on")));
     take("permissions", mapIds(find("permissions"), "permissions", CLASSIFY.actionsPerm));
   }
-  kept.unshift(...secs.filter(s => s.key != null && !OWNED[kind][s.key]).map(s => `${s.key}:`));
+  if (kind === "agent") {
+    let offset = 1;
+    const seen = new Set();
+    for (const sec of secs) {
+      sec.endings = endings.slice(offset, offset + sec.lines.length);
+      offset += sec.lines.length;
+      if (!Object.hasOwn(OWNED.agent, sec.key)) continue;
+      const s = shape(sec), keys = s.items.map(i => i.key).filter(k => k != null);
+      const name = sec.key === "timeout_minutes" ? "timeout-minutes" : sec.key;
+      let reason;
+      if (seen.has(name) || new Set(keys).size !== keys.length) reason = `${sec.key}: duplicate key`;
+      else if (s.bad || (s.inline && s.items.length) || (sec.key === "on" && fields.on.locked && !s.items.length))
+        reason = fields[OWNED.agent[sec.key][0]].locked || `${sec.key}: unsupported YAML`;
+      else if (sec.key === "on" && s.items.some(i => i.list)) reason = fields.on.locked;
+      seen.add(name);
+      if (reason) {
+        for (const field of OWNED.agent[sec.key]) fields[field].locked = reason;
+        kept.push(reason);
+      }
+    }
+  }
+  kept.unshift(...secs.filter(s => s.key != null && !Object.hasOwn(OWNED[kind], s.key)).map(s => `${s.key}:`));
   const spec = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.value]));
   const locked = Object.fromEntries(Object.entries(fields).filter(([, f]) => f.locked).map(([k, f]) => [k, f.locked]));
   const keptTriggers = kind === "run" ? kept.filter(k => k.startsWith("on: ")).length : 0;
   return { kind, text, spec: kind === "run" ? { ...DEFAULT_ACTIONS, jobs: [], ...spec } : spec, kept: [...new Set(kept)], locked,
-    doc: { secs, body, open, close, eol, keptTriggers, timeoutKey: secs.some(s => s.key === "timeout_minutes") && !secs.some(s => s.key === "timeout-minutes") ? "timeout_minutes" : "timeout-minutes" } };
+    doc: { secs, body, open, close, suffix, eol, keptTriggers, timeoutKey: secs.some(s => s.key === "timeout_minutes") && !secs.some(s => s.key === "timeout-minutes") ? "timeout_minutes" : "timeout-minutes" } };
 }
 
 // ----- validating and writing --------------------------------------------------------------------------------------
@@ -7427,6 +7512,16 @@ function checkSource(parsed, spec) {
     if (typeof spec.prompt !== "string") throw error("the prompt must be text");
     if (spec.prompt.length > MAX_SOURCE) throw error(`the prompt is larger than ${MAX_SOURCE / 1024} KB`);
     const wf = defineWorkflow({ ...spec, prompt: "", maxAic: null, maxDailyAic: null, stopAfter: spec.stopAfter ?? "" });
+    const entries = key => {
+      const section = parsed.doc.secs.find(s => s.key === key);
+      return section ? shape(section).items : [];
+    };
+    if (base.engine && !wf.engine && entries("engine").some(i => i.key !== "id"))
+      throw error("engine: remove its extra settings on GitHub before clearing the engine");
+    if (wf.permissions.some(id => !base.permissions.includes(id))) {
+      for (const it of entries("permissions")) if (wf.permissions.includes(it.key) && !base.permissions.includes(it.key))
+        throw error(`permissions: ${it.key}: kept as written, cannot add a second scope`);
+    }
     return { ...wf, stopAfter: wf.stopAfter || null, prompt: spec.prompt.replace(/\r\n?/g, "\n"), maxAic: base.maxAic, maxDailyAic: base.maxDailyAic };
   }
   const list = (value, catalog, where) => {
@@ -7448,11 +7543,11 @@ function writeMap(sec, ids, classify, make) {
   let others = 0;
   for (const it of s?.items || []) {
     const id = classify(it);
-    if (id != null && !seen.has(id)) { seen.add(id); if (ids.includes(id)) out.push(...it.lines); continue; }
+    if (id != null && !seen.has(id)) { seen.add(id); out.push(...(ids.includes(id) ? it.lines : trailing(it.lines))); continue; }
     out.push(...it.lines); others++;
   }
   for (const id of ids) if (!seen.has(id)) out.push(...nest(make(id), ind));
-  return { s, out, empty: !out.length, others };
+  return { s, out, empty: out.every(blank), others };
 }
 const assemble = (s, name, out) => [header(s, name), ...(s?.lead || []), ...out, ...(s?.trail || [])];
 
@@ -7460,25 +7555,52 @@ function writeAgentOn(sec, next, base, ctx) {
   const s = sec ? shape(sec) : null, ind = s?.ind || "  ";
   const fill = t => nest(TRIGGER_YAML[t].map(l => l.replace("{branch}", ctx.branch || "main").replace("{command}", command(ctx.name || "agent"))), ind);
   let items = s?.items.length ? s.items.map(i => ({ key: i.key, lines: i.lines }))
-    : (s?.inline ? flow(s.inline) ?? [scalar(s.inline)] : []).map(key => ({ key, lines: [`${ind}${key}:`] }));
+    : (s?.inline ? flowTokens(s.inline) ?? [s.inline.replace(/\s+#.*$/, "")] : []).map(token => ({ key: scalar(token), lines: [`${ind}${token}:`] }));
   if (next.on !== base.on || !s) {
     const primary = items.findIndex(i => Object.hasOwn(TRIGGERS, i.key)), other = items.findIndex((i, j) => j !== primary && i.key === next.on);
-    if (other >= 0) items = items.filter((_, j) => j !== primary);
-    else if (primary >= 0) items[primary] = { key: next.on, lines: fill(next.on) };
+    if (other >= 0) {
+      const [selected] = items.splice(other, 1);
+      items[primary] = { key: next.on, lines: [...selected.lines, ...trailing(items[primary].lines)] };
+    } else if (primary >= 0) items[primary] = { key: next.on, lines: [...fill(next.on), ...trailing(items[primary].lines)] };
     else items.unshift({ key: next.on, lines: fill(next.on) });
   }
   for (const [field, key] of [["reaction", "reaction"], ["stopAfter", "stop-after"]]) {
     if (next[field] === base[field]) continue;
     const at = items.findIndex(i => i.key === key), line = { key, lines: [`${ind}${key}: ${JSON.stringify(next[field])}`] };
-    if (!next[field]) { if (at >= 0) items.splice(at, 1); } else if (at >= 0) items[at] = line; else items.push(line);
+    if (at < 0) { if (next[field]) items.push(line); }
+    else if (!next[field]) items[at].lines = trailing(items[at].lines);
+    else items[at].lines = [replaceValue(items[at].lines[0], next[field]), ...items[at].lines.slice(1)];
   }
   return assemble(s, "on", items.flatMap(i => i.lines));
 }
 function writeEngine(sec, value) {
   if (value == null) return null;
   const s = sec ? shape(sec) : null;
-  if (!s?.items.length) return [`${s?.name ?? "engine"}: ${value}`, ...(s?.trail || [])];
-  return assemble(s, "engine", s.items.flatMap(i => (i.key === "id" ? [`${s.ind}id: ${value}`] : i.lines)));
+  if (!s?.items.length) return s ? [replaceValue(s.head, value), ...s.trail] : [`engine: ${value}`];
+  return assemble(s, "engine", s.items.flatMap(i => (i.key === "id" ? [replaceValue(i.lines[0], value), ...i.lines.slice(1)] : i.lines)));
+}
+
+// Edit lists in place: do not serialize retained domains or imports from their decoded values.
+function writeList(s, values, indent, ordered = false) {
+  if (s.inline) {
+    const tokens = flowTokens(s.inline), was = tokens.map(scalar);
+    const retained = new Set(values), existing = new Set(was);
+    const items = ordered ? values.map(v => tokens[was.indexOf(v)] ?? plain(v))
+      : [...tokens.filter((_, i) => retained.has(was[i])), ...values.filter(v => !existing.has(v)).map(plain)];
+    return [replaceValue(s.head, `[${items.join(", ")}]`), ...s.trail];
+  }
+  const was = s.items.map(i => scalar(i.value));
+  const added = v => `${s.ind ?? indent}- ${plain(v)}`;
+  const lines = [];
+  if (ordered) {
+    for (const v of values) lines.push(...(s.items[was.indexOf(v)]?.lines ?? [added(v)]));
+    for (const [i, it] of s.items.entries()) if (!values.includes(was[i])) lines.push(...trailing(it.lines));
+  } else {
+    const retained = new Set(values), existing = new Set(was);
+    for (const [i, it] of s.items.entries()) lines.push(...(retained.has(was[i]) ? it.lines : trailing(it.lines)));
+    for (const v of values) if (!existing.has(v)) lines.push(added(v));
+  }
+  return assemble(s, "", lines);
 }
 function writeNetwork(sec, ids) {
   const s = sec ? shape(sec) : null, ind = s?.ind || "  ";
@@ -7486,8 +7608,10 @@ function writeNetwork(sec, ids) {
   const was = allowedItem ? entryList(allowedItem) : s && !s.items.length && s.inline !== "{}" ? [scalar(s.inline)] : [];
   const allowed = [...was.filter(x => !Object.hasOwn(NETWORK, x) || ids.includes(x)), ...ids.filter(x => !was.includes(x))];
   const others = (s?.items || []).filter(i => i.key !== "allowed");
-  if (!allowed.length && !others.length) return [`${s?.name ?? "network"}: {}`, ...(s?.trail || [])];
-  const list = allowed.length ? [`${ind}allowed:`, ...allowed.map(x => `${ind}${ind}- ${plain(x)}`)] : [];
+  if (!allowed.length && !others.length) return [`${s?.name ?? "network"}: {}`, ...sec.lines.slice(1).filter(blank)];
+  const list = !allowed.length ? allowedItem.lines.slice(1).filter(blank)
+    : allowedItem ? writeList(shape(allowedItem), allowed, ind + ind)
+    : [`${ind}allowed:`, ...allowed.map(x => `${ind}${ind}- ${plain(x)}`)];
   const items = allowedItem ? s.items.flatMap(i => (i === allowedItem ? list : i.lines)) : [...list, ...others.flatMap(i => i.lines)];
   return assemble(s, "network", items);
 }
@@ -7517,11 +7641,10 @@ function writeSection(kind, key, sec, next, base, ctx) {
     case "safe-outputs": { const r = writeMap(sec, next.outputs, CLASSIFY.outputs, id => [`${id}:`]); return r.empty ? null : assemble(r.s, "safe-outputs", r.out); }
     case "timeout-minutes": case "timeout_minutes": {
       const s = sec ? shape(sec) : null;
-      return next.timeoutMinutes == null ? null : [`${s?.name ?? key}: ${next.timeoutMinutes}`, ...(s?.trail || [])];
+      return next.timeoutMinutes == null ? null : s ? [replaceValue(s.head, String(next.timeoutMinutes)), ...s.trail] : [`${key}: ${next.timeoutMinutes}`];
     }
     case "imports": {
-      const s = sec ? shape(sec) : null, ind = s?.ind ?? "  ";
-      return next.imports.length ? [`${s?.name ?? "imports"}:`, ...next.imports.map(p => `${ind}- ${plain(p)}`), ...(s?.trail || [])] : null;
+      return next.imports.length ? writeList(shape(sec || { lines: ["imports:"] }), next.imports, "  ", true) : null;
     }
     default: return null;
   }
@@ -7533,26 +7656,142 @@ function writeSection(kind, key, sec, next, base, ctx) {
  */
 function renderSource(parsed, spec, ctx = {}) {
   const next = checkSource(parsed, spec), base = parsed.spec, { kind, doc } = parsed;
-  const changed = Object.keys(next).filter(k => !same(next[k], base[k]));
+  const changed = Object.keys(next).filter(k => k === "imports" ? JSON.stringify(next[k]) !== JSON.stringify(base[k]) : !same(next[k], base[k]));
   if (!changed.length) return parsed.text;
   const secs = doc.secs.map(s => ({ ...s }));
   // timeout-minutes has two spellings: write the one the file uses.
   const groups = Object.entries(OWNED[kind]).filter(([key, fields]) => fields.some(f => changed.includes(f)) && !(key.startsWith("timeout") && key !== doc.timeoutKey));
   for (const [key] of groups) {
     const at = secs.findIndex(s => s.key === key), lines = writeSection(kind, key, at >= 0 ? secs[at] : null, next, base, ctx);
-    if (at >= 0) { if (lines) secs[at] = { key, lines }; else secs.splice(at, 1); continue; }
+    if (at >= 0) {
+      if (kind === "agent") {
+        const old = secs[at], retained = lines ?? old.lines.slice(1).filter(blank);
+        const endings = new Map();
+        old.lines.forEach((line, i) => {
+          if (!endings.has(line)) endings.set(line, []);
+          endings.get(line).push(old.endings[i]);
+        });
+        secs[at] = { key, lines: retained, endings: retained.map(line => endings.get(line)?.shift() ?? doc.eol) };
+      } else if (lines) secs[at] = { key, lines };
+      else secs.splice(at, 1);
+      continue;
+    }
     if (!lines) continue;
     const jobs = kind === "run" ? secs.findIndex(s => s.key === "jobs") : -1;
     secs.splice(jobs >= 0 ? jobs : secs.length, 0, { key, lines });
   }
-  const yaml = secs.flatMap(s => s.lines);
-  if (kind === "run") return yaml.join(doc.eol);
-  const body = (changed.includes("prompt") ? next.prompt : doc.body).replace(/\n/g, doc.eol);
-  if (doc.open == null && yaml.every(blank)) return body;
-  return `${[doc.open ?? "---", ...yaml, doc.close ?? "---"].join(doc.eol)}${doc.eol}${body}`;
+  if (kind === "run") return secs.flatMap(s => s.lines).join(doc.eol);
+  const yaml = secs.map(s => s.lines.map((line, i) => line + (s.endings?.[i] ?? doc.eol)).join("")).join("");
+  const body = changed.includes("prompt") ? next.prompt.replace(/\n/g, doc.eol) : doc.suffix;
+  if (doc.open == null && !yaml) return body;
+  const separator = doc.open == null ? doc.eol : changed.includes("prompt") ? /^\r?\n/.exec(doc.suffix)?.[0] ?? doc.eol : "";
+  return `${doc.open ?? "---"}${doc.eol}${yaml}${doc.close ?? "---"}${separator}${body}`;
 }
 
 module.exports = { parseSource, checkSource, renderSource, MAX_SOURCE };
+};
+
+defs["./task-dialog.js"] = function (module, exports, require) {
+// Only the live presenter client advertises tasks. Keep transcripts out of the
+// city model and fetch them only while the owner has the conversation open.
+"use strict";
+
+function taskDialog(h, live, selected) {
+  const close = h("button", { type: "button", "aria-label": "Close conversation" }, "\u00d7");
+  const status = h("span", { role: "status" });
+  const log = h("div", { class: "ccity-chat-log", role: "log", "aria-label": "Cloud conversation" });
+  const prompt = h("textarea", { class: "ccity-is-name", rows: "3", maxlength: "4000", required: "", "aria-label": "Message Copilot" });
+  const error = h("div", { role: "alert", class: "ccity-is-status" });
+  const send = h("button", { type: "submit" });
+  const pull = h("button", { type: "button" }, "Create draft PR");
+  const link = h("a", { class: "ccity-is-gh", target: "_blank", rel: "noopener noreferrer" }, "Open on GitHub \u2197");
+  const form = h("form", { class: "ccity-is-form" }, prompt,
+    h("small", {}, "Messages run in GitHub Copilot cloud and may use credits. No local agent runs."),
+    error, h("div", { class: "ccity-is-actions" }, link, pull, send));
+  const el = h("dialog", { class: "ccity-details ccity-chat", "aria-label": "Copilot cloud task" },
+    h("div", { class: "ccity-details-bar" }, "R&D / Copilot cloud", status, close),
+    h("h2", {}, live.repo), log, form);
+  let id, lot, timer, generation = 0, busy, last;
+
+  function render() {
+    const lab = live.tasks.find(t => t.id === id);
+    status.textContent = busy ? "Sending\u2026" : lab?.label || (id ? "Converted to PR" : "New task");
+    prompt.placeholder = id ? "Follow up on the same branch\u2026" : "What should Copilot work on?";
+    send.textContent = id ? "Send follow-up" : "Start cloud task";
+    send.disabled = prompt.disabled = busy || (!!id && !lab?.ready);
+    pull.hidden = !lab;
+    pull.disabled = busy || !lab?.ready;
+    link.hidden = !lab;
+    if (lab) link.href = lab.url;
+    if (lab?.error) error.textContent = lab.error;
+  }
+
+  async function read(n) {
+    if (!el.open || n !== generation || busy) return;
+    render();
+    if (!live.tasks.some(t => t.id === id)) return;
+    try {
+      const { messages, logError } = await live.task({ type: "conversation", id });
+      if (n !== generation || !el.open) return;
+      error.textContent = logError || "";
+      const key = JSON.stringify(messages);
+      if (key !== last) {
+        const bottom = log.scrollHeight - log.scrollTop <= log.clientHeight + 20;
+        log.replaceChildren(...messages.flatMap(m => [
+          h("div", { class: "ccity-chat-you" }, h("strong", {}, "You"), h("div", {}, m.prompt)),
+          h("div", {}, h("strong", {}, "Copilot"), h("div", {}, m.output || "Waiting for cloud output\u2026")),
+        ]));
+        if (bottom) log.scrollTop = log.scrollHeight;
+        last = key;
+      }
+    } catch (e) {
+      if (n === generation) error.textContent = e.message;
+    }
+    if (n !== generation || !el.open) return;
+    render();
+    if (live.tasks.some(t => t.id === id)) timer = setTimeout(() => read(n), 5000);
+  }
+
+  async function submit(type) {
+    if (busy || send.disabled) return;
+    clearTimeout(timer);
+    const n = ++generation;
+    busy = true; error.textContent = ""; render();
+    try {
+      const out = await live.task({ type, lot, id, prompt: prompt.value.trim() });
+      if (n !== generation || !el.open) return;
+      if (out.number) { el.close(); selected(`pull-${out.number}`); return; }
+      id = out.id;
+      prompt.value = "";
+      selected(id);
+    } catch (e) {
+      if (n === generation) error.textContent = e.message;
+    }
+    if (n !== generation || !el.open) return;
+    busy = false; render();
+    if (id && !error.textContent) read(n);
+    else if (id) timer = setTimeout(() => read(n), 5000);
+  }
+  form.addEventListener("submit", event => { event.preventDefault(); submit(id ? "reply" : "start"); });
+  pull.addEventListener("click", () => submit("pull"));
+  close.addEventListener("click", () => el.close());
+  el.addEventListener("close", () => {
+    if (el.open) return;
+    generation++; clearTimeout(timer);
+    log.replaceChildren(); last = prompt.value = "";
+  });
+  return { el, open(at, existing) {
+    lot = at; id = existing; busy = false;
+    error.textContent = prompt.value = last = "";
+    log.replaceChildren(); render(); el.showModal();
+    const n = ++generation;
+    if (id) read(n);
+    else prompt.focus();
+    return true;
+  } };
+}
+
+module.exports = { taskDialog };
 };
 
 defs["./util.js"] = function (module, exports, require) {
@@ -7619,6 +7858,7 @@ const { createEditor, AGENT } = require("./editor.js");
 const { createDrafts, liveProfile } = require("./live-table.js");
 const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
+const { taskDialog } = require("./task-dialog.js");
 const { createSound, defineSound } = require("./sound.js");
 const { TRIGGERS, TOOLS, OUTPUTS, MEMORY_TOOLS, MAX_MEMORY } = require("./catalog.js");
 
@@ -7647,7 +7887,7 @@ function view(container, input, options = {}) {
   // options.live: a for-real client (see real.js) whose repository state the city follows; writes go to GitHub.
   const live = options.live ?? null;
   if (live && (options.world != null || typeof live.act !== "function" || typeof live.on !== "function" || !live.data)) fail("options.live must be a connected for-real client with data (await client.ready) and no options.world");
-  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), { live: !!live, lots: options.lots });
+  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), { live: !!live, lots: live?.lots ?? options.lots });
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
@@ -7729,7 +7969,9 @@ function view(container, input, options = {}) {
     get id() { return tables.find(t => t.id)?.id ?? null; },
     open(id) {
       id = String(id);
-      const t = tables.find(x => x.kind === world.model.byId.get(id)?.kind);
+      const entity = world.model.byId.get(id);
+      if (entity?.lab) return false;
+      const t = tables.find(x => x.kind === entity?.kind);
       if (!t) return false;
       for (const other of tables) if (other !== t) other.close();
       if (drafts && !drafts.dirty(id)) return loadDraft(id, t);
@@ -7817,7 +8059,8 @@ function view(container, input, options = {}) {
   const map = h("div", { class: "ccity-map" }, cover, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
-  const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info, details);
+  const chat = live?.tasks ? taskDialog(h, live, id => { if (model.byId.has(id)) select(id, true); }) : null;
+  const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info, details, ...(chat ? [chat.el] : []));
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
   container.append(host, themeProbe);
@@ -8413,7 +8656,8 @@ function view(container, input, options = {}) {
       if (n.person.photo) portrait(ctx, n, project(b, at.x, at.y, at.z), hex(T.accent));
       if (n.speech) { const p = project(b, at.x, 0.5, at.z); tag(short(n.speech.text, 40), p.x, p.y - 34, fg); }
     }
-    for (const id of [hovered, selected]) {
+    const tagged = chat ? new Set([...live.tasks.map(t => t.id), hovered, selected]) : [hovered, selected];
+    for (const id of tagged) {
       const e = id && model.byId.get(id);
       if (!e || e.kind === "hall") continue;
       if (e.kind === "person") { const at = npcAt.get(e.id); if (at) { const p = project(b, at.x, 0.5, at.z); tag(e.label, p.x, p.y - 10, hex(T.accent)); } continue; }
@@ -8478,6 +8722,7 @@ function view(container, input, options = {}) {
     const ref = e.ref ? ` ${e.ref}` : "";
     if (e.kind === "person") return `${who(e.avatar)} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
+    if (e.lab) return `Copilot cloud ${e.label}`;
     let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
     if (e.kind === "pull") s += `, ${architectureOf(e).label}`;
@@ -8578,6 +8823,7 @@ function view(container, input, options = {}) {
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
       row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
       ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
+      ...(chat ? [row([[null, T.agent]], "Empty lot: click or press B to start a Copilot cloud task. Click R&D to chat.")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
     const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["dependency", "Dependencies"], ["person", "People"]];
@@ -8641,7 +8887,8 @@ function view(container, input, options = {}) {
       if (st.blocked) fields.push(["Blocked", `${st.blocked} PR${st.blocked === 1 ? "" : "s"} awaiting approval or earlier merges`]);
       if (st.health != null) fields.push(["Health", `${st.health}/100`]);
     }
-    if (e.kind === "agent") {
+    if (e.lab) fields.push(["Facility", "Copilot cloud R&D"]);
+    else if (e.kind === "agent") {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
       const kept = e.workflow.tools.filter(t => MEMORY_TOOLS.includes(t));
@@ -8708,7 +8955,7 @@ function view(container, input, options = {}) {
     if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
     // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
     const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
-    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
+    tooltip.replaceChildren(h("p", {}, e.lab ? "Copilot cloud \u00B7 R&D facility" : `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
       fieldList(fields),
       h("small", { class: "ccity-tip-gh" }, `${MOD}-click for details${gh ? ` \u00B7 ${selected === e.id ? "O" : "Select then O"} \u2197 ${short(where, 48)}` : ""}`));
     tooltip.hidden = false;
@@ -8870,10 +9117,10 @@ function view(container, input, options = {}) {
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   // ----- building on empty lots -----
   // A live city files issues in the issues district (I), since GitHub has no lots.
-  const kindsHere = lot => (live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable)));
+  const kindsHere = lot => chat ? ["task"] : live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable));
   /** The free lot under the screen point that something can be built on, or null. */
   function freeLot(x, y) {
-    if (!permit && !editor) return null;
+    if (!permit && !editor && !chat) return null;
     const g = ground(basis(), x, y), lot = lotAt(plan, g.x, g.z);
     return lot && kindsHere(lot).length ? lot : null;
   }
@@ -8904,8 +9151,8 @@ function view(container, input, options = {}) {
     menuLot = lot;
     const about = selected && model.byId.get(selected);
     const items = kinds.map(kind => {
-      const text = kind === "issue" ? (about && about.kind !== "hall" ? `Issue about ${about.label}` : "Issue") : "Agentic workflow";
-      const hint = kind === "issue" ? "Stake out a zoned plot and file an issue" : "Build an agent factory and open its crafting table";
+      const text = kind === "task" ? "R&D · Copilot cloud task" : kind === "issue" ? (about && about.kind !== "hall" ? `Issue about ${about.label}` : "Issue") : "Agentic workflow";
+      const hint = kind === "task" ? "Start a cloud task without opening a PR" : kind === "issue" ? "Stake out a zoned plot and file an issue" : "Build an agent factory and open its crafting table";
       const b = h("button", { type: "button", role: "menuitem", class: "ccity-build-item", "data-kind": kind, title: hint },
         octicon(kind === "issue" ? "issue-opened" : "workflow", "currentColor"), h("span", {}, text));
       on(b, "click", () => build(kind));
@@ -8937,6 +9184,7 @@ function view(container, input, options = {}) {
     if (!lot) return false;
     const about = selected && model.byId.get(selected);
     closeBuild(false);
+    if (kind === "task" && chat) return chat.open(lot);
     if (kind === "issue") { if (!permit) return false; editor?.close(); return permit.open(about && about.kind !== "hall" ? about : null, lot); }
     if (kind !== "agent" || !agentTable) return false;
     let id;
@@ -9012,6 +9260,7 @@ function view(container, input, options = {}) {
   function edit(e) {
     // A data center has nothing to edit: clicking it opens its content pane.
     if (e?.kind === "memory") { closePick(false); showDetails(e); return true; }
+    if (chat && e?.lab) { closePick(false); editor?.close(); return chat.open(null, e.id); }
     const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable;
     if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
     if (crafted) { permit?.close(false); return editor.open(e.id); }
@@ -9111,7 +9360,7 @@ function view(container, input, options = {}) {
   on(realNo, "click", () => answerReal(false));
   on(host, "keydown", e => {
     e.stopPropagation();
-    if (details.open) return;
+    if (details.open || chat?.el.open) return;
     if (!realBox.hidden) {
       // "It's for real!" stays until answered: Escape cancels, Tab moves between its two buttons, nothing else runs.
       if (e.key === "Escape") { e.preventDefault(); answerReal(false); }
@@ -9186,7 +9435,7 @@ function view(container, input, options = {}) {
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
     else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
-    else if (e.key.toLowerCase() === "b" && (permit || editor)) handled = openBuild(nearestLot());
+    else if (e.key.toLowerCase() === "b" && (permit || editor || chat)) handled = openBuild(nearestLot());
     else if (e.key === "Enter" && selected) { edit(model.byId.get(selected)); focus(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
@@ -9240,7 +9489,7 @@ function view(container, input, options = {}) {
   resize(); Object.assign(camera, fitCamera()); pause(paused);
 
   function update(state) {
-    world.update(state);
+    world.update(state, live?.lots);
     return sync();
   }
   // Redraws after the world's model changed: on update(), or when a client replica merges server state.
@@ -9270,8 +9519,8 @@ function view(container, input, options = {}) {
     const at = live.updated ? new Date(live.updated) : null;
     const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
     const canWrite = live.mode === "write";
-    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : live.anonymous ? "public \u00B7 read only" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
-    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${live.anonymous ? " anonymously, read only" : ""}${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${chat ? "R&D (presenter)" : canWrite ? "read & write" : live.room ? "read only (room)" : live.anonymous ? "public \u00B7 read only" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${live.anonymous ? " anonymously, read only" : ""}${chat ? "; click an empty lot to start a cloud task" : canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
     liveChip.classList.toggle("ccity-live-error", !!live.error);
   }
   let liveVersion = live?.version;
@@ -9360,10 +9609,10 @@ function view(container, input, options = {}) {
       return out.toDataURL("image/png");
     },
     resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); live?.start(); schedule(); },
-    cancel() { active = false; answerReal(false); live?.stop(); sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
+    cancel() { active = false; chat?.el.close(); answerReal(false); live?.stop(); sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      answerReal(false); live?.stop(); unlive?.();
+      chat?.el.close(); answerReal(false); live?.stop(); unlive?.();
       editor?.close(); permit?.close(); fullscreen(false); destroyed = true; untrack(debugId); sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
@@ -10043,7 +10292,7 @@ function createRunner(host) {
   return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MEMORY_BRANCH_NAME };
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS, MEMORY_BRANCH_NAME };
 };
 
 defs["./world.js"] = function (module, exports, require) {
@@ -10430,10 +10679,11 @@ function createWorld(state, gameInput, options = {}) {
   const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
   // Lots the player chose for buildings the next update adds (see layout's wanted).
   const wanted = new Map();
-  function update(next) {
+  function update(next, lots) {
     next = workflows.withOverrides(next?.byId ? next : normalize(workflows.carry(next)));
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
+    if (options.live && lots) for (const [id, lot] of Object.entries(lots)) wanted.set(id, lot);
     model = next; plan = layout(next, plan, undefined, wanted); wanted.clear(); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);

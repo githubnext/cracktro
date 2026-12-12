@@ -3,7 +3,8 @@
 // (before the deck rewrites the hash), keeps it in sessionStorage and drops it from the address bar. live() then
 // polls the serve process for the repository's real state and sends write actions to it; the serve process runs gh.
 // Writes are single player: while a room runs in this window (CracktroRoom), the client reports read mode and act()
-// refuses before anything is sent. ?debug=cracktro:city:real logs polls, writes and refusals (never the token).
+// refuses before anything is sent. The separate task() endpoint requires --room --city-tasks and a presenter token.
+// ?debug=cracktro:city:real logs polls, writes and refusals (never the token).
 "use strict";
 
 const PREFIX = "/.cracktro/city/api/";
@@ -32,6 +33,11 @@ const ROOM_REFUSAL = "Write is not allowed in room mode: the for-real city is si
 const storage = () => { try { return root.sessionStorage || null; } catch { return null; } };
 /** Reads #city=<token> from the address, stores it for this tab and removes it from the address bar and history. */
 function readToken(loc = root.location, hist = root.history, store = storage()) {
+  // room.js consumes and removes #room even when City is lazy-loaded. Never
+  // duplicate the presenter credential in a second fragment or storage key.
+  if (root.document?.querySelector?.('meta[name="cracktro-city-tasks"]')?.content === "presenter") {
+    try { return store?.getItem("cracktro.room.host") || null; } catch { return null; }
+  }
   if (loc?.hash) {
     const parts = loc.hash.slice(1).split("&"), i = parts.findIndex(p => p.startsWith("city="));
     if (i >= 0) {
@@ -90,6 +96,7 @@ function live(options = {}) {
   const emit = () => { for (const fn of [...listeners]) { try { fn(client); } catch (e) { root.console?.error?.(e); } } };
   const apply = next => {
     if (!next || typeof next !== "object") return;
+    if (next.tasks && next.version < state.version) return;
     const changed = next.version !== state.version || next.error !== state.error || next.updated !== state.updated;
     if (next.mode !== state.mode) log("server mode %s for %s", next.mode, next.repo);
     if (next.version !== state.version) log("version %d -> %d (updated %s)", state.version, next.version, next.updated);
@@ -114,6 +121,14 @@ function live(options = {}) {
     get repo() { return state.repo; },
     get url() { return state.url; },
     get data() { return state.data; },
+    get tasks() { return state.tasks; },
+    get lots() { return state.lots; },
+    async task(action) {
+      if (!state.tasks) throw new Error("Cloud tasks require the room presenter and --city-tasks");
+      const out = await call("task", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action) });
+      apply(out.state);
+      return out;
+    },
     get updated() { return state.updated; },
     get error() { return state.error; },
     /** The repository's labels, [{ name, color }], which the permit offers. */
