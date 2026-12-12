@@ -70,9 +70,10 @@ function view(container, input, options = {}) {
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     onChange: e => { sync(); if (e) options.onWorkflow?.(e, e.workflow); },
-    onOpen: () => sound?.ui("editor"),
+    // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
+    onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
-    onClose: () => schedule(),
+    onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
   }) : null;
   const map = h("div", { class: "ccity-map" }, canvas, labels,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
