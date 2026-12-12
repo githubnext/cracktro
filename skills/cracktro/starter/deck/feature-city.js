@@ -98,6 +98,7 @@
     .ct-city-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     body.light .ct-city-wait { color: #59636e; }
     .ct-city-wait[hidden] { display: none; }
+    .ct-city-active .cr-dots { display: none; }
   `,
     build: ({ h, head, em, steps }) => {
       const wait = h("p", { class: "ct-city-wait", role: "status" }, "Building the city…");
@@ -111,7 +112,7 @@
       ];
       const note = h("p", { class: "ct-city-note" }, beats.map((beat, i) => h("span", { "data-s": String(i) }, ...beat)));
       const header = head("Features · repository city", ["Your repo is a ", em("city")]);
-      const cap = h("div", { class: "ct-city-cap" }, h("div", { class: "ct-demo-label" }, "Synthetic · octo-org/hello-city"), note);
+      const cap = h("div", { class: "ct-city-cap" }, note);
       const el = h("section", { class: "slide ct features ct-city" }, h("div", { class: "ct-city-board" }, host), header, cap);
       /** @type {any} */
       let city = null;
@@ -166,11 +167,13 @@
         el,
         enter(/** @type {number | undefined} */ dir) {
           active = true;
+          document.body.classList.add("ct-city-active");
           st.enter(dir);
           start();
         },
         leave() {
           active = false;
+          document.body.classList.remove("ct-city-active");
           city?.leave();
           city?.destroy();
         },
