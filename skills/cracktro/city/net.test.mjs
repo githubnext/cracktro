@@ -103,6 +103,8 @@ test("a transaction the server rejects is rolled back on the client", async () =
     // Invalid states never leave the client.
     await assert.rejects(a.transact([{ op: "put", key: "people/x", value: { avatar: "mona", script: "nope" } }]), /script "nope" is not defined/);
     await assert.rejects(a.transact([{ op: "delete", key: "repo" }]), e => e.status === "INVALID_ARGUMENT");
+    await assert.rejects(a.transact([{ op: "emit", type: "disconnected" }]), /reserved for client events/);
+    assert.throws(() => server.transact({ clientId: "z", seq: 1, ops: [{ op: "emit", type: "tx:rejected" }] }), /reserved for client events/);
     await sync();
     assert.deepEqual(a.data(), server.data());
     assert.equal(server.revision, 3);
@@ -171,8 +173,23 @@ test("watch deltas carry only changed rows, tombstones and acks", async () => {
   handle.ack(4);
   server.flush();
   assert.deepEqual(sent[4].rows.map(r => [r.key, r.value.title]), [["issues/i6", "six"]]);
+  // One replica per client id: a second would have its transactions dropped as duplicates of the first's.
+  assert.throws(() => server.watch({ clientId: "w" }, () => {}), { name: "CityError", status: "ALREADY_EXISTS" });
   handle.close();
+  server.watch({ clientId: "w" }, () => {}).close();
   server.close();
+});
+
+test("a second client with a connected client's id is refused", async () => {
+  const { server, clients: [a], close } = await setup({ clients: ["a"] });
+  const { port1, port2 } = new MessageChannel();
+  server.serve(port2);
+  const twin = C.connect(port1, { id: "a" });
+  try {
+    await assert.rejects(twin.ready, { status: "ALREADY_EXISTS" });
+    await assert.rejects(twin.transact([{ op: "put", key: "issues/i9", value: {} }]), { status: "UNAVAILABLE" });
+    assert.deepEqual(await a.transact([{ op: "put", key: "issues/i9", value: {} }]), { seq: 1, revision: 2 });
+  } finally { twin.close(); port1.close(); port2.close(); close(); }
 });
 
 test("NPCs and game scripts run on the server and stream to clients", async () => {

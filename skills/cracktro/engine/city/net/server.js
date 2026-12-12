@@ -133,12 +133,15 @@ function createServer(data, gameInput, options = {}) {
   /** Registers a watcher: send(delta) receives a full state first, then deltas; returns its handle. */
   function watch(request = {}, send) {
     const w = { client: clientIdOf(request.clientId), credit: WINDOW, sent: 0, ack: -1, ev: evSeq, npcs: new Map(), send };
+    // A client id names one replica's transaction sequence; a second replica with the same id would have its
+    // transactions acknowledged as duplicates and silently dropped.
+    for (const o of watchers) if (o.client === w.client) throw new CityError(Code.ALREADY_EXISTS, `CracktroCity: client ${w.client} is already connected`);
     client(w.client); watchers.add(w);
     const d = delta(w, npcRecords());
     w.credit--; send(d);
     return {
       ack(n = 1) { w.credit = Math.min(WINDOW, w.credit + n); },
-      close() { watchers.delete(w); if (![...watchers].some(o => o.client === w.client)) clients.delete(w.client); },
+      close() { if (watchers.delete(w)) clients.delete(w.client); },
     };
   }
 

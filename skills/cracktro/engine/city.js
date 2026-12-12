@@ -745,7 +745,7 @@ defs["./net/rpc.js"] = function (module, exports, require) {
 // Unary calls and server streams only; payloads are plain JSON validated by the handlers (see engine/city.proto).
 "use strict";
 
-const Code = Object.freeze({ OK: 0, CANCELLED: 1, UNKNOWN: 2, INVALID_ARGUMENT: 3, DEADLINE_EXCEEDED: 4, NOT_FOUND: 5,
+const Code = Object.freeze({ OK: 0, CANCELLED: 1, UNKNOWN: 2, INVALID_ARGUMENT: 3, DEADLINE_EXCEEDED: 4, NOT_FOUND: 5, ALREADY_EXISTS: 6,
   FAILED_PRECONDITION: 9, ABORTED: 10, UNIMPLEMENTED: 12, INTERNAL: 13, UNAVAILABLE: 14 });
 const NAMES = Object.fromEntries(Object.entries(Code).map(([k, v]) => [v, k]));
 
@@ -1020,12 +1020,15 @@ function createServer(data, gameInput, options = {}) {
   /** Registers a watcher: send(delta) receives a full state first, then deltas; returns its handle. */
   function watch(request = {}, send) {
     const w = { client: clientIdOf(request.clientId), credit: WINDOW, sent: 0, ack: -1, ev: evSeq, npcs: new Map(), send };
+    // A client id names one replica's transaction sequence; a second replica with the same id would have its
+    // transactions acknowledged as duplicates and silently dropped.
+    for (const o of watchers) if (o.client === w.client) throw new CityError(Code.ALREADY_EXISTS, `CracktroCity: client ${w.client} is already connected`);
     client(w.client); watchers.add(w);
     const d = delta(w, npcRecords());
     w.credit--; send(d);
     return {
       ack(n = 1) { w.credit = Math.min(WINDOW, w.credit + n); },
-      close() { watchers.delete(w); if (![...watchers].some(o => o.client === w.client)) clients.delete(w.client); },
+      close() { if (watchers.delete(w)) clients.delete(w.client); },
     };
   }
 
@@ -1100,6 +1103,8 @@ const COLLECTIONS = ["issues", "pulls", "runs", "agents", "people", "flows"];
 const SINGLETONS = ["repo", "branch", "events"];
 const COLLECTION = { issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" };
 const MAX_OPS = 4096, MAX_ID = 120;
+// Events each client raises itself; a world event with one of these names would reach other replicas as if local.
+const LOCAL_EVENTS = ["model:changed", "tx:rejected", "disconnected"];
 const KEY = /^(issues|pulls|runs|agents|people|flows)\/(.+)$/s;
 
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -1186,6 +1191,7 @@ function applyOps(get, ops) {
     if (!isObject(op)) reject(Code.INVALID_ARGUMENT, `ops[${i}] must be an object`);
     if (op.op === "emit") {
       if (typeof op.type !== "string" || !op.type || op.type.length > 60) reject(Code.INVALID_ARGUMENT, `ops[${i}] emit needs a type of 1 to 60 characters`);
+      if (LOCAL_EVENTS.includes(op.type) || op.type === "*") reject(Code.INVALID_ARGUMENT, `ops[${i}] emit type ${op.type} is reserved for client events`);
       if (op.detail != null && !isObject(op.detail)) reject(Code.INVALID_ARGUMENT, `ops[${i}] emit detail must be an object`);
       emits.push({ type: op.type, detail: clone(op.detail ?? {}) });
       return;
@@ -1296,6 +1302,7 @@ function spawn(options = {}) {
       return client;
     },
     terminate() {
+      settle.reject(new CityError(Code.CANCELLED, "CracktroCity: worker terminated"));
       for (const c of clients) c.close();
       clients.clear(); unlisten();
       host.post(frame({ k: "close" }));

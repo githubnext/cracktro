@@ -136,9 +136,12 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const at = a.npc("m"), from = [at.x, at.z], moved = await until(() => (a.advance(), a.npc("m").x !== from[0] || a.npc("m").z !== from[1]));
       const out = { before, after: v.stats().entities, seen, moved, script: a.npc("m").script, listed: !!v.el.querySelector('.ccity-sr [data-id="p1"]') };
       v.destroy(); div.remove(); server.terminate();
+      const early = CracktroCity.spawn({ data: { name: "octo-org/early" } });
+      early.terminate();
+      out.early = await early.ready.then(() => "ready", e => e.status);
       return out;
     })()`);
-    assert.deepEqual(networked, { before: 2, after: 3, seen: true, moved: true, script: "patrol", listed: true });
+    assert.deepEqual(networked, { before: 2, after: 3, seen: true, moved: true, script: "patrol", listed: true, early: "CANCELLED" });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

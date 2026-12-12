@@ -8,7 +8,7 @@
 // Unary calls and server streams only; payloads are plain JSON validated by the handlers (see engine/city.proto).
 "use strict";
 
-const Code = Object.freeze({ OK: 0, CANCELLED: 1, UNKNOWN: 2, INVALID_ARGUMENT: 3, DEADLINE_EXCEEDED: 4, NOT_FOUND: 5,
+const Code = Object.freeze({ OK: 0, CANCELLED: 1, UNKNOWN: 2, INVALID_ARGUMENT: 3, DEADLINE_EXCEEDED: 4, NOT_FOUND: 5, ALREADY_EXISTS: 6,
   FAILED_PRECONDITION: 9, ABORTED: 10, UNIMPLEMENTED: 12, INTERNAL: 13, UNAVAILABLE: 14 });
 const NAMES = Object.fromEntries(Object.entries(Code).map(([k, v]) => [v, k]));
 

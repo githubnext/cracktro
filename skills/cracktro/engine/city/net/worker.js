@@ -60,6 +60,7 @@ function spawn(options = {}) {
       return client;
     },
     terminate() {
+      settle.reject(new CityError(Code.CANCELLED, "CracktroCity: worker terminated"));
       for (const c of clients) c.close();
       clients.clear(); unlisten();
       host.post(frame({ k: "close" }));

@@ -327,7 +327,7 @@ Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
 | `{ op: "put", key, value, rev? }` | Create or replace a row |
 | `{ op: "merge", key, value, rev? }` | [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7386) an existing row; `null` removes a field |
 | `{ op: "delete", key, rev? }` | Remove a row; idempotent |
-| `{ op: "emit", type, detail? }` | Queue a world event on the server once the transaction commits |
+| `{ op: "emit", type, detail? }` | Queue a world event on the server once the transaction commits; the client event names `model:changed`, `tx:rejected` and `disconnected` are reserved |
 
 Concurrent merges to different fields of a row both apply. Concurrent puts end
 with the last write the server received. `rev` makes an op a compare-and-set on
@@ -345,7 +345,9 @@ API:
   is the snapshot rate in Hz (default 20). `city` is the URL of
   `engine/city.js`, defaulting to the script that loaded it.
 - `server.connect({ id, delay })` returns a client. Await `client.ready`, then
-  pass it to `CracktroCity.view(el, null, { world: client })`.
+  pass it to `CracktroCity.view(el, null, { world: client })`. `id` defaults
+  to a random one. While a client is connected, another client with the same
+  `id` is refused with `ALREADY_EXISTS`.
 - A client has `transact(ops)` (resolves with `{ seq, revision }` or rejects
   with a `CityError`), `update(data)` (sends the difference from the visible
   state), `emit(type, detail)`, `on(type, fn)`, `advance()`, `npc(id)`,

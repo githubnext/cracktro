@@ -17,6 +17,8 @@ const COLLECTIONS = ["issues", "pulls", "runs", "agents", "people", "flows"];
 const SINGLETONS = ["repo", "branch", "events"];
 const COLLECTION = { issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" };
 const MAX_OPS = 4096, MAX_ID = 120;
+// Events each client raises itself; a world event with one of these names would reach other replicas as if local.
+const LOCAL_EVENTS = ["model:changed", "tx:rejected", "disconnected"];
 const KEY = /^(issues|pulls|runs|agents|people|flows)\/(.+)$/s;
 
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -103,6 +105,7 @@ function applyOps(get, ops) {
     if (!isObject(op)) reject(Code.INVALID_ARGUMENT, `ops[${i}] must be an object`);
     if (op.op === "emit") {
       if (typeof op.type !== "string" || !op.type || op.type.length > 60) reject(Code.INVALID_ARGUMENT, `ops[${i}] emit needs a type of 1 to 60 characters`);
+      if (LOCAL_EVENTS.includes(op.type) || op.type === "*") reject(Code.INVALID_ARGUMENT, `ops[${i}] emit type ${op.type} is reserved for client events`);
       if (op.detail != null && !isObject(op.detail)) reject(Code.INVALID_ARGUMENT, `ops[${i}] emit detail must be an object`);
       emits.push({ type: op.type, detail: clone(op.detail ?? {}) });
       return;
