@@ -6,6 +6,8 @@ import { createServer as createHttpsServer } from "node:https";
 import { networkInterfaces } from "node:os";
 import { CSS, HTML, JS } from "./phone/page.mjs";
 import { encodeQR, qrPath } from "./qr.mjs";
+import { acceptSocket } from "./socket.mjs";
+import roomTransport from "../engine/city/net/transport.js";
 
 export const LIMITS = Object.freeze({
   body: 1024, commandBody: 4096, question: 280, choice: 80, choices: 6, polls: 200,
@@ -384,7 +386,9 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     return { token, id: who.id, login: who.login, avatar: who.avatar, anonymous };
   }
   function participantFor(req) {
-    const token = bearer(req);
+    return participantByToken(bearer(req));
+  }
+  function participantByToken(token) {
     const who = token && byToken.get(digest(token).toString("hex"));
     if (!who) throw fail(401, "Not joined");
     return who;
@@ -449,11 +453,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     }
   }
 
-  function stream(req, res, set, first, onClose, pipes = null, cap = LIMITS.pipeBacklog) {
-    res.writeHead(200, {
-      "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no",
-    });
-    res.write(`retry: 2000\ndata: ${JSON.stringify(first)}\n\n`);
+  function stream(res, set, first, onClose, pipes = null, cap = LIMITS.pipeBacklog) {
     if (pipes) {
       subscribed.set(res, pipes);
       caps.set(res, cap);
@@ -462,8 +462,137 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     const done = () => {
       if (set.delete(res)) onClose?.();
     };
-    req.on("close", done);
-    res.on("close", done);
+    res.onClose(done);
+    res.write(`retry: 2000\ndata: ${JSON.stringify(first)}\n\n`);
+  }
+
+  function subscribe(req, res, who) {
+    const pipes = pipesOf(req);
+    if (who) {
+      if (participantStreamCount >= max * LIMITS.streamsPerParticipant) throw fail(503, "Too many connections");
+      if (who.streams.size >= LIMITS.streamsPerParticipant) [...who.streams][0].end();
+      participantStreamCount++;
+      stream(res, who.streams, participantView(who), () => {
+        participantStreamCount--;
+        for (const ch of pipes || []) if (!listening(who, ch)) owners.get(ch) && send(owners.get(ch), pipeEvent({ ch, from: who.id, closed: true }));
+      }, pipes);
+      if (pipes?.has("city-play") && owners.has("city-play")) send(res, pipeEvent({ ch: "city-play", open: true }));
+      return;
+    }
+    if (presenterStreams.size >= LIMITS.presenterStreams) throw fail(429, "Too many presenter streams");
+    for (const ch of pipes || []) if (owners.has(ch)) throw fail(409, `Another presenter window serves pipe channel ${ch}`);
+    stream(res, presenterStreams, presenterView(), () => release(res), pipes, LIMITS.pipeBody);
+    for (const ch of pipes || []) {
+      owners.set(ch, res);
+      if (ch === "city-play") {
+        const event = pipeEvent({ ch, open: true });
+        for (const who of participants.values()) for (const s of who.streams) if (subscribed.get(s)?.has(ch)) send(s, event);
+      }
+    }
+  }
+
+  // A long poll holds its subscription between HTTP responses so pipe frames and ownership survive the gap.
+  const polling = new Map();
+  function events(req, res, who = null) {
+    const id = req.headers["x-room-poll"];
+    if (!id) {
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.onClose = fn => res.on("close", fn);
+      subscribe(req, res, who);
+      return;
+    }
+    if (id !== "new") {
+      const poll = polling.get(id);
+      if (!poll || poll.who !== who) throw fail(410, "Room stream expired");
+      if (req.headers["x-room-close"]) {
+        poll.end();
+        return res.writeHead(204).end();
+      }
+      return poll.wait(res);
+    }
+    const key = secret();
+    let pending = null, queue = "", timer, done;
+    function flush() {
+      if (!pending || !queue) return;
+      const response = pending;
+      pending = null;
+      response.writeHead(200, { "X-Room-Poll": key, "Content-Type": "text/plain; charset=utf-8" });
+      response.end(queue);
+      queue = "";
+      poll.writableLength = 0;
+      timer = setTimeout(() => poll.end(), 15_000);
+      timer.unref();
+    }
+    const poll = {
+      who, writableLength: 0,
+      onClose(fn) { done = fn; },
+      wait(response) {
+        if (pending) throw fail(409, "Poll already in progress");
+        clearTimeout(timer);
+        pending = response;
+        response.once("close", () => { if (pending === response) poll.end(); });
+        flush();
+      },
+      write(data) {
+        queue += data;
+        flush();
+        poll.writableLength = Buffer.byteLength(queue);
+      },
+      destroy() { poll.end(); },
+      end(data) {
+        if (!polling.delete(key)) return;
+        if (data) poll.write(data);
+        clearTimeout(timer);
+        pending?.destroy();
+        done();
+      },
+    };
+    subscribe(req, poll, who);
+    polling.set(key, poll);
+    poll.wait(res);
+  }
+
+  const sockets = new Set();
+  function upgrade(req, socket, head, presenter, origins) {
+    const path = presenter ? `${PRESENTER_PREFIX}events` : "/api/events";
+    if (closed || req.url.split("?")[0] !== path) return socket.destroy();
+    try { sameOrigin(req, origins); } catch { return socket.destroy(); }
+    sockets.add(socket);
+    socket.once("close", () => sockets.delete(socket));
+    let ready = false, who = null;
+    acceptSocket(req, socket, head, (presenter ? LIMITS.pipeBody : LIMITS.pipeSend) + 64, (peer, text) => {
+      let id = 0;
+      try {
+        if (!ready) {
+          if (presenter) {
+            if (!sameSecret(text, hostToken)) throw fail(401, "Presenter token required");
+          } else who = participantByToken(text);
+          subscribe(req, peer, who);
+          ready = true;
+          return;
+        }
+        const match = /^(\d{1,12}) (command|pipe|vote|send)\n/.exec(text);
+        if (!match) return peer.destroy();
+        id = Number(match[1]);
+        const op = match[2], body = text.slice(match[0].length);
+        const limit = presenter ? (op === "pipe" ? LIMITS.pipeBody : LIMITS.commandBody) : (op === "send" ? LIMITS.pipeSend : LIMITS.body);
+        if (Buffer.byteLength(body) > limit) throw fail(413, "Request body is too large");
+        const data = parseBody(body);
+        let result;
+        if (presenter && op === "command") result = command(data);
+        else if (presenter && op === "pipe") result = deliver(data);
+        else if (!presenter && op === "vote") result = vote(who, data);
+        else if (!presenter && op === "send") result = forward(who, data);
+        else throw fail(403, "Operation not allowed");
+        send(peer, JSON.stringify({ id, status: 200, result }));
+      } catch (error) {
+        if (!error.status) console.error(`room: ${error.message}`);
+        send(peer, JSON.stringify({ id, status: error.status || 500, retry: error.headers?.["Retry-After"],
+          result: { error: error.status ? error.message : "Internal error" } }));
+        if (!ready) peer.end();
+      }
+    });
   }
 
   /** Handles /.cracktro/room/api/* on the loopback preview server (Host already checked by serve.mjs). */
@@ -472,24 +601,15 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     try {
       sameOrigin(req, [`http://${req.headers.host}`]);
       const path = (req.url || "").split("?")[0].slice(PRESENTER_PREFIX.length);
+      if (path === "transport.js" && req.method === "GET") {
+        res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+        return res.end(`export default ${roomTransport}`);
+      }
       // No secret: lets a deck window opened without the presenter token show the room and its joined count.
       if (path === "status" && req.method === "GET") return json(res, 200, { room: true, count: participants.size });
       if (!sameSecret(bearer(req), hostToken)) throw fail(401, "Presenter token required");
       if (path === "state" && req.method === "GET") return json(res, 200, presenterView());
-      if (path === "events" && req.method === "GET") {
-        if (presenterStreams.size >= LIMITS.presenterStreams) throw fail(429, "Too many presenter streams");
-        const pipes = pipesOf(req);
-        for (const ch of pipes || []) if (owners.has(ch)) throw fail(409, `Another presenter window serves pipe channel ${ch}`);
-        stream(req, res, presenterStreams, presenterView(), () => release(res), pipes, LIMITS.pipeBody);
-        for (const ch of pipes || []) {
-          owners.set(ch, res);
-          if (ch === "city-play") {
-            const event = pipeEvent({ ch, open: true });
-            for (const who of participants.values()) for (const s of who.streams) if (subscribed.get(s)?.has(ch)) send(s, event);
-          }
-        }
-        return;
-      }
+      if (path === "events" && req.method === "GET") return events(req, res);
       if (path === "command" && req.method === "POST") return json(res, 200, command(await body(req, LIMITS.commandBody)));
       if (path === "pipe" && req.method === "POST") return json(res, 200, deliver(await body(req, LIMITS.pipeBody)));
       if (["state", "events", "command", "pipe"].includes(path)) throw fail(405, "Method not allowed");
@@ -520,16 +640,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
           return res.end(req.method === "HEAD" ? undefined : data);
         }
         if (path === "/api/events" && req.method === "GET") {
-          const who = participantFor(req), pipes = pipesOf(req);
-          if (participantStreamCount >= max * LIMITS.streamsPerParticipant) throw fail(503, "Too many connections");
-          if (who.streams.size >= LIMITS.streamsPerParticipant) [...who.streams][0].end();
-          participantStreamCount++;
-          stream(req, res, who.streams, participantView(who), () => {
-            participantStreamCount--;
-            for (const ch of pipes || []) if (!listening(who, ch)) owners.get(ch) && send(owners.get(ch), pipeEvent({ ch, from: who.id, closed: true }));
-          }, pipes);
-          if (pipes?.has("city-play") && owners.has("city-play")) send(res, pipeEvent({ ch: "city-play", open: true }));
-          return;
+          return events(req, res, participantFor(req));
         }
         throw fail(404, "Not found");
       }
@@ -560,12 +671,13 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     clearInterval(heartbeat);
     for (const p of polls.values()) clearTimeout(p.timer);
     owners.clear();
+    for (const socket of sockets) socket.destroy();
     for (const res of presenterStreams) res.end();
     for (const who of participants.values()) for (const res of who.streams) res.end();
   }
 
   return {
-    hostToken, presenter, participant, command, close, join: joinRoom,
+    hostToken, presenter, participant, upgrade, command, close, join: joinRoom,
     joinKey: () => joinKey, joinCode: () => joinCode, joinURL, state: presenterView,
   };
 }
@@ -609,9 +721,12 @@ async function body(req, limit) {
     if (size > limit) throw fail(413, "Request body is too large");
     chunks.push(chunk);
   }
+  return parseBody(Buffer.concat(chunks).toString("utf8"));
+}
+function parseBody(text) {
   let data;
   try {
-    data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    data = JSON.parse(text);
   } catch {
     throw fail(400, "Body must be JSON");
   }
@@ -659,6 +774,7 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
   const options = { maxHeaderSize: 8192, requestTimeout: 15_000, headersTimeout: 10_000, keepAliveTimeout: 5_000 };
   let hosts = new Set(), room;
   const scheme = tls ? "https" : "http";
+  const origin = r => [`${scheme}://${r.headers.host.toLowerCase()}`, ...(publicURL ? [publicURL.origin] : [])];
   const handler = (req, res) => {
     const reqHost = (req.headers.host || "").toLowerCase();
     if (!hosts.has(reqHost)) {
@@ -666,7 +782,6 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
       return res.end("421: Unknown host\n");
     }
     if (tls) res.setHeader("Strict-Transport-Security", "max-age=31536000");
-    const origin = r => [`${scheme}://${r.headers.host.toLowerCase()}`, ...(publicURL ? [publicURL.origin] : [])];
     // A tunnel (cloudflared, devtunnel) connects from loopback for every phone, so its address keys no per-address limit.
     const remote = req.socket.remoteAddress || "";
     const tunneled = publicURL && reqHost === publicURL.host && /^(127\.|::1$|::ffff:127\.)/.test(remote);
@@ -688,6 +803,10 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
   if (publicURL) hosts.add(publicURL.host);
   const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
   room = createRoom({ join, max, lookup, mascots });
+  server.on("upgrade", (req, socket, head) => {
+    if (!hosts.has((req.headers.host || "").toLowerCase())) return socket.destroy();
+    room.upgrade(req, socket, head, false, origin(req));
+  });
   const close = server.close.bind(server);
   server.close = callback => {
     room.close();

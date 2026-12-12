@@ -3,6 +3,8 @@
 // textContent only. It resolves the GitHub username on api.github.com first and, when that fails (rate limited or
 // blocked), lets the room server look it up with gh.
 
+import roomTransport from "../../engine/city/net/transport.js";
+
 export const HTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -128,11 +130,14 @@ function phone() {
     history.replaceState(null, "", location.pathname);
   }
 
+  let roomPost;
   async function api(path, body) {
     const headers = { "Content-Type": "application/json" };
     const token = store.get(TOKEN);
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(path, { method: "POST", headers, body: JSON.stringify(body || {}), credentials: "omit", cache: "no-store" });
+    const res = roomPost && (path === "/api/send" || path === "/api/vote")
+      ? await roomPost(path.slice(5), JSON.stringify(body))
+      : await fetch(path, { method: "POST", headers, body: JSON.stringify(body || {}), credentials: "omit", cache: "no-store" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
     return data;
@@ -399,6 +404,7 @@ function phone() {
   }
 
   function stop() {
+    roomPost = null;
     city.hidden = true;
     game = null;
     clearInterval(ticker);
@@ -412,9 +418,11 @@ function phone() {
     if (!token) return joinScreen();
     const mine = controller = new AbortController();
     try {
-      const res = await fetch("/api/events?pipe=city-play", { headers: { Authorization: `Bearer ${token}` }, signal: mine.signal, cache: "no-store", credentials: "omit" });
+      const res = await roomTransport("/api/events?pipe=city-play", token, mine.signal);
+      if (mine.signal.aborted) return;
       if (res.status === 401) return joinScreen(state ? "Your session ended; join again." : undefined);
       if (!res.ok || !res.body) throw new Error(`events ${res.status}`);
+      roomPost = res.post;
       retry = 1000;
       if (notice === "Reconnecting…") notice = null;
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -444,6 +452,7 @@ function phone() {
       if (mine.signal.aborted) return;
     }
     if (controller !== mine) return;
+    roomPost = null;
     if (state) notice = "Reconnecting…";
     render();
     setTimeout(() => { if (controller === mine) connect(); }, retry);
@@ -455,4 +464,4 @@ function phone() {
   else joinScreen("Scan the QR code on the big screen, or enter the join code shown under it.");
 }
 
-export const JS = `"use strict";\n(${phone})();\n`;
+export const JS = `"use strict";\n(${phone})();\n${roomTransport}\n`;

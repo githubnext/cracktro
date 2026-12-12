@@ -169,6 +169,42 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
   }
 });
 
+test("the built-in phone joins and discovers City over WebSocket", { skip: !chrome, timeout: 20000 }, async () => {
+  const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  const browser = launch(chrome, []);
+  const abort = new AbortController();
+  try {
+    const room = preview.room.room;
+    const owner = await fetch(new URL("/.cracktro/room/api/events?pipe=city-play", preview.url), {
+      headers: { authorization: `Bearer ${room.hostToken}` }, signal: abort.signal,
+    });
+    assert.equal(owner.status, 200);
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+    const send = (method, params) => browser.send(method, params, sessionId);
+    await send("Page.enable");
+    await send("Network.enable");
+    const loaded = new Promise(resolve => browser.on(e => {
+      if (e.sessionId === sessionId && e.method === "Page.loadEventFired") resolve();
+    }));
+    let discovered = false;
+    browser.on(e => {
+      if (e.sessionId === sessionId && e.method === "Network.webSocketFrameReceived" &&
+          e.params.response.payloadData.includes('data: {"ch":"city-play","open":true}')) discovered = true;
+    });
+    await send("Page.navigate", { url: room.joinURL() });
+    await loaded;
+    await send("Input.insertText", { text: "mona" });
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+    for (let i = 0; !discovered && i < 100; i++) await new Promise(r => setTimeout(r, 50));
+    assert.ok(discovered, "phone received the city-play announcement on the socket");
+  } finally {
+    abort.abort();
+    await browser.close();
+    preview.server.close();
+  }
+});
+
 test("a city server in the presenter's Web Worker serves participants over the room pipe", { skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 120000 }, async () => {
   const City = createRequire(import.meta.url)("../engine/city.js");
   const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
@@ -232,19 +268,20 @@ test("a city server in the presenter's Web Worker serves participants over the r
     }, "Ada to reconnect");
 
     // Pipe batches stay under the server's 1 MiB body limit once JSON escapes the frames (each '"' doubles).
-    const statuses = await evaluate(`new Promise(resolve => {
-      const statuses = [], send = window.fetch;
-      let inflight = 0;
-      window.fetch = async (url, init) => {
-        if (!String(url).endsWith("/pipe")) return send(url, init);
-        inflight++;
-        try { const res = await send(url, init); statuses.push(res.status); return res; } finally { inflight--; }
-      };
+    await send("Network.enable");
+    const statuses = [];
+    browser.on(e => {
+      if (e.sessionId !== sessionId || e.method !== "Network.webSocketFrameReceived") return;
+      const text = e.params.response.payloadData;
+      if (text.startsWith("{")) statuses.push(JSON.parse(text).status);
+    });
+    await evaluate(`new Promise(resolve => {
+      let replies = 0;
       const link = CracktroRoom.pipe("bulk", { leave: () => setTimeout(() => {
-        if (inflight) return;
-        window.fetch = send; link.close(); resolve(statuses);
+        if (++replies < 8) return;
+        link.close(); resolve();
       }, 50) });
-      for (let i = 0; i < 8; i++) link.send("p404", '"'.repeat(100000));
+      for (let i = 0; i < 8; i++) link.send("p404" + i, '"'.repeat(100000));
     })`);
     assert.ok(statuses.length >= 2, `split into batches: ${statuses}`);
     assert.deepEqual(statuses.filter(s => s !== 200), [], "no batch is rejected as too large");

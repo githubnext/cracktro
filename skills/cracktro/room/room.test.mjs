@@ -9,6 +9,7 @@ import { request } from "node:http";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { startPreview } from "../serve.mjs";
+import roomTransport from "../engine/city/net/transport.js";
 import { CODE, LIMITS, createRoom, normalizeCode, normalizeLogin, startRoom } from "./server.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -280,6 +281,66 @@ test("phones discover City whether they join before or after the slide opens", {
     preview.server.close();
   }
 });
+
+for (const mode of ["WebSocket", "SSE", "long poll"]) {
+  test(`room transport relays City frames in both directions over ${mode}`, { timeout: 10000 }, async () => {
+    const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+    const stop = new AbortController(), room = preview.room.room;
+    const requests = [];
+    const request = (url, init) => {
+      requests.push(init.method || "GET");
+      if (mode === "long poll" && init.headers.accept) return Promise.resolve(new Response(null, { status: 406 }));
+      return fetch(url, init);
+    };
+    class RefusedSocket {
+      constructor() { queueMicrotask(() => this.onerror()); }
+      close() {}
+    }
+    const socket = mode === "WebSocket" ? WebSocket : mode === "SSE" ? RefusedSocket : null;
+    const open = (url, token) => roomTransport(url, token, stop.signal, request, socket);
+    async function pipe(reader) {
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        assert.ok(!done);
+        buffer += value;
+        const match = /event: pipe\ndata: (.+)\n\n/.exec(buffer);
+        if (match) return JSON.parse(match[1]);
+      }
+    }
+    try {
+      const who = await room.join({ key: room.joinKey(), login: "mona" }, null);
+      const hostURL = new URL("/.cracktro/room/api/events?pipe=city", preview.url);
+      const phoneURL = new URL("/api/events?pipe=city", preview.room.join);
+      const host = await open(hostURL, room.hostToken);
+      assert.equal((await open(hostURL, room.hostToken)).status, 409);
+      assert.equal((await open(phoneURL, room.hostToken)).status, 401);
+      const phone = await open(phoneURL, who.token);
+      const owner = host.body.pipeThrough(new TextDecoderStream()).getReader();
+      const client = phone.body.pipeThrough(new TextDecoderStream()).getReader();
+      assert.match((await owner.read()).value, /retry:/);
+      assert.match((await client.read()).value, /retry:/);
+      assert.equal((await phone.post("send", JSON.stringify({ ch: "city", data: ["hello"] }))).status, 200);
+      assert.deepEqual(await pipe(owner), { ch: "city", from: who.id, data: ["hello"] });
+      const text = "城".repeat(24000);
+      const reply = await host.post("pipe", JSON.stringify({ ch: "city", messages: [[who.id, text]] }));
+      assert.deepEqual(await reply.json(), { sent: 1, gone: [] });
+      assert.deepEqual(await pipe(client), { ch: "city", data: [text] });
+      if (mode === "WebSocket") {
+        assert.equal((await phone.post("command", '{"op":"rotate"}')).status, 403);
+        const poll = { id: "test", question: "Ready?", choices: ["yes", "no"] };
+        assert.equal((await host.post("command", JSON.stringify({ op: "poll", poll }))).status, 200);
+        assert.equal((await host.post("command", JSON.stringify({ op: "open", id: poll.id }))).status, 200);
+        const vote = await phone.post("vote", JSON.stringify({ poll: poll.id, choice: 0 }));
+        assert.equal((await vote.json()).you.vote, 0);
+        assert.deepEqual(requests, [], "no HTTP stream or POST on a healthy socket");
+      } else assert.equal(requests.filter(r => r === "POST").length, 2);
+    } finally {
+      stop.abort();
+      preview.server.close();
+    }
+  });
+}
 
 test("the pipe relays frames between the presenter window that owns a channel and participants", async () => {
   const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });

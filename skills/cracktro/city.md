@@ -1155,8 +1155,10 @@ const client = CracktroCity.connect(CracktroCity.roomEndpoint({ url: joinOrigin,
   reconnect) replaces its previous one, because one participant is one
   replica.
 - `roomEndpoint({ url, token, channel, fetch })` is the participant side. It
-  opens `/api/events?pipe=city`, sends frames to `/api/send` in ordered
-  batches, and fails the client with `UNAVAILABLE` when the stream, the send
+  opens `/api/events?pipe=city` and sends ordered batches over WebSocket,
+  falling back to SSE or HTTP long polling with `/api/send` as described in
+  [Room](room.md#pipe). Supplying a custom `fetch` selects HTTP transports.
+  It fails the client with `UNAVAILABLE` when the stream, the send
   or the host goes away.
 - The built-in phone page does not load `city.js`; `roomEndpoint` is for
   custom clients and tests.

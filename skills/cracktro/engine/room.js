@@ -153,9 +153,17 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
   const sleep = ms => new Promise(done => setTimeout(done, ms));
   const auth = () => ({ authorization: `Bearer ${token}` });
 
-  // The presenter stream: server-sent events read with fetch (EventSource cannot send the Authorization header).
-  // It also carries the pipe channels this window owns (?pipe=a,b); changing them reopens it at once.
+  // The preview serves the shared room transport; older previews only support SSE.
+  let post;
+  function request(op, data) {
+    const body = JSON.stringify(data);
+    return post ? post(op, body) : fetch(`${API}${op}`, {
+      method: "POST", cache: "no-store", headers: { ...auth(), "content-type": "application/json" }, body,
+    });
+  }
+  // The stream carries the pipe channels this window owns (?pipe=a,b); changing them reopens it at once.
   async function connect() {
+    const transport = await import("/.cracktro/room/api/transport.js").then(m => m.default, () => null);
     let delay = 1000, busy = 0, restart = false;
     while (token) {
       if (!restart) {
@@ -165,7 +173,10 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
       restart = false;
       const mine = (stream = new AbortController()), chans = [...pipes.keys()];
       try {
-        const res = await fetch(`${API}events${chans.length ? `?pipe=${chans.join(",")}` : ""}`, { headers: auth(), cache: "no-store", signal: mine.signal });
+        const url = `${API}events${chans.length ? `?pipe=${chans.join(",")}` : ""}`;
+        const res = transport ? await transport(url, token, mine.signal)
+          : await fetch(url, { headers: auth(), cache: "no-store", signal: mine.signal });
+        if (mine.signal.aborted) continue;
         if (res.status === 401) {
           deny();
           return;
@@ -190,7 +201,12 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
           throw error;
         }
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-        for (const ch of chans) pipes.get(ch).live = true;
+        post = res.post;
+        for (const ch of chans) {
+          const p = pipes.get(ch);
+          p.live = true;
+          if (p.queue.length) drain(ch, p);
+        }
         delay = 1000;
         busy = 0;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -216,6 +232,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
           }
         }
       } catch {}
+      post = null;
       // Frames in flight on the old stream are lost: every participant link on its channels starts over.
       for (const ch of chans) if (pipes.has(ch)) call(pipes.get(ch).handlers.reset);
       if (!token) return;
@@ -247,9 +264,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
   /** Sends a presenter command (poll, open, close, clear, rotate, kick) and returns the new room state. */
   async function command(body) {
     if (!token) throw new Error("CracktroRoom: no presenter token; open the presenter URL serve.mjs --room printed");
-    const res = await fetch(`${API}command`, {
-      method: "POST", cache: "no-store", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify(body),
-    });
+    const res = await request("command", body);
     if (res.status === 401) {
       deny();
       throw new Error("CracktroRoom: presenter token rejected");
@@ -280,9 +295,9 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     if (event.closed) call(p.handlers.leave, event.from);
     else if (Array.isArray(event.data)) for (const frame of event.data) if (typeof frame === "string") call(p.handlers.message, event.from, frame);
   }
-  // One POST in flight per channel keeps frames in order; everything queued meanwhile goes in the next one.
+  // One batch in flight per channel keeps frames in order; everything queued meanwhile goes in the next one.
   async function drain(ch, p) {
-    if (p.busy) return;
+    if (p.busy || !p.live) return;
     p.busy = true;
     while (p.queue.length && pipes.get(ch) === p && token) {
       let size = 0, n = 0;
@@ -295,9 +310,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
       const messages = p.queue.splice(0, n);
       let gone;
       try {
-        const res = await fetch(`${API}pipe`, {
-          method: "POST", cache: "no-store", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify({ ch, messages }),
-        });
+        const res = await request("pipe", { ch, messages });
         if (res.status === 401) {
           deny();
           break;
