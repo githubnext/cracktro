@@ -75,6 +75,17 @@ test("checking without Python reports stale tracks using the active installation
   ]);
 });
 
+test("voice tables are parsed as data, never executed", async t => {
+  const { readTable } = await import("./voice.mjs");
+  assert.equal(readTable(fileURLToPath(new URL("../../../starter-voice/index.js", import.meta.url))).version, 1);
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-voice-table-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "index.js");
+  writeFileSync(file, `window.CracktroVoice = {"slides":{}}; globalThis.voiceTableRan = true;\n`);
+  assert.throws(() => readTable(file), /not a generated voice table/);
+  assert.equal(globalThis.voiceTableRan, undefined);
+});
+
 test("generation skips voice before downloading a model that would fill the disk", async t => {
   const { checkSpace } = await import("./voice.mjs");
   const { GB, VoiceSkipped } = await import("./disk.mjs");
