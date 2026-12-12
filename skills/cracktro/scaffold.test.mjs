@@ -816,7 +816,7 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
 test("scaffold copies optional engine modules and demo assets only when the deck uses them", t => {
   const dir = fixture(t);
   const scaffold = (...args) => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Static", ...args], { cwd: dir, encoding: "utf8" });
-  const optional = ["sim.js", "knobs.js", "kinetic.js", "treemap.js", "city.js", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js"];
+  const optional = ["sim.js", "knobs.js", "kinetic.js", "treemap.js", "city.js", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js", "quiz.js"];
   const has = file => existsSync(join(dir, "talk", file));
   assert.equal(scaffold("--minimal").status, 0);
   for (const file of CORE_ENGINE) assert.ok(has(file), file);
@@ -851,12 +851,13 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
   assert.deepEqual(optionalModules("CracktroCity.slide({})"), ["city"]);
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
+  assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["room", "quiz"]);
   assert.deepEqual(optionalModules('fetch("assets/uas/synthetic-fan-out.jsonl")'), ["sim", "uas", "uas-demo"]);
   assert.deepEqual(optionalModules("", ["graph-demo"]), ["graph", "graph-demo"]);
   assert.deepEqual(optionalModules('new URL("../assets/sim/review-queue.js", base)'), ["sim", "sim-demo"]);
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "kinetic", "treemap", "city", "graph", "room", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "kinetic", "treemap", "city", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {
