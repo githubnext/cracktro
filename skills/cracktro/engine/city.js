@@ -89,6 +89,226 @@ module.exports = {
 };
 };
 
+defs["./economy.js"] = function (module, exports, require) {
+// The AI Credits (AIC) economy of agent factories, modelled on GitHub Agentic Workflows (github/gh-aw). 1 AIC is
+// $0.01 of model inference. Every run costs AIC drawn from a stochastic model fitted to real gh-aw runs; a
+// factory's max-daily-ai-credits stalls it for the rest of a game day, its max-ai-credits stops a run that goes over,
+// and the city's monthly budget breaks every factory once it runs dry. Delivered safe outputs earn Value (the
+// game's coins and score) only when they are adopted, as gh-aw's operational value counts only adopted effects.
+"use strict";
+
+const { fail, isObject, hash } = require("./util.js");
+const { ENGINES } = require("./catalog.js");
+
+// A game day lasts as long as the schedule trigger's "daily" interval; a month is 30 days.
+const DAY = 20, DAYS = 30, HOUR = DAY / 24;
+
+/**
+ * The cost model, fitted to 219 github/gh-aw agentic workflow runs with AI Credits (2026-12-05 to 12-12; overall
+ * median 3.8 AIC, p90 13.7, p99 58, a log-normal with sigma 1.1). Run cost = exp(mu + sigma * Z): mu is the
+ * factory's log-median (its engine's median run, plus a little per tool, plus a fixed per-factory offset, as
+ * workflows differ) and sigma the run-to-run spread of its trigger (event-triggered workflows are steady, scheduled
+ * and manual ones vary more). 14% of runs fail, at about a third of the cost and with no outputs.
+ */
+const COST = Object.freeze({
+  median: Object.freeze({ copilot: 4.0, claude: 9.0, codex: 4.1, pi: 1.95, agy: 4.0 }),
+  tool: 0.15,
+  spread: 0.45,
+  sigma: Object.freeze({ issues: 0.6, pull_request: 0.6, issue_comment: 0.6, push: 0.6, workflow_dispatch: 0.9, schedule: 1.2 }),
+  failure: 0.14,
+  failedCost: 0.36,
+  max: 250,
+});
+
+/**
+ * Adoption and Value of each safe output, from gh-aw delivery and adoption data (agent pull requests opened
+ * 2026-10-01 to 11-20: 79% merged after a median 2 h; agent issues: 14% completed after a median 10 min, the rest
+ * closed as not planned; comments, labels and reviews are accepted on delivery). lag is the median hours to the
+ * decision and lagSd its log spread. value is the coins an adopted output earns (a game weighting: a merged pull
+ * request is worth more than a comment).
+ */
+const VALUE = Object.freeze({
+  "add-comment": Object.freeze({ value: 1, adopt: 0.97, lag: 0, lagSd: 0 }),
+  "add-labels": Object.freeze({ value: 1, adopt: 0.99, lag: 0, lagSd: 0 }),
+  "close-issue": Object.freeze({ value: 3, adopt: 0.9, lag: 0, lagSd: 0 }),
+  "create-issue": Object.freeze({ value: 4, adopt: 0.14, lag: 0.16, lagSd: 2, rejectLag: 2, rejectSd: 2 }),
+  "create-pull-request": Object.freeze({ value: 10, adopt: 0.79, lag: 2, lagSd: 2, rejectLag: 2, rejectSd: 2.2 }),
+});
+
+// Game defaults: a monthly city budget, per-factory guardrails and the cost to build a factory.
+const DEFAULTS = Object.freeze({ budget: 2000, maxAic: 100, maxDailyAic: 60, build: 10 });
+const MAX_LAG = 3 * DAY;
+
+const normal = rng => {
+  const u = Math.max(rng(), 1e-12), v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+};
+// A fixed normal deviate per string (the factory's own cost level), from two hashes.
+const fixedNormal = key => Math.sqrt(-2 * Math.log(Math.max(hash(`${key}:u`), 1e-12))) * Math.cos(2 * Math.PI * hash(`${key}:v`));
+const round = v => Math.round(v * 100) / 100;
+
+/** A factory's log-median run cost: its engine, its tools and its own offset (fixed by its id). */
+function logMedian(agent) {
+  const engine = ENGINES.includes(agent.engine) ? agent.engine : "copilot";
+  return Math.log(COST.median[engine] ?? COST.median.copilot) + COST.tool * (agent.workflow?.tools?.length ?? 0) + COST.spread * fixedNormal(`aic:${agent.id}`);
+}
+
+/**
+ * Samples one run of agent { id, engine, workflow } with rng () => [0, 1): { aic, failed }. trigger is the event
+ * that started it (default the workflow's own). Costs are in AIC, rounded to cents of a credit.
+ */
+function sampleRun(agent, rng, trigger) {
+  if (!isObject(agent)) fail("sampleRun: expects an agent");
+  if (typeof rng !== "function") fail("sampleRun: rng must be a function () => [0, 1)");
+  const on = trigger ?? agent.workflow?.on ?? "workflow_dispatch";
+  const sigma = COST.sigma[on] ?? COST.sigma.workflow_dispatch;
+  let aic = Math.exp(logMedian(agent) + sigma * normal(rng));
+  const failed = rng() < COST.failure;
+  if (failed) aic *= COST.failedCost;
+  return { aic: round(Math.min(COST.max, Math.max(0.01, aic))), failed };
+}
+
+/** Samples whether a delivered output is adopted and after how many game seconds: { adopted, after, value }. */
+function sampleAdoption(output, rng) {
+  const v = VALUE[output];
+  if (!v) return null;
+  const adopted = rng() < v.adopt;
+  const [median, sd] = adopted ? [v.lag, v.lagSd] : [v.rejectLag ?? v.lag, v.rejectSd ?? v.lagSd];
+  const after = median > 0 ? Math.min(MAX_LAG, median * HOUR * Math.exp(sd * normal(rng))) : 0;
+  return { adopted, after, value: adopted ? v.value : 0 };
+}
+
+const credits = (value, where, allowZero = false) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || (!allowZero && value === 0) || value > 1e9) fail(`${where} must be a positive number of AI Credits`);
+  return Math.round(value * 100) / 100;
+};
+/** Validates a workflow's AIC guardrail; null or undefined keeps the default. */
+const guardrail = (value, where) => (value == null ? null : credits(value, where));
+
+/**
+ * Validates game.economy: false turns the economy off (runs are free and never fail); otherwise
+ * { budget, maxAic, maxDailyAic, build } in AI Credits override the defaults.
+ */
+function defineEconomy(input) {
+  if (input === false) return null;
+  if (input == null || input === true) return DEFAULTS;
+  if (!isObject(input)) fail("game.economy must be false or an object { budget, maxAic, maxDailyAic, build }");
+  for (const key of Object.keys(input)) if (!Object.hasOwn(DEFAULTS, key)) fail(`game.economy.${key} is not an economy option (${Object.keys(DEFAULTS).join(", ")})`);
+  const out = { ...DEFAULTS };
+  for (const key of ["budget", "maxAic", "maxDailyAic"]) if (input[key] != null) out[key] = credits(input[key], `game.economy.${key}`);
+  if (input.build != null) out.build = credits(input.build, "game.economy.build", true);
+  return Object.freeze(out);
+}
+
+/**
+ * The economy state of one world. host: { time, emit(type, detail) }. settings come from defineEconomy (null is
+ * off). The runner asks it before each run (check), charges each finished run (charge) and credits adoptions.
+ */
+function createEconomy(host, settings, rng) {
+  const factories = new Map();
+  let wallet = settings?.budget ?? 0, spent = 0, value = 0, runs = 0, failures = 0, month = 0, day = 0, broken = false;
+  const pending = [];
+  const factory = id => {
+    if (!factories.has(id)) factories.set(id, { day: -1, today: 0, spent: 0, value: 0, runs: 0, stalled: false });
+    const f = factories.get(id);
+    if (f.day !== day) { f.day = day; f.today = 0; f.stalled = false; }
+    return f;
+  };
+  const capOf = (agent, key) => agent.workflow?.[key] ?? settings[key];
+
+  /** Rolls the calendar forward; returns true when a new month refilled the budget. */
+  function clock() {
+    if (!settings) return false;
+    const d = Math.floor(host.time / DAY + 1e-9), m = Math.floor(d / DAYS);
+    if (d === day && m === month) return false;
+    const refill = m !== month;
+    day = d;
+    if (refill) {
+      month = m; wallet = settings.budget; spent = 0; broken = false;
+      for (const f of factories.values()) f.spent = 0;
+      host.emit("economy:month", { month: month + 1, budget: wallet });
+    }
+    host.emit("economy:day", { day: (day % DAYS) + 1, month: month + 1 });
+    return refill;
+  }
+
+  /** Whether agent may start a run now: "ok", "stalled" (its daily cap is spent) or "broken" (no budget left). */
+  function check(agent, manual) {
+    if (!settings) return "ok";
+    if (broken) return "broken";
+    const f = factory(agent.id), cap = capOf(agent, "maxDailyAic");
+    // gh-aw skips the daily guardrail for manual workflow_dispatch runs: a person chose to spend.
+    if (manual || f.today < cap) return "ok";
+    if (!f.stalled) { f.stalled = true; host.emit("economy:stalled", { id: agent.id, today: round(f.today), cap }); }
+    return "stalled";
+  }
+  /** Samples a run's cost when it starts. */
+  function quote(agent, trigger) {
+    if (!settings) return { aic: 0, failed: false };
+    const run = sampleRun(agent, rng, trigger), cap = capOf(agent, "maxAic");
+    // max-ai-credits: the firewall stops a run at its per-run budget, and a stopped run fails.
+    return run.aic > cap ? { aic: cap, failed: true, capped: true } : run;
+  }
+  /** Charges a finished run; returns { aic, failed } with failed set when the budget ran out during the run. */
+  function charge(agent, run) {
+    if (!settings) return { aic: 0, failed: false };
+    const f = factory(agent.id), aic = Math.min(run.aic, wallet), short = run.aic > wallet;
+    wallet = round(wallet - aic); spent = round(spent + aic);
+    f.today = round(f.today + aic); f.spent = round(f.spent + aic); f.runs++; runs++;
+    const failed = run.failed || short;
+    if (failed) failures++;
+    host.emit("economy:charged", { id: agent.id, aic, failed, capped: !!run.capped, wallet, today: f.today });
+    if (wallet <= 0 && !broken) { broken = true; host.emit("economy:broken", { id: agent.id, month: month + 1, day: (day % DAYS) + 1 }); }
+    return { aic, failed };
+  }
+  /** Charges a flat cost (building a factory); throws when the budget cannot pay it. */
+  function pay(amount, reason) {
+    if (!settings || !amount) return;
+    if (broken || wallet < amount) fail(`${reason} costs ${amount} AIC; only ${round(wallet)} AIC left this month`);
+    wallet = round(wallet - amount); spent = round(spent + amount);
+    host.emit("economy:charged", { id: "", aic: amount, failed: false, capped: false, wallet, reason });
+  }
+  /** Queues the adoption decision of a delivered output; settle(entry) runs when it is due. */
+  function deliver(agent, output, target) {
+    const a = sampleAdoption(output, rng);
+    if (!a) return;
+    pending.push({ agent: agent.id, output, target, ...a, due: host.time + a.after });
+  }
+  /** Returns the adoption decisions due now, crediting the Value of adopted ones. */
+  function due() {
+    if (!pending.length) return [];
+    const now = host.time, out = [];
+    for (let i = 0; i < pending.length;) {
+      if (pending[i].due > now + 1e-9) { i++; continue; }
+      const p = pending.splice(i, 1)[0];
+      if (p.adopted) {
+        value += p.value;
+        factory(p.agent).value += p.value;
+      }
+      host.emit("economy:value", { id: p.agent, output: p.output, target: p.target, adopted: p.adopted, value: p.value, total: value });
+      out.push(p);
+    }
+    return out;
+  }
+  function forget(id) { factories.delete(id); }
+
+  /** A plain snapshot for HUDs, tests and clients. */
+  function snapshot(agents = []) {
+    if (!settings) return null;
+    const out = { day: (day % DAYS) + 1, month: month + 1, days: DAYS, dayLength: DAY, budget: settings.budget, wallet: round(wallet),
+      spent: round(spent), value, runs, failures, broken, pending: pending.length, factories: {} };
+    for (const a of agents) {
+      const f = factory(a.id);
+      out.factories[a.id] = { today: round(f.today), maxDailyAic: capOf(a, "maxDailyAic"), maxAic: capOf(a, "maxAic"), spent: round(f.spent), value: f.value, runs: f.runs, stalled: f.stalled };
+    }
+    return out;
+  }
+  return { get on() { return !!settings; }, get broken() { return broken; }, settings, clock, check, quote, charge, pay, deliver, due, forget, snapshot };
+}
+
+module.exports = { COST, VALUE, DAY, DAYS, DEFAULTS: DEFAULTS, defineEconomy, guardrail, sampleRun, sampleAdoption, createEconomy };
+};
+
 defs["./editor.js"] = function (module, exports, require) {
 // The agent factory editor, a crafting table in the GitHub / Cracktro style: Octicon blocks from an inventory go into
 // a shapeless 3x3 crafting grid (one on: trigger, tools:, the markdown body prompt, safe-outputs:) and craft the
@@ -136,6 +356,13 @@ function createEditor(env) {
   const book = h("div", { class: "ccity-wf-book", hidden: true }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt"), prompt);
   const copy = h("button", { type: "button", title: "Copy the gh-aw workflow markdown", "aria-label": "Copy the gh-aw workflow markdown" }, octicon("copy", "currentColor"), "Copy gh-aw");
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
+  // gh-aw cost guardrails in AI Credits: empty means the game default.
+  const cap = (key, text, about) => h("input", { type: "number", min: "1", step: "1", inputmode: "numeric", class: "ccity-wf-cap", "data-key": key, title: about, "aria-label": `${text}: ${about}` });
+  const maxAic = cap("max-ai-credits", "max-ai-credits", "AI Credits one run may spend before it fails");
+  const maxDailyAic = cap("max-daily-ai-credits", "max-daily-ai-credits", "AI Credits a game day of runs may spend before the factory stalls");
+  const caps = h("div", { class: "ccity-wf-caps" }, octicon("credit-card", "currentColor"),
+    h("label", {}, h("span", { class: "ccity-wf-key" }, "max-ai-credits:"), maxAic),
+    h("label", {}, h("span", { class: "ccity-wf-key" }, "max-daily-ai-credits:"), maxDailyAic));
   const markdown = h("pre", { class: "ccity-wf-md" });
   const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, hidden: true },
     h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), close),
@@ -145,6 +372,7 @@ function createEditor(env) {
       name, recipe),
     book,
     h("div", { class: "ccity-wf-table ccity-wf-inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), chest),
+    caps,
     h("div", { class: "ccity-wf-foot" }, copy, status),
     h("details", { class: "ccity-wf-preview" }, h("summary", {}, "gh-aw markdown"), markdown));
 
@@ -240,14 +468,29 @@ function createEditor(env) {
     result.setAttribute("aria-label", `Crafted agent factory: ${sentence} ${s.running ? "Running." : "Run it now."}`);
     book.hidden = !(promptOpen || wf.prompt);
     if (doc.activeElement !== prompt) prompt.value = wf.prompt;
-    status.textContent = note || (s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle");
+    const spend = s.maxDailyAic == null ? "" : ` \u00B7 ${s.today}/${s.maxDailyAic} AIC today`;
+    status.textContent = note || ((s.broken ? "Broken: the monthly AI Credits budget ran out" : s.stalled ? "Stalled: max-daily-ai-credits reached, resumes tomorrow"
+      : s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle") + spend);
+    caps.hidden = s.maxDailyAic == null;
+    for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) {
+      if (doc.activeElement !== input) input.value = wf[key] ?? "";
+      input.placeholder = String(s[key] ?? "");
+    }
     markdown.textContent = toMarkdown(a, env.branch?.() || "main");
     if (focusKey) (el.querySelector(`[data-key="${focusKey}"]`) || (focusKey.startsWith("grid:") ? el.querySelector(`[data-key="inv:${focusKey.slice(5)}"]`) : null))?.focus();
   }
 
   close.addEventListener("click", () => api.close());
   prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
-  result.addEventListener("click", () => { const a = agent(); if (a) { note = world.dispatch(a.id) ? "" : "The run queue is full"; render(); } });
+  result.addEventListener("click", () => {
+    const a = agent();
+    if (a) { note = world.dispatch(a.id) ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full"; render(); }
+  });
+  for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) input.addEventListener("change", () => {
+    const value = input.value.trim() === "" ? null : Number(input.value);
+    if (value != null && !(Number.isFinite(value) && value > 0)) { note = `${input.dataset.key} must be a positive number of AI Credits`; render(); return; }
+    note = ""; edit({ [key]: value });
+  });
   copy.addEventListener("click", () => {
     const text = markdown.textContent, nav = el.ownerDocument.defaultView?.navigator;
     const done = ok => { note = ok ? "Copied the gh-aw markdown" : "Copy failed: open the gh-aw markdown below"; render(); note = ""; };
@@ -341,7 +584,7 @@ module.exports = { BUILT_IN, DEFAULT_GAME, gameOf, gameIds, callerFile, add, wit
 
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld, defineWorkflow, toMarkdown, toState) and the networked server and client (createServer,
+// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineEconomy, sampleRun) and the networked server and client (createServer,
 // connect, worker, and the room bridge hostRoom and roomEndpoint) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and
 // spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
@@ -349,6 +592,7 @@ defs["./index.js"] = function (module, exports, require) {
 
 const { HALL, ENGINES, AVATARS, TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 const { defineWorkflow, toMarkdown, toState } = require("./workflow.js");
+const { COST, VALUE, DEFAULTS, DAY, DAYS, defineEconomy, sampleRun } = require("./economy.js");
 const { normalize, summarize } = require("./model.js");
 const { layout, route } = require("./layout.js");
 const { defineMap, mapInput } = require("./map.js");
@@ -368,6 +612,7 @@ const api = {
   normalize, layout, route, summarize, view, slide,
   defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
+  defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
@@ -835,7 +1080,7 @@ function connect(endpoint, options = {}) {
   const id = options.id ?? `c${Math.random().toString(36).slice(2, 12)}`, clock = options.clock ?? now;
   const ch = channel(endpoint), rows = new Map(), npcs = new Map(), listeners = new Map(), errors = [];
   let pending = [], seq = 0, revision = 0, ack = 0, time = 0, frame = 0, interval = 0.05, map = null, game = null, closed = null;
-  let visible = new Map(), model = null, plan = null, recvAt = null, lastTime = 0, readyDone = false;
+  let visible = new Map(), model = null, plan = null, recvAt = null, lastTime = 0, readyDone = false, economy = null;
   let resolveReady, rejectReady;
   const ready = new Promise((res, rej) => { resolveReady = res; rejectReady = rej; });
   ready.catch(() => {});
@@ -886,6 +1131,7 @@ function connect(endpoint, options = {}) {
       dirty = true;
     }
     for (const key of d.removed || []) if (rows.delete(key)) dirty = true;
+    if (Object.hasOwn(d, "economy")) economy = isObject(d.economy) ? Object.freeze(d.economy) : null;
     revision = d.revision;
     if (d.ack > ack) {
       ack = d.ack;
@@ -973,6 +1219,8 @@ function connect(endpoint, options = {}) {
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
     npc: npcId => npcs.get(String(npcId)) || null,
+    /** The server's AI Credits economy (world.economy()), or null when the game turns it off. */
+    economy: () => economy,
     resolve: ref => (ref == null || !model ? null : resolveRef(model, ref)),
     /** The visible repository state (confirmed plus predicted) as plain data. */
     data: () => clone(dataOf(visible)),
@@ -1411,7 +1659,7 @@ function createServer(data, gameInput, options = {}) {
       return [n.id, JSON.stringify(rec), rec];
     });
   }
-  function delta(w, npcs) {
+  function delta(w, npcs, economy = JSON.stringify(world.economy())) {
     const full = w.sent === 0, out = { revision, ack: clients.get(w.client)?.ack ?? 0, time: world.time, frame: world.frame };
     let changed = full || out.ack !== w.ack;
     if (full) Object.assign(out, { full: true, game: game.id, map, step: game.step, interval });
@@ -1423,6 +1671,8 @@ function createServer(data, gameInput, options = {}) {
       if (removed.length) out.removed = removed;
       changed = changed || list.length > 0 || removed.length > 0;
     }
+    // The AI Credits economy is small and changes with runs and days: resend it whole when it differs.
+    if (full || economy !== w.economy) { out.economy = JSON.parse(economy); w.economy = economy; changed = true; }
     const moved = [], gone = [], seen = new Set();
     for (const [id, json, rec] of npcs) { seen.add(id); if (w.npcs.get(id) !== json) { w.npcs.set(id, json); moved.push(rec); } }
     for (const id of [...w.npcs.keys()]) if (!seen.has(id)) { w.npcs.delete(id); gone.push(id); }
@@ -1440,10 +1690,10 @@ function createServer(data, gameInput, options = {}) {
   /** Sends every watcher with credit what changed since its last delta. */
   function flush() {
     if (!watchers.size) { tombstones.clear(); return; }
-    const npcs = npcRecords();
+    const npcs = npcRecords(), economy = JSON.stringify(world.economy());
     let oldest = revision;
     for (const w of watchers) {
-      if (w.credit > 0) { const d = delta(w, npcs); if (d) { w.credit--; w.send(d); } }
+      if (w.credit > 0) { const d = delta(w, npcs, economy); if (d) { w.credit--; w.send(d); } }
       if (w.sent) oldest = Math.min(oldest, w.sent);
     }
     for (const [key, rev] of tombstones) if (rev <= oldest) tombstones.delete(key);
@@ -1956,7 +2206,17 @@ const OCTICONS = {
     "M11.063 1.456a1.749 1.749 0 0 1 1.874 0l8.383 5.316a1.751 1.751 0 0 1 0 2.956l-8.383 5.316a1.749 1.749 0 0 1-1.874 0L2.68 9.728a1.751 1.751 0 0 1 0-2.956Zm1.071 1.267a.25.25 0 0 0-.268 0L3.483 8.039a.25.25 0 0 0 0 .422l8.383 5.316a.25.25 0 0 0 .268 0l8.383-5.316a.25.25 0 0 0 0-.422Z",
     "M1.867 12.324a.75.75 0 0 1 1.035-.232l8.964 5.685a.25.25 0 0 0 .268 0l8.964-5.685a.75.75 0 0 1 .804 1.267l-8.965 5.685a1.749 1.749 0 0 1-1.874 0l-8.965-5.685a.75.75 0 0 1-.231-1.035Z",
     "M1.867 16.324a.75.75 0 0 1 1.035-.232l8.964 5.685a.25.25 0 0 0 .268 0l8.964-5.685a.75.75 0 0 1 .804 1.267l-8.965 5.685a1.749 1.749 0 0 1-1.874 0l-8.965-5.685a.75.75 0 0 1-.231-1.035Z",
-  ]
+  ],
+  "credit-card": [
+    "M15.25 14a.75.75 0 0 0 0 1.5h3.5a.75.75 0 0 0 0-1.5h-3.5Z",
+    "M1.75 3h20.5c.966 0 1.75.784 1.75 1.75v14.5A1.75 1.75 0 0 1 22.25 21H1.75A1.75 1.75 0 0 1 0 19.25V4.75C0 3.784.784 3 1.75 3Zm-.25 7v9.25c0 .138.112.25.25.25h20.5a.25.25 0 0 0 .25-.25V10Zm0-5.25V8.5h21V4.75a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25Z",
+  ],
+  "trophy": [
+    "M5.09 10.121A5.251 5.251 0 0 1 1 5V3.75C1 2.784 1.784 2 2.75 2h2.364c.236-.586.81-1 1.48-1h10.812c.67 0 1.244.414 1.48 1h2.489c.966 0 1.75.784 1.75 1.75V5a5.252 5.252 0 0 1-4.219 5.149 7.01 7.01 0 0 1-4.644 5.478l.231 3.003a.5.5 0 0 0 .034.031c.079.065.303.203.836.282.838.124 1.637.81 1.637 1.807v.75h2.25a.75.75 0 0 1 0 1.5H4.75a.75.75 0 0 1 0-1.5H7v-.75c0-.996.8-1.683 1.637-1.807.533-.08.757-.217.836-.282a.5.5 0 0 0 .034-.031l.231-3.003A7.012 7.012 0 0 1 5.09 10.12ZM6.5 2.594V9a5.5 5.5 0 1 0 11 0V2.594a.094.094 0 0 0-.094-.094H6.594a.094.094 0 0 0-.094.094Zm4.717 13.363-.215 2.793-.001.021-.003.043a1.212 1.212 0 0 1-.022.147c-.05.237-.194.567-.553.86-.348.286-.853.5-1.566.605a.478.478 0 0 0-.274.136.264.264 0 0 0-.083.188v.75h7v-.75a.264.264 0 0 0-.083-.188.478.478 0 0 0-.274-.136c-.713-.105-1.218-.32-1.567-.604-.358-.294-.502-.624-.552-.86a1.22 1.22 0 0 1-.025-.19l-.001-.022-.215-2.793a7.069 7.069 0 0 1-1.566 0ZM19 8.578A3.751 3.751 0 0 0 21.625 5V3.75a.25.25 0 0 0-.25-.25H19ZM5 3.5H2.75a.25.25 0 0 0-.25.25V5A3.752 3.752 0 0 0 5 8.537Z",
+  ],
+  "calendar": [
+    "M6.75 0a.75.75 0 0 1 .75.75V3h9V.75a.75.75 0 0 1 1.5 0V3h2.75c.966 0 1.75.784 1.75 1.75v16a1.75 1.75 0 0 1-1.75 1.75H3.25a1.75 1.75 0 0 1-1.75-1.75v-16C1.5 3.784 2.284 3 3.25 3H6V.75A.75.75 0 0 1 6.75 0ZM21 9.5H3v11.25c0 .138.112.25.25.25h17.5a.25.25 0 0 0 .25-.25Zm-17.75-5a.25.25 0 0 0-.25.25V8h18V4.75a.25.25 0 0 0-.25-.25Z",
+  ],
 };
 
 module.exports = { OCTICONS };
@@ -2395,7 +2655,7 @@ const CSS = `
 .ccity-wf-over{outline:2px dashed var(--_cc-accent);outline-offset:3px;border-radius:12px}
 .ccity-wf-book{padding:10px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}
 .ccity-wf-prompt{width:100%;resize:vertical;min-height:58px;padding:8px 10px;font:12px/1.45 var(--mono,ui-monospace,monospace);color:var(--_cc-fg);background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px}
-.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}
+.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-caps{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}.ccity-wf-caps[hidden]{display:none}.ccity-wf-caps label{display:inline-flex;align-items:center;gap:6px}.ccity-wf-cap{width:6em;font:inherit;padding:2px 6px;color:inherit;background:transparent;border:1px solid var(--_cc-muted);border-radius:6px}.ccity-wf-status{color:var(--_cc-muted)}
 .ccity-wf-preview summary{cursor:pointer;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf-md{margin:6px 0 0;padding:10px;max-height:220px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-well);border:1px solid var(--_cc-line);border-radius:8px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
@@ -3194,12 +3454,20 @@ function view(container, input, options = {}) {
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     return s;
   }
-  function refreshHud() {
-    const T = theme || readTheme(), s = summarize(model), hall = model.branch;
-    title.replaceChildren(h("span", {}, model.name),
-      h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
-        `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
-    const chip = (icon, color, value, text) => h("span", { class: "ccity-chip", role: "listitem" }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
+  const chip = (icon, color, value, text, title) => h("span", { class: "ccity-chip", role: "listitem", ...(title ? { title } : {}) }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
+  // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
+  function economyChips(T) {
+    const e = world.economy?.();
+    if (!e) return [];
+    const low = e.broken || e.wallet < e.budget * 0.1, stalled = Object.values(e.factories).filter(f => f.stalled).length;
+    return [
+      chip("credit-card", hex(low ? T.fail : T.accent), `${e.broken ? "! " : ""}${Math.floor(e.wallet)}/${e.budget}`, e.broken ? "AIC: broken" : `AIC${stalled ? ` (${stalled} stalled)` : ""}`,
+        `AI Credits left this month (1 AIC = $0.01)${e.broken ? ": the budget ran out, every agent factory is broken until next month" : ""}`),
+      chip("calendar", hex(T.idle), `${e.day}/${e.days}`, `month ${e.month}`, `Game day ${e.day} of ${e.days} (a day is ${e.dayLength} s); the budget refills each month`),
+      chip("trophy", hex(T.done), e.value, "value", "Value: coins earned by adopted agent outputs"),
+    ];
+  }
+  function refreshStats(T = theme || readTheme(), s = summarize(model)) {
     stats.replaceChildren(
       chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
       chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
@@ -3207,7 +3475,15 @@ function view(container, input, options = {}) {
       chip("sync", hex(T.run), s.running, "builds running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
-      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"));
+      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"),
+      ...economyChips(T));
+  }
+  function refreshHud() {
+    const T = theme || readTheme(), s = summarize(model), hall = model.branch;
+    title.replaceChildren(h("span", {}, model.name),
+      h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
+        `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
+    refreshStats(T, s);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
@@ -3371,7 +3647,8 @@ function view(container, input, options = {}) {
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   if (editor) button("+ Workflow", "Build a new agentic workflow", () => {
-    const id = world.addWorkflow({}, {});
+    let id;
+    try { id = world.addWorkflow({}, {}); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); return; }
     sync(); select(id, true); editor.open(id);
     options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
   });
@@ -3505,6 +3782,9 @@ function view(container, input, options = {}) {
     return api;
   }
   const unsync = world.on("model:changed", sync);
+  // Charges, refills and adoptions change the AI Credits chips without always changing the model.
+  const unecon = ["economy:charged", "economy:value", "economy:day", "economy:month", "economy:stalled", "economy:broken"]
+    .map(type => world.on(type, () => { if (!destroyed) refreshStats(); }));
   const api = {
     el: host,
     get model() { return model; },
@@ -3541,7 +3821,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      editor?.close(); fullscreen(false); destroyed = true; unsync(); observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); fullscreen(false); destroyed = true; unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },
@@ -3563,10 +3843,11 @@ defs["./workflow.js"] = function (module, exports, require) {
 
 const { fail, isObject, hash } = require("./util.js");
 const { TRIGGERS, TOOLS, OUTPUTS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
+const { guardrail, createEconomy } = require("./economy.js");
 
 const LISTS = Object.freeze({ issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20;
-const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: Object.freeze([]), outputs: Object.freeze(["add-comment"]), prompt: "" });
+const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: Object.freeze([]), outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null });
 
 const blocks = (value, catalog, where) => {
   if (value == null) return [];
@@ -3580,9 +3861,10 @@ const blocks = (value, catalog, where) => {
 };
 
 /**
- * Validates a workflow spec { on, tools, outputs, prompt } and returns it frozen. on is one trigger, tools and
- * outputs are lists of catalog ids (duplicates dropped) and prompt is the markdown body. A missing spec is the
- * default: a manual run that adds a comment.
+ * Validates a workflow spec { on, tools, outputs, prompt, maxAic, maxDailyAic } and returns it frozen. on is one
+ * trigger, tools and outputs are lists of catalog ids (duplicates dropped) and prompt is the markdown body. maxAic
+ * (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of runs, in AI Credits;
+ * null keeps the game's defaults. A missing spec is the default: a manual run that adds a comment.
  */
 function defineWorkflow(input, where = "workflow") {
   if (input == null) return DEFAULT;
@@ -3595,6 +3877,8 @@ function defineWorkflow(input, where = "workflow") {
     tools: Object.freeze(blocks(input.tools, TOOLS, `${where}.tools`)),
     outputs: Object.freeze(blocks(input.outputs ?? DEFAULT.outputs, OUTPUTS, `${where}.outputs`)),
     prompt: (input.prompt ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PROMPT),
+    maxAic: guardrail(input.maxAic, `${where}.maxAic`),
+    maxDailyAic: guardrail(input.maxDailyAic, `${where}.maxDailyAic`),
   });
 }
 
@@ -3611,6 +3895,8 @@ function toMarkdown(agent, branch = "main") {
   const name = String(agent.label ?? agent.name ?? "Agentic workflow").replace(/\s+/g, " ").trim() || "Agentic workflow";
   const engine = ENGINES.includes(agent.engine) ? agent.engine : "copilot";
   const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch)}`), `engine: ${engine}`];
+  if (spec.maxAic != null) lines.push(`max-ai-credits: ${spec.maxAic}`);
+  if (spec.maxDailyAic != null) lines.push(`max-daily-ai-credits: ${spec.maxDailyAic}`);
   if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
   if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
   lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
@@ -3636,20 +3922,23 @@ function toState(model) {
 /**
  * The workflow simulation inside a world. Triggers queue runs on agent factories; a run keeps the factory running
  * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
- * host: { model, time, update(state), emit(type, detail), on(type, fn) }.
+ * Each run costs AI Credits from the economy (see economy.js): a factory over its daily cap stalls until the next
+ * game day, a run over its per-run cap fails, and an empty monthly budget breaks every factory until the next month.
+ * host: { model, time, update(state), emit(type, detail), on(type, fn), economy }.
  */
 function createRunner(host) {
+  const economy = host.economy || createEconomy(host, null);
   const runs = new Map(), overrides = new Map(), createdBy = new Map();
   // Buildings the simulation owns (workflow-created issues and pull requests, editor-added agents), kept by id
   // with their latest raw state so a data update that does not mention them carries them over.
   const owned = new Map();
-  let created = 0, serial = 0, editing = false;
+  let created = 0, serial = 0, editing = false, broken = false;
   const agents = () => host.model.entities.filter(e => e.kind === "agent");
   const slot = id => { if (!runs.has(id)) runs.set(id, { queue: [], run: null, next: null }); return runs.get(id); };
 
   function trigger(agent, target, depth = 0, manual = false) {
     const s = slot(agent.id);
-    if (s.queue.length >= MAX_QUEUE) return false;
+    if (s.queue.length >= MAX_QUEUE || economy.broken) return false;
     s.queue.push({ target: target || "", depth, manual });
     host.emit("workflow:triggered", { id: agent.id, trigger: manual ? "workflow_dispatch" : agent.workflow.on, target: target || "" });
     return true;
@@ -3737,9 +4026,38 @@ function createRunner(host) {
     return results;
   }
 
+  // The month turned over: the budget is back, so broken factories are idle again.
+  function refill() {
+    const idle = agents().filter(a => a.state === "failure" && !runs.get(a.id)?.run);
+    if (idle.length) edit(state => { for (const a of idle) { const o = state.agents.find(x => x.id === a.id); if (o) o.status = "idle"; } });
+  }
+  // The budget ran out: every factory not mid-run breaks and its queue is dropped.
+  function breakAll() {
+    for (const s of runs.values()) s.queue.length = 0;
+    edit(state => {
+      for (const o of state.agents) if (!runs.get(o.id)?.run) o.status = "failure";
+      say(state, "Out of AI Credits: every agent factory is broken until next month");
+    });
+  }
+  // Adoption decisions that came due: a person merged or closed a workflow's pull request, or closed its issue.
+  function adopt() {
+    const due = economy.due().filter(p => p.output === "create-pull-request" || p.output === "create-issue");
+    if (!due.length) return;
+    edit(state => {
+      for (const p of due) {
+        const pull = p.output === "create-pull-request" && state.pulls.find(o => o.id === p.target && o.state === "open");
+        if (pull) { pull.state = p.adopted ? "merged" : "closed"; say(state, `${pull.title}: ${p.adopted ? `merged (+${p.value} value)` : "closed unmerged"}`); }
+        const issue = p.output === "create-issue" && state.issues.find(o => o.id === p.target && o.state === "open");
+        if (issue) { issue.state = "closed"; say(state, `${issue.title}: ${p.adopted ? `completed (+${p.value} value)` : "closed as not planned"}`); }
+      }
+    });
+  }
+
   function tick() {
     const now = host.time;
-    for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") runs.delete(id);
+    for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") { runs.delete(id); economy.forget(id); }
+    if (economy.clock() && broken) { broken = false; refill(); }
+    adopt();
     for (const a of agents()) {
       const s = slot(a.id);
       if (a.workflow.on === "schedule") {
@@ -3748,16 +4066,25 @@ function createRunner(host) {
       } else s.next = null;
       if (s.run && now >= s.run.until) {
         const run = s.run; s.run = null;
+        const { aic, failed } = economy.charge(a, run.cost);
         let results = [];
         edit(state => {
           const o = state.agents.find(x => x.id === a.id);
-          if (o) o.status = "success";
-          results = apply(state, a, run.target, run.depth);
+          if (o) o.status = failed ? "failure" : "success";
+          if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
+          else results = apply(state, a, run.target, run.depth);
         });
-        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results });
+        for (const r of results) economy.deliver(a, r.output, r.target);
+        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
+        if (economy.broken && !broken) { broken = true; breakAll(); }
       } else if (!s.run && s.queue.length) {
-        const job = s.queue.shift(), target = host.model.byId.get(job.target);
-        s.run = { ...job, until: now + 2 + 1.2 * a.workflow.tools.length };
+        const gate = economy.check(a, s.queue[0].manual);
+        let next = 0;
+        if (gate === "broken") { s.queue.length = 0; continue; }
+        // A stalled factory still takes manual runs: they skip the event runs waiting for tomorrow.
+        if (gate === "stalled") { next = s.queue.findIndex(j => j.manual); if (next < 0) continue; }
+        const job = s.queue.splice(next, 1)[0], target = host.model.byId.get(job.target);
+        s.run = { ...job, until: now + 2 + 1.2 * a.workflow.tools.length, cost: economy.quote(a, job.manual ? "workflow_dispatch" : a.workflow.on) };
         edit(state => {
           const o = state.agents.find(x => x.id === a.id);
           if (!o) return;
@@ -3799,6 +4126,7 @@ function createRunner(host) {
     let id = "";
     edit(state => {
       if (state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
+      economy.pay(economy.settings?.build, "addWorkflow: building an agent factory");
       id = uid(state, "workflow");
       state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
       overrides.set(id, workflow);
@@ -3815,9 +4143,12 @@ function createRunner(host) {
   }
   const status = id => {
     const s = runs.get(String(id));
-    return { running: !!s?.run, queued: s?.queue.length || 0, until: s?.run?.until ?? null, target: s?.run?.target ?? "" };
+    const f = economy.snapshot(host.model.byId.get(String(id))?.kind === "agent" ? [host.model.byId.get(String(id))] : [])?.factories[String(id)];
+    return { running: !!s?.run, queued: s?.queue.length || 0, until: s?.run?.until ?? null, target: s?.run?.target ?? "",
+      stalled: !!f?.stalled, broken: economy.broken, today: f?.today ?? 0, maxDailyAic: f?.maxDailyAic ?? null, maxAic: f?.maxAic ?? null };
   };
-  return { tick, set, add, dispatch, status, withOverrides, carry };
+  const snapshot = () => economy.snapshot(agents());
+  return { tick, set, add, dispatch, status, withOverrides, carry, economy: snapshot };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
@@ -3838,12 +4169,13 @@ const BUILTIN = require("./scripts.js");
 const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
 const { createRunner } = require("./workflow.js");
+const { defineEconomy, createEconomy } = require("./economy.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
 const games = new WeakSet();
-const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map"];
-const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map"];
+const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map", "economy"];
+const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map", "economy"];
 
 function scriptOf(name, value) {
   if (typeof value === "function") return Object.freeze({ name, run: value, on: Object.freeze({}) });
@@ -3886,9 +4218,10 @@ function compileGame(def = {}) {
   const systems = def.systems ?? [];
   if (!Array.isArray(systems) || !systems.every(s => typeof s === "function")) fail("game.systems must be an array of functions (world, dt)");
   const map = def.map == null ? null : defineMap(def.map);
+  const economy = defineEconomy(def.economy);
   // Read-only views: a game handed to a deck must not be a way to slip a script in after validation.
   const game = Object.freeze({
-    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, systems: Object.freeze([...systems]),
+    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, economy, systems: Object.freeze([...systems]),
     scripts: Object.freeze({ get: name => scripts.get(name), has: name => scripts.has(name), names: () => [...scripts.keys()] }),
     cast: Object.freeze({ get: id => cast.get(id), has: id => cast.has(id) }),
   });
@@ -3919,8 +4252,9 @@ function registerGame(id, definition) {
 
 /**
  * Validates a game: a game id (see CracktroCity.games: a built-in game or one registered by a game file), or data
- * options { game, seed, step, speed, cast, defaultScript, map } where game is the id (default "town"), cast maps
- * person ids to script names and defaultScript names the script everyone else runs. Options are data only: scripts
+ * options { game, seed, step, speed, cast, defaultScript, map, economy } where game is the id (default "town"), cast
+ * maps person ids to script names, defaultScript names the script everyone else runs and economy sets the AI
+ * Credits budget (see defineEconomy; false turns it off). Options are data only: scripts
  * and systems come from the engine or a game file, never from options. A person runs person.script, else
  * cast[person.id], else defaultScript. Returns a frozen game that createWorld() and view({ game }) accept.
  */
@@ -4221,9 +4555,12 @@ function createWorld(state, gameInput) {
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
     workflowStatus: id => workflows.status(id),
+    economy: () => workflows.economy(),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
-  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on });
+  // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
+  const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
+  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy });
   for (const p of model.people) spawn(p);
   return world;
 }

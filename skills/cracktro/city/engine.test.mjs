@@ -250,7 +250,7 @@ test("scripts address buildings by GitHub reference", () => {
 });
 
 test("workflows validate their trigger, tools and safe outputs and export gh-aw markdown", () => {
-  assert.deepEqual({ ...C.defineWorkflow() }, { on: "workflow_dispatch", tools: [], outputs: ["add-comment"], prompt: "" });
+  assert.deepEqual({ ...C.defineWorkflow() }, { on: "workflow_dispatch", tools: [], outputs: ["add-comment"], prompt: "", maxAic: null, maxDailyAic: null });
   const wf = C.defineWorkflow({ on: "issues", tools: ["github", "github"], outputs: ["add-labels", "add-comment"], prompt: "  Triage it.  " });
   assert.deepEqual(wf.tools, ["github"]);
   assert.equal(wf.prompt, "Triage it.");
@@ -273,7 +273,7 @@ test("agentic workflows run on their trigger and their safe outputs edit the cit
   const world = C.createWorld(state({ agents: [
     { id: "triage", name: "Triage", engine: "copilot", workflow: { on: "issues", tools: ["github"], outputs: ["add-labels", "add-comment", "create-pull-request"] } },
     { id: "closer", name: "Closer", engine: "claude", workflow: { on: "issue_comment", outputs: ["close-issue"] } },
-  ] }), { seed: 3 });
+  ] }), { seed: 3, economy: false });
   const seen = [];
   for (const name of ["workflow:triggered", "workflow:output", "workflow:completed"]) world.on(name, e => seen.push([name, e.id || e.agent, e.output || e.trigger || ""]));
   world.update({ ...C.toState(world.model), issues: [...C.toState(world.model).issues, { id: "bug" }] });
@@ -289,8 +289,87 @@ test("agentic workflows run on their trigger and their safe outputs edit the cit
   assert.ok(m.events.some(e => /Triage/.test(e.text)), "runs reach the advisor ticker");
 });
 
+test("the AI Credits cost model matches the gh-aw run distribution", () => {
+  // mulberry32: a seeded rng independent of the engine's.
+  let seed = 7;
+  const rng = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = weights => { let u = rng(); for (const [k, w] of Object.entries(weights)) if ((u -= w) < 0) return k; return Object.keys(weights).at(-1); };
+  // The gh-aw engine and trigger mix (Oct-Nov 2026): median 3.78 AIC, p90 13.7, 14% failed runs.
+  const engines = { copilot: 0.68, codex: 0.16, pi: 0.1, claude: 0.06 }, triggers = { pull_request: 0.66, schedule: 0.17, workflow_dispatch: 0.14, issues: 0.03 };
+  const runs = [];
+  for (let i = 0; i < 1000; i++) {
+    const agent = { id: `w${i}`, engine: pick(engines), workflow: { on: pick(triggers), tools: Array(Math.floor(rng() * 3)).fill("github") } };
+    for (let j = 0; j < 5; j++) runs.push(C.sampleRun(agent, rng));
+  }
+  const aic = runs.map(r => r.aic).sort((a, b) => a - b), q = p => aic[Math.floor(p * aic.length)];
+  assert.ok(q(0.5) > 3 && q(0.5) < 5, `median ${q(0.5)}`);
+  assert.ok(q(0.9) > 10 && q(0.9) < 19, `p90 ${q(0.9)}`);
+  const failed = runs.filter(r => r.failed).length / runs.length;
+  assert.ok(failed > 0.11 && failed < 0.17, `failure rate ${failed}`);
+});
+
+test("agent factories stall at max-daily-ai-credits and resume the next game day", () => {
+  const world = C.createWorld(state({ agents: [{ id: "t", name: "T", engine: "copilot", workflow: { on: "issues", outputs: ["add-labels"], maxDailyAic: 0.01 } }] }), { seed: 1 });
+  world.update({ ...C.toState(world.model), issues: [...C.toState(world.model).issues, { id: "a" }, { id: "b" }] });
+  run(world, 5);
+  assert.deepEqual([world.workflowStatus("t").stalled, world.workflowStatus("t").queued], [true, 1], "the second issue waits for tomorrow");
+  assert.equal(world.dispatch("t"), true, "a manual dispatch skips the daily guardrail, as in gh-aw");
+  run(world, 5);
+  assert.equal(world.economy().factories.t.runs, 2);
+  run(world, 15);
+  const e = world.economy();
+  assert.deepEqual([e.day, e.factories.t.runs, e.factories.t.stalled], [2, 3, false]);
+  assert.ok(e.value >= 2 && e.wallet < e.budget, "runs cost AIC and adopted labels earn Value");
+});
+
+test("max-ai-credits fails a run, and an empty budget breaks every factory until next month", () => {
+  let world = C.createWorld(state({ agents: [{ id: "x", name: "X", engine: "claude", workflow: { outputs: ["create-issue"], maxAic: 0.01 } }] }), { seed: 1 });
+  const issues = world.model.entities.filter(e => e.kind === "issue").length;
+  world.dispatch("x");
+  run(world, 6);
+  assert.equal(world.model.byId.get("x").state, "failure");
+  assert.equal(world.economy().factories.x.spent, 0.01, "the firewall stops the run at its cap");
+  assert.equal(world.model.entities.filter(e => e.kind === "issue").length, issues, "a failed run delivers nothing");
+
+  world = C.createWorld(state({ agents: [{ id: "x", name: "X", engine: "copilot" }] }), { seed: 1, economy: { budget: 0.01, build: 0 } });
+  const seen = [];
+  for (const type of ["economy:broken", "economy:month"]) world.on(type, () => seen.push(type));
+  world.dispatch("x");
+  run(world, 6);
+  assert.equal(world.economy().broken, true);
+  assert.equal(world.dispatch("x"), false, "a broken city cannot run its factories");
+  assert.equal(world.model.byId.get("x").state, "failure");
+  run(world, C.economy.dayLength * C.economy.days);
+  assert.deepEqual([world.economy().broken, world.economy().month, world.model.byId.get("x").state], [false, 2, "idle"], "the next month refills the budget");
+  assert.deepEqual(seen, ["economy:broken", "economy:month"]);
+});
+
+test("adopted agent outputs earn Value, building factories costs AIC and economy settings are validated", () => {
+  const world = C.createWorld(state({ agents: [{ id: "p", name: "P", engine: "copilot", workflow: { outputs: ["add-labels", "create-pull-request"] } }] }), { seed: 1 });
+  world.dispatch("p", "i1");
+  run(world, 70);
+  const pr = world.model.entities.find(e => e.kind === "pull" && e.labels?.includes("agentic-workflow")) || world.model.entities.find(e => e.kind === "pull" && e.id !== "p1");
+  assert.ok(["merged", "closed"].includes(pr.state), "maintainers decide on the agent's pull request");
+  assert.equal(world.economy().value, pr.state === "merged" ? 11 : 1);
+  const again = C.createWorld(state({ agents: [{ id: "p", name: "P", engine: "copilot", workflow: { outputs: ["add-labels", "create-pull-request"] } }] }), { seed: 1 });
+  again.dispatch("p", "i1");
+  run(again, 70);
+  assert.deepEqual(again.economy(), world.economy(), "the same seed spends and earns the same");
+
+  const before = world.economy().wallet;
+  world.addWorkflow({}, {});
+  assert.equal(world.economy().wallet, before - C.economy.defaults.build);
+  const poor = C.createWorld(state(), { economy: { budget: 5 } });
+  assert.throws(() => poor.addWorkflow({}, {}), /costs 10 AIC; only 5 AIC left/);
+  assert.equal(C.createWorld(state(), { economy: false }).economy(), null);
+  assert.throws(() => C.createWorld(state(), { economy: { coins: 1 } }), /not an economy option/);
+  assert.throws(() => C.defineWorkflow({ maxDailyAic: -1 }), /positive number of AI Credits/);
+  const md = C.toMarkdown(C.createWorld(state({ agents: [{ id: "a", name: "A", engine: "copilot", workflow: { maxAic: 50, maxDailyAic: 200 } }] }), { economy: false }).model.byId.get("a"));
+  assert.match(md, /^max-ai-credits: 50\nmax-daily-ai-credits: 200$/m);
+});
+
 test("workflow edits survive data updates, and new workflows can be added and dispatched", () => {
-  const world = C.createWorld(state({ agents: [{ id: "a", name: "A", engine: "copilot" }] }), { seed: 1 });
+  const world = C.createWorld(state({ agents: [{ id: "a", name: "A", engine: "copilot" }] }), { seed: 1, economy: false });
   assert.equal(world.model.byId.get("a").workflow.on, "workflow_dispatch", "agents default to a manual workflow");
   const before = world.version;
   world.setWorkflow("a", { on: "schedule", outputs: ["create-issue"] });

@@ -616,12 +616,20 @@ function view(container, input, options = {}) {
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     return s;
   }
-  function refreshHud() {
-    const T = theme || readTheme(), s = summarize(model), hall = model.branch;
-    title.replaceChildren(h("span", {}, model.name),
-      h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
-        `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
-    const chip = (icon, color, value, text) => h("span", { class: "ccity-chip", role: "listitem" }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
+  const chip = (icon, color, value, text, title) => h("span", { class: "ccity-chip", role: "listitem", ...(title ? { title } : {}) }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
+  // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
+  function economyChips(T) {
+    const e = world.economy?.();
+    if (!e) return [];
+    const low = e.broken || e.wallet < e.budget * 0.1, stalled = Object.values(e.factories).filter(f => f.stalled).length;
+    return [
+      chip("credit-card", hex(low ? T.fail : T.accent), `${e.broken ? "! " : ""}${Math.floor(e.wallet)}/${e.budget}`, e.broken ? "AIC: broken" : `AIC${stalled ? ` (${stalled} stalled)` : ""}`,
+        `AI Credits left this month (1 AIC = $0.01)${e.broken ? ": the budget ran out, every agent factory is broken until next month" : ""}`),
+      chip("calendar", hex(T.idle), `${e.day}/${e.days}`, `month ${e.month}`, `Game day ${e.day} of ${e.days} (a day is ${e.dayLength} s); the budget refills each month`),
+      chip("trophy", hex(T.done), e.value, "value", "Value: coins earned by adopted agent outputs"),
+    ];
+  }
+  function refreshStats(T = theme || readTheme(), s = summarize(model)) {
     stats.replaceChildren(
       chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
       chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
@@ -629,7 +637,15 @@ function view(container, input, options = {}) {
       chip("sync", hex(T.run), s.running, "builds running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
-      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"));
+      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"),
+      ...economyChips(T));
+  }
+  function refreshHud() {
+    const T = theme || readTheme(), s = summarize(model), hall = model.branch;
+    title.replaceChildren(h("span", {}, model.name),
+      h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
+        `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
+    refreshStats(T, s);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
@@ -793,7 +809,8 @@ function view(container, input, options = {}) {
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   if (editor) button("+ Workflow", "Build a new agentic workflow", () => {
-    const id = world.addWorkflow({}, {});
+    let id;
+    try { id = world.addWorkflow({}, {}); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); return; }
     sync(); select(id, true); editor.open(id);
     options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
   });
@@ -927,6 +944,9 @@ function view(container, input, options = {}) {
     return api;
   }
   const unsync = world.on("model:changed", sync);
+  // Charges, refills and adoptions change the AI Credits chips without always changing the model.
+  const unecon = ["economy:charged", "economy:value", "economy:day", "economy:month", "economy:stalled", "economy:broken"]
+    .map(type => world.on(type, () => { if (!destroyed) refreshStats(); }));
   const api = {
     el: host,
     get model() { return model; },
@@ -963,7 +983,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      editor?.close(); fullscreen(false); destroyed = true; unsync(); observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); fullscreen(false); destroyed = true; unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },

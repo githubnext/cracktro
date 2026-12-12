@@ -95,7 +95,7 @@ function createServer(data, gameInput, options = {}) {
       return [n.id, JSON.stringify(rec), rec];
     });
   }
-  function delta(w, npcs) {
+  function delta(w, npcs, economy = JSON.stringify(world.economy())) {
     const full = w.sent === 0, out = { revision, ack: clients.get(w.client)?.ack ?? 0, time: world.time, frame: world.frame };
     let changed = full || out.ack !== w.ack;
     if (full) Object.assign(out, { full: true, game: game.id, map, step: game.step, interval });
@@ -107,6 +107,8 @@ function createServer(data, gameInput, options = {}) {
       if (removed.length) out.removed = removed;
       changed = changed || list.length > 0 || removed.length > 0;
     }
+    // The AI Credits economy is small and changes with runs and days: resend it whole when it differs.
+    if (full || economy !== w.economy) { out.economy = JSON.parse(economy); w.economy = economy; changed = true; }
     const moved = [], gone = [], seen = new Set();
     for (const [id, json, rec] of npcs) { seen.add(id); if (w.npcs.get(id) !== json) { w.npcs.set(id, json); moved.push(rec); } }
     for (const id of [...w.npcs.keys()]) if (!seen.has(id)) { w.npcs.delete(id); gone.push(id); }
@@ -124,10 +126,10 @@ function createServer(data, gameInput, options = {}) {
   /** Sends every watcher with credit what changed since its last delta. */
   function flush() {
     if (!watchers.size) { tombstones.clear(); return; }
-    const npcs = npcRecords();
+    const npcs = npcRecords(), economy = JSON.stringify(world.economy());
     let oldest = revision;
     for (const w of watchers) {
-      if (w.credit > 0) { const d = delta(w, npcs); if (d) { w.credit--; w.send(d); } }
+      if (w.credit > 0) { const d = delta(w, npcs, economy); if (d) { w.credit--; w.send(d); } }
       if (w.sent) oldest = Math.min(oldest, w.sent);
     }
     for (const [key, rev] of tombstones) if (rev <= oldest) tombstones.delete(key);

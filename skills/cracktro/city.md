@@ -92,6 +92,8 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 | `tools` (up to 6) | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory` |
 | `outputs` (up to 5 safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue` |
 | `prompt` | The markdown body, up to 2,000 characters |
+| `maxAic` | gh-aw `max-ai-credits`: the AI Credits one run may spend (default: the game's) |
+| `maxDailyAic` | gh-aw `max-daily-ai-credits`: the AI Credits one game day of runs may spend (default: the game's) |
 
 The factory's 3D model shows the workflow. The intake on its side carries the
 trigger's Octicon, one roof unit stands for each tool, and one loading dock
@@ -114,15 +116,72 @@ The world simulates the workflows; the semantics are kept simple for now:
 The world adds:
 
 - `setWorkflow(id, spec)`, `addWorkflow(spec, { name, engine })` (returns the
-  new id), `dispatch(id, target)` (queues a manual run) and
-  `workflowStatus(id)` (`{ running, queued, until, target }`).
+  new id; throws when the budget cannot pay the build cost),
+  `dispatch(id, target)` (queues a manual run; `false` when the queue is full
+  or the city is broken) and `workflowStatus(id)` (`{ running, queued, until,
+  target, stalled, broken, today, maxAic, maxDailyAic }`).
+- `economy()`: the [AI Credits economy](#ai-credits-economy) snapshot, or
+  `null` when the game turns it off.
 - `version`, which increments on every data change.
-- The events `workflow:triggered`, `workflow:output`, `workflow:completed` and
-  `workflow:changed`.
+- The events `workflow:triggered`, `workflow:output`, `workflow:completed`
+  (with the run's `aic` and `failed`) and `workflow:changed`, and the economy
+  events `economy:day`, `economy:month`, `economy:charged`, `economy:stalled`,
+  `economy:broken` and `economy:value`.
 
 `CracktroCity.defineWorkflow(spec)` validates a spec, `toMarkdown(agent)`
 exports the gh-aw workflow file, and `toState(model)` turns a model back into
 data.
+
+### AI Credits economy
+
+Every operation costs AI Credits (AIC; 1 AIC = $0.01), the unit gh-aw meters
+agentic workflow runs in. The goal is to earn the most Value without running
+out of budget.
+
+- **Calendar.** A game day lasts 20 seconds of world time (one `schedule`
+  tick) and a month lasts 30 days. The city has one monthly budget (default
+  2,000 AIC) that refills when a month starts.
+- **Run cost.** Each run samples its cost from a model fitted to real gh-aw
+  runs (github/gh-aw, Oct-Nov 2026: median 3.8 AIC, p90 13.7, p99 58, mean
+  7.8). The cost is log-normal around an engine median (`copilot` 4, `claude`
+  9, `codex` 4.1, `pi` 1.95), grows about 16% per tool, and has a fixed offset
+  per factory. Its spread depends on the trigger: event runs are steady,
+  `workflow_dispatch` varies more and `schedule` the most. 14% of runs fail,
+  cost about a third and deliver nothing. `CracktroCity.sampleRun(agent, rng,
+  trigger)` draws one run, and `CracktroCity.economy.cost` holds the model.
+- **Guardrails.** `maxAic` (`max-ai-credits`, default 100) stops a run at that
+  cost, and the run fails. `maxDailyAic` (`max-daily-ai-credits`, default 60)
+  stalls a factory once its runs today reach the cap. Event runs wait in the
+  queue until the next day. As in gh-aw, a manual dispatch skips the daily
+  guardrail.
+- **Broken.** When the monthly budget runs out, every agent factory fails and
+  stays broken until the next month: queued runs are dropped, triggers and
+  dispatches are refused, and a run that outspends the budget fails. Building
+  a factory with `addWorkflow` (or **+ Workflow**) costs 10 AIC.
+- **Value.** Following gh-aw operational value, only delivered effects that
+  people adopt count. Value acts as the game's coins and score:
+
+  | Safe output | Value | Adopted | Decided after |
+  | --- | --- | --- | --- |
+  | `add-comment` | 1 | 97% | at once |
+  | `add-labels` | 1 | 99% | at once |
+  | `close-issue` | 3 | 90% | at once |
+  | `create-issue` | 4 | 14% (closed as completed) | median 0.16 game hours |
+  | `create-pull-request` | 10 | 79% (merged) | median 2 game hours |
+
+  An agent's pull request is merged or closed, and its issue closed, when the
+  maintainers decide. Rates and lags come from gh-aw's agent pull requests and
+  issues; a game hour is 1/24 of a game day, and decisions come within 3 days.
+
+The economy uses its own seeded generator, so the same seed spends and earns
+the same, and turning it off does not change NPCs. The game option `economy`
+takes `{ budget, maxAic, maxDailyAic, build }` in AIC, or `false` for free
+runs that never fail. `world.economy()` returns `{ day, month, days,
+dayLength, budget, wallet, spent, value, runs, failures, broken, pending,
+factories }`, where `factories` maps each agent id to `{ today, maxAic,
+maxDailyAic, spent, value, runs, stalled }`. The HUD shows the budget left,
+the day and the Value, and connected clients mirror the server's economy as
+`client.economy()`.
 
 ### Crafting table
 
@@ -133,8 +192,11 @@ markdown body prompt, and `safe-outputs:`. Groups, blocks and the recipe line
 use the gh-aw frontmatter keys (for example `safe-outputs: create-issue`), so
 the table reads like the workflow file it exports. Click or drag a block into
 the grid to add it, and click or drag it back to remove it.
-Picking another trigger swaps it. The result slot runs the workflow, the
-footer copies the gh-aw markdown, and `Escape` closes the table.
+Picking another trigger swaps it. The `max-ai-credits` and
+`max-daily-ai-credits` fields set the guardrails (empty uses the game's
+default), and the status shows today's spend and whether the factory is
+stalled or broken. The result slot runs the workflow, the footer copies the
+gh-aw markdown, and `Escape` closes the table.
 
 The table edits a local world, so a viewer drawing a connected client replica
 has no crafting table. It uses the viewer's theme tokens. Richer ingredients such as RAG join
@@ -183,7 +245,8 @@ the `INGREDIENTS` list in `engine/city/editor.js`.
   them to the viewer. Give it either `data` or `world`.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
   `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`,
-  `defineWorkflow`, `toMarkdown` and `toState`.
+  `defineWorkflow`, `toMarkdown`, `toState`, `defineEconomy` and `sampleRun`.
+  `CracktroCity.economy` holds the cost and value models and the defaults.
   `CracktroCity.games` lists the defined game ids, `registerGame` adds one
   from a [game file](#game-files), and
   `CracktroCity.scripts` lists the built-in script names.
@@ -318,6 +381,7 @@ is either an id or an object of data options:
 | `cast` | Person id to script name |
 | `defaultScript` | Script for everyone else (default: the game's) |
 | `map` | A [map](#maps) |
+| `economy` | [AI Credits economy](#ai-credits-economy) settings `{ budget, maxAic, maxDailyAic, build }`, or `false` to turn it off |
 
 The built-in games are:
 
@@ -575,6 +639,7 @@ CommonJS with relative `require`s only:
 | `layout.js` | Lots, blocks, roads and routing |
 | `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts, built-in games and the game-file registry (`registerGame`) |
 | `workflow.js` | Agentic workflow specs, gh-aw export and the workflow simulation |
+| `economy.js` | AI Credits economy: the gh-aw cost model, calendar, budget, guardrails and adoption Value |
 | `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
 | `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |

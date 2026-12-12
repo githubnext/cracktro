@@ -1,5 +1,5 @@
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld, defineWorkflow, toMarkdown, toState) and the networked server and client (createServer,
+// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineEconomy, sampleRun) and the networked server and client (createServer,
 // connect, worker, and the room bridge hostRoom and roomEndpoint) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and
 // spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
@@ -7,6 +7,7 @@
 
 const { HALL, ENGINES, AVATARS, TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 const { defineWorkflow, toMarkdown, toState } = require("./workflow.js");
+const { COST, VALUE, DEFAULTS, DAY, DAYS, defineEconomy, sampleRun } = require("./economy.js");
 const { normalize, summarize } = require("./model.js");
 const { layout, route } = require("./layout.js");
 const { defineMap, mapInput } = require("./map.js");
@@ -26,6 +27,7 @@ const api = {
   normalize, layout, route, summarize, view, slide,
   defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
+  defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),

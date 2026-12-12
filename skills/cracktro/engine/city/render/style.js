@@ -54,7 +54,7 @@ const CSS = `
 .ccity-wf-over{outline:2px dashed var(--_cc-accent);outline-offset:3px;border-radius:12px}
 .ccity-wf-book{padding:10px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}
 .ccity-wf-prompt{width:100%;resize:vertical;min-height:58px;padding:8px 10px;font:12px/1.45 var(--mono,ui-monospace,monospace);color:var(--_cc-fg);background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px}
-.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}
+.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-caps{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}.ccity-wf-caps[hidden]{display:none}.ccity-wf-caps label{display:inline-flex;align-items:center;gap:6px}.ccity-wf-cap{width:6em;font:inherit;padding:2px 6px;color:inherit;background:transparent;border:1px solid var(--_cc-muted);border-radius:6px}.ccity-wf-status{color:var(--_cc-muted)}
 .ccity-wf-preview summary{cursor:pointer;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf-md{margin:6px 0 0;padding:10px;max-height:220px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-well);border:1px solid var(--_cc-line);border-radius:8px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
