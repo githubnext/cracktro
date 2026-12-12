@@ -6,7 +6,8 @@
 // count and the GitHub handles and avatars of recent arrivals. A linked presenter or audience window opens and closes the same dialog. A window on the
 // loopback preview without the token still shows the pill and count ("locked"); its dialog explains how to get the
 // presenter link. Elsewhere (Pages, PDF) nothing is shown and state() stays null. Handles are participant input:
-// they only ever reach the DOM as text, and avatars load only from avatars.githubusercontent.com.
+// they only ever reach the DOM as text, and avatars load only from avatars.githubusercontent.com or, for the anonymous
+// names mona and ducky, from this engine's assets/avatars.
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -21,6 +22,8 @@
   const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
   const SVG = "http://www.w3.org/2000/svg";
   const AVATARS = "https://avatars.githubusercontent.com/";
+  const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
+  const MASCOTS = ["mona", "ducky"];
   const doc = root.document;
 
   const CSS = `
@@ -346,11 +349,14 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     view.note.textContent = status === "live" ? "" : "Reconnecting to the room server…";
   }
 
+  function mascot(name) {
+    try { return MASCOTS.includes(name) ? new URL(`assets/avatars/${name}.jpg`, SELF_URL || doc.baseURI).href : null; } catch { return null; }
+  }
+
   function chip(p) {
-    const face = typeof p.avatar === "string" && p.avatar.startsWith(AVATARS)
-      ? el("img", { src: p.avatar, alt: "", width: "24", height: "24", loading: "lazy", referrerpolicy: "no-referrer" })
-      : null;
-    return el("li", {}, face, `@${p.login}`);
+    const src = p.anonymous ? mascot(p.login) : typeof p.avatar === "string" && p.avatar.startsWith(AVATARS) ? p.avatar : null;
+    const face = src ? el("img", { src, alt: "", width: "24", height: "24", loading: "lazy", referrerpolicy: "no-referrer" }) : null;
+    return el("li", {}, face, p.anonymous ? p.login.charAt(0).toUpperCase() + p.login.slice(1) : `@${p.login}`);
   }
 
   /** Opens the join dialog (QR code, URL, join code, who joined); a linked window opens it too. */

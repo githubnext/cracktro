@@ -1,7 +1,7 @@
 // Join rate limits on the participant listener (one address gets a small burst, while a --room-url tunnel, where every
 // phone arrives from loopback, falls back to the room-wide limit only), the typed join code and its wrong-guess budget,
 // the preview's token-free room status, kicking, GitHub usernames (resolved by the phone or by the gh lookup, never
-// twice in the room), and the room server's lack of file-system access.
+// twice in the room), the anonymous mascot names, and the room server's lack of file-system access.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { request } from "node:http";
@@ -101,6 +101,10 @@ test("the preview's room status needs no token and carries no secrets", async ()
     assert.deepEqual(await status.json(), { room: true, count: 0 });
     assert.equal((await fetch(new URL("state", api))).status, 401);
     assert.equal((await fetch(new URL("status", api), { method: "POST" })).status, 401);
+    const mona = await fetch(new URL("/avatars/mona.jpg", `http://127.0.0.1:${preview.room.server.address().port}/`));
+    assert.equal(mona.status, 200);
+    assert.equal(mona.headers.get("content-type"), "image/jpeg");
+    assert.deepEqual(Buffer.from(await mona.arrayBuffer()), readFileSync(new URL("../engine/assets/avatars/mona.jpg", import.meta.url)));
   } finally {
     preview.server.close();
   }
@@ -159,6 +163,25 @@ test("participants join with a GitHub username, resolved by the phone or the gh 
     await failWith(503, offline.join({ key: offline.joinKey(), login: "octocat" }, null), /GitHub username/);
   } finally {
     offline.close();
+  }
+});
+
+test("anyone may join as mona or ducky, any number of times, without a GitHub lookup", async () => {
+  const asked = [];
+  let t = 0;
+  const room = createRoom({ join: "http://192.0.2.1:4330/", now: () => (t += 60_000), lookup: async login => { asked.push(login); return null; } });
+  try {
+    const key = room.joinKey();
+    const first = await room.join({ key, login: "Mona" }, null);
+    assert.deepEqual([first.login, first.avatar, first.anonymous], ["mona", null, true]);
+    await room.join({ key, login: "@mona" }, null);
+    await room.join({ key, login: "DUCKY", resolved: true }, null);
+    await room.join({ key, login: "ada", resolved: true }, null);
+    assert.deepEqual(asked, [], "anonymous names are never looked up");
+    assert.deepEqual(room.state().participants.map(p => [p.login, p.avatar, p.anonymous]), [
+      ["mona", null, true], ["mona", null, true], ["ducky", null, true], ["ada", "https://avatars.githubusercontent.com/ada?s=96", false]]);
+  } finally {
+    room.close();
   }
 });
 

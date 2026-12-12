@@ -62,8 +62,16 @@ kicked.
    and these lookups share a room-wide budget (a burst of 30, then 2/s).
    Without a working `gh`, such joins get 503 and the phone asks to try again.
 
+To stay anonymous, a participant enters `mona` or `ducky` (any case) instead.
+These names skip both lookups, any number of people can use them at once, and
+they show as "Mona" or "Ducky" with the mascot from `engine/assets/avatars/`:
+the deck loads it beside `engine/room.js`, and phones load it from the room
+server at `/avatars/<name>.jpg` (`serve.mjs` reads the files and passes them
+in). Their `avatar` is `null` and `anonymous` is `true`. The GitHub accounts
+named mona and ducky can only join anonymously.
+
 `POST /api/join` takes `{ key | code, login, resolved? }` and returns
-`{ token, id, login, avatar }`. Usernames are self-declared, not
+`{ token, id, login, avatar, anonymous }`. Usernames are self-declared, not
 authenticated: anyone with the join key or code can claim any username that is
 not already in the room. The presenter can kick an impostor.
 
@@ -101,8 +109,9 @@ Clicking the pill opens the join dialog, which shows:
 - the join URL and the 6-character join code (grouped, as in "K7P 4QX"), as
   text;
 - the joined count and the cap;
-- the 24 most recent arrivals, newest first, as GitHub avatars and `@handles`
-  (handles are always inserted as text);
+- the 24 most recent arrivals, newest first, as GitHub avatars and `@handles`,
+  or the Mona and Ducky mascots for anonymous participants (handles are always
+  inserted as text);
 - **New join code**, which rotates the join key and code. People already in
   the room stay in; the old code and QR code stop working at once;
 - **Close**. Esc and a click on the backdrop also close the dialog.
@@ -130,7 +139,7 @@ The presenter view has this shape:
 ```js
 { version, max, count,
   join: { url, base, key, code, paused, qr: { size, path } },
-  participants: [{ id, login, avatar, score }],   // avatar: https://avatars.githubusercontent.com/<login>?s=96
+  participants: [{ id, login, avatar, anonymous, score }],   // avatar: https://avatars.githubusercontent.com/<login>?s=96, null when anonymous
   poll }                      // the current poll with its live counts, or null
 ```
 
@@ -192,7 +201,7 @@ Commands are idempotent, so both windows can send the same one:
   (1-39 letters, digits or single inner hyphens; a leading `@` is dropped), so
   no other text from phones reaches the deck. Avatar URLs are built by the
   server from the validated login, never taken from phones. Duplicate
-  usernames are refused.
+  usernames are refused, except the anonymous `mona` and `ducky`.
 - **GitHub.** Phones contact `api.github.com` and
   `avatars.githubusercontent.com` directly (without credentials or a
   `Referer`), so GitHub sees their addresses. The deck loads avatars from
@@ -241,5 +250,6 @@ The browser test serves `room/examples/` with `--room` and checks:
 (automatic rotation, the pause and resuming on **New join code**) and the
 token-free status endpoint. It also checks GitHub usernames (resolved by the
 phone or by the lookup, organizations and unknown users refused, duplicates
-refused before any lookup), that a kicked phone can't join again, and that `room/server.mjs` and everything it imports never touch the
+refused before any lookup), anonymous `mona` and `ducky` joins (never looked
+up, any number of times, mascot served to phones), that a kicked phone can't join again, and that `room/server.mjs` and everything it imports never touch the
 file system.

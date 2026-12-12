@@ -92,6 +92,9 @@ function phone() {
   const KEY = "cracktro.room.key", TOKEN = "cracktro.room.token";
   const MARKS = ["▲", "◆", "●", "■", "★", "⬟"];
   const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+  // Anonymous names (room/server.mjs ANONYMOUS): no GitHub lookup, shown with the room's mascot image.
+  const ANONYMOUS = ["mona", "ducky"];
+  const display = you => (you.anonymous ? you.login.charAt(0).toUpperCase() + you.login.slice(1) : `@${you.login}`);
   const app = document.getElementById("app");
   const store = {
     get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -149,9 +152,9 @@ function phone() {
   }
 
   function avatar(you) {
-    return typeof you.avatar === "string" && you.avatar.startsWith("https://avatars.githubusercontent.com/")
-      ? el("img", { class: "avatar", src: you.avatar, alt: "", width: 48, height: 48, referrerpolicy: "no-referrer" })
-      : null;
+    const src = you.anonymous ? (ANONYMOUS.includes(you.login) ? `/avatars/${you.login}.jpg` : null)
+      : typeof you.avatar === "string" && you.avatar.startsWith("https://avatars.githubusercontent.com/") ? you.avatar : null;
+    return src ? el("img", { class: "avatar", src, alt: "", width: 48, height: 48, referrerpolicy: "no-referrer" }) : null;
   }
 
   function joinScreen(message) {
@@ -177,7 +180,8 @@ function phone() {
           try {
             const typed = login.value.trim().replace(/^@/, "");
             if (!LOGIN.test(typed)) throw new Error("Enter your github.com username (letters, digits and hyphens)");
-            const canonical = await resolveLogin(typed);
+            const anonymous = ANONYMOUS.includes(typed.toLowerCase());
+            const canonical = anonymous ? null : await resolveLogin(typed);
             const who = canonical ? { login: canonical, resolved: true } : { login: typed };
             const joined = await api("/api/join", code ? { code: code.value, ...who } : { key: store.get(KEY), ...who });
             store.set(TOKEN, joined.token);
@@ -197,7 +201,7 @@ function phone() {
     submit);
     app.replaceChildren(
       el("h1", {}, "Join the room"),
-      el("p", { class: "muted" }, "Enter your github.com username. Your handle and avatar show on the big screen."),
+      el("p", { class: "muted" }, "Enter your github.com username. Your handle and avatar show on the big screen. To stay anonymous, enter mona or ducky."),
       message && el("p", { class: "notice error", role: "alert" }, message),
       form,
     );
@@ -266,7 +270,7 @@ function phone() {
   function render() {
     if (!state) return;
     const { you, poll, count } = state;
-    const head = el("div", { class: "bar" }, el("span", { class: "who" }, avatar(you), el("b", {}, `@${you.login}`)), el("span", {}, `${count} in the room · `, el("b", {}, `${you.score}`), " pts"));
+    const head = el("div", { class: "bar" }, el("span", { class: "who" }, avatar(you), el("b", {}, display(you))), el("span", {}, `${count} in the room · `, el("b", {}, `${you.score}`), " pts"));
     const body = [];
     clearInterval(ticker);
     if (!poll) {

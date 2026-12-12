@@ -15,6 +15,11 @@ export const PRESENTER_PREFIX = "/.cracktro/room/api/";
 const POLL_ID = /^[A-Za-z0-9_.-]{1,64}$/;
 /** A github.com username: 1-39 letters, digits or single inner hyphens. */
 export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+/**
+ * Anonymous names: anyone may join as one of the GitHub mascots instead of a username, as many times as they like.
+ * They skip the GitHub lookup and show the mascot (assets/avatars/<name>.jpg) instead of a GitHub avatar.
+ */
+export const ANONYMOUS = Object.freeze(["mona", "ducky"]);
 /** Avatar image for a validated login; phones and the deck load it straight from GitHub. */
 export const avatarURL = login => `https://avatars.githubusercontent.com/${login}?s=96`;
 /**
@@ -115,10 +120,11 @@ function validatePoll(input) {
  * Room state and HTTP handlers, independent of any listener. `join` is the public base URL phones open. `lookup(login)`
  * resolves a GitHub username for phones that could not reach api.github.com themselves (rate limited): it resolves to
  * `{ login, type }` with the canonical login, to null when no such user exists, and rejects when GitHub can't be asked.
- * serve.mjs passes room/github.mjs, which asks `gh api`; without it, such joins get 503.
- * @param {{ join: string, max?: number, now?: () => number, lookup?: ((login: string) => Promise<{ login: string, type?: string } | null>) | null }} options
+ * serve.mjs passes room/github.mjs, which asks `gh api`; without it, such joins get 503. `mascots` maps ANONYMOUS
+ * names to their JPEG bytes, served to phones at /avatars/<name>.jpg (serve.mjs reads them; this server never does).
+ * @param {{ join: string, max?: number, now?: () => number, lookup?: ((login: string) => Promise<{ login: string, type?: string } | null>) | null, mascots?: Record<string, Buffer> }} options
  */
-export function createRoom({ join, max = 500, now = Date.now, lookup = null } = {}) {
+export function createRoom({ join, max = 500, now = Date.now, lookup = null, mascots = {} } = {}) {
   if (!Number.isInteger(max) || max < 1 || max > LIMITS.maxParticipants) {
     throw new Error(`--room-max must be an integer from 1 to ${LIMITS.maxParticipants}`);
   }
@@ -134,6 +140,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null } = 
   const voteLimit = limiter(8, 4, now);
   // server-side GitHub lookups spend the presenter's gh quota: room-wide budget, cached and coalesced per login
   const lookupLimit = bucket(30, 2, now), lookups = new Map();
+  const mascotFiles = new Map(ANONYMOUS.filter(name => Buffer.isBuffer(mascots[name])).map(name => [`/avatars/${name}.jpg`, mascots[name]]));
 
   const joinURL = () => `${join}#k=${joinKey}`;
   const info = () => {
@@ -155,7 +162,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null } = 
     const p = poll();
     return {
       version, max, count: participants.size, join: info(),
-      participants: [...participants.values()].map(({ id, login, avatar, score }) => ({ id, login, avatar, score })),
+      participants: [...participants.values()].map(({ id, login, avatar, anonymous, score }) => ({ id, login, avatar, anonymous, score })),
       poll: p && {
         id: p.id, kind: p.kind, question: p.question, choices: p.choices, correct: p.correct, seconds: p.seconds,
         lock: p.lock, state: p.state, remaining: remaining(p), counts: counts(p),
@@ -178,7 +185,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null } = 
   }
   const participantView = (who, shared = participantShared()) => {
     const vote = shared.poll ? polls.get(shared.poll.id).votes.get(who.id) : undefined;
-    return { ...shared, you: { id: who.id, login: who.login, avatar: who.avatar, score: who.score, vote: vote ? vote.choice : null } };
+    return { ...shared, you: { id: who.id, login: who.login, avatar: who.avatar, anonymous: who.anonymous, score: who.score, vote: vote ? vote.choice : null } };
   };
 
   const send = (res, data) => {
@@ -327,7 +334,8 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null } = 
   /**
    * Joins with `key` (from the QR code's link) or a typed `code`, and a GitHub `login`. `resolved: true` says the phone
    * already found the login on api.github.com (it sends the canonical case); otherwise the room asks `lookup`.
-   * Usernames are self-declared, not authenticated, and each may be in the room once. `ip` null: the request came
+   * Usernames are self-declared, not authenticated, and each may be in the room once; ANONYMOUS names (any case) skip
+   * the lookup and may be used by any number of participants. `ip` null: the request came
    * through the --room-url tunnel, whose address is shared by every phone.
    */
   async function joinRoom({ key, code, login, resolved } = {}, ip = "") {
@@ -339,17 +347,22 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null } = 
     let name = normalizeLogin(login);
     if (!name) throw fail(400, "Enter your github.com username (letters, digits and hyphens)");
     if (participants.size >= max) throw fail(503, "The room is full");
-    if (taken(name)) throw fail(409, `@${name} is already in the room`);
-    if (resolved !== true) name = await resolveLogin(name);
-    if (participants.size >= max) throw fail(503, "The room is full");
-    if (taken(name)) throw fail(409, `@${name} is already in the room`);
+    const anonymous = ANONYMOUS.includes(name.toLowerCase());
+    if (anonymous) name = name.toLowerCase();
+    else {
+      if (taken(name)) throw fail(409, `@${name} is already in the room`);
+      if (resolved !== true) name = await resolveLogin(name);
+      if (participants.size >= max) throw fail(503, "The room is full");
+      if (taken(name)) throw fail(409, `@${name} is already in the room`);
+    }
     const token = secret(), who = {
-      id: `p${nextId++}`, login: name, avatar: avatarURL(name), score: 0, token: digest(token).toString("hex"), streams: new Set(),
+      id: `p${nextId++}`, login: name, avatar: anonymous ? null : avatarURL(name), anonymous, score: 0,
+      token: digest(token).toString("hex"), streams: new Set(),
     };
     participants.set(who.id, who);
     byToken.set(who.token, who);
     changed();
-    return { token, id: who.id, login: who.login, avatar: who.avatar };
+    return { token, id: who.id, login: who.login, avatar: who.avatar, anonymous };
   }
   function participantFor(req) {
     const token = bearer(req);
@@ -416,6 +429,11 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null } = 
     try {
       const path = (req.url || "").split("?")[0];
       if (req.method === "GET" || req.method === "HEAD") {
+        const mascot = mascotFiles.get(path);
+        if (mascot) {
+          res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": mascot.length, "Cache-Control": "public, max-age=86400" });
+          return res.end(req.method === "HEAD" ? undefined : mascot);
+        }
         const asset = STATIC.get(path);
         if (asset) {
           const [data, type] = asset;
@@ -542,10 +560,10 @@ export function parseRoomURL(value) {
 /**
  * Starts the participant listener. `tls` holds the PEM certificate and key contents (serve.mjs reads the
  * --room-cert/--room-key files); the room server itself never touches the file system.
- * `lookup` is createRoom's GitHub username lookup.
- * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any }} options
+ * `lookup` and `mascots` are createRoom's GitHub username lookup and anonymous avatars.
+ * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any, mascots?: Record<string, Buffer> }} options
  */
-export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null } = {}) {
+export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null, mascots = {} } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--room-port must be an integer from 0 to 65535");
   if (tls && !(tls.cert && tls.key)) throw new Error("--room-cert and --room-key must be used together");
   const publicURL = url === undefined ? undefined : parseRoomURL(url);
@@ -580,7 +598,7 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
   hosts = new Set([...addresses.map(a => hostPort(a, bound)), `localhost:${bound}`].map(h => h.toLowerCase()));
   if (publicURL) hosts.add(publicURL.host);
   const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
-  room = createRoom({ join, max, lookup });
+  room = createRoom({ join, max, lookup, mascots });
   const close = server.close.bind(server);
   server.close = callback => {
     room.close();

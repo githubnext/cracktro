@@ -59,8 +59,10 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
     assert.equal((await join(base, firstCode.toLowerCase(), "<img src=x onerror=x>", "code")).status, 400, "only GitHub usernames join");
     assert.equal((await join(base, firstCode.toLowerCase(), "grace-h", "code")).status, 200);
     assert.equal((await join(base, firstKey, "ADA")).status, 409, "a username joins once");
-    await until(`document.querySelector(".crr-pill").textContent === "2 joined"`, "two participants");
-    assert.match(await evaluate(`document.querySelector(".crr-pill").getAttribute("aria-label")`), /2 people joined\. Open the join dialog/);
+    assert.equal((await join(base, firstKey, "ducky")).status, 200);
+    assert.equal((await join(base, firstKey, "Ducky")).status, 200, "anonymous names join any number of times");
+    await until(`document.querySelector(".crr-pill").textContent === "4 joined"`, "four participants");
+    assert.match(await evaluate(`document.querySelector(".crr-pill").getAttribute("aria-label")`), /4 people joined\. Open the join dialog/);
 
     await evaluate(`document.querySelector(".crr-pill").click()`);
     assert.equal(await evaluate(`document.querySelector("dialog.crr-join").open`), true);
@@ -70,8 +72,10 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
       images: [...d.querySelectorAll(".crr-nicks img")].map(img => img.getAttribute("src")), path: d.querySelector(".crr-qr path").getAttribute("d").length,
       focus: document.activeElement.textContent }; })()`);
     assert.deepEqual(dialog, {
-      title: "Join the room", url: base.replace(/\/$/, ""), code: grouped(firstCode), count: "2people joined (room for 500)",
-      nicks: ["@grace-h", "@Ada"], images: ["https://avatars.githubusercontent.com/grace-h?s=96", "https://avatars.githubusercontent.com/Ada?s=96"], path: dialog.path, focus: "Close",
+      title: "Join the room", url: base.replace(/\/$/, ""), code: grouped(firstCode), count: "4people joined (room for 500)",
+      nicks: ["Ducky", "Ducky", "@grace-h", "@Ada"],
+      images: [...Array(2).fill(new URL("/engine/assets/avatars/ducky.jpg", preview.url).href),
+        "https://avatars.githubusercontent.com/grace-h?s=96", "https://avatars.githubusercontent.com/Ada?s=96"], path: dialog.path, focus: "Close",
     });
     assert.ok(dialog.path > 100, "QR path drawn");
 
@@ -150,7 +154,7 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
         token: sessionStorage.getItem("cracktro.room.host") }; })()`);
       if (locked) break;
     }
-    assert.deepEqual(locked, { text: "2 joined", status: "locked", token: null });
+    assert.deepEqual(locked, { text: "4 joined", status: "locked", token: null });
     assert.deepEqual(await evaluate2(`(() => { CracktroRoom.openJoin(); const d = document.querySelector("dialog.crr-join");
       return { open: d.open, locked: d.classList.contains("crr-locked"), code: d.querySelector(".crr-code").textContent,
         hint: getComputedStyle(d.querySelector(".crr-hint")).display !== "none", qr: getComputedStyle(d.querySelector(".crr-qr")).display }; })()`),
