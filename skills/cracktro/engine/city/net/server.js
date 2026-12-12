@@ -15,7 +15,7 @@ const { COLLECTION, rowsOf, splitRows, dataOf, applyOps, overlay, same, clone } 
 const SERVICE = "cracktro.city.v1.City";
 const METHODS = Object.freeze(["Transact", "Watch"]);
 const WINDOW = 4, MAX_EVENTS = 256, MAX_EVENT_CHARS = 4096, MAX_CLIENT = 64;
-const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency", "queue"];
+const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency", "memory", "queue"];
 const round = v => Math.round(v * 1000) / 1000;
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -124,6 +124,7 @@ function createServer(data, gameInput, options = {}) {
     for (const n of world.npcs) {
       const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
         error: n.error, script: n.script, lot: n.lot, seated: n.seated || null, target: n.target };
+      if (n.carrying) rec.carrying = n.carrying;
       // A person the simulation added (a coding agent) has no row: the record says who it is.
       if (!rows.has(`people/${n.id}`)) Object.assign(rec, { avatar: n.person.avatar, label: n.person.label });
       npcs.set(n.id, { json: JSON.stringify(rec), rec });

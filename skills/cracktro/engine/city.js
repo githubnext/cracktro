@@ -1,6 +1,6 @@
 /* Cracktro repository city: an isometric WebGL "sim city" of one repository's live state, driven by a small game
  * engine. Issues are zoned plots, pull requests are distinctive stackable constructions, Actions runs are factories and
- * agentic workflows are agent factories. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
+ * agentic workflows are farms or agent factories. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
  * the flows of a human/agent process glide along the streets as packets. Pure data and simulation functions
  * (normalize, layout, route, defineMap, defineGame, createWorld) run in Node; view() and slide() need
  * engine/runtime.js and a browser with WebGL. No libraries, no network.
@@ -513,6 +513,8 @@ const STATES = {
   agent: ["idle", "running", "success", "failure"],
   // A dependency's power tower: healthy, outdated (a newer version exists, the tower breaks down) or a Dependabot alert (sparks).
   dependency: ["healthy", "outdated", "alert"],
+  // A repo-memory branch's data center, derived: empty, stored (it holds files) or writing (a workflow using it runs).
+  memory: ["empty", "stored", "writing"],
   queue: ["waiting", "empty"],
   // Derived from a feature's floors (its pull requests), never set in data.
   feature: ["planned", "building", "blocked", "shipped"],
@@ -530,13 +532,13 @@ const AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/d
 const HALL = "branch";
 const KINDS = ["issue", "pull", "run", "agent", "dependency", "queue"];
 // Building kinds that take a lot in another kind's district: a feature building stands with the pull requests.
-const ZONE_OF = { feature: "pull" };
+const ZONE_OF = { feature: "pull", memory: "agent" };
 const zoneOf = kind => ZONE_OF[kind] || kind;
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents; the dependencies'
 // power line runs straight south between runs and agents. Maps may override.
 const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1], dependency: [0, 1], queue: [-1, 0] };
-const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", queue: "Work queue", person: "Person" };
-const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", queue: "crate stack", person: "walker" };
+const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", memory: "Repo memory", queue: "Work queue", person: "Person" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", memory: "data center", queue: "crate stack", person: "walker" };
 const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents", dependency: "Dependencies", queue: "Work queues" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
@@ -551,6 +553,7 @@ const SIGNS = {
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
   "dependency:healthy": ["package", "ok"], "dependency:outdated": ["hourglass", "warn"], "dependency:alert": ["zap", "fail"],
+  "memory:empty": ["database", "idle"], "memory:stored": ["database", "info"], "memory:writing": ["sync", "agent"],
   "queue:waiting": ["stack", "warn"], "queue:empty": ["stack", "idle"],
 };
 // Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
@@ -567,9 +570,10 @@ const TOOLS = {
   github: ["GitHub", "workflow", "idle"], edit: ["Edit files", "pencil", "idle"], bash: ["Bash", "terminal", "idle"],
   "web-fetch": ["Web fetch", "globe", "idle"], "web-search": ["Web search", "search", "idle"],
   "cache-memory": ["Cache memory", "database", "info"], "repo-memory": ["Repo memory", "git-branch", "info"],
+  "comment-memory": ["Comment memory", "comment", "info"],
   playwright: ["Playwright", "browser", "idle"], "agentic-workflows": ["Agentic workflows", "agent", "agent"],
 };
-const OUTPUTS = {
+const AW_OUTPUTS = {
   "create-issue": ["Create issue", "issue-opened", "open"], "add-comment": ["Add comment", "comment", "info"],
   "create-pull-request": ["Create pull request", "git-pull-request", "open"], "add-labels": ["Add labels", "tag", "warn"],
   "close-issue": ["Close issue", "issue-closed", "done"], "update-issue": ["Update issue", "pencil", "warn"],
@@ -580,6 +584,7 @@ const OUTPUTS = {
   "upload-asset": ["Upload asset", "package", "idle"], "missing-tool": ["Report missing tool", "tools", "warn"],
   noop: ["No-op", "circle-slash", "idle"],
 };
+const OUTPUTS = { ...AW_OUTPUTS, enqueue: ["Enqueue work (City only)", "stack", "warn"] };
 // network: allowed ecosystem identifiers and read-only permissions: scopes (gh-aw writes only through safe outputs).
 const NETWORK = {
   defaults: ["Defaults", "globe", "info"], github: ["GitHub", "workflow", "idle"], node: ["Node.js", "package", "ok"],
@@ -596,10 +601,15 @@ const PERMISSIONS = {
 const REACTIONS = { "+1": "\u{1F44D}", "-1": "\u{1F44E}", laugh: "\u{1F604}", confused: "\u{1F615}", heart: "\u2764\uFE0F", hooray: "\u{1F389}", rocket: "\u{1F680}", eyes: "\u{1F440}" };
 for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS]]) for (const [id, [, icon, tone]] of Object.entries(blocks)) SIGNS[`${prefix}:${id}`] = [icon, tone];
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
+// Agentic workflow memory: the tools that keep memory between runs, and the most entries a factory's memory shows.
+const MEMORY_TOOLS = ["cache-memory", "repo-memory", "comment-memory"], MAX_MEMORY = 8;
+// gh-aw repo-memory: the branch a workflow keeps its files on (default memory/default), and a data center's limits.
+const MEMORY_BRANCH = "memory/default", MAX_MEMORY_FILES = 16, MAX_MEMORY_FILE = 4000;
 
 module.exports = {
   STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
-  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, AW_OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  MEMORY_TOOLS, MAX_MEMORY, MEMORY_BRANCH, MAX_MEMORY_FILES, MAX_MEMORY_FILE,
 };
 };
 
@@ -1075,7 +1085,7 @@ const RECIPES = [
   ["Weekly research", "search", "agent", { on: "schedule", tools: ["web-search", "web-fetch", "cache-memory"], outputs: ["create-discussion"], network: ["defaults"],
     stopAfter: "+30d", timeoutMinutes: 30, prompt: "Research the latest news about this project's ecosystem and write a digest." }],
 ];
-const RESET = { engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [], tools: [], outputs: [], prompt: "" };
+const RESET = { engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [], memoryBranch: "", tools: [], outputs: [], prompt: "" };
 const DRAG = "application/x-cracktro-block";
 let editors = 0;
 
@@ -1095,7 +1105,7 @@ const AGENT = {
   lore: (key, about, st) => (key.startsWith("in:") ? "the prompt below the frontmatter" : `${about} \u00B7 ${st.title} tab`),
   needNote: (key, prefix) => (prefix === "in" ? "Every workflow has a prompt: move it to another slot, or edit it below the grid"
     : `Every workflow needs an ${GROUPS[prefix][0]}: block: pick another one from the inventory to swap it`),
-  meta: (a, keyed) => ["Agent factory \u00B7 ", keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`],
+  meta: (a, keyed) => [a.farm ? "Farm \u00B7 " : "Agent factory \u00B7 ", keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`],
   metaTitle: a => ENGINE_NAMES[a.engine],
   counts: wf => ({ craft: wf.tools.length + wf.outputs.length + 2, engine: wf.engine ? 1 : 0, network: wf.network.length, permissions: wf.permissions.length,
     settings: [wf.reaction, wf.stopAfter, wf.timeoutMinutes, wf.maxAic, wf.maxDailyAic].filter(v => v != null && v !== "").length + wf.imports.length }),
@@ -1110,7 +1120,7 @@ const AGENT = {
     return parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)]));
   },
   result: (a, s, line) => ({ oct: "agent", tint: "agent", count: s.queued, running: s.running, title: s.running ? "Running" : "Click to run the crafted workflow",
-    aria: `Crafted agent factory: ${line} ${s.running ? "Running." : "Run it now."}` }),
+    aria: `Crafted ${a.farm ? "farm" : "agent factory"}: ${line} ${s.running ? "Running." : "Run it now."}` }),
   dispatch(world, a) {
     const ok = world.dispatch(a.id);
     return { ok, note: ok ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full" };
@@ -1267,7 +1277,7 @@ function createEditor(env, profile = AGENT) {
   // The job a per-job station crafts: the chosen one while it is still in the workflow, else the first.
   const jobOf = spec => { const all = profile.jobs?.(spec) || []; if (!all.includes(job)) job = all[0] ?? null; return job; };
   const slotKey = st => `${id}|${st.id}${st.perJob ? `|${job}` : ""}`;
-  const fits = (st, key, spec) => !st.available || st.available(key, spec, jobOf(spec));
+  const fits = (st, key, spec) => !(world.live && key === "out:enqueue") && (!st.available || st.available(key, spec, jobOf(spec)));
   function layout(st, spec) {
     const list = st.read(spec, jobOf(spec)), size = Math.max(st.size, Math.ceil(list.length / st.cols) * st.cols);
     const pos = (layouts.get(slotKey(st)) || []).slice(0, size).map(k => (list.includes(k) ? k : null));
@@ -1461,7 +1471,7 @@ function createEditor(env, profile = AGENT) {
       result.replaceChildren(item(r.oct, r.tint), ...(r.count ? [h("span", { class: "ccity-wf-count" }, String(r.count))] : []));
       result.classList.toggle("ccity-wf-running", !!r.running);
       result.title = readOnly ? "Read only" : r.title;
-      result.setAttribute("aria-label", readOnly ? `${profile.kind === "run" ? "Actions workflow" : "Agent factory"}, read only: ${lines[st.id].textContent}` : r.aria);
+      result.setAttribute("aria-label", readOnly ? `${profile.kind === "run" ? "Actions workflow" : e.farm ? "Farm" : "Agent factory"}, read only: ${lines[st.id].textContent}` : r.aria);
     }
     custom.fill(spec, s, tab, doc);
     if (tab === "recipes") recipeList.replaceChildren(...RECIPES.map(([name, oct, tint, recipe], i) => h("button", { type: "button", class: "ccity-wf-card", "data-recipe": String(i), "data-key": `recipe:${i}`,
@@ -2279,7 +2289,7 @@ function layout(model, previous, map, wanted) {
     let block = null;
     for (const ref of refs) {
       const e = resolveRef(model, ref);
-      if (!e || !(KINDS.includes(e.kind) || e.kind === "feature") || floorOf(e) || pinnedIds.has(e.id) || (block && block.kind !== zoneOf(e.kind))) continue;
+      if (!e || !(KINDS.includes(e.kind) || e.kind === "feature" || e.kind === "memory") || floorOf(e) || pinnedIds.has(e.id) || (block && block.kind !== zoneOf(e.kind))) continue;
       if (!block) { block = { kind: zoneOf(e.kind), bx, bz, slots: [null, null, null, null], pinned: true }; blocks.set(key, block); }
       const slot = block.slots.indexOf(null);
       block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
@@ -2424,6 +2434,7 @@ function heightOf(e) {
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "dependency") return 1.05;
+  if (e.kind === "memory") return 0.55;
   if (e.kind === "queue") return 0.14 + 0.23 * Math.min(e.count, 6);
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
   if (e.stack) return e.stack.top;
@@ -2649,10 +2660,10 @@ defs["./model.js"] = function (module, exports, require) {
 
 const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
-const { defineWorkflow } = require("./workflow.js");
+const { defineWorkflow, isFarm, MEMORY_BRANCH_NAME } = require("./workflow.js");
 const { defineActions } = require("./actions.js");
 const { constructionHeight } = require("./architecture.js");
-const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
+const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS, MAX_MEMORY, MEMORY_BRANCH, MAX_MEMORY_FILES, MAX_MEMORY_FILE } = require("./catalog.js");
 
 // Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
 const LOBBY = 0.1;
@@ -2766,10 +2777,15 @@ function normalize(input) {
     const id = idOf(o, `features[${i}]`), where = `feature ${id}`;
     add({ id, kind: "feature", label: text(o.title, `${where} title`) || id, state: "planned", url: link(o.url, `${where} url`), number: 0, repo: "" });
   });
+  const commentMemory = (o, where) => {
+    if (o.commentMemory == null) return {};
+    if (typeof o.commentMemory !== "string") fail(`${where} commentMemory must be text`);
+    return { commentMemory: o.commentMemory.replace(/\r\n?/g, "\n").slice(-MAX_MEMORY_FILE) };
+  };
   list("issues").forEach((o, i) => {
     const id = idOf(o, `issues[${i}]`), where = `issue ${id}`;
     const labels = o.labels == null ? [] : Array.isArray(o.labels) ? o.labels.slice(0, 8).map((l, j) => text(l, `${where} labels[${j}]`, 40)) : fail(`${where}: labels must be an array`);
-    add({ id, kind: "issue", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.issue, `${where} state`), labels,
+    add({ id, kind: "issue", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.issue, `${where} state`), labels, ...commentMemory(o, where),
       assignee: o.assignee == null ? "" : oneOf(o.assignee, [...AVATARS, ...ENGINES], `${where} assignee`), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("pulls").forEach((o, i) => {
@@ -2778,7 +2794,7 @@ function normalize(input) {
     if (!Number.isFinite(size) || size < 0) fail(`${where}: size must be a non-negative number of changed lines`);
     const health = o.health == null ? null : Number(o.health);
     if (health != null && !(health >= 0 && health <= 100)) fail(`${where}: health must be a number from 0 to 100`);
-    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size, health: health == null ? null : Math.round(health),
+    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size, health: health == null ? null : Math.round(health), ...commentMemory(o, where),
       checks: o.checks == null ? "" : oneOf(o.checks, CHECKS, `${where} checks`), review: o.review == null ? "" : oneOf(o.review, REVIEWS, `${where} review`),
       author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), feature: o.feature == null ? "" : String(o.feature), url: link(o.url, `${where} url`), ...github(o, where) });
   });
@@ -2791,9 +2807,11 @@ function normalize(input) {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
     // A workflow's engine: field picks the agent's engine.
     const workflow = defineWorkflow(o.workflow, `${where} workflow`);
+    const memory = o.memory == null ? 0 : Number(o.memory);
+    if (!Number.isInteger(memory) || memory < 0 || memory > MAX_MEMORY) fail(`${where}: memory must be an integer from 0 to ${MAX_MEMORY}`);
     add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
-      workflow, ...(o.lab === true ? { lab: true } : {}), ...github(o, where) });
+      workflow, memory, farm: isFarm(workflow, o.lab), ...(o.lab === true ? { lab: true } : {}), ...github(o, where) });
   });
   list("dependencies").forEach((o, i) => {
     const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;
@@ -2805,6 +2823,34 @@ function normalize(input) {
     add({ id, kind: "dependency", label: text(o.name, `${where} name`) || id, state, ecosystem: text(o.ecosystem, `${where} ecosystem`, 40),
       version, latest, severity, url: link(o.url, `${where} url`), ...gh });
   });
+  // Repo memory: one data center per branch, declared in memories[] (with its files) or implied by an agent whose
+  // workflow uses repo-memory. Its id is the branch; agents lists the factories that write to it.
+  const centers = new Map();
+  list("memories").forEach((o, i) => {
+    const branch = idOf(o, `memories[${i}]`), where = `memory ${branch}`;
+    if (!MEMORY_BRANCH_NAME.test(branch)) fail(`${where}: branch must be a namespaced branch such as memory/default`);
+    const raw = o.files == null ? [] : Array.isArray(o.files) ? o.files : fail(`${where}: files must be an array`);
+    if (raw.length > MAX_MEMORY_FILES) fail(`${where}: more than ${MAX_MEMORY_FILES} files`);
+    const files = raw.map((f, j) => {
+      if (!f || typeof f !== "object") fail(`${where} files[${j}] must be an object`);
+      const path = text(f.path, `${where} files[${j}] path`, 120);
+      if (!path) fail(`${where} files[${j}] needs a path`);
+      if (f.content != null && typeof f.content !== "string") fail(`${where} files[${j}] content must be text`);
+      return { path, content: (f.content ?? "").replace(/\r\n?/g, "\n").slice(0, MAX_MEMORY_FILE) };
+    });
+    const center = { id: branch, kind: "memory", label: branch, branch, files, agents: [], declared: true, state: "empty", url: link(o.url, `${where} url`), ...github(o, where) };
+    add(center); centers.set(branch, center);
+  });
+  for (const e of [...entities]) {
+    if (e.kind !== "agent" || !e.workflow.tools.includes("repo-memory")) continue;
+    const branch = e.workflow.memoryBranch || MEMORY_BRANCH;
+    if (!centers.has(branch)) {
+      const center = { id: branch, kind: "memory", label: branch, branch, files: [], agents: [], declared: false, state: "empty", url: "", number: 0, repo: "" };
+      add(center); centers.set(branch, center);
+    }
+    centers.get(branch).agents.push(e.id);
+  }
+  for (const c of centers.values()) c.state = c.agents.some(id => byId.get(id).state === "running") ? "writing" : c.files.length ? "stored" : "empty";
   list("queues").forEach((o, i) => {
     const id = idOf(o, `queues[${i}]`), where = `queue ${id}`, seen = new Set();
     if (o.items != null && !Array.isArray(o.items)) fail(`${where} items must be an array`);
@@ -2875,13 +2921,14 @@ function normalize(input) {
 
 /** Counts for the HUD and the screen-reader summary. */
 function summarize(model) {
-  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, dependencies: 0, outdated: 0, alerts: 0, people: model.people.length };
+  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, dependencies: 0, outdated: 0, alerts: 0, memories: 0, people: model.people.length };
   for (const e of model.entities) {
     if (e.kind === "issue") s[e.state === "open" ? "openIssues" : "closedIssues"]++;
     else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; if (e.stack?.blocked) s.blocked++; }
     else if (e.kind === "feature") s.features++;
     else if (e.kind === "run") { if (e.state === "running") s.running++; else if (e.state === "failure") s.failing++; else if (e.state === "queued") s.queued++; }
     else if (e.kind === "agent") { s.agents++; if (e.state === "running") s.activeAgents++; }
+    else if (e.kind === "memory") s.memories++;
     else if (e.kind === "dependency") { s.dependencies++; if (e.state === "outdated") s.outdated++; else if (e.state === "alert") s.alerts++; }
   }
   return s;
@@ -2910,7 +2957,7 @@ const { Code, CityError, portEndpoint, channel } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
 const { dataOf, applyOps, diffOps, clone } = require("./store.js");
 
-const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent", dependencies: "dependency", queues: "queue" };
+const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent", dependencies: "dependency", memories: "memory", queues: "queue" };
 const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
 // A person with no row (one the simulation added, such as a coding agent) comes from its NPC record.
 const personOf = rec => ({ id: rec.id, kind: "person", avatar: [...AVATARS, ...ENGINES].includes(rec.avatar) ? rec.avatar : "mona",
@@ -3001,7 +3048,7 @@ function connect(endpoint, options = {}) {
       if (n.samples.length > MAX_SAMPLES) n.samples.splice(0, n.samples.length - MAX_SAMPLES);
       if (!last) { n.x = n.px = rec.x; n.z = n.pz = rec.z; }
       Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, seated: rec.seated || null, target: rec.target,
-        error: rec.error, speech: rec.speech ? { text: rec.speech } : null });
+        error: rec.error, carrying: rec.carrying, speech: rec.speech ? { text: rec.speech } : null });
     }
     for (const gone of d.gone || []) npcs.delete(gone);
     time = lastTime = d.time; frame = d.frame; recvAt = clock();
@@ -3097,7 +3144,7 @@ function connect(endpoint, options = {}) {
       return 0;
     },
     snapshot: () => ({ time, frame, revision, pending: pending.length, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z,
-      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error, ...(n.carrying && { carrying: n.carrying }) })) }),
     close() {
       if (closed && closed.code === Code.CANCELLED) return;
       watching.cancel?.();
@@ -3585,7 +3632,7 @@ const { COLLECTION, rowsOf, splitRows, dataOf, applyOps, overlay, same, clone } 
 const SERVICE = "cracktro.city.v1.City";
 const METHODS = Object.freeze(["Transact", "Watch"]);
 const WINDOW = 4, MAX_EVENTS = 256, MAX_EVENT_CHARS = 4096, MAX_CLIENT = 64;
-const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency", "queue"];
+const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency", "memory", "queue"];
 const round = v => Math.round(v * 1000) / 1000;
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -3694,6 +3741,7 @@ function createServer(data, gameInput, options = {}) {
     for (const n of world.npcs) {
       const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
         error: n.error, script: n.script, lot: n.lot, seated: n.seated || null, target: n.target };
+      if (n.carrying) rec.carrying = n.carrying;
       // A person the simulation added (a coding agent) has no row: the record says who it is.
       if (!rows.has(`people/${n.id}`)) Object.assign(rec, { avatar: n.person.avatar, label: n.person.label });
       npcs.set(n.id, { json: JSON.stringify(rec), rec });
@@ -3869,7 +3917,7 @@ defs["./net/store.js"] = function (module, exports, require) {
 // The replicated document: a repository state stored as keyed rows, and the transaction ops both the server (to
 // commit) and clients (to predict) apply. A row is one issue, pull request, run, agent, person or flow, plus three
 // singletons: "repo" ({ name, host }), "branch" and "events". Keys are "features/<id>", "issues/<id>", "pulls/<id>", "runs/<id>",
-// "agents/<id>", "dependencies/<id>", "queues/<id>", "people/<id>" and "flows/<from>><to>". Ops:
+// "agents/<id>", "dependencies/<id>", "memories/<branch>", "queues/<id>", "people/<id>" and "flows/<from>><to>". Ops:
 //   { op: "put", key, value, rev? }     create or replace a row
 //   { op: "merge", key, value, rev? }   JSON Merge Patch (RFC 7386) an existing row; null removes a field
 //   { op: "delete", key, rev? }         remove a row (idempotent)
@@ -3881,13 +3929,13 @@ const { fail, isObject } = require("../util.js");
 const { normalize } = require("../model.js");
 const { Code, CityError } = require("./rpc.js");
 
-const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "dependencies", "queues", "people", "flows"];
+const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "dependencies", "memories", "queues", "people", "flows"];
 const SINGLETONS = ["repo", "branch", "events"];
-const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", queue: "queues", person: "people" };
+const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", memory: "memories", queue: "queues", person: "people" };
 const MAX_OPS = 4096, MAX_ID = 120;
 // Events each client raises itself; a world event with one of these names would reach other replicas as if local.
 const LOCAL_EVENTS = ["model:changed", "tx:rejected", "disconnected"];
-const KEY = /^(features|issues|pulls|runs|agents|dependencies|queues|people|flows)\/(.+)$/s;
+const KEY = /^(features|issues|pulls|runs|agents|dependencies|memories|queues|people|flows)\/(.+)$/s;
 
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -3938,7 +3986,7 @@ function splitRows(data) {
 
 /** Joins rows (an iterable of [key, value] in document order) back into a repository state. */
 function dataOf(entries) {
-  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], queues: [], people: [], flows: [] };
+  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], memories: [], queues: [], people: [], flows: [] };
   for (const [key, value] of entries) {
     if (key === "repo") { if (value.name !== undefined) data.name = value.name; if (value.host !== undefined) data.host = value.host; }
     else if (key === "branch") data.branch = value;
@@ -5097,7 +5145,7 @@ function urlOf(e, host, repo) {
   repo = e.repo || repo;
   if (!host || !repo) return "";
   const base = `${host}/${repo}`;
-  if (e.kind === "hall") return e.label ? `${base}/tree/${e.label.split("/").map(encodeURIComponent).join("/")}` : base;
+  if (e.kind === "hall" || e.kind === "memory") return e.label ? `${base}/tree/${e.label.split("/").map(encodeURIComponent).join("/")}` : base;
   if (!e.number) return "";
   return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : e.kind === "dependency" ? "security/dependabot" : "actions/runs"}/${e.number}`;
 }
@@ -5536,7 +5584,7 @@ defs["./render/buildings.js"] = function (module, exports, require) {
 "use strict";
 
 const { hash } = require("../util.js");
-const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
+const { ENGINES, TRIGGERS, OUTPUTS, MAX_MEMORY, MAX_MEMORY_FILES } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { LOBBY } = require("../model.js");
 const { architecture } = require("./architecture.js");
@@ -5547,6 +5595,66 @@ const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
 // Output docks share the east edge: dock i of n spans this z range.
 const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
+
+// The barn ridge supports the usual tool units; the schedule clock sits over the grain silo.
+function farm({ T, solid: g, c }, x, z, t0) {
+  const trim = c([0.97, 0.91, 0.76]), barn = c([0.76, 0.19, 0.12]);
+  box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.park, T.ok, 0.32)), t0);
+  box(g, x - 0.21, 0.06, z - 0.26, x + 0.21, 0.32, z + 0.12, barn, t0);
+  gable(g, x - 0.23, z - 0.28, x + 0.23, z + 0.14, 0.32, 0.44, c(T.roof), t0);
+  box(g, x - 0.11, 0.06, z + 0.12, x + 0.11, 0.29, z + 0.13, trim, t0);
+  box(g, x - 0.09, 0.06, z + 0.13, x + 0.09, 0.27, z + 0.14, barn, t0);
+  for (const dx of [-0.09, 0.09]) beam(g, [x - dx, 0.07, z + 0.145], [x + dx, 0.26, z + 0.145], 0.022, trim, t0);
+  ring(g, x - 0.31, z, 0, 0.1, 0.06, 0.74, trim, t0, 12);
+  pyramid(g, x - 0.31, z, 0.105, 0.74, 0.89, barn, t0);
+  for (let i = 0; i < 5; i++) {
+    const px = x - 0.18 + i * 0.09;
+    box(g, px - 0.032, 0.06, z + 0.17, px + 0.032, 0.12, z + 0.4, c(i % 2 ? T.ok : T.warn), t0);
+  }
+}
+
+// Agentic workflow memory, an addon on the factory's front (+z) side, which the default view faces. cache-memory is
+// a storage tank at the front-west corner whose liquid level is the stored entries; repo-memory is an archive of
+// commit slabs, one per entry, beside a git-branch rail. Both fill with e.memory, up to MAX_MEMORY.
+const MEMORY = { tank: { x: -0.31, z: 0.31, r: 0.085, y0: 0.06, y1: 0.5 }, archive: { x0: -0.17, x1: 0.05, z0: 0.32, z1: 0.41, base: 0.09, step: 0.045, rail: 0.1 } };
+const hasTool = (wf, tool) => wf.tools.includes(tool);
+const memoryLevel = e => Math.max(0, Math.min(MAX_MEMORY, e.memory || 0)) / MAX_MEMORY;
+function memory(ctx, e, lot, wf, wall, t0) {
+  const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, shell = c(mix(T.roof, T.fg, 0.12)), fluid = c(mix(T.info, wall, 0.15), 1, 0.55);
+  if (hasTool(wf, "cache-memory")) {
+    const k = MEMORY.tank, tx = x + k.x, tz = z + k.z, fill = k.y0 + 0.02 + (k.y1 - k.y0 - 0.04) * memoryLevel(e);
+    ring(g, tx, tz, 0, k.r + 0.015, k.y0, k.y0 + 0.02, c(mix(T.road, T.fg, 0.2)), t0, 16);
+    if (fill > k.y0 + 0.02) ring(g, tx, tz, 0, k.r, k.y0 + 0.02, fill, fluid, t0, 16);
+    ring(g, tx, tz, 0, k.r, fill, k.y1, shell, t0, 16);
+    for (const y of [0.2, 0.36]) ring(g, tx, tz, k.r, k.r + 0.008, y, y + 0.015, c(T.roof), t0, 16);
+    pyramid(g, tx, tz, k.r * 0.8, k.y1, k.y1 + 0.07, c(T.roof), t0);
+    // A pipe feeds the hall's wall.
+    box(g, tx + k.r - 0.01, 0.3, tz - 0.06, x - 0.22, 0.33, tz - 0.035, c(mix(T.fg, T.bg, 0.35)), t0);
+  }
+  if (hasTool(wf, "repo-memory")) {
+    const a = MEMORY.archive, n = Math.round(memoryLevel(e) * MAX_MEMORY), zc = z + (a.z0 + a.z1) / 2;
+    box(g, x + a.x0 - 0.01, 0.06, z + a.z0 - 0.01, x + a.x1 + 0.06, a.base, z + a.z1 + 0.01, c(mix(T.road, T.fg, 0.2)), t0);
+    for (let i = 0; i < n; i++) {
+      const y = a.base + i * a.step;
+      box(g, x + a.x0, y, z + a.z0, x + a.x1, y + a.step - 0.01, z + a.z1, c(mix(T.info, wall, i % 2 ? 0.55 : 0.35), 1, 0.2), t0, c(mix(T.info, wall, 0.2), 1, 0.3));
+    }
+    // The git-branch rail: one commit node per entry, and the empty capacity staked out above.
+    const top = a.base + MAX_MEMORY * a.step, rx = x + a.rail;
+    box(g, rx - 0.008, a.base, zc - 0.008, rx + 0.008, top, zc + 0.008, c(mix(T.fg, T.bg, 0.35)), t0);
+    for (let i = 0; i < n; i++) {
+      const y = a.base + (i + 0.5) * a.step - 0.005;
+      box(g, rx - 0.02, y - 0.016, zc - 0.02, rx + 0.02, y + 0.016, zc + 0.02, c(T.info, 1, 0.6), t0);
+    }
+    if (n < MAX_MEMORY) edges(lines, x + a.x0, a.base + n * a.step, z + a.z0, x + a.x1, top, z + a.z1, c(mix(T.line, T.bg, 0.3)), t0);
+  }
+}
+
+// A repo-memory branch's data center: a low server hall whose front (+z) face shows one rack bay per file slot, lit
+// for each file the branch holds, with chillers on the roof and a branch rail on its east side.
+const DATA_CENTER = { x0: -0.34, x1: 0.3, z0: -0.26, z1: 0.26, y0: 0.05, y1: 0.36, bays: 8 };
+const bayOf = (i, x) => { const d = DATA_CENTER, w = (d.x1 - d.x0 - 0.06) / d.bays; return [x + d.x0 + 0.03 + i * w + 0.008, x + d.x0 + 0.03 + (i + 1) * w - 0.008]; };
+// Each bay holds two files (rows): files beyond the bays stack in its upper row.
+const racksOf = e => Math.min(e.files.length, MAX_MEMORY_FILES);
 
 // Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
 // its walls crack. A floor without a reported health keeps the plain colours.
@@ -5669,16 +5777,21 @@ const STRUCTURES = {
       return;
     }
     const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building, tone = TRIGGERS[wf.on][2];
-    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
-    box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
-    // Conveyor from the intake through the hall to the docks.
-    box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    if (e.farm) farm(ctx, x, z, t0);
+    else {
+      box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+      box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
+      box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
+      // Conveyor from the intake through the hall to the docks.
+      box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    }
     const intake = c(mix(T[tone], wall, 0.35)), glow = c(T[tone], 1, 0.6);
     if (wf.on === "schedule") {
-      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
-      box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
-      pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+      if (!e.farm) {
+        box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
+        box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
+        pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+      }
     } else if (wf.on === "workflow_dispatch") {
       box(g, x - 0.4, 0.06, z - 0.14, x - 0.24, 0.2, z + 0.14, intake, t0);
       box(g, x - 0.36, 0.2, z - 0.08, x - 0.28, 0.27, z + 0.08, glow, t0);
@@ -5701,7 +5814,36 @@ const STRUCTURES = {
       box(g, x + 0.22, 0.06, sz0, x + 0.42, 0.14, sz1, c(mix(T.road, T.fg, 0.18)), t0);
       box(g, x + 0.3, 0.14, (sz0 + sz1) / 2 - 0.04, x + 0.38, 0.22, (sz0 + sz1) / 2 + 0.04, c(mix(T[OUTPUTS[out][2]], wall, 0.25), 1, 0.3), t0);
     });
-    box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
+    box(g, x - 0.015, e.farm ? 0.32 : 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
+    memory(ctx, e, lot, wf, wall, t0);
+  },
+  memory(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, d = DATA_CENTER, n = racksOf(e);
+    const wall = e.state === "empty" ? mix(T.building, T.bg, 0.2) : T.building, frame = c(mix(T.roof, T.fg, 0.12));
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, d.y0, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+    box(g, x + d.x0, d.y0, z + d.z0, x + d.x1, d.y1, z + d.z1, c(wall), t0, c(T.roof));
+    box(g, x + d.x0 - 0.001, d.y1 - 0.05, z + d.z0 - 0.001, x + d.x1 + 0.001, d.y1 - 0.03, z + d.z1 + 0.001, c(T.info, 1, e.state === "empty" ? 0.1 : 0.35), t0);
+    // Rack bays on the front face: two rows, lower then upper; a bay lights per file.
+    for (let i = 0; i < d.bays; i++) {
+      const [u0, u1] = bayOf(i, x);
+      for (let row = 0; row < 2; row++) {
+        const full = row * d.bays + i < n, y0 = d.y0 + 0.03 + row * 0.12;
+        box(g, u0, y0, z + d.z1, u1, y0 + 0.1, z + d.z1 + 0.012, full ? c(mix(T.info, wall, 0.35), 1, 0.25) : c(mix(wall, T.bg, 0.45)), t0);
+      }
+    }
+    // Rooftop chillers.
+    for (const cx of [-0.2, 0.0]) {
+      box(g, x + cx - 0.08, d.y1, z - 0.14, x + cx + 0.08, d.y1 + 0.07, z + 0.02, frame, t0, c(T.roof));
+      ring(g, x + cx, z - 0.06, 0.035, 0.055, d.y1 + 0.07, d.y1 + 0.075, c(mix(T.fg, T.bg, 0.4)), t0, 12);
+    }
+    // The branch rail: a mast on the east side with a commit node per stored file, up to the bays.
+    const rx = x + d.x1 + 0.06, rz = z + 0.12, top = d.y0 + 0.62;
+    box(g, rx - 0.01, d.y0, rz - 0.01, rx + 0.01, top, rz + 0.01, c(mix(T.fg, T.bg, 0.35)), t0);
+    for (let i = 0; i < Math.min(n, d.bays); i++) {
+      const y = d.y0 + 0.06 + i * 0.07;
+      box(g, rx - 0.022, y - 0.018, rz - 0.022, rx + 0.022, y + 0.018, rz + 0.022, c(T.info, 1, 0.6), t0);
+    }
+    edges(lines, x + d.x0, d.y0, z + d.z0, x + d.x1, d.y1, z + d.z1, c(mix(T.line, T.bg, 0.3)), t0);
   },
   queue(ctx, e, { x, z }, t0) {
     const { T, solid: g, c } = ctx, strap = c(T.roof);
@@ -5918,10 +6060,11 @@ const EFFECTS = {
     }
     box(solid, x - 0.035, 0.95, z + 0.08, x + 0.035, 1.0, z + 0.15, c(stateColor(e), 1, 0.9), t0);
     if (running && !still) {
-      // Work items ride the conveyor from the intake to the docks while the workflow runs.
+      // Work items cross the conveyor or the crop rows on their way to the docks.
       for (let i = 0; i < 3; i++) {
         const p = (time * 0.35 + i / 3 + seed) % 1, px = x - 0.36 + p * 0.72;
-        box(solid, px - 0.035, 0.09, z - 0.035, px + 0.035, 0.16, z + 0.035, c(T.agent, 1, 0.7), t0);
+        const py = e.farm ? 0.14 : 0.09, pz = e.farm ? z + 0.2 : z;
+        box(solid, px - 0.035, py, pz - 0.035, px + 0.035, py + 0.07, pz + 0.035, c(e.farm ? T.warn : T.agent, 1, 0.7), t0);
       }
       const p = (time * 0.6 + seed) % 1, r = 0.35 + p * 0.5;
       for (const [x0, z0, x1, z1] of [[x - r, z - r, x + r, z - r + 0.04], [x - r, z + r - 0.04, x + r, z + r], [x - r, z - r, x - r + 0.04, z + r], [x + r - 0.04, z - r, x + r, z + r]]) flat(alpha, x0, z0, x1, z1, 0.03, c(T.agent, 0.5 * (1 - p), 1), ALWAYS);
@@ -5931,6 +6074,18 @@ const EFFECTS = {
       const on = running ? (still ? 1 : 0.4 + 0.6 * Math.max(0, Math.sin(time * 5 + i * 1.7))) : 0.15;
       box(solid, px - 0.02, 0.54 + h, z - 0.088, px + 0.02, 0.58 + h, z - 0.048, c(running ? T.run : T.idle, 1, on), t0);
     });
+    if (running) {
+      // The run reads and writes its memory: the tank's level glows and the archive's next commit pulses in.
+      const on = still ? 0.6 : 0.35 + 0.35 * Math.sin(time * 4 + seed * 6);
+      if (hasTool(wf, "cache-memory")) {
+        const k = MEMORY.tank, tx = x + k.x, tz = z + k.z;
+        box(alpha, tx - k.r - 0.02, k.y0, tz - k.r - 0.02, tx + k.r + 0.02, k.y1 + 0.08, tz + k.r + 0.02, c(T.info, 0.18 * on, 1), t0);
+      }
+      if (hasTool(wf, "repo-memory") && (e.memory || 0) < MAX_MEMORY) {
+        const a = MEMORY.archive, y = a.base + (e.memory || 0) * a.step;
+        box(alpha, x + a.x0, y, z + a.z0, x + a.x1, y + a.step - 0.01, z + a.z1, c(T.info, 0.45 * on, 1), t0);
+      }
+    }
     const bob = still ? 0 : Math.sin(time * 2 + seed * 6) * 0.04;
     sprite(2 + ENGINES.indexOf(e.engine), x, 1.32 + bob, z, 0.2, t0);
     // The engine mark carries the factory's identity; a small Octicon badge beside it carries its status.
@@ -5942,6 +6097,21 @@ const EFFECTS = {
       const [sz0, sz1] = dockSpan(i, wf.outputs.length, z);
       sprite(ATLAS_SLOTS.indexOf(`out:${out}`), x + 0.34, 0.36, (sz0 + sz1) / 2, 0.08, t0);
     });
+  },
+  // A data center's status LEDs blink while a workflow writes to its branch; the next empty bay pulses in.
+  memory(ctx, e, lot, t0) {
+    const { T, solid, alpha, c, stateColor, time, still } = ctx, x = lot.x, z = lot.z, d = DATA_CENTER, seed = hash(e.id), n = racksOf(e);
+    const writing = e.state === "writing";
+    for (let k = 0; k < n; k++) {
+      const i = k % d.bays, row = Math.floor(k / d.bays), [u0, u1] = bayOf(i, x), y = d.y0 + 0.11 + row * 0.12;
+      const on = writing ? (still ? 1 : hash(Math.floor(time * 6) + `${e.id}${k}`) > 0.4 ? 1 : 0.2) : 0.7;
+      box(solid, u1 - 0.025, y, z + d.z1 + 0.012, u1 - 0.008, y + 0.014, z + d.z1 + 0.02, c(writing ? T.run : T.ok, 1, on), t0);
+    }
+    if (writing && n < MAX_MEMORY_FILES) {
+      const i = n % d.bays, row = Math.floor(n / d.bays), [u0, u1] = bayOf(i, x), y0 = d.y0 + 0.03 + row * 0.12, on = still ? 0.6 : 0.35 + 0.35 * Math.sin(time * 4 + seed * 6);
+      box(alpha, u0, y0, z + d.z1, u1, y0 + 0.1, z + d.z1 + 0.03, c(T.info, 0.5 * on, 1), t0);
+    }
+    box(solid, x + d.x1 + 0.03, d.y0 + 0.62, z + 0.09, x + d.x1 + 0.09, d.y0 + 0.66, z + 0.15, c(stateColor(e), 1, 0.9), t0);
   },
   // An aviation beacon tops every tower: steady green when healthy, a failing amber flicker when outdated and a red
   // blink with sparks arcing off its insulators under a Dependabot alert (more insulators the more severe the alert).
@@ -5969,7 +6139,7 @@ const EFFECTS = {
   },
 };
 
-module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute };
+module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute, MEMORY, DATA_CENTER };
 };
 
 defs["./render/lots.js"] = function (module, exports, require) {
@@ -6196,6 +6366,10 @@ const CSS = `
 .ccity-details p{white-space:pre-wrap;margin:0 0 18px}
 .ccity-details dl{margin:0;padding-top:16px;border-top:1px solid var(--_cc-line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px 16px}
 .ccity-details dt{color:var(--_cc-muted)}.ccity-details dd{margin:0;font-weight:500}
+.ccity-memory-files{margin-top:16px;padding-top:12px;border-top:1px solid var(--_cc-line);display:grid;gap:8px}
+.ccity-memory-files summary{cursor:pointer;font:600 13px/1.5 var(--mono,ui-monospace,monospace);display:flex;align-items:center;gap:6px}
+.ccity-memory-files pre{margin:6px 0 0;padding:10px 12px;max-height:40dvh;overflow:auto;white-space:pre-wrap;border-radius:8px;background:var(--_cc-line);font:12px/1.5 var(--mono,ui-monospace,monospace)}
+.ccity-memory-empty{color:var(--_cc-muted);margin-top:16px}
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
@@ -7173,9 +7347,9 @@ defs["./source.js"] = function (module, exports, require) {
 // is kept as written, and a section it cannot read at all is locked so its blocks cannot be changed.
 "use strict";
 
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
+const { TRIGGERS, TOOLS, AW_OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
 const { ACTION_TRIGGERS, ACTION_PERMISSIONS, ACTION_TRIGGER_YAML, DEFAULT_CRON, DEFAULT_ACTIONS } = require("./actions.js");
-const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS } = require("./workflow.js");
+const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS, MEMORY_BRANCH_NAME } = require("./workflow.js");
 
 const MAX_SOURCE = 64 * 1024;
 const KINDS = ["agent", "run"];
@@ -7377,6 +7551,15 @@ function readImports(sec) {
   if (list.length > MAX_IMPORTS || new Set(list).size !== list.length) return { value: [], kept: [], locked: "imports: too many or repeated paths" };
   return { value: list, kept: [] };
 }
+// tools: repo-memory: branch-name: the branch the workflow's repo memory lives on. Read for the city's data centers;
+// the table never rewrites it (the repo-memory entry keeps its lines), so it is always locked.
+function readMemoryBranch(sec) {
+  const it = sec && !shape(sec).bad ? shape(sec).items.find(i => i.key === "repo-memory") : null;
+  const entry = it && !single(it) ? shape({ lines: [`${it.key}:`, ...it.lines.slice(1)] }).items.find(i => i.key === "branch-name") : null;
+  const v = entry && single(entry) ? scalar(entry.value) : null;
+  const value = v && MEMORY_BRANCH_NAME.test(v) && v !== "memory/default" ? v : "";
+  return { value, locked: "tools: repo-memory: kept as written" };
+}
 function readActionsOn(sec) {
   if (!sec) return { value: [], kept: [], locked: "on: is missing" };
   const s = shape(sec);
@@ -7396,7 +7579,7 @@ function readActionsOn(sec) {
 // Which entries of each section are blocks.
 const CLASSIFY = {
   tools: it => (Object.hasOwn(TOOLS, it.key) ? it.key : null),
-  outputs: it => (Object.hasOwn(OUTPUTS, it.key) ? it.key : null),
+  outputs: it => (Object.hasOwn(AW_OUTPUTS, it.key) ? it.key : null),
   agentPerm: it => (Object.hasOwn(PERMISSIONS, it.key) && single(it) && scalar(it.value) === "read" ? it.key : null),
   actionsPerm: it => { const id = `${it.key}:${single(it) ? scalar(it.value) : ""}`; return Object.hasOwn(ACTION_PERMISSIONS, id) ? id : null; },
 };
@@ -7440,6 +7623,7 @@ function parseSource(text, kind) {
     take("network", readNetwork(find("network")));
     take("permissions", mapIds(find("permissions"), "permissions", CLASSIFY.agentPerm));
     take("tools", mapIds(find("tools"), "tools", CLASSIFY.tools));
+    fields.memoryBranch = readMemoryBranch(find("tools"));
     take("outputs", mapIds(find("safe-outputs"), "safe-outputs", CLASSIFY.outputs));
     const timeoutKey = find("timeout-minutes") ? "timeout-minutes" : "timeout_minutes";
     take("timeoutMinutes", readScalar(find(timeoutKey), timeoutKey, v => (/^\d+$/.test(v) && +v >= 1 && +v <= 360 ? +v : undefined)));
@@ -7842,7 +8026,7 @@ const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
 const { taskDialog } = require("./task-dialog.js");
 const { createSound, defineSound } = require("./sound.js");
-const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, MEMORY_TOOLS, MAX_MEMORY } = require("./catalog.js");
 
 const root = globalThis;
 // Resolved while the bundle evaluates, so mascot photos load relative to engine/city.js.
@@ -8070,16 +8254,9 @@ function view(container, input, options = {}) {
     return { id: e.id, x: at.x, z: at.z, p: clamp(p, 0, 1) };
   };
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
-  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
-  // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
-  world.on("workflow:output", ({ agent, output, target }) => {
-    const at = world.plan;
-    if (!target || reducedMotion() || !at.lots.has(agent) || !at.lots.has(target)) return;
-    try {
-      const path = route(at, agent, target), length = lengthOf(path);
-      if (length > 0) deliveries.push({ path, length, at: clock(), output });
-      if (deliveries.length > 24) deliveries.shift();
-    } catch { /* lots without a road between them skip the animation */ }
+  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1;
+  world.on("workflow:memory", ({ target }) => {
+    if (!reducedMotion() && world.model.byId.has(target)) flash.set(target, clock());
   });
 
   // ----- theme -----
@@ -8124,6 +8301,7 @@ function view(container, input, options = {}) {
     if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
     if (e.kind === "feature") return { planned: theme.idle, building: theme.run, blocked: theme.warn, shipped: theme.done }[s];
     if (e.kind === "dependency") return { healthy: theme.ok, outdated: theme.warn, alert: theme.fail }[s];
+    if (e.kind === "memory") return { empty: theme.idle, stored: theme.info, writing: theme.run }[s];
     return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
   };
   const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
@@ -8427,13 +8605,6 @@ function view(container, input, options = {}) {
         box(dynSolid, p.x - s, 0.03, p.z - s, p.x + s, 0.03 + s * 1.6, p.z + s, c(T.accent, 1, 0.9), ALWAYS);
       }
     }
-    const now = clock();
-    deliveries = deliveries.filter(d => now - d.at < 1.6);
-    for (const d of deliveries) {
-      const p = pointAt(d.path, d.length, d.length * clamp((now - d.at) / 1.6, 0, 0.999)), s = 0.09, [, , tone] = OUTPUTS[d.output] || [];
-      box(dynSolid, p.x - s, 0.04, p.z - s, p.x + s, 0.04 + s * 2, p.z + s, c(T[tone] || T.agent, 1, 1), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(`out:${d.output}`), p.x, 0.5, p.z, Math.max(0.2, 9 / camera.k), ALWAYS);
-    }
     // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
     npcAt.clear();
     const t = still ? 1 : world.alpha;
@@ -8447,6 +8618,15 @@ function view(container, input, options = {}) {
       else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
       const y = (n.seated ? 0.24 : 0.3) + hop;
       if (!n.person.photo) addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, y, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      if (n.carrying) {
+        const { output } = n.carrying, h = y + Math.max(0.41, 17 / camera.k);
+        const memory = MEMORY_TOOLS.includes(output);
+        if (memory) {
+          box(dynSolid, x - 0.13, h - 0.08, z - 0.1, x + 0.13, h + 0.08, z + 0.1, c(mix(T.info, T.idle, 0.45), 1, 0.25), ALWAYS);
+          flat(dynSolid, x - 0.09, z + 0.06, x + 0.09, z + 0.1, h + 0.082, c(T.info, 1, 1), ALWAYS);
+        } else box(dynSolid, x - 0.13, h - 0.13, z - 0.13, x + 0.13, h + 0.13, z + 0.13, c(T[OUTPUTS[output][2]], 1, 1), ALWAYS);
+        addSprite(b, ATLAS_SLOTS.indexOf(`${memory ? "do" : "out"}:${output}`), x, h + Math.max(0.29, 12 / camera.k), z, Math.max(0.22, 10 / camera.k), ALWAYS);
+      }
       npcAt.set(n.id, { x, y, z });
     }
   }
@@ -8497,7 +8677,7 @@ function view(container, input, options = {}) {
     draw(now, still);
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
-    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
+    const growing = !still && [...born.values()].some(t => now - t < 1.6);
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   // Snapshots redraw the WebGL buffer without advancing the world or scheduling another frame.
@@ -8715,7 +8895,9 @@ function view(container, input, options = {}) {
     if (e.kind === "pull" && e.health != null) s += `, health ${e.health}`;
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
-    if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}${e.farm ? ", farm" : ""}`;
+    if (e.kind === "agent" && e.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) s += `, memory ${e.memory} of ${MAX_MEMORY}`;
+    if (e.kind === "memory") s += `, ${e.files.length} file${e.files.length === 1 ? "" : "s"}${e.agents.length ? `, written by ${e.agents.length} workflow${e.agents.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "queue") s += `, ${e.count} items`;
     if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
@@ -8731,6 +8913,7 @@ function view(container, input, options = {}) {
     failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
     agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
     dependencies: { heading: "Dependencies", items: () => model.entities.filter(e => e.kind === "dependency") },
+    memories: { heading: "Repo memory", items: () => model.entities.filter(e => e.kind === "memory") },
     queues: { heading: "Work queues", items: () => model.entities.filter(e => e.kind === "queue") },
     alerts: { heading: "Dependabot alerts", items: () => model.entities.filter(e => e.kind === "dependency" && e.state === "alert") },
     people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
@@ -8781,6 +8964,7 @@ function view(container, input, options = {}) {
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
       ...(pools.length ? [chip("stack", hex(T.warn), pools.reduce((n, q) => n + q.count, 0), "waiting", "Work queues", "queues")] : []),
       ...(s.dependencies ? [chip("package", hex(s.outdated ? T.warn : T.ok), s.dependencies, `dependencies${s.outdated ? ` (${s.outdated} outdated)` : ""}`, "Power towers: the repository's dependencies", "dependencies")] : []),
+      ...(s.memories ? [chip("database", hex(T.info), s.memories, "repo memory", "Data centers: the branches agentic workflows keep repo memory on", "memories")] : []),
       ...(s.alerts ? [chip("zap", hex(T.fail), s.alerts, "! Dependabot alerts", "Sparking towers: dependencies with a Dependabot alert", "alerts")] : []),
       chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
       ...economyChips(T)];
@@ -8805,6 +8989,7 @@ function view(container, input, options = {}) {
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      row([["clock", T.run], ["agent", T.agent]], "Farm: a daily agentic workflow that creates issues or pull requests"),
       row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
       ...(model.entities.some(e => e.kind === "queue") ? [row([["stack", T.warn]], "Crate stack: work queue, one crate per waiting item up to six")] : []),
       ...(!live && (permit || agentTable) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
@@ -8876,7 +9061,13 @@ function view(container, input, options = {}) {
     else if (e.kind === "agent") {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
+      const kept = e.workflow.tools.filter(t => MEMORY_TOOLS.includes(t));
+      if (kept.length) fields.push(["Memory", `${e.memory} of ${MAX_MEMORY} entries in ${kept.map(t => TOOLS[t][0].toLowerCase()).join(" and ")}`]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
+    if (e.kind === "memory") {
+      fields.push(["Branch", e.branch], ["Files", String(e.files.length)]);
+      fields.push(["Written by", e.agents.map(id => model.byId.get(id)?.label || id).join(", ") || "no workflow in this city"]);
     }
     if (e.kind === "queue") fields.push(["Waiting", String(e.count)]);
     if (e.kind === "dependency") {
@@ -8897,6 +9088,12 @@ function view(container, input, options = {}) {
   }
   const fieldList = fields => h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
   const canStartSession = e => chat && (e?.kind === "issue" || e?.kind === "pull");
+  // A repo-memory branch's content pane: each file, the first open, its text as written (never parsed or run).
+  function memoryFiles(e) {
+    if (!e.files.length) return h("p", { class: "ccity-memory-empty" }, "No files yet: a successful run of a workflow using this branch commits one.");
+    return h("div", { class: "ccity-memory-files", role: "list", "aria-label": `Files on ${e.branch}` },
+      ...e.files.map((f, i) => h("details", { role: "listitem", open: i === 0 }, h("summary", {}, octicon("file-code", "currentColor"), f.path), h("pre", {}, f.content || "(empty)"))));
+  }
   function showDetails(e) {
     hideTooltip();
     const gh = itemLink(e), ref = e.ref || e.id;
@@ -8915,7 +9112,9 @@ function view(container, input, options = {}) {
       h("div", { class: "ccity-details-bar" }, pickIcon(e), KIND_NAMES[e.kind], status, close),
       h("h2", { id: `${tooltip.id}-title` }, e.label === ref ? "" : `${e.label} `, id, copy),
       ...(e.workflow?.prompt ? [h("p", {}, e.workflow.prompt)] : []),
-      fieldList(itemFields(e)));
+      fieldList(itemFields(e)),
+      ...(e.commentMemory ? [h("h3", {}, "Comment memory"), h("pre", {}, e.commentMemory)] : []),
+      ...(e.kind === "memory" ? [memoryFiles(e)] : []));
     if (canStartSession(e)) {
       const start = h("button", { type: "button", class: "ccity-session" }, "New session");
       start.addEventListener("click", () => {
@@ -8940,7 +9139,8 @@ function view(container, input, options = {}) {
     if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
     // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
     const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
-    tooltip.replaceChildren(h("p", {}, e.lab ? "Copilot cloud \u00B7 R&D facility" : `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
+    const building = e.kind === "pull" ? architectureOf(e).label : e.farm ? "farm" : BUILDINGS[e.kind];
+    tooltip.replaceChildren(h("p", {}, e.lab ? "Copilot cloud \u00B7 R&D facility" : `${KIND_NAMES[e.kind]} \u00B7 ${building}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
       fieldList(fields),
       h("small", { class: "ccity-tip-gh" }, `${MOD}-click for details${gh ? ` \u00B7 ${selected === e.id ? "O" : "Select then O"} \u2197 ${short(where, 48)}` : ""}`));
     tooltip.hidden = false;
@@ -9240,9 +9440,11 @@ function view(container, input, options = {}) {
   }
   on(pickFilter, "input", () => renderPick());
   on(doc, "pointerdown", e => { if (!pickMenu.hidden && !pickMenu.contains(e.target) && !e.target.closest?.("[data-pick]")) closePick(false); }, true);
-  // Opens an entity's editor: the crafting table for an agent factory or an Actions run, the permit for an issue. Returns
-  // whether one opened.
+  // Opens an entity's editor: the crafting table for an agent factory or an Actions run, the permit for an issue, the
+  // content pane for a repo-memory data center. Returns whether one opened.
   function edit(e) {
+    // A data center has nothing to edit: clicking it opens its content pane.
+    if (e?.kind === "memory") { closePick(false); showDetails(e); return true; }
     if (chat && e?.lab) { closePick(false); editor?.close(); return chat.open(null, e.id); }
     if (canStartSession(e)) { closePick(false); editor?.close(); showDetails(e); return true; }
     const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable || e?.kind === "queue" && queueTable;
@@ -9624,14 +9826,13 @@ defs["./workflow.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail, isObject, hash, oneOf, text } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE, MEMORY_TOOLS, MAX_MEMORY, MEMORY_BRANCH, MAX_MEMORY_FILES, MAX_MEMORY_FILE } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
 const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 
-const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", queue: "queues", person: "people" });
-const buildingCount = state => 1 + Object.values(LISTS).reduce((n, key) => n + (key === "people" ? 0 : state[key].length), 0);
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", memory: "memories", queue: "queues", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
 const copilotTask = npc => npc?.person.avatar === "copilot" &&
@@ -9639,8 +9840,10 @@ const copilotTask = npc => npc?.person.avatar === "copilot" &&
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
-  engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE });
+  engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE, memoryBranch: "" });
 // gh-aw stop-after deltas such as +30d or +1d12h; imports are workflow paths such as shared/mcp/tavily.md or owner/repo/path.md@v1.
+// gh-aw repo-memory branch-name: a namespaced branch such as memory/triage, never under memory/adaptive-routing/.
+const MEMORY_BRANCH_NAME = /^(?!memory\/adaptive-routing(\/|$))[A-Za-z0-9_-]{1,32}\/(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,86}$/;
 const STOP_AFTER = /^\+(?=\d)(\d{1,4}d)?(\d{1,4}h)?$/, IMPORT = /^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}\.md(@[A-Za-z0-9_.-]{1,64})?$/;
 
 const blocks = (value, catalog, where) => {
@@ -9661,6 +9864,7 @@ const blocks = (value, catalog, where) => {
  * markdown body. maxAic (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of
  * runs, in AI Credits; null keeps the game's defaults. engine (null keeps the agent's), reaction (on: reaction:),
  * stopAfter (on: stop-after:, such as "+30d"), timeoutMinutes and imports (workflow .md paths) are exported to gh-aw.
+ * memoryBranch is the repo-memory branch-name ("" for gh-aw's memory/default).
  * A missing spec is the default: a manual run that adds a comment.
  */
 function defineWorkflow(input, where = "workflow") {
@@ -9676,6 +9880,8 @@ function defineWorkflow(input, where = "workflow") {
   if (timeout != null && !(Number.isInteger(timeout) && timeout >= 1 && timeout <= MAX_TIMEOUT)) fail(`${where}.timeoutMinutes must be a whole number of minutes from 1 to ${MAX_TIMEOUT}`);
   const imports = input.imports == null ? [] : input.imports;
   if (!Array.isArray(imports) || imports.length > MAX_IMPORTS) fail(`${where}.imports must be an array of at most ${MAX_IMPORTS} paths`);
+  const memoryBranch = input.memoryBranch ?? "";
+  if (typeof memoryBranch !== "string" || (memoryBranch && !MEMORY_BRANCH_NAME.test(memoryBranch))) fail(`${where}.memoryBranch must be a namespaced branch such as memory/triage`);
   for (const path of imports) if (typeof path !== "string" || !IMPORT.test(path)) fail(`${where}.imports has ${JSON.stringify(path)}; expected a workflow path such as shared/mcp/tavily.md`);
   return Object.freeze({
     on,
@@ -9688,6 +9894,7 @@ function defineWorkflow(input, where = "workflow") {
     network: Object.freeze(blocks(input.network, NETWORK, `${where}.network`)),
     permissions: Object.freeze(blocks(input.permissions, PERMISSIONS, `${where}.permissions`)),
     imports: Object.freeze([...new Set(imports)]),
+    memoryBranch: memoryBranch === MEMORY_BRANCH ? "" : memoryBranch,
   });
 }
 
@@ -9718,8 +9925,10 @@ function toMarkdown(agent, branch = "main") {
   if (spec.maxDailyAic != null) lines.push(`max-daily-ai-credits: ${spec.maxDailyAic}`);
   if (spec.network.length) lines.push("network:", "  allowed:", ...spec.network.map(n => `    - ${n}`));
   if (spec.imports.length) lines.push("imports:", ...spec.imports.map(p => `  - ${p}`));
-  if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
-  if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
+  if (spec.tools.length) lines.push("tools:", ...spec.tools.flatMap(t => t === "repo-memory" && spec.memoryBranch ? [`  ${t}:`, `    branch-name: ${spec.memoryBranch}`] : [`  ${t}:`]));
+  const outputs = spec.outputs.filter(o => o !== "enqueue");
+  if (outputs.length) lines.push("safe-outputs:", ...outputs.map(o => `  ${o}:`));
+  if (spec.outputs.includes("enqueue")) lines.push("# City only: enqueue work");
   lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
   return lines.join("\n");
 }
@@ -9728,14 +9937,16 @@ function toMarkdown(agent, branch = "main") {
 function toState(model) {
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
   const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
-    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], queues: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], memories: [], queues: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
   for (const e of model.entities) {
-    const base = pick(e, ["number", "repo", "url"]);
+    const base = pick(e, ["number", "repo", "url", "commentMemory"]);
     if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
     else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
     else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
     else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
-    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for", "memory"]), ...base });
+    // A data center only agents imply (no files) re-derives from them, so it is not stored.
+    else if (e.kind === "memory") { if (e.declared || e.files.length) out.memories.push({ id: e.id, files: e.files.map(f => ({ ...f })), ...base }); }
     else if (e.kind === "queue") out.queues.push({ id: e.id, name: e.label, ...pick(e, ["agent"]), items: e.items.map(item => ({ ...item })) });
     else if (e.kind === "dependency") out.dependencies.push({ id: e.id, name: e.label, state: e.state, ...pick(e, ["ecosystem", "version", "latest", "severity"]), ...base });
   }
@@ -9745,7 +9956,7 @@ function toState(model) {
 
 /**
  * The workflow simulation inside a world. Triggers queue runs on agent factories; a run keeps the factory running
- * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
+ * for a while (longer with more tools), then ships its safe outputs. Couriers apply them on arrival.
  * Each run costs AI Credits from the economy (see economy.js): a factory over its daily cap stalls until the next
  * game day, a run over its per-run cap fails, and an empty monthly budget breaks every factory until the next month.
  * Floors (pull requests) a factory builds draw their health from its engine's quality distribution (see quality.js).
@@ -9753,7 +9964,7 @@ function toState(model) {
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
  * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
- * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), reserved, ship, economy, quality, random, actionsRandom, live }.
  * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
  * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
  * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
@@ -9768,6 +9979,7 @@ function createRunner(host) {
   const owned = new Map();
   let created = 0, serial = 0, editing = false, broken = false;
   const agents = () => host.model.entities.filter(e => e.kind === "agent");
+  const buildingCount = state => 1 + host.reserved.size + Object.values(LISTS).reduce((n, key) => n + (key === "people" ? 0 : state[key].length), 0);
   const slot = id => { if (!runs.has(id)) runs.set(id, { queue: [], run: null, next: null }); return runs.get(id); };
 
   function trigger(agent, target, depth = 0, manual = false) {
@@ -9832,58 +10044,128 @@ function createRunner(host) {
     }
     return out;
   }
-  const uid = (state, prefix) => {
+  const uid = (state, prefix, items = []) => {
     const used = new Set(Object.values(LISTS).flatMap(key => state[key].map(o => o.id)));
+    for (const item of items) used.add(item.id);
     let id;
-    do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
+    // Keep the serial inside the model's 120-character id limit so cargo and delivered rows agree.
+    do {
+      const suffix = `-${++serial}`;
+      id = prefix.slice(0, 120 - suffix.length) + suffix;
+    } while (used.has(id) || host.reserved.has(id) || id === "branch");
     return id;
   };
+  // Capture the note at departure, but append it to the latest branch contents at drop-off.
+  function shipMemory(agent, target, results) {
+    const about = host.model.byId.get(target || agent.for);
+    const did = results.map(r => OUTPUTS[r.output][0].toLowerCase()).join(", ") || "no safe outputs";
+    let index = results.length;
+    if (agent.workflow.tools.includes("repo-memory")) {
+      const branch = agent.workflow.memoryBranch || MEMORY_BRANCH;
+      const item = { path: `${agent.id}.md`.slice(-120), line: `- ${about ? about.label : "repository"}: ${did}`.slice(0, 160) };
+      host.ship(agent, { output: "repo-memory", target: branch, item }, index++, () => {
+        edit(state => remember(state, agent, branch, item));
+        return true;
+      });
+    }
+    if (agent.workflow.tools.includes("comment-memory")) {
+      const pull = results.find(r => r.output === "create-pull-request");
+      const id = about?.kind === "pull" ? about.id : pull?.target || (about?.kind === "issue" && about.id);
+      if (!id) return;
+      const item = { line: `- ${agent.label}: ${did}`.slice(0, 160) };
+      host.ship(agent, { output: "comment-memory", target: id, item }, index, () => {
+        const dest = host.model.byId.get(id);
+        if (!dest) return false;
+        edit(state => {
+          const row = state[LISTS[dest.kind]].find(o => o.id === id);
+          row.commentMemory = `${row.commentMemory || ""}${item.line}\n`.slice(-MAX_MEMORY_FILE);
+        });
+        return true;
+      });
+    }
+  }
+  function remember(state, agent, branch, { path, line }) {
+    let center = state.memories.find(m => m.id === branch);
+    if (!center) state.memories.push(center = { id: branch, files: [] });
+    let file = center.files.find(f => f.path === path);
+    if (!file) {
+      if (center.files.length >= MAX_MEMORY_FILES) center.files.shift();
+      center.files.push(file = { path, content: `# ${agent.label}\n` });
+    }
+    const lines = [...file.content.split("\n").filter(Boolean), line];
+    while (lines.length > 2 && lines.join("\n").length + 1 > MAX_MEMORY_FILE) lines.splice(1, 1);
+    file.content = `${lines.join("\n")}\n`;
+  }
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
   const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
 
-  function apply(state, agent, target, depth, guidance) {
+  function prepare(state, agent, target, guidance) {
     const a = state.agents.find(o => o.id === agent.id);
     const issue = state.issues.find(o => o.id === (target || a.for));
     const pull = state.pulls.find(o => o.id === (target || a.for));
     const any = issue || pull;
     const results = [];
-    const total = () => buildingCount(state);
     // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
     const feature = [target, a.for].map(id => state.features.find(f => f.id === id)?.id || state.pulls.find(o => o.id === id)?.feature).find(Boolean);
     for (const out of agent.workflow.outputs) {
-      let to = "";
-      if (out === "create-issue" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+      let to = "", item;
+      if (out === "create-issue" && created < MAX_CREATED && buildingCount(state) < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-issue`);
-        state.issues.push({ id: to, title: `${agent.label}: report`, state: "open", labels: ["agentic-workflow"] });
-        created++; createdBy.set(to, agent.id); own(to, "issue", state);
-      } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        item = { id: to, title: `${agent.label}: report`, state: "open", labels: Object.freeze(["agentic-workflow"]) };
+        host.reserved.set(to, { id: to, kind: "issue" });
+        created++;
+      } else if (out === "create-pull-request" && created < MAX_CREATED && buildingCount(state) < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-pr`);
-        state.pulls.push({ id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
-          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
-        created++; createdBy.set(to, agent.id); own(to, "pull", state);
-      } else if (out === "add-comment" && any) {
-        to = any.id;
-        host.emit("comment:added", { agent: agent.id, target: to, depth });
-      } else if (out === "add-labels" && issue) {
-        if (!issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
-        to = issue.id;
-      } else if (out === "close-issue" && issue) {
-        issue.state = "closed"; to = issue.id;
-      } else if (out === "remove-labels" && issue) {
-        issue.labels = issue.labels.filter(l => l !== "agentic-workflow"); to = issue.id;
-      } else if ((out === "update-issue" || out === "assign-to-agent") && issue) {
-        to = issue.id;
-      } else if (out === "close-pull-request" && pull?.state === "open") {
-        pull.state = "closed"; to = pull.id;
-      } else if ((out === "add-reviewer" || out === "create-pull-request-review-comment" || out === "push-to-pull-request-branch") && pull) {
-        to = pull.id;
-      }
+        item = { id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) };
+        host.reserved.set(to, { id: to, kind: "pull", feature });
+        created++;
+      } else if (out === "enqueue" && created < MAX_CREATED) {
+        const pool = state.queues.find(q => q.id === target) || state.queues.find(q => q.agent === agent.id);
+        if (!pool) continue;
+        to = pool.id;
+        const id = uid(state, `${agent.id}-work`, pool.items);
+        item = { id, title: `${agent.label}: work`, target: any?.id || feature || a.for || "" };
+        created++;
+      } else if (out === "add-comment" && any) to = any.id;
+      else if (["add-labels", "close-issue", "remove-labels", "update-issue", "assign-to-agent"].includes(out) && issue) to = issue.id;
+      else if (out === "close-pull-request" && pull?.state === "open") to = pull.id;
+      else if (["add-reviewer", "create-pull-request-review-comment", "push-to-pull-request-branch"].includes(out) && pull) to = pull.id;
       if (!to) continue;
-      results.push({ output: out, target: to });
-      host.emit("workflow:output", { agent: agent.id, output: out, target: to });
+      results.push({ output: out, target: to, ...(item && { item }) });
     }
     say(state, `${agent.label}: ${results.length ? results.map(r => OUTPUTS[r.output][0].toLowerCase()).join(", ") : "finished with no output"}`);
     return results;
+  }
+
+  // Apply only the parcel's change to the latest state, not a copy of the city from departure.
+  function deliver(agent, { output, target, item }, depth, building) {
+    const current = host.model.byId.get(target);
+    if (building ? current || host.model.entities.length >= MAX_ENTITIES : !current) return false;
+    if (output === "enqueue" && (current.kind !== "queue" || current.items.some(i => i.id === item.id))) return false;
+    if (output === "close-pull-request" && current.state !== "open") return false;
+    edit(state => {
+      if (building) {
+        const raw = { ...item };
+        if (raw.closes && host.model.byId.get(raw.closes)?.kind !== "issue") delete raw.closes;
+        if (raw.feature && host.model.byId.get(raw.feature)?.kind !== "feature") delete raw.feature;
+        state[LISTS[building.kind]].push(raw);
+        createdBy.set(target, agent.id);
+        own(target, building.kind, state);
+      } else if (output === "enqueue") {
+        const ref = host.model.byId.get(item.target);
+        state.queues.find(q => q.id === target).items.push({ ...item, target: ["issue", "pull", "feature"].includes(ref?.kind) ? ref.id : "" });
+      } else if (output === "add-comment") host.emit("comment:added", { agent: agent.id, target, depth });
+      else if (output === "close-pull-request") state.pulls.find(p => p.id === target).state = "closed";
+      else if (current.kind === "issue") {
+        const issue = state.issues.find(i => i.id === target);
+        if (output === "close-issue") issue.state = "closed";
+        if (output === "add-labels" && !issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
+        if (output === "remove-labels") issue.labels = issue.labels.filter(l => l !== "agentic-workflow");
+      }
+    });
+    economy.deliver(agent, output, target);
+    return true;
   }
 
   // The month turned over: the budget is back, so broken factories are idle again.
@@ -9937,10 +10219,13 @@ function createRunner(host) {
           const o = state.agents.find(x => x.id === a.id);
           if (o) o.status = failed ? "failure" : "success";
           if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
-          else results = apply(state, a, run.target, run.depth, run.guidance);
+          else results = prepare(state, a, run.target, run.guidance);
+          if (o && !failed && a.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) o.memory = Math.min(MAX_MEMORY, (o.memory || 0) + 1);
         });
-        for (const r of results) economy.deliver(a, r.output, r.target);
-        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
+        results.forEach((r, i) => host.ship(a, r, i, building => deliver(a, r, run.depth, building)));
+        if (!failed && a.workflow.tools.some(t => t === "repo-memory" || t === "comment-memory")) shipMemory(a, run.target, results);
+        const outputs = results.map(({ output, target }) => ({ output, target }));
+        host.emit("workflow:completed", { id: a.id, target: run.target, outputs, aic, failed });
         if (economy.broken && !broken) { broken = true; breakAll(); }
       } else if (!s.run && s.queue.length) {
         const gate = economy.check(a, s.queue[0].manual);
@@ -9970,7 +10255,7 @@ function createRunner(host) {
       if (e.kind !== "agent" || !overrides.has(e.id)) return e;
       touched = true;
       const workflow = overrides.get(e.id);
-      return { ...e, workflow, engine: workflow.engine ?? e.engine };
+      return { ...e, workflow, engine: workflow.engine ?? e.engine, farm: isFarm(workflow, e.lab) };
     });
     if (!touched) return model;
     return { ...model, entities, byId: new Map([...model.byId].map(([id, e]) => [id, entities.find(x => x.id === id) || e])) };
@@ -10264,7 +10549,11 @@ function createRunner(host) {
     setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS };
+function isFarm(workflow, lab) {
+  return lab !== true && workflow.on === "schedule" && workflow.outputs.some(out => out === "create-issue" || out === "create-pull-request");
+}
+
+module.exports = { defineWorkflow, isFarm, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS, MEMORY_BRANCH_NAME };
 };
 
 defs["./world.js"] = function (module, exports, require) {
@@ -10274,7 +10563,7 @@ defs["./world.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail, text, isObject, random } = require("./util.js");
-const { HALL, AVATARS } = require("./catalog.js");
+const { HALL, AVATARS, MAX_ENTITIES, MEMORY_TOOLS } = require("./catalog.js");
 const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf, roadAt } = require("./layout.js");
@@ -10586,6 +10875,42 @@ function createWorld(state, gameInput, options = {}) {
     emit("npc:despawned", { id });
   }
 
+  // A reserved building occupies its lot but is not a repository row until its courier arrives.
+  const reserved = new Map();
+  let courier = 0;
+  function ship(agent, result, index, deliver) {
+    const { target, output, item } = result;
+    let id;
+    do id = `courier:${++courier}`; while (model.byId.has(id) || npcs.has(id));
+    const n = spawn({ id, kind: "person", avatar: agent.engine, label: agent.label, visits: [] }, true);
+    const r = runtime.get(id), from = plan.lots.get(agent.id), to = plan.lots.get(target);
+    const path = routeBetween(from, to), length = lengthOf(path);
+    n.x = n.px = from.x; n.z = n.pz = from.z;
+    n.lot = null; n.walking = true; n.target = target;
+    n.carrying = Object.freeze({ agent: agent.id, output, target, ...(item && { item: Object.freeze(item) }) });
+    const memory = MEMORY_TOOLS.includes(output);
+    r.delivery = { deliver, kind: to.kind, building: memory ? null : reserved.get(target), memory, to };
+    r.speed = length / 1.6;
+    r.walk = { path, length, d: 0, target, job: {}, start: time + index * 0.25 };
+    emit(memory ? "workflow:memory-dispatched" : "workflow:output", { ...n.carrying, carrier: id });
+  }
+  function finishDelivery(n, r, cancelled = false) {
+    const { target } = n.carrying;
+    const { deliver, building, memory } = r.delivery;
+    if (building) reserved.delete(target);
+    r.delivery = null;
+    const done = !cancelled && deliver(building);
+    if (building && !done) {
+      // A comment addressed to this new PR must never land on a replacement with the same id.
+      for (const other of npcs.values()) {
+        if (other.carrying?.output === "comment-memory" && other.target === target) finishDelivery(other, runtime.get(other.id), true);
+      }
+    }
+    const event = !done ? "workflow:cancelled" : memory ? "workflow:memory" : "workflow:delivered";
+    emit(event, { ...n.carrying, carrier: n.id, ...(n.carrying.output === "repo-memory" && { branch: target }) });
+    despawn(n.id);
+  }
+
   // ----- the loop -----
   function dispatch(event) {
     for (const key of [event.type, "*"]) for (const fn of [...(listeners.get(key) || [])]) {
@@ -10606,7 +10931,7 @@ function createWorld(state, gameInput, options = {}) {
   }
   function move(n, r, dt) {
     const w = r.walk;
-    if (!w) return;
+    if (!w || time < (w.start ?? 0)) return;
     w.d = Math.min(w.length, w.d + r.speed * dt);
     const p = pathAt(w.path, w.d);
     n.x = p.x; n.z = p.z;
@@ -10614,6 +10939,7 @@ function createWorld(state, gameInput, options = {}) {
     if (w.d >= w.length - 1e-9) {
       endWalk(n, r, true); n.lot = w.target; if (w.sit) n.seated = w.target;
       emit("npc:arrived", { id: n.id, lot: w.target });
+      if (r.delivery) finishDelivery(n, r);
     }
   }
   function step() {
@@ -10656,7 +10982,17 @@ function createWorld(state, gameInput, options = {}) {
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
     if (options.live && lots) for (const [id, lot] of Object.entries(lots)) wanted.set(id, lot);
-    model = next; plan = layout(next, plan, undefined, wanted); wanted.clear(); version++;
+    for (const [id, r] of runtime) {
+      if (!r.delivery) continue;
+      const n = npcs.get(id), dest = next.byId.get(n.carrying.target);
+      const { building, kind } = r.delivery;
+      const invalid = building ? dest || next.entities.length >= MAX_ENTITIES : (dest || reserved.get(n.target))?.kind !== kind;
+      if (next.byId.has(id) || invalid) finishDelivery(n, r, true);
+    }
+    model = next;
+    const pending = [...reserved.values()].map(e => e.feature && next.byId.get(e.feature)?.kind !== "feature" ? { ...e, feature: "" } : e);
+    plan = layout(pending.length ? { ...next, entities: next.entities.concat(pending) } : next, plan, undefined, wanted);
+    wanted.clear(); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);
       if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
@@ -10665,6 +11001,15 @@ function createWorld(state, gameInput, options = {}) {
     }
     for (const e of before.entities) if (!next.byId.has(e.id)) emit("entity:removed", { id: e.id, kind: e.kind });
     for (const [id, r] of runtime) {
+      if (r.delivery) {
+        const n = npcs.get(id), to = plan.lots.get(n.target), old = r.delivery.to;
+        if (old.x !== to.x || old.z !== to.z) {
+          const path = routeBetween(old, to);
+          r.walk.path.push(...path.slice(1));
+          r.walk.length = lengthOf(r.walk.path);
+          r.delivery.to = to;
+        }
+      }
       // Room actors are transient. A deck update that introduces the same id always wins.
       if (r.player ? next.byId.has(id) : next.byId.get(id)?.kind !== "person") despawn(id);
     }
@@ -10756,12 +11101,12 @@ function createWorld(state, gameInput, options = {}) {
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
     editIssue: (id, patch, by) => workflows.editIssue(id, patch, by),
-    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error, ...(n.carrying && { carrying: n.carrying }) })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
   const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
-    npc: world.npc, replicated: options.replicated,
+    npc: world.npc, replicated: options.replicated, reserved, ship,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);

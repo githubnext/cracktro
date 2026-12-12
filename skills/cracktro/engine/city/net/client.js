@@ -16,7 +16,7 @@ const { Code, CityError, portEndpoint, channel } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
 const { dataOf, applyOps, diffOps, clone } = require("./store.js");
 
-const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent", dependencies: "dependency", queues: "queue" };
+const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent", dependencies: "dependency", memories: "memory", queues: "queue" };
 const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
 // A person with no row (one the simulation added, such as a coding agent) comes from its NPC record.
 const personOf = rec => ({ id: rec.id, kind: "person", avatar: [...AVATARS, ...ENGINES].includes(rec.avatar) ? rec.avatar : "mona",
@@ -107,7 +107,7 @@ function connect(endpoint, options = {}) {
       if (n.samples.length > MAX_SAMPLES) n.samples.splice(0, n.samples.length - MAX_SAMPLES);
       if (!last) { n.x = n.px = rec.x; n.z = n.pz = rec.z; }
       Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, seated: rec.seated || null, target: rec.target,
-        error: rec.error, speech: rec.speech ? { text: rec.speech } : null });
+        error: rec.error, carrying: rec.carrying, speech: rec.speech ? { text: rec.speech } : null });
     }
     for (const gone of d.gone || []) npcs.delete(gone);
     time = lastTime = d.time; frame = d.frame; recvAt = clock();
@@ -203,7 +203,7 @@ function connect(endpoint, options = {}) {
       return 0;
     },
     snapshot: () => ({ time, frame, revision, pending: pending.length, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z,
-      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error, ...(n.carrying && { carrying: n.carrying }) })) }),
     close() {
       if (closed && closed.code === Code.CANCELLED) return;
       watching.cancel?.();

@@ -18,7 +18,7 @@ export const ENTRY = "./index.js";
 
 const HEADER = `/* Cracktro repository city: an isometric WebGL "sim city" of one repository's live state, driven by a small game
  * engine. Issues are zoned plots, pull requests are distinctive stackable constructions, Actions runs are factories and
- * agentic workflows are agent factories. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
+ * agentic workflows are farms or agent factories. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
  * the flows of a human/agent process glide along the streets as packets. Pure data and simulation functions
  * (normalize, layout, route, defineMap, defineGame, createWorld) run in Node; view() and slide() need
  * engine/runtime.js and a browser with WebGL. No libraries, no network.

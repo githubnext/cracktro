@@ -3,14 +3,13 @@
 "use strict";
 
 const { fail, isObject, hash, oneOf, text } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE, MEMORY_TOOLS, MAX_MEMORY, MEMORY_BRANCH, MAX_MEMORY_FILES, MAX_MEMORY_FILE } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
 const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 
-const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", queue: "queues", person: "people" });
-const buildingCount = state => 1 + Object.values(LISTS).reduce((n, key) => n + (key === "people" ? 0 : state[key].length), 0);
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", memory: "memories", queue: "queues", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
 const copilotTask = npc => npc?.person.avatar === "copilot" &&
@@ -18,8 +17,10 @@ const copilotTask = npc => npc?.person.avatar === "copilot" &&
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
-  engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE });
+  engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE, memoryBranch: "" });
 // gh-aw stop-after deltas such as +30d or +1d12h; imports are workflow paths such as shared/mcp/tavily.md or owner/repo/path.md@v1.
+// gh-aw repo-memory branch-name: a namespaced branch such as memory/triage, never under memory/adaptive-routing/.
+const MEMORY_BRANCH_NAME = /^(?!memory\/adaptive-routing(\/|$))[A-Za-z0-9_-]{1,32}\/(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,86}$/;
 const STOP_AFTER = /^\+(?=\d)(\d{1,4}d)?(\d{1,4}h)?$/, IMPORT = /^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}\.md(@[A-Za-z0-9_.-]{1,64})?$/;
 
 const blocks = (value, catalog, where) => {
@@ -40,6 +41,7 @@ const blocks = (value, catalog, where) => {
  * markdown body. maxAic (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of
  * runs, in AI Credits; null keeps the game's defaults. engine (null keeps the agent's), reaction (on: reaction:),
  * stopAfter (on: stop-after:, such as "+30d"), timeoutMinutes and imports (workflow .md paths) are exported to gh-aw.
+ * memoryBranch is the repo-memory branch-name ("" for gh-aw's memory/default).
  * A missing spec is the default: a manual run that adds a comment.
  */
 function defineWorkflow(input, where = "workflow") {
@@ -55,6 +57,8 @@ function defineWorkflow(input, where = "workflow") {
   if (timeout != null && !(Number.isInteger(timeout) && timeout >= 1 && timeout <= MAX_TIMEOUT)) fail(`${where}.timeoutMinutes must be a whole number of minutes from 1 to ${MAX_TIMEOUT}`);
   const imports = input.imports == null ? [] : input.imports;
   if (!Array.isArray(imports) || imports.length > MAX_IMPORTS) fail(`${where}.imports must be an array of at most ${MAX_IMPORTS} paths`);
+  const memoryBranch = input.memoryBranch ?? "";
+  if (typeof memoryBranch !== "string" || (memoryBranch && !MEMORY_BRANCH_NAME.test(memoryBranch))) fail(`${where}.memoryBranch must be a namespaced branch such as memory/triage`);
   for (const path of imports) if (typeof path !== "string" || !IMPORT.test(path)) fail(`${where}.imports has ${JSON.stringify(path)}; expected a workflow path such as shared/mcp/tavily.md`);
   return Object.freeze({
     on,
@@ -67,6 +71,7 @@ function defineWorkflow(input, where = "workflow") {
     network: Object.freeze(blocks(input.network, NETWORK, `${where}.network`)),
     permissions: Object.freeze(blocks(input.permissions, PERMISSIONS, `${where}.permissions`)),
     imports: Object.freeze([...new Set(imports)]),
+    memoryBranch: memoryBranch === MEMORY_BRANCH ? "" : memoryBranch,
   });
 }
 
@@ -97,8 +102,10 @@ function toMarkdown(agent, branch = "main") {
   if (spec.maxDailyAic != null) lines.push(`max-daily-ai-credits: ${spec.maxDailyAic}`);
   if (spec.network.length) lines.push("network:", "  allowed:", ...spec.network.map(n => `    - ${n}`));
   if (spec.imports.length) lines.push("imports:", ...spec.imports.map(p => `  - ${p}`));
-  if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
-  if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
+  if (spec.tools.length) lines.push("tools:", ...spec.tools.flatMap(t => t === "repo-memory" && spec.memoryBranch ? [`  ${t}:`, `    branch-name: ${spec.memoryBranch}`] : [`  ${t}:`]));
+  const outputs = spec.outputs.filter(o => o !== "enqueue");
+  if (outputs.length) lines.push("safe-outputs:", ...outputs.map(o => `  ${o}:`));
+  if (spec.outputs.includes("enqueue")) lines.push("# City only: enqueue work");
   lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
   return lines.join("\n");
 }
@@ -107,14 +114,16 @@ function toMarkdown(agent, branch = "main") {
 function toState(model) {
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
   const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
-    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], queues: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], memories: [], queues: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
   for (const e of model.entities) {
-    const base = pick(e, ["number", "repo", "url"]);
+    const base = pick(e, ["number", "repo", "url", "commentMemory"]);
     if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
     else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
     else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
     else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
-    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for", "memory"]), ...base });
+    // A data center only agents imply (no files) re-derives from them, so it is not stored.
+    else if (e.kind === "memory") { if (e.declared || e.files.length) out.memories.push({ id: e.id, files: e.files.map(f => ({ ...f })), ...base }); }
     else if (e.kind === "queue") out.queues.push({ id: e.id, name: e.label, ...pick(e, ["agent"]), items: e.items.map(item => ({ ...item })) });
     else if (e.kind === "dependency") out.dependencies.push({ id: e.id, name: e.label, state: e.state, ...pick(e, ["ecosystem", "version", "latest", "severity"]), ...base });
   }
@@ -124,7 +133,7 @@ function toState(model) {
 
 /**
  * The workflow simulation inside a world. Triggers queue runs on agent factories; a run keeps the factory running
- * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
+ * for a while (longer with more tools), then ships its safe outputs. Couriers apply them on arrival.
  * Each run costs AI Credits from the economy (see economy.js): a factory over its daily cap stalls until the next
  * game day, a run over its per-run cap fails, and an empty monthly budget breaks every factory until the next month.
  * Floors (pull requests) a factory builds draw their health from its engine's quality distribution (see quality.js).
@@ -132,7 +141,7 @@ function toState(model) {
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
  * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
- * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), reserved, ship, economy, quality, random, actionsRandom, live }.
  * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
  * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
  * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
@@ -147,6 +156,7 @@ function createRunner(host) {
   const owned = new Map();
   let created = 0, serial = 0, editing = false, broken = false;
   const agents = () => host.model.entities.filter(e => e.kind === "agent");
+  const buildingCount = state => 1 + host.reserved.size + Object.values(LISTS).reduce((n, key) => n + (key === "people" ? 0 : state[key].length), 0);
   const slot = id => { if (!runs.has(id)) runs.set(id, { queue: [], run: null, next: null }); return runs.get(id); };
 
   function trigger(agent, target, depth = 0, manual = false) {
@@ -211,58 +221,128 @@ function createRunner(host) {
     }
     return out;
   }
-  const uid = (state, prefix) => {
+  const uid = (state, prefix, items = []) => {
     const used = new Set(Object.values(LISTS).flatMap(key => state[key].map(o => o.id)));
+    for (const item of items) used.add(item.id);
     let id;
-    do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
+    // Keep the serial inside the model's 120-character id limit so cargo and delivered rows agree.
+    do {
+      const suffix = `-${++serial}`;
+      id = prefix.slice(0, 120 - suffix.length) + suffix;
+    } while (used.has(id) || host.reserved.has(id) || id === "branch");
     return id;
   };
+  // Capture the note at departure, but append it to the latest branch contents at drop-off.
+  function shipMemory(agent, target, results) {
+    const about = host.model.byId.get(target || agent.for);
+    const did = results.map(r => OUTPUTS[r.output][0].toLowerCase()).join(", ") || "no safe outputs";
+    let index = results.length;
+    if (agent.workflow.tools.includes("repo-memory")) {
+      const branch = agent.workflow.memoryBranch || MEMORY_BRANCH;
+      const item = { path: `${agent.id}.md`.slice(-120), line: `- ${about ? about.label : "repository"}: ${did}`.slice(0, 160) };
+      host.ship(agent, { output: "repo-memory", target: branch, item }, index++, () => {
+        edit(state => remember(state, agent, branch, item));
+        return true;
+      });
+    }
+    if (agent.workflow.tools.includes("comment-memory")) {
+      const pull = results.find(r => r.output === "create-pull-request");
+      const id = about?.kind === "pull" ? about.id : pull?.target || (about?.kind === "issue" && about.id);
+      if (!id) return;
+      const item = { line: `- ${agent.label}: ${did}`.slice(0, 160) };
+      host.ship(agent, { output: "comment-memory", target: id, item }, index, () => {
+        const dest = host.model.byId.get(id);
+        if (!dest) return false;
+        edit(state => {
+          const row = state[LISTS[dest.kind]].find(o => o.id === id);
+          row.commentMemory = `${row.commentMemory || ""}${item.line}\n`.slice(-MAX_MEMORY_FILE);
+        });
+        return true;
+      });
+    }
+  }
+  function remember(state, agent, branch, { path, line }) {
+    let center = state.memories.find(m => m.id === branch);
+    if (!center) state.memories.push(center = { id: branch, files: [] });
+    let file = center.files.find(f => f.path === path);
+    if (!file) {
+      if (center.files.length >= MAX_MEMORY_FILES) center.files.shift();
+      center.files.push(file = { path, content: `# ${agent.label}\n` });
+    }
+    const lines = [...file.content.split("\n").filter(Boolean), line];
+    while (lines.length > 2 && lines.join("\n").length + 1 > MAX_MEMORY_FILE) lines.splice(1, 1);
+    file.content = `${lines.join("\n")}\n`;
+  }
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
   const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
 
-  function apply(state, agent, target, depth, guidance) {
+  function prepare(state, agent, target, guidance) {
     const a = state.agents.find(o => o.id === agent.id);
     const issue = state.issues.find(o => o.id === (target || a.for));
     const pull = state.pulls.find(o => o.id === (target || a.for));
     const any = issue || pull;
     const results = [];
-    const total = () => buildingCount(state);
     // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
     const feature = [target, a.for].map(id => state.features.find(f => f.id === id)?.id || state.pulls.find(o => o.id === id)?.feature).find(Boolean);
     for (const out of agent.workflow.outputs) {
-      let to = "";
-      if (out === "create-issue" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+      let to = "", item;
+      if (out === "create-issue" && created < MAX_CREATED && buildingCount(state) < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-issue`);
-        state.issues.push({ id: to, title: `${agent.label}: report`, state: "open", labels: ["agentic-workflow"] });
-        created++; createdBy.set(to, agent.id); own(to, "issue", state);
-      } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        item = { id: to, title: `${agent.label}: report`, state: "open", labels: Object.freeze(["agentic-workflow"]) };
+        host.reserved.set(to, { id: to, kind: "issue" });
+        created++;
+      } else if (out === "create-pull-request" && created < MAX_CREATED && buildingCount(state) < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-pr`);
-        state.pulls.push({ id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
-          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
-        created++; createdBy.set(to, agent.id); own(to, "pull", state);
-      } else if (out === "add-comment" && any) {
-        to = any.id;
-        host.emit("comment:added", { agent: agent.id, target: to, depth });
-      } else if (out === "add-labels" && issue) {
-        if (!issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
-        to = issue.id;
-      } else if (out === "close-issue" && issue) {
-        issue.state = "closed"; to = issue.id;
-      } else if (out === "remove-labels" && issue) {
-        issue.labels = issue.labels.filter(l => l !== "agentic-workflow"); to = issue.id;
-      } else if ((out === "update-issue" || out === "assign-to-agent") && issue) {
-        to = issue.id;
-      } else if (out === "close-pull-request" && pull?.state === "open") {
-        pull.state = "closed"; to = pull.id;
-      } else if ((out === "add-reviewer" || out === "create-pull-request-review-comment" || out === "push-to-pull-request-branch") && pull) {
-        to = pull.id;
-      }
+        item = { id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) };
+        host.reserved.set(to, { id: to, kind: "pull", feature });
+        created++;
+      } else if (out === "enqueue" && created < MAX_CREATED) {
+        const pool = state.queues.find(q => q.id === target) || state.queues.find(q => q.agent === agent.id);
+        if (!pool) continue;
+        to = pool.id;
+        const id = uid(state, `${agent.id}-work`, pool.items);
+        item = { id, title: `${agent.label}: work`, target: any?.id || feature || a.for || "" };
+        created++;
+      } else if (out === "add-comment" && any) to = any.id;
+      else if (["add-labels", "close-issue", "remove-labels", "update-issue", "assign-to-agent"].includes(out) && issue) to = issue.id;
+      else if (out === "close-pull-request" && pull?.state === "open") to = pull.id;
+      else if (["add-reviewer", "create-pull-request-review-comment", "push-to-pull-request-branch"].includes(out) && pull) to = pull.id;
       if (!to) continue;
-      results.push({ output: out, target: to });
-      host.emit("workflow:output", { agent: agent.id, output: out, target: to });
+      results.push({ output: out, target: to, ...(item && { item }) });
     }
     say(state, `${agent.label}: ${results.length ? results.map(r => OUTPUTS[r.output][0].toLowerCase()).join(", ") : "finished with no output"}`);
     return results;
+  }
+
+  // Apply only the parcel's change to the latest state, not a copy of the city from departure.
+  function deliver(agent, { output, target, item }, depth, building) {
+    const current = host.model.byId.get(target);
+    if (building ? current || host.model.entities.length >= MAX_ENTITIES : !current) return false;
+    if (output === "enqueue" && (current.kind !== "queue" || current.items.some(i => i.id === item.id))) return false;
+    if (output === "close-pull-request" && current.state !== "open") return false;
+    edit(state => {
+      if (building) {
+        const raw = { ...item };
+        if (raw.closes && host.model.byId.get(raw.closes)?.kind !== "issue") delete raw.closes;
+        if (raw.feature && host.model.byId.get(raw.feature)?.kind !== "feature") delete raw.feature;
+        state[LISTS[building.kind]].push(raw);
+        createdBy.set(target, agent.id);
+        own(target, building.kind, state);
+      } else if (output === "enqueue") {
+        const ref = host.model.byId.get(item.target);
+        state.queues.find(q => q.id === target).items.push({ ...item, target: ["issue", "pull", "feature"].includes(ref?.kind) ? ref.id : "" });
+      } else if (output === "add-comment") host.emit("comment:added", { agent: agent.id, target, depth });
+      else if (output === "close-pull-request") state.pulls.find(p => p.id === target).state = "closed";
+      else if (current.kind === "issue") {
+        const issue = state.issues.find(i => i.id === target);
+        if (output === "close-issue") issue.state = "closed";
+        if (output === "add-labels" && !issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
+        if (output === "remove-labels") issue.labels = issue.labels.filter(l => l !== "agentic-workflow");
+      }
+    });
+    economy.deliver(agent, output, target);
+    return true;
   }
 
   // The month turned over: the budget is back, so broken factories are idle again.
@@ -316,10 +396,13 @@ function createRunner(host) {
           const o = state.agents.find(x => x.id === a.id);
           if (o) o.status = failed ? "failure" : "success";
           if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
-          else results = apply(state, a, run.target, run.depth, run.guidance);
+          else results = prepare(state, a, run.target, run.guidance);
+          if (o && !failed && a.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) o.memory = Math.min(MAX_MEMORY, (o.memory || 0) + 1);
         });
-        for (const r of results) economy.deliver(a, r.output, r.target);
-        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
+        results.forEach((r, i) => host.ship(a, r, i, building => deliver(a, r, run.depth, building)));
+        if (!failed && a.workflow.tools.some(t => t === "repo-memory" || t === "comment-memory")) shipMemory(a, run.target, results);
+        const outputs = results.map(({ output, target }) => ({ output, target }));
+        host.emit("workflow:completed", { id: a.id, target: run.target, outputs, aic, failed });
         if (economy.broken && !broken) { broken = true; breakAll(); }
       } else if (!s.run && s.queue.length) {
         const gate = economy.check(a, s.queue[0].manual);
@@ -349,7 +432,7 @@ function createRunner(host) {
       if (e.kind !== "agent" || !overrides.has(e.id)) return e;
       touched = true;
       const workflow = overrides.get(e.id);
-      return { ...e, workflow, engine: workflow.engine ?? e.engine };
+      return { ...e, workflow, engine: workflow.engine ?? e.engine, farm: isFarm(workflow, e.lab) };
     });
     if (!touched) return model;
     return { ...model, entities, byId: new Map([...model.byId].map(([id, e]) => [id, entities.find(x => x.id === id) || e])) };
@@ -643,4 +726,8 @@ function createRunner(host) {
     setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS };
+function isFarm(workflow, lab) {
+  return lab !== true && workflow.on === "schedule" && workflow.outputs.some(out => out === "create-issue" || out === "create-pull-request");
+}
+
+module.exports = { defineWorkflow, isFarm, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS, MEMORY_BRANCH_NAME };

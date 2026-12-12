@@ -3,7 +3,7 @@
 "use strict";
 
 const { hash } = require("../util.js");
-const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
+const { ENGINES, TRIGGERS, OUTPUTS, MAX_MEMORY, MAX_MEMORY_FILES } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { LOBBY } = require("../model.js");
 const { architecture } = require("./architecture.js");
@@ -14,6 +14,66 @@ const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
 // Output docks share the east edge: dock i of n spans this z range.
 const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
+
+// The barn ridge supports the usual tool units; the schedule clock sits over the grain silo.
+function farm({ T, solid: g, c }, x, z, t0) {
+  const trim = c([0.97, 0.91, 0.76]), barn = c([0.76, 0.19, 0.12]);
+  box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.park, T.ok, 0.32)), t0);
+  box(g, x - 0.21, 0.06, z - 0.26, x + 0.21, 0.32, z + 0.12, barn, t0);
+  gable(g, x - 0.23, z - 0.28, x + 0.23, z + 0.14, 0.32, 0.44, c(T.roof), t0);
+  box(g, x - 0.11, 0.06, z + 0.12, x + 0.11, 0.29, z + 0.13, trim, t0);
+  box(g, x - 0.09, 0.06, z + 0.13, x + 0.09, 0.27, z + 0.14, barn, t0);
+  for (const dx of [-0.09, 0.09]) beam(g, [x - dx, 0.07, z + 0.145], [x + dx, 0.26, z + 0.145], 0.022, trim, t0);
+  ring(g, x - 0.31, z, 0, 0.1, 0.06, 0.74, trim, t0, 12);
+  pyramid(g, x - 0.31, z, 0.105, 0.74, 0.89, barn, t0);
+  for (let i = 0; i < 5; i++) {
+    const px = x - 0.18 + i * 0.09;
+    box(g, px - 0.032, 0.06, z + 0.17, px + 0.032, 0.12, z + 0.4, c(i % 2 ? T.ok : T.warn), t0);
+  }
+}
+
+// Agentic workflow memory, an addon on the factory's front (+z) side, which the default view faces. cache-memory is
+// a storage tank at the front-west corner whose liquid level is the stored entries; repo-memory is an archive of
+// commit slabs, one per entry, beside a git-branch rail. Both fill with e.memory, up to MAX_MEMORY.
+const MEMORY = { tank: { x: -0.31, z: 0.31, r: 0.085, y0: 0.06, y1: 0.5 }, archive: { x0: -0.17, x1: 0.05, z0: 0.32, z1: 0.41, base: 0.09, step: 0.045, rail: 0.1 } };
+const hasTool = (wf, tool) => wf.tools.includes(tool);
+const memoryLevel = e => Math.max(0, Math.min(MAX_MEMORY, e.memory || 0)) / MAX_MEMORY;
+function memory(ctx, e, lot, wf, wall, t0) {
+  const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, shell = c(mix(T.roof, T.fg, 0.12)), fluid = c(mix(T.info, wall, 0.15), 1, 0.55);
+  if (hasTool(wf, "cache-memory")) {
+    const k = MEMORY.tank, tx = x + k.x, tz = z + k.z, fill = k.y0 + 0.02 + (k.y1 - k.y0 - 0.04) * memoryLevel(e);
+    ring(g, tx, tz, 0, k.r + 0.015, k.y0, k.y0 + 0.02, c(mix(T.road, T.fg, 0.2)), t0, 16);
+    if (fill > k.y0 + 0.02) ring(g, tx, tz, 0, k.r, k.y0 + 0.02, fill, fluid, t0, 16);
+    ring(g, tx, tz, 0, k.r, fill, k.y1, shell, t0, 16);
+    for (const y of [0.2, 0.36]) ring(g, tx, tz, k.r, k.r + 0.008, y, y + 0.015, c(T.roof), t0, 16);
+    pyramid(g, tx, tz, k.r * 0.8, k.y1, k.y1 + 0.07, c(T.roof), t0);
+    // A pipe feeds the hall's wall.
+    box(g, tx + k.r - 0.01, 0.3, tz - 0.06, x - 0.22, 0.33, tz - 0.035, c(mix(T.fg, T.bg, 0.35)), t0);
+  }
+  if (hasTool(wf, "repo-memory")) {
+    const a = MEMORY.archive, n = Math.round(memoryLevel(e) * MAX_MEMORY), zc = z + (a.z0 + a.z1) / 2;
+    box(g, x + a.x0 - 0.01, 0.06, z + a.z0 - 0.01, x + a.x1 + 0.06, a.base, z + a.z1 + 0.01, c(mix(T.road, T.fg, 0.2)), t0);
+    for (let i = 0; i < n; i++) {
+      const y = a.base + i * a.step;
+      box(g, x + a.x0, y, z + a.z0, x + a.x1, y + a.step - 0.01, z + a.z1, c(mix(T.info, wall, i % 2 ? 0.55 : 0.35), 1, 0.2), t0, c(mix(T.info, wall, 0.2), 1, 0.3));
+    }
+    // The git-branch rail: one commit node per entry, and the empty capacity staked out above.
+    const top = a.base + MAX_MEMORY * a.step, rx = x + a.rail;
+    box(g, rx - 0.008, a.base, zc - 0.008, rx + 0.008, top, zc + 0.008, c(mix(T.fg, T.bg, 0.35)), t0);
+    for (let i = 0; i < n; i++) {
+      const y = a.base + (i + 0.5) * a.step - 0.005;
+      box(g, rx - 0.02, y - 0.016, zc - 0.02, rx + 0.02, y + 0.016, zc + 0.02, c(T.info, 1, 0.6), t0);
+    }
+    if (n < MAX_MEMORY) edges(lines, x + a.x0, a.base + n * a.step, z + a.z0, x + a.x1, top, z + a.z1, c(mix(T.line, T.bg, 0.3)), t0);
+  }
+}
+
+// A repo-memory branch's data center: a low server hall whose front (+z) face shows one rack bay per file slot, lit
+// for each file the branch holds, with chillers on the roof and a branch rail on its east side.
+const DATA_CENTER = { x0: -0.34, x1: 0.3, z0: -0.26, z1: 0.26, y0: 0.05, y1: 0.36, bays: 8 };
+const bayOf = (i, x) => { const d = DATA_CENTER, w = (d.x1 - d.x0 - 0.06) / d.bays; return [x + d.x0 + 0.03 + i * w + 0.008, x + d.x0 + 0.03 + (i + 1) * w - 0.008]; };
+// Each bay holds two files (rows): files beyond the bays stack in its upper row.
+const racksOf = e => Math.min(e.files.length, MAX_MEMORY_FILES);
 
 // Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
 // its walls crack. A floor without a reported health keeps the plain colours.
@@ -136,16 +196,21 @@ const STRUCTURES = {
       return;
     }
     const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building, tone = TRIGGERS[wf.on][2];
-    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
-    box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
-    // Conveyor from the intake through the hall to the docks.
-    box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    if (e.farm) farm(ctx, x, z, t0);
+    else {
+      box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+      box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
+      box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
+      // Conveyor from the intake through the hall to the docks.
+      box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    }
     const intake = c(mix(T[tone], wall, 0.35)), glow = c(T[tone], 1, 0.6);
     if (wf.on === "schedule") {
-      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
-      box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
-      pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+      if (!e.farm) {
+        box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
+        box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
+        pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+      }
     } else if (wf.on === "workflow_dispatch") {
       box(g, x - 0.4, 0.06, z - 0.14, x - 0.24, 0.2, z + 0.14, intake, t0);
       box(g, x - 0.36, 0.2, z - 0.08, x - 0.28, 0.27, z + 0.08, glow, t0);
@@ -168,7 +233,36 @@ const STRUCTURES = {
       box(g, x + 0.22, 0.06, sz0, x + 0.42, 0.14, sz1, c(mix(T.road, T.fg, 0.18)), t0);
       box(g, x + 0.3, 0.14, (sz0 + sz1) / 2 - 0.04, x + 0.38, 0.22, (sz0 + sz1) / 2 + 0.04, c(mix(T[OUTPUTS[out][2]], wall, 0.25), 1, 0.3), t0);
     });
-    box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
+    box(g, x - 0.015, e.farm ? 0.32 : 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
+    memory(ctx, e, lot, wf, wall, t0);
+  },
+  memory(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, d = DATA_CENTER, n = racksOf(e);
+    const wall = e.state === "empty" ? mix(T.building, T.bg, 0.2) : T.building, frame = c(mix(T.roof, T.fg, 0.12));
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, d.y0, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+    box(g, x + d.x0, d.y0, z + d.z0, x + d.x1, d.y1, z + d.z1, c(wall), t0, c(T.roof));
+    box(g, x + d.x0 - 0.001, d.y1 - 0.05, z + d.z0 - 0.001, x + d.x1 + 0.001, d.y1 - 0.03, z + d.z1 + 0.001, c(T.info, 1, e.state === "empty" ? 0.1 : 0.35), t0);
+    // Rack bays on the front face: two rows, lower then upper; a bay lights per file.
+    for (let i = 0; i < d.bays; i++) {
+      const [u0, u1] = bayOf(i, x);
+      for (let row = 0; row < 2; row++) {
+        const full = row * d.bays + i < n, y0 = d.y0 + 0.03 + row * 0.12;
+        box(g, u0, y0, z + d.z1, u1, y0 + 0.1, z + d.z1 + 0.012, full ? c(mix(T.info, wall, 0.35), 1, 0.25) : c(mix(wall, T.bg, 0.45)), t0);
+      }
+    }
+    // Rooftop chillers.
+    for (const cx of [-0.2, 0.0]) {
+      box(g, x + cx - 0.08, d.y1, z - 0.14, x + cx + 0.08, d.y1 + 0.07, z + 0.02, frame, t0, c(T.roof));
+      ring(g, x + cx, z - 0.06, 0.035, 0.055, d.y1 + 0.07, d.y1 + 0.075, c(mix(T.fg, T.bg, 0.4)), t0, 12);
+    }
+    // The branch rail: a mast on the east side with a commit node per stored file, up to the bays.
+    const rx = x + d.x1 + 0.06, rz = z + 0.12, top = d.y0 + 0.62;
+    box(g, rx - 0.01, d.y0, rz - 0.01, rx + 0.01, top, rz + 0.01, c(mix(T.fg, T.bg, 0.35)), t0);
+    for (let i = 0; i < Math.min(n, d.bays); i++) {
+      const y = d.y0 + 0.06 + i * 0.07;
+      box(g, rx - 0.022, y - 0.018, rz - 0.022, rx + 0.022, y + 0.018, rz + 0.022, c(T.info, 1, 0.6), t0);
+    }
+    edges(lines, x + d.x0, d.y0, z + d.z0, x + d.x1, d.y1, z + d.z1, c(mix(T.line, T.bg, 0.3)), t0);
   },
   queue(ctx, e, { x, z }, t0) {
     const { T, solid: g, c } = ctx, strap = c(T.roof);
@@ -385,10 +479,11 @@ const EFFECTS = {
     }
     box(solid, x - 0.035, 0.95, z + 0.08, x + 0.035, 1.0, z + 0.15, c(stateColor(e), 1, 0.9), t0);
     if (running && !still) {
-      // Work items ride the conveyor from the intake to the docks while the workflow runs.
+      // Work items cross the conveyor or the crop rows on their way to the docks.
       for (let i = 0; i < 3; i++) {
         const p = (time * 0.35 + i / 3 + seed) % 1, px = x - 0.36 + p * 0.72;
-        box(solid, px - 0.035, 0.09, z - 0.035, px + 0.035, 0.16, z + 0.035, c(T.agent, 1, 0.7), t0);
+        const py = e.farm ? 0.14 : 0.09, pz = e.farm ? z + 0.2 : z;
+        box(solid, px - 0.035, py, pz - 0.035, px + 0.035, py + 0.07, pz + 0.035, c(e.farm ? T.warn : T.agent, 1, 0.7), t0);
       }
       const p = (time * 0.6 + seed) % 1, r = 0.35 + p * 0.5;
       for (const [x0, z0, x1, z1] of [[x - r, z - r, x + r, z - r + 0.04], [x - r, z + r - 0.04, x + r, z + r], [x - r, z - r, x - r + 0.04, z + r], [x + r - 0.04, z - r, x + r, z + r]]) flat(alpha, x0, z0, x1, z1, 0.03, c(T.agent, 0.5 * (1 - p), 1), ALWAYS);
@@ -398,6 +493,18 @@ const EFFECTS = {
       const on = running ? (still ? 1 : 0.4 + 0.6 * Math.max(0, Math.sin(time * 5 + i * 1.7))) : 0.15;
       box(solid, px - 0.02, 0.54 + h, z - 0.088, px + 0.02, 0.58 + h, z - 0.048, c(running ? T.run : T.idle, 1, on), t0);
     });
+    if (running) {
+      // The run reads and writes its memory: the tank's level glows and the archive's next commit pulses in.
+      const on = still ? 0.6 : 0.35 + 0.35 * Math.sin(time * 4 + seed * 6);
+      if (hasTool(wf, "cache-memory")) {
+        const k = MEMORY.tank, tx = x + k.x, tz = z + k.z;
+        box(alpha, tx - k.r - 0.02, k.y0, tz - k.r - 0.02, tx + k.r + 0.02, k.y1 + 0.08, tz + k.r + 0.02, c(T.info, 0.18 * on, 1), t0);
+      }
+      if (hasTool(wf, "repo-memory") && (e.memory || 0) < MAX_MEMORY) {
+        const a = MEMORY.archive, y = a.base + (e.memory || 0) * a.step;
+        box(alpha, x + a.x0, y, z + a.z0, x + a.x1, y + a.step - 0.01, z + a.z1, c(T.info, 0.45 * on, 1), t0);
+      }
+    }
     const bob = still ? 0 : Math.sin(time * 2 + seed * 6) * 0.04;
     sprite(2 + ENGINES.indexOf(e.engine), x, 1.32 + bob, z, 0.2, t0);
     // The engine mark carries the factory's identity; a small Octicon badge beside it carries its status.
@@ -409,6 +516,21 @@ const EFFECTS = {
       const [sz0, sz1] = dockSpan(i, wf.outputs.length, z);
       sprite(ATLAS_SLOTS.indexOf(`out:${out}`), x + 0.34, 0.36, (sz0 + sz1) / 2, 0.08, t0);
     });
+  },
+  // A data center's status LEDs blink while a workflow writes to its branch; the next empty bay pulses in.
+  memory(ctx, e, lot, t0) {
+    const { T, solid, alpha, c, stateColor, time, still } = ctx, x = lot.x, z = lot.z, d = DATA_CENTER, seed = hash(e.id), n = racksOf(e);
+    const writing = e.state === "writing";
+    for (let k = 0; k < n; k++) {
+      const i = k % d.bays, row = Math.floor(k / d.bays), [u0, u1] = bayOf(i, x), y = d.y0 + 0.11 + row * 0.12;
+      const on = writing ? (still ? 1 : hash(Math.floor(time * 6) + `${e.id}${k}`) > 0.4 ? 1 : 0.2) : 0.7;
+      box(solid, u1 - 0.025, y, z + d.z1 + 0.012, u1 - 0.008, y + 0.014, z + d.z1 + 0.02, c(writing ? T.run : T.ok, 1, on), t0);
+    }
+    if (writing && n < MAX_MEMORY_FILES) {
+      const i = n % d.bays, row = Math.floor(n / d.bays), [u0, u1] = bayOf(i, x), y0 = d.y0 + 0.03 + row * 0.12, on = still ? 0.6 : 0.35 + 0.35 * Math.sin(time * 4 + seed * 6);
+      box(alpha, u0, y0, z + d.z1, u1, y0 + 0.1, z + d.z1 + 0.03, c(T.info, 0.5 * on, 1), t0);
+    }
+    box(solid, x + d.x1 + 0.03, d.y0 + 0.62, z + 0.09, x + d.x1 + 0.09, d.y0 + 0.66, z + 0.15, c(stateColor(e), 1, 0.9), t0);
   },
   // An aviation beacon tops every tower: steady green when healthy, a failing amber flicker when outdated and a red
   // blink with sparks arcing off its insulators under a Dependabot alert (more insulators the more severe the alert).
@@ -436,4 +558,4 @@ const EFFECTS = {
   },
 };
 
-module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute };
+module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute, MEMORY, DATA_CENTER };

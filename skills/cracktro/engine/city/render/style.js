@@ -46,6 +46,10 @@ const CSS = `
 .ccity-details p{white-space:pre-wrap;margin:0 0 18px}
 .ccity-details dl{margin:0;padding-top:16px;border-top:1px solid var(--_cc-line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px 16px}
 .ccity-details dt{color:var(--_cc-muted)}.ccity-details dd{margin:0;font-weight:500}
+.ccity-memory-files{margin-top:16px;padding-top:12px;border-top:1px solid var(--_cc-line);display:grid;gap:8px}
+.ccity-memory-files summary{cursor:pointer;font:600 13px/1.5 var(--mono,ui-monospace,monospace);display:flex;align-items:center;gap:6px}
+.ccity-memory-files pre{margin:6px 0 0;padding:10px 12px;max-height:40dvh;overflow:auto;white-space:pre-wrap;border-radius:8px;background:var(--_cc-line);font:12px/1.5 var(--mono,ui-monospace,monospace)}
+.ccity-memory-empty{color:var(--_cc-muted);margin-top:16px}
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}

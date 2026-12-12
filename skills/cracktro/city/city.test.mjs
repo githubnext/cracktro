@@ -56,7 +56,7 @@ test("normalize validates the state and keeps the town hall reserved", () => {
 
 test("summarize counts what the HUD shows", () => {
   assert.deepEqual(C.summarize(C.normalize(state())), {
-    openIssues: 2, closedIssues: 1, openPulls: 1, drafts: 1, merged: 1, running: 1, failing: 1, queued: 1, activeAgents: 1, agents: 2, people: 2, blocked: 1, features: 0, dependencies: 0, outdated: 0, alerts: 0,
+    openIssues: 2, closedIssues: 1, openPulls: 1, drafts: 1, merged: 1, running: 1, failing: 1, queued: 1, activeAgents: 1, agents: 2, people: 2, blocked: 1, features: 0, dependencies: 0, outdated: 0, alerts: 0, memories: 0,
   });
 });
 
@@ -116,6 +116,32 @@ test("draft foundations cannot be bypassed and conflicts clear only after earlie
   assert.equal(world.merge("upper"), true);
   assert.equal(world.model.byId.get("f").state, "shipped");
   assert.deepEqual(C.normalize(C.toState(world.model)).byId.get("f").stack.floors, ["base", "upper"]);
+});
+
+test("only daily issue and PR producers become farms, including after workflow edits", () => {
+  const world = C.createWorld({ agents: [{ id: "a", engine: "copilot" }] });
+  const edit = (on, ...outputs) => {
+    world.setWorkflow("a", { on, outputs });
+    return world.model.byId.get("a");
+  };
+  assert.equal(edit("issues", "create-pull-request").farm, false);
+  assert.equal(edit("schedule", "add-comment", "create-issue").farm, true);
+  assert.equal(edit("schedule", "create-pull-request-review-comment").farm, false);
+  const agent = edit("schedule", "create-pull-request");
+  assert.equal(agent.farm, true);
+  assert.equal(C.normalize(C.toState(world.model)).byId.get("a").farm, true);
+  const T = new Proxy({}, { get: () => [0.4, 0.5, 0.6] });
+  const draw = e => {
+    const solid = buffer();
+    STRUCTURES.agent({ T, solid, c: rgb => rgb }, e, { x: 0, z: 0 }, 0);
+    const vertices = solid.view();
+    assert.ok(vertices.every(Number.isFinite));
+    for (let i = 0; i < vertices.length; i += STRIDE) {
+      assert.ok(Math.abs(vertices[i]) <= 0.5 && Math.abs(vertices[i + 2]) <= 0.5);
+    }
+    return vertices;
+  };
+  assert.notDeepEqual(draw(agent), draw(edit("schedule", "create-discussion")));
 });
 
 test("the PR architecture library gives every identity a stable, bounded construction in each state", () => {
