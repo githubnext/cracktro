@@ -252,6 +252,68 @@ async function serve(city) {
   return { base, close: () => new Promise(r => server.close(r)) };
 }
 
+test("room labs launch only cloud work on free lots, show session logs and hand the lot to a draft PR", async t => {
+  const raw = fixture(), gh = fakeGh(raw), writes = [];
+  let state = "queued", room = true;
+  const run = async (args, input) => {
+    if (args[0] === "agent-task") {
+      assert.deepEqual(args, ["agent-task", "view", `session-${writes.length}`, "--repo=octo/city", "--log", "--follow=false"]);
+      return writes.length === 1 ? "Parsed the input" : "Added tests";
+    }
+    if (!input && args[1] === `agents/repos/octo/city/tasks/task-${writes.length}`) return JSON.stringify({
+      id: `task-${writes.length}`, state, sessions: [{ id: `session-${writes.length}`, head_ref: "copilot/parser", base_ref: "main" }],
+    });
+    if (!input) return gh.run(args);
+    assert.deepEqual(args.slice(-4), ["--method", "POST", "--input", "-"]);
+    writes.push([args[1], JSON.parse(input)]);
+    if (args[1] === "repos/octo/city/pulls") {
+      raw.pulls.unshift({ ...raw.pulls[1], number: 8, headRefName: "copilot/parser", url: "https://github.com/octo/city/pull/8" });
+      return '{"number":8}';
+    }
+    return JSON.stringify({ id: `task-${writes.length}`, state });
+  };
+  const city = createRealCity({ repo: REPO, tasks: true, room: () => room, run });
+  const { base, close } = await serve(city);
+  t.after(close);
+  const client = live({ token: city.token, base: new URL(base).origin, room: () => true });
+  await client.refresh();
+  const world = C.createWorld(client.data, {}, { live: true, lots: client.lots });
+  client.on(() => world.update(client.data, client.lots));
+  const { minBx: bx, minBz: bz } = world.plan.bounds, lot = { bx, bz, slot: 0 };
+  const start = { type: "start", lot, prompt: "Fix parser" };
+  await assert.rejects(client.task({ ...start, lot: client.lots["pull-4"] }), /empty lot/);
+  await assert.rejects(client.task({ ...start, prompt: " " }), /prompt/);
+  const { id } = await client.task(start);
+  assert.deepEqual(writes, [["agents/repos/octo/city/tasks", { prompt: start.prompt, create_pull_request: false }]]);
+  assert.deepEqual(client.lots[id], lot);
+  assert.equal(world.model.byId.get(id).lab, true);
+  await assert.rejects(client.task(start), /empty lot/);
+  await assert.rejects(client.task({ type: "conversation", id: "other" }), /Unknown/);
+  state = "in_progress";
+  const chat = await client.task({ type: "conversation", id });
+  assert.deepEqual(chat.messages, [{ prompt: start.prompt, output: "Parsed the input" }]);
+  assert.match(world.model.byId.get(id).label, /reasoning/);
+  assert.doesNotMatch(JSON.stringify(city.state()), /Parsed the input|Fix parser/);
+  await assert.rejects(client.task({ type: "pull", id }), /Wait/);
+  state = "idle";
+  await city.poll(); await client.refresh();
+  assert.equal(world.model.byId.get(id).state, "idle");
+  await client.task({ type: "reply", id, prompt: "Add tests", head_ref: "other" });
+  assert.deepEqual(writes[1][1], { prompt: "Add tests", head_ref: "copilot/parser", base_ref: "main", create_pull_request: false });
+  assert.deepEqual((await client.task({ type: "conversation", id })).messages, [...chat.messages, { prompt: "Add tests", output: "Added tests" }]);
+  room = false;
+  await assert.rejects(client.task({ type: "pull", id }), /presenter/);
+  room = true;
+  await client.task({ type: "pull", id, head: "other" });
+  assert.equal(writes[2][1].draft, true);
+  assert.equal(writes[2][1].title, "Fix parser");
+  assert.equal(writes[2][1].head, "copilot/parser");
+  assert.equal(world.model.byId.has(id), false);
+  assert.deepEqual(client.lots["pull-8"], lot);
+  assert.equal(world.plan.lots.get("pull-8").bx, bx);
+  assert.equal(world.model.byId.get("pull-8").state, "draft");
+});
+
 test("handle needs the token, same-origin JSON writes and serves state", async () => {
   const gh = fakeGh(), token = "s".repeat(32);
   const city = createRealCity({ mode: "write", repo: REPO, run: gh.run, token });

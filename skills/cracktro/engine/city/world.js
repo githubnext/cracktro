@@ -381,10 +381,11 @@ function createWorld(state, gameInput, options = {}) {
   const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
   // Lots the player chose for buildings the next update adds (see layout's wanted).
   const wanted = new Map();
-  function update(next) {
+  function update(next, lots) {
     next = workflows.withOverrides(next?.byId ? next : normalize(workflows.carry(next)));
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
+    if (options.live && lots) for (const [id, lot] of Object.entries(lots)) wanted.set(id, lot);
     model = next; plan = layout(next, plan, undefined, wanted); wanted.clear(); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);

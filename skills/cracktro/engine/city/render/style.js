@@ -32,6 +32,10 @@ const CSS = `
 .ccity-tip-gh{display:block;margin-top:8px;padding-top:6px;border-top:1px solid var(--_cc-line);font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--_cc-accent)}
 .ccity-details{width:min(520px,92vw);max-height:85dvh;margin:auto;padding:18px 24px 24px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;user-select:text;border:1px solid var(--_cc-line);border-radius:16px;background:var(--_cc-bg);color:var(--_cc-fg);box-shadow:0 16px 64px #0006;font:14px/1.55 var(--sans,system-ui,sans-serif)}
 .ccity-details::backdrop{background:#01040980;backdrop-filter:blur(3px)}
+.ccity-chat{width:min(660px,94vw)}.ccity-chat-log{overflow:auto;max-height:42dvh;white-space:pre-wrap;overscroll-behavior:contain}
+.ccity-chat-log>div{margin:0 0 14px;padding:10px 14px}.ccity-chat-log>.ccity-chat-you{margin-left:12%;border-radius:16px 16px 3px 16px;background:color-mix(in srgb,var(--_cc-accent) 14%,var(--_cc-bg))}
+.ccity-chat textarea{resize:vertical}.ccity-chat small{color:var(--_cc-muted)}.ccity-chat form button{padding:6px 12px;color:inherit;border:1px solid var(--_cc-line)}
+.ccity-chat form button[type=submit]{background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}.ccity-chat button:disabled{opacity:.55;cursor:not-allowed}.ccity-chat button[hidden]{display:none}
 .ccity-details-bar{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--_cc-muted)}
 .ccity-details-bar [role=status]{margin-left:auto;font-size:12px}
 .ccity-details button{display:inline-grid;place-items:center;vertical-align:middle;padding:0;border:0;border-radius:6px;background:transparent;color:var(--_cc-muted)}

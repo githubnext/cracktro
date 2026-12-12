@@ -12,7 +12,8 @@
 //        agentic workflow, and opens a pull request)
 // Each Actions run carries its real workflow's triggers (on:, read with gh workflow view --yaml and cached), so the city
 // offers Run workflow only for workflows GitHub can run by hand.
-// Only gh runs, with fixed subcommands and validated --flag=value arguments, never a shell. Writes are single player:
+//   POST task -> presenter-only cloud tasks in an explicitly enabled room (tasks.mjs).
+// Only gh runs, with fixed subcommands and validated --flag=value arguments, never a shell. Ordinary writes are single player:
 // every write re-checks its invariants (write mode, no room, a loaded snapshot, a known gh command on this repository)
 // right before gh runs. DEBUG=cracktro:city:* logs every gh command, poll, write and API request (never the token).
 import { execFile } from "node:child_process";
@@ -24,6 +25,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import createDebug from "../debug.mjs";
 import { mascot } from "./history.mjs";
+import { cloudTasks } from "./tasks.mjs";
 
 const { ACTION_TRIGGERS } = createRequire(import.meta.url)("../engine/city/actions.js");
 
@@ -71,7 +73,7 @@ const byTime = (a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
 /** Runs gh with fixed arguments (no shell) and resolves its stdout; rejects with gh's own error message. */
 export function ghRunner({ gh = "gh", timeout = 30000, env = process.env } = {}) {
   debug.gh("runner: %s, timeout %d ms", gh, timeout);
-  return args => new Promise((resolve, reject) => {
+  return (args, input) => new Promise((resolve, reject) => {
     const child = execFile(gh, args, { timeout, maxBuffer: 32 * 1024 * 1024, windowsHide: true, env: { ...env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" } }, (error, stdout, stderr) => {
       if (String(stderr || "").trim()) debug.gh("pid %s stderr: %s", child.pid, clip(stderr, 500));
       if (!error) return resolve(String(stdout));
@@ -79,6 +81,10 @@ export function ghRunner({ gh = "gh", timeout = 30000, env = process.env } = {})
       const message = clip(String(stderr || error.message).split("\n").filter(Boolean).slice(-3).join(" "), 300);
       reject(fail(502, `gh ${args[0]} ${args[1] || ""}: ${message || "failed"}`.replace(/\s+:/, ":")));
     });
+    if (input !== undefined) {
+      child.stdin.on("error", e => reject(fail(502, `gh input failed: ${e.message}`)));
+      child.stdin.end(input);
+    }
     debug.gh("pid %s spawned: gh %s %s", child.pid, args[0], args[1] || "");
   });
 }
@@ -87,11 +93,11 @@ let ghSeq = 0;
 export const showArgs = args => args.map(a => (a.startsWith("--body=") ? `--body=<${a.length - 7} chars>` : clip(a, 80))).join(" ");
 /** Wraps a gh runner so every command logs its arguments, duration, output size or error, numbered in order. */
 export function traced(run, log = debug.gh) {
-  return async args => {
+  return async (args, input) => {
     const n = ++ghSeq, t0 = Date.now();
     log("#%d gh %s", n, showArgs(args));
     try {
-      const out = await run(args);
+      const out = await run(args, input);
       log("#%d ok in %d ms, %d bytes", n, Date.now() - t0, String(out ?? "").length);
       return out;
     } catch (e) {
@@ -492,7 +498,7 @@ export function checkWrite({ mode, room, repo, snapshot, steps }) {
  * poll(), source(id), act(action), start(), close(), handle(req, res) }. Polling pauses while no client asked for state in the
  * last few intervals.
  */
-export function createRealCity({ mode = "read", repo, env = process.env, host = `https://${env.GH_HOST || "github.com"}`,
+export function createRealCity({ mode = "read", tasks = false, repo, env = process.env, host = `https://${env.GH_HOST || "github.com"}`,
   run: runGh = ghRunner({ env }), compile = ghAwCompiler({ env }), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
   if (!MODES.includes(mode)) throw new Error(`city mode must be ${MODES.join(" or ")}`);
   if (typeof repo !== "string" || !REPO.test(repo)) throw new Error("--city-repo must look like owner/name");
@@ -500,6 +506,8 @@ export function createRealCity({ mode = "read", repo, env = process.env, host = 
   if (typeof room !== "function") throw new Error("city room must be a function that says whether a room runs");
   if (mode === "write" && room()) throw new Error("--city-write is single player only; drop --room");
   const run = traced(runGh);
+  if (tasks && (mode !== "read" || !room())) throw new Error("Cloud tasks require a read-only city in a presenter room");
+  const labs = tasks ? cloudTasks(repo, run) : null;
   debug.poll("city %s in %s mode, polling every %d ms", repo, mode, interval);
   const json = async args => JSON.parse(await run(args));
   let snapshot = null, version = 0, body = "", error = "", updated = "", timer = null, inflight = null, seen = now(), queue = Promise.resolve(), login = null;
@@ -532,15 +540,27 @@ export function createRealCity({ mode = "read", repo, env = process.env, host = 
     const [info, issues, pulls, runs, workflows, labels] = await Promise.all([
       json(["repo", "view", repo, "--json", "nameWithOwner,url,defaultBranchRef"]),
       json(["issue", "list", R, "--state=all", `--limit=${LIMITS.issues}`, `--json=${ISSUE_FIELDS}`]),
-      json(["pr", "list", R, "--state=all", `--limit=${LIMITS.pulls}`, `--json=${PULL_FIELDS}`]),
+      json(["pr", "list", R, "--state=all", `--limit=${LIMITS.pulls}`, `--json=${PULL_FIELDS}${labs ? ",id,fullDatabaseId,isCrossRepository,baseRefName" : ""}`]),
       json(["run", "list", R, "--limit=100", `--json=${RUN_FIELDS}`]),
       json(["workflow", "list", R, "--all", "--limit=100", `--json=${WORKFLOW_FIELDS}`]),
       json(["label", "list", R, "--limit=100", "--json=name,color"]),
     ]);
     const triggers = await triggersFor(shownRuns({ runs, workflows }).runs.map(r => r.workflowDatabaseId));
+    await labs?.poll(pulls);
     return { repo: info, login, issues, pulls, runs, workflows, labels, triggers };
   }
+  // Serialize layout changes with presenter actions: a poll must not fill a
+  // selected lot while GitHub is starting its task, or race a PR conversion.
+  let scheduled;
   function poll() {
+    if (!labs) return fetchSnapshot();
+    if (!scheduled) {
+      scheduled = queue.then(fetchSnapshot).finally(() => { scheduled = null; });
+      queue = scheduled;
+    }
+    return scheduled;
+  }
+  function fetchSnapshot() {
     if (inflight) debug.poll("poll already running; joining it");
     const t0 = now();
     return (inflight ||= (debug.poll("poll %s", repo), fetchAll()).then(raw => {
@@ -551,6 +571,7 @@ export function createRealCity({ mode = "read", repo, env = process.env, host = 
         issues: new Map(raw.issues.map(i => [i.number, { title: i.title, state: i.state === "CLOSED" ? "closed" : "open", labels: (i.labels || []).map(l => l.name ?? l),
           logins: (i.assignees || []).map(a => (a.login.toLowerCase() === me ? "@me" : a.login)), assignee: who((i.assignees || []).map(a => a.login), login) }])),
         pulls: new Map(raw.pulls.map(p => [p.number, { state: p.state, isDraft: !!p.isDraft }])) };
+      if (labs) projectTasks();
       error = ""; updated = new Date(now()).toISOString();
       debug.poll("polled %s in %d ms: %d issues, %d pull requests, %d runs, %d workflows, %d labels, %d dispatch targets, branch %s, version %d",
         repo, now() - t0, raw.issues.length, raw.pulls.length, raw.runs.length, raw.workflows.length, raw.labels.length, out.dispatch.size, out.branch, version);
@@ -577,8 +598,26 @@ export function createRealCity({ mode = "read", repo, env = process.env, host = 
     debug.act("read %s for %s: %d bytes, blob %s, head %s", target.source, id, content.length, file.sha.slice(0, 7), head.object.sha.slice(0, 7));
     return { id, kind: id.startsWith("agent-") ? "agent" : "run", path: target.source, sha: file.sha, head: head.object.sha, branch, content };
   }
+  let projected;
+  function projectTasks() {
+    const next = labs.project(snapshot.data);
+    if (JSON.stringify(next.tasks) !== JSON.stringify(projected?.tasks)) version++;
+    projected = next;
+  }
   const state = () => ({ mode, repo, url: `${snapshot?.data.host || host}/${repo}`, version, updated, interval, error,
-    labels: snapshot?.labels ?? [], data: snapshot?.data ?? null });
+    labels: snapshot?.labels ?? [], data: snapshot?.data ?? null, ...projected });
+  function task(action) {
+    const job = queue.then(async () => {
+      if (!labs || !roomRunning()) throw fail(403, "Cloud tasks require the room presenter and --city-tasks");
+      if (!snapshot) throw fail(503, "Wait for City to load the repository");
+      const result = await labs.act(action);
+      projectTasks();
+      if (result.number) await fetchSnapshot();
+      return { ...result, state: state() };
+    });
+    queue = job.catch(e => debug.act("cloud task failed: %s", e.message));
+    return job;
+  }
   // Writes run one at a time, each followed by a fresh poll so the city shows the result at once.
   const roomRunning = () => { const on = room(); invariant(typeof on === "boolean", "room() must say true or false"); return on; };
   const refuse = () => {
@@ -682,10 +721,11 @@ export function createRealCity({ mode = "read", repo, env = process.env, host = 
         seen = now();
         return send(res, 200, await source(new URLSearchParams((req.url || "").split("?")[1] || "").get("id")));
       }
-      if (path === "action" && req.method === "POST") {
+      if ((path === "action" || path === "task") && req.method === "POST") {
         const site = req.headers["sec-fetch-site"], origin = req.headers.origin;
         if ((site && site !== "same-origin") || (origin !== undefined && origin !== `http://${req.headers.host}`)) throw fail(403, "Cross-origin request rejected");
-        return send(res, 200, await act(await readBody(req)));
+        const action = await readBody(req);
+        return send(res, 200, await (path === "task" ? task(action) : act(action)));
       }
       const known = ["state", "action", "workflow"].includes(path);
       throw fail(known ? 405 : 404, known ? "Method not allowed" : "Not found");

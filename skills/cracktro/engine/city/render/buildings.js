@@ -125,6 +125,16 @@ const STRUCTURES = {
   // and one loading dock per safe output on the east side (THEN).
   agent(ctx, e, lot, t0) {
     const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z, wf = e.workflow || DEFAULT_WORKFLOW;
+    if (e.lab) {
+      // Glass laboratory with stacked observation decks and a rooftop beacon.
+      for (const y of [0, 0.26, 0.52]) {
+        box(g, x - 0.38, y, z - 0.34, x + 0.38, y + 0.06, z + 0.34, c(T.roof), t0);
+        box(g, x - 0.32, y + 0.06, z - 0.28, x + 0.32, y + 0.26, z + 0.28, c(mix(T.info, T.building, 0.55), 1, 0.35), t0);
+      }
+      box(g, x - 0.37, 0.78, z - 0.33, x + 0.37, 0.84, z + 0.33, c(T.agent), t0);
+      pyramid(g, x, z, 0.22, 0.84, 1.04, c(T.roof), t0);
+      return;
+    }
     const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building, tone = TRIGGERS[wf.on][2];
     box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
     box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
@@ -367,6 +377,12 @@ const EFFECTS = {
   agent(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
     const wf = e.workflow || DEFAULT_WORKFLOW, running = e.state === "running";
+    if (e.lab) {
+      const r = running && !still ? 0.09 + 0.035 * Math.sin(time * 5) : 0.08;
+      box(solid, x - r, 1.02, z - r, x + r, 1.02 + 2 * r, z + r, c(stateColor(e), 1, 1), t0);
+      sprite(ATLAS_SLOTS.indexOf(signOf(e)), x, 1.4, z, 0.17, t0);
+      return;
+    }
     box(solid, x - 0.035, 0.95, z + 0.08, x + 0.035, 1.0, z + 0.15, c(stateColor(e), 1, 0.9), t0);
     if (running && !still) {
       // Work items ride the conveyor from the intake to the docks while the workflow runs.
