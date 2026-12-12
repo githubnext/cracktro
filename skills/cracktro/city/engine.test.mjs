@@ -248,3 +248,66 @@ test("scripts address buildings by GitHub reference", () => {
   assert.equal(world.npc("m").lot, "i2");
   assert.equal(world.resolve("#13").id, "p1");
 });
+
+test("workflows validate their trigger, tools and safe outputs and export gh-aw markdown", () => {
+  assert.deepEqual({ ...C.defineWorkflow() }, { on: "workflow_dispatch", tools: [], outputs: ["add-comment"], prompt: "" });
+  const wf = C.defineWorkflow({ on: "issues", tools: ["github", "github"], outputs: ["add-labels", "add-comment"], prompt: "  Triage it.  " });
+  assert.deepEqual(wf.tools, ["github"]);
+  assert.equal(wf.prompt, "Triage it.");
+  assert.ok(Object.isFrozen(wf));
+  assert.throws(() => C.defineWorkflow({ on: "release" }), /on.*issues/);
+  assert.throws(() => C.defineWorkflow({ outputs: ["delete-repo"] }), /delete-repo/);
+  assert.throws(() => C.defineWorkflow({ tools: "bash" }), /tools/);
+  const model = C.normalize(state({ agents: [{ id: "triage", name: "Issue triage", engine: "copilot", workflow: wf }] }));
+  const md = C.toMarkdown(model.byId.get("triage"));
+  assert.match(md, /^---\non:\n  issues:\n    types: \[opened\]\n/);
+  assert.match(md, /engine: copilot\n/);
+  assert.match(md, /tools:\n  github:\n/);
+  assert.match(md, /safe-outputs:\n  add-labels:\n  add-comment:\n---\n/);
+  assert.match(md, /# Issue triage\n\nTriage it\.\n$/);
+  // toState round-trips a normalized model.
+  assert.deepEqual(C.normalize(C.toState(model)).byId.get("triage").workflow, wf);
+});
+
+test("agentic workflows run on their trigger and their safe outputs edit the city", () => {
+  const world = C.createWorld(state({ agents: [
+    { id: "triage", name: "Triage", engine: "copilot", workflow: { on: "issues", tools: ["github"], outputs: ["add-labels", "add-comment", "create-pull-request"] } },
+    { id: "closer", name: "Closer", engine: "claude", workflow: { on: "issue_comment", outputs: ["close-issue"] } },
+  ] }), { seed: 3 });
+  const seen = [];
+  for (const name of ["workflow:triggered", "workflow:output", "workflow:completed"]) world.on(name, e => seen.push([name, e.id || e.agent, e.output || e.trigger || ""]));
+  world.update({ ...C.toState(world.model), issues: [...C.toState(world.model).issues, { id: "bug" }] });
+  run(world, 10);
+  const m = world.model;
+  assert.deepEqual(m.byId.get("bug").labels, ["agentic-workflow"]);
+  assert.equal(m.byId.get("bug").state, "closed", "the comment triggered the closer");
+  const pr = m.entities.find(e => e.kind === "pull" && e.closes === "bug");
+  assert.ok(pr, "the triage agent opened a pull request closing the issue");
+  assert.equal(m.byId.get("triage").state, "success");
+  assert.deepEqual(seen.filter(([n]) => n === "workflow:triggered").map(([, id, t]) => `${id}:${t}`).slice(0, 2), ["triage:issues", "closer:issue_comment"]);
+  assert.ok(seen.some(([n, id, o]) => n === "workflow:output" && id === "triage" && o === "add-labels"));
+  assert.ok(m.events.some(e => /Triage/.test(e.text)), "runs reach the advisor ticker");
+});
+
+test("workflow edits survive data updates, and new workflows can be added and dispatched", () => {
+  const world = C.createWorld(state({ agents: [{ id: "a", name: "A", engine: "copilot" }] }), { seed: 1 });
+  assert.equal(world.model.byId.get("a").workflow.on, "workflow_dispatch", "agents default to a manual workflow");
+  const before = world.version;
+  world.setWorkflow("a", { on: "schedule", outputs: ["create-issue"] });
+  assert.ok(world.version > before);
+  world.update(state({ agents: [{ id: "a", name: "A", engine: "copilot" }] }));
+  assert.deepEqual(world.model.byId.get("a").workflow.outputs, ["create-issue"], "editor changes are kept across updates");
+  assert.throws(() => world.setWorkflow("i1", {}), /unknown agent i1/);
+  const id = world.addWorkflow({ outputs: ["create-issue"] }, { name: "Reporter" });
+  assert.equal(world.model.byId.get(id).label, "Reporter");
+  assert.equal(world.dispatch(id), true);
+  run(world, 0.1);
+  assert.equal(world.workflowStatus(id).running, true);
+  run(world, 4);
+  assert.equal(world.workflowStatus(id).running, false);
+  assert.ok(world.model.entities.some(e => e.kind === "issue" && e.labels.includes("agentic-workflow")), "create-issue opened an issue");
+
+  world.update(state({ agents: [{ id: "a", name: "A", engine: "copilot" }] }));
+  assert.ok(world.model.byId.has(id), "factories added in the editor survive data updates");
+  assert.ok(world.model.entities.some(e => e.kind === "issue" && e.labels.includes("agentic-workflow")), "workflow-created issues survive data updates");
+});

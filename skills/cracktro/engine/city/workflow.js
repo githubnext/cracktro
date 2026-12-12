@@ -1,0 +1,264 @@
+// Agentic workflows: an agent factory runs a workflow of one trigger (WHEN), processing tools (DO) and safe outputs
+// (THEN). This module validates workflow specs, exports them as gh-aw markdown and simulates them inside a world.
+"use strict";
+
+const { fail, isObject, hash } = require("./util.js");
+const { TRIGGERS, TOOLS, OUTPUTS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
+
+const LISTS = Object.freeze({ issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
+const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20;
+const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: Object.freeze([]), outputs: Object.freeze(["add-comment"]), prompt: "" });
+
+const blocks = (value, catalog, where) => {
+  if (value == null) return [];
+  if (!Array.isArray(value)) fail(`${where} must be an array`);
+  const out = [];
+  for (const id of value) {
+    if (!Object.hasOwn(catalog, id)) fail(`${where} has ${JSON.stringify(id)}; expected one of ${Object.keys(catalog).join(", ")}`);
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+};
+
+/**
+ * Validates a workflow spec { on, tools, outputs, prompt } and returns it frozen. on is one trigger, tools and
+ * outputs are lists of catalog ids (duplicates dropped) and prompt is the markdown body. A missing spec is the
+ * default: a manual run that adds a comment.
+ */
+function defineWorkflow(input, where = "workflow") {
+  if (input == null) return DEFAULT;
+  if (!isObject(input)) fail(`${where} must be an object`);
+  const on = input.on ?? DEFAULT.on;
+  if (!Object.hasOwn(TRIGGERS, on)) fail(`${where}.on is ${JSON.stringify(on)}; expected one of ${Object.keys(TRIGGERS).join(", ")}`);
+  if (input.prompt != null && typeof input.prompt !== "string") fail(`${where}.prompt must be text`);
+  return Object.freeze({
+    on,
+    tools: Object.freeze(blocks(input.tools, TOOLS, `${where}.tools`)),
+    outputs: Object.freeze(blocks(input.outputs ?? DEFAULT.outputs, OUTPUTS, `${where}.outputs`)),
+    prompt: (input.prompt ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PROMPT),
+  });
+}
+
+const TRIGGER_YAML = {
+  issues: ["issues:", "  types: [opened]"], pull_request: ["pull_request:", "  types: [opened]"],
+  issue_comment: ["issue_comment:", "  types: [created]"], schedule: ["schedule: daily"],
+  workflow_dispatch: ["workflow_dispatch:"], push: ["push:", "  branches: [{branch}]"],
+};
+
+/** Exports an agent { label | name, engine, workflow } as a gh-aw workflow markdown file. */
+function toMarkdown(agent, branch = "main") {
+  if (!isObject(agent)) fail("toMarkdown: expects an agent");
+  const spec = defineWorkflow(agent.workflow);
+  const name = String(agent.label ?? agent.name ?? "Agentic workflow").replace(/\s+/g, " ").trim() || "Agentic workflow";
+  const engine = ENGINES.includes(agent.engine) ? agent.engine : "copilot";
+  const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch)}`), `engine: ${engine}`];
+  if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
+  if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
+  lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
+  return lines.join("\n");
+}
+
+/** Turns a normalized model back into a repository state that normalize() accepts: the world edits it this way. */
+function toState(model) {
+  const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
+  const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
+    issues: [], pulls: [], runs: [], agents: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+  for (const e of model.entities) {
+    const base = pick(e, ["number", "repo", "url"]);
+    if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
+    else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes"]), ...base });
+    else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+  }
+  for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
+  return out;
+}
+
+/**
+ * The workflow simulation inside a world. Triggers queue runs on agent factories; a run keeps the factory running
+ * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
+ * host: { model, time, update(state), emit(type, detail), on(type, fn) }.
+ */
+function createRunner(host) {
+  const runs = new Map(), overrides = new Map(), createdBy = new Map();
+  // Buildings the simulation owns (workflow-created issues and pull requests, editor-added agents), kept by id
+  // with their latest raw state so a data update that does not mention them carries them over.
+  const owned = new Map();
+  let created = 0, serial = 0, editing = false;
+  const agents = () => host.model.entities.filter(e => e.kind === "agent");
+  const slot = id => { if (!runs.has(id)) runs.set(id, { queue: [], run: null, next: null }); return runs.get(id); };
+
+  function trigger(agent, target, depth = 0, manual = false) {
+    const s = slot(agent.id);
+    if (s.queue.length >= MAX_QUEUE) return false;
+    s.queue.push({ target: target || "", depth, manual });
+    host.emit("workflow:triggered", { id: agent.id, trigger: manual ? "workflow_dispatch" : agent.workflow.on, target: target || "" });
+    return true;
+  }
+  const fire = (on, target, detail = {}) => {
+    for (const a of agents()) {
+      if (a.workflow.on !== on || createdBy.get(target) === a.id || detail.agent === a.id) continue;
+      trigger(a, target, detail.depth ?? 0);
+    }
+  };
+  host.on("entity:added", e => {
+    if (e.kind === "issue") fire("issues", e.id);
+    else if (e.kind === "pull") fire("pull_request", e.id);
+  });
+  host.on("entity:changed", e => { if (e.kind === "pull" && e.changed.includes("state") && host.model.byId.get(e.id)?.state === "merged") fire("push", e.id); });
+  host.on("comment:added", e => { if ((e.depth ?? 0) < MAX_DEPTH) fire("issue_comment", e.target, { agent: e.agent, depth: (e.depth ?? 0) + 1 }); });
+
+  // Edits a copy of the repository state, then pushes it through the world's update so viewers and events follow.
+  function edit(fn) {
+    const state = toState(host.model);
+    fn(state);
+    state.events = state.events.slice(-MAX_EVENTS);
+    for (const [id, o] of owned) {
+      const raw = state[LISTS[o.kind]].find(x => x.id === id);
+      if (raw) o.raw = JSON.parse(JSON.stringify(raw));
+    }
+    editing = true;
+    try { host.update(state); } finally { editing = false; }
+  }
+  const own = (id, kind, state) => owned.set(id, { kind, raw: JSON.parse(JSON.stringify(state[LISTS[kind]].find(x => x.id === id))) });
+  // Adds the simulation's own buildings back into raw state from a data update that left them out.
+  function carry(state) {
+    if (editing || !owned.size || !isObject(state)) return state;
+    const out = { ...state }, ids = new Set();
+    for (const key of Object.values(LISTS)) for (const o of Array.isArray(state[key]) ? state[key] : []) if (isObject(o)) ids.add(String(o.id));
+    const missing = [...owned].filter(([id]) => !ids.has(id));
+    if (!missing.length) return state;
+    for (const [id] of missing) ids.add(id);
+    for (const [, o] of missing) {
+      const raw = { ...o.raw };
+      if (raw.closes && !ids.has(raw.closes)) delete raw.closes;
+      if (raw.for && !ids.has(raw.for) && raw.for !== "branch") delete raw.for;
+      out[LISTS[o.kind]] = [...(Array.isArray(out[LISTS[o.kind]]) ? out[LISTS[o.kind]] : []), raw];
+    }
+    return out;
+  }
+  const uid = (state, prefix) => {
+    const used = new Set([...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...state.people].map(o => o.id));
+    let id;
+    do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
+    return id;
+  };
+  const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
+
+  function apply(state, agent, target, depth) {
+    const a = state.agents.find(o => o.id === agent.id);
+    const issue = state.issues.find(o => o.id === (target || a.for));
+    const any = issue || state.pulls.find(o => o.id === (target || a.for));
+    const results = [];
+    const total = () => state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    for (const out of agent.workflow.outputs) {
+      let to = "";
+      if (out === "create-issue" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        to = uid(state, `${agent.id}-issue`);
+        state.issues.push({ id: to, title: `${agent.label}: report`, state: "open", labels: ["agentic-workflow"] });
+        created++; createdBy.set(to, agent.id); own(to, "issue", state);
+      } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        to = uid(state, `${agent.id}-pr`);
+        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, ...(issue?.state === "open" ? { closes: issue.id } : {}) });
+        created++; createdBy.set(to, agent.id); own(to, "pull", state);
+      } else if (out === "add-comment" && any) {
+        to = any.id;
+        host.emit("comment:added", { agent: agent.id, target: to, depth });
+      } else if (out === "add-labels" && issue) {
+        if (!issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
+        to = issue.id;
+      } else if (out === "close-issue" && issue) {
+        issue.state = "closed"; to = issue.id;
+      }
+      if (!to) continue;
+      results.push({ output: out, target: to });
+      host.emit("workflow:output", { agent: agent.id, output: out, target: to });
+    }
+    say(state, `${agent.label}: ${results.length ? results.map(r => OUTPUTS[r.output][0].toLowerCase()).join(", ") : "finished with no output"}`);
+    return results;
+  }
+
+  function tick() {
+    const now = host.time;
+    for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") runs.delete(id);
+    for (const a of agents()) {
+      const s = slot(a.id);
+      if (a.workflow.on === "schedule") {
+        if (s.next == null) s.next = now + SCHEDULE_EVERY * (0.25 + hash(a.id) * 0.75);
+        if (now >= s.next) { s.next = now + SCHEDULE_EVERY; trigger(a, a.for); }
+      } else s.next = null;
+      if (s.run && now >= s.run.until) {
+        const run = s.run; s.run = null;
+        let results = [];
+        edit(state => {
+          const o = state.agents.find(x => x.id === a.id);
+          if (o) o.status = "success";
+          results = apply(state, a, run.target, run.depth);
+        });
+        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results });
+      } else if (!s.run && s.queue.length) {
+        const job = s.queue.shift(), target = host.model.byId.get(job.target);
+        s.run = { ...job, until: now + 2 + 1.2 * a.workflow.tools.length };
+        edit(state => {
+          const o = state.agents.find(x => x.id === a.id);
+          if (!o) return;
+          o.status = "running";
+          if (target && (target.kind === "issue" || target.kind === "pull")) o.for = target.id;
+          say(state, `${a.label}: started (${job.manual ? "manual run" : TRIGGERS[a.workflow.on][0].toLowerCase()})`);
+        });
+      }
+    }
+  }
+
+  // Specs set from the editor survive later data updates for the same agent id.
+  function withOverrides(model) {
+    if (!overrides.size) return model;
+    let touched = false;
+    const entities = model.entities.map(e => {
+      if (e.kind !== "agent" || !overrides.has(e.id)) return e;
+      touched = true;
+      return { ...e, workflow: overrides.get(e.id) };
+    });
+    if (!touched) return model;
+    return { ...model, entities, byId: new Map([...model.byId].map(([id, e]) => [id, entities.find(x => x.id === id) || e])) };
+  }
+  function set(id, spec) {
+    const agent = host.model.byId.get(String(id));
+    if (agent?.kind !== "agent") fail(`setWorkflow: unknown agent ${id}`);
+    const workflow = defineWorkflow(spec, `agent ${agent.id} workflow`);
+    overrides.set(agent.id, workflow);
+    runs.get(agent.id) && (runs.get(agent.id).next = null);
+    edit(() => {});
+    host.emit("workflow:changed", { id: agent.id });
+    return workflow;
+  }
+  function add(spec, options = {}) {
+    if (!isObject(options)) fail("addWorkflow: options must be an object");
+    const engine = options.engine ?? "copilot";
+    if (!ENGINES.includes(engine)) fail(`addWorkflow: engine is ${JSON.stringify(engine)}; expected one of ${ENGINES.join(", ")}`);
+    const workflow = defineWorkflow(spec);
+    let id = "";
+    edit(state => {
+      if (state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
+      id = uid(state, "workflow");
+      state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
+      overrides.set(id, workflow);
+      own(id, "agent", state);
+    });
+    host.emit("workflow:changed", { id });
+    return id;
+  }
+  function dispatch(id, target) {
+    const agent = host.model.byId.get(String(id));
+    if (agent?.kind !== "agent") fail(`dispatch: unknown agent ${id}`);
+    const t = target == null ? agent.for : host.model.byId.get(String(target))?.id ?? "";
+    return trigger(agent, t, 0, true);
+  }
+  const status = id => {
+    const s = runs.get(String(id));
+    return { running: !!s?.run, queued: s?.queue.length || 0, until: s?.run?.until ?? null, target: s?.run?.target ?? "" };
+  };
+  return { tick, set, add, dispatch, status, withOverrides, carry };
+}
+
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };

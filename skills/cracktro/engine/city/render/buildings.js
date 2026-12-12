@@ -3,11 +3,15 @@
 "use strict";
 
 const { hash } = require("../util.js");
-const { ENGINES } = require("../catalog.js");
+const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
+const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { towerHeight } = require("../layout.js");
 const { box, flat, quad, gable, pyramid, edges } = require("./mesh.js");
 const { mix } = require("./style.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
+
+// Output docks share the east edge: dock i of n spans this z range.
+const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
 
 // Geometry born before the viewer started (or under reduced motion) skips the grow-in animation.
 const ALWAYS = -1000;
@@ -88,14 +92,44 @@ const STRUCTURES = {
     const door = e.state === "running" ? c(T.run, 1, 1) : c(mix(wall, T.bg, 0.5));
     box(g, x - 0.2, 0, z + 0.34, x + 0.04, 0.2, z + 0.35, door, t0);
   },
+  // An agent factory shows its workflow: the trigger intake on the west side (WHEN), one rooftop unit per tool (DO)
+  // and one loading dock per safe output on the east side (THEN).
   agent(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building;
-    box(g, x - 0.38, 0, z - 0.38, x + 0.38, 0.12, z + 0.38, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.3, 0.12, z - 0.3, x + 0.3, 0.46, z + 0.3, c(wall), t0, c(T.roof));
-    box(g, x - 0.301, 0.3, z - 0.301, x + 0.301, 0.36, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
-    pyramid(g, x, z, 0.22, 0.46, 0.64, c(mix(T.agent, T.roof, 0.55)), t0);
-    box(g, x - 0.015, 0.64, z - 0.015, x + 0.015, 0.95, z + 0.015, c(mix(T.fg, T.bg, 0.3)), t0);
+    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z, wf = e.workflow || DEFAULT_WORKFLOW;
+    const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building, tone = TRIGGERS[wf.on][2];
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+    box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
+    box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
+    // Conveyor from the intake through the hall to the docks.
+    box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    const intake = c(mix(T[tone], wall, 0.35)), glow = c(T[tone], 1, 0.6);
+    if (wf.on === "schedule") {
+      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
+      box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
+      pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+    } else if (wf.on === "workflow_dispatch") {
+      box(g, x - 0.4, 0.06, z - 0.14, x - 0.24, 0.2, z + 0.14, intake, t0);
+      box(g, x - 0.36, 0.2, z - 0.08, x - 0.28, 0.27, z + 0.08, glow, t0);
+    } else if (wf.on === "issue_comment") {
+      box(g, x - 0.38, 0.06, z - 0.12, x - 0.24, 0.3, z + 0.12, intake, t0, c(T.roof));
+      box(g, x - 0.32, 0.3, z - 0.012, x - 0.3, 0.72, z + 0.012, c(mix(T.fg, T.bg, 0.3)), t0);
+      box(g, x - 0.35, 0.68, z - 0.04, x - 0.27, 0.75, z + 0.04, glow, t0);
+    } else {
+      // A hopper: issues, pull requests and pushes are loaded in from the street.
+      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.36, z + 0.1, intake, t0);
+      box(g, x - 0.42, 0.36, z - 0.16, x - 0.2, 0.46, z + 0.16, glow, t0);
+    }
+    wf.tools.forEach((tool, i) => {
+      const n = wf.tools.length, px = x - 0.16 + (n === 1 ? 0.16 : (0.32 * i) / (n - 1)), h = 0.1 + 0.04 * (i % 2);
+      box(g, px - 0.045, 0.42, z - 0.12, px + 0.045, 0.42 + h, z - 0.02, c(mix(T.roof, T.fg, 0.15)), t0, c(T.roof));
+      box(g, px - 0.012, 0.42 + h, z - 0.08, px + 0.012, 0.42 + h + 0.12, z - 0.056, c(mix(T.fg, T.bg, 0.35)), t0);
+    });
+    wf.outputs.forEach((out, i) => {
+      const [sz0, sz1] = dockSpan(i, wf.outputs.length, z);
+      box(g, x + 0.22, 0.06, sz0, x + 0.42, 0.14, sz1, c(mix(T.road, T.fg, 0.18)), t0);
+      box(g, x + 0.3, 0.14, (sz0 + sz1) / 2 - 0.04, x + 0.38, 0.22, (sz0 + sz1) / 2 + 0.04, c(mix(T[OUTPUTS[out][2]], wall, 0.25), 1, 0.3), t0);
+    });
+    box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
   },
 };
 
@@ -143,17 +177,33 @@ const EFFECTS = {
   },
   agent(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
-    const a = (still ? 0.6 : time * 1.6) + seed * 6, dx = Math.cos(a) * 0.12, dz = Math.sin(a) * 0.12;
-    quad(solid, [x - dz * 0.5, 0.95, z + dx * 0.5], [x + dx - dz * 0.5, 1.05, z + dz + dx * 0.5], [x + dx + dz * 0.5, 1.05, z + dz - dx * 0.5], [x + dz * 0.5, 0.95, z - dx * 0.5], c(mix(T.fg, T.bg, 0.25)), t0, [x - dx, 1.0, z - dz]);
-    box(solid, x - 0.025, 0.95, z - 0.025, x + 0.025, 1.0, z + 0.025, c(stateColor(e), 1, 0.9), t0);
-    if (e.state === "running" && !still) {
+    const wf = e.workflow || DEFAULT_WORKFLOW, running = e.state === "running";
+    box(solid, x - 0.035, 0.95, z + 0.08, x + 0.035, 1.0, z + 0.15, c(stateColor(e), 1, 0.9), t0);
+    if (running && !still) {
+      // Work items ride the conveyor from the intake to the docks while the workflow runs.
+      for (let i = 0; i < 3; i++) {
+        const p = (time * 0.35 + i / 3 + seed) % 1, px = x - 0.36 + p * 0.72;
+        box(solid, px - 0.035, 0.09, z - 0.035, px + 0.035, 0.16, z + 0.035, c(T.agent, 1, 0.7), t0);
+      }
       const p = (time * 0.6 + seed) % 1, r = 0.35 + p * 0.5;
       for (const [x0, z0, x1, z1] of [[x - r, z - r, x + r, z - r + 0.04], [x - r, z + r - 0.04, x + r, z + r], [x - r, z - r, x - r + 0.04, z + r], [x + r - 0.04, z - r, x + r, z + r]]) flat(alpha, x0, z0, x1, z1, 0.03, c(T.agent, 0.5 * (1 - p), 1), ALWAYS);
     }
+    wf.tools.forEach((tool, i) => {
+      const n = wf.tools.length, px = x - 0.16 + (n === 1 ? 0.16 : (0.32 * i) / (n - 1)), h = 0.1 + 0.04 * (i % 2);
+      const on = running ? (still ? 1 : 0.4 + 0.6 * Math.max(0, Math.sin(time * 5 + i * 1.7))) : 0.15;
+      box(solid, px - 0.02, 0.54 + h, z - 0.088, px + 0.02, 0.58 + h, z - 0.048, c(running ? T.run : T.idle, 1, on), t0);
+    });
     const bob = still ? 0 : Math.sin(time * 2 + seed * 6) * 0.04;
     sprite(2 + ENGINES.indexOf(e.engine), x, 1.32 + bob, z, 0.2, t0);
-    // The engine mark carries the lab's identity; a small Octicon badge beside it carries its status.
+    // The engine mark carries the factory's identity; a small Octicon badge beside it carries its status.
     sprite(ATLAS_SLOTS.indexOf(signOf(e)), x + b.right[0] * 0.2, 1.2 + bob, z + b.right[2] * 0.2, 0.1, t0);
+    // WHEN and THEN badges: the trigger over its intake, each safe output over its dock.
+    const top = { schedule: 1.1, issue_comment: 0.9, workflow_dispatch: 0.42 }[wf.on] ?? 0.62;
+    sprite(ATLAS_SLOTS.indexOf(`on:${wf.on}`), x - 0.31, top, z, 0.11, t0);
+    wf.outputs.forEach((out, i) => {
+      const [sz0, sz1] = dockSpan(i, wf.outputs.length, z);
+      sprite(ATLAS_SLOTS.indexOf(`out:${out}`), x + 0.34, 0.36, (sz0 + sz1) / 2, 0.08, t0);
+    });
   },
 };
 

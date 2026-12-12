@@ -2,7 +2,7 @@
 
 `engine/city.js` (`CracktroCity`) draws one repository's state as an isometric
 WebGL "sim city": issues are houses, pull requests are towers, Actions runs are
-factories, agentic workflows are labs, and the default branch is the town hall.
+factories, agentic workflows are agent factories, and the default branch is the town hall.
 Mona (maintainer) and Ducky (contributor) walk between the lots they work on.
 Human and agent hand-offs glide along the roads as packets.
 
@@ -39,7 +39,8 @@ a message that names the field.
             review: "approved" | "changes" | "pending", author, closes, url }],
   runs: [{ id, number, repo, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for, url }],
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
-             status: "idle" | "running" | "success" | "failure", for, url }],
+             status: "idle" | "running" | "success" | "failure", for, url,
+             workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
   people: [{ id, avatar: "mona" | "ducky", label, visits: [entityId, …],
             script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
@@ -79,6 +80,66 @@ real data from `gh` (issues, PRs, check runs and workflow runs). Keep people to
 the mascots, mapping maintainer to Mona and contributor to Ducky, and never put
 real people's pictures in the city.
 
+## Agentic workflows
+
+Every agent is an agent factory that runs one agentic workflow. Its optional
+`workflow` describes that workflow; the default is a manual run that adds a
+comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
+
+| Field | Values |
+| --- | --- |
+| `on` (one trigger) | `issues`, `pull_request`, `issue_comment`, `schedule`, `workflow_dispatch`, `push` |
+| `tools` (up to 6) | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory` |
+| `outputs` (up to 5 safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue` |
+| `prompt` | The markdown body, up to 2,000 characters |
+
+The factory's 3D model shows the workflow. The intake on its side carries the
+trigger's Octicon, one roof unit stands for each tool, and one loading dock
+per safe output carries that output's Octicon. When a run applies a safe
+output, a parcel travels along the road to the building it changed.
+
+The world simulates the workflows; the semantics are kept simple for now:
+
+- A new issue fires `issues`, a new pull request fires `pull_request`, a merged
+  pull request fires `push`, a comment from another workflow fires
+  `issue_comment` (at most three hops), and `schedule` fires about every 20
+  seconds of world time.
+- A run takes a few seconds, longer with more tools. It then applies its safe
+  outputs to the target issue or pull request: it opens issues or pull requests,
+  adds the `agentic-workflow` label or a comment, or closes the issue.
+- Issues and pull requests that a workflow created, factories added with
+  `addWorkflow`, and specs set with `setWorkflow` survive later `update(data)`
+  calls that do not mention them.
+
+The world adds:
+
+- `setWorkflow(id, spec)`, `addWorkflow(spec, { name, engine })` (returns the
+  new id), `dispatch(id, target)` (queues a manual run) and
+  `workflowStatus(id)` (`{ running, queued, until, target }`).
+- `version`, which increments on every data change.
+- The events `workflow:triggered`, `workflow:output`, `workflow:completed` and
+  `workflow:changed`.
+
+`CracktroCity.defineWorkflow(spec)` validates a spec, `toMarkdown(agent)`
+exports the gh-aw workflow file, and `toState(model)` turns a model back into
+data.
+
+### Crafting table
+
+Clicking an agent factory (or pressing `Enter` on it in the building list, or
+the toolbar's **+ Workflow** button) opens its crafting table. Octicon blocks
+from the inventory go into a 3×3 grid: one `on:` trigger, `tools:`, the
+markdown body prompt, and `safe-outputs:`. Groups, blocks and the recipe line
+use the gh-aw frontmatter keys (for example `safe-outputs: create-issue`), so
+the table reads like the workflow file it exports. Click or drag a block into
+the grid to add it, and click or drag it back to remove it.
+Picking another trigger swaps it. The result slot runs the workflow, the
+footer copies the gh-aw markdown, and `Escape` closes the table.
+
+The table edits a local world, so a viewer drawing a connected client replica
+has no crafting table. It uses the viewer's theme tokens. Richer ingredients such as RAG join
+the `INGREDIENTS` list in `engine/city/editor.js`.
+
 ## API
 
 - `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading })`
@@ -108,18 +169,21 @@ real people's pictures in the city.
   - `locate(id)`: canvas-internal pixels. Scale by
     `rect.width / canvas.clientWidth` for client coordinates.
   - `camera()`, `stats()`, `snapshot()`, `cancel()`, `resume()`, `destroy()`.
+  - `editWorkflow(ref)`, `closeEditor()` and `editing()` (the open agent id or
+    `null`).
 
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
   `renderer: "none"`, `select`, `focus`, `screen`, `inset`, `onSelect`, `links`,
-  `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not
-  both. `viewer.world` is the running game world. Pass `world` (a connected
+  `editor: false` (no crafting table), `onWorkflow(agent, spec)`, `game`, `map`
+  and `world`. Pass a map either inside `game` or as `map`, not both. `viewer.world` is the running game world. Pass `world` (a connected
   client, see [Server and clients](#server-and-clients)) with `data: null`
   instead of `game` or `map` to draw a replica; the viewer redraws on every
   `model:changed`.
 - `CracktroCity.slide` accepts `game`, `map` and `world` as well and passes
   them to the viewer. Give it either `data` or `world`.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
-  `defineMap`, `defineGame`, `createWorld`, `parseRef` and `resolveRef`.
+  `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`,
+  `defineWorkflow`, `toMarkdown` and `toState`.
   `CracktroCity.games` lists the defined game ids, `registerGame` adds one
   from a [game file](#game-files), and
   `CracktroCity.scripts` lists the built-in script names.
@@ -135,7 +199,8 @@ Keyboard, once the map has focus:
 | `O` | Open the selection on GitHub |
 | `P` | Pause |
 | `F` | Full screen (the ⛶ toolbar button) |
-| `Escape` | Leave full screen |
+| `Enter` | Focus the selection; on an agent factory, open its crafting table |
+| `Escape` | Close the crafting table, else leave full screen |
 
 The building list gives keyboard and screen-reader access to every lot. Without
 WebGL the city falls back to the HUD and that list.
@@ -509,16 +574,18 @@ CommonJS with relative `require`s only:
 | `map.js` | Map grids, legend, pins and terrain |
 | `layout.js` | Lots, blocks, roads and routing |
 | `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts, built-in games and the game-file registry (`registerGame`) |
+| `workflow.js` | Agentic workflow specs, gh-aw export and the workflow simulation |
 | `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
 | `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
-| `view.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), slide wrapper and public API |
+| `view.js`, `editor.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), crafting-table workflow editor, slide wrapper and public API |
 
 ## Examples and tests
 
-- `city/examples/`: a simulated repository (`#repo-city`) and a six-step pull
+- `city/examples/`: a simulated repository (`#repo-city`, which opens in full
+  screen; `Escape` returns to the slide) and a six-step pull
   request reviewed by Mona, Ducky and the Copilot code reviewer
   (`#pr-review`). `game.js` is the example [game file](#game-files). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from

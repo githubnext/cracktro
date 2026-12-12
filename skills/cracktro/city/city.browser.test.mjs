@@ -88,6 +88,9 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.ok(day.done > 300, "merged towers stay purple in the light theme");
 
     const full = () => evaluate(`(b => ({ text: b.textContent, label: b.getAttribute("aria-label"), pressed: b.getAttribute("aria-pressed") }))(demoViewer.el.querySelector("button.ccity-full"))`);
+    // The repo-city example opens in full screen.
+    assert.deepEqual(await full(), { text: "\u26F6", label: "Exit full screen (F or Escape)", pressed: "true" });
+    await evaluate(`demoViewer.fullscreen(false)`);
     assert.deepEqual(await full(), { text: "\u26F6", label: "Full screen (F)", pressed: "false" });
     await evaluate(`demoViewer.fullscreen(true)`);
     assert.equal(await evaluate(`demoViewer.isFullscreen()`), true);
