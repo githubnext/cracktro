@@ -83,8 +83,16 @@ test("clients mirror the server's AI Credits economy", async () => {
   try {
     assert.deepEqual(a.economy(), server.world.economy());
     server.world.dispatch("a1");
-    for (let i = 0; i < 200; i++) server.step();
+    for (let i = 0; i < 80; i++) server.step();
     await sync();
+    const courier = a.snapshot().npcs.find(n => n.carrying);
+    assert.equal(courier.carrying.output, "create-issue");
+    assert.equal(a.model.byId.has(courier.target), false);
+    assert.equal(a.economy().pending, 0);
+    for (let i = 80; i < 200; i++) server.step();
+    await sync();
+    assert.equal(a.npc(courier.id), null);
+    assert.equal(a.model.byId.get(courier.target).kind, "issue");
     assert.ok(server.world.economy().wallet < server.world.economy().budget, "the run cost AIC");
     assert.deepEqual(a.economy(), server.world.economy());
     assert.equal(a.data().issues.length, 4, "the workflow output reaches the client alongside the economy");

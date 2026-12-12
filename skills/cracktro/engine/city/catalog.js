@@ -64,7 +64,7 @@ const TOOLS = {
   "cache-memory": ["Cache memory", "database", "info"], "repo-memory": ["Repo memory", "git-branch", "info"],
   playwright: ["Playwright", "browser", "idle"], "agentic-workflows": ["Agentic workflows", "agent", "agent"],
 };
-const OUTPUTS = {
+const AW_OUTPUTS = {
   "create-issue": ["Create issue", "issue-opened", "open"], "add-comment": ["Add comment", "comment", "info"],
   "create-pull-request": ["Create pull request", "git-pull-request", "open"], "add-labels": ["Add labels", "tag", "warn"],
   "close-issue": ["Close issue", "issue-closed", "done"], "update-issue": ["Update issue", "pencil", "warn"],
@@ -75,6 +75,7 @@ const OUTPUTS = {
   "upload-asset": ["Upload asset", "package", "idle"], "missing-tool": ["Report missing tool", "tools", "warn"],
   noop: ["No-op", "circle-slash", "idle"],
 };
+const OUTPUTS = { ...AW_OUTPUTS, enqueue: ["Enqueue work (City only)", "stack", "warn"] };
 // network: allowed ecosystem identifiers and read-only permissions: scopes (gh-aw writes only through safe outputs).
 const NETWORK = {
   defaults: ["Defaults", "globe", "info"], github: ["GitHub", "workflow", "idle"], node: ["Node.js", "package", "ok"],
@@ -94,5 +95,5 @@ const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
 
 module.exports = {
   STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
-  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, AW_OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
 };

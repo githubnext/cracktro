@@ -433,6 +433,26 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.deepEqual(networked, { before: 2, after: 3, seen: true, moved: true, game: "stroll", script: ["patrol", "attendee"], listed: true, early: "CANCELLED", refused: ["INVALID_ARGUMENT", "INVALID_ARGUMENT", "INVALID_ARGUMENT"],
       inline: "refused", fileGame: "standup", said: "1 open pull request" });
 
+    const shipment = await evaluate(`(async () => {
+      const box = document.createElement("div");
+      box.style.cssText = "position:fixed;inset:0;width:640px;height:480px";
+      document.body.append(box);
+      const v = CracktroCity.view(box, { agents: [{ id: "a", engine: "pi", workflow: { outputs: ["enqueue"] } }],
+        queues: [{ id: "q" }] }, { game: { economy: false } });
+      v.fit(); await frames2();
+      v.world.dispatch("a", "q");
+      for (let i = 0; i < 78; i++) v.world.step();
+      await frames2();
+      const first = v.snapshot(), waiting = v.world.model.byId.get("q").count;
+      for (let i = 0; i < 18; i++) v.world.step();
+      const moved = first !== v.snapshot();
+      for (let i = 0; i < 30; i++) v.world.step();
+      const delivered = v.world.model.byId.get("q").count;
+      v.destroy(); box.remove();
+      return { waiting, moved, delivered, errors: window.errors };
+    })()`);
+    assert.deepEqual(shipment, { waiting: 0, moved: true, delivered: 1, errors: [] });
+
     const queue = await evaluate(`(() => {
       const v = demoViewer, el = v.el, pool = () => v.model.byId.get("triage-pool");
       el.querySelector('.ccity-sr [data-id="triage-pool"]').click();

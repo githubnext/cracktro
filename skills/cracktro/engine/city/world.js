@@ -4,7 +4,7 @@
 "use strict";
 
 const { fail, text, isObject, random } = require("./util.js");
-const { HALL, AVATARS } = require("./catalog.js");
+const { HALL, AVATARS, MAX_ENTITIES } = require("./catalog.js");
 const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf, roadAt } = require("./layout.js");
@@ -316,6 +316,34 @@ function createWorld(state, gameInput, options = {}) {
     emit("npc:despawned", { id });
   }
 
+  // A reserved building occupies its lot but is not a repository row until its courier arrives.
+  const reserved = new Map();
+  let courier = 0;
+  function ship(agent, result, index, deliver) {
+    const { target, output, item } = result;
+    let id;
+    do id = `courier:${++courier}`; while (model.byId.has(id) || npcs.has(id));
+    const n = spawn({ id, kind: "person", avatar: agent.engine, label: agent.label, visits: [] }, true);
+    const r = runtime.get(id), from = plan.lots.get(agent.id), to = plan.lots.get(target);
+    const path = routeBetween(from, to), length = lengthOf(path);
+    n.x = n.px = from.x; n.z = n.pz = from.z;
+    n.lot = null; n.walking = true; n.target = target;
+    n.carrying = Object.freeze({ agent: agent.id, output, target, ...(item && { item: Object.freeze(item) }) });
+    r.delivery = { deliver, kind: to.kind, building: reserved.get(target), to };
+    r.speed = length / 1.6;
+    r.walk = { path, length, d: 0, target, job: {}, start: time + index * 0.25 };
+    emit("workflow:output", { ...n.carrying, carrier: id });
+  }
+  function finishDelivery(n, r, cancelled = false) {
+    const { target } = n.carrying;
+    const { deliver, building } = r.delivery;
+    if (building) reserved.delete(target);
+    r.delivery = null;
+    const done = !cancelled && deliver(building);
+    emit(done ? "workflow:delivered" : "workflow:cancelled", { ...n.carrying, carrier: n.id });
+    despawn(n.id);
+  }
+
   // ----- the loop -----
   function dispatch(event) {
     for (const key of [event.type, "*"]) for (const fn of [...(listeners.get(key) || [])]) {
@@ -336,7 +364,7 @@ function createWorld(state, gameInput, options = {}) {
   }
   function move(n, r, dt) {
     const w = r.walk;
-    if (!w) return;
+    if (!w || time < (w.start ?? 0)) return;
     w.d = Math.min(w.length, w.d + r.speed * dt);
     const p = pathAt(w.path, w.d);
     n.x = p.x; n.z = p.z;
@@ -344,6 +372,7 @@ function createWorld(state, gameInput, options = {}) {
     if (w.d >= w.length - 1e-9) {
       endWalk(n, r, true); n.lot = w.target; if (w.sit) n.seated = w.target;
       emit("npc:arrived", { id: n.id, lot: w.target });
+      if (r.delivery) finishDelivery(n, r);
     }
   }
   function step() {
@@ -386,7 +415,15 @@ function createWorld(state, gameInput, options = {}) {
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
     if (options.live && lots) for (const [id, lot] of Object.entries(lots)) wanted.set(id, lot);
-    model = next; plan = layout(next, plan, undefined, wanted); wanted.clear(); version++;
+    for (const [id, r] of runtime) {
+      if (!r.delivery) continue;
+      const n = npcs.get(id), dest = next.byId.get(n.carrying.target);
+      if (next.byId.has(id) || (r.delivery.building ? dest || next.entities.length >= MAX_ENTITIES : dest?.kind !== r.delivery.kind)) finishDelivery(n, r, true);
+    }
+    model = next;
+    const pending = [...reserved.values()].map(e => e.feature && next.byId.get(e.feature)?.kind !== "feature" ? { ...e, feature: "" } : e);
+    plan = layout(pending.length ? { ...next, entities: next.entities.concat(pending) } : next, plan, undefined, wanted);
+    wanted.clear(); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);
       if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
@@ -395,6 +432,15 @@ function createWorld(state, gameInput, options = {}) {
     }
     for (const e of before.entities) if (!next.byId.has(e.id)) emit("entity:removed", { id: e.id, kind: e.kind });
     for (const [id, r] of runtime) {
+      if (r.delivery) {
+        const n = npcs.get(id), to = plan.lots.get(n.target), old = r.delivery.to;
+        if (old.x !== to.x || old.z !== to.z) {
+          const path = routeBetween(old, to);
+          r.walk.path.push(...path.slice(1));
+          r.walk.length = lengthOf(r.walk.path);
+          r.delivery.to = to;
+        }
+      }
       // Room actors are transient. A deck update that introduces the same id always wins.
       if (r.player ? next.byId.has(id) : next.byId.get(id)?.kind !== "person") despawn(id);
     }
@@ -486,12 +532,12 @@ function createWorld(state, gameInput, options = {}) {
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
     editIssue: (id, patch, by) => workflows.editIssue(id, patch, by),
-    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error, ...(n.carrying && { carrying: n.carrying }) })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
   const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
-    npc: world.npc, replicated: options.replicated,
+    npc: world.npc, replicated: options.replicated, reserved, ship,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);

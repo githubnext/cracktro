@@ -8,7 +8,7 @@ const { createDrafts, liveProfile } = require("../engine/city/live-table.js");
 const { AGENT } = require("../engine/city/editor.js");
 const { ACTIONS } = require("../engine/city/actions-table.js");
 const { toMarkdown } = require("../engine/city/workflow.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS } = require("../engine/city/catalog.js");
+const { TRIGGERS, TOOLS, AW_OUTPUTS, NETWORK, PERMISSIONS } = require("../engine/city/catalog.js");
 
 const AGENTIC = `---
 # Triage new issues
@@ -162,9 +162,15 @@ function edit(text, patch, expected) {
   assert.equal(renderSource(again, again.spec), expected);
 }
 
+test("simulation queue deliveries do not add unsupported gh-aw keys", () => {
+  const text = toMarkdown({ name: "Triage", workflow: { outputs: ["enqueue", "create-issue"] } });
+  assert.deepEqual(parseSource(text, "agent").spec.outputs, ["create-issue"]);
+  assert.doesNotMatch(text, /^\s*enqueue:/m);
+});
+
 for (const on of Object.keys(TRIGGERS)) {
   test(`exported ${on} workflow survives a tile edit with every catalog entry`, () => {
-    const workflow = { on, tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS), network: Object.keys(NETWORK),
+    const workflow = { on, tools: Object.keys(TOOLS), outputs: Object.keys(AW_OUTPUTS), network: Object.keys(NETWORK),
       permissions: Object.keys(PERMISSIONS), imports: ["shared/setup.md"], stopAfter: "+2d", reaction: "eyes" };
     const text = toMarkdown({ name: "Example", workflow });
     const { spec } = parseSource(text, "agent");

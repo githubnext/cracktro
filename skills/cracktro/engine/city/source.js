@@ -9,7 +9,7 @@
 // is kept as written, and a section it cannot read at all is locked so its blocks cannot be changed.
 "use strict";
 
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
+const { TRIGGERS, TOOLS, AW_OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
 const { ACTION_TRIGGERS, ACTION_PERMISSIONS, ACTION_TRIGGER_YAML, DEFAULT_CRON, DEFAULT_ACTIONS } = require("./actions.js");
 const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS } = require("./workflow.js");
 
@@ -232,7 +232,7 @@ function readActionsOn(sec) {
 // Which entries of each section are blocks.
 const CLASSIFY = {
   tools: it => (Object.hasOwn(TOOLS, it.key) ? it.key : null),
-  outputs: it => (Object.hasOwn(OUTPUTS, it.key) ? it.key : null),
+  outputs: it => (Object.hasOwn(AW_OUTPUTS, it.key) ? it.key : null),
   agentPerm: it => (Object.hasOwn(PERMISSIONS, it.key) && single(it) && scalar(it.value) === "read" ? it.key : null),
   actionsPerm: it => { const id = `${it.key}:${single(it) ? scalar(it.value) : ""}`; return Object.hasOwn(ACTION_PERMISSIONS, id) ? id : null; },
 };

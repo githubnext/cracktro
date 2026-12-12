@@ -107,7 +107,7 @@ function connect(endpoint, options = {}) {
       if (n.samples.length > MAX_SAMPLES) n.samples.splice(0, n.samples.length - MAX_SAMPLES);
       if (!last) { n.x = n.px = rec.x; n.z = n.pz = rec.z; }
       Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, seated: rec.seated || null, target: rec.target,
-        error: rec.error, speech: rec.speech ? { text: rec.speech } : null });
+        error: rec.error, carrying: rec.carrying, speech: rec.speech ? { text: rec.speech } : null });
     }
     for (const gone of d.gone || []) npcs.delete(gone);
     time = lastTime = d.time; frame = d.frame; recvAt = clock();
@@ -203,7 +203,7 @@ function connect(endpoint, options = {}) {
       return 0;
     },
     snapshot: () => ({ time, frame, revision, pending: pending.length, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z,
-      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error, ...(n.carrying && { carrying: n.carrying }) })) }),
     close() {
       if (closed && closed.code === Code.CANCELLED) return;
       watching.cancel?.();

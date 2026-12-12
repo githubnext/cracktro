@@ -414,6 +414,76 @@ test("review and CI completion trigger workflows, and pull request outputs act o
   assert.equal(world.model.byId.get("p1").state, "closed", "close-pull-request closed the reviewed pull request");
 });
 
+test("safe outputs travel as separate NPC cargo before becoming buildings or waiting work", () => {
+  const outputs = ["create-issue", "create-pull-request", "enqueue", "add-labels"];
+  const world = C.createWorld(state({ agents: [{ id: "a", engine: "claude", workflow: { outputs } }],
+    queues: [{ id: "q", agent: "a" }] }), { economy: false });
+  const arrived = [], added = [];
+  world.on("workflow:delivered", e => arrived.push(e.output));
+  world.on("entity:added", e => added.push(e.id));
+  world.dispatch("a", "i1");
+  run(world, 2.2);
+  const cargo = () => world.snapshot().npcs.filter(n => n.carrying);
+  const couriers = cargo();
+  assert.deepEqual(couriers.map(n => n.carrying.output), outputs);
+  assert.ok(couriers.every(n => n.walking && world.npc(n.id).person.avatar === "claude"));
+  const [issue, pr, work] = couriers.map(n => n.carrying.item);
+  const lot = world.plan.lots.get(issue.id);
+  assert.ok(lot);
+  assert.equal(require("../engine/city/layout.js").lotAt(world.plan, lot.x, lot.z), null);
+  assert.equal(world.model.byId.has(issue.id), false);
+  assert.equal(world.model.byId.has(pr.id), false);
+  assert.equal(world.model.byId.get("q").count, 0);
+  assert.equal(world.dispatchWork("q", work.id), false);
+  assert.equal(world.cancelWork("q", work.id), false);
+  assert.deepEqual(world.model.byId.get("i1").labels, []);
+  assert.deepEqual(added, []);
+  world.update(C.toState(world.model));
+  run(world, 0.8);
+  const first = world.npc(couriers[0].id);
+  assert.notDeepEqual([first.x, first.z], [couriers[0].x, couriers[0].z]);
+  assert.deepEqual(arrived, []);
+  run(world, 2);
+  assert.deepEqual(cargo(), []);
+  assert.deepEqual(arrived, outputs);
+  assert.deepEqual(added, [issue.id, pr.id]);
+  assert.deepEqual(world.plan.lots.get(issue.id), lot);
+  assert.equal(world.model.byId.get(pr.id).closes, "i1");
+  assert.deepEqual(world.model.byId.get("i1").labels, ["agentic-workflow"]);
+  assert.deepEqual(world.model.byId.get("q").items, [work]);
+  assert.equal(world.dispatchWork("q", work.id), true);
+  assert.deepEqual(world.errors, []);
+});
+
+test("a removed destination cancels its courier without overwriting replacement data", () => {
+  const world = C.createWorld(state({ agents: [{ id: "a", engine: "pi", workflow: { outputs: ["create-issue", "add-comment"] } }] }), { economy: false });
+  const cancelled = [], comments = [];
+  world.on("workflow:cancelled", e => cancelled.push(e.output));
+  world.on("comment:added", e => comments.push(e));
+  world.dispatch("a", "i1");
+  run(world, 2.5);
+  const id = world.npcs.find(n => n.carrying?.output === "create-issue").target;
+  world.update({ issues: [{ id, title: "External issue" }] });
+  run(world, 3);
+  assert.deepEqual(cancelled, ["create-issue", "add-comment"]);
+  assert.deepEqual(comments, []);
+  assert.equal(world.model.byId.get(id).label, "External issue");
+  assert.equal(world.npcs.length, 0);
+  assert.deepEqual(world.errors, []);
+});
+
+test("concurrent deliveries keep distinct stable ids even with a maximum-length factory name", () => {
+  const id = "a".repeat(120);
+  const world = C.createWorld({ agents: [{ id, engine: "pi", workflow: { outputs: ["create-issue", "create-pull-request"] } }] }, { economy: false });
+  world.dispatch(id);
+  run(world, 2.5);
+  const targets = world.npcs.map(n => n.carrying.item.id);
+  assert.equal(new Set(targets).size, 2);
+  run(world, 2);
+  assert.deepEqual(targets.map(t => world.model.byId.get(t)?.kind), ["issue", "pull"]);
+  assert.deepEqual(world.errors, []);
+});
+
 test("agentic workflows run on their trigger and their safe outputs edit the city", () => {
   const world = C.createWorld(state({ agents: [
     { id: "triage", name: "Triage", engine: "copilot", workflow: { on: "issues", tools: ["github"], outputs: ["add-labels", "add-comment", "create-pull-request"] } },

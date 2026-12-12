@@ -251,17 +251,7 @@ function view(container, input, options = {}) {
     return { id: e.id, x: at.x, z: at.z, p: clamp(p, 0, 1) };
   };
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
-  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
-  // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
-  world.on("workflow:output", ({ agent, output, target }) => {
-    const at = world.plan;
-    if (!target || reducedMotion() || !at.lots.has(agent) || !at.lots.has(target)) return;
-    try {
-      const path = route(at, agent, target), length = lengthOf(path);
-      if (length > 0) deliveries.push({ path, length, at: clock(), output });
-      if (deliveries.length > 24) deliveries.shift();
-    } catch { /* lots without a road between them skip the animation */ }
-  });
+  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1;
 
   // ----- theme -----
   const paint = doc.createElement("canvas"); paint.width = paint.height = 1;
@@ -608,13 +598,6 @@ function view(container, input, options = {}) {
         box(dynSolid, p.x - s, 0.03, p.z - s, p.x + s, 0.03 + s * 1.6, p.z + s, c(T.accent, 1, 0.9), ALWAYS);
       }
     }
-    const now = clock();
-    deliveries = deliveries.filter(d => now - d.at < 1.6);
-    for (const d of deliveries) {
-      const p = pointAt(d.path, d.length, d.length * clamp((now - d.at) / 1.6, 0, 0.999)), s = 0.09, [, , tone] = OUTPUTS[d.output] || [];
-      box(dynSolid, p.x - s, 0.04, p.z - s, p.x + s, 0.04 + s * 2, p.z + s, c(T[tone] || T.agent, 1, 1), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(`out:${d.output}`), p.x, 0.5, p.z, Math.max(0.2, 9 / camera.k), ALWAYS);
-    }
     // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
     npcAt.clear();
     const t = still ? 1 : world.alpha;
@@ -628,6 +611,11 @@ function view(container, input, options = {}) {
       else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
       const y = (n.seated ? 0.24 : 0.3) + hop;
       if (!n.person.photo) addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, y, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      if (n.carrying) {
+        const { output } = n.carrying, h = y + Math.max(0.41, 17 / camera.k);
+        box(dynSolid, x - 0.13, h - 0.13, z - 0.13, x + 0.13, h + 0.13, z + 0.13, c(T[OUTPUTS[output][2]], 1, 1), ALWAYS);
+        addSprite(b, ATLAS_SLOTS.indexOf(`out:${output}`), x, h + Math.max(0.29, 12 / camera.k), z, Math.max(0.22, 10 / camera.k), ALWAYS);
+      }
       npcAt.set(n.id, { x, y, z });
     }
   }
@@ -678,7 +666,7 @@ function view(container, input, options = {}) {
     draw(now, still);
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
-    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
+    const growing = !still && [...born.values()].some(t => now - t < 1.6);
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   // Snapshots redraw the WebGL buffer without advancing the world or scheduling another frame.

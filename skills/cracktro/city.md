@@ -158,6 +158,15 @@ clears its alert and repairs its tower. `summarize` counts `dependencies`,
 #### Work queues
 
 Each pool is a pallet of strapped crates, one per waiting item up to six.
+
+In a simulation, `outputs: ["enqueue"]` sends one new work item to the
+queue named by `world.dispatch(factoryId, queueId)`, or otherwise the first
+queue whose `agent` is that factory. With no matching queue it produces
+nothing. An issue, pull request or feature the factory is working on becomes
+the item's target. The crate enters `items` and can be dispatched or
+cancelled only after delivery. `enqueue` is City-only: it is not offered
+for live edits or written as a gh-aw safe-output key.
+
 The **Waiting** vital sign counts all items, including those above the visual
 limit. Pick a pool there and press `Enter`, or click its stack to open the
 crafting table. Empty pallets stay on the map. Try **Triage backlog** in the
@@ -248,7 +257,7 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 | --- | --- |
 | `on` (one trigger) | `issues`, `pull_request`, `issue_comment`, `schedule`, `workflow_dispatch`, `push`, `pull_request_review`, `workflow_run`, `slash_command`, `discussion`, `discussion_comment`, `release` |
 | `tools` | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory`, `repo-memory`, `playwright`, `agentic-workflows` |
-| `outputs` (safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue`, `update-issue`, `remove-labels`, `assign-to-agent`, `add-reviewer`, `create-pull-request-review-comment`, `push-to-pull-request-branch`, `close-pull-request`, `create-discussion`, `create-code-scanning-alert`, `upload-asset`, `missing-tool`, `noop` |
+| `outputs` (safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue`, `update-issue`, `remove-labels`, `assign-to-agent`, `add-reviewer`, `create-pull-request-review-comment`, `push-to-pull-request-branch`, `close-pull-request`, `create-discussion`, `create-code-scanning-alert`, `upload-asset`, `missing-tool`, `noop`, `enqueue` ([City only](#work-queues)) |
 | `prompt` | The markdown body, up to 2,000 characters |
 | `maxAic` | gh-aw `max-ai-credits`: the AI Credits one run may spend (default: the game's) |
 | `maxDailyAic` | gh-aw `max-daily-ai-credits`: the AI Credits one game day of runs may spend (default: the game's) |
@@ -262,8 +271,21 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 
 The factory's 3D model shows the workflow. The intake on its side carries the
 trigger's Octicon, one roof unit stands for each tool, and one loading dock
-per safe output carries that output's Octicon. When a run applies a safe
-output, a parcel travels along the road to the building it changed.
+per safe output carries that output's Octicon. Each simulated output leaves
+the factory with its own agent NPC, wearing the engine mark and carrying a
+crate with the output's sign. Couriers leave a quarter game second apart
+and normally take 1.6 game seconds to walk the roads to their destinations.
+
+`workflow:output` marks departure, not arrival. While in transit, the
+courier in `world.npcs` and `world.snapshot().npcs` has
+`carrying: { agent, output, target, item? }`. `item` holds the new issue,
+pull request or queue entry, including its stable id. The simulation
+reserves a new building's lot in `world.plan`, but the building is not yet
+in `world.model`. On `workflow:delivered` the change is visible, downstream
+triggers can fire and adoption timing begins. If a destination disappears
+or an external update takes a new building's id, `workflow:cancelled`
+reports the dropped delivery. All three events include the cargo fields
+and `carrier` (the NPC id).
 
 The world simulates the workflows; the semantics are kept simple for now:
 
@@ -273,8 +295,8 @@ The world simulates the workflows; the semantics are kept simple for now:
   `pull_request_review`, a finished CI run fires `workflow_run`, and
   `schedule` fires about every 20 seconds of world time. `slash_command`,
   `discussion`, `discussion_comment` and `release` only run when dispatched.
-- A run takes a few seconds, longer with more tools. It then applies its safe
-  outputs to the target issue or pull request: it opens issues or pull requests,
+- A run takes a few seconds, longer with more tools. It then ships its safe
+  outputs: on arrival it opens issues or pull requests, enqueues work,
   adds the `agentic-workflow` label or a comment, or closes the issue or
   pull request. Other safe outputs are exported but change nothing in the city.
 - Issues and pull requests that a workflow created, factories added with

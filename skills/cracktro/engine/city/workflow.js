@@ -10,7 +10,6 @@ const { defineIssue, aboutOf } = require("./issues.js");
 const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", queue: "queues", person: "people" });
-const buildingCount = state => 1 + Object.values(LISTS).reduce((n, key) => n + (key === "people" ? 0 : state[key].length), 0);
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
 const copilotTask = npc => npc?.person.avatar === "copilot" &&
@@ -98,7 +97,9 @@ function toMarkdown(agent, branch = "main") {
   if (spec.network.length) lines.push("network:", "  allowed:", ...spec.network.map(n => `    - ${n}`));
   if (spec.imports.length) lines.push("imports:", ...spec.imports.map(p => `  - ${p}`));
   if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
-  if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
+  const outputs = spec.outputs.filter(o => o !== "enqueue");
+  if (outputs.length) lines.push("safe-outputs:", ...outputs.map(o => `  ${o}:`));
+  if (spec.outputs.includes("enqueue")) lines.push("# City only: enqueue work");
   lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
   return lines.join("\n");
 }
@@ -124,7 +125,7 @@ function toState(model) {
 
 /**
  * The workflow simulation inside a world. Triggers queue runs on agent factories; a run keeps the factory running
- * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
+ * for a while (longer with more tools), then ships its safe outputs. Couriers apply them on arrival.
  * Each run costs AI Credits from the economy (see economy.js): a factory over its daily cap stalls until the next
  * game day, a run over its per-run cap fails, and an empty monthly budget breaks every factory until the next month.
  * Floors (pull requests) a factory builds draw their health from its engine's quality distribution (see quality.js).
@@ -132,7 +133,7 @@ function toState(model) {
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
  * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
- * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), reserved, ship, economy, quality, random, actionsRandom, live }.
  * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
  * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
  * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
@@ -147,6 +148,7 @@ function createRunner(host) {
   const owned = new Map();
   let created = 0, serial = 0, editing = false, broken = false;
   const agents = () => host.model.entities.filter(e => e.kind === "agent");
+  const buildingCount = state => 1 + host.reserved.size + Object.values(LISTS).reduce((n, key) => n + (key === "people" ? 0 : state[key].length), 0);
   const slot = id => { if (!runs.has(id)) runs.set(id, { queue: [], run: null, next: null }); return runs.get(id); };
 
   function trigger(agent, target, depth = 0, manual = false) {
@@ -211,58 +213,87 @@ function createRunner(host) {
     }
     return out;
   }
-  const uid = (state, prefix) => {
+  const uid = (state, prefix, items = []) => {
     const used = new Set(Object.values(LISTS).flatMap(key => state[key].map(o => o.id)));
+    for (const item of items) used.add(item.id);
     let id;
-    do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
+    // Keep the serial inside the model's 120-character id limit so cargo and delivered rows agree.
+    do {
+      const suffix = `-${++serial}`;
+      id = prefix.slice(0, 120 - suffix.length) + suffix;
+    } while (used.has(id) || host.reserved.has(id) || id === "branch");
     return id;
   };
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
   const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
 
-  function apply(state, agent, target, depth, guidance) {
+  function prepare(state, agent, target, guidance) {
     const a = state.agents.find(o => o.id === agent.id);
     const issue = state.issues.find(o => o.id === (target || a.for));
     const pull = state.pulls.find(o => o.id === (target || a.for));
     const any = issue || pull;
     const results = [];
-    const total = () => buildingCount(state);
     // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
     const feature = [target, a.for].map(id => state.features.find(f => f.id === id)?.id || state.pulls.find(o => o.id === id)?.feature).find(Boolean);
     for (const out of agent.workflow.outputs) {
-      let to = "";
-      if (out === "create-issue" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+      let to = "", item;
+      if (out === "create-issue" && created < MAX_CREATED && buildingCount(state) < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-issue`);
-        state.issues.push({ id: to, title: `${agent.label}: report`, state: "open", labels: ["agentic-workflow"] });
-        created++; createdBy.set(to, agent.id); own(to, "issue", state);
-      } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        item = { id: to, title: `${agent.label}: report`, state: "open", labels: Object.freeze(["agentic-workflow"]) };
+        host.reserved.set(to, { id: to, kind: "issue" });
+        created++;
+      } else if (out === "create-pull-request" && created < MAX_CREATED && buildingCount(state) < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-pr`);
-        state.pulls.push({ id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
-          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
-        created++; createdBy.set(to, agent.id); own(to, "pull", state);
-      } else if (out === "add-comment" && any) {
-        to = any.id;
-        host.emit("comment:added", { agent: agent.id, target: to, depth });
-      } else if (out === "add-labels" && issue) {
-        if (!issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
-        to = issue.id;
-      } else if (out === "close-issue" && issue) {
-        issue.state = "closed"; to = issue.id;
-      } else if (out === "remove-labels" && issue) {
-        issue.labels = issue.labels.filter(l => l !== "agentic-workflow"); to = issue.id;
-      } else if ((out === "update-issue" || out === "assign-to-agent") && issue) {
-        to = issue.id;
-      } else if (out === "close-pull-request" && pull?.state === "open") {
-        pull.state = "closed"; to = pull.id;
-      } else if ((out === "add-reviewer" || out === "create-pull-request-review-comment" || out === "push-to-pull-request-branch") && pull) {
-        to = pull.id;
-      }
+        item = { id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) };
+        host.reserved.set(to, { id: to, kind: "pull", feature });
+        created++;
+      } else if (out === "enqueue" && created < MAX_CREATED) {
+        const pool = state.queues.find(q => q.id === target) || state.queues.find(q => q.agent === agent.id);
+        if (!pool) continue;
+        to = pool.id;
+        const id = uid(state, `${agent.id}-work`, pool.items);
+        item = { id, title: `${agent.label}: work`, target: any?.id || feature || a.for || "" };
+        created++;
+      } else if (out === "add-comment" && any) to = any.id;
+      else if (["add-labels", "close-issue", "remove-labels", "update-issue", "assign-to-agent"].includes(out) && issue) to = issue.id;
+      else if (out === "close-pull-request" && pull?.state === "open") to = pull.id;
+      else if (["add-reviewer", "create-pull-request-review-comment", "push-to-pull-request-branch"].includes(out) && pull) to = pull.id;
       if (!to) continue;
-      results.push({ output: out, target: to });
-      host.emit("workflow:output", { agent: agent.id, output: out, target: to });
+      results.push({ output: out, target: to, ...(item && { item }) });
     }
     say(state, `${agent.label}: ${results.length ? results.map(r => OUTPUTS[r.output][0].toLowerCase()).join(", ") : "finished with no output"}`);
     return results;
+  }
+
+  // Apply only the parcel's change to the latest state, not a copy of the city from departure.
+  function deliver(agent, { output, target, item }, depth, building) {
+    const current = host.model.byId.get(target);
+    if (building ? current || host.model.entities.length >= MAX_ENTITIES : !current) return false;
+    if (output === "enqueue" && (current.kind !== "queue" || current.items.some(i => i.id === item.id))) return false;
+    if (output === "close-pull-request" && current.state !== "open") return false;
+    edit(state => {
+      if (building) {
+        const raw = { ...item };
+        if (raw.closes && host.model.byId.get(raw.closes)?.kind !== "issue") delete raw.closes;
+        if (raw.feature && host.model.byId.get(raw.feature)?.kind !== "feature") delete raw.feature;
+        state[LISTS[building.kind]].push(raw);
+        createdBy.set(target, agent.id);
+        own(target, building.kind, state);
+      } else if (output === "enqueue") {
+        const ref = host.model.byId.get(item.target);
+        state.queues.find(q => q.id === target).items.push({ ...item, target: ["issue", "pull", "feature"].includes(ref?.kind) ? ref.id : "" });
+      } else if (output === "add-comment") host.emit("comment:added", { agent: agent.id, target, depth });
+      else if (output === "close-pull-request") state.pulls.find(p => p.id === target).state = "closed";
+      else if (current.kind === "issue") {
+        const issue = state.issues.find(i => i.id === target);
+        if (output === "close-issue") issue.state = "closed";
+        if (output === "add-labels" && !issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
+        if (output === "remove-labels") issue.labels = issue.labels.filter(l => l !== "agentic-workflow");
+      }
+    });
+    economy.deliver(agent, output, target);
+    return true;
   }
 
   // The month turned over: the budget is back, so broken factories are idle again.
@@ -316,10 +347,11 @@ function createRunner(host) {
           const o = state.agents.find(x => x.id === a.id);
           if (o) o.status = failed ? "failure" : "success";
           if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
-          else results = apply(state, a, run.target, run.depth, run.guidance);
+          else results = prepare(state, a, run.target, run.guidance);
         });
-        for (const r of results) economy.deliver(a, r.output, r.target);
-        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
+        results.forEach((r, i) => host.ship(a, r, i, building => deliver(a, r, run.depth, building)));
+        const outputs = results.map(({ output, target }) => ({ output, target }));
+        host.emit("workflow:completed", { id: a.id, target: run.target, outputs, aic, failed });
         if (economy.broken && !broken) { broken = true; breakAll(); }
       } else if (!s.run && s.queue.length) {
         const gate = economy.check(a, s.queue[0].manual);
