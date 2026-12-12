@@ -1,7 +1,8 @@
 // Real-browser checks of engine/room.js on the demo deck (room/examples) served by serve.mjs --room: the presenter
 // token leaves the address bar, the presence pill counts participants live, clicking it opens the join dialog (QR code,
-// URL, join code, recent nicknames as text), the dialog keeps deck keys while open and closes with Esc, a linked window's
-// message opens and closes it, and New join code rotates the key. Needs Chrome or Chromium.
+// URL, grouped 6-character join code, recent nicknames as text), the dialog keeps deck keys while open and closes with
+// Esc, a linked window's message opens and closes it, New join code rotates the key and code, the pill stays visible on
+// a tour but not in an embed, and a window without the token still shows the count. Needs Chrome or Chromium.
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -11,9 +12,10 @@ import { startPreview } from "../serve.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const chrome = findChrome();
 
-async function join(base, key, nick) {
+const grouped = (/** @type {string} */ code) => `${code.slice(0, 3)} ${code.slice(3)}`;
+async function join(base, key, nick, field = "key") {
   const res = await fetch(new URL("/api/join", base), {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, nick }),
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ [field]: key, nick }),
   });
   return { status: res.status, body: await res.json() };
 }
@@ -52,9 +54,9 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
     await until(`document.querySelector(".crr-pill")?.textContent === "0 joined"`, "the pill to go live");
     assert.equal(await evaluate(`CracktroRoom.status()`), "live");
 
-    const base = preview.room.join, firstKey = preview.room.room.joinKey();
+    const base = preview.room.join, firstKey = preview.room.room.joinKey(), firstCode = preview.room.room.joinCode();
     assert.equal((await join(base, firstKey, "Ada")).status, 200);
-    assert.equal((await join(base, firstKey, "<img src=x onerror=x>")).status, 200);
+    assert.equal((await join(base, firstCode.toLowerCase(), "<img src=x onerror=x>", "code")).status, 200);
     await until(`document.querySelector(".crr-pill").textContent === "2 joined"`, "two participants");
     assert.match(await evaluate(`document.querySelector(".crr-pill").getAttribute("aria-label")`), /2 people joined\. Open the join dialog/);
 
@@ -66,7 +68,7 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
       images: d.querySelectorAll(".crr-nicks img").length, path: d.querySelector(".crr-qr path").getAttribute("d").length,
       focus: document.activeElement.textContent }; })()`);
     assert.deepEqual(dialog, {
-      title: "Join the room", url: base.replace(/\/$/, ""), code: firstKey, count: "2people joined (room for 500)",
+      title: "Join the room", url: base.replace(/\/$/, ""), code: grouped(firstCode), count: "2people joined (room for 500)",
       nicks: ["<img src=x onerror=x>", "Ada"], images: 0, path: dialog.path, focus: "Close",
     });
     assert.ok(dialog.path > 100, "QR path drawn");
@@ -110,13 +112,45 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
       return JSON.stringify([opened, heard, document.querySelector("dialog.crr-join").open]);
     })()`), JSON.stringify([true, [false], false]));
 
-    // New join code rotates the key: the dialog shows the new one and the old one stops working
+    // New join code rotates the key and code: the dialog shows the new code and the old ones stop working
     await evaluate(`CracktroRoom.openJoin()`);
     await evaluate(`[...document.querySelectorAll(".crr-actions button")].find(b => b.textContent === "New join code").click()`);
-    await until(`document.querySelector(".crr-code").textContent !== ${JSON.stringify(firstKey)}`, "the rotated key");
-    assert.equal(await evaluate(`document.querySelector(".crr-code").textContent`), preview.room.room.joinKey());
+    await until(`document.querySelector(".crr-code").textContent !== ${JSON.stringify(grouped(firstCode))}`, "the rotated code");
+    assert.equal(await evaluate(`document.querySelector(".crr-code").textContent`), grouped(preview.room.room.joinCode()));
     assert.equal((await join(base, firstKey, "Late")).status, 403);
+    assert.equal((await join(base, firstCode, "Late", "code")).status, 403);
+    await evaluate(`CracktroRoom.closeJoin()`);
+
+    // the pill is slide chrome: it stays on a tour (below the tour panel) but leaves embeds and recordings alone
+    const shown = mode => evaluate(`(() => { document.body.classList.add(${JSON.stringify(mode)});
+      const pill = document.querySelector(".crr-pill"), r = pill.getBoundingClientRect(), shown = getComputedStyle(pill).display !== "none";
+      document.body.classList.remove(${JSON.stringify(mode)}); return shown && r.width > 0; })()`);
+    assert.equal(await shown("touring"), true);
+    assert.equal(await shown("kiosk"), true);
+    assert.equal(await shown("embed"), false);
+    assert.equal(await shown("rec"), false);
     assert.deepEqual(await evaluate(`errors`), []);
+
+    // a window opened without the presenter token (no sessionStorage) shows the count but no join code
+    const other = await browser.send("Target.createTarget", { url: "about:blank", newWindow: true });
+    const { sessionId: s2 } = await browser.send("Target.attachToTarget", { targetId: other.targetId, flatten: true });
+    await browser.send("Page.enable", {}, s2);
+    const loaded2 = new Promise(done => browser.on((/** @type {any} */ e) => { if (e.sessionId === s2 && e.method === "Page.loadEventFired") done(undefined); }));
+    await browser.send("Page.navigate", { url: preview.url }, s2);
+    await loaded2;
+    const evaluate2 = async (/** @type {string} */ expression) => (await browser.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, s2)).result.value;
+    let locked;
+    for (const end = Date.now() + 10000; Date.now() < end; await new Promise(r => setTimeout(r, 50))) {
+      locked = await evaluate2(`(() => { const p = document.querySelector(".crr-pill"); return p && { text: p.textContent, status: CracktroRoom.status(),
+        token: sessionStorage.getItem("cracktro.room.host") }; })()`);
+      if (locked) break;
+    }
+    assert.deepEqual(locked, { text: "2 joined", status: "locked", token: null });
+    assert.deepEqual(await evaluate2(`(() => { CracktroRoom.openJoin(); const d = document.querySelector("dialog.crr-join");
+      return { open: d.open, locked: d.classList.contains("crr-locked"), code: d.querySelector(".crr-code").textContent,
+        hint: getComputedStyle(d.querySelector(".crr-hint")).display !== "none", qr: getComputedStyle(d.querySelector(".crr-qr")).display }; })()`),
+      { open: true, locked: true, code: "", hint: true, qr: "none" });
+    await browser.send("Target.closeTarget", { targetId: other.targetId });
   } finally {
     await browser.close();
     preview.server.close();

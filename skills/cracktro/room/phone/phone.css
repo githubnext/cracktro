@@ -22,6 +22,7 @@ input {
   font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: .6rem;
   padding: .8rem 1rem; width: 100%;
 }
+input.code { font-family: ui-monospace, Menlo, monospace; font-size: 1.4rem; letter-spacing: .2em; text-transform: uppercase; }
 input:focus-visible, button:focus-visible { outline: 3px solid var(--yes); outline-offset: 2px; }
 button {
   font: inherit; font-weight: 600; color: var(--fg); background: var(--panel); border: 2px solid var(--line);

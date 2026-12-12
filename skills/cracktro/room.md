@@ -17,8 +17,10 @@ The server prints two URLs:
   it. `engine/room.js` moves the token to `sessionStorage` and removes it from
   the address bar on load. The presenter window opened from the deck inherits
   it.
-- `room:` is the participant origin that phones open. Participants never type
-  it; they scan the QR code in the join dialog.
+- `room:` is the participant origin that phones open. Most participants scan
+  the QR code in the join dialog. Anyone who can't scan opens this URL and
+  types the 6-character join code shown under it. A short `--room-url` makes
+  the URL easier to type.
 
 Try it on the demo deck in `room/examples/`:
 
@@ -50,24 +52,37 @@ deck mentions `CracktroRoom` or `room.js`, or when run with `--with room`:
 <script src="./room.js"></script>
 ```
 
-Without a presenter token (any normal viewing, a static export or a PDF),
-`room.js` does nothing and adds no UI.
+Without a running room (a static export, Pages, a PDF, or `serve.mjs` without
+`--room`), `room.js` does nothing and adds no UI.
 
-With a token, a presence pill in the top-right corner shows the live count,
-for example "12 joined". It shows "room…" while connecting and "room offline"
-while reconnecting. A filled dot means live and a hollow ring means not live,
-so the state never relies on colour alone. The pill moves left of the speaker
-panel in the presenter view and hides during tours and in the reading view.
+While the deck runs in room mode, a presence pill in the top-right corner shows
+the live count, for example "12 joined", at all times. It stays visible in the
+audience, presenter, tour, kiosk and lobby views, and isn't faded with the idle
+dock. Embeds, video recordings, print and the reading view leave it out. It
+shows "room…" while connecting and "room offline" while reconnecting. A filled
+dot means live and a hollow ring means not live, so the state never relies on
+colour alone. The pill moves left of the speaker panel in the presenter view
+and below the tour panel during a tour.
+
+A deck window on the loopback preview that was opened without the presenter
+token (for example the plain deck URL) still shows the pill with the joined
+count, which it polls from the token-free `status` endpoint. Its status is
+`locked` and its dialog only explains how to open the presenter URL; it never
+shows the QR code, the join code or nicknames.
 
 Clicking the pill opens the join dialog, which shows:
 
-- the QR code, which encodes the join URL with the current join code;
-- the join URL and the join code, as text;
+- the QR code, which encodes the join URL with the 128-bit join key;
+- the join URL and the 6-character join code (grouped, as in "K7P 4QX"), as
+  text;
 - the joined count and the cap;
 - the 24 most recent nicknames, newest first (always inserted as text);
-- **New join code**, which rotates the join code. People already in the room
-  stay in; the old code and QR code stop working at once;
+- **New join code**, which rotates the join key and code. People already in
+  the room stay in; the old code and QR code stop working at once;
 - **Close**. Esc and a click on the backdrop also close the dialog.
+
+When too many wrong codes were typed and typed codes are paused, the dialog
+says so under the code (see the security model).
 
 While the dialog is open it keeps the keyboard, so arrow keys and Space don't
 change slides behind it. Opening or closing it in the audience window or the
@@ -78,7 +93,7 @@ current slide while the dialog is open.
 
 | Member | Description |
 |---|---|
-| `status()` | `off` (no token), `connecting`, `live`, `offline` (reconnecting) or `denied` (the server rejected the token, which is then discarded) |
+| `status()` | `off` (no room), `locked` (a room runs but this window has no token; only the count is known), `connecting`, `live`, `offline` (reconnecting) or `denied` (the server rejected the token, which is then discarded) |
 | `state()` | The latest presenter view, or `null` |
 | `on(fn)` | Calls `fn(state, status)` now and on every update; returns an unsubscribe function |
 | `command(body)` | Sends a presenter command and resolves to the new state |
@@ -88,7 +103,7 @@ The presenter view has this shape:
 
 ```js
 { version, max, count,
-  join: { url, base, key, qr: { size, path } },
+  join: { url, base, key, code, paused, qr: { size, path } },
   participants: [{ id, nick, score }],
   poll }                      // the current poll with its live counts, or null
 ```
@@ -99,7 +114,7 @@ Commands are idempotent, so both windows can send the same one:
 |---|---|---|
 | `poll` | `poll: { id, question, kind, choices, correct, seconds, lock }` | Make this poll current (registering it once). `kind` is `yesno` or `choice` (2-6 choices); `correct` is a choice index for quizzes; `seconds` (1-3600) sets a timer |
 | `open` / `close` / `clear` | `id` | Open voting, close it, or stop showing the poll; ignored unless `id` is the current poll |
-| `rotate` | | Issue a new join code |
+| `rotate` | | Issue a new join key and code, and resume typed codes if they were paused |
 | `kick` | `participant` | Remove a participant |
 
 ## Security model
@@ -112,9 +127,30 @@ Commands are idempotent, so both windows can send the same one:
   the URL fragment and the `Authorization` header. Comparisons are
   constant-time. Presenter requests also need a same-origin `Origin` and a
   loopback `Host`.
-- **Join code.** It is a 128-bit random code carried in the QR fragment
-  (`#k=…`), so it stays out of server logs and `Referer` headers. **New join
-  code** revokes the old one.
+- **Join key (QR code).** It is a 128-bit random key carried in the QR
+  fragment (`#k=…`), so it stays out of server logs and `Referer` headers.
+- **Join code (typed).** For people who can't scan, the dialog also shows a
+  6-character code of capital letters and digits (A-Z, 0-9: 36^6, about 2.2
+  billion codes). Phones accept it in any case, with spaces or dashes. A short
+  code is safe only because it can be guessed only online, against one room,
+  with a room-wide budget:
+  - every wrong typed code counts, whichever address or tunnel sent it;
+  - after 100 wrong codes, the code rotates, and the dialog shows the new one
+    live;
+  - after 10 such automatic rotations, typed codes pause until the presenter
+    picks **New join code**; the QR code keeps working.
+
+  Between presenter rotations, an attacker gets at most 1,100 guesses, a
+  chance of about 1 in 2 million. The per-address and room-wide join limits
+  also apply. The tradeoff: someone can spend the budget on purpose to pause
+  typed joins, but scanning still works and **New join code** resumes them.
+  A code grants only participant rights, never presenter rights, and the
+  presenter can kick anyone. **New join code** revokes both the key and the
+  code.
+- **Room status.** `GET /.cracktro/room/api/status` on the loopback preview
+  needs no token and returns only `{ room: true, count }`, so deck windows
+  without the token can show the pill. It has the same `Host` and `Origin`
+  checks as the rest of the presenter API.
 - **Participants.** Each participant gets a random token, and the server
   stores only its SHA-256 digest. Nicknames are NFKC-normalized, stripped of
   control, format and bidi characters, and capped at 24 code points.
@@ -142,10 +178,18 @@ node --test skills/cracktro/room/room.browser.test.mjs   # needs Chrome or Chrom
 The browser test serves `room/examples/` with `--room` and checks:
 
 - the token leaves the address bar;
-- the pill counts participants who join;
+- the pill counts participants who join, by join key or typed code;
+- the pill stays visible on a tour and in kiosk mode, and leaves embeds and
+  recordings;
+- a window without the token shows the count and a `locked` dialog with no
+  join code;
 - the dialog's QR code decodes (with `BarcodeDetector`, where available) to
   the join URL;
 - nicknames render as text;
 - deck keys stay with the dialog;
 - the open state syncs between windows;
-- **New join code** revokes the old code.
+- **New join code** revokes the old key and code.
+
+`room.test.mjs` also checks code normalization, the wrong-guess budget
+(automatic rotation, the pause and resuming on **New join code**) and the
+token-free status endpoint.

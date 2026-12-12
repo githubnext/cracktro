@@ -1,9 +1,14 @@
-// Join rate limits on the participant listener: one address gets a small burst, while a --room-url tunnel (every phone
-// arrives from loopback) falls back to the room-wide limit only.
+// Join rate limits on the participant listener (one address gets a small burst, while a --room-url tunnel, where every
+// phone arrives from loopback, falls back to the room-wide limit only), the typed join code and its wrong-guess budget,
+// and the preview's token-free room status.
 import assert from "node:assert/strict";
 import { request } from "node:http";
 import { test } from "node:test";
-import { startRoom } from "./server.mjs";
+import { fileURLToPath } from "node:url";
+import { startPreview } from "../serve.mjs";
+import { CODE, createRoom, normalizeCode, startRoom } from "./server.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const join = (port, host, key, nick) => new Promise((resolve, reject) => {
   const body = JSON.stringify({ key, nick });
@@ -28,5 +33,70 @@ test("joins through the tunnel host skip the per-address limit; direct joins fro
     assert.equal(direct.indexOf(429), direct.lastIndexOf(200) + 1, "throttling starts once the burst is spent");
   } finally {
     live.server.close();
+  }
+});
+
+const fail403 = (fn, pattern) => assert.throws(fn, e => e.status === 403 && pattern.test(e.message));
+// a well-formed code that is not the room's current one
+const wrong = code => (code[0] === "A" ? "B" : "A") + code.slice(1);
+
+test("a typed 6-character code joins in any case and with spaces or dashes", () => {
+  assert.equal(normalizeCode(" ab3-x9z "), "AB3X9Z");
+  assert.equal(normalizeCode("AB3X9"), "");
+  assert.equal(normalizeCode("AB3X9Z!"), "");
+  let t = 0;
+  const room = createRoom({ join: "http://192.0.2.1:4330/", now: () => (t += 60_000) });
+  try {
+    const code = room.joinCode();
+    assert.match(code, new RegExp(`^[${CODE.alphabet}]{${CODE.length}}$`));
+    assert.equal(room.state().join.code, code);
+    const typed = `${code.slice(0, 3).toLowerCase()}-${code.slice(3)}`;
+    assert.equal(room.join({ code: typed, nick: "Ada" }, null).nick, "Ada");
+    fail403(() => room.join({ code: wrong(code), nick: "Bob" }, null), /not valid/);
+    fail403(() => room.join({ key: code, nick: "Bob" }, null), /link is not valid/);
+  } finally {
+    room.close();
+  }
+});
+
+test("wrong typed codes rotate the code, then pause typed joins until the presenter renews it", () => {
+  let t = 0;
+  const room = createRoom({ join: "http://192.0.2.1:4330/", now: () => (t += 60_000) });
+  try {
+    const first = room.joinCode();
+    for (let i = 1; i < CODE.guesses; i++) fail403(() => room.join({ code: wrong(first), nick: "x" }, null), /not valid/);
+    assert.equal(room.joinCode(), first, "the code survives fewer than CODE.guesses misses");
+    fail403(() => room.join({ code: wrong(first), nick: "x" }, null), /not valid/);
+    assert.notEqual(room.joinCode(), first, "the budget's last miss rotates the code");
+    fail403(() => room.join({ code: first, nick: "x" }, "198.51.100.7"), /not valid/);
+    assert.equal(room.join({ code: room.joinCode(), nick: "Ada" }, null).nick, "Ada");
+
+    // the stale code above already spent one guess against this code
+    for (let i = 1; i < CODE.rotations * CODE.guesses; i++) fail403(() => room.join({ code: wrong(room.joinCode()), nick: "x" }, null), /not valid/);
+    assert.equal(room.state().join.paused, true);
+    fail403(() => room.join({ code: room.joinCode(), nick: "Bob" }, null), /paused/);
+    assert.equal(room.join({ key: room.joinKey(), nick: "Cy" }, null).nick, "Cy", "the QR link still joins");
+
+    const key = room.joinKey();
+    room.command({ op: "rotate" });
+    assert.equal(room.state().join.paused, false);
+    assert.notEqual(room.joinKey(), key);
+    assert.equal(room.join({ code: room.joinCode(), nick: "Bob" }, null).nick, "Bob");
+  } finally {
+    room.close();
+  }
+});
+
+test("the preview's room status needs no token and carries no secrets", async () => {
+  const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  try {
+    const api = new URL("/.cracktro/room/api/", preview.url);
+    const status = await fetch(new URL("status", api));
+    assert.equal(status.status, 200);
+    assert.deepEqual(await status.json(), { room: true, count: 0 });
+    assert.equal((await fetch(new URL("state", api))).status, 401);
+    assert.equal((await fetch(new URL("status", api), { method: "POST" })).status, 401);
+  } finally {
+    preview.server.close();
   }
 });

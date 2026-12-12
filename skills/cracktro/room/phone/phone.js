@@ -45,7 +45,10 @@
     state = null;
     const hasKey = Boolean(store.get(KEY));
     const nick = el("input", { name: "nick", autocomplete: "nickname", maxlength: 24, required: true, enterkeyhint: "go", autocapitalize: "words", spellcheck: "false" });
-    const code = hasKey ? null : el("input", { name: "code", autocomplete: "off", required: true, spellcheck: "false", autocapitalize: "off" });
+    const code = hasKey ? null : el("input", {
+      name: "code", autocomplete: "off", required: true, spellcheck: "false", autocapitalize: "characters",
+      maxlength: 12, placeholder: "ABC 123", class: "code",
+    });
     const submit = el("button", { class: "primary", type: "submit" }, "Join");
     const form = el("form", {
       on: {
@@ -54,14 +57,13 @@
           if (busy) return;
           busy = true;
           submit.disabled = true;
-          if (code) store.set(KEY, code.value.trim());
           try {
-            const joined = await api("/api/join", { key: store.get(KEY), nick: nick.value });
+            const joined = await api("/api/join", code ? { code: code.value, nick: nick.value } : { key: store.get(KEY), nick: nick.value });
             store.set(TOKEN, joined.token);
             notice = null;
             connect();
           } catch (error) {
-            if (error.status === 403) store.set(KEY, null);
+            if (error.status === 403 && !code) store.set(KEY, null);
             joinScreen(error.message);
           } finally {
             busy = false;
@@ -70,7 +72,7 @@
       },
     },
     el("label", {}, "Nickname", nick),
-    code && el("label", {}, "Join code from the screen", code),
+    code && el("label", {}, "6-character join code from the big screen", code),
     submit);
     app.replaceChildren(
       el("h1", {}, "Join the room"),

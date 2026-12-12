@@ -198,9 +198,9 @@ To preview the demos, serve the skill directory so `../../engine/` resolves:
 node skills/cracktro/serve.mjs --dir skills/cracktro/kinetic/examples --serve skills/cracktro
 ```
 
-The live room is tested in Node (rate limits, `serve.mjs --room` options) and,
+The live room is tested in Node (rate limits, typed join codes and their wrong-guess budget, the token-free status endpoint, `serve.mjs --room` options) and,
 when Chrome is available, against the demo deck in `skills/cracktro/room/examples/`
-(presence pill, join dialog, QR decoding, key handling, window sync, join code
+(presence pill in every slide mode and without the token, join dialog, QR decoding, key handling, window sync, join code
 rotation):
 
 ```bash

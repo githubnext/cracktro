@@ -1,6 +1,6 @@
 // Live room server for serve.mjs --room: participants join from their phones on a second listener, and the deck
 // reads and drives the room through a token-protected API on the loopback preview server. See room.md.
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
@@ -13,6 +13,14 @@ export const LIMITS = Object.freeze({
 });
 export const PRESENTER_PREFIX = "/.cracktro/room/api/";
 const POLL_ID = /^[A-Za-z0-9_.-]{1,64}$/;
+/**
+ * Short join code people can type: CODE.length characters from A-Z and 0-9, 36^6 ≈ 2.2e9 codes. It can only be
+ * guessed online, and the room caps wrong guesses room-wide: after CODE.guesses misses the code rotates, and after
+ * CODE.rotations automatic rotations typed codes pause until the presenter picks New join code (scanning the QR
+ * code keeps working). Between presenter rotations an attacker gets at most guesses × (rotations + 1) tries, a
+ * ≈5e-7 chance.
+ */
+export const CODE = Object.freeze({ alphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", length: 6, guesses: 100, rotations: 10 });
 const FLUSH_MS = 100, HEARTBEAT_MS = 20_000;
 
 const STATIC = {
@@ -24,6 +32,13 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-sr
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const secret = (bytes = 32) => randomBytes(bytes).toString("base64url");
+const makeCode = () => Array.from({ length: CODE.length }, () => CODE.alphabet[randomInt(CODE.alphabet.length)]).join("");
+/** Uppercases a typed join code and drops spaces and dashes; "" when it cannot be a join code. */
+export function normalizeCode(value) {
+  if (typeof value !== "string" || value.length > 32) return "";
+  const code = value.toUpperCase().replace(/[\s-]+/g, "");
+  return code.length === CODE.length && [...code].every(c => CODE.alphabet.includes(c)) ? code : "";
+}
 const digest = value => createHash("sha256").update(String(value)).digest();
 /** Constant-time string comparison (both sides hashed to equal length first). */
 export const sameSecret = (given, expected) => typeof given === "string" && timingSafeEqual(digest(given), digest(expected));
@@ -105,7 +120,9 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     throw new Error(`--room-max must be an integer from 1 to ${LIMITS.maxParticipants}`);
   }
   const hostToken = secret();
-  let joinKey = secret(16), joinInfo = null;
+  let joinKey = secret(16), joinCode = makeCode(), joinInfo = null;
+  // wrong typed codes against the current code, and automatic rotations since the presenter last renewed it
+  let misses = 0, autoRotations = 0;
   const participants = new Map(), byToken = new Map(), polls = new Map();
   let current = null, nextId = 1, version = 0, flushTimer = null, closed = false;
   const presenterStreams = new Set();
@@ -117,7 +134,7 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
   const info = () => {
     if (!joinInfo) {
       const url = joinURL(), qr = encodeQR(url, { ecl: "M" });
-      joinInfo = { url, base: join, key: joinKey, qr: { size: qr.size, path: qrPath(qr.modules) } };
+      joinInfo = { url, base: join, key: joinKey, code: joinCode, paused: autoRotations > CODE.rotations, qr: { size: qr.size, path: qrPath(qr.modules) } };
     }
     return joinInfo;
   };
@@ -243,6 +260,8 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
       }
     } else if (op === "rotate") {
       joinKey = secret(16);
+      joinCode = makeCode();
+      misses = autoRotations = 0;
       joinInfo = null;
       changed();
     } else if (op === "kick") {
@@ -252,11 +271,30 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     return presenterView();
   }
 
-  /** `ip` null: the request came through the --room-url tunnel, whose address is shared by every phone. */
-  function joinRoom({ key, nick } = {}, ip = "") {
+  /** Checks a typed join code against the room-wide wrong-guess budget (see CODE). */
+  function checkCode(value) {
+    if (autoRotations > CODE.rotations) throw fail(403, "Typed join codes are paused; scan the QR code on the big screen");
+    if (sameSecret(normalizeCode(value), joinCode)) return;
+    if (++misses >= CODE.guesses) {
+      misses = 0;
+      autoRotations++;
+      joinCode = makeCode();
+      joinInfo = null;
+      changed();
+    }
+    throw fail(403, "This join code is not valid; check the code on the big screen");
+  }
+
+  /**
+   * Joins with `key` (from the QR code's link) or a typed `code`. `ip` null: the request came through the --room-url
+   * tunnel, whose address is shared by every phone.
+   */
+  function joinRoom({ key, code, nick } = {}, ip = "") {
     const wait = (ip === null ? 0 : joinLimit(ip)) || globalJoin.take();
     if (wait) throw fail(429, "Too many join attempts; try again shortly", { "Retry-After": String(wait) });
-    if (!sameSecret(key, joinKey)) throw fail(403, "This join code is not valid; scan the code on screen again");
+    if (key !== undefined) {
+      if (!sameSecret(key, joinKey)) throw fail(403, "This join link is not valid; scan the code on screen again");
+    } else checkCode(code);
     let name = sanitizeNick(nick);
     if (!name) throw fail(400, `Choose a nickname of 1-${LIMITS.nick} characters`);
     if (participants.size >= max) throw fail(503, "The room is full");
@@ -310,8 +348,10 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     headers(res);
     try {
       sameOrigin(req, [`http://${req.headers.host}`]);
-      if (!sameSecret(bearer(req), hostToken)) throw fail(401, "Presenter token required");
       const path = (req.url || "").split("?")[0].slice(PRESENTER_PREFIX.length);
+      // No secret: lets a deck window opened without the presenter token show the room and its joined count.
+      if (path === "status" && req.method === "GET") return json(res, 200, { room: true, count: participants.size });
+      if (!sameSecret(bearer(req), hostToken)) throw fail(401, "Presenter token required");
       if (path === "state" && req.method === "GET") return json(res, 200, presenterView());
       if (path === "events" && req.method === "GET") {
         if (presenterStreams.size >= LIMITS.presenterStreams) throw fail(429, "Too many presenter streams");
@@ -375,8 +415,8 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
   }
 
   return {
-    hostToken, presenter, participant, command, close,
-    joinKey: () => joinKey, joinURL, state: presenterView,
+    hostToken, presenter, participant, command, close, join: joinRoom,
+    joinKey: () => joinKey, joinCode: () => joinCode, joinURL, state: presenterView,
   };
 }
 

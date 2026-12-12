@@ -1,9 +1,12 @@
 // CracktroRoom: the deck side of the live room (serve.mjs --room, see room.md). Opened from the presenter URL
 // (#room=<token>), the deck keeps the token in sessionStorage (a presenter window opened from it inherits it), streams
-// the room state from the loopback preview server and shows a presence pill (joined count) top right. Clicking the
-// pill opens the join dialog: the QR code phones scan, the join URL and code, the joined count and recent nicknames.
-// A linked presenter or audience window opens and closes the same dialog. Without a token (Pages, PDF, reading view)
-// nothing is shown and state() stays null. Nicknames are participant input: they only ever reach the DOM as text.
+// the room state from the loopback preview server and shows a presence pill (joined count) top right, in every
+// slide mode (presenter, audience, tour, kiosk, lobby) but not in embeds, recordings, print or the reading view.
+// Clicking the pill opens the join dialog: the QR code phones scan, the join URL and the 6-character code, the joined
+// count and recent nicknames. A linked presenter or audience window opens and closes the same dialog. A window on the
+// loopback preview without the token still shows the pill and count ("locked"); its dialog explains how to get the
+// presenter link. Elsewhere (Pages, PDF) nothing is shown and state() stays null. Nicknames are participant input:
+// they only ever reach the DOM as text.
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -14,6 +17,8 @@
   const TOKEN_KEY = "cracktro.room.host";
   const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
   const RECENT = 24;
+  const LOCKED_POLL_MS = 3000;
+  const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
   const SVG = "http://www.w3.org/2000/svg";
   const doc = root.document;
 
@@ -28,8 +33,12 @@
 .crr-pill circle { fill: #4493f8; stroke: #4493f8; stroke-width: 2; }
 .crr-pill[data-status="offline"] circle, .crr-pill[data-status="connecting"] circle { fill: none; stroke: #9198a1; }
 .crr-pill[data-status="offline"], .crr-pill[data-status="connecting"] { color: #9198a1; }
+.crr-pill[data-status="locked"] circle { fill: none; }
 body.presenter .crr-pill { top: 52px; right: calc(var(--pvw, 0px) + 18px); }
-body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
+body:is(.touring, .tour-ret) .crr-pill { top: 56px; }
+body.lobby .crr-pill { z-index: 31; }
+body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
+@media print { .crr-pill { display: none !important; } }
 .crr-join { width: min(1180px, calc(100vw - 48px)); max-width: none; max-height: calc(100vh - 48px); padding: 0; overflow: auto;
   border: 1px solid #3d444d; border-radius: 16px; background: #0d1117; color: #f0f6fc; font: 400 18px/1.4 var(--sans, system-ui, sans-serif); }
 .crr-join::backdrop { background: #010409d9; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -41,6 +50,12 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
 .crr-label { margin: 18px 0 4px; font: 600 15px/1.2 var(--mono, ui-monospace, Menlo, monospace); color: #9198a1; letter-spacing: .04em; text-transform: uppercase; }
 .crr-url, .crr-code { margin: 0; font: 600 26px/1.3 var(--mono, ui-monospace, Menlo, monospace); overflow-wrap: anywhere; }
 .crr-url { color: #4493f8; }
+.crr-code { font-size: 44px; letter-spacing: .12em; }
+.crr-paused { margin: 6px 0 0; color: #f0883e; font-size: 16px; }
+.crr-hint { margin: 0; max-width: 46ch; color: #9198a1; }
+.crr-join.crr-locked :is(.crr-qr, .crr-joinonly), .crr-join:not(.crr-locked) .crr-hint { display: none; }
+.crr-join.crr-locked { width: min(680px, calc(100vw - 48px)); }
+.crr-join.crr-locked .crr-join-body { grid-template-columns: 1fr; }
 .crr-count { display: flex; align-items: baseline; gap: 12px; margin: 28px 0 0; }
 .crr-count strong { font: 700 72px/1 var(--display, var(--sans, system-ui, sans-serif)); }
 .crr-nicks { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
@@ -71,6 +86,7 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
 :root[data-scheme="light"] .crr-pill { color: #1f2328; background: #ffffffe6; border-color: #d1d9e0; }
 :root[data-scheme="light"] .crr-join { background: #ffffff; color: #1f2328; border-color: #d1d9e0; }
 :root[data-scheme="light"] .crr-url { color: #0969da; }
+:root[data-scheme="light"] .crr-paused { color: #bc4c00; }
 :root[data-scheme="light"] .crr-nicks li { background: #f6f8fa; border-color: #d1d9e0; }
 :root[data-scheme="light"] .crr-actions button { background: #f6f8fa; color: #1f2328; border-color: #d1d9e0; }
 :root[data-scheme="light"] .crr-actions .crr-close { background: #0969da; border-color: #0969da; color: #ffffff; }
@@ -81,7 +97,8 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
   const listeners = new Set();
   let token = null,
     state = null,
-    status = "off"; // off (no token) | connecting | live | offline | denied
+    status = "off", // off (no room) | locked (room, no token) | connecting | live | offline | denied
+    lockedCount = 0;
 
   // Read #room=<token> once, before the runtime rewrites the hash for slide links, then drop it from the address bar
   // and history so it never lands in a bookmark or a shared link.
@@ -233,10 +250,13 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
     const qrPath = svg("path");
     qr.append(svg("rect", { x: -4, y: -4, width: "100%", height: "100%" }), qrPath);
     const url = el("p", { class: "crr-url" }), code = el("p", { class: "crr-code" });
+    const paused = el("p", { class: "crr-paused", role: "status" });
+    const hint = el("p", { class: "crr-hint" },
+      "This window has no presenter link, so it cannot show the join code. Open the presenter URL that serve.mjs --room printed in the terminal.");
     const count = el("strong"), countLabel = el("span");
     const nicks = el("ul", { class: "crr-nicks", "aria-label": "Recently joined" });
     const note = el("p", { class: "crr-status", role: "status" });
-    const rotate = el("button", { type: "button", title: "Issue a new join code; people already in the room stay in", onclick: () => {
+    const rotate = el("button", { type: "button", class: "crr-joinonly", title: "Issue a new join code; people already in the room stay in", onclick: () => {
       rotate.disabled = true;
       command({ op: "rotate" }).catch(error => root.console?.error(error)).finally(() => (rotate.disabled = false));
     } }, "New join code");
@@ -246,12 +266,14 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
         qr,
         el("div", {},
           el("h2", { id: "cracktro-room-join-t" }, "Join the room"),
-          el("p", { class: "crr-label" }, "Scan the code or open"), url,
-          el("p", { class: "crr-label" }, "Join code"), code,
+          hint,
+          el("div", { class: "crr-joinonly" },
+            el("p", { class: "crr-label" }, "Scan the code or open"), url,
+            el("p", { class: "crr-label" }, "Join code"), code, paused),
           el("p", { class: "crr-count", "aria-live": "polite" }, count, countLabel),
           nicks)),
       el("div", { class: "crr-actions" }, note, rotate, close));
-    view = { qr, qrPath, url, code, count, countLabel, nicks, note, close };
+    view = { qr, qrPath, url, code, paused, count, countLabel, nicks, note, close };
     // The deck navigates on window keydown; the dialog owns every key while open (Tab wraps, Esc closes natively).
     dialog.addEventListener("keydown", e => e.stopPropagation());
     dialog.addEventListener("click", e => e.target === dialog && closeJoin());
@@ -275,7 +297,8 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
 
   function render() {
     if (!doc) return;
-    if (!token) {
+    const locked = status === "locked";
+    if (!token && !locked) {
       pill?.remove();
       return;
     }
@@ -284,20 +307,34 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
     // the runtime may rebuild the page body on create(); keep the chrome attached
     if (!pill.isConnected) doc.body.append(pill);
     if (!dialog.isConnected) doc.body.append(dialog);
-    const n = state?.count ?? 0;
+    const n = locked ? lockedCount : state?.count ?? 0;
+    const people = `${n} ${n === 1 ? "person" : "people"}`;
     pill.dataset.status = status;
-    pillText.textContent = status === "live" ? `${n} joined` : status === "connecting" ? "room…" : "room offline";
+    dialog.classList.toggle("crr-locked", locked);
+    pillText.textContent = status === "live" || locked ? `${n} joined` : status === "connecting" ? "room…" : "room offline";
     pill.setAttribute("aria-label", status === "live"
-      ? `Live room: ${n} ${n === 1 ? "person" : "people"} joined. Open the join dialog`
+      ? `Live room: ${people} joined. Open the join dialog`
+      : locked ? `Live room: ${people} joined. This window has no presenter link`
       : `Live room ${status === "connecting" ? "connecting" : "offline, reconnecting"}. Open the join dialog`);
+    if (locked) {
+      view.count.textContent = String(n);
+      view.countLabel.textContent = `${n === 1 ? "person" : "people"} joined`;
+      view.nicks.replaceChildren();
+      view.note.textContent = "";
+      return;
+    }
     if (!state?.join) return;
-    const { qr, url, key } = state.join;
+    const { qr, url, code } = state.join;
     const size = qr.size + 8;
     view.qr.setAttribute("viewBox", `-4 -4 ${size} ${size}`);
     view.qrPath.setAttribute("d", qr.path);
     view.qr.setAttribute("aria-label", `QR code that opens ${url.split("#")[0]}`);
     view.url.textContent = state.join.base.replace(/\/$/, "");
-    view.code.textContent = key;
+    view.code.textContent = typeof code === "string" ? `${code.slice(0, 3)} ${code.slice(3)}` : "";
+    view.code.setAttribute("aria-label", typeof code === "string" ? `Join code ${[...code].join(" ")}` : "Join code");
+    view.paused.textContent = state.join.paused
+      ? "Too many wrong codes were typed, so typed codes are paused. Scan the QR code, or pick New join code."
+      : "";
     view.count.textContent = String(n);
     view.countLabel.textContent = `${n === 1 ? "person" : "people"} joined${state.max ? ` (room for ${state.max})` : ""}`;
     const recent = state.participants.slice(-RECENT).reverse();
@@ -308,7 +345,7 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
 
   /** Opens the join dialog (QR code, URL, join code, who joined); a linked window opens it too. */
   function openJoin() {
-    if (!token) return false;
+    if (!token && status !== "locked") return false;
     render();
     if (!dialog || dialog.open) return !!dialog;
     dialog.showModal();
@@ -334,18 +371,44 @@ body.touring .crr-pill, body.cracktro-reading .crr-pill { display: none; }
 
   if (doc && typeof fetch === "function") {
     token = readToken();
-    if (token) {
-      status = "connecting";
+    const renderSoon = () => {
       if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", () => render(), { once: true });
       else render();
+    };
+    if (token) {
+      status = "connecting";
+      renderSoon();
       connect();
+    } else if (/^https?:$/.test(root.location?.protocol || "") && LOOPBACK.test(root.location.host.replace(/:\d+$/, ""))) {
+      watchLocked(renderSoon);
+    }
+  }
+
+  // Without the token, the loopback preview server still says whether a room runs and how many joined (no secrets).
+  async function watchLocked(first) {
+    for (let shown = false; ;) {
+      let next = null;
+      try {
+        const res = await fetch(`${API}status`, { cache: "no-store" });
+        const data = res.ok ? await res.json() : null;
+        if (data?.room === true && Number.isInteger(data.count)) next = data.count;
+      } catch {}
+      if (next === null && !shown) return;
+      if (next !== null && (!shown || next !== lockedCount)) {
+        lockedCount = next;
+        status = "locked";
+        if (!shown) first();
+        else emit();
+        shown = true;
+      }
+      await sleep(LOCKED_POLL_MS);
     }
   }
 
   return {
     /** The latest presenter view of the room (null without a presenter token or before the first update). */
     state: () => state,
-    /** off (no presenter token) | connecting | live | offline (reconnecting) | denied (token rejected) */
+    /** off (no room) | locked (room, no presenter token here) | connecting | live | offline (reconnecting) | denied (token rejected) */
     status: () => status,
     on,
     command,
