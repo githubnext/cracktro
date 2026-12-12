@@ -48,7 +48,7 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
-  people: [{ id, avatar: "mona" | "ducky", label, visits: [entityId, …],
+  people: [{ id, avatar: "mona" | "ducky" | engine, label, visits: [entityId, …],
             script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
   events: [{ text, time }],               // the advisor ticker, oldest first
@@ -188,6 +188,10 @@ The world adds:
   emits `pull:reviewed`, `pull:repaired`, `pull:merged`, `pull:ready` or
   `pull:built`. Scripts call the same actions on their NPC API, as that
   person.
+- `code(issue, producer, by)`: a coding agent (producer: an engine id,
+  `copilot` by default) opens a draft pull request that closes an open
+  issue and returns its id, or `""` when the issue is closed. See
+  [Coding agents](#coding-agents).
 - An adopted agent pull request merges, and earns its Value, only once a
   developer approves it; until then it blocks its building. A
   `create-pull-request` output joins the feature of its target (or of the
@@ -195,7 +199,8 @@ The world adds:
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
   (with the run's `aic` and `failed`), `workflow:changed` and `issue:filed`
-  (`{ id, about, assignee, labels, by }`), and the economy
+  (`{ id, about, assignee, labels, by }`), the coding agent events
+  `agent:assigned` (`{ id, issue, engine }`) and `agent:left` (`{ id }`), and the economy
   events `economy:day`, `economy:month`, `economy:charged`, `economy:stalled`,
   `economy:broken` and `economy:value`.
 
@@ -337,6 +342,32 @@ reference. Filed issues survive later `update(data)` calls that omit them. A
 connected client replica has no `fileIssue`, so its build menu has no issue.
 A lot that is taken by the time it is built is ignored, and the building goes
 to its district as usual.
+
+### Coding agents
+
+Assigning an open issue to an engine (`copilot`, `claude`, `codex`, `pi` or
+`agy`) summons that engine's coding agent. The issue can be filed with the
+assignee, or a data update can assign it. Issues that are already assigned in
+the data the world starts from summon no one.
+
+The coding agent is a person the simulation adds, such as
+`{ avatar: "copilot", label: "Copilot coding agent", visits: [issueId], script: "coder" }`.
+It is drawn with its engine's badge and runs the built-in `coder` script:
+
+1. It walks from the central plaza to the issue's plot.
+2. It opens a draft pull request that closes the issue. The pull request
+   takes the issue's title, and its health is drawn from the engine's quality.
+   When the issue is `about` a feature, or one of that feature's floors, the
+   pull request becomes a new floor of that feature. Otherwise it stands on the
+   free lot nearest the plot.
+3. It builds the pull request and marks it ready for review.
+4. It walks back to the plaza and leaves the city.
+
+If the issue is closed, removed or reassigned before the pull request is open,
+the agent leaves without opening one. Each open issue gets one coding agent at
+a time. Agents survive data updates that leave them out, until they leave.
+Reviewing and merging the pull request is left to developers.
+A game can replace the `coder` script to change what coding agents do.
 
 ## Sound
 
@@ -658,6 +689,8 @@ The built-in scripts, available in every game, are:
   floors whose health is below 50; merge ready floors; mark drafts ready; and
   build new draft floors on features.
 - `greeter`: patrol, and say hi to whoever emits a `wave` event.
+- `coder`: the [coding agent](#coding-agents) the simulation summons when an
+  issue is assigned to an engine.
 
 ```js
 const game = CracktroCity.defineGame({
@@ -744,6 +777,12 @@ The `api` object provides:
 - Queries: `get(ref)`, `find(filter | fn)`, `lot(ref)` and `npcs()`.
   A `ref` is an id or a GitHub reference such as `"#12"`.
 - Seeded randomness: `random()`, `pick(list)` and `chance(p)`.
+- Developer actions on floors, as this person: `approve(ref)`,
+  `requestChanges(ref)`, `repair(ref)`, `merge(ref)`, `markReady(ref)` and
+  `build(feature)`.
+- Coding agent actions: `code(issue)` opens a draft pull request that closes
+  the issue, with this person's avatar as its engine. `leave()` removes a
+  person the simulation added, such as a coding agent.
 
 A script that throws stops only its own NPC. The world sets
 `npc.error`, adds the error to `world.errors` and emits `npc:error`, and the
@@ -771,7 +810,9 @@ in Quake and Source:
   is credit-based. A slow client gets one coalesced delta instead of a queue.
 - **NPCs interpolate.** Clients render NPCs two snapshot intervals in the past
   and interpolate between server samples, so movement stays smooth between
-  snapshots.
+  snapshots. A person the simulation added, such as a
+  [coding agent](#coding-agents), has no row; its NPC record carries its
+  `avatar` and `label` instead.
 
 Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
 `runs/<id>`, `agents/<id>`, `people/<id>` or `flows/<from>><to>`):

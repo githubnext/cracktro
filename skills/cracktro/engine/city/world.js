@@ -246,6 +246,9 @@ function createWorld(state, gameInput) {
       merge: ref => workflows.merge(idOf(ref), n.person.label),
       markReady: ref => workflows.markReady(idOf(ref), n.person.label),
       build: ref => workflows.build(idOf(ref), n.person.avatar, n.person.label),
+      // Coding agents (see the coder script): open a draft pull request that closes an issue, and leave the city.
+      code: ref => workflows.code(idOf(ref), n.person.avatar, n.person.label),
+      leave: () => workflows.leave(n.id),
       waitFor(type, filter) {
         if (typeof type !== "string" || !type) fail("waitFor: event type must be a non-empty string");
         const job = { event: undefined };
@@ -417,11 +420,12 @@ function createWorld(state, gameInput) {
     markReady: (id, by) => workflows.markReady(id, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
+    code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
-  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy,
+  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`) });
   for (const p of model.people) spawn(p);

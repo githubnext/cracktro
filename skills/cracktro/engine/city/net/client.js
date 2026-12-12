@@ -7,6 +7,7 @@
 "use strict";
 
 const { isObject } = require("../util.js");
+const { AVATARS, ENGINES } = require("../catalog.js");
 const { normalize } = require("../model.js");
 const { layout } = require("../layout.js");
 const { defineMap } = require("../map.js");
@@ -17,6 +18,9 @@ const { dataOf, applyOps, diffOps, clone } = require("./store.js");
 
 const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent" };
 const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
+// A person with no row (one the simulation added, such as a coding agent) comes from its NPC record.
+const personOf = rec => ({ id: rec.id, kind: "person", avatar: [...AVATARS, ...ENGINES].includes(rec.avatar) ? rec.avatar : "mona",
+  label: typeof rec.label === "string" && rec.label ? rec.label.slice(0, 60) : rec.id, visits: [], script: rec.script || "" });
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 /**
@@ -93,7 +97,7 @@ function connect(endpoint, options = {}) {
     for (const rec of d.npcs || []) {
       let n = npcs.get(rec.id);
       if (!n) {
-        n = { id: rec.id, person: model.byId.get(rec.id) || { id: rec.id, kind: "person", avatar: "mona", label: rec.id }, samples: [], memory: {} };
+        n = { id: rec.id, person: model.byId.get(rec.id) || personOf(rec), samples: [], memory: {} };
         npcs.set(rec.id, n);
       }
       const last = n.samples[n.samples.length - 1];
