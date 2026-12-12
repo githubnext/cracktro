@@ -122,9 +122,12 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
     await evaluate(`CracktroRoom.closeJoin()`);
 
     // the pill is slide chrome: it stays on a tour (below the tour panel) but leaves embeds and recordings alone
-    const shown = mode => evaluate(`(() => { document.body.classList.add(${JSON.stringify(mode)});
+    const shown = (/** @type {string} */ mode) => {
+      if (!/^[a-z]+$/.test(mode)) throw new Error(`unexpected mode ${mode}`);
+      return evaluate(`(() => { document.body.classList.add("${mode}");
       const pill = document.querySelector(".crr-pill"), r = pill.getBoundingClientRect(), shown = getComputedStyle(pill).display !== "none";
-      document.body.classList.remove(${JSON.stringify(mode)}); return shown && r.width > 0; })()`);
+      document.body.classList.remove("${mode}"); return shown && r.width > 0; })()`);
+    };
     assert.equal(await shown("touring"), true);
     assert.equal(await shown("kiosk"), true);
     assert.equal(await shown("embed"), false);
