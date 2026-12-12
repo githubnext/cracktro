@@ -1,6 +1,7 @@
 // Participant page for the Cracktro live room. room/server.mjs serves these strings from memory, so the room server
 // never reads or writes files. The browser script is phone() below, sent as its source text; it builds DOM with
-// textContent only.
+// textContent only. It resolves the GitHub username on api.github.com first and, when that fails (rate limited or
+// blocked), lets the room server look it up with gh.
 
 export const HTML = `<!doctype html>
 <html lang="en">
@@ -44,6 +45,13 @@ input {
   font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: .6rem;
   padding: .8rem 1rem; width: 100%;
 }
+.handle { display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: .6rem; }
+.handle:focus-within { outline: 3px solid var(--yes); outline-offset: 2px; }
+.handle span { padding-left: 1rem; color: var(--muted); }
+.handle input { border: 0; padding-left: .2rem; }
+.handle input:focus-visible { outline: none; }
+.who { display: inline-flex; align-items: center; gap: .5rem; }
+.avatar { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--line); flex: none; }
 input.code { font-family: ui-monospace, Menlo, monospace; font-size: 1.4rem; letter-spacing: .2em; text-transform: uppercase; }
 input:focus-visible, button:focus-visible { outline: 3px solid var(--yes); outline-offset: 2px; }
 button {
@@ -83,6 +91,7 @@ function phone() {
   "use strict";
   const KEY = "cracktro.room.key", TOKEN = "cracktro.room.token";
   const MARKS = ["▲", "◆", "●", "■", "★", "⬟"];
+  const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
   const app = document.getElementById("app");
   const store = {
     get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -120,11 +129,39 @@ function phone() {
     return data;
   }
 
+  // The canonical login from api.github.com, or null when GitHub can't answer here (rate limited, offline, blocked):
+  // the room server then looks it up with gh.
+  async function resolveLogin(login) {
+    let res;
+    try {
+      res = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
+        headers: { Accept: "application/vnd.github+json" }, credentials: "omit", referrerPolicy: "no-referrer",
+      });
+    } catch {
+      return null;
+    }
+    if (res.status === 404) throw new Error(`No GitHub user named @${login}`);
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data.login !== "string" || !LOGIN.test(data.login) || data.login.toLowerCase() !== login.toLowerCase()) return null;
+    if (data.type === "Organization") throw new Error(`@${data.login} is an organization; enter your personal GitHub username`);
+    return data.login;
+  }
+
+  function avatar(you) {
+    return typeof you.avatar === "string" && you.avatar.startsWith("https://avatars.githubusercontent.com/")
+      ? el("img", { class: "avatar", src: you.avatar, alt: "", width: 48, height: 48, referrerpolicy: "no-referrer" })
+      : null;
+  }
+
   function joinScreen(message) {
     stop();
     state = null;
     const hasKey = Boolean(store.get(KEY));
-    const nick = el("input", { name: "nick", autocomplete: "nickname", maxlength: 24, required: true, enterkeyhint: "go", autocapitalize: "words", spellcheck: "false" });
+    const login = el("input", {
+      name: "login", autocomplete: "username", maxlength: 40, required: true, enterkeyhint: "go", autocapitalize: "none",
+      autocorrect: "off", spellcheck: "false", placeholder: "octocat", "aria-label": "GitHub username",
+    });
     const code = hasKey ? null : el("input", {
       name: "code", autocomplete: "off", required: true, spellcheck: "false", autocapitalize: "characters",
       maxlength: 12, placeholder: "ABC 123", class: "code",
@@ -138,7 +175,11 @@ function phone() {
           busy = true;
           submit.disabled = true;
           try {
-            const joined = await api("/api/join", code ? { code: code.value, nick: nick.value } : { key: store.get(KEY), nick: nick.value });
+            const typed = login.value.trim().replace(/^@/, "");
+            if (!LOGIN.test(typed)) throw new Error("Enter your github.com username (letters, digits and hyphens)");
+            const canonical = await resolveLogin(typed);
+            const who = canonical ? { login: canonical, resolved: true } : { login: typed };
+            const joined = await api("/api/join", code ? { code: code.value, ...who } : { key: store.get(KEY), ...who });
             store.set(TOKEN, joined.token);
             notice = null;
             connect();
@@ -151,16 +192,16 @@ function phone() {
         },
       },
     },
-    el("label", {}, "Nickname", nick),
+    el("label", {}, "GitHub username", el("span", { class: "handle" }, el("span", { "aria-hidden": "true" }, "@"), login)),
     code && el("label", {}, "6-character join code from the big screen", code),
     submit);
     app.replaceChildren(
       el("h1", {}, "Join the room"),
-      el("p", { class: "muted" }, "Pick a nickname. It shows on the big screen."),
+      el("p", { class: "muted" }, "Enter your github.com username. Your handle and avatar show on the big screen."),
       message && el("p", { class: "notice error", role: "alert" }, message),
       form,
     );
-    nick.focus();
+    login.focus();
   }
 
   function endScreen(message) {
@@ -225,7 +266,7 @@ function phone() {
   function render() {
     if (!state) return;
     const { you, poll, count } = state;
-    const head = el("div", { class: "bar" }, el("span", {}, "You are ", el("b", {}, you.nick)), el("span", {}, `${count} in the room · `, el("b", {}, `${you.score}`), " pts"));
+    const head = el("div", { class: "bar" }, el("span", { class: "who" }, avatar(you), el("b", {}, `@${you.login}`)), el("span", {}, `${count} in the room · `, el("b", {}, `${you.score}`), " pts"));
     const body = [];
     clearInterval(ticker);
     if (!poll) {

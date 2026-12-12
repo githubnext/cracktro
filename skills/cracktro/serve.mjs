@@ -6,6 +6,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
+import { ghLookup } from "./room/github.mjs";
 import { PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
 import createDebug from "./debug.mjs";
 
@@ -191,7 +192,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     if (Boolean(cert) !== Boolean(key)) throw new Error("--room-cert and --room-key must be used together");
     // The room server never touches the file system, so the TLS key pair is loaded here, once, before it starts.
     const tls = cert ? { cert: await readFile(resolve(cwd, cert)), key: await readFile(resolve(cwd, key)) } : null;
-    live = await startRoom({ ...rest, tls });
+    live = await startRoom({ lookup: ghLookup(), ...rest, tls });
   } catch (error) {
     server.close();
     throw error;

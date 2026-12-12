@@ -3,10 +3,10 @@
 // the room state from the loopback preview server and shows a presence pill (joined count) top right, in every
 // slide mode (presenter, audience, tour, kiosk, lobby) but not in embeds, recordings, print or the reading view.
 // Clicking the pill opens the join dialog: the QR code phones scan, the join URL and the 6-character code, the joined
-// count and recent nicknames. A linked presenter or audience window opens and closes the same dialog. A window on the
+// count and the GitHub handles and avatars of recent arrivals. A linked presenter or audience window opens and closes the same dialog. A window on the
 // loopback preview without the token still shows the pill and count ("locked"); its dialog explains how to get the
-// presenter link. Elsewhere (Pages, PDF) nothing is shown and state() stays null. Nicknames are participant input:
-// they only ever reach the DOM as text.
+// presenter link. Elsewhere (Pages, PDF) nothing is shown and state() stays null. Handles are participant input:
+// they only ever reach the DOM as text, and avatars load only from avatars.githubusercontent.com.
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -20,6 +20,7 @@
   const LOCKED_POLL_MS = 3000;
   const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
   const SVG = "http://www.w3.org/2000/svg";
+  const AVATARS = "https://avatars.githubusercontent.com/";
   const doc = root.document;
 
   const CSS = `
@@ -59,7 +60,9 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
 .crr-count { display: flex; align-items: baseline; gap: 12px; margin: 28px 0 0; }
 .crr-count strong { font: 700 72px/1 var(--display, var(--sans, system-ui, sans-serif)); }
 .crr-nicks { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-.crr-nicks li { padding: 5px 12px; border: 1px solid #3d444d; border-radius: 999px; background: #151b23; font-size: 17px; }
+.crr-nicks li { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid #3d444d; border-radius: 999px; background: #151b23; font-size: 17px; }
+.crr-nicks li:has(img) { padding-left: 5px; }
+.crr-nicks img { width: 24px; height: 24px; border-radius: 50%; background: #3d444d; }
 .crr-nicks li.crr-more { border-style: dashed; color: #9198a1; }
 .crr-actions { display: flex; justify-content: flex-end; gap: 12px; padding: 0 48px 32px; }
 .crr-actions button { min-height: 40px; padding: 0 18px; border: 1px solid #3d444d; border-radius: 8px; background: #212830; color: #f0f6fc;
@@ -338,9 +341,16 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     view.count.textContent = String(n);
     view.countLabel.textContent = `${n === 1 ? "person" : "people"} joined${state.max ? ` (room for ${state.max})` : ""}`;
     const recent = state.participants.slice(-RECENT).reverse();
-    view.nicks.replaceChildren(...recent.map(p => el("li", {}, p.nick)),
+    view.nicks.replaceChildren(...recent.map(chip),
       ...(state.participants.length > RECENT ? [el("li", { class: "crr-more" }, `+${state.participants.length - RECENT} more`)] : []));
     view.note.textContent = status === "live" ? "" : "Reconnecting to the room server…";
+  }
+
+  function chip(p) {
+    const face = typeof p.avatar === "string" && p.avatar.startsWith(AVATARS)
+      ? el("img", { src: p.avatar, alt: "", width: "24", height: "24", loading: "lazy", referrerpolicy: "no-referrer" })
+      : null;
+    return el("li", {}, face, `@${p.login}`);
   }
 
   /** Opens the join dialog (QR code, URL, join code, who joined); a linked window opens it too. */
