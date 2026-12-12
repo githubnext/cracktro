@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { findChrome, launch, serve } from "../perf/perf.mjs";
+
+const chrome = findChrome();
+test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates and falls back", {
+  skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 60000,
+}, async () => {
+  const server = await serve(fileURLToPath(new URL("..", import.meta.url)));
+  const browser = launch(chrome, []);
+  try {
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+    const send = (method, params) => browser.send(method, params, sessionId);
+    const evaluate = async expression => {
+      const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+      assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description || exceptionDetails?.text);
+      return result.value;
+    };
+    await send("Page.enable");
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.errors=[];addEventListener("error",e=>errors.push(e.message));addEventListener("unhandledrejection",e=>errors.push(String(e.reason)));` });
+    await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 800, deviceScaleFactor: 2, mobile: false });
+    const loaded = new Promise(done => browser.on(e => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(); }));
+    await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/city/examples/index.html` });
+    await loaded;
+    await evaluate(`demoViewer.pause(true); window.frames2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      Promise.all([...demoViewer.el.querySelectorAll("img.ccity-face")].map(i => i.decode().catch(() => {}))).then(frames2)`);
+
+    const initial = await evaluate(`({ stats: demoViewer.stats(), errors: window.errors,
+      octicons: demoViewer.el.querySelectorAll(".ccity-stats svg.ccity-oct path").length,
+      faces: [...demoViewer.el.querySelectorAll(".ccity-stats img.ccity-face")].filter(i => i.naturalWidth > 0).length })`);
+    assert.deepEqual(initial.errors, []);
+    assert.equal(initial.stats.renderer, "webgl");
+    assert.ok(initial.stats.entities > 10 && initial.stats.triangles > 1000);
+    assert.ok(initial.octicons >= 6, "HUD vital signs carry Octicons");
+    assert.equal(initial.faces, 2, "HUD shows the Mona and Ducky avatars");
+
+    // Count GitHub state colours in the rendered frame: purple (merged/done), green (open/ok) and the background.
+    const colours = expression => evaluate(`new Promise(resolve => {
+      const img = new Image(); img.onload = () => {
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
+        const d = ctx.getImageData(0, 0, c.width, c.height).data, near = (i, [r, g, b]) => Math.abs(d[i] - r) + Math.abs(d[i + 1] - g) + Math.abs(d[i + 2] - b) < 40;
+        let done = 0, open = 0;
+        for (let i = 0; i < d.length; i += 4) { if (near(i, [171, 125, 248]) || near(i, [130, 80, 223])) done++; if (near(i, [63, 185, 80]) || near(i, [26, 127, 55])) open++; }
+        resolve({ done, open, corner: [d[0], d[1], d[2]] });
+      };
+      img.src = ${expression};
+    })`);
+    const night = await colours("demoViewer.snapshot()");
+    assert.ok(night.done > 500, `merged towers and signs are Primer purple (${night.done})`);
+    assert.ok(night.open > 200, `open signs are Primer green (${night.open})`);
+
+    // Real pointer input selects the building under the cursor (the first one not covered by a HUD panel); locate() is in
+    // unscaled canvas pixels, and the deck scales the slide.
+    const { at, hit } = await evaluate(`(() => {
+      const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect();
+      for (const e of demoViewer.model.entities) {
+        const p = demoViewer.locate(e.id), scale = r.width / canvas.clientWidth, at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
+        if (document.elementFromPoint(at.x, at.y) === canvas) return { at, hit: demoViewer.pick(p.x, p.y) };
+      }
+    })()`);
+    assert.ok(hit, "a building is under its own location (or one occluding it)");
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...at });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button: "left", clickCount: 1 });
+    assert.equal(await evaluate(`demoViewer.el.querySelector('[data-id=${JSON.stringify(hit)}]').getAttribute("aria-pressed")`), "true");
+
+    const before = await evaluate(`demoViewer.camera().yaw`);
+    await evaluate(`demoViewer.rotate(1)`);
+    assert.equal(await evaluate(`demoViewer.camera().yaw`), before + 90);
+
+    // Updates keep surviving lots in place.
+    const kept = await evaluate(`(() => {
+      const issue = demoViewer.model.entities.find(e => e.kind === "issue").id, was = { ...demoViewer.layout.lots.get(issue) };
+      demoViewer.update({ ...citySim.snapshot(), events: [] });
+      const now = demoViewer.layout.lots.get(issue);
+      return { same: !now || (now.x === was.x && now.z === was.z), errors: window.errors };
+    })()`);
+    assert.deepEqual(kept, { same: true, errors: [] });
+
+    // Switching the deck skin re-themes the city: light background and the light Primer purple.
+    await evaluate(`demoDeck.skin("daylight"); frames2()`);
+    const day = await colours("demoViewer.snapshot()");
+    assert.ok(day.corner.every(v => v > 200), `daylight background is light (${day.corner})`);
+    assert.ok(day.done > 300, "merged towers stay purple in the light theme");
+
+    await evaluate(`demoViewer.fullscreen(true)`);
+    assert.equal(await evaluate(`demoViewer.isFullscreen()`), true);
+    await evaluate(`demoViewer.fullscreen(false)`);
+    assert.equal(await evaluate(`demoViewer.isFullscreen()`), false);
+
+    const fallback = await evaluate(`(() => {
+      const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
+      const v = CracktroCity.view(div, citySim.snapshot(), { renderer: "none" });
+      const out = { renderer: v.stats().renderer, buttons: v.el.querySelectorAll(".ccity-sr button").length };
+      v.destroy(); out.removed = !div.contains(v.el); div.remove(); return out;
+    })()`);
+    assert.equal(fallback.renderer, "none");
+    assert.ok(fallback.buttons > 10, "building list stays navigable without WebGL");
+    assert.equal(fallback.removed, true);
+    assert.deepEqual(await evaluate(`window.errors`), []);
+  } finally {
+    browser.close();
+    server.close();
+  }
+});
