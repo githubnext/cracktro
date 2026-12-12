@@ -186,11 +186,13 @@ agentic workflows without one) or the repository (people).
 The tooltip and building list show each item's reference, and the tooltip ends
 with where the item leads on GitHub. The toolbar links to the selected item on
 GitHub, or to the repository when nothing is selected, and `O` opens the
-selection in a new tab. With a mouse, the map is a link to the item under the
-pointer, so it behaves like any link in the browser: ⌘-click (macOS) or
-Ctrl-click opens the item in a new tab, Shift-click in a new window,
-middle-click in a new tab, the context menu can copy or open its address, and
-the status bar shows it. A plain click still selects, and a drag never follows
+selection in a new tab. **Ctrl-click** an item on Windows or Linux
+(**⌘-click** on macOS) to read its
+details without changing the selection. The ID in the dialog title opens GitHub
+and the copy icon copies the link. Without a link, it copies the ID instead.
+Press Escape or use Close to return to the city. On the map, Shift-click opens
+a link in a new window, middle-click in a new tab, and the context menu can
+copy or open its address. A plain click still selects, and a drag never follows
 the link. Touch only selects. The crafting table hides the toolbar, so its header
 links the factory or run it edits. Pass `links: false` to the viewer to hide
 the links.
@@ -1599,6 +1601,12 @@ CommonJS with relative `require`s only:
   runs the data layer, maps, world loop, scripts, server and client
   replication, the room bridge, sound specs, the tune and cues, and bundle
   freshness in Node.
+- `node --test city/bench.mjs` runs the opt-in replication benchmark used by
+  Daily City Performance. It keeps 1, 8 and 32 synthetic repositories active,
+  each with a server and a MessageChannel client. After 10 warmups it reports
+  p50/p95 batch times over 40 updates: server transaction, step and flush,
+  then delivery through the last replica's model update (not rendering).
+  Compare repeated runs on the same machine, not absolute CI timings.
 - `city/real.mjs` is the for real mode's server side: the `gh` poller, the
   mapping to city data, the write plans and the API (see
   [For real mode](#for-real-mode)). `node --test city/real.test.mjs` covers it
