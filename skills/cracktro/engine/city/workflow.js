@@ -353,6 +353,7 @@ function createRunner(host) {
       state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
       overrides.set(id, workflow);
       own(id, "agent", state);
+      host.want?.(id, options.lot);
     });
     host.emit("workflow:changed", { id });
     return id;
@@ -435,9 +436,10 @@ function createRunner(host) {
   // ----- people file issues -----
   /**
    * Files a new open issue (see issues.js): a zoned plot is staked out in the issues district, linked to the building it is about
-   * by a flow, and every agent factory on: issues fires. Returns its id; throws on invalid input or a full city.
+   * by a flow, and every agent factory on: issues fires. options.lot ({ bx, bz, slot }, see lotAt) stakes it on that
+   * free lot instead. Returns its id; throws on invalid input or a full city.
    */
-  function file(input, by = "") {
+  function file(input, by = "", options = {}) {
     const issue = defineIssue(input, host.model);
     let id = "";
     edit(state => {
@@ -446,6 +448,7 @@ function createRunner(host) {
       state.issues.push({ id, title: issue.title, state: "open", labels: issue.labels, ...(issue.assignee ? { assignee: issue.assignee } : {}) });
       if (issue.about && state.flows.length < MAX_FLOWS) state.flows.push({ from: id, to: issue.about, label: "about", active: true });
       own(id, "issue", state);
+      host.want?.(id, options?.lot);
       say(state, `${by ? `${by} filed` : "New issue"}: ${issue.title}`);
     });
     host.emit("issue:filed", { id, about: issue.about, assignee: issue.assignee, labels: issue.labels, by });

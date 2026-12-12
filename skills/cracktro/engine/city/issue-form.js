@@ -1,6 +1,7 @@
-// The issue permit: the form the city's issue tool opens after the player points at what an issue is about. It is
-// prefilled from that target (see suggestIssue), takes a title, label stickers and an assignee, files the issue in the
-// world (a zoned plot is staked out in the issues district) and offers the same issue as a prefilled GitHub "new issue" link.
+// The issue permit: the form the city opens when the player builds an issue on an empty lot (or presses I). It is
+// prefilled from what the issue is about (see suggestIssue), takes a title, label stickers and an assignee, files the
+// issue in the world (a zoned plot is staked out on the chosen lot, or in the issues district) and offers the same
+// issue as a prefilled GitHub "new issue" link.
 "use strict";
 
 const { ENGINE_NAMES } = require("./catalog.js");
@@ -11,12 +12,12 @@ let forms = 0;
 
 /**
  * Creates the permit form. env: { h, octicon, world, links (false hides the GitHub link), onFile(id, issue),
- * onOpen(), onClose() }. Returns { el, open(target), close(), refresh(), isOpen }.
+ * onOpen(), onClose() }. Returns { el, open(target, lot), close(), refresh(), isOpen }.
  */
 function createIssueForm(env) {
   const { h, octicon, world } = env;
   const n = ++forms;
-  let draft = suggestIssue(null), returnFocus = null, error = "";
+  let draft = suggestIssue(null), lot = null, returnFocus = null, error = "";
   const heading = h("h2", { id: `ccity-is-title-${n}` }, "File an issue");
   const about = h("p", { class: "ccity-is-about" });
   const close = h("button", { type: "button", class: "ccity-wf-x", title: "Cancel (Escape)", "aria-label": "Cancel the issue (Escape)" }, octicon("x", "currentColor"));
@@ -45,7 +46,8 @@ function createIssueForm(env) {
   };
   function render(focusText) {
     const model = world.model, target = draft.about ? model.byId.get(draft.about) : null;
-    about.textContent = target ? `About: ${target.label}${target.ref ? ` (${target.ref})` : ""}` : "A new zoned plot in the issues district";
+    const where = lot ? "on the lot you picked" : "in the issues district";
+    about.textContent = target ? `About: ${target.label}${target.ref ? ` (${target.ref})` : ""}, ${where}` : `A new zoned plot ${where}`;
     const labels = [...new Set([...Object.keys(LABELS), ...draft.labels])];
     stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), LABELS[l] || "", () => {
       draft.labels = draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l];
@@ -66,7 +68,7 @@ function createIssueForm(env) {
     e.preventDefault();
     const issue = { title: title.value, labels: draft.labels, assignee: draft.assignee, about: draft.about };
     let id;
-    try { id = world.fileIssue(issue, "You"); } catch (err) {
+    try { id = world.fileIssue(issue, "You", lot ? { lot } : undefined); } catch (err) {
       error = String(err.message).replace(/^CracktroCity: (fileIssue: )?/, "");
       error = error.charAt(0).toUpperCase() + error.slice(1);
       render(); title.focus(); return;
@@ -79,10 +81,10 @@ function createIssueForm(env) {
   const api = {
     el,
     get isOpen() { return !el.hidden; },
-    /** Opens the permit prefilled for target (an entity, a person or null for open ground). */
-    open(target) {
+    /** Opens the permit prefilled for target (an entity, a person or null), to stake the plot on lot (see lotAt) or null. */
+    open(target, at = null) {
       if (el.hidden) returnFocus = el.ownerDocument.activeElement;
-      draft = suggestIssue(target || null);
+      draft = suggestIssue(target || null); lot = at;
       draft.labels = [...draft.labels];
       title.value = draft.title; error = ""; el.hidden = false;
       render(); env.onOpen?.(target || null);
