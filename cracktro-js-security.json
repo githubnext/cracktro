@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "date": "2025-12-12",
+      "areas": ["top-level *.mjs (serve.mjs)", "room/server.mjs", "perf/", "story/receive.mjs", "verify/gallery.mjs", "engine/ sinks (innerHTML, postMessage, hash/query)", "child_process usage survey"],
+      "commit": "security/perf-serve-sibling-traversal (local branch)",
+      "findings": [
+        {"status": "confirmed", "where": "perf/perf.mjs:66 serve()", "category": "path traversal (startsWith(root) sibling-prefix, %2f decoded after URL normalisation)", "outcome": "fixed + regression test in perf/unit.test.mjs; PR opened"},
+        {"status": "dismissed", "where": "verify/gallery.mjs:~106 serve()", "category": "same startsWith pattern but uses dir + sep; loopback; decode after normalisation could still allow ..%2f (low, follow-up candidate)"},
+        {"status": "dismissed", "where": "serve.mjs, room/server.mjs", "category": "hardened (realpath, host check, origin check, CSP)"},
+        {"status": "dismissed", "where": "story/receive.mjs", "category": "file name allowlist regex; CORS * on loopback POST, low"},
+        {"status": "dismissed", "where": "engine/ innerHTML", "category": "only clearing writes; populateElement rejects non-empty innerHTML"}
+      ],
+      "outcome": "PR created"
+    }
+  ],
+  "notes": "Not yet scanned: build/, tts/, refresh/ (execFile use only, no shell:true found), verify/ rest, story/ rest, a11y/, starter/. Follow-up: verify/gallery.mjs serve() decodeURIComponent after new URL() normalisation allows ..%2f; check file against dir + sep."
+}
