@@ -3,7 +3,7 @@
 "use strict";
 
 const { fail, isObject, hash, oneOf, text } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE, MEMORY_TOOLS, MAX_MEMORY } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
@@ -113,7 +113,7 @@ function toState(model) {
     else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
     else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
     else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
-    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for", "memory"]), ...base });
     else if (e.kind === "dependency") out.dependencies.push({ id: e.id, name: e.label, state: e.state, ...pick(e, ["ecosystem", "version", "latest", "severity"]), ...base });
   }
   for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
@@ -315,6 +315,8 @@ function createRunner(host) {
           if (o) o.status = failed ? "failure" : "success";
           if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
           else results = apply(state, a, run.target, run.depth, run.guidance);
+          // A run with cache-memory or repo-memory stores what it learned: one more memory entry, up to MAX_MEMORY.
+          if (o && !failed && a.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) o.memory = Math.min(MAX_MEMORY, (o.memory || 0) + 1);
         });
         for (const r of results) economy.deliver(a, r.output, r.target);
         host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });

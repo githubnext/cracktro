@@ -594,10 +594,13 @@ const PERMISSIONS = {
 const REACTIONS = { "+1": "\u{1F44D}", "-1": "\u{1F44E}", laugh: "\u{1F604}", confused: "\u{1F615}", heart: "\u2764\uFE0F", hooray: "\u{1F389}", rocket: "\u{1F680}", eyes: "\u{1F440}" };
 for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS]]) for (const [id, [, icon, tone]] of Object.entries(blocks)) SIGNS[`${prefix}:${id}`] = [icon, tone];
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
+// Agentic workflow memory: the tools that keep memory between runs, and the most entries a factory's memory shows.
+const MEMORY_TOOLS = ["cache-memory", "repo-memory"], MAX_MEMORY = 8;
 
 module.exports = {
   STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
   KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  MEMORY_TOOLS, MAX_MEMORY,
 };
 };
 
@@ -2647,7 +2650,7 @@ const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
 const { defineActions } = require("./actions.js");
 const { constructionHeight } = require("./architecture.js");
-const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
+const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS, MAX_MEMORY } = require("./catalog.js");
 
 // Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
 const LOBBY = 0.1;
@@ -2786,9 +2789,11 @@ function normalize(input) {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
     // A workflow's engine: field picks the agent's engine.
     const workflow = defineWorkflow(o.workflow, `${where} workflow`);
+    const memory = o.memory == null ? 0 : Number(o.memory);
+    if (!Number.isInteger(memory) || memory < 0 || memory > MAX_MEMORY) fail(`${where}: memory must be an integer from 0 to ${MAX_MEMORY}`);
     add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
-      workflow, ...github(o, where) });
+      workflow, memory, ...github(o, where) });
   });
   list("dependencies").forEach((o, i) => {
     const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;
@@ -5266,7 +5271,7 @@ defs["./render/buildings.js"] = function (module, exports, require) {
 "use strict";
 
 const { hash } = require("../util.js");
-const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
+const { ENGINES, TRIGGERS, OUTPUTS, MAX_MEMORY } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { LOBBY } = require("../model.js");
 const { architecture } = require("./architecture.js");
@@ -5277,6 +5282,42 @@ const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
 // Output docks share the east edge: dock i of n spans this z range.
 const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
+
+// Agentic workflow memory, an addon on the factory's front (+z) side, which the default view faces. cache-memory is
+// a storage tank at the front-west corner whose liquid level is the stored entries; repo-memory is an archive of
+// commit slabs, one per entry, beside a git-branch rail. Both fill with e.memory, up to MAX_MEMORY.
+const MEMORY = { tank: { x: -0.31, z: 0.31, r: 0.085, y0: 0.06, y1: 0.5 }, archive: { x0: -0.17, x1: 0.05, z0: 0.32, z1: 0.41, base: 0.09, step: 0.045, rail: 0.1 } };
+const hasTool = (wf, tool) => wf.tools.includes(tool);
+const memoryLevel = e => Math.max(0, Math.min(MAX_MEMORY, e.memory || 0)) / MAX_MEMORY;
+function memory(ctx, e, lot, wf, wall, t0) {
+  const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, shell = c(mix(T.roof, T.fg, 0.12)), fluid = c(mix(T.info, wall, 0.15), 1, 0.55);
+  if (hasTool(wf, "cache-memory")) {
+    const k = MEMORY.tank, tx = x + k.x, tz = z + k.z, fill = k.y0 + 0.02 + (k.y1 - k.y0 - 0.04) * memoryLevel(e);
+    ring(g, tx, tz, 0, k.r + 0.015, k.y0, k.y0 + 0.02, c(mix(T.road, T.fg, 0.2)), t0, 16);
+    if (fill > k.y0 + 0.02) ring(g, tx, tz, 0, k.r, k.y0 + 0.02, fill, fluid, t0, 16);
+    ring(g, tx, tz, 0, k.r, fill, k.y1, shell, t0, 16);
+    for (const y of [0.2, 0.36]) ring(g, tx, tz, k.r, k.r + 0.008, y, y + 0.015, c(T.roof), t0, 16);
+    pyramid(g, tx, tz, k.r * 0.8, k.y1, k.y1 + 0.07, c(T.roof), t0);
+    // A pipe feeds the hall's wall.
+    box(g, tx + k.r - 0.01, 0.3, tz - 0.06, x - 0.22, 0.33, tz - 0.035, c(mix(T.fg, T.bg, 0.35)), t0);
+  }
+  if (hasTool(wf, "repo-memory")) {
+    const a = MEMORY.archive, n = Math.round(memoryLevel(e) * MAX_MEMORY), zc = z + (a.z0 + a.z1) / 2;
+    box(g, x + a.x0 - 0.01, 0.06, z + a.z0 - 0.01, x + a.x1 + 0.06, a.base, z + a.z1 + 0.01, c(mix(T.road, T.fg, 0.2)), t0);
+    for (let i = 0; i < n; i++) {
+      const y = a.base + i * a.step;
+      box(g, x + a.x0, y, z + a.z0, x + a.x1, y + a.step - 0.01, z + a.z1, c(mix(T.info, wall, i % 2 ? 0.55 : 0.35), 1, 0.2), t0, c(mix(T.info, wall, 0.2), 1, 0.3));
+    }
+    // The git-branch rail: one commit node per entry, and the empty capacity staked out above.
+    const top = a.base + MAX_MEMORY * a.step, rx = x + a.rail;
+    box(g, rx - 0.008, a.base, zc - 0.008, rx + 0.008, top, zc + 0.008, c(mix(T.fg, T.bg, 0.35)), t0);
+    for (let i = 0; i < n; i++) {
+      const y = a.base + (i + 0.5) * a.step - 0.005;
+      box(g, rx - 0.02, y - 0.016, zc - 0.02, rx + 0.02, y + 0.016, zc + 0.02, c(T.info, 1, 0.6), t0);
+    }
+    if (n < MAX_MEMORY) edges(lines, x + a.x0, a.base + n * a.step, z + a.z0, x + a.x1, top, z + a.z1, c(mix(T.line, T.bg, 0.3)), t0);
+  }
+}
 
 // Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
 // its walls crack. A floor without a reported health keeps the plain colours.
@@ -5422,6 +5463,7 @@ const STRUCTURES = {
       box(g, x + 0.3, 0.14, (sz0 + sz1) / 2 - 0.04, x + 0.38, 0.22, (sz0 + sz1) / 2 + 0.04, c(mix(T[OUTPUTS[out][2]], wall, 0.25), 1, 0.3), t0);
     });
     box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
+    memory(ctx, e, lot, wf, wall, t0);
   },
   // A dependency is a lattice power tower: four tapering legs, X-braced faces and two cross arms carrying insulators.
   // Power lines string it to the next tower of its ecosystem. An outdated tower rusts, leans, loses an arm and lets its
@@ -5633,6 +5675,18 @@ const EFFECTS = {
       const on = running ? (still ? 1 : 0.4 + 0.6 * Math.max(0, Math.sin(time * 5 + i * 1.7))) : 0.15;
       box(solid, px - 0.02, 0.54 + h, z - 0.088, px + 0.02, 0.58 + h, z - 0.048, c(running ? T.run : T.idle, 1, on), t0);
     });
+    if (running) {
+      // The run reads and writes its memory: the tank's level glows and the archive's next commit pulses in.
+      const on = still ? 0.6 : 0.35 + 0.35 * Math.sin(time * 4 + seed * 6);
+      if (hasTool(wf, "cache-memory")) {
+        const k = MEMORY.tank, tx = x + k.x, tz = z + k.z;
+        box(alpha, tx - k.r - 0.02, k.y0, tz - k.r - 0.02, tx + k.r + 0.02, k.y1 + 0.08, tz + k.r + 0.02, c(T.info, 0.18 * on, 1), t0);
+      }
+      if (hasTool(wf, "repo-memory") && (e.memory || 0) < MAX_MEMORY) {
+        const a = MEMORY.archive, y = a.base + (e.memory || 0) * a.step;
+        box(alpha, x + a.x0, y, z + a.z0, x + a.x1, y + a.step - 0.01, z + a.z1, c(T.info, 0.45 * on, 1), t0);
+      }
+    }
     const bob = still ? 0 : Math.sin(time * 2 + seed * 6) * 0.04;
     sprite(2 + ENGINES.indexOf(e.engine), x, 1.32 + bob, z, 0.2, t0);
     // The engine mark carries the factory's identity; a small Octicon badge beside it carries its status.
@@ -5671,7 +5725,7 @@ const EFFECTS = {
   },
 };
 
-module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute };
+module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute, MEMORY };
 };
 
 defs["./render/lots.js"] = function (module, exports, require) {
@@ -7330,7 +7384,7 @@ const { createDrafts, liveProfile } = require("./live-table.js");
 const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
-const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, MEMORY_TOOLS, MAX_MEMORY } = require("./catalog.js");
 
 const root = globalThis;
 // Resolved while the bundle evaluates, so mascot photos load relative to engine/city.js.
@@ -8196,6 +8250,7 @@ function view(container, input, options = {}) {
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "agent" && e.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) s += `, memory ${e.memory} of ${MAX_MEMORY}`;
     if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
   }
@@ -8349,6 +8404,8 @@ function view(container, input, options = {}) {
     if (e.kind === "agent") {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
+      const kept = e.workflow.tools.filter(t => MEMORY_TOOLS.includes(t));
+      if (kept.length) fields.push(["Memory", `${e.memory} of ${MAX_MEMORY} entries in ${kept.map(t => TOOLS[t][0].toLowerCase()).join(" and ")}`]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
     }
     if (e.kind === "dependency") {
@@ -9080,7 +9137,7 @@ defs["./workflow.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail, isObject, hash, oneOf, text } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE, MEMORY_TOOLS, MAX_MEMORY } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
@@ -9190,7 +9247,7 @@ function toState(model) {
     else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
     else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
     else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
-    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for", "memory"]), ...base });
     else if (e.kind === "dependency") out.dependencies.push({ id: e.id, name: e.label, state: e.state, ...pick(e, ["ecosystem", "version", "latest", "severity"]), ...base });
   }
   for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
@@ -9392,6 +9449,8 @@ function createRunner(host) {
           if (o) o.status = failed ? "failure" : "success";
           if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
           else results = apply(state, a, run.target, run.depth, run.guidance);
+          // A run with cache-memory or repo-memory stores what it learned: one more memory entry, up to MAX_MEMORY.
+          if (o && !failed && a.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) o.memory = Math.min(MAX_MEMORY, (o.memory || 0) + 1);
         });
         for (const r of results) economy.deliver(a, r.output, r.target);
         host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });

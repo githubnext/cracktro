@@ -406,6 +406,22 @@ test("agentic workflows run on their trigger and their safe outputs edit the cit
   assert.ok(m.events.some(e => /Triage/.test(e.text)), "runs reach the advisor ticker");
 });
 
+test("agentic workflow memory grows with successful runs that use a memory tool", () => {
+  assert.throws(() => C.normalize({ name: "o/r", agents: [{ id: "a", engine: "copilot", memory: 9 }] }), /agent a: memory must be an integer from 0 to 8/);
+  const world = C.createWorld(state({ agents: [
+    { id: "keeper", name: "Keeper", engine: "copilot", memory: 7, workflow: { on: "workflow_dispatch", tools: ["cache-memory", "repo-memory"], outputs: ["noop"] } },
+    { id: "plain", name: "Plain", engine: "copilot", workflow: { on: "workflow_dispatch", tools: ["github"], outputs: ["noop"] } },
+  ] }), { seed: 3, economy: false });
+  for (const id of ["keeper", "plain"]) world.dispatch(id);
+  run(world, 10);
+  assert.equal(world.model.byId.get("keeper").memory, 8, "a successful run stored one more entry");
+  assert.equal(world.model.byId.get("plain").memory, 0, "a workflow without a memory tool keeps none");
+  world.dispatch("keeper");
+  run(world, 10);
+  assert.equal(world.model.byId.get("keeper").memory, 8, "memory is capped");
+  assert.equal(C.toState(world.model).agents.find(a => a.id === "keeper").memory, 8, "memory round-trips through toState");
+});
+
 test("the AI Credits cost model matches the gh-aw run distribution", () => {
   // mulberry32: a seeded rng independent of the engine's.
   let seed = 7;

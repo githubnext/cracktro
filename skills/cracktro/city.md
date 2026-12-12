@@ -73,6 +73,7 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
            workflow: { on, jobs, runsOn, permissions } }], // optional, see "Actions crafting table"
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
+             memory,                      // optional stored memory entries, 0 to 8
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
   dependencies: [{ id, name, version, latest, ecosystem,   // power towers, see "Dependencies and power lines"
                    severity: "low" | "moderate" | "high" | "critical", number, repo, url, // Dependabot alert
@@ -229,6 +230,16 @@ The factory's 3D model shows the workflow. The intake on its side carries the
 trigger's Octicon, one roof unit stands for each tool, and one loading dock
 per safe output carries that output's Octicon. When a run applies a safe
 output, a parcel travels along the road to the building it changed.
+
+A workflow with a memory tool gets a memory addon on the front of its
+factory. `cache-memory` is a storage tank at the front corner, filled with
+liquid up to its level, and `repo-memory` is an archive of commit slabs, one
+per entry, beside a git-branch rail with a node per commit. The empty part of
+the archive is staked out as a wireframe. The agent's `memory` (0 to 8,
+default 0) is how many entries the memory holds. Every successful run of a
+workflow with either tool stores one more entry, up to 8. While it runs, the
+tank glows and the archive's next slab pulses in. The tooltip and details show
+the count.
 
 The world simulates the workflows; the semantics are kept simple for now:
 
