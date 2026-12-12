@@ -1554,6 +1554,12 @@ CommonJS with relative `require`s only:
   runs the data layer, maps, world loop, scripts, server and client
   replication, the room bridge, sound specs, the tune and cues, and bundle
   freshness in Node.
+- `node --test city/bench.mjs` runs the opt-in replication benchmark used by
+  Daily City Performance. It keeps 1, 8 and 32 synthetic repositories active,
+  each with a server and a MessageChannel client. After 10 warmups it reports
+  p50/p95 batch times over 40 updates: server transaction, step and flush,
+  then delivery through the last replica's model update (not rendering).
+  Compare repeated runs on the same machine, not absolute CI timings.
 - `city/real.mjs` is the for real mode's server side: the `gh` poller, the
   mapping to city data, the write plans and the API (see
   [For real mode](#for-real-mode)). `node --test city/real.test.mjs` covers it
