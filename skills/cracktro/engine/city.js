@@ -133,11 +133,12 @@ const ACTIONS = {
     const ok = world.dispatchRun(run.id), s = world.runStatus(run.id);
     return { ok, note: ok ? "Dispatched: the run is queued" : s.reason === "trigger" ? "Add the Manual dispatch (workflow_dispatch) trigger on the on tab to dispatch it" : "The run is already in progress" };
   },
-  statusText(run, s) {
+  statusText(run, s, readOnly) {
     const jobs = jobsLine(s);
     if (s.queued) return "Queued: waiting for a runner";
     if (s.running) return `Running${jobs ? ` \u00B7 ${jobs}` : ""}`;
     const last = run.state === "success" ? "Last run succeeded" : run.state === "failure" ? `Last run failed${s.failed ? ` in ${s.failed}` : ""}` : run.state === "cancelled" ? "Last run was cancelled" : "Idle";
+    if (readOnly) return last;
     return s.dispatchable ? `${last} \u00B7 click the result slot to dispatch` : `${last} \u00B7 add workflow_dispatch to dispatch it`;
   },
   recipe: {
@@ -985,14 +986,18 @@ const AGENT = {
 
 /**
  * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
- *   onClose() }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from actions-table.js).
+ *   onClose(), readOnly, link(entity) => url }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
+ *   actions-table.js). A readOnly table shows the workflow without changing or running it: no inventory, recipes or search,
+ *   locked settings and an inert result slot; link(entity) points its "Read only" note at the real workflow.
  * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env, profile = AGENT) {
   const { h, octicon, tone, world } = env;
   const { groups: GROUPS, stations: STATIONS, recipes: RECIPES } = profile;
   const STATION_OF = Object.fromEntries(STATIONS.flatMap(st => (st.groups || []).map(prefix => [prefix, st])));
-  const n = ++editors;
+  const n = ++editors, readOnly = !!env.readOnly;
+  // Read only: only the stations that show the workflow, never those that change it.
+  const SHOWN = readOnly ? STATIONS.filter(st => st.id !== "recipes" && st.id !== "search") : STATIONS;
   let id = null, returnFocus = null, note = "", tab = profile.home, held = null, query = "", job = null;
   // Where each block sits in each station's grid, per building (and per job), so blocks stay where they were placed.
   const layouts = new Map();
@@ -1009,18 +1014,23 @@ function createEditor(env, profile = AGENT) {
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
   const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
   const cursor = h("div", { class: "ccity-wf-cursor", "aria-hidden": "true", hidden: true });
+  const source = h("a", { class: "ccity-wf-source", target: "_blank", rel: "noopener noreferrer", hidden: true });
+  const lock = readOnly ? h("p", { class: "ccity-wf-lock" }, octicon("lock", "currentColor"), h("span", {}, "Read only: the city's view of this workflow, which changes on GitHub"), source) : null;
 
   const field = (key, input, about) => h("label", { class: "ccity-wf-field", title: about }, h("span", { class: "ccity-wf-key" }, `${key}:`), input, h("small", {}, about));
   const settle = patch => { note = ""; if (edit(patch)) render(); };
   const custom = profile.panels({ h, octicon, field, settle, edit: patch => edit(patch), fail: text => { note = text; render(); }, n });
+  if (readOnly) for (const panel of [...custom.settings, ...Object.values(custom.extras || {}).flat()]) for (const input of panel.querySelectorAll("input,select,textarea")) {
+    if (input.matches("select,[type=checkbox],[type=radio]")) input.disabled = true; else input.readOnly = true;
+  }
 
   // Grid stations: a grid, the arrow and the result slot that runs the crafted workflow, then the inventory. Stations
   // that craft one job's part (steps:, needs:) pick the job above the grid.
   const grids = {}, invs = {}, lines = {}, results = {}, pickers = {};
   function gridPanel(st) {
     grids[st.id] = h("div", { class: "ccity-wf-grid", role: "group", style: `--_wf-cols:${st.cols}`, "data-station": st.id,
-      "aria-label": `${st.title} grid: pick a block up, then choose a slot` });
-    results[st.id] = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-act": "run", "data-key": `result:${st.id}` });
+      "aria-label": readOnly ? `${st.title} grid, read only` : `${st.title} grid: pick a block up, then choose a slot` });
+    results[st.id] = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-act": "run", "data-key": `result:${st.id}`, ...(readOnly ? { "aria-disabled": "true" } : {}) });
     lines[st.id] = h("p", { class: "ccity-wf-recipe" });
     invs[st.id] = h("div", { class: "ccity-wf-chest", role: "group", "data-zone": "inv", "aria-label": "Inventory: pick up a block, or put the held block back" });
     if (st.perJob) pickers[st.id] = h("div", { class: "ccity-wf-jobs", role: "group", "aria-label": `Job whose ${st.title.toLowerCase()} you craft` });
@@ -1030,7 +1040,7 @@ function createEditor(env, profile = AGENT) {
         h("div", { class: "ccity-wf-craft" }, grids[st.id], h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), results[st.id]),
         lines[st.id]),
       ...(custom.extras?.[st.id] || []),
-      h("div", { class: "ccity-wf-table ccity-wf-inv", "data-zone": "inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), invs[st.id]),
+      ...(readOnly ? [] : [h("div", { class: "ccity-wf-table ccity-wf-inv", "data-zone": "inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), invs[st.id])]),
     ];
   }
 
@@ -1040,18 +1050,19 @@ function createEditor(env, profile = AGENT) {
   const markdown = h("pre", { class: "ccity-wf-md" });
   const copy = h("button", { type: "button", "data-act": "copy", title: profile.exporter.title, "aria-label": profile.exporter.title }, octicon("copy", "currentColor"), profile.exporter.copy);
 
-  const panels = Object.fromEntries(STATIONS.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
+  const panels = Object.fromEntries(SHOWN.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
     ...(st.groups ? gridPanel(st)
       : st.id === "settings" ? custom.settings
       : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, profile.recipe.hint), recipeList]
       : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
       : [h("div", { class: "ccity-wf-foot" }, copy), markdown]))]));
-  const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind, hidden: true },
-    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), closeButton),
+  const el = h("div", { class: `ccity-wf${readOnly ? " ccity-wf-readonly" : ""}`, role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind,
+    ...(readOnly ? { "data-readonly": "true" } : {}), hidden: true },
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), closeButton),
     tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status), tip, cursor);
 
   const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
-  const station = sid => STATIONS.find(st => st.id === sid);
+  const station = sid => SHOWN.find(st => st.id === sid);
   // The job a per-job station crafts: the chosen one while it is still in the workflow, else the first.
   const jobOf = spec => { const all = profile.jobs?.(spec) || []; if (!all.includes(job)) job = all[0] ?? null; return job; };
   const slotKey = st => `${id}|${st.id}${st.perJob ? `|${job}` : ""}`;
@@ -1066,7 +1077,7 @@ function createEditor(env, profile = AGENT) {
   }
   function edit(patch) {
     const e = entity();
-    if (!e) return false;
+    if (!e || readOnly) return false;
     try { profile.set(world, e.id, { ...profile.spec(e), ...patch }); }
     catch (err) { note = cleanError(err); render(); return false; }
     env.onChange?.(entity());
@@ -1088,6 +1099,7 @@ function createEditor(env, profile = AGENT) {
 
   // Minecraft hand: held = { key, from } where from is the grid slot the block was lifted from, or null from the inventory.
   function hold(key, from) {
+    if (readOnly) return;
     held = { key, from };
     note = `Holding ${label(key)}: choose a slot, or click the inventory or press Escape to put it back`;
   }
@@ -1125,7 +1137,7 @@ function createEditor(env, profile = AGENT) {
   // Shift-click: an inventory block goes to the first free slot (or comes out if it is crafted already); a grid block goes back.
   function quickMove(key) {
     const e = entity(), st = STATION_OF[blockOf(key).prefix];
-    if (!e || !st) return;
+    if (!e || !st || readOnly) return;
     const spec = profile.spec(e), pos = layout(st, spec).slice(), at = pos.indexOf(key), prefix = blockOf(key).prefix;
     held = null; note = "";
     if (at >= 0) {
@@ -1142,14 +1154,14 @@ function createEditor(env, profile = AGENT) {
   }
   function applyRecipe(i) {
     const e = entity(), [name, , , spec] = RECIPES[i];
-    if (!e) return;
+    if (!e || readOnly) return;
     for (const k of [...layouts.keys()]) if (k.startsWith(`${e.id}|`)) layouts.delete(k);
     held = null;
     if (edit(profile.recipe.patch(spec, profile.spec(e)))) { note = `Crafted the ${name} recipe`; tab = profile.home; render(); grids[tab].querySelector("button")?.focus(); }
   }
   function run() {
     const e = entity();
-    if (!e) return;
+    if (!e || readOnly) return;
     const { ok, note: why } = profile.dispatch(world, e);
     note = why;
     render(); env.onDispatch?.(ok);
@@ -1167,7 +1179,7 @@ function createEditor(env, profile = AGENT) {
     if (!block) return hideTip();
     const about = GROUPS[prefix][1], st = STATION_OF[prefix];
     tip.replaceChildren(h("strong", {}, block[0]), h("span", {}, profile.yaml(key)), h("span", {}, profile.lore(key, about, st)),
-      h("em", {}, held ? "Click a slot to place" : `Click to pick up \u00B7 shift-click to ${tab === st?.id || tab === "search" ? "quick-move" : "add"}`));
+      ...(readOnly ? [] : [h("em", {}, held ? "Click a slot to place" : `Click to pick up \u00B7 shift-click to ${tab === st?.id || tab === "search" ? "quick-move" : "add"}`)]));
     tip.hidden = false;
     const box = el.getBoundingClientRect(), r = target.getBoundingClientRect();
     const left = (x ?? r.right) - box.left + el.scrollLeft + 12, top = (y ?? r.top) - box.top + el.scrollTop - 4;
@@ -1183,19 +1195,19 @@ function createEditor(env, profile = AGENT) {
   }
 
   function slotButton(key, attrs) {
-    return h("button", { type: "button", class: "ccity-wf-slot", draggable: "true", ...attrs }, icon(key));
+    return h("button", { type: "button", class: "ccity-wf-slot", draggable: readOnly ? "false" : "true", ...attrs }, icon(key));
   }
   function renderGrid(st, spec) {
     const pos = layout(st, spec);
     grids[st.id].replaceChildren(...pos.map((key, i) => {
       const lifted = held && held.from === i && tab === st.id;
       if (!key) return h("button", { type: "button", class: "ccity-wf-slot ccity-wf-empty", "data-slot": String(i), "data-key": `grid:${st.id}:${i}`,
-        "aria-label": `Empty ${st.title.toLowerCase()} slot ${i + 1}${held ? `: place ${label(held.key)}` : ""}` });
+        "aria-label": `Empty ${st.title.toLowerCase()} slot ${i + 1}${held ? `: place ${label(held.key)}` : ""}`, ...(readOnly ? { "aria-disabled": "true" } : {}) });
       return slotButton(key, { "data-slot": String(i), "data-block": key, "data-key": `grid:${st.id}:${i}`, "data-kind": blockOf(key).prefix,
-        class: `ccity-wf-slot${lifted ? " ccity-wf-lifted" : ""}`, "aria-label": `${label(key)}, slot ${i + 1}${held ? (lifted ? ": held" : `: swap with ${label(held.key)}`) : ": pick up"}` });
+        class: `ccity-wf-slot${lifted ? " ccity-wf-lifted" : ""}`, "aria-label": `${label(key)}, slot ${i + 1}${readOnly ? "" : held ? (lifted ? ": held" : `: swap with ${label(held.key)}`) : ": pick up"}` });
     }));
     const crafted = pos.filter(Boolean);
-    invs[st.id].replaceChildren(...st.groups.flatMap(prefix => {
+    if (!readOnly) invs[st.id].replaceChildren(...st.groups.flatMap(prefix => {
       const [section, about, blocks, oct] = GROUPS[prefix];
       const row = Object.keys(blocks).map(b => `${prefix}:${b}`).filter(key => fits(st, key, spec));
       return [
@@ -1218,10 +1230,12 @@ function createEditor(env, profile = AGENT) {
     meta.replaceChildren(...profile.meta(e, keyed));
     meta.title = profile.metaTitle?.(e) || "";
     const s = profile.status(world, e.id), counts = profile.counts(spec, s, job);
-    tabs.replaceChildren(...STATIONS.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
+    tabs.replaceChildren(...SHOWN.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
       "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
     octicon(st.icon, "currentColor"), h("span", {}, st.tab || st.title), ...(counts[st.id] ? [h("span", { class: "ccity-wf-badge" }, String(counts[st.id]))] : []))));
-    for (const st of STATIONS) panels[st.id].hidden = st.id !== tab;
+    for (const st of SHOWN) panels[st.id].hidden = st.id !== tab;
+    const url = env.link?.(e) || "";
+    if (lock) { source.hidden = !url; source.textContent = url ? "Open on GitHub \u2197" : ""; if (url) source.href = url; else source.removeAttribute("href"); }
     const st = station(tab);
     if (st.groups) {
       renderGrid(st, spec);
@@ -1229,8 +1243,8 @@ function createEditor(env, profile = AGENT) {
       const result = results[st.id], r = profile.result(e, s, lines[st.id].textContent);
       result.replaceChildren(item(r.oct, r.tint), ...(r.count ? [h("span", { class: "ccity-wf-count" }, String(r.count))] : []));
       result.classList.toggle("ccity-wf-running", !!r.running);
-      result.title = r.title;
-      result.setAttribute("aria-label", r.aria);
+      result.title = readOnly ? "Read only" : r.title;
+      result.setAttribute("aria-label", readOnly ? `${profile.kind === "run" ? "Actions workflow" : "Agent factory"}, read only: ${lines[st.id].textContent}` : r.aria);
     }
     custom.fill(spec, s, tab, doc);
     if (tab === "recipes") recipeList.replaceChildren(...RECIPES.map(([name, oct, tint, recipe], i) => h("button", { type: "button", class: "ccity-wf-card", "data-recipe": String(i), "data-key": `recipe:${i}`,
@@ -1245,7 +1259,7 @@ function createEditor(env, profile = AGENT) {
         "aria-label": `${label(key)}: ${crafted.has(key) ? "remove" : "add"}` })) : [h("p", { class: "ccity-wf-hint" }, "No block matches")]));
     }
     if (st.export) markdown.textContent = profile.exporter.text(e, env.branch?.() || "main");
-    status.textContent = note || profile.statusText(e, s);
+    status.textContent = note || profile.statusText(e, s, readOnly);
     cursor.hidden = !held;
     cursor.replaceChildren(...(held ? [icon(held.key)] : []));
     el.classList.toggle("ccity-wf-holding", !!held);
@@ -1290,8 +1304,8 @@ function createEditor(env, profile = AGENT) {
     const t = e.target;
     if (t.getAttribute?.("role") === "tab" && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
       e.preventDefault();
-      const i = STATIONS.findIndex(st => st.id === tab), last = STATIONS.length - 1;
-      return select(STATIONS[e.key === "Home" ? 0 : e.key === "End" ? last : (i + (e.key === "ArrowRight" ? 1 : last)) % STATIONS.length].id, true);
+      const i = SHOWN.findIndex(st => st.id === tab), last = SHOWN.length - 1;
+      return select(SHOWN[e.key === "Home" ? 0 : e.key === "End" ? last : (i + (e.key === "ArrowRight" ? 1 : last)) % SHOWN.length].id, true);
     }
     if (e.key === "Enter" && e.shiftKey && t.dataset?.block) { e.preventDefault(); return quickMove(t.dataset.block); }
     const box = t.closest?.(".ccity-wf-grid,.ccity-wf-row");
@@ -1317,13 +1331,14 @@ function createEditor(env, profile = AGENT) {
   el.addEventListener("dragstart", e => {
     const t = e.target.closest?.("[data-block]");
     if (!t) return;
+    if (readOnly) { e.preventDefault(); return; }
     hideTip();
     e.dataTransfer.setData(DRAG, `${t.dataset.slot ?? ""}|${t.dataset.block}`);
     e.dataTransfer.effectAllowed = "move";
   });
   const dropTarget = e => e.target.closest?.("[data-slot],[data-zone=inv]");
   el.addEventListener("dragover", e => {
-    if (!e.dataTransfer?.types?.includes(DRAG)) return;
+    if (readOnly || !e.dataTransfer?.types?.includes(DRAG)) return;
     const t = dropTarget(e);
     for (const o of el.querySelectorAll(".ccity-wf-over")) if (o !== t) o.classList.remove("ccity-wf-over");
     if (t) { e.preventDefault(); t.classList.add("ccity-wf-over"); }
@@ -1331,7 +1346,7 @@ function createEditor(env, profile = AGENT) {
   el.addEventListener("drop", e => {
     for (const o of el.querySelectorAll(".ccity-wf-over")) o.classList.remove("ccity-wf-over");
     const t = dropTarget(e), [from, key] = (e.dataTransfer?.getData(DRAG) || "").split(/\|(.*)/s), st = STATION_OF[blockOf(key || "").prefix];
-    if (!t || !key || !st) return;
+    if (!t || !key || !st || readOnly) return;
     e.preventDefault();
     if (st.id !== tab) { quickMove(key); return; }
     held = { key, from: from === "" ? null : Number(from) };
@@ -1349,6 +1364,7 @@ function createEditor(env, profile = AGENT) {
   const api = {
     el,
     kind: profile.kind,
+    readOnly,
     get id() { return el.hidden ? null : id; },
     open(next) {
       const e = world.model.byId.get(String(next));
@@ -1369,7 +1385,7 @@ function createEditor(env, profile = AGENT) {
     },
     close() {
       if (el.hidden) return;
-      const e = entity(), patch = e && custom.flush?.(profile.spec(e), el.ownerDocument);
+      const e = entity(), patch = e && !readOnly && custom.flush?.(profile.spec(e), el.ownerDocument);
       if (patch) edit(patch);
       el.hidden = true; id = null; held = null; hideTip();
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
@@ -4677,6 +4693,8 @@ const CSS = `
 .ccity .ccity-wf .ccity-wf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;color:var(--_cc-muted);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);font:600 11px var(--mono,ui-monospace,monospace);cursor:pointer}.ccity-wf-chip .ccity-wf-item{--_wf-s:24px}
 .ccity .ccity-wf .ccity-wf-chip[aria-pressed=true]{color:var(--_cc-fg);outline:2px solid var(--_cc-accent);outline-offset:-2px}
 .ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}
+.ccity-wf-lock{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 0;color:var(--_cc-muted);font-size:11px}.ccity-wf-lock .ccity-oct{margin:0;width:12px;height:12px}.ccity-wf-source{color:var(--_cc-accent);font-weight:600}.ccity-wf-source[hidden]{display:none}
+.ccity .ccity-wf-readonly .ccity-wf-slot{cursor:default}.ccity .ccity-wf-readonly .ccity-wf-slot:hover{background:var(--_wf-slot)}.ccity-wf-readonly input:read-only,.ccity-wf-readonly textarea:read-only,.ccity-wf-readonly select:disabled,.ccity-wf-readonly input:disabled{opacity:.75;cursor:default}
 .ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
@@ -5511,10 +5529,11 @@ function view(container, input, options = {}) {
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
   // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
-  // A live city has neither: its workflows change on GitHub, and Run workflow dispatches them there.
-  const editing = !live && options.editor !== false && typeof world.setWorkflow === "function";
+  // A live city opens both read only: its workflows change on GitHub (Run workflow dispatches them there), so the tables
+  // show the city's view of each workflow and link to the real one.
+  const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const table = profile => createEditor({
-    h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    h, world, octicon, readOnly: !!live, link: e => (links && e?.url) || "", tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
@@ -6290,9 +6309,9 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? " (click to craft and dispatch its workflow)" : ""}`),
-      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
-      ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
     const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
@@ -6714,7 +6733,7 @@ function view(container, input, options = {}) {
       // Escape first drops a block held on the cursor, then closes the dialog.
       if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }

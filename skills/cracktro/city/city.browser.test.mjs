@@ -390,6 +390,52 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       steps: ["checkout", "setup-node", "install", "test", "lint"], needInv: ["need:build"], yaml: true, dispatched: true, status: actions.status, closed: true });
     assert.match(actions.status, /Dispatched|Queued/);
 
+    // For real: a live city opens both crafting tables read only, as the city's view of each workflow with a link to the real one.
+    const readOnly = await evaluate(`(() => {
+      const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:800px;height:600px"; document.body.append(box);
+      const gh = "https://github.com/octo/live/actions/runs/";
+      const data = { name: "octo/live", host: "https://github.com", branch: { name: "main", status: "success" },
+        agents: [{ id: "agent-1", name: "Docs", engine: "copilot", status: "success", url: gh + 1 }],
+        runs: [{ id: "run-2", number: 2, name: "CI", status: "success", workflow: { on: ["push", "workflow_dispatch"] }, url: gh + 2 }] };
+      const live = { mode: "read", repo: "octo/live", data, version: 1, labels: [], act: async () => ({}), on: () => () => {}, start() {}, stop() {} };
+      const v = CracktroCity.view(box, null, { live, renderer: "none", sound: false });
+      const click = (t, shiftKey = false) => t.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey, detail: 1 }));
+      const look = (id, table) => {
+        const ed = v.el.querySelector('.ccity-wf[data-table="' + table + '"]'), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
+        const before = JSON.stringify(v.model.byId.get(id).workflow);
+        const out = { readonly: ed.dataset.readonly, link: ed.querySelector(".ccity-wf-source")?.href, tabs: [...ed.querySelectorAll("[role=tab]")].map(t => t.dataset.tab),
+          inventory: !!ed.querySelector("[data-inv]"), blocks: panel().querySelectorAll(".ccity-wf-grid [data-block]").length };
+        const block = panel().querySelector(".ccity-wf-grid [data-block]");
+        click(block); out.holding = ed.classList.contains("ccity-wf-holding"); click(block, true);
+        click(panel().querySelector('[data-act="run"]'));
+        click(ed.querySelector('[data-tab="settings"]'));
+        out.locked = [...panel().querySelectorAll("input,select,textarea")].every(i => i.readOnly || i.disabled);
+        out.status = ed.querySelector(".ccity-wf-status").textContent;
+        ed.querySelector('[data-act="close"]').click();
+        out.unchanged = JSON.stringify(v.model.byId.get(id).workflow) === before;
+        return out;
+      };
+      const out = { agent: v.editWorkflow("agent-1") && look("agent-1", "agent"), run: v.editActions("run-2") && look("run-2", "run"),
+        legend: v.el.querySelector(".ccity-legend")?.textContent.includes("click to view its workflow"), errors: [...window.errors] };
+      v.destroy(); box.remove();
+      return out;
+    })()`);
+    for (const [table, gh, tabs] of [["agent", 1, ["craft", "engine", "network", "permissions", "settings", "md"]], ["run", 2, readOnly.run.tabs]]) {
+      const t = readOnly[table];
+      assert.equal(t.readonly, "true", `${table} table is read only`);
+      assert.equal(t.link, `https://github.com/octo/live/actions/runs/${gh}`, `${table} table links to GitHub`);
+      assert.deepEqual(t.tabs, tabs);
+      assert.ok(!t.tabs.includes("recipes") && !t.tabs.includes("search"), `${table} table hides recipes and search`);
+      assert.equal(t.inventory, false, `${table} table has no inventory`);
+      assert.ok(t.blocks > 0, `${table} table shows its blocks`);
+      assert.equal(t.holding, false, `${table} blocks cannot be picked up`);
+      assert.equal(t.locked, true, `${table} settings are locked`);
+      assert.equal(t.unchanged, true, `${table} workflow is unchanged`);
+    }
+    assert.doesNotMatch(readOnly.run.status, /dispatch/i);
+    assert.equal(readOnly.legend, true, "the legend says clicking views the workflow");
+    assert.deepEqual(readOnly.errors, []);
+
     // Building on empty lots (the demo has no host, so no GitHub link): with a run selected, hovering a free issues lot
     // highlights it, clicking it opens the build menu, Issue opens the permit about the run, and filing stakes the plot on that lot.
     await evaluate(`demoViewer.select(demoViewer.model.entities.find(e => e.kind === "run").id)`);
