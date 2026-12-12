@@ -61,6 +61,7 @@ function definePlaylist(input) {
  */
 function play(viewer, playlist, options = {}) {
   if (typeof viewer?.update !== "function") fail("play needs a viewer with update(state)");
+  if (viewer.timeTravel) fail("playlist playback is incompatible with City time travel");
   const list = definePlaylist(playlist);
   const interval = options.interval ?? 1.5;
   if (!(interval >= 0.05 && interval <= 3600)) fail("play interval must be from 0.05 to 3600 seconds");

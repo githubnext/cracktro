@@ -234,8 +234,13 @@ function view(container, input, options = {}) {
   const listeners = [];
   const on = (el, event, fn, opts) => { el.addEventListener(event, fn, opts); listeners.push(() => el.removeEventListener(event, fn, opts)); };
   const reducedMotion = () => options.motion === false || deck.reducedMotion?.() === true;
-  const start = win.performance.now();
-  const clock = () => (win.performance.now() - start) / 1000;
+  const params = new URLSearchParams(win.location?.search);
+  const inRoom = () => (win.CracktroRoom?.status?.() ?? "off") !== "off";
+  let manual = params.has("cityTime") && (params.has("diagnose") || win.CRACKTRO_DIAGNOSE || params.has("debug"))
+    && !inRoom() && !params.has("room") && !/(?:^#|&)room=/.test(win.location?.hash)
+    && !live && !options.world && options.playlist == null && !options.picker && !deck.presenter;
+  let start = win.performance.now(), wall = 0;
+  const clock = () => manual ? wall : (win.performance.now() - start) / 1000;
   let destroyed = false, active = options.active !== false, paused = !!options.paused, frame = 0, simTime = 0, lastTick = 0;
   let selected = null, hovered = null, overlay = null, marker = null, returnFocus = null, tooltipTarget = null;
   let width = 1, height = 1, ratio = 1, theme = null, bars = [], born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
@@ -669,13 +674,32 @@ function view(container, input, options = {}) {
       for (const key of ["x", "z", "k", "yaw"]) camera[key] = motion.from[key] + (motion.to[key] - motion.from[key]) * s;
       if (p >= 1) motion = null;
     }
-    if (!paused && active && !still) { const dt = Math.min(0.1, now - (lastTick || now)); simTime += dt; world.advance(dt); }
+    if (!manual && !paused && active && !still) { const dt = Math.min(0.1, now - (lastTick || now)); simTime += dt; world.advance(dt); }
     lastTick = now;
     draw(now, still);
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
     const growing = !still && [...born.values()].some(t => now - t < 1.6);
-    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
+    if (!manual && !destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
+  }
+  function advanceTime(unit, seconds) {
+    if (!active) fail("time travel requires an active city");
+    const end = wall + seconds;
+    if (unit === "game" || (!paused && !reducedMotion())) {
+      // Feed at most one tick at a time: advance() drops long frames, and events stamp their effects with clock().
+      const step = world.game.step, from = wall, fraction = world.alpha;
+      let elapsed = 0;
+      for (let i = 1; elapsed < seconds; i++) {
+        const next = Math.min(seconds, (i - fraction) * step);
+        wall = from + next;
+        world.advance(next - elapsed);
+        elapsed = next;
+      }
+      simTime += seconds;
+    }
+    wall = end;
+    win.cancelAnimationFrame(frame);
+    render();
   }
   // Snapshots redraw the WebGL buffer without advancing the world or scheduling another frame.
   function draw(now, still) {
@@ -1712,6 +1736,7 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    get timeTravel() { return manual && !inRoom(); },
     /** The sound player (see sound.js), or null with options.sound false. */
     get sound() { return sound; },
     /** Turns city sound on or off (from a user gesture, so browsers allow audio), and the deck's sound in a deck with sound; returns whether it is on. */
@@ -1796,7 +1821,14 @@ function view(container, input, options = {}) {
   // last, so a viewer whose options throw never registers.
   const debugId = track({ id: options.id, slide: options.id ?? null, el: host, world, live: () => !!live,
     active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera,
-    snapshot: api.snapshot });
+    wallTime: () => api.timeTravel ? wall : null, advanceTime, snapshot: api.snapshot });
+  if (manual && win.CracktroRoom?.on) listeners.push(win.CracktroRoom.on(() => {
+    if (!manual || !inRoom()) return;
+    manual = false;
+    start = win.performance.now() - wall * 1000;
+    lastTick = 0;
+    schedule();
+  }));
   schedule();
   return api;
 }

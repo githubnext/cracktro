@@ -21,6 +21,12 @@ test("diagnose CLI parses commands, arity and options without a browser", () => 
   assert.throws(() => parseCLI(["http://x/", "list", "--samples", "x"]), /non-negative/);
   assert.equal(compact({ a: 1, b: null, c: undefined, d: [null, 2] }), '{"a":1,"d":[null,2]}');
   assert.deepEqual(parseCLI(["http://x/", "city"]).args, []);
+  const timed = parseCLI(["http://x/", "city", "town", "screenshot", "--game", "1.25"]);
+  assert.deepEqual(timed.advance, { game: 1.25 });
+  assert.ok(new URL(timed.url).searchParams.has("cityTime"));
+  assert.deepEqual(parseCLI(["http://x/", "city", "town", "state", "--wall", "0"]).advance, { wall: 0 });
+  assert.throws(() => parseCLI(["http://x/", "city", "town", "state", "--wall", "1", "--game", "1"]), /either/);
+  assert.throws(() => parseCLI(["http://x/", "city", "town", "state", "--game", "Infinity"]), /seconds/);
   assert.deepEqual(cityQuery(["town@1"], 40), { target: "town@1", query: null });
   assert.deepEqual(cityQuery(["town", "npc", "mona"], 40), { target: "town", query: { what: "npc", limit: 40, ref: "mona" } });
   assert.deepEqual(cityQuery(["town", "entities", "kind=pull", "state=open", "match=flaky test"], 5),
@@ -278,7 +284,7 @@ test("diagnose city and the city WebMCP tools read a lazily loaded city game's s
   // A stand-in for the browser's WebMCP API: records registered tools so the test can call them.
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.webMcpTools = new Map();
     Object.defineProperty(document, "modelContext", { value: { async registerTool(tool) { webMcpTools.set(tool.name, tool); } } });` });
-  await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/verify/fixtures/diagnose/city.html?diagnose` });
+  await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/verify/fixtures/diagnose/city.html?diagnose&cityTime` });
   for (let i = 0; i < 300 && !(await js("document.readyState === 'complete' && !!window.CracktroDeck?.deck()").catch(() => false)); i++) await new Promise(r => setTimeout(r, 30));
   const d = (method, ...args) => js(`CracktroDeck.deck().diagnose().then(d => d.${method}(...${JSON.stringify(args)}))`);
   const tool = (name, input = {}) => js(`webMcpTools.get(${JSON.stringify(name)}).execute(${JSON.stringify(input)}, { signal: new AbortController().signal })`);
@@ -289,11 +295,13 @@ test("diagnose city and the city WebMCP tools read a lazily loaded city game's s
   assert.match((await d("city")).hint, /no repository city/);
 
   // Seeking the city slide loads the engine, mounts the city and registers its read-only WebMCP tools.
-  const shot = await d("city", "town", { what: "screenshot" });
+  const shot = await d("city", "town", { what: "screenshot" }, { wall: 0 });
+  assert.deepEqual([shot.wallTime, shot.time, shot.frame], [0, 0, 0]);
   assert.equal(shot.city, "town");
   assert.match(shot.dataUrl, /^data:image\/png;base64,iVBORw0KGgo/);
   assert.ok(await js("webMcpTools.get('cracktro_city_query').inputSchema.properties.what.enum.includes('screenshot')"));
   const live = await tool("cracktro_city_query", { what: "screenshot", city: "town" });
+  assert.equal(live.frame, 0);
   assert.match(live.dataUrl, /^data:image\/png;base64,iVBORw0KGgo/);
   const town = await d("city", "town");
   assert.match(town.address, /^town@0/);
@@ -310,8 +318,21 @@ test("diagnose city and the city WebMCP tools read a lazily loaded city game's s
   assert.deepEqual((await d("city", "town@1", { what: "entities", kind: "issue" })).items.map(e => [e.id, e.ref, e.state]), [["issue-1", "#1", "closed"]]);
 
   // The planted script error reaches errors, the NPC and the event log, through WebMCP as well.
-  let errors;
-  for (let i = 0; i < 100 && !(errors = await tool("cracktro_city_query", { what: "errors" })).total; i++) await new Promise(r => setTimeout(r, 50));
+  assert.equal((await tool("cracktro_city_query", { what: "errors" })).total, 0);
+  await assert.rejects(d("city", null, null, { wall: 1, game: 2 }), /exactly one/);
+  await assert.rejects(d("city", null, null, { game: -1 }), /seconds/);
+  const partial = await d("city", null, { what: "state" }, { wall: 0.01 });
+  assert.deepEqual([partial.wallTime, partial.frame], [0.01, 0]);
+  const early = await d("city", null, { what: "state" }, { wall: 0.09 });
+  assert.deepEqual([early.wallTime, early.frame, early.errors], [0.1, 3, 0]);
+  const later = await d("city", null, { what: "screenshot" }, { game: 2 });
+  assert.deepEqual([later.wallTime, later.time, later.frame], [2.1, 2.1, 63]);
+  assert.ok(await js(`(() => {
+    const shot = () => CracktroCity.query("town", "screenshot").dataUrl;
+    const first = shot();
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(first === shot()))));
+  })()`));
+  const errors = await tool("cracktro_city_query", { what: "errors" });
   assert.deepEqual(errors.items.map(e => [e.id, e.script, e.message]), [["ducky", "clumsy", "dropped the build"]]);
   const ducky = await tool("cracktro_city_query", { what: "npc", ref: "ducky", city: "town" });
   assert.deepEqual([ducky.script, ducky.avatar, ducky.error, ducky.visits], ["clumsy", "ducky", "dropped the build", ["issue-1"]]);
@@ -323,5 +344,30 @@ test("diagnose city and the city WebMCP tools read a lazily loaded city game's s
   assert.ok(state.queries.includes("events"));
   await assert.rejects(tool("cracktro_city_query", { what: "nothing" }), /what must be one of/);
   await assert.rejects(tool("cracktro_city_query", { what: "entity", ref: "#99" }), /no building or person #99/);
+  assert.deepEqual(await js(`(() => {
+    const C = CracktroCity, box = document.createElement("div"), url = location.href;
+    document.body.append(box);
+    const check = (search, options = {}) => {
+      history.replaceState(null, "", search);
+      const v = C.view(box, { name: "test" }, { id: "probe", paused: true, ...options });
+      try {
+        const wall = C.advanceTime("probe", { wall: 2 });
+        const game = C.advanceTime("probe", { game: 1 });
+        return [wall.wallTime, wall.frame, game.frame];
+      } catch (e) {
+        if (!e.message.includes("time travel requires")) throw e;
+        return false;
+      } finally { v.destroy(); }
+    };
+    const results = [check("?cityTime"), check("?diagnose"), check("?debug&cityTime"),
+      check("?diagnose&cityTime&room"), check("?diagnose&cityTime", { playlist: {} })];
+    const room = window.CracktroRoom;
+    window.CracktroRoom = { status: () => "connecting" };
+    results.push(check("?diagnose&cityTime"));
+    window.CracktroRoom = room;
+    history.replaceState(null, "", url);
+    box.remove();
+    return results;
+  })()`), [false, false, [2, 0, 30], false, false, false]);
   await assert.rejects(d("city", "intro", { what: "npcs" }).then(r => { if (!r.cities?.length) throw new Error(r.hint); }), /no live city on slide intro/);
 });
