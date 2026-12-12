@@ -399,10 +399,15 @@ the deck's private presenter window. It is silent while the viewer is parked
 (`cancel()`), and pausing the simulation holds the music while interaction cues
 still play.
 
-The **tune** is composed bar by bar from a seed: a pad on the progression's
-chords, a bass line, an eighth-note arpeggio whose motif changes every two
-phrases, a bell lead, and kick, hat and snare. It never repeats one loop. The
-city's mood drives it. Running agents, runs and queued work raise its
+The **tune** is composed bar by bar from a seed: a pad that holds the
+progression's chords, a bass line on their roots and fifths, an eighth-note
+arpeggio whose motif changes every two phrases, a bell lead, and kick, hat and
+snare. It never repeats one loop, and it stays in harmony: every pitched note is
+a tone of the bar's chord, chords are voiced close together so tones shared by
+neighboring chords hold still, a diminished chord drops its tritone, and the
+kick is tuned to the key. It is a quiet bed under the cues, and the pad
+crossfades between chords instead of swelling. The city's mood drives it.
+Running agents, runs and queued work raise its
 intensity, which brings in layers at their `from` threshold. Failing runs or a
 broken AI Credits budget switch the scale to `tense`.
 
@@ -449,7 +454,7 @@ CracktroCity.slide({ id: "city", data, sound: {
 | `volume` | Master volume, 0-1 (default 0.5) |
 | `music.tempo`, `music.key` | Beats per minute (40-200) and the root as a MIDI note (default 96 and 57, A) |
 | `music.scale`, `music.tense` | Calm and tense scales: `major`, `minor`, `dorian`, `mixolydian`, `lydian`, `phrygian`, `pentatonic`, `minorPentatonic` |
-| `music.progression` | Chord roots as scale degrees, one per bar (default `[0, 5, 3, 4]`) |
+| `music.progression` | Chord roots as scale degrees, one per bar (default `[0, 3, 6, 4]`: Am, D, G, Em in A dorian) |
 | `music.seed` | Number or text; the same seed replays the same tune |
 | `music.layers.<name>` | `pad`, `bass`, `arp`, `lead`, `kick`, `hat` or `snare`: `{ vol, from }`, where `from` is the intensity (0-1) at which it joins |
 | `cues["type"]` | A cue, or a list of cues where the first whose `when` matches plays |

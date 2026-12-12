@@ -61,6 +61,24 @@ test("composeBar plays an endless, seeded tune that develops and follows the moo
   assert.notDeepEqual(notes(true), notes(false), "a failing city turns the harmony minor");
 });
 
+test("composeBar harmonizes every pitched layer with the bar's chord and keeps the bed quiet", () => {
+  const pitched = new Set(["pad", "bass", "arp", "lead"]);
+  for (const music of [C.defineSound().music, C.defineSound({ music: { scale: "major", progression: [0, 6, 3, 4] } }).music]) {
+    for (const tense of [false, true]) for (let bar = 0; bar < 16; bar++) {
+      const events = C.composeBar(music, bar, { intensity: 1, tense });
+      const pad = events.filter(e => e.layer === "pad"), root = events.find(e => e.layer === "bass").midi;
+      const tones = new Set(pad.map(e => e.midi % 12));
+      for (const e of events) if (pitched.has(e.layer)) assert.ok(tones.has(e.midi % 12), `bar ${bar} ${e.layer} ${e.midi} is a chord tone`);
+      for (const e of pad) assert.notEqual((((e.midi - root) % 12) + 12) % 12, 6, `bar ${bar} holds no tritone over the bass`);
+      assert.ok(Math.max(...pad.map(e => e.midi)) - Math.min(...pad.map(e => e.midi)) < 12, "the chord is voiced close");
+      assert.ok(pad.reduce((sum, e) => sum + e.vol, 0) <= music.layers.pad.vol + 1e-9, "the pad's notes share the layer's volume");
+    }
+  }
+  const a = C.composeBar(C.defineSound().music, 0).filter(e => e.layer === "pad").map(e => e.midi);
+  const b = C.composeBar(C.defineSound().music, 1).filter(e => e.layer === "pad").map(e => e.midi);
+  assert.ok(a.filter(m => b.includes(m)).length >= 1, "neighboring chords hold a common tone");
+});
+
 test("cueEvents picks the first matching cue and raises the pitch of bigger values", () => {
   const s = C.defineSound();
   const top = detail => Math.max(...C.cueEvents(s, "economy:value", detail).events.map(e => e.midi));
