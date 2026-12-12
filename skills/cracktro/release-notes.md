@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.4.0
+
 ### City maps reserve `d` for the dependency district
 
 **What broke and who is affected:** the city now draws `dependencies` as
