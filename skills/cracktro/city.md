@@ -129,7 +129,12 @@ agentic workflows without one) or the repository (people).
 The tooltip and building list show each item's reference, and the tooltip ends
 with where the item leads on GitHub. The toolbar links to the selected item on
 GitHub, or to the repository when nothing is selected, and `O` opens the
-selection in a new tab. The crafting table hides the toolbar, so its header
+selection in a new tab. With a mouse, the map is a link to the item under the
+pointer, so it behaves like any link in the browser: ⌘-click (macOS) or
+Ctrl-click opens the item in a new tab, Shift-click in a new window,
+middle-click in a new tab, the context menu can copy or open its address, and
+the status bar shows it. A plain click still selects, and a drag never follows
+the link. Touch only selects. The crafting table hides the toolbar, so its header
 links the factory or run it edits. Pass `links: false` to the viewer to hide
 the links.
 
@@ -1301,7 +1306,7 @@ CommonJS with relative `require`s only:
   Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback, the GitHub link and `O` key, the `M` sound key and following the
+  fallback, the GitHub link, `O` key and modified clicks, the `M` sound key and following the
   deck's sound, a server in a Web Worker driving a viewer through a client, a
   game file running in that worker, and a history playlist slide replaying and
   reporting a failed load.
