@@ -43,7 +43,7 @@ function view(container, input, options = {}) {
   // options.live: a for-real client (see real.js) whose repository state the city follows; writes go to GitHub.
   const live = options.live ?? null;
   if (live && (options.world != null || typeof live.act !== "function" || typeof live.on !== "function" || !live.data)) fail("options.live must be a connected for-real client with data (await client.ready) and no options.world");
-  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), live ? { live: true } : undefined);
+  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), { live: !!live, lots: options.lots });
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
@@ -1470,8 +1470,8 @@ function view(container, input, options = {}) {
     const at = live.updated ? new Date(live.updated) : null;
     const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
     const canWrite = live.mode === "write";
-    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
-    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : live.anonymous ? "public \u00B7 read only" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${live.anonymous ? " anonymously, read only" : ""}${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
     liveChip.classList.toggle("ccity-live-error", !!live.error);
   }
   let liveVersion = live?.version;

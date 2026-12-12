@@ -734,3 +734,175 @@ test("the issue tool prefills a permit from its target and links GitHub's new is
     "https://github.com/octo-org/engine/issues/new?title=Fix%20CI%20%26%20more&labels=bug%2Cgood%20first%20issue&body=Related%20to%20https%3A%2F%2Fgithub.com%2Focto-org%2Fengine%2Factions%2Fruns%2F7");
   assert.equal(I.newIssueUrl(C.normalize(state({ host: false })), { title: "x" }), "", "no link without a repository host");
 });
+
+// A minimal in-memory IndexedDB factory: open/upgrade, one object store, get/put/delete/clear and databases().
+const fakeIndexedDB = () => {
+  const dbs = new Map(), later = fn => setTimeout(fn, 0);
+  const request = (run, tx) => { const r = {}; later(() => { try { r.result = run(); r.onsuccess?.(); } catch (e) { r.error = e; r.onerror?.(); } tx?.done(); }); return r; };
+  return {
+    dbs,
+    databases: async () => [...dbs.keys()].map(name => ({ name, version: 1 })),
+    open(name) {
+      const r = {};
+      later(() => {
+        const fresh = !dbs.has(name), stores = dbs.get(name) || new Map();
+        dbs.set(name, stores);
+        r.result = {
+          objectStoreNames: { contains: s => stores.has(s) },
+          createObjectStore: s => stores.set(s, new Map()),
+          close() {},
+          transaction(s, mode) {
+            const data = stores.get(s), tx = { done: () => later(() => tx.oncomplete?.()) };
+            const clone = v => (v === undefined ? undefined : structuredClone(v));
+            tx.objectStore = () => ({
+              get: k => request(() => clone(data.get(k)), tx),
+              put: (v, k) => request(() => { if (mode !== "readwrite") throw new Error("read only"); data.set(k, clone(v)); return k; }, tx),
+              delete: k => request(() => { data.delete(k); }, tx),
+              clear: () => request(() => { data.clear(); }, tx),
+            });
+            return tx;
+          },
+        };
+        if (fresh) r.onupgradeneeded?.();
+        r.onsuccess?.();
+      });
+      return r;
+    },
+  };
+};
+
+test("openSaved keeps a repository's city in an IndexedDB database named after it, and listSaved finds it", async () => {
+  const indexedDB = fakeIndexedDB();
+  assert.equal(C.dbName("octo/city"), "octo/city/cracktro-city");
+  assert.throws(() => C.dbName(""), /repository name/);
+  assert.equal(await C.openSaved("octo/city", { indexedDB: null }), null, "no IndexedDB: no saved city");
+  const db = await C.openSaved("octo/city", { indexedDB });
+  assert.equal(db.name, "octo/city/cracktro-city");
+  assert.equal(await db.get("state"), null);
+  await db.put("state", { data: { name: "octo/city" }, n: 1 });
+  assert.deepEqual(await db.get("state"), { data: { name: "octo/city" }, n: 1 });
+  await (await C.openSaved("synthetic/empty", { indexedDB })).put("state", {});
+  indexedDB.dbs.set("unrelated", new Map());
+  assert.deepEqual(await C.listSaved({ indexedDB }), ["octo/city", "synthetic/empty"], "only cities, by repository name");
+  await db.clear();
+  assert.equal(await db.get("state"), null, "clear forgets the city");
+});
+
+test("a synthetic city round-trips through its save: state, lots and the player's chosen lots", async () => {
+  const P = require("../engine/city/picker.js");
+  const empty = C.emptyCity();
+  assert.equal(empty.name, "synthetic/empty");
+  assert.equal(C.normalize(empty).entities.filter(e => e.kind !== "hall").length, 0, "the empty city has nothing but the town hall");
+  // p1 stands on a lot far from its district, as when a player built it there.
+  const far = { bx: 5, bz: -4, slot: 2 };
+  const world = C.createWorld(state(), { seed: "s" }, { lots: { p1: far, nope: far, i1: null } });
+  assert.deepEqual(C.lotsOf(world.plan).p1, far, "options.lots places a building on its saved lot");
+  assert.notDeepEqual(C.lotsOf(C.createWorld(state(), { seed: "s" }).plan).p1, far, "zoning alone puts it elsewhere");
+  assert.equal(C.lotsOf(world.plan).branch, undefined, "the town hall has no lot to save");
+  const save = P.saveOf(world);
+  assert.equal(P.loadOf(save), save);
+  assert.equal(P.loadOf({ data: {} }), null, "another format is not a save");
+  const restored = C.createWorld(JSON.parse(JSON.stringify(save.data)), { seed: "s" }, { lots: JSON.parse(JSON.stringify(save.lots)) });
+  assert.deepEqual(C.lotsOf(restored.plan), C.lotsOf(world.plan), "every building reopens on its lot");
+  const entities = w => w.model.entities.map(e => [e.kind, e.id, e.state, e.label]);
+  assert.deepEqual(entities(restored), entities(world), "and every building comes back as it was");
+
+  const db = await C.openSaved("octo-org/engine", { indexedDB: fakeIndexedDB() });
+  const timer = { setTimeout: () => 1, clearTimeout() {} };
+  const saver = P.autosave(world, db, { timer });
+  await saver.flush();
+  assert.equal(await db.get("state"), null, "nothing changed since the city opened: nothing to save");
+  const now = C.toState(world.model);
+  world.update({ ...now, issues: [...now.issues, { id: "i9", title: "New" }] });
+  await saver.flush();
+  const saved = await db.get("state");
+  assert.equal(saved.format, P.FORMAT);
+  assert.deepEqual(saved.data.issues.map(i => i.id), ["i1", "i2", "i3", "i9"]);
+  assert.deepEqual(saved.lots.p1, far);
+  saver.stop();
+});
+
+const restRepo = {
+  full_name: "octo/pub", html_url: "https://github.com/octo/pub", default_branch: "main", owner: { login: "octo" },
+};
+const restPoll = () => ({
+  repo: restRepo,
+  issues: [
+    { number: 1, title: "Open bug", state: "open", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-02T00:00:00Z", labels: [{ name: "bug" }], assignees: [{ login: "Copilot" }], user: { login: "alice" }, author_association: "NONE", html_url: "https://github.com/octo/pub/issues/1" },
+    { number: 2, title: "A pull request in the issues list", state: "open", pull_request: {}, created_at: "2026-01-01T00:00:00Z" },
+    { number: 3, title: "Done", state: "closed", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-03T00:00:00Z", labels: [], assignees: [], user: { login: "octo" }, author_association: "OWNER" },
+  ],
+  pulls: [
+    { number: 4, title: "Fix the bug", state: "open", draft: false, body: "Fixes #1", head: { ref: "fix" }, user: { login: "octo" }, author_association: "OWNER", updated_at: "2026-01-04T00:00:00Z", html_url: "https://github.com/octo/pub/pull/4" },
+    { number: 5, title: "Shipped", state: "closed", merged_at: "2026-01-05T00:00:00Z", user: { login: "dependabot[bot]" }, updated_at: "2026-01-05T00:00:00Z" },
+    { number: 6, title: "WIP", state: "open", draft: true, user: { login: "bob" }, author_association: "CONTRIBUTOR", updated_at: "2026-01-06T00:00:00Z" },
+  ],
+  workflows: [{ id: 10, name: "CI", path: ".github/workflows/ci.yml", state: "active" }, { id: 11, name: "Triage", path: ".github/workflows/triage.lock.yml", state: "active" }],
+  runs: [
+    { id: 100, workflow_id: 10, name: "CI", status: "completed", conclusion: "failure", head_branch: "main", updated_at: "2026-01-06T00:00:00Z" },
+    { id: 99, workflow_id: 10, name: "CI", status: "completed", conclusion: "success", head_branch: "main" },
+    { id: 101, workflow_id: 11, name: "Triage", status: "in_progress", head_branch: "main" },
+  ],
+});
+
+test("fromRest maps an anonymous REST poll to city data without logins", () => {
+  const d = C.fromRest(restPoll());
+  assert.equal(d.name, "octo/pub");
+  assert.deepEqual(d.branch, { name: "main", status: "failure", url: "https://github.com/octo/pub/tree/main" }, "the default branch's newest CI run sets the hall");
+  assert.deepEqual(d.issues.map(i => [i.id, i.state, i.assignee ?? ""]), [["issue-1", "open", "copilot"], ["issue-3", "closed", ""]], "pull requests leave the issues list");
+  assert.deepEqual(d.pulls.map(p => [p.id, p.state, p.author ?? "", p.closes ?? "", p.review ?? ""]),
+    [["pull-4", "open", "mona", "issue-1", "pending"], ["pull-5", "merged", "", "", "approved"], ["pull-6", "draft", "ducky", "", ""]]);
+  assert.deepEqual(d.runs.map(r => [r.id, r.status, r.for]), [["run-100", "failure", "branch"]], "each workflow's newest run");
+  assert.deepEqual(d.agents.map(a => [a.id, a.name, a.status]), [["agent-11", "Triage", "running"]], "gh-aw lock files are agent factories");
+  assert.ok(!JSON.stringify(d).match(/alice|bob|"octo"/), "no logins reach the data");
+  assert.equal(C.normalize(d).entities.length > 5, true);
+  assert.equal(C.parseRepo("https://github.com/octo/pub.git"), "octo/pub");
+  assert.equal(C.parseRepo(" octo/pub/ "), "octo/pub");
+  assert.throws(() => C.parseRepo("octo"), /owner\/name/);
+  assert.throws(() => C.parseRepo("../etc/passwd"), /owner\/name/);
+});
+
+test("publicRepo follows a public repository anonymously, read only, from its saved snapshot first", async () => {
+  const raw = restPoll(), calls = [];
+  let limited = false;
+  const fetch = async (url, init) => {
+    calls.push(url);
+    assert.equal(init.credentials, "omit");
+    assert.equal(init.headers.Authorization, undefined, "no token");
+    if (limited) return { ok: false, status: 403, headers: { get: k => ({ "x-ratelimit-remaining": "0", "x-ratelimit-reset": "0" })[k] ?? null }, json: async () => ({}) };
+    const path = url.replace("https://api.github.com/repos/octo/pub", "").split("?")[0];
+    const body = { "": raw.repo, "/issues": raw.issues, "/pulls": raw.pulls, "/actions/workflows": { workflows: raw.workflows }, "/actions/runs": { workflow_runs: raw.runs } }[path];
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => body };
+  };
+  let clock = 1_000_000;
+  const now = () => clock, timer = { setTimeout: () => 1, clearTimeout() {} };
+  const store = await C.openSaved("octo/pub", { indexedDB: fakeIndexedDB() });
+  const client = C.publicRepo("octo/pub", { fetch, store, now, timer });
+  assert.equal(client.mode, "read");
+  assert.equal(client.anonymous, true);
+  await assert.rejects(client.act({ type: "merge", id: "pull-4" }), /read only/);
+  client.start();
+  await client.ready;
+  await client.refresh();
+  assert.equal(client.data.name, "octo/pub");
+  assert.equal(calls.length, 5, "one poll is five requests, and a refresh during it joins it");
+  client.stop();
+  assert.equal((await store.get("github")).data.name, "octo/pub", "the snapshot is saved");
+
+  // A second visit within the interval opens the saved snapshot without asking GitHub.
+  calls.length = 0;
+  const again = C.publicRepo("octo/pub", { fetch, store, now, timer });
+  again.start();
+  await again.ready;
+  await again.refresh(false);
+  assert.equal(again.data.name, "octo/pub");
+  assert.equal(calls.length, 0, "a fresh snapshot costs no request");
+
+  // Once the anonymous rate limit is used up, the city keeps the snapshot and says why.
+  clock += 3_600_000; limited = true;
+  await again.refresh();
+  assert.match(again.error, /rate limit/);
+  assert.equal(again.data.name, "octo/pub");
+  again.stop();
+  assert.throws(() => C.publicRepo("not a repo", { fetch }), /owner\/name/);
+});
