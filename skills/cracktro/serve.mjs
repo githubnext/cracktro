@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
 import { open, readFile, realpath, stat } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
 import { ghLookup } from "./room/github.mjs";
@@ -24,6 +24,7 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
   --serve <directory>  Preview root (requires a deck directory; default: deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
   --help               Show help without starting a server
+  --city               Play a simulated city without a deck (optional ?config= JSON; see city.md)
 
 Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on loopback.
   --room               Start the participant listener and the presenter room API
@@ -67,7 +68,7 @@ export function parseCLI(args) {
       dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" },
       room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
       "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" },
-      "city-read": { type: "boolean" }, "city-write": { type: "boolean" }, "city-repo": { type: "string" }, "city-interval": { type: "string" },
+      city: { type: "boolean" }, "city-read": { type: "boolean" }, "city-write": { type: "boolean" }, "city-repo": { type: "string" }, "city-interval": { type: "string" },
     },
   });
   if (values.help) return { help: true };
@@ -85,6 +86,7 @@ export function parseCLI(args) {
     max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
   } : undefined;
   const cityFlags = Object.keys(values).filter(k => k.startsWith("city-"));
+  if (values.city && (dir !== undefined || room || cityFlags.length)) throw new Error("--city cannot be combined with a deck, --room or live city flags");
   const cityMode = values["city-write"] ? "write" : values["city-read"] ? "read" : null;
   if (cityFlags.length && !cityMode) throw new Error(`--${cityFlags[0]} requires --city-read or --city-write`);
   if (cityMode && room) throw new Error(`--city-${cityMode} is single player only; drop --room`);
@@ -92,6 +94,7 @@ export function parseCLI(args) {
   if (cityMode && !(Number.isFinite(interval) && interval >= 5 && interval <= 3600)) throw new Error("--city-interval must be a number of seconds from 5 to 3600");
   const city = cityMode ? { mode: cityMode, repo: values["city-repo"], interval: interval * 1000 } : undefined;
   const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) };
+  if (values.city) return { ...options, standaloneCity: true };
   return room ? { ...options, room } : city ? { ...options, city } : options;
 }
 
@@ -102,8 +105,13 @@ export function parseCLI(args) {
 // With `city` ({ mode: "read" | "write", repo, interval, run }, see city/real.mjs createRealCity), polls the repository
 // (default: the one checked out in cwd) with gh and serves the for-real city API under /.cracktro/city/api/; the result
 // then includes `city` and `cityUrl`, the preview URL carrying the city token. Single player: not with `room`.
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, city: cityOptions } = {}) {
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, city: cityOptions, standaloneCity = false } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
+  if (standaloneCity) {
+    if (dir !== undefined || serveDir !== undefined || roomOptions || cityOptions) throw new Error("--city requires a standalone simulation");
+    serveDir = fileURLToPath(new URL(".", import.meta.url));
+    dir = join(serveDir, "city/play");
+  }
   if (cityOptions && roomOptions) throw new Error(`--city-${cityOptions.mode === "write" ? "write" : "read"} is single player only; drop --room`);
   // Only the checkout the preview runs in names the repository, so writes never land in the skill's own repository.
   let live = null;

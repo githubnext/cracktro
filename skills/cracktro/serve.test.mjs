@@ -28,6 +28,19 @@ test("server CLI accepts one positional directory as --dir and rejects ambiguous
   assert.throws(() => parseCLI(["--room", "--room-cert", "c.pem"]), /--room-cert and --room-key must be used together/);
 });
 
+test("--city serves a standalone simulation outside any deck layout", async t => {
+  const { url } = await preview(t, { ...parseCLI(["--city"]), cwd: tmpdir() });
+  assert.match(await (await fetch(url)).text(), /Capture City trace/);
+  for (const path of ["play.js", "../../engine/runtime.js", "../../engine/city.js"]) {
+    const response = await fetch(new URL(path, url));
+    assert.equal(response.status, 200);
+    await response.body.cancel();
+  }
+  for (const flag of ["deck", "--room", "--city-read", "--city-write"]) {
+    assert.throws(() => parseCLI(["--city", flag]), /--city cannot be combined/);
+  }
+});
+
 test("city flags pick read or write mode, are single player only and validate the poll interval", () => {
   assert.deepEqual(parseCLI(["--city-read"]).city, { mode: "read", repo: undefined, interval: 30000 });
   assert.deepEqual(parseCLI(["--city-read", "--city-write", "--city-repo", "octo/city", "--city-interval", "10"]).city, { mode: "write", repo: "octo/city", interval: 10000 });
