@@ -4,7 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
-import { compact, HELP, parseCLI } from "./diagnose.mjs";
+import { cityQuery, compact, HELP, parseCLI } from "./diagnose.mjs";
 
 const SKILL = fileURLToPath(new URL("..", import.meta.url));
 
@@ -20,6 +20,14 @@ test("diagnose CLI parses commands, arity and options without a browser", () => 
   assert.throws(() => parseCLI(["ftp://x/", "list"]), /http:, https: or file:/);
   assert.throws(() => parseCLI(["http://x/", "list", "--samples", "x"]), /non-negative/);
   assert.equal(compact({ a: 1, b: null, c: undefined, d: [null, 2] }), '{"a":1,"d":[null,2]}');
+  assert.deepEqual(parseCLI(["http://x/", "city"]).args, []);
+  assert.deepEqual(cityQuery(["town@1"], 40), { target: "town@1", query: null });
+  assert.deepEqual(cityQuery(["town", "npc", "mona"], 40), { target: "town", query: { what: "npc", limit: 40, ref: "mona" } });
+  assert.deepEqual(cityQuery(["town", "entities", "kind=pull", "state=open", "match=flaky test"], 5),
+    { target: "town", query: { what: "entities", limit: 5, kind: "pull", state: "open", match: "flaky test" } });
+  assert.throws(() => parseCLI(["http://x/", "city", "town", "npcs", "colour=red"]), /unknown filter colour=/);
+  assert.throws(() => parseCLI(["http://x/", "city", "town", "kind=pull"]), /name the query/);
+  assert.throws(() => parseCLI(["http://x/", "city", "town", "npc", "a", "b"]), /unexpected argument "b"/);
 });
 
 test("addresses parse and format round-trip", () => {
@@ -247,4 +255,67 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   await js('document.querySelector(".bh .kicker").style.cssText = "position:relative;top:80px"');
   const collision = await d("scan", "your-story", { samples: 1 });
   assert.ok(collision.findings.some(f => f.kind === "overlap" && f.element.includes("kicker")), "an actual kicker/title collision remains detectable");
+});
+
+test("diagnose city and the city WebMCP tools read a lazily loaded city game's state", {
+  skip: !chrome && "Chrome/Chromium is not installed",
+  timeout: 120000,
+}, async t => {
+  const server = await serve(SKILL);
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const browser = launch(chrome, ["--force-prefers-no-reduced-motion"]);
+  t.after(() => browser.close());
+  const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+  const send = (method, params) => browser.send(method, params, sessionId);
+  const js = async expression => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+    return result.value;
+  };
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  // A stand-in for the browser's WebMCP API: records registered tools so the test can call them.
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.webMcpTools = new Map();
+    Object.defineProperty(document, "modelContext", { value: { async registerTool(tool) { webMcpTools.set(tool.name, tool); } } });` });
+  await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/verify/fixtures/diagnose/city.html?diagnose` });
+  for (let i = 0; i < 300 && !(await js("document.readyState === 'complete' && !!window.CracktroDeck?.deck()").catch(() => false)); i++) await new Promise(r => setTimeout(r, 30));
+  const d = (method, ...args) => js(`CracktroDeck.deck().diagnose().then(d => d.${method}(...${JSON.stringify(args)}))`);
+  const tool = (name, input = {}) => js(`webMcpTools.get(${JSON.stringify(name)}).execute(${JSON.stringify(input)}, { signal: new AbortController().signal })`);
+  const tools = () => js("[...webMcpTools.keys()].filter(n => n.startsWith('cracktro_city_'))");
+
+  // Before the city slide, engine/city.js is not loaded: no city tools, and diagnose says what to do.
+  assert.deepEqual(await tools(), []);
+  assert.match((await d("city")).hint, /no repository city/);
+
+  // Seeking the city slide loads the engine, mounts the city and registers its read-only WebMCP tools.
+  const town = await d("city", "town");
+  assert.match(town.address, /^town@0/);
+  assert.deepEqual(town.cities.map(c => [c.id, c.slide, c.repo, c.game, c.npcs, c.entities]), [["town", "town", "octo-org/fixture-city", "fixture", 2, 3]]);
+  assert.equal(town.cities[0].vitals.openPulls, 1);
+  assert.deepEqual(await tools(), ["cracktro_city_state", "cracktro_city_query"]);
+  assert.ok(await js("[...webMcpTools.values()].filter(t => t.name.startsWith('cracktro_city_')).every(t => t.annotations.readOnlyHint && t.annotations.untrustedContentHint)"));
+  assert.deepEqual((await d("snapshot", "town")).cities.map(c => [c.id, c.game, c.npcs]), [["town", "fixture", 2]]);
+
+  // Queries at a step address read the game after that step.
+  const merged = await d("city", "town@1", { what: "entity", ref: "#2" });
+  assert.match(merged.address, /^town@1/);
+  assert.deepEqual([merged.city, merged.id, merged.kind, merged.state, merged.closes, merged.stack.feature], ["town", "pull-2", "pull", "merged", "issue-1", ""]);
+  assert.deepEqual((await d("city", "town@1", { what: "entities", kind: "issue" })).items.map(e => [e.id, e.ref, e.state]), [["issue-1", "#1", "closed"]]);
+
+  // The planted script error reaches errors, the NPC and the event log, through WebMCP as well.
+  let errors;
+  for (let i = 0; i < 100 && !(errors = await tool("cracktro_city_query", { what: "errors" })).total; i++) await new Promise(r => setTimeout(r, 50));
+  assert.deepEqual(errors.items.map(e => [e.id, e.script, e.message]), [["ducky", "clumsy", "dropped the build"]]);
+  const ducky = await tool("cracktro_city_query", { what: "npc", ref: "ducky", city: "town" });
+  assert.deepEqual([ducky.script, ducky.avatar, ducky.error, ducky.visits], ["clumsy", "ducky", "dropped the build", ["issue-1"]]);
+  assert.deepEqual((await tool("cracktro_city_query", { what: "npcs", state: "error" })).items.map(n => n.id), ["ducky"]);
+  const events = await tool("cracktro_city_query", { what: "events", type: "npc:" });
+  assert.ok(events.items.some(e => e.type === "npc:error" && e.id === "ducky" && e.message === "dropped the build"), JSON.stringify(events.items));
+  const state = await tool("cracktro_city_state");
+  assert.deepEqual(state.cities.map(c => [c.id, c.errors]), [["town", 1]]);
+  assert.ok(state.queries.includes("events"));
+  await assert.rejects(tool("cracktro_city_query", { what: "nothing" }), /what must be one of/);
+  await assert.rejects(tool("cracktro_city_query", { what: "entity", ref: "#99" }), /no building or person #99/);
+  await assert.rejects(d("city", "intro", { what: "npcs" }).then(r => { if (!r.cities?.length) throw new Error(r.hint); }), /no live city on slide intro/);
 });

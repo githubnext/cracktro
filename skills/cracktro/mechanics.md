@@ -737,6 +737,8 @@ presenter windows, and browsers without the API do not register tools.
 | `cracktro_navigate` | Use `next`, `previous`, `step_forward`, `step_backward`, or `jump` with a `slideId`. Steps behave like stage arrow keys; skipping steps uses normal stage or reading-view navigation. Jumping outside a tour leaves it. |
 | `cracktro_set_tour` | Start a tour by `name` or pass `null` to clear the filter. |
 | `cracktro_set_mode` | Switch `mode` to `stage` or `reading` without saving a preference. |
+| `cracktro_city_state` | Read every live [repository city](city.md#debugging): game, seed, clock, entity and NPC counts, NPC script errors, vital signs, selection and camera. Registered when the deck loads the city engine. |
+| `cracktro_city_query` | Query one city's game by `what` (`state`, `npcs`, `npc`, `entities`, `entity`, `events`, `errors`, `economy`), with optional `city`, `ref`, `kind`, `state`, `script`, `type`, `match` and `limit` filters. Read-only. |
 | `cracktro_set_captions` | Set `enabled` to turn stage captions on or off. Turning them on starts auto-advancing kiosk mode; turning them off does not stop it. Reading view already includes any authored captions. |
 
 Mutation tools return the settled deck state. While a dialog, export, or
