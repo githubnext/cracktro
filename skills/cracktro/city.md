@@ -307,11 +307,11 @@ catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
 
 Players build the way a city builder places a zone:
 
-1. Hover an empty lot: it lights up and the cursor becomes a pointer. Lots in
-   the issues district take issues, lots in the agentic workflows district take
-   agent factories, and open ground takes either. Streets, the town hall,
-   terrain, pinned blocks and pull request or Actions blocks are not
-   buildable.
+1. Hover an empty lot: it lights up and the cursor becomes a pointer. Any
+   free lot takes an issue or an agent factory, whatever its district: issues,
+   pull requests, Actions, agents or open ground. The build menu names the
+   lot's district, which keeps its name. Streets, the town hall, terrain and
+   pinned blocks are not buildable.
 2. Click it (or press `B` for the free lot nearest the view's centre). A build
    menu offers **Issue** (**Issue about <name>** when a building is selected)
    and **Agentic workflow**. Arrow keys move through it and `Escape` closes it.
@@ -335,8 +335,8 @@ GitHub's new issue page prefilled with the same title, labels and a
 (`mona`, `ducky`) or an engine id, and `about` is a building id or GitHub
 reference. Filed issues survive later `update(data)` calls that omit them. A
 connected client replica has no `fileIssue`, so its build menu has no issue.
-A lot that is taken or outside the building's district by the time it is built
-is ignored, and the building goes to its district as usual.
+A lot that is taken by the time it is built is ignored, and the building goes
+to its district as usual.
 
 ## Sound
 
@@ -462,7 +462,8 @@ call `attach(world)` and then `active(true)`.
     it for a general issue). `closeIssue()` closes the build menu and the
     permit, and `filingIssue()` reports whether the permit is open.
   - `lotAt(x, y)` returns the free lot under a canvas point (`{ bx, bz, slot,
-    x, z, kinds }`) or `null`; `buildMenu(lot)` opens the build menu on it
+    x, z, kinds, district }`, where `district` is the block's district kind or
+    `null` on open ground) or `null`; `buildMenu(lot)` opens the build menu on it
     (default: the free lot nearest the view's centre) and returns whether it
     opened.
 
