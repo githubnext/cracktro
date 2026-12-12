@@ -67,13 +67,13 @@ const SIGNS = {
 // Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
 const TRIGGERS = {
   issues: ["Issue opened", "issue-opened", "open"], pull_request: ["Pull request opened", "git-pull-request", "open"],
-  issue_comment: ["Comment added", "comment", "info"], schedule: ["Schedule", "clock", "run"],
+  issue_comment: ["Comment added", "comment", "info"], schedule: ["Daily schedule", "clock", "run"],
   workflow_dispatch: ["Manual run", "play", "agent"], push: ["Push to branch", "repo-push", "done"],
 };
 const TOOLS = {
   github: ["GitHub", "workflow", "idle"], edit: ["Edit files", "pencil", "idle"], bash: ["Bash", "terminal", "idle"],
   "web-fetch": ["Web fetch", "globe", "idle"], "web-search": ["Web search", "search", "idle"],
-  "cache-memory": ["Memory", "database", "info"],
+  "cache-memory": ["Cache memory", "database", "info"],
 };
 const OUTPUTS = {
   "create-issue": ["Create issue", "issue-opened", "open"], "add-comment": ["Add comment", "comment", "info"],
@@ -91,8 +91,8 @@ module.exports = {
 
 defs["./editor.js"] = function (module, exports, require) {
 // The agent factory editor, a crafting table in the GitHub / Cracktro style: Octicon blocks from an inventory go into
-// a shapeless 3x3 crafting grid (one trigger, tools, ingredients such as the prompt book, safe outputs) and craft
-// the agent factory in the result slot. Every change edits the world's workflow spec live.
+// a shapeless 3x3 crafting grid (one on: trigger, tools:, the markdown body prompt, safe-outputs:) and craft the
+// agent factory in the result slot. Labels use the gh-aw frontmatter keys. Every change edits the workflow live.
 "use strict";
 
 const { TRIGGERS, TOOLS, OUTPUTS, ENGINE_NAMES } = require("./catalog.js");
@@ -101,14 +101,16 @@ const { toMarkdown } = require("./workflow.js");
 const GRID = 9;
 // Ingredients that shape the agent's body rather than its tools; richer ones (RAG, skills...) join here later.
 const INGREDIENTS = { prompt: ["Prompt", "book", "done"] };
+// Each group is [prefix, gh-aw section, description, blocks, octicon]; the section is the frontmatter key (the
+// prompt is the markdown body below the frontmatter) and block ids are the keys inside it.
 const GROUPS = [
-  ["on", "Triggers", "WHEN", TRIGGERS, "zap"],
-  ["do", "Tools", "DO", TOOLS, "tools"],
-  ["in", "Ingredients", "WITH", INGREDIENTS, "stack"],
-  ["out", "Safe outputs", "THEN", OUTPUTS, "check-circle"],
+  ["on", "on", "trigger", TRIGGERS, "zap"],
+  ["do", "tools", "agent tools", TOOLS, "tools"],
+  ["in", "body", "markdown body", INGREDIENTS, "stack"],
+  ["out", "safe-outputs", "write actions", OUTPUTS, "check-circle"],
 ];
 const CATALOG = Object.fromEntries(GROUPS.map(([prefix, , , blocks]) => [prefix, blocks]));
-const KIND = { on: "trigger", do: "tool", in: "ingredient", out: "safe output" };
+const SECTION = Object.fromEntries(GROUPS.map(([prefix, section]) => [prefix, section]));
 const DRAG = "application/x-cracktro-block";
 let editors = 0;
 
@@ -149,7 +151,10 @@ function createEditor(env) {
   const agent = () => (id && world.model.byId.get(id)?.kind === "agent" ? world.model.byId.get(id) : null);
   // The shapeless recipe: the trigger first, then ingredients, tools and safe outputs, in the grid's reading order.
   const items = wf => [`on:${wf.on}`, ...(promptOpen || wf.prompt ? ["in:prompt"] : []), ...wf.tools.map(t => `do:${t}`), ...wf.outputs.map(o => `out:${o}`)];
-  const label = key => { const { prefix, block } = blockOf(key); return block ? `${block[0]} (${KIND[prefix]})` : key; };
+  // "safe-outputs: create-issue · Create issue"; the prompt is the markdown body rather than a frontmatter key.
+  const yaml = key => { const { prefix, id: block } = blockOf(key); return prefix === "in" ? "markdown body" : `${SECTION[prefix]}: ${block}`; };
+  const label = key => { const { block } = blockOf(key); return block ? `${yaml(key)} \u00B7 ${block[0]}` : key; };
+  const keyed = text => h("span", { class: "ccity-wf-key" }, text);
 
   function edit(patch) {
     const a = agent();
@@ -162,7 +167,7 @@ function createEditor(env) {
     if (!a) return;
     const wf = a.workflow, { prefix, id: block } = blockOf(key), has = items(wf).includes(key);
     note = "";
-    if (prefix === "on") { if (!has) edit({ on: block }); else note = `${TRIGGERS[block][0]} is already the trigger`; render(); return; }
+    if (prefix === "on") { if (!has) edit({ on: block }); else note = `on: ${block} is already the trigger`; render(); return; }
     if (has) { remove(key); return; }
     if (items(wf).length >= GRID) { note = "The crafting grid is full: take a block out first"; render(); return; }
     if (prefix === "in") { promptOpen = true; render(); prompt.focus(); return; }
@@ -174,7 +179,7 @@ function createEditor(env) {
     if (!a) return;
     const wf = a.workflow, { prefix, id: block } = blockOf(key);
     note = "";
-    if (prefix === "on") { note = "Every recipe needs a trigger: pick another one from the inventory to swap it"; render(); return; }
+    if (prefix === "on") { note = "Every workflow needs an on: trigger: pick another one from the inventory to swap it"; render(); return; }
     if (prefix === "in") { promptOpen = false; if (wf.prompt) edit({ prompt: "" }); else render(); return; }
     if (prefix === "do") edit({ tools: wf.tools.filter(t => t !== block) });
     else edit({ outputs: wf.outputs.filter(o => o !== block) });
@@ -209,21 +214,26 @@ function createEditor(env) {
     if (!a) return;
     const wf = a.workflow, doc = el.ownerDocument, focusKey = el.contains(doc.activeElement) ? doc.activeElement.dataset?.key : null;
     heading.textContent = a.label;
-    meta.textContent = `Agent factory \u00B7 ${ENGINE_NAMES[a.engine]} \u00B7 ${a.state}`;
+    meta.replaceChildren(`Agent factory \u00B7 `, keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`);
+    meta.title = ENGINE_NAMES[a.engine];
     const placed = items(wf);
     grid.replaceChildren(...Array.from({ length: GRID }, (_, i) => placed[i]
-      ? slot(placed[i], "grid", { "data-kind": blockOf(placed[i]).prefix, "aria-label": blockOf(placed[i]).prefix === "on" ? `Trigger ${blockOf(placed[i]).block[0]}` : `Remove ${label(placed[i])}` }, () => remove(placed[i]))
+      ? slot(placed[i], "grid", { "data-kind": blockOf(placed[i]).prefix, "aria-label": blockOf(placed[i]).prefix === "on" ? label(placed[i]) : `Remove ${label(placed[i])}` }, () => remove(placed[i]))
       : h("span", { class: "ccity-wf-slot ccity-wf-empty", "aria-hidden": "true" })));
-    chest.replaceChildren(...GROUPS.flatMap(([prefix, title, verb, blocks, oct]) => [
-      h("h4", {}, octicon(oct, "currentColor"), `${title} \u00B7 ${verb}`),
+    chest.replaceChildren(...GROUPS.flatMap(([prefix, section, about, blocks, oct]) => [
+      h("h4", {}, octicon(oct, "currentColor"), ...(prefix === "in" ? [about] : [keyed(`${section}:`), ` \u00B7 ${about}`])),
       h("div", { class: "ccity-wf-row" }, ...Object.keys(blocks).map(block => {
         const key = `${prefix}:${block}`, on = placed.includes(key);
         return slot(key, "inv", { "aria-pressed": String(on), "aria-label": label(key) }, () => place(key));
       })),
     ]));
-    const s = world.workflowStatus(a.id), names = (list, catalog) => list.map(k => catalog[k][0]).join(", ");
-    const sentence = `When ${TRIGGERS[wf.on][0]}${wf.prompt ? ", following the prompt" : ""}${wf.tools.length ? `, use ${names(wf.tools, TOOLS)}` : ""}, then ${names(wf.outputs, OUTPUTS) || "no safe outputs"}.`;
-    recipe.textContent = sentence;
+    // The recipe in frontmatter terms: on: issues · tools: github, edit · safe-outputs: create-issue (+ markdown body).
+    const s = world.workflowStatus(a.id), parts = [`on: ${wf.on}`];
+    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
+    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
+    if (wf.prompt) parts.push("markdown body");
+    const sentence = `${parts.join(" \u00B7 ")}.`;
+    recipe.replaceChildren(...parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)])));
     result.replaceChildren(item("agent", "agent"), ...(s.queued ? [h("span", { class: "ccity-wf-count" }, String(s.queued))] : []));
     result.classList.toggle("ccity-wf-running", s.running);
     result.title = s.running ? "Running" : "Click to run the crafted workflow";
@@ -2363,25 +2373,25 @@ const CSS = `
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
-.ccity-wf{--_wf-slot:color-mix(in srgb,var(--_cc-fg) 6%,var(--_cc-bg));--_wf-well:color-mix(in srgb,var(--_cc-bg) 70%,#000);position:absolute;z-index:6;top:10px;right:10px;bottom:10px;width:min(440px,calc(100% - 20px));display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--_cc-line);border-radius:14px;background:var(--_cc-panel);backdrop-filter:blur(16px);color:var(--_cc-fg);box-shadow:0 10px 40px #0006;overflow:auto;font-size:12px}
+.ccity-wf{--_wf-slot:color-mix(in srgb,var(--_cc-fg) 6%,var(--_cc-bg));--_wf-well:color-mix(in srgb,var(--_cc-bg) 70%,#000);--_wf-s:clamp(44px,8vmin,64px);position:absolute;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);width:min(640px,calc(100% - 20px));max-height:calc(100% - 20px);display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--_cc-line);border-radius:14px;background:var(--_cc-panel);backdrop-filter:blur(16px);color:var(--_cc-fg);box-shadow:0 0 0 100vmax #0007,0 10px 40px #0008;overflow:auto;font-size:12px}
 .ccity-wf[hidden],.ccity-wf-book[hidden]{display:none}.ccity-wf h2{margin:0;font-size:15px}.ccity-wf h3,.ccity-wf h4,.ccity-wf-book label{display:block;margin:0 0 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf h4{margin-top:8px;font-size:10px}
 .ccity-wf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ccity-wf-meta{margin:2px 0 0;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity .ccity-wf .ccity-wf-x{padding:4px 8px}
-.ccity-wf-table{padding:12px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}.ccity-wf-craft{display:flex;align-items:center;justify-content:center;gap:14px}
-.ccity-wf-grid{display:grid;grid-template-columns:repeat(3,44px);gap:4px}.ccity-wf-row{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:4px}
-.ccity .ccity-wf .ccity-wf-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:0;min-height:0;padding:0;background:var(--_wf-slot);border:1px solid var(--_cc-line);border-radius:8px;cursor:pointer}
+.ccity-wf-table{padding:12px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}.ccity-wf-craft{display:flex;align-items:center;justify-content:center;gap:20px}
+.ccity-wf-grid{display:grid;grid-template-columns:repeat(3,var(--_wf-s));gap:6px}.ccity-wf-row{display:grid;grid-template-columns:repeat(auto-fill,var(--_wf-s));gap:6px}
+.ccity .ccity-wf .ccity-wf-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--_wf-s);height:var(--_wf-s);min-width:0;min-height:0;padding:0;background:var(--_wf-slot);border:1px solid var(--_cc-line);border-radius:10px;cursor:pointer}
 .ccity .ccity-wf .ccity-wf-empty{cursor:default;background:transparent;border-style:dashed;box-shadow:none}
 .ccity .ccity-wf .ccity-wf-slot[aria-pressed=true]{border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 16%,var(--_cc-bg))}.ccity .ccity-wf .ccity-wf-slot[aria-pressed=true]::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--_cc-accent)}
 .ccity-wf-grid .ccity-wf-slot[data-kind=on]::before{content:"";position:absolute;inset:-1px;border:1px solid var(--city-attention,#d29922);border-radius:8px;box-shadow:0 0 0 1px color-mix(in srgb,var(--city-attention,#d29922) 35%,transparent);pointer-events:none}
-.ccity-wf-item{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px}.ccity-wf-item svg{width:18px;height:18px}
-.ccity-wf-arrow{display:inline-flex;color:var(--_cc-muted)}.ccity-wf-arrow .ccity-oct{width:28px;height:28px;margin:0}
+.ccity-wf-item{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--_wf-s) * .76);height:calc(var(--_wf-s) * .76);border-radius:8px}.ccity-wf-item svg{width:calc(var(--_wf-s) * .46);height:calc(var(--_wf-s) * .46)}
+.ccity-wf-arrow{display:inline-flex;color:var(--_cc-muted)}.ccity-wf-arrow .ccity-oct{width:calc(var(--_wf-s) * .6);height:calc(var(--_wf-s) * .6);margin:0}
 .ccity-wf h3 .ccity-oct,.ccity-wf h4 .ccity-oct,.ccity-wf-book label .ccity-oct{margin-right:6px;vertical-align:-3px}.ccity .ccity-wf-foot button,.ccity .ccity-wf .ccity-wf-x{display:inline-flex;align-items:center;gap:6px}.ccity-wf-foot button .ccity-oct,.ccity-wf-x .ccity-oct{margin:0;width:16px;height:16px}
-.ccity .ccity-wf .ccity-wf-result{width:60px;height:60px;border-radius:12px;border-color:var(--_cc-accent)}.ccity-wf-result .ccity-wf-item{width:44px;height:44px;border-radius:10px}.ccity-wf-result .ccity-wf-item svg{width:26px;height:26px}
+.ccity .ccity-wf .ccity-wf-result{width:calc(var(--_wf-s) * 1.45);height:calc(var(--_wf-s) * 1.45);border-radius:14px;border-color:var(--_cc-accent)}.ccity-wf-result .ccity-wf-item{width:calc(var(--_wf-s) * 1.1);height:calc(var(--_wf-s) * 1.1);border-radius:12px}.ccity-wf-result .ccity-wf-item svg{width:calc(var(--_wf-s) * .64);height:calc(var(--_wf-s) * .64)}
 .ccity-wf-count{position:absolute;right:-6px;bottom:-6px;min-width:18px;padding:0 5px;border-radius:999px;color:var(--_cc-bg);background:var(--_cc-accent);font:700 11px/18px var(--mono,ui-monospace,monospace)}
 .ccity-wf-running .ccity-wf-item{animation:ccity-wf-pulse 1.2s ease-in-out infinite}@keyframes ccity-wf-pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--_cc-accent) 35%,transparent)}}
 @media(prefers-reduced-motion:reduce){.ccity-wf-running .ccity-wf-item{animation:none;outline:2px solid var(--_cc-accent)}}
 .ccity-wf-name{min-height:1.6em;margin:10px auto 0;width:fit-content;max-width:100%;padding:2px 10px;border:1px solid var(--_cc-line);border-radius:999px;background:var(--_cc-bg);font:600 11px var(--mono,ui-monospace,monospace)}.ccity-wf-name:empty{visibility:hidden}
-.ccity-wf-recipe{margin:8px 0 0;line-height:1.45;text-align:center;color:var(--_cc-muted)}.ccity-wf-recipe b{color:var(--_cc-fg)}
+.ccity-wf-recipe{margin:8px 0 0;line-height:1.45;text-align:center;color:var(--_cc-muted);font:11px/1.45 var(--mono,ui-monospace,monospace)}.ccity-wf-recipe b{color:var(--_cc-fg)}.ccity-wf .ccity-wf-key{text-transform:none;letter-spacing:0;color:var(--_cc-fg);font-family:var(--mono,ui-monospace,monospace)}.ccity-wf-recipe .ccity-wf-key{color:inherit;white-space:nowrap}
 .ccity-wf-over{outline:2px dashed var(--_cc-accent);outline-offset:3px;border-radius:12px}
 .ccity-wf-book{padding:10px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}
 .ccity-wf-prompt{width:100%;resize:vertical;min-height:58px;padding:8px 10px;font:12px/1.45 var(--mono,ui-monospace,monospace);color:var(--_cc-fg);background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px}

@@ -128,9 +128,11 @@ data.
 
 Clicking an agent factory (or pressing `Enter` on it in the building list, or
 the toolbar's **+ Workflow** button) opens its crafting table. Octicon blocks
-from the inventory go into a 3×3 grid: one trigger (WHEN), tools (DO),
-ingredients such as the prompt (WITH), and safe outputs (THEN). Click or drag
-a block into the grid to add it, and click or drag it back to remove it.
+from the inventory go into a 3×3 grid: one `on:` trigger, `tools:`, the
+markdown body prompt, and `safe-outputs:`. Groups, blocks and the recipe line
+use the gh-aw frontmatter keys (for example `safe-outputs: create-issue`), so
+the table reads like the workflow file it exports. Click or drag a block into
+the grid to add it, and click or drag it back to remove it.
 Picking another trigger swaps it. The result slot runs the workflow, the
 footer copies the gh-aw markdown, and `Escape` closes the table.
 
@@ -582,7 +584,8 @@ CommonJS with relative `require`s only:
 
 ## Examples and tests
 
-- `city/examples/`: a simulated repository (`#repo-city`) and a six-step pull
+- `city/examples/`: a simulated repository (`#repo-city`, which opens in full
+  screen; `Escape` returns to the slide) and a six-step pull
   request reviewed by Mona, Ducky and the Copilot code reviewer
   (`#pr-review`). `game.js` is the example [game file](#game-files). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from

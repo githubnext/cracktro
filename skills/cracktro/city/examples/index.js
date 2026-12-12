@@ -227,6 +227,8 @@
             city.enter();
             viewer = city.viewer;
             window.demoViewer = viewer;
+            // The city opens in full screen; Escape (or F) returns to the slide with its theme and step controls.
+            viewer.fullscreen(true);
             clearInterval(timer);
             timer = setInterval(() => { if (!viewer.isPaused() && !document.hidden) { tick(); viewer.update(snapshot()); } }, 2400);
           },

@@ -1,6 +1,6 @@
 // The agent factory editor, a crafting table in the GitHub / Cracktro style: Octicon blocks from an inventory go into
-// a shapeless 3x3 crafting grid (one trigger, tools, ingredients such as the prompt book, safe outputs) and craft
-// the agent factory in the result slot. Every change edits the world's workflow spec live.
+// a shapeless 3x3 crafting grid (one on: trigger, tools:, the markdown body prompt, safe-outputs:) and craft the
+// agent factory in the result slot. Labels use the gh-aw frontmatter keys. Every change edits the workflow live.
 "use strict";
 
 const { TRIGGERS, TOOLS, OUTPUTS, ENGINE_NAMES } = require("./catalog.js");
@@ -9,14 +9,16 @@ const { toMarkdown } = require("./workflow.js");
 const GRID = 9;
 // Ingredients that shape the agent's body rather than its tools; richer ones (RAG, skills...) join here later.
 const INGREDIENTS = { prompt: ["Prompt", "book", "done"] };
+// Each group is [prefix, gh-aw section, description, blocks, octicon]; the section is the frontmatter key (the
+// prompt is the markdown body below the frontmatter) and block ids are the keys inside it.
 const GROUPS = [
-  ["on", "Triggers", "WHEN", TRIGGERS, "zap"],
-  ["do", "Tools", "DO", TOOLS, "tools"],
-  ["in", "Ingredients", "WITH", INGREDIENTS, "stack"],
-  ["out", "Safe outputs", "THEN", OUTPUTS, "check-circle"],
+  ["on", "on", "trigger", TRIGGERS, "zap"],
+  ["do", "tools", "agent tools", TOOLS, "tools"],
+  ["in", "body", "markdown body", INGREDIENTS, "stack"],
+  ["out", "safe-outputs", "write actions", OUTPUTS, "check-circle"],
 ];
 const CATALOG = Object.fromEntries(GROUPS.map(([prefix, , , blocks]) => [prefix, blocks]));
-const KIND = { on: "trigger", do: "tool", in: "ingredient", out: "safe output" };
+const SECTION = Object.fromEntries(GROUPS.map(([prefix, section]) => [prefix, section]));
 const DRAG = "application/x-cracktro-block";
 let editors = 0;
 
@@ -57,7 +59,10 @@ function createEditor(env) {
   const agent = () => (id && world.model.byId.get(id)?.kind === "agent" ? world.model.byId.get(id) : null);
   // The shapeless recipe: the trigger first, then ingredients, tools and safe outputs, in the grid's reading order.
   const items = wf => [`on:${wf.on}`, ...(promptOpen || wf.prompt ? ["in:prompt"] : []), ...wf.tools.map(t => `do:${t}`), ...wf.outputs.map(o => `out:${o}`)];
-  const label = key => { const { prefix, block } = blockOf(key); return block ? `${block[0]} (${KIND[prefix]})` : key; };
+  // "safe-outputs: create-issue · Create issue"; the prompt is the markdown body rather than a frontmatter key.
+  const yaml = key => { const { prefix, id: block } = blockOf(key); return prefix === "in" ? "markdown body" : `${SECTION[prefix]}: ${block}`; };
+  const label = key => { const { block } = blockOf(key); return block ? `${yaml(key)} \u00B7 ${block[0]}` : key; };
+  const keyed = text => h("span", { class: "ccity-wf-key" }, text);
 
   function edit(patch) {
     const a = agent();
@@ -70,7 +75,7 @@ function createEditor(env) {
     if (!a) return;
     const wf = a.workflow, { prefix, id: block } = blockOf(key), has = items(wf).includes(key);
     note = "";
-    if (prefix === "on") { if (!has) edit({ on: block }); else note = `${TRIGGERS[block][0]} is already the trigger`; render(); return; }
+    if (prefix === "on") { if (!has) edit({ on: block }); else note = `on: ${block} is already the trigger`; render(); return; }
     if (has) { remove(key); return; }
     if (items(wf).length >= GRID) { note = "The crafting grid is full: take a block out first"; render(); return; }
     if (prefix === "in") { promptOpen = true; render(); prompt.focus(); return; }
@@ -82,7 +87,7 @@ function createEditor(env) {
     if (!a) return;
     const wf = a.workflow, { prefix, id: block } = blockOf(key);
     note = "";
-    if (prefix === "on") { note = "Every recipe needs a trigger: pick another one from the inventory to swap it"; render(); return; }
+    if (prefix === "on") { note = "Every workflow needs an on: trigger: pick another one from the inventory to swap it"; render(); return; }
     if (prefix === "in") { promptOpen = false; if (wf.prompt) edit({ prompt: "" }); else render(); return; }
     if (prefix === "do") edit({ tools: wf.tools.filter(t => t !== block) });
     else edit({ outputs: wf.outputs.filter(o => o !== block) });
@@ -117,21 +122,26 @@ function createEditor(env) {
     if (!a) return;
     const wf = a.workflow, doc = el.ownerDocument, focusKey = el.contains(doc.activeElement) ? doc.activeElement.dataset?.key : null;
     heading.textContent = a.label;
-    meta.textContent = `Agent factory \u00B7 ${ENGINE_NAMES[a.engine]} \u00B7 ${a.state}`;
+    meta.replaceChildren(`Agent factory \u00B7 `, keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`);
+    meta.title = ENGINE_NAMES[a.engine];
     const placed = items(wf);
     grid.replaceChildren(...Array.from({ length: GRID }, (_, i) => placed[i]
-      ? slot(placed[i], "grid", { "data-kind": blockOf(placed[i]).prefix, "aria-label": blockOf(placed[i]).prefix === "on" ? `Trigger ${blockOf(placed[i]).block[0]}` : `Remove ${label(placed[i])}` }, () => remove(placed[i]))
+      ? slot(placed[i], "grid", { "data-kind": blockOf(placed[i]).prefix, "aria-label": blockOf(placed[i]).prefix === "on" ? label(placed[i]) : `Remove ${label(placed[i])}` }, () => remove(placed[i]))
       : h("span", { class: "ccity-wf-slot ccity-wf-empty", "aria-hidden": "true" })));
-    chest.replaceChildren(...GROUPS.flatMap(([prefix, title, verb, blocks, oct]) => [
-      h("h4", {}, octicon(oct, "currentColor"), `${title} \u00B7 ${verb}`),
+    chest.replaceChildren(...GROUPS.flatMap(([prefix, section, about, blocks, oct]) => [
+      h("h4", {}, octicon(oct, "currentColor"), ...(prefix === "in" ? [about] : [keyed(`${section}:`), ` \u00B7 ${about}`])),
       h("div", { class: "ccity-wf-row" }, ...Object.keys(blocks).map(block => {
         const key = `${prefix}:${block}`, on = placed.includes(key);
         return slot(key, "inv", { "aria-pressed": String(on), "aria-label": label(key) }, () => place(key));
       })),
     ]));
-    const s = world.workflowStatus(a.id), names = (list, catalog) => list.map(k => catalog[k][0]).join(", ");
-    const sentence = `When ${TRIGGERS[wf.on][0]}${wf.prompt ? ", following the prompt" : ""}${wf.tools.length ? `, use ${names(wf.tools, TOOLS)}` : ""}, then ${names(wf.outputs, OUTPUTS) || "no safe outputs"}.`;
-    recipe.textContent = sentence;
+    // The recipe in frontmatter terms: on: issues · tools: github, edit · safe-outputs: create-issue (+ markdown body).
+    const s = world.workflowStatus(a.id), parts = [`on: ${wf.on}`];
+    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
+    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
+    if (wf.prompt) parts.push("markdown body");
+    const sentence = `${parts.join(" \u00B7 ")}.`;
+    recipe.replaceChildren(...parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)])));
     result.replaceChildren(item("agent", "agent"), ...(s.queued ? [h("span", { class: "ccity-wf-count" }, String(s.queued))] : []));
     result.classList.toggle("ccity-wf-running", s.running);
     result.title = s.running ? "Running" : "Click to run the crafted workflow";

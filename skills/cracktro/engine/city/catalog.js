@@ -34,13 +34,13 @@ const SIGNS = {
 // Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
 const TRIGGERS = {
   issues: ["Issue opened", "issue-opened", "open"], pull_request: ["Pull request opened", "git-pull-request", "open"],
-  issue_comment: ["Comment added", "comment", "info"], schedule: ["Schedule", "clock", "run"],
+  issue_comment: ["Comment added", "comment", "info"], schedule: ["Daily schedule", "clock", "run"],
   workflow_dispatch: ["Manual run", "play", "agent"], push: ["Push to branch", "repo-push", "done"],
 };
 const TOOLS = {
   github: ["GitHub", "workflow", "idle"], edit: ["Edit files", "pencil", "idle"], bash: ["Bash", "terminal", "idle"],
   "web-fetch": ["Web fetch", "globe", "idle"], "web-search": ["Web search", "search", "idle"],
-  "cache-memory": ["Memory", "database", "info"],
+  "cache-memory": ["Cache memory", "database", "info"],
 };
 const OUTPUTS = {
   "create-issue": ["Create issue", "issue-opened", "open"], "add-comment": ["Add comment", "comment", "info"],
