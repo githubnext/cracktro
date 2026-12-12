@@ -205,6 +205,23 @@ test("watch deltas carry only changed rows, tombstones and acks", async () => {
   server.close();
 });
 
+test("a rejected batch advances only its sender's ack and cannot be replayed", () => {
+  const server = C.createServer(state()), a = [], b = [];
+  try {
+    server.watch({ clientId: "a" }, d => a.push(d));
+    server.watch({ clientId: "b" }, d => b.push(d));
+    const request = { clientId: "a", seq: 1, ops: [{ op: "delete", key: "issues/i2" }] };
+    assert.throws(() => server.transact({ ...request, ops: [...request.ops, { op: "emit", type: "disconnected" }] }),
+      { status: "INVALID_ARGUMENT" });
+    assert.deepEqual(server.transact(request), { seq: 1, revision: 1, duplicate: true });
+    server.flush();
+    assert.deepEqual(a.map(d => d.ack), [0, 1]);
+    assert.deepEqual(b.map(d => d.ack), [0]);
+    assert.ok(ids(server).includes("i2"));
+    assert.deepEqual(server.transact({ ...request, clientId: "b" }), { seq: 1, revision: 2 });
+  } finally { server.close(); }
+});
+
 test("a second client with a connected client's id is refused", async () => {
   const { server, clients: [a], close } = await setup({ clients: ["a"] });
   const { port1, port2 } = new MessageChannel();
