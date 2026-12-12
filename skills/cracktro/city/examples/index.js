@@ -200,31 +200,43 @@
       cast: { mona: "reviewer", "ducky-1": "wander" },
     });
     let viewer = null, timer = 0;
+    // Opened from the URL `serve.mjs --city-read` or `--city-write` printed, the city follows the real repository
+    // instead (see city.md, For real mode); otherwise real is null and the seeded simulation runs.
+    const real = CracktroCity.live();
     CracktroDeck.slide({
       id: "repo-city",
       build() {
-        const city = CracktroCity.slide({
+        const city = CracktroCity.slide(real ? {
+          id: "repo-city", embed: true, live: real, title: "Live GitHub repository",
+          notes: "LIVE: the repository's real GitHub state, polled by serve.mjs with gh. In write mode the permit, Merge and Run workflow act on GitHub for real.",
+        } : {
           id: "repo-city", embed: true, data: snapshot, title: "octo-org/hello-city", game,
           notes: "SYNTHETIC: every issue, pull request, run and agent here is simulated by a seeded script.",
         });
         const themePicker = h("select", { class: "city-theme", "aria-label": "Cracktro theme" },
           ...Object.entries(skins).map(([value, skin]) => h("option", { value }, skin.title)));
         themePicker.addEventListener("change", () => window.demoDeck.skin(themePicker.value));
-        const stepButton = h("button", { type: "button", title: "Advance the simulation one step" }, "Step");
+        const stepButton = h("button", { type: "button", title: "Advance the simulation one step", hidden: !!real }, "Step");
+        // The mode and repository arrive with the first poll.
+        const eyebrow = h("p", { class: "city-eyebrow" }, real ? "For real \u00B7 connecting to GitHub\u2026" : "Illustrative / synthetic repository");
+        real?.on(() => { if (real.repo) eyebrow.textContent = `For real \u00B7 ${real.repo} \u00B7 ${real.mode === "write" ? "read & write" : "read only"}`; });
         stepButton.addEventListener("click", () => { tick(); viewer?.update(snapshot()); });
         const el = h("section", { class: "slide city-demo" },
           h("header", { class: "city-top" },
             h("div", {},
-              h("p", { class: "city-eyebrow" }, "Illustrative / synthetic repository"),
+              eyebrow,
               h("h1", {}, "Your repo is a city."),
               h("p", {}, "Issues are zoned plots, pull requests are constructions, Actions are factories and agentic workflows are agent factories you can click to craft. Click an empty lot to build. Mona and Ducky walk the roads.")),
             h("div", { class: "city-controls" }, themePicker, stepButton)),
           h("main", { class: "city-map" }, city.el),
-          h("footer", { class: "city-source" }, "SYNTHETIC state from a seeded simulation; no real repository, people or runs are shown."));
+          h("footer", { class: "city-source" }, real
+            ? "LIVE state from GitHub, polled with gh on real clock time; Mona is you, Ducky stands for other contributors."
+            : "SYNTHETIC state from a seeded simulation; no real repository, people or runs are shown."));
         return {
           id: "repo-city", group: "city", el,
           enter() {
             city.enter();
+            if (real) return;
             viewer = city.viewer;
             window.demoViewer = viewer;
             // The city opens in full screen; Escape (or F) returns to the slide with its theme and step controls.

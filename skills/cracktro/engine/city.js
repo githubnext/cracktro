@@ -1447,7 +1447,7 @@ defs["./index.js"] = function (module, exports, require) {
 // defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineActions, toYaml, defineEconomy, sampleRun, defineSound, composeBar,
 // cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
 // and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
-// run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
+// run in Node; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
 "use strict";
 
@@ -1472,6 +1472,7 @@ const { createServer, SERVICE, METHODS } = require("./net/server.js");
 const { connect } = require("./net/client.js");
 const net = require("./net/worker.js");
 const { hostRoom, roomEndpoint } = require("./net/room.js");
+const { live } = require("./real.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
@@ -1482,6 +1483,7 @@ const api = {
   defineSound, composeBar, cueEvents, createSound, sound: Object.freeze({ scales: Object.keys(SCALES), voices: VOICES, defaults: defineSound() }),
   definePlaylist, play, playlist: Object.freeze({ format: PLAYLIST }),
   defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
+  live,
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   quality: QUALITY,
@@ -1510,13 +1512,19 @@ let forms = 0;
 
 /**
  * Creates the permit form. env: { h, octicon, world, links (false hides the GitHub link), onFile(id, issue),
- * onEdit(id, issue, changed), onOpen(), onClose() }. Returns { el, open(target, lot), edit(id), close(), refresh(),
- * isOpen, editing }. Editing needs world.editIssue.
+ * onEdit(id, issue, changed), onOpen(), onClose(), assignees, labels, submit }. Returns { el, open(target, lot),
+ * edit(id), close(), refresh(), isOpen, editing }. Editing needs world.editIssue or submit. assignees ([[id, name]])
+ * replaces the assignee chips. labels() returns the label stickers to offer instead of the default ones, as
+ * [{ name, color }], such as a real repository's labels; a new permit drops suggested labels that are not among them. submit(kind, id, issue) ("file" or "edit") saves somewhere else than the world, such as GitHub
+ * in a live city (see real.js): it returns a promise of { id, changed } once the world shows the result, null when
+ * the player called it off, or rejects with the reason to show.
  */
 function createIssueForm(env) {
   const { h, octicon, world } = env;
   const n = ++forms;
-  let draft = suggestIssue(null), lot = null, returnFocus = null, error = "", editing = null;
+  let draft = suggestIssue(null), lot = null, returnFocus = null, error = "", editing = null, busy = false;
+  const choices = env.assignees || ASSIGNEES;
+  const offered = () => env.labels ? env.labels() : Object.entries(LABELS).map(([name, color]) => ({ name, color }));
   const heading = h("h2", { id: `ccity-is-title-${n}` }, "File an issue");
   const about = h("p", { class: "ccity-is-about" });
   const close = h("button", { type: "button", class: "ccity-wf-x", title: "Cancel (Escape)", "aria-label": "Cancel the issue (Escape)" }, octicon("x", "currentColor"));
@@ -1557,13 +1565,15 @@ function createIssueForm(env) {
     submit.replaceChildren(...(issue ? [octicon("pencil", "currentColor"), "Save issue"] : [octicon("issue-opened", "currentColor"), "File issue"]));
     stateField.hidden = !issue;
     if (issue) states.replaceChildren(...[["open", "Open"], ["closed", "Closed"]].map(([id, text]) => chip(text, draft.state === id, "", () => { draft.state = id; })));
-    const labels = [...new Set([...Object.keys(LABELS), ...draft.labels])];
-    stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), LABELS[l] || "", () => {
+    const colors = new Map(offered().map(l => [l.name, l.color]));
+    const labels = [...new Set([...colors.keys(), ...draft.labels])];
+    stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), colors.get(l) || "", () => {
       draft.labels = draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l];
     })));
-    const who = ASSIGNEES.some(([id]) => id === draft.assignee) ? ASSIGNEES : [...ASSIGNEES, [draft.assignee, ENGINE_NAMES[draft.assignee] || draft.assignee]];
+    const who = choices.some(([id]) => id === draft.assignee) ? choices : [...choices, [draft.assignee, ENGINE_NAMES[draft.assignee] || draft.assignee]];
     people.replaceChildren(...who.map(([id, text]) => chip(text, draft.assignee === id, "", () => { draft.assignee = id; })));
-    status.textContent = error;
+    status.textContent = busy ? "Saving on GitHub\u2026" : error;
+    submit.disabled = busy;
     const url = env.links === false ? "" : issue ? issue.url : newIssueUrl(model, { ...draft, title: title.value.trim() });
     github.hidden = !url;
     if (url) github.href = url;
@@ -1573,22 +1583,39 @@ function createIssueForm(env) {
   title.addEventListener("input", () => { error = ""; render(); });
   close.addEventListener("click", () => api.close());
   cancel.addEventListener("click", () => api.close());
+  const reason = err => {
+    const text = String(err?.message || err).replace(/^CracktroCity: ((fileIssue|editIssue): )?/, "");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  function done(id, changed) {
+    const saved = world.model.byId.get(id);
+    if (changed) { api.close(); if (changed.length) env.onEdit?.(id, saved, changed); return; }
+    api.close(false);
+    env.onFile?.(id, saved);
+  }
   form.addEventListener("submit", e => {
     e.preventDefault();
+    if (busy) return;
     const issue = { title: title.value, labels: draft.labels, assignee: draft.assignee, about: draft.about };
+    if (env.submit) {
+      const id = editing;
+      busy = true; error = ""; render();
+      Promise.resolve().then(() => env.submit(id ? "edit" : "file", id, id ? { ...issue, state: draft.state } : issue)).then(result => {
+        busy = false;
+        if (!result) { render(); return; }
+        done(result.id || id, id ? result.changed || [] : null);
+      }, err => { busy = false; error = reason(err); render(); title.focus(); });
+      return;
+    }
     let id = editing, changed = null;
     try {
       if (id) changed = world.editIssue(id, { ...issue, state: draft.state }, "You");
       else id = world.fileIssue(issue, "You", lot ? { lot } : undefined);
     } catch (err) {
-      error = String(err.message).replace(/^CracktroCity: ((fileIssue|editIssue): )?/, "");
-      error = error.charAt(0).toUpperCase() + error.slice(1);
+      error = reason(err);
       render(); title.focus(); return;
     }
-    const saved = world.model.byId.get(id);
-    if (changed) { api.close(); if (changed.length) env.onEdit?.(id, saved, changed); return; }
-    api.close(false);
-    env.onFile?.(id, saved);
+    done(id, changed);
   });
 
   const api = {
@@ -1599,18 +1626,20 @@ function createIssueForm(env) {
     /** Opens the permit prefilled for target (an entity, a person or null), to stake the plot on lot (see lotAt) or null. */
     open(target, at = null) {
       editing = null;
-      return show(suggestIssue(target || null), at, target || null);
+      const next = suggestIssue(target || null);
+      if (env.labels) { const names = new Set(offered().map(l => l.name)); next.labels = next.labels.filter(l => names.has(l)); }
+      return show(next, at, target || null);
     },
     /** Opens the permit to edit the issue id; returns false when it is not an issue or the world cannot edit issues. */
     edit(id) {
       const issue = world.model.byId.get(String(id));
-      if (issue?.kind !== "issue" || typeof world.editIssue !== "function") return false;
+      if (issue?.kind !== "issue" || (typeof world.editIssue !== "function" && !env.submit)) return false;
       editing = issue.id;
       return show({ title: issue.label, labels: issue.labels, assignee: issue.assignee || "", about: aboutOf(world.model, issue.id), state: issue.state }, null, issue);
     },
     close(restore = true) {
       if (el.hidden) return;
-      el.hidden = true;
+      el.hidden = true; busy = false;
       if (restore && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null; env.onClose?.();
     },
@@ -3634,6 +3663,159 @@ function sampleHealth(table, producer, rng) {
 module.exports = { PRODUCERS, QUALITY, SHODDY, defineQuality, sampleHealth };
 };
 
+defs["./real.js"] = function (module, exports, require) {
+// The browser side of the city's "for real" mode (see city.md, For real mode, and city/real.mjs). serve.mjs
+// --city-read or --city-write prints a preview URL with #city=<token>; this reads the token once when the bundle loads
+// (before the deck rewrites the hash), keeps it in sessionStorage and drops it from the address bar. live() then
+// polls the serve process for the repository's real state and sends write actions to it; the serve process runs gh.
+// Writes are single player: while a room runs in this window (CracktroRoom), the client reports read mode and act()
+// refuses before anything is sent. ?debug=cracktro:city:real logs polls, writes and refusals (never the token).
+"use strict";
+
+const PREFIX = "/.cracktro/city/api/";
+const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
+const KEY = "cracktro.city.real", OK = "cracktro.city.real.ok";
+const ACTIONS = ["issue.create", "issue.edit", "workflow.dispatch", "pull.merge"];
+const root = globalThis;
+// Logs through debug.js once the runtime loaded it (see debug.md); until then, and without ?debug, logging is a no-op.
+let logger = null;
+const log = (...args) => {
+  if (!logger) { const make = root.CracktroDebug; if (typeof make !== "function") return; logger = make("cracktro:city:real"); }
+  logger(...args);
+};
+/** Whether a live room runs in this window (any CracktroRoom status but off), so writes are not allowed. */
+const roomActive = () => { try { const status = root.CracktroRoom?.status?.(); return typeof status === "string" && status !== "off"; } catch { return true; } };
+/** Throws when a condition every write relies on does not hold; the write is never sent. */
+function invariant(condition, message) {
+  if (condition) return;
+  const error = new Error(`invariant failed: ${message}`);
+  log("%s", error.message);
+  root.console?.error?.(`city: ${error.message}`);
+  throw error;
+}
+const ROOM_REFUSAL = "Write is not allowed in room mode: the for-real city is single player.";
+
+const storage = () => { try { return root.sessionStorage || null; } catch { return null; } };
+/** Reads #city=<token> from the address, stores it for this tab and removes it from the address bar and history. */
+function readToken(loc = root.location, hist = root.history, store = storage()) {
+  if (loc?.hash) {
+    const parts = loc.hash.slice(1).split("&"), i = parts.findIndex(p => p.startsWith("city="));
+    if (i >= 0) {
+      log("found a #city= token in the address; removing it");
+      let value = "";
+      try { value = decodeURIComponent(parts[i].slice(5)); } catch {}
+      parts.splice(i, 1);
+      try { if (TOKEN.test(value)) store?.setItem(KEY, value); else log("ignored a malformed city token"); } catch { log("sessionStorage refused the city token"); }
+      const rest = parts.filter(Boolean).join("&");
+      hist?.replaceState?.(hist.state, "", loc.pathname + loc.search + (rest ? `#${rest}` : ""));
+    }
+  }
+  try { const saved = store?.getItem(KEY); return saved && TOKEN.test(saved) ? saved : null; } catch { return null; }
+}
+let token = root.document && root.location ? readToken() : null;
+
+/**
+ * Connects to the serve process's for-real city. options: { token (default: the page's #city= token), fetch,
+ * interval (ms between polls, default 5000), timer (setTimeout and clearTimeout), base (default: this page's origin) }.
+ * Returns null without a token. The client: { mode ("read" or "write"), repo, url, data, updated, error, version,
+ * ready (a promise of the client once the first state or error arrived), labels, on(fn) (fn(client) on every new state; returns an unsubscribe), start(), stop(),
+ * refresh(), act(action), confirmed, confirm() }. act() posts a write action ({ type: issue.create, issue.edit,
+ * workflow.dispatch or pull.merge, ... }) and resolves { id, url, changed } once the city shows the result; it
+ * rejects in read mode and while a room runs (options.room, default: CracktroRoom says one runs in this window; mode
+ * then reads "read"). confirmed says whether the player already accepted, in this tab, that writes change GitHub.
+ */
+function live(options = {}) {
+  const secret = options.token ?? (token ??= root.document && root.location ? readToken() : null);
+  if (!secret || !TOKEN.test(secret)) { log("no city token: the city is not live"); return null; }
+  const get = options.fetch ?? (typeof root.fetch === "function" ? root.fetch.bind(root) : null);
+  if (!get) { log("no fetch: the city is not live"); return null; }
+  const inRoom = options.room ?? roomActive;
+  const timer = options.timer ?? root, interval = Math.max(1000, Number(options.interval) || 5000);
+  const base = options.base ?? root.location?.origin ?? "";
+  const listeners = new Set();
+  let state = { mode: "read", repo: "", url: "", version: -1, updated: "", error: "", labels: [], data: null }, handle = 0, running = false, pending = null, accepted = false;
+  try { accepted = storage()?.getItem(OK) === "1"; } catch {}
+
+  let calls = 0;
+  const call = async (path, init = {}) => {
+    const n = ++calls, t0 = Date.now(), method = init.method || "GET";
+    log("#%d %s %s", n, method, path);
+    let res;
+    try {
+      res = await get(`${base}${PREFIX}${path}`, { ...init, cache: "no-store", credentials: "same-origin",
+        headers: { ...(init.headers || {}), Authorization: `Bearer ${secret}` } });
+    } catch (e) { log("#%d %s %s failed in %d ms: %s", n, method, path, Date.now() - t0, e?.message); throw e; }
+    let body = null;
+    try { body = await res.json(); } catch {}
+    log("#%d %s %s: %d in %d ms%s", n, method, path, res.status, Date.now() - t0, res.ok ? "" : ` (${body?.error || "no message"})`);
+    if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
+    return body;
+  };
+  const emit = () => { for (const fn of [...listeners]) { try { fn(client); } catch (e) { root.console?.error?.(e); } } };
+  const apply = next => {
+    if (!next || typeof next !== "object") return;
+    const changed = next.version !== state.version || next.error !== state.error || next.updated !== state.updated;
+    if (next.mode !== state.mode) log("server mode %s for %s", next.mode, next.repo);
+    if (next.version !== state.version) log("version %d -> %d (updated %s)", state.version, next.version, next.updated);
+    if (next.error && next.error !== state.error) log("GitHub error: %s", next.error);
+    state = { ...state, ...next, data: next.data ?? state.data };
+    if (changed) emit();
+  };
+  function refresh() {
+    return (pending ||= call("state").then(apply, e => { state = { ...state, error: e.message }; emit(); }).then(() => client).finally(() => { pending = null; }));
+  }
+  const schedule = () => { timer.clearTimeout(handle); if (running) handle = timer.setTimeout(() => refresh().finally(schedule), interval); };
+  let resolveReady;
+  const ready = new Promise(resolve => { resolveReady = resolve; });
+  const unreadyOn = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+  const off = unreadyOn(() => { off(); resolveReady(client); });
+
+  const client = {
+    /** "write" only when the server allows writes and no room runs in this window; otherwise "read". */
+    get mode() { return state.mode === "write" && !inRoom() ? "write" : "read"; },
+    /** Whether a room runs in this window, which turns writes off. */
+    get room() { return inRoom(); },
+    get repo() { return state.repo; },
+    get url() { return state.url; },
+    get data() { return state.data; },
+    get updated() { return state.updated; },
+    get error() { return state.error; },
+    /** The repository's labels, [{ name, color }], which the permit offers. */
+    get labels() { return state.labels || []; },
+    get version() { return state.version; },
+    get interval() { return interval; },
+    ready,
+    on: unreadyOn,
+    start() { if (running) return client; log("start polling every %d ms", interval); running = true; refresh().finally(schedule); return client; },
+    stop() { if (running) log("stop polling"); running = false; timer.clearTimeout(handle); handle = 0; return client; },
+    refresh,
+    /** Whether the player accepted, in this tab, that write actions change the real repository. */
+    get confirmed() { return accepted; },
+    confirm() { log("the player confirmed writes for this tab"); accepted = true; try { storage()?.setItem(OK, "1"); } catch {} return client; },
+    async act(action) {
+      const what = `${action?.type ?? "?"} ${action?.id ?? action?.number ?? ""}`.trim();
+      if (inRoom()) { log("refused %s: a room runs in this window", what); throw new Error(ROOM_REFUSAL); }
+      if (state.mode !== "write") { log("refused %s: read mode", what); throw new Error("This city is read-only: restart serve with --city-write to change GitHub."); }
+      if (!action || !ACTIONS.includes(action.type)) throw new Error(`action type must be one of ${ACTIONS.join(", ")}`);
+      invariant(TOKEN.test(secret), "the city token is malformed");
+      invariant(state.data !== null && state.version >= 0, "write attempted before the city loaded GitHub");
+      const body = JSON.stringify(action);
+      // Checked again right before the request: the room may have started while the confirmation dialog was open.
+      invariant(!inRoom(), "write attempted while a room runs in this window");
+      log("send %s (%d bytes)", what, body.length);
+      const out = await call("action", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+      invariant(out && out.ok === true, "the server answered a write without ok");
+      apply(out.state);
+      log("%s %s: id %s url %s", what, out.changed ? "changed GitHub" : "changed nothing", out.id || "-", out.url || "-");
+      return { id: out.id || "", url: out.url || "", changed: !!out.changed };
+    },
+  };
+  return client;
+}
+
+module.exports = { live, readToken, PREFIX, ACTIONS };
+};
+
 defs["./refs.js"] = function (module, exports, require) {
 // GitHub references: link entities back to github.com (or GitHub Enterprise) and resolve "#12", "owner/repo#12" or a
 // GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls and runs.
@@ -4516,6 +4698,12 @@ const CSS = `
 .ccity-crafting .ccity-hud,.ccity-crafting .ccity-foot{visibility:hidden}.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
 .ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}
+.ccity-live{color:var(--city-ok,#3fb950);flex:none}.ccity-live.ccity-live-error{color:var(--city-fail,#f85149)}
+.ccity .ccity-bar .ccity-act{border-color:var(--city-warn,#d29922)}.ccity .ccity-bar .ccity-act:disabled{opacity:.6;cursor:progress}
+.ccity-real{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:color-mix(in srgb,#000 45%,transparent)}.ccity-real[hidden]{display:none}
+.ccity-real-box{width:min(420px,calc(100% - 20px));padding:18px 20px;border:2px solid var(--city-warn,#d29922);border-radius:14px;background:var(--_cc-bg);box-shadow:0 10px 40px #0008}
+.ccity-real h2{margin:0 0 8px;font-size:20px;color:var(--city-warn,#d29922)}.ccity-real p{margin:0 0 14px;line-height:1.45}
+.ccity-real-actions{display:flex;justify-content:flex-end;gap:8px}.ccity .ccity-real .ccity-real-yes{border-color:var(--city-warn,#d29922);background:color-mix(in srgb,var(--city-warn,#d29922) 24%,var(--_cc-bg))}
 @media(max-width:640px){.ccity-head{max-width:100%}.ccity-bar{max-width:100%}.ccity-hud{flex-direction:column}.ccity-legend{display:none}}
 @media(prefers-reduced-motion:reduce){.ccity *{transition:none!important}}
 `;
@@ -4664,13 +4852,18 @@ defs["./slide.js"] = function (module, exports, require) {
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
+const { live: connectLive } = require("./real.js");
 
 function slide(options) {
-  if (!options?.id || [options.data, options.world, options.playlist].filter(v => v != null).length !== 1) fail("slide requires id and one of data, world or playlist");
+  // live: true follows the real repository when the deck was opened from the URL serve.mjs printed for --city-read or
+  // --city-write, and falls back to data, world or playlist otherwise; a for-real client (CracktroCity.live()) needs none.
+  const liveClient = options?.live === true ? connectLive() : options?.live || null;
+  const sources = [options?.data, options?.world, options?.playlist].filter(v => v != null).length;
+  if (!options?.id || sources > 1 || (!sources && !(options.live && typeof options.live === "object"))) fail("slide requires id and one of data, world or playlist (or a live client)");
   if (options.playlist != null && typeof options.playlist !== "string" && typeof options.playlist !== "object") fail("slide playlist must be a playlist or the URL of a playlist JSON file");
   const { h } = ui();
   const el = h(options.embed ? "div" : "section", { class: options.embed ? "ccity-embed" : "slide ccity-slide", style: "position:relative;width:100%;height:100%;" });
-  let viewer = null, player = null, loading = null, failed = null, destroyed = false;
+  let viewer = null, player = null, loading = null, failed = null, destroyed = false, waiting = null, note = null;
   // backdrop: while the slide is active the city moves to a fixed, window-sized layer just before the deck's stage
   // (above its animated background), so it fills the window behind the slide's own content. The stage and slide let
   // pointer events through to it, and leaving puts it back, so overviews, print and thumbnails keep the in-slide copy.
@@ -4716,8 +4909,8 @@ function slide(options) {
     playing = true; conceal();
   };
   for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, play, { capture: true, passive: true });
-  const mount = data => {
-    viewer = view(el, data, { ...options, playlist: undefined, replay: undefined, screen: false, label: options.title,
+  const mount = (data, client) => {
+    viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
       onEditor: open => { crafting(open); options.onEditor?.(open); } });
     if (options.screen) viewer.fullscreen(true);
   };
@@ -4739,6 +4932,19 @@ function slide(options) {
         el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, `City history unavailable: ${e.message}`));
       });
   };
+  // Live: mounts once the serve process has loaded the repository, showing why while it cannot.
+  const goLive = () => {
+    if (liveClient.data) return mount(null, liveClient);
+    note ||= el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, "Loading the repository from GitHub\u2026"));
+    waiting ||= liveClient.on(() => {
+      if (liveClient.error && !liveClient.data) note.textContent = `GitHub unavailable: ${liveClient.error}`;
+      if (!liveClient.data || viewer || destroyed) return;
+      waiting(); waiting = null; note.remove(); note = null;
+      mount(null, liveClient);
+      if (!active) viewer.cancel();
+    });
+    liveClient.start();
+  };
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
@@ -4747,6 +4953,8 @@ function slide(options) {
     get error() { return failed; },
     get backdrop() { return !!layer; },
     get playing() { return playing; },
+    /** The for-real client the slide follows, or null when it shows data, a world or a playlist. */
+    get live() { return liveClient; },
     enter() {
       active = true;
       const moved = toBackdrop();
@@ -4754,11 +4962,12 @@ function slide(options) {
         viewer.resume(); if (moved) viewer.fit();
         if (options.screen) viewer.fullscreen(true);
         if (player && options.replay?.autoplay !== false) player.play();
-      } else if (options.playlist != null) load();
+      } else if (liveClient) goLive();
+      else if (options.playlist != null) load();
       else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 
@@ -5252,13 +5461,20 @@ function ui() {
   return root.CracktroDeck;
 }
 
+// In a live city you are Mona: the permit assigns you (@me), Copilot or nobody; Ducky stands for everyone else.
+const LIVE_ASSIGNEES = [["", "Nobody"], ["mona", "You (Mona)"], ["copilot", "Copilot"]];
+// Why Run workflow is off for an Actions run, by runStatus() reason.
+const RUN_BLOCKED = { trigger: "This workflow has no workflow_dispatch trigger, so GitHub cannot run it by hand" };
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
   // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
   if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
-  const world = options.world ?? createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  // options.live: a for-real client (see real.js) whose repository state the city follows; writes go to GitHub.
+  const live = options.live ?? null;
+  if (live && (options.world != null || typeof live.act !== "function" || typeof live.on !== "function" || !live.data)) fail("options.live must be a connected for-real client with data (await client.ready) and no options.world");
+  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), live ? { live: true } : undefined);
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
@@ -5295,7 +5511,8 @@ function view(container, input, options = {}) {
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
   // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
-  const editing = options.editor !== false && typeof world.setWorkflow === "function";
+  // A live city has neither: its workflows change on GitHub, and Run workflow dispatches them there.
+  const editing = !live && options.editor !== false && typeof world.setWorkflow === "function";
   const table = profile => createEditor({
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
@@ -5326,24 +5543,72 @@ function view(container, input, options = {}) {
   // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
   // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
   // Clicking an issue's plot reopens the permit to edit it.
-  const filing = options.issues !== false && typeof world.fileIssue === "function";
-  const editingIssues = filing && typeof world.editIssue === "function";
+  const writing = live?.mode === "write";
+  const filing = options.issues !== false && (live ? writing : typeof world.fileIssue === "function");
+  const editingIssues = filing && (writing || typeof world.editIssue === "function");
   let hoverLot = null, menuLot = null, menuReturn = null, pickKey = null;
   const permit = filing ? createIssueForm({
     h, octicon, world, links: options.links,
+    ...(live ? { assignees: LIVE_ASSIGNEES, labels: () => live.labels || [], submit: submitLive } : {}),
     onOpen: () => sound?.ui("editor"),
     onFile: (id, issue) => {
-      sync(); select(id, true); sound?.ui("issue", { id });
-      announceText(`Filed ${issue.label}: a new zoned plot in the issues district.`);
-      options.onIssue?.(issue);
+      sync(); if (issue) select(id, true); sound?.ui("issue", { id });
+      announceText(live ? `Filed ${issue?.ref || id} on GitHub.` : `Filed ${issue.label}: a new zoned plot in the issues district.`);
+      if (issue) options.onIssue?.(issue);
     },
     onEdit: (id, issue, changed) => {
       sync(); sound?.ui("issue", { id });
-      announceText(`Saved ${issue.label}.`);
-      options.onIssueEdit?.(issue, changed);
+      announceText(`Saved ${issue?.ref || issue?.label || id}${live ? " on GitHub" : ""}.`);
+      if (issue) options.onIssueEdit?.(issue, changed);
     },
     onClose: () => schedule(),
   }) : null;
+  // ----- for real: writes change the real repository, so the first one in a tab asks for confirmation -----
+  const liveChip = live ? h("span", { class: "ccity-pill ccity-live" }) : null;
+  const realHead = h("h2", { id: `cracktro-city-real-${tooltipId}` }, "It's for real!");
+  const realText = h("p", {});
+  const realYes = h("button", { type: "button", class: "ccity-real-yes" }, "Do it for real");
+  const realNo = h("button", { type: "button" }, "Cancel");
+  const realBox = h("div", { class: "ccity-real", role: "alertdialog", "aria-modal": "true", "aria-labelledby": realHead.id, "aria-describedby": `${realHead.id}-text`, hidden: true },
+    h("div", { class: "ccity-real-box" }, realHead, Object.assign(realText, { id: `${realHead.id}-text` }), h("div", { class: "ccity-real-actions" }, realNo, realYes)));
+  let realAnswer = null, realReturn = null;
+  function answerReal(ok) {
+    if (realBox.hidden) return;
+    realBox.hidden = true;
+    if (ok) live.confirm();
+    const done = realAnswer; realAnswer = null;
+    if (realReturn?.isConnected) realReturn.focus({ preventScroll: true });
+    realReturn = null; done?.(ok);
+  }
+  /** Resolves whether the player goes ahead with what (such as "merge #12"); asks only before the tab's first write. */
+  function confirmReal(what) {
+    if (!live || live.confirmed) return Promise.resolve(true);
+    answerReal(false);
+    realText.textContent = `This will ${what} in ${live.repo} on GitHub. It is not a simulation: the change is real and everyone watching the repository sees it.`;
+    realReturn = doc.activeElement; realBox.hidden = false;
+    realNo.focus({ preventScroll: true });
+    return new Promise(resolve => { realAnswer = resolve; });
+  }
+  /** Confirms, then sends a write action; resolves the server's result, or null when the player called it off. */
+  async function writeLive(what, action) {
+    // Only a client that can write right now asks; otherwise act() rejects with the reason (read only, or a room runs).
+    if (live.mode === "write" && !(await confirmReal(what))) return null;
+    return live.act(action);
+  }
+  function submitLive(kind, id, issue) {
+    const before = id && model.byId.get(id);
+    const about = issue.about && model.byId.get(issue.about);
+    const action = kind === "file"
+      ? { type: "issue.create", title: issue.title, labels: issue.labels, assignee: issue.assignee || "", body: about ? `About ${about.ref || about.label}${about.url ? `: ${about.url}` : ""}` : "" }
+      : { type: "issue.edit", id, title: issue.title, labels: issue.labels, assignee: issue.assignee || "", state: issue.state };
+    return writeLive(kind === "file" ? `open a new issue, "${short(issue.title.trim(), 60)}",` : `edit ${before?.ref || id}`, action).then(result => {
+      if (!result) return null;
+      if (kind === "file") return { id: result.id };
+      const after = model.byId.get(id);
+      const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
+      return { id, changed: after && before ? [["title", "label"], ["labels", "labels"], ["assignee", "assignee"], ["state", "state"]].filter(([, k]) => !same(before[k], after[k])).map(([n]) => n) : [] };
+    });
+  }
   const buildHead = h("p", { class: "ccity-build-head" });
   const buildMenu = h("div", { class: "ccity-build", role: "menu", "aria-label": "Build on this empty lot", hidden: true }, buildHead);
   // Clicking a vital sign (open issues, PRs, ...) opens a picker of those buildings; choosing one centres the view on it.
@@ -5353,7 +5618,7 @@ function view(container, input, options = {}) {
   const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
   const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []));
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -5965,24 +6230,25 @@ function view(container, input, options = {}) {
   // vital sign's button between press and release would swallow the click.
   const chips = new Map();
   const chip = (icon, color, value, text, title, pick, key = pick || icon) => {
-    const live = !!pick && VITALS[pick].items().length > 0;
+    const pickable = !!pick && VITALS[pick].items().length > 0;
     let c = chips.get(key);
-    if (!c || c.live !== live) {
-      const el = live ? h("button", { type: "button", class: "ccity-chip", "data-pick": pick, "aria-haspopup": "dialog" }) : h("span", { class: "ccity-chip", role: "listitem" });
-      if (live) el.addEventListener("click", () => { if (pickKey === pick) closePick(); else openPick(pick); });
-      c = { live, el, item: live ? h("span", { class: "ccity-chip-item", role: "listitem" }, el) : el, sig: null };
+    if (!c || c.pickable !== pickable) {
+      const el = pickable ? h("button", { type: "button", class: "ccity-chip", "data-pick": pick, "aria-haspopup": "dialog" }) : h("span", { class: "ccity-chip", role: "listitem" });
+      if (pickable) el.addEventListener("click", () => { if (pickKey === pick) closePick(); else openPick(pick); });
+      c = { pickable, el, item: pickable ? h("span", { class: "ccity-chip-item", role: "listitem" }, el) : el, sig: null };
       chips.set(key, c);
     }
     const sig = `${typeof icon === "string" ? icon : key}|${color}|${value}|${text}|${theme?.info}|${theme?.ok}`;
     if (c.sig !== sig) { c.sig = sig; c.el.replaceChildren(typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text); }
-    const hint = live ? `${title ? `${title}. ` : ""}Choose one to centre the view on it` : title;
+    const hint = pickable ? `${title ? `${title}. ` : ""}Choose one to centre the view on it` : title;
     if (hint) c.el.title = hint; else c.el.removeAttribute("title");
-    if (live) c.el.setAttribute("aria-expanded", String(pickKey === pick));
+    if (pickable) c.el.setAttribute("aria-expanded", String(pickKey === pick));
     return c.item;
   };
   // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
+  // A live city has no simulated economy, so it shows none.
   function economyChips(T) {
-    const e = world.economy?.();
+    const e = live ? null : world.economy?.();
     if (!e) return [];
     const low = e.broken || e.wallet < e.budget * 0.1, stalled = Object.values(e.factories).filter(f => f.stalled).length;
     return [
@@ -6011,7 +6277,7 @@ function view(container, input, options = {}) {
   }
   function refreshHud() {
     const T = theme || readTheme(), s = summarize(model), hall = model.branch;
-    title.replaceChildren(h("span", {}, model.name),
+    title.replaceChildren(h("span", {}, model.name), ...(liveChip ? [liveChip] : []),
       h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
         `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
     refreshStats(T, s);
@@ -6090,8 +6356,9 @@ function view(container, input, options = {}) {
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
     }
+    // A live run's jobs are GitHub's, not the simulation's, so it shows only its real workflow's triggers.
     if (e.kind === "run" && e.workflow) {
-      fields.push(["Jobs", e.workflow.jobs.map(j => j.id).join(", ")], ["On", e.workflow.on.join(", ")]);
+      fields.push(...(live ? [] : [["Jobs", e.workflow.jobs.map(j => j.id).join(", ")]]), ["On", e.workflow.on.join(", ")]);
     }
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
@@ -6112,6 +6379,16 @@ function view(container, input, options = {}) {
     return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
   }
   function refreshLink() {
+    const e = selected && model.byId.get(selected);
+    if (mergeButton) { mergeButton.hidden = e?.kind !== "pull" || e.state !== "open"; if (!mergeButton.hidden) mergeButton.textContent = `Merge ${e.ref}`; }
+    if (runButton) {
+      runButton.hidden = e?.kind !== "agent" && e?.kind !== "run";
+      // An Actions run dispatches only when its real workflow has the workflow_dispatch trigger.
+      const why = e?.kind === "run" ? RUN_BLOCKED[world.runStatus?.(e.id)?.reason] : "";
+      runButton.disabled = !!why;
+      const hint = why || "Run the selected workflow on GitHub";
+      runButton.title = hint; runButton.setAttribute("aria-label", hint);
+    }
     const t = linkTarget();
     ghLink.hidden = !t;
     if (!t) { ghLink.removeAttribute("href"); return; }
@@ -6201,7 +6478,8 @@ function view(container, input, options = {}) {
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   // ----- building on empty lots -----
-  const kindsHere = lot => lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable));
+  // A live city files issues in the issues district (I), since GitHub has no lots.
+  const kindsHere = lot => (live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable)));
   /** The free lot under the screen point that something can be built on, or null. */
   function freeLot(x, y) {
     if (!permit && !editor) return null;
@@ -6368,6 +6646,28 @@ function view(container, input, options = {}) {
   if (sound) { on(win, "cracktro:sound", followDeck); sound.attach(world).hold(paused).active(active); }
   const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
   fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
+  // Write mode: merge the selected open pull request, or run the selected agent factory's or Actions run's workflow.
+  const liveButton = (text, hint, run) => {
+    const b = button(text, hint, async () => {
+      const e = selected && model.byId.get(selected);
+      if (!e || b.disabled) return;
+      b.disabled = true;
+      try { const r = await run(e); if (r) announceText(r); }
+      catch (err) { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); }
+      finally { b.disabled = false; refreshLink(); }
+    });
+    b.hidden = true; b.classList.add("ccity-act");
+    return b;
+  };
+  const mergeButton = writing ? liveButton("Merge", "Merge the selected pull request on GitHub", async e => {
+    const r = await writeLive(`merge pull request ${e.ref} (${short(e.label, 60)})`, { type: "pull.merge", id: e.id });
+    return r && `Merged ${e.ref} on GitHub.`;
+  }) : null;
+  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", async e => {
+    const r = await writeLive(`run the ${short(e.label, 60)} workflow`, { type: "workflow.dispatch", id: e.id });
+    if (r) sound?.ui("dispatch", { ok: true });
+    return r && `Started ${e.label} on GitHub; its run shows up within a poll or two.`;
+  }) : null;
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -6398,8 +6698,17 @@ function view(container, input, options = {}) {
     fullButton.title = hint; fullButton.setAttribute("aria-label", hint);
     fullButton.setAttribute("aria-pressed", String(!!overlay)); sound?.ui("fullscreen", { on: !!overlay }); resize(); return !!overlay;
   }
+  on(realYes, "click", () => answerReal(true));
+  on(realNo, "click", () => answerReal(false));
   on(host, "keydown", e => {
     e.stopPropagation();
+    if (!realBox.hidden) {
+      // "It's for real!" stays until answered: Escape cancels, Tab moves between its two buttons, nothing else runs.
+      if (e.key === "Escape") { e.preventDefault(); answerReal(false); }
+      else if (e.key === "Tab") { e.preventDefault(); (doc.activeElement === realNo ? realYes : realNo).focus(); }
+      else if (!realBox.contains(e.target)) e.preventDefault();
+      return;
+    }
     if (editor && editor.id && editor.el.contains(e.target)) {
       // Inside the editor only Escape and Tab are handled here, so typing a prompt never drives the camera.
       // Escape first drops a block held on the cursor, then closes the dialog.
@@ -6537,6 +6846,24 @@ function view(container, input, options = {}) {
     return api;
   }
   const unsync = world.on("model:changed", sync);
+  // Following the real repository: every new poll updates the city and the live chip.
+  function refreshLive() {
+    if (!liveChip) return;
+    const at = live.updated ? new Date(live.updated) : null;
+    const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
+    const canWrite = live.mode === "write";
+    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow and the permit act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.classList.toggle("ccity-live-error", !!live.error);
+  }
+  let liveVersion = live?.version;
+  const unlive = live?.on(() => {
+    if (destroyed) return;
+    try { if (live.data && live.version !== liveVersion) { liveVersion = live.version; update(live.data); } } catch (err) { announceText(`GitHub data rejected: ${err.message}`); }
+    refreshLive();
+  });
+  refreshLive();
+  if (active) live?.start();
   // Charges, refills and adoptions change the AI Credits chips without always changing the model.
   const unecon = ["economy:charged", "economy:value", "economy:day", "economy:month", "economy:stalled", "economy:broken"]
     .map(type => world.on(type, () => { if (!destroyed) refreshStats(); }));
@@ -6585,6 +6912,12 @@ function view(container, input, options = {}) {
     filingIssue: () => !!permit?.isOpen,
     /** The id of the agent or Actions run whose crafting table is open, or null. */
     editing: () => editor?.id ?? null,
+    /** The for-real client (options.live) or null. */
+    get live() { return live; },
+    /** Merges a pull request (id or reference) on GitHub in a live write city, after "It's for real!"; resolves whether it did. */
+    merge: async ref => { const e = resolveRef(model, ref); if (!writing || e?.kind !== "pull") return false; return !!(await writeLive(`merge pull request ${e.ref}`, { type: "pull.merge", id: e.id })); },
+    /** Runs an agent factory's or Actions run's workflow on GitHub in a live write city, after "It's for real!"; resolves whether it did. */
+    runWorkflow: async ref => { const e = resolveRef(model, ref); if (!writing || (e?.kind !== "agent" && e?.kind !== "run")) return false; return !!(await writeLive(`run the ${e.label} workflow`, { type: "workflow.dispatch", id: e.id })); },
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
     open: () => openSelected(),
     locate(id) {
@@ -6606,10 +6939,11 @@ function view(container, input, options = {}) {
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
     },
-    resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); schedule(); },
-    cancel() { active = false; sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
+    resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); live?.start(); schedule(); },
+    cancel() { active = false; answerReal(false); live?.stop(); sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
+      answerReal(false); live?.stop(); unlive?.();
       editor?.close(); permit?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
@@ -6755,7 +7089,11 @@ function toState(model) {
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
  * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
- * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom }.
+ * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
+ * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
+ * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
+ * real run: its GitHub state and whether its real workflow has the workflow_dispatch trigger, with no simulated jobs.
  */
 function createRunner(host) {
   const economy = host.economy || createEconomy(host, null);
@@ -6775,7 +7113,9 @@ function createRunner(host) {
     host.emit("workflow:triggered", { id: agent.id, trigger: manual ? "workflow_dispatch" : agent.workflow.on, target: target || "" });
     return true;
   }
+  const live = !!host.live;
   const fire = (on, target, detail = {}) => {
+    if (live) return;
     for (const a of agents()) {
       if (a.workflow.on !== on || createdBy.get(target) === a.id || detail.agent === a.id) continue;
       trigger(a, target, detail.depth ?? 0);
@@ -6909,6 +7249,7 @@ function createRunner(host) {
   }
 
   function tick() {
+    if (live) return;
     const now = host.time;
     actions.tick();
     for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") { runs.delete(id); economy.forget(id); }
@@ -7075,6 +7416,7 @@ function createRunner(host) {
   // (code), builds it and leaves. One agent per open issue; issues assigned in the initial data summon none.
   const agentOf = issueId => host.model.people.find(p => p.script === CODER && p.visits[0] === issueId);
   function summon(issueId) {
+    if (live) return "";
     const issue = host.model.byId.get(issueId);
     if (issue?.kind !== "issue" || issue.state !== "open" || !ENGINES.includes(issue.assignee) || agentOf(issue.id)) return "";
     if (host.model.people.length >= MAX_PEOPLE) return "";
@@ -7187,6 +7529,20 @@ function createRunner(host) {
     });
     host.emit("issue:edited", { id: issue.id, changed, ...next, by });
     return changed;
+  }
+  if (live) {
+    const real = name => () => fail(`${name}: a live city changes on GitHub, not in the simulation`);
+    const no = () => false, none = () => "";
+    // Nothing is ever dispatched here, so the status is the real run's: its GitHub state, and only its real triggers decide
+    // whether it can be dispatched (GitHub queues a dispatch behind a running one).
+    const runStatus = id => {
+      const s = actions.status(id);
+      if (!s) return null;
+      const reason = s.reason === "trigger" ? "trigger" : "";
+      return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
+    };
+    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
+      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
   }
   return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
@@ -7324,8 +7680,10 @@ const messageOf = err => String(err?.message || err).slice(0, 200);
 /**
  * Creates a simulation world for a repository state. step() advances one fixed tick; advance(seconds) feeds real
  * time through an accumulator and returns the interpolation alpha for rendering between the last two ticks.
+ * options.live makes a live world for a real repository (see real.js): people still walk, but nothing is simulated
+ * and the simulation's write actions throw (see createRunner).
  */
-function createWorld(state, gameInput) {
+function createWorld(state, gameInput, options = {}) {
   const game = defineGame(gameInput ?? {});
   let model = state?.byId ? state : normalize(state);
   let plan = layout(model, null, game.map || undefined);
@@ -7598,6 +7956,7 @@ function createWorld(state, gameInput) {
     get frame() { return frame; },
     get version() { return version; },
     get alpha() { return alpha; },
+    get live() { return !!options?.live; },
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
     npc: id => npcs.get(String(id)) || null,
@@ -7628,7 +7987,7 @@ function createWorld(state, gameInput) {
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
   const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
-    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`) });
+    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);
   return world;
 }
