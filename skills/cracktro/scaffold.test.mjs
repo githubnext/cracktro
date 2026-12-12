@@ -230,8 +230,9 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(stderr, /loads deck\/title\.js, which does not exist/);
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
-  // the tutorial's #feature-* slides reference sim, kinetic, city, graph and uas and their demo assets; nothing uses treemap
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "kinetic", "city", "graph", "uas", "graph-demo", "uas-demo"]);
+  // the tutorial's #feature-* slides reference sim, kinetic, city, graph and uas and their demo assets (the review-queue
+  // simulator model is one); nothing uses treemap
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "kinetic", "city", "graph", "uas", "graph-demo", "uas-demo", "sim-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -822,6 +823,7 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   for (const file of optional) assert.equal(has(file), false, file);
   assert.equal(has("assets/graph"), false);
   assert.equal(has("assets/uas"), false);
+  assert.equal(has("assets/sim"), false);
   assert.doesNotMatch(readFileSync(join(dir, "talk/index.html"), "utf8"), /sim\.js/);
   // an upgrade keeps the static deck static
   assert.equal(scaffold().status, 0);
@@ -830,6 +832,7 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(scaffold("--with", "uas").status, 0);
   for (const file of ["uas.js", "uas-explorer.js", "uas-modules.js", "sim.js", "knobs.js"]) assert.ok(has(file), file);
   assert.equal(has("assets/uas"), false);
+  assert.equal(has("assets/sim"), false);
   assert.equal(has("graph.js"), false);
   const bad = scaffold("--with", "graph,charts");
   assert.equal(bad.status, 1);
@@ -850,9 +853,10 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
   assert.deepEqual(optionalModules('fetch("assets/uas/synthetic-fan-out.jsonl")'), ["sim", "uas", "uas-demo"]);
   assert.deepEqual(optionalModules("", ["graph-demo"]), ["graph", "graph-demo"]);
+  assert.deepEqual(optionalModules('new URL("../assets/sim/review-queue.js", base)'), ["sim", "sim-demo"]);
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "kinetic", "treemap", "city", "graph", "room", "uas", "graph-demo", "uas-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "kinetic", "treemap", "city", "graph", "room", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {
@@ -902,7 +906,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
   const modules = [];
   api.slide = mod => modules.push(mod);
-  const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) } };
+  const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
   const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);

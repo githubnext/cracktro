@@ -16,6 +16,8 @@
  * MSAGL is always vendored beside this file (engine/msagl.js, written by graph/vendor.mjs); never load it from a CDN.
  *
  * Browser: window.CracktroGraph (classic script). Node: require() for tests and graph/layout.mjs.
+ * Workers are this file itself, started with new Worker(<graph.js URL>, { name }); the name picks the role (workerMain).
+ * Never a blob:, data: or inline worker source: Cracktro runs only code shipped as files.
  */
 (function (root, factory) {
   const api = factory(root);
@@ -1036,10 +1038,29 @@
     return (text, px) => { c.font = `${px}px ${font || "ui-monospace, monospace"}`; const m = c.measureText(text); return { w: m.width, h: px * 1.2 }; };
   }
 
-  /** Source of the dedicated worker: loads the vendored MSAGL and this file, then answers one layout or tour request. */
-  function workerSource(msaglUrl, graphUrl) {
-    return `try{importScripts(${JSON.stringify(msaglUrl)},${JSON.stringify(graphUrl)});}catch(e){postMessage({boot:String(e&&e.message||e)});}
-onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.CracktroGraph.tourSync(self.msagl,d.l,d.s):self.CracktroGraph.layoutSync(self.msagl,d.g,d.o)});}catch(err){postMessage({error:String(err&&err.message||err)});}};`;
+  const LAYOUT_WORKER = "cracktro-graph", SEARCH_WORKER = "cracktro-graph-search";
+  const workerUrl = () => SELF_URL || scriptUrl("graph.js");
+
+  /**
+   * Worker side of graph.js, chosen by the worker's name. The layout worker imports the vendored MSAGL from beside this
+   * file and answers one layout or tour request; the search worker keeps a label index and answers searchRank queries.
+   */
+  function workerMain(scope) {
+    if (scope.name === LAYOUT_WORKER) {
+      try { scope.importScripts(new URL("msagl.js", scope.location.href).href); }
+      catch (e) { scope.postMessage({ boot: String(e && e.message || e) }); return; }
+      scope.onmessage = (e) => {
+        try { const d = e.data; scope.postMessage({ ok: d.op === "tour" ? tourSync(scope.msagl, d.l, d.s) : layoutSync(scope.msagl, d.g, d.o) }); }
+        catch (err) { scope.postMessage({ error: String(err && err.message || err) }); }
+      };
+    } else if (scope.name === SEARCH_WORKER) {
+      let fields = [];
+      scope.onmessage = (e) => {
+        const d = e.data;
+        if (d.fields) fields = d.fields;
+        else scope.postMessage({ seq: d.seq, r: searchRank(fields, d.q, d.limit, fuzzyBounds, fuzzyScore) });
+      };
+    }
   }
 
   /**
@@ -1050,7 +1071,7 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
    */
   function layout(input, opts = {}) {
     const { signal, measure, font, onStale, ...rest } = opts;
-    if (typeof root.Worker !== "function" || !root.Blob || !root.URL?.createObjectURL)
+    if (typeof root.Worker !== "function")
       return Promise.reject(new Error("CracktroGraph.layout: Web Workers are unavailable; graph layout never runs on the main thread (precompute it with graph/layout.mjs)"));
     const g = normalize(input);
     rest.key = graphKey(g, rest);
@@ -1061,15 +1082,14 @@ onmessage=function(e){try{var d=e.data;postMessage({ok:d.op==="tour"?self.Crackt
   /** Posts one message to a fresh worker (terminated when it answers or on abort) and resolves with its answer. */
   function runWorker(message, signal, what) {
     const name = `CracktroGraph.${what}`;
-    if (typeof root.Worker !== "function" || !root.Blob || !root.URL?.createObjectURL)
+    if (typeof root.Worker !== "function")
       return Promise.reject(new Error(`${name}: Web Workers are unavailable; MSAGL never runs on the main thread (precompute with graph/layout.mjs)`));
     return new Promise((resolve, reject) => {
       if (signal?.aborted) return reject(abortError());
-      const url = root.URL.createObjectURL(new root.Blob([workerSource(scriptUrl("msagl.js"), scriptUrl("graph.js"))], { type: "text/javascript" }));
       let w;
-      try { w = new root.Worker(url, { name: "cracktro-graph" }); }
-      catch (err) { root.URL.revokeObjectURL(url); return reject(new Error(`${name}: cannot start the worker: ${err.message}`)); }
-      const done = () => { w.terminate(); root.URL.revokeObjectURL(url); signal?.removeEventListener?.("abort", abort); };
+      try { w = new root.Worker(workerUrl(), { name: LAYOUT_WORKER }); }
+      catch (err) { return reject(new Error(`${name}: cannot start the worker: ${err.message}`)); }
+      const done = () => { w.terminate(); signal?.removeEventListener?.("abort", abort); };
       const abort = () => { done(); reject(abortError()); };
       signal?.addEventListener?.("abort", abort);
       w.onerror = (e) => { e.preventDefault?.(); done(); reject(new Error(`${name}: worker failed: ${e.message || "unknown error"}`)); };
@@ -1281,13 +1301,39 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
   /** Typing pause (ms) before the full-screen search queries the worker. */
   const SEARCH_DEBOUNCE = 80;
 
+  // The deck's fuzzy matcher (runtime.js fuzzyBounds / fuzzyScore, CracktroDeck.fuzzy), copied here so the search
+  // worker (graph.js itself) needs no runtime; graph.test.mjs keeps the two copies identical.
+  // fuzzyBounds: tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
+  // The window is at most one and a half times the term, so scattered letters never match.
+  function fuzzyBounds(text, term) {
+    const n = term.length,
+      max = n + Math.ceil(n / 2);
+    /** @type {[number, number] | null} */
+    let best = null;
+    for (let i = text.indexOf(term[0]); i >= 0; i = text.indexOf(term[0], i + 1)) {
+      let j = i,
+        k = 0;
+      for (; j < text.length && k < n && j - i < max; j++) if (text[j] === term[k]) k++;
+      if (k < n) continue;
+      let b = j - 1;
+      for (k = n - 1; k >= 0; b--) if (text[b] === term[k]) k--;
+      b++;
+      if (!best || j - b < best[1] - best[0] || (j - b === best[1] - best[0] && /\W/.test(text[b - 1] || " ") && !/\W/.test(text[best[0] - 1] || " "))) best = [b, j];
+      if (j - b === n && (b === 0 || /\W/.test(text[b - 1]))) break; // contiguous at a word start: cannot do better
+      i = Math.max(i, b);
+    }
+    return best;
+  }
+  // fuzzyScore: term length / window width, plus a word-start bonus and a small bonus for matching early.
+  function fuzzyScore(text, [b, e], n) {
+    return n / (e - b) + (b === 0 || /\W/.test(text[b - 1]) ? 0.5 : 0) + 0.25 * (1 - Math.min(b, 400) / 400);
+  }
   /**
-   * Ranks nodes for a search query with the deck's fuzzy matcher (CracktroDeck.fuzzy, shared with the slide search).
+   * Ranks nodes for a search query with the deck's fuzzy matcher (shared with the slide search).
    * `fields[i]` is [label, id] in lowercase (id null when it equals the label). Every whitespace-separated term (at most
    * 8) must match the label or the id inside a bounded window; a term scores fuzzy.score on the label, or 0.8 of that on
    * the id. Returns { count, hits } with the best `limit` hits ({ i, score, marks: label [start, end) windows }), sorted
-   * by score, then shorter label, then layout order. Self-contained (bounds and score are passed in), so the search
-   * worker runs its source as is.
+   * by score, then shorter label, then layout order.
    */
   function searchRank(fields, q, limit, bounds, score) {
     const terms = String(q || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
@@ -1311,25 +1357,20 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
 
   /**
    * Node search for a viewer: query(q, limit) resolves with searchRank's answer. It runs in a dedicated Web Worker
-   * (a Blob holding fuzzy.bounds, fuzzy.score and searchRank, so it loads nothing) that keeps the label index, so the
+   * (graph.js itself, named cracktro-graph-search) that keeps the label index, so the
    * page never scans thousands of labels; queries answer in order (callers drop stale ones by their own count). Without
    * Workers (or if the worker fails) it ranks on the page instead. destroy() terminates the worker.
    */
-  function nodeSearch(nodes, fuzzy) {
+  function nodeSearch(nodes) {
     const fields = nodes.map(n => { const l = String(n.label ?? n.id).toLowerCase(), id = String(n.id).toLowerCase(); return [l, id === l ? null : id]; });
-    const local = (q, limit) => searchRank(fields, q, limit, fuzzy.bounds, fuzzy.score);
-    let w = null, url = null, seq = 0, waiting = new Map(), failed = false;
+    const local = (q, limit) => searchRank(fields, q, limit, fuzzyBounds, fuzzyScore);
+    let w = null, seq = 0, waiting = new Map(), failed = false;
     const fail = () => { failed = true; stop(); for (const [, r] of waiting) r.resolve(local(r.q, r.limit)); waiting.clear(); };
-    const stop = () => { w?.terminate(); w = null; if (url) root.URL.revokeObjectURL(url); url = null; };
+    const stop = () => { w?.terminate(); w = null; };
     const start = () => {
       if (w || failed) return w;
-      if (typeof root.Worker !== "function" || !root.Blob || !root.URL?.createObjectURL) { failed = true; return null; }
-      const src = `"use strict";const bounds=${fuzzy.bounds};const score=${fuzzy.score};const rank=${searchRank};let fields=[];
-onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMessage({seq:d.seq,r:rank(fields,d.q,d.limit,bounds,score)});};`;
-      try {
-        url = root.URL.createObjectURL(new root.Blob([src], { type: "text/javascript" }));
-        w = new root.Worker(url, { name: "cracktro-graph-search" });
-      } catch { fail(); return null; }
+      if (typeof root.Worker !== "function") { failed = true; return null; }
+      try { w = new root.Worker(workerUrl(), { name: SEARCH_WORKER }); } catch { fail(); return null; }
       w.onerror = (e) => { e.preventDefault?.(); fail(); };
       w.onmessage = (e) => {
         const { seq: s, r } = e.data || {};
@@ -1464,7 +1505,7 @@ onmessage=function(e){const d=e.data;if(d.fields){fields=d.fields;return;}postMe
     // debounced and ranked in the search worker (nodeSearch); the listed options are lit and framed as the results
     // update, and the active option (Up/Down or the pointer) is also marked selected. Keys typed here never reach the
     // viewer or the deck.
-    const finder = opts.search === false ? null : nodeSearch(nodes, D.fuzzy || { bounds: () => null, score: () => 0 });
+    const finder = opts.search === false ? null : nodeSearch(nodes);
     const fq = h("input", { type: "search", placeholder: "Search nodes", autocomplete: "off", spellcheck: false, "aria-label": "Search nodes by label",
       role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": `cg${seq}-found`, "aria-keyshortcuts": "/" });
     const fCount = h("small", { "aria-live": "polite" });
@@ -2591,10 +2632,12 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     return s;
   }
 
+  if (typeof root.WorkerGlobalScope === "function" && root instanceof root.WorkerGlobalScope) workerMain(root);
+
   return {
     FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, MASCOTS, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
-    layoutSync, routeFixedSync, layout, workerSource, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
-    arrowPoints, view, slide, injectCss, searchRank, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
+    layoutSync, routeFixedSync, layout, workerMain, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
+    arrowPoints, view, slide, injectCss, searchRank, fuzzyBounds, fuzzyScore, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
   };
 });

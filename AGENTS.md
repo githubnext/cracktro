@@ -24,7 +24,10 @@ For this repository, Cracktro itself means the skill implementation in
   only from source files: the engine's own, or files written into the deck and
   reviewed like any slide, such as a city game file that calls
   `CracktroCity.registerGame`. Data, clients and participants choose games and
-  scripts by identifier; their inputs are data only.
+  scripts by identifier; their inputs are data only. No inline scripts in
+  decks: simulator models are `.js` files, never functions in a slide, and
+  workers start from engine files (`new Worker(<engine file URL>)`), never
+  from a Blob or source text.
 - Report tests that were blocked by environment prerequisites separately from
   tests that passed.
 - When using Playwright CLI for browser work, install its agent skill locally

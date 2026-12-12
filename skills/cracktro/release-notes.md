@@ -26,6 +26,50 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Simulator models must be files; inline function models are refused
+
+**What broke and who is affected:** `CracktroSim.create` and `CracktroSim.attach`
+no longer accept a function as `model` (`model: Sim => Sim.simulator({ ... })`).
+They fail with `INVALID_ARGUMENT: inline function models are refused`. A model
+URL must also be a same-origin `.js` file, so `blob:`, `data:` and
+cross-origin URLs fail the same way. The sim and graph workers are now started
+from `sim.js` and `graph.js` themselves, never from a Blob, so a deck can serve
+`worker-src 'self'`. In Node, `nodeWorker` accepts only a `.js` path or
+`file:` URL. The starter's `#feature-simulation` slide now loads
+`assets/sim/review-queue.js`, a new engine file that the scaffold copies.
+`CracktroGraph.workerSource` is gone, and `CracktroGraph.nodeSearch(nodes)`
+ignores a second `fuzzy` argument. This affects any slide that passed an
+inline model. Find usages with
+`grep -rnE "model: *\(?[A-Za-z_]*\)? *=>|model: *function" deck deck.js`.
+
+**How to migrate:** move each inline model into its own file in the deck
+folder. The file calls `CracktroSim.simulator` directly and keeps its helpers
+inside the file. Then pass the file's URL. For a slide in `deck/<id>.js`:
+
+```js
+// Before, in deck/queue.js
+sims: { q: { model: Sim => Sim.simulator({ service: "my.v1.Queue", ... }) } }
+
+// After: assets/sim/queue.js
+/* global CracktroSim */
+CracktroSim.simulator({ service: "my.v1.Queue", ... });
+
+// After, in deck/queue.js: resolve the file while the slide script runs
+const MODEL = new URL("../assets/sim/queue.js", document.currentScript.src).href;
+sims: { q: { model: MODEL } }
+```
+
+Capture `document.currentScript` at the slide file's top level, inside an IIFE,
+because it is null later in `build` or `enter`. Rerun the scaffold to copy
+`assets/sim/review-queue.js` for a deck that keeps the starter's
+`#feature-simulation` slide. In Node tests, replace `nodeWorker(fn)` with
+`nodeWorker("path/to/model.js")`.
+
+**How to verify:** the grep above prints nothing, and
+`node <skill-dir>/verify/smoke.mjs <deck-url>` exits 0. Each simulation slide
+reaches its ready state in a browser with the console clear of
+`INVALID_ARGUMENT`.
+
 ### City game code moves from game options into game files
 
 **What broke and who is affected:** `CracktroCity.defineGame`, `createWorld`,
