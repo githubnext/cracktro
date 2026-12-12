@@ -250,6 +250,23 @@ test("watch deltas carry only changed rows, tombstones and acks", t => {
   server.close();
 });
 
+test("a rejected batch advances only its sender's ack and cannot be replayed", () => {
+  const server = C.createServer(state()), a = [], b = [];
+  try {
+    server.watch({ clientId: "a" }, d => a.push(d));
+    server.watch({ clientId: "b" }, d => b.push(d));
+    const request = { clientId: "a", seq: 1, ops: [{ op: "delete", key: "issues/i2" }] };
+    assert.throws(() => server.transact({ ...request, ops: [...request.ops, { op: "emit", type: "disconnected" }] }),
+      { status: "INVALID_ARGUMENT" });
+    assert.deepEqual(server.transact(request), { seq: 1, revision: 1, duplicate: true });
+    server.flush();
+    assert.deepEqual(a.map(d => d.ack), [0, 1]);
+    assert.deepEqual(b.map(d => d.ack), [0]);
+    assert.ok(ids(server).includes("i2"));
+    assert.deepEqual(server.transact({ ...request, clientId: "b" }), { seq: 1, revision: 2 });
+  } finally { server.close(); }
+});
+
 test("a failed watcher releases its id and cannot interrupt delivery to other watchers", () => {
   const server = C.createServer(state()), sent = [];
   const fail = () => { throw new Error("offline"); };
