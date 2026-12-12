@@ -37,7 +37,7 @@ Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on
 
 For real city (see city.md, For real mode): single player, so not with --room. The city slides that opt in
 show the repository's live GitHub state, polled with gh in the background, on real clock time.
-  --city-read          Follow the repository read only; every building links to github.com
+  --city-read          Follow the repository read only; set GH_HOST for GitHub Enterprise
   --city-write         Also file and edit issues, run workflows, merge pull requests and propose workflow edits for real
                        (the first write in a browser tab asks "It's for real!" first)
   --city-repo <owner/name>  Repository to follow (default: the current checkout's GitHub repository)

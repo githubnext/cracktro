@@ -410,7 +410,7 @@
       },
     });
     // Repo picker: starts empty by default, reopens saved cities from IndexedDB, or follows a public repository
-    // anonymously and read only through api.github.com.
+    // anonymously and read only through the GitHub REST API.
     CracktroDeck.slide({
       id: "repo-picker",
       build() {
