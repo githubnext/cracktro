@@ -14,6 +14,7 @@ const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { createEditor } = require("./editor.js");
+const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
 const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 
@@ -74,9 +75,22 @@ function view(container, input, options = {}) {
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => schedule(),
   }) : null;
+  // The issue tool: arm it (+ Issue or I), point at what the issue is about, fill in the permit and a house rises.
+  const filing = options.issues !== false && typeof world.fileIssue === "function";
+  let staking = false;
+  const permit = filing ? createIssueForm({
+    h, octicon, world, links: options.links,
+    onOpen: () => sound?.ui("editor"),
+    onFile: (id, issue) => {
+      sync(); select(id, true); sound?.ui("issue", { id });
+      announceText(`Filed ${issue.label}: a new house in the issues district.`);
+      options.onIssue?.(issue);
+    },
+    onClose: () => schedule(),
+  }) : null;
   const map = h("div", { class: "ccity-map" }, canvas, labels,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []));
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -678,6 +692,7 @@ function view(container, input, options = {}) {
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
+      ...(permit ? [row([["issue-opened", T.open]], "+ Issue (I): click what an issue is about (a building, a person to assign, or open ground) to file it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
     const groups = [["hall", "Town hall"], ["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
@@ -686,7 +701,7 @@ function view(container, input, options = {}) {
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => { select(e.id, true); if (e.kind === "agent") editor?.open(e.id); });
+        b.addEventListener("click", () => { if (staking) { stakeIssue(e.id); return; } select(e.id, true); if (e.kind === "agent") editor?.open(e.id); });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -830,6 +845,7 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    if (activate && !moved && staking) { const p = position(e); hideTooltip(); stakeIssue(pick(p.x, p.y)); return; }
     if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (hit?.kind === "agent") { hideTooltip(); editor?.open(hit.id); } else editor?.close(); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
@@ -850,6 +866,28 @@ function view(container, input, options = {}) {
     sync(); select(id, true); editor.open(id); sound?.ui("build", { id });
     options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
   });
+  const issueButton = permit ? button("+ Issue", "File a new issue: then click what it is about (I)", () => stake(!staking)) : null;
+  issueButton?.setAttribute("aria-pressed", "false");
+  /** Arms (or disarms) the issue tool: the next click on the map, or Enter, picks what the new issue is about. */
+  function stake(value = true) {
+    if (!permit) return false;
+    staking = !!value;
+    if (staking) { editor?.close(); permit.close(); }
+    canvas.classList.toggle("ccity-stake", staking);
+    issueButton.setAttribute("aria-pressed", String(staking));
+    if (staking) announceText("Issue tool: click the building or person the issue is about, or open ground for a general issue. Enter uses the selection; Escape cancels.");
+    else announceText("");
+    schedule(); return staking;
+  }
+  // Opens the permit for an entity or person id (null: open ground), disarming the tool.
+  function stakeIssue(id) {
+    if (!permit) return false;
+    if (staking) stake(false);
+    const target = id == null ? null : resolveRef(model, id) || model.people.find(p => p.id === id) || null;
+    if (target && target.kind !== "person") select(target.id);
+    editor?.close();
+    return permit.open(target);
+  }
   const soundButton = sound ? button("\u266A", "", () => toggleSound()) : null;
   function toggleSound(value = sound?.muted) {
     if (!sound) return false;
@@ -905,7 +943,18 @@ function view(container, input, options = {}) {
       }
       return;
     }
-    if (e.key === "Escape") { e.preventDefault(); if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (permit?.isOpen && permit.el.contains(e.target)) {
+      // Inside the permit, keys type into the form; Escape cancels and Tab stays in the dialog.
+      if (e.key === "Escape") { e.preventDefault(); permit.close(); }
+      else if (e.key === "Tab") {
+        const all = [...permit.el.querySelectorAll("a[href],button,input")].filter(el => el.offsetParent !== null && !el.hidden);
+        const first = all[0], last = all[all.length - 1];
+        if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (e.key === "Escape") { e.preventDefault(); if (staking) stake(false); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -926,6 +975,8 @@ function view(container, input, options = {}) {
     else if (e.key.toLowerCase() === "m" && sound) toggleSound();
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
+    else if (e.key === "Enter" && staking) stakeIssue(selected);
+    else if (e.key.toLowerCase() === "i" && permit) stake(!staking);
     else if (e.key === "Enter" && selected) { focus(selected); if (model.byId.get(selected)?.kind === "agent") editor?.open(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
@@ -988,7 +1039,7 @@ function view(container, input, options = {}) {
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;
     if (hovered && !model.byId.has(hovered)) hovered = null;
-    rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); schedule();
+    rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); permit?.refresh(); schedule();
     return api;
   }
   const unsync = world.on("model:changed", sync);
@@ -1010,6 +1061,15 @@ function view(container, input, options = {}) {
     /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
     editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
     closeEditor: () => editor?.close(),
+    /**
+     * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue), or with
+     * armed true arms the issue tool so the next click picks the subject. Returns false when filing is unavailable.
+     */
+    newIssue: (ref, armed = false) => (armed ? stake(true) : stakeIssue(ref ?? null)),
+    /** Disarms the issue tool and closes the permit. */
+    closeIssue: () => { stake(false); permit?.close(); },
+    /** Whether the issue permit is open. */
+    filingIssue: () => !!permit?.isOpen,
     /** The id of the agent whose workflow editor is open, or null. */
     editing: () => editor?.id ?? null,
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
@@ -1035,7 +1095,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      editor?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); permit?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },

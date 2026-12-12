@@ -467,3 +467,35 @@ test("workflow edits survive data updates, and new workflows can be added and di
   assert.ok(world.model.byId.has(id), "factories added in the editor survive data updates");
   assert.ok(world.model.entities.some(e => e.kind === "issue" && e.labels.includes("agentic-workflow")), "workflow-created issues survive data updates");
 });
+
+test("people file issues: a house about a building, kept across updates, that triggers on: issues factories", () => {
+  const data = state({ host: "https://github.com", runs: [{ id: "r1", name: "CI", status: "failure", url: "https://github.com/octo-org/engine/actions/runs/7" }],
+    agents: [{ id: "a", name: "Triage", engine: "copilot", workflow: { on: "issues", outputs: ["add-comment"] } }] });
+  const world = C.createWorld(data, { seed: 1, economy: false }), filed = [];
+  world.on("issue:filed", e => filed.push(e));
+  const id = world.fileIssue({ title: " Fix  CI ", labels: ["bug", "bug"], assignee: "mona", about: "r1" }, "Ducky");
+  const issue = world.model.byId.get(id);
+  assert.deepEqual([issue.kind, issue.label, issue.state, issue.labels, issue.assignee], ["issue", "Fix CI", "open", ["bug"], "mona"]);
+  assert.ok(world.model.flows.some(f => f.from === id && f.to === "r1" && f.label === "about"), "a flow links the issue to its building");
+  run(world, 0.1);
+  assert.deepEqual(filed.map(e => [e.id, e.about, e.by]), [[id, "r1", "Ducky"]]);
+  assert.equal(world.workflowStatus("a").running, true, "the new issue fires on: issues");
+  world.update(data);
+  assert.ok(world.model.byId.has(id), "filed issues survive data updates");
+  assert.throws(() => world.fileIssue({ title: "  " }), /title is required/);
+  assert.throws(() => world.fileIssue({ title: "x", assignee: "octocat" }), /assignee/);
+  assert.throws(() => world.fileIssue({ title: "x", about: "nope" }), /unknown building/);
+});
+
+test("the issue tool prefills a permit from its target and links GitHub's new issue page", () => {
+  const I = require("../engine/city/issues.js");
+  const model = C.normalize(state({ host: "https://github.com", runs: [{ id: "r1", name: "CI", status: "failure", url: "https://github.com/octo-org/engine/actions/runs/7" }],
+    agents: [{ id: "a", name: "Docs", engine: "claude" }] }));
+  assert.deepEqual(I.suggestIssue(model.byId.get("r1")), { title: "Fix failing run: CI", labels: ["bug"], assignee: "", about: "r1" });
+  assert.equal(I.suggestIssue(model.byId.get("a")).assignee, "claude", "pointing at an agent factory assigns its engine");
+  assert.equal(I.suggestIssue(model.people.find(p => p.avatar === "ducky")).assignee, "ducky", "pointing at a person assigns them");
+  assert.deepEqual(I.suggestIssue(null), { title: "", labels: [], assignee: "", about: "" });
+  assert.equal(I.newIssueUrl(model, { title: "Fix CI & more", labels: ["bug", "good first issue"], about: "r1" }),
+    "https://github.com/octo-org/engine/issues/new?title=Fix%20CI%20%26%20more&labels=bug%2Cgood%20first%20issue&body=Related%20to%20https%3A%2F%2Fgithub.com%2Focto-org%2Fengine%2Factions%2Fruns%2F7");
+  assert.equal(I.newIssueUrl(C.normalize(state({ host: false })), { title: "x" }), "", "no link without a repository host");
+});

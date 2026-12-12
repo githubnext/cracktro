@@ -68,6 +68,14 @@ const CSS = `
 .ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
+.ccity-gl.ccity-stake,.ccity-gl.ccity-stake.ccity-drag{cursor:crosshair}
+.ccity-is{width:min(440px,calc(100% - 20px))}.ccity-is-about{margin:2px 0 0;color:var(--_cc-muted);overflow-wrap:anywhere}
+.ccity-is-form{display:flex;flex-direction:column;gap:6px}.ccity-is-form label,.ccity-is-form h3{margin:4px 0 0;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity-is-name{font:14px var(--sans,system-ui,sans-serif);color:inherit;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px;padding:7px 9px;min-height:36px}.ccity-is-name:focus{outline:2px solid var(--_cc-accent);outline-offset:1px}
+.ccity-is-chips{display:flex;flex-wrap:wrap;gap:6px}.ccity .ccity-is .ccity-is-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;min-height:28px}.ccity .ccity-is .ccity-is-chip[aria-pressed=true]{background:color-mix(in srgb,var(--_cc-accent) 18%,var(--_cc-bg))}
+.ccity-is-dot{width:9px;height:9px;border-radius:50%;flex:none}.ccity-is-status{margin:0;min-height:1.2em;color:var(--city-fail,#f85149)}
+.ccity-is-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}.ccity-is-gh{display:inline-flex;align-items:center;gap:6px;margin-right:auto;color:var(--_cc-fg)}.ccity-is-gh[hidden]{display:none}
+.ccity .ccity-is .ccity-is-file{display:inline-flex;align-items:center;gap:6px;border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
 .ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
 .ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}

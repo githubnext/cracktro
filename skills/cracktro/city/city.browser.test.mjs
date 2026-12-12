@@ -217,6 +217,33 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       return out;
     })()`);
     assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory"], holding: true, cursor: true });
+
+    // The issue tool (the demo has no host, so no GitHub link): arm + Issue, point at a building (here from the building list), fill in the permit and a house rises.
+    const issued = await evaluate(`(() => {
+      const el = demoViewer.el, bar = [...el.querySelectorAll(".ccity-bar button")].find(b => b.textContent === "+ Issue");
+      const key = k => demoViewer.el.querySelector("canvas.ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+      const run = demoViewer.model.entities.find(e => e.kind === "run");
+      const out = { button: !!bar };
+      key("i"); out.armed = el.querySelector("canvas.ccity-gl").classList.contains("ccity-stake");
+      key("Escape"); out.disarmed = !el.querySelector("canvas.ccity-gl").classList.contains("ccity-stake");
+      bar.click();
+      el.querySelector('.ccity-sr button[data-id="' + run.id + '"]').click();
+      const permit = el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name");
+      Object.assign(out, { open: !permit.hidden && demoViewer.filingIssue(), prefilled: title.value.includes(run.label), focused: document.activeElement === title,
+        github: permit.querySelector(".ccity-is-gh").hidden });
+      title.value = "Make the build green"; title.dispatchEvent(new Event("input"));
+      [...permit.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === "Ducky").click();
+      permit.querySelector(".ccity-is-file").click();
+      const issue = demoViewer.model.entities.find(e => e.kind === "issue" && e.label === "Make the build green");
+      Object.assign(out, { closed: permit.hidden, assignee: issue?.assignee, flow: demoViewer.model.flows.some(f => f.from === issue?.id && f.to === run.id),
+        listed: !!el.querySelector('.ccity-sr button[data-id="' + issue?.id + '"][aria-pressed="true"]') });
+      demoViewer.newIssue(); permit.querySelector(".ccity-is-file").click();
+      out.required = !permit.hidden && /title is required/i.test(permit.querySelector(".ccity-is-status").textContent);
+      demoViewer.closeIssue(); out.cancelled = permit.hidden;
+      return out;
+    })()`);
+    assert.deepEqual(issued, { button: true, armed: true, disarmed: true, open: true, prefilled: true, focused: true, github: true,
+      closed: true, assignee: "ducky", flow: true, listed: true, required: true, cancelled: true });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

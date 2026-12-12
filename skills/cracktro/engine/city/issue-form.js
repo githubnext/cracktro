@@ -25,7 +25,7 @@ function createIssueForm(env) {
   const people = h("div", { class: "ccity-is-chips", role: "group", "aria-label": "Assignee" });
   const status = h("p", { class: "ccity-is-status", role: "status", "aria-live": "polite" });
   const github = h("a", { class: "ccity-is-gh", target: "_blank", rel: "noopener noreferrer", hidden: true },
-    octicon("mark-github", "currentColor"), "Open on GitHub \u2197");
+    octicon("globe", "currentColor"), "Open on GitHub \u2197");
   const cancel = h("button", { type: "button" }, "Cancel");
   const submit = h("button", { type: "submit", class: "ccity-is-file" }, octicon("issue-opened", "currentColor"), "File issue");
   const form = h("form", { class: "ccity-is-form", novalidate: "" },

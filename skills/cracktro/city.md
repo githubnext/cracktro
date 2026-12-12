@@ -157,6 +157,8 @@ The world adds:
   `dispatch(id, target)` (queues a manual run; `false` when the queue is full
   or the city is broken) and `workflowStatus(id)` (`{ running, queued, until,
   target, stalled, broken, today, maxAic, maxDailyAic }`).
+- `fileIssue({ title, labels, assignee, about }, by)`: files a new open issue
+  and returns its id (see [Filing issues](#filing-issues)).
 - `economy()`: the [AI Credits economy](#ai-credits-economy) snapshot, or
   `null` when the game turns it off.
 - Developer actions on [floors](#features-and-floors). Each throws on an
@@ -174,7 +176,8 @@ The world adds:
   agent's `for`) as a new floor, with health drawn from the agent's engine.
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
-  (with the run's `aic` and `failed`) and `workflow:changed`, and the economy
+  (with the run's `aic` and `failed`), `workflow:changed` and `issue:filed`
+  (`{ id, about, assignee, labels, by }`), and the economy
   events `economy:day`, `economy:month`, `economy:charged`, `economy:stalled`,
   `economy:broken` and `economy:value`.
 
@@ -282,6 +285,35 @@ has no crafting table. It uses the viewer's theme tokens. New blocks join the
 catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
 `engine/city/editor.js`.
 
+### Filing issues
+
+Players file new issues the way a city builder places a zone:
+
+1. Arm the issue tool with the toolbar's **+ Issue** button or `I`. The cursor
+   becomes a crosshair.
+2. Point at what the issue is about. Click a building, or press `Enter` to use
+   the selection; in the building list, click an entry. Clicking a person or
+   an agent factory assigns the issue to them, so one click hands the work
+   over. Clicking open ground files a general issue. `Escape` disarms the
+   tool.
+3. Fill in the permit. It is prefilled from the target: for example, a failing
+   run suggests `Fix failing run: <name>` with the `bug` label, and a feature
+   suggests `<name>: next step` with `enhancement`. Pick label stickers (the
+   GitHub default labels) and an assignee (Nobody, Mona, Ducky, Copilot, or
+   the agent factory's engine), then press **File issue** or `Enter`.
+
+A house rises in the issues district, selected, with an `about` flow to its
+building, and every agent factory `on: issues` fires. When the repository has
+a host and `links` is not `false`, the permit also offers **Open on GitHub**,
+GitHub's new issue page prefilled with the same title, labels and a
+`Related to` line, so the player can file the issue for real.
+
+`world.fileIssue(issue, by)` does the same from code. The title is required
+(at most 160 characters), there are at most 8 labels, the assignee is a mascot
+(`mona`, `ducky`) or an engine id, and `about` is a building id or GitHub
+reference. Filed issues survive later `update(data)` calls that omit them. A
+connected client replica has no `fileIssue`, so its viewer has no issue tool.
+
 ## Sound
 
 The city has a declarative sound system, `engine/city/sound.js`. It plays an
@@ -315,7 +347,7 @@ The **cues** map event types to notes. They cover:
 - People: `npc:arrived`, `npc:said` and `comment:added`.
 - Interactions: `ui:select`, `ui:rotate`, `ui:zoom`, `ui:fit`, `ui:pause`,
   `ui:fullscreen`, `ui:editor`, `ui:dispatch` (the crafting table's run slot),
-  `ui:build` (**+ Workflow**) and `ui:sound`.
+  `ui:build` (**+ Workflow**), `ui:issue` (an issue filed) and `ui:sound`.
 
 Cues about a building pan towards where it stands on screen. A game's own
 events, such as `game:goal`, can have cues too.
@@ -398,12 +430,17 @@ call `attach(world)` and then `active(true)`.
   - `camera()`, `stats()`, `snapshot()`, `cancel()`, `resume()`, `destroy()`.
   - `editWorkflow(ref)`, `closeEditor()` and `editing()` (the open agent id or
     `null`).
+  - `newIssue(ref)` opens the [issue permit](#filing-issues) about `ref` (omit
+    it for a general issue); `newIssue(null, true)` arms the issue tool
+    instead. `closeIssue()` disarms and closes it, and `filingIssue()` reports
+    whether the permit is open.
 
   - `sound` (the [sound](#sound) player, or `null`) and `setSound(on)`.
 
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
   `renderer: "none"`, `select`, `focus`, `screen`, `inset`, `onSelect`, `links`,
   `editor: false` (no crafting table), `onWorkflow(agent, spec)`,
+  `issues: false` (no issue tool), `onIssue(issue)`,
   `sound` (a [sound spec](#sound), or `false`), `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not both. `viewer.world` is the running game world. Pass `world` (a connected
   client, see [Server and clients](#server-and-clients)) with `data: null`
   instead of `game` or `map` to draw a replica; the viewer redraws on every
@@ -431,8 +468,9 @@ Keyboard, once the map has focus:
 | `P` | Pause |
 | `F` | Full screen (the ⛶ toolbar button) |
 | `M` | Sound on or off (the ♪ toolbar button) |
-| `Enter` | Focus the selection; on an agent factory, open its crafting table |
-| `Escape` | Drop the held block, else close the crafting table, else leave full screen |
+| `I` | Arm or disarm the issue tool (the **+ Issue** toolbar button) |
+| `Enter` | Focus the selection; on an agent factory, open its crafting table. With the issue tool armed, file an issue about the selection |
+| `Escape` | Disarm the issue tool or close the permit, else drop the held block, else close the crafting table, else leave full screen |
 
 The building list gives keyboard and screen-reader access to every lot. Without
 WebGL the city falls back to the HUD and that list.
@@ -822,6 +860,7 @@ CommonJS with relative `require`s only:
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
 | `view.js`, `editor.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), crafting-table workflow editor, slide wrapper and public API |
+| `issues.js`, `issue-form.js` | Filing issues: validation, target suggestions and the GitHub new issue link; the permit form |
 
 ## Examples and tests
 
