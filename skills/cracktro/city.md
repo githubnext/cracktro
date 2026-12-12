@@ -13,6 +13,31 @@ Use it when a slide shows the live shape of a repository and who or what is
 working on it. A list or table is better for exact numbers, and `graph.md` is
 better for large connection networks.
 
+## Play without a deck
+
+Run `node skills/cracktro/serve.mjs --city` from the repository root. Open
+`http://127.0.0.1:4329/city/play/` (or the printed URL with `--port 0`).
+No layout, deck, room or GitHub access is needed. This is a local simulation,
+not `--city-read` or `--city-write`. Reload to reset it.
+
+Append `?config=` followed by URL-encoded JSON. For example,
+`?config=%7B%22game%22%3A%22stroll%22%7D` changes the game and keeps the
+sample repository. For a custom scenario, encode an object like:
+
+```json
+{
+  "data": { "name": "sample/test", "issues": [{ "id": "clock", "title": "Repair clock" }] },
+  "game": { "game": "town", "seed": "run-1" }
+}
+```
+
+`data` replaces the sample [repository data](#data). `game` accepts a built-in
+game id or game options including a seed and map. Use only synthetic data:
+URLs can appear in logs. Invalid configurations show a startup error.
+Click **Capture City trace** before and after a player action to snapshot the
+state, recent events, errors and entities (up to 12 per list) with the
+read-only City debug queries. No deck or script evaluation is involved.
+
 ## Loading
 
 The module is optional. A scaffolded deck copies `city.js` only when a deck
