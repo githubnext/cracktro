@@ -230,6 +230,16 @@ function view(container, input, options = {}) {
   let selected = null, hovered = null, overlay = null, marker = null, returnFocus = null, tooltipTarget = null;
   let width = 1, height = 1, ratio = 1, theme = null, bars = [], born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
   let yawStep = 0;
+  // A short glow over the item the view just centred on, so the eye finds it: { id, at } while it plays.
+  let beacon = null;
+  const BEACON = 1.8;
+  const beaconState = () => {
+    if (!beacon) return null;
+    const p = (clock() - beacon.at) / BEACON, e = model.byId.get(beacon.id);
+    const at = !e || p >= 1 ? null : e.kind === "person" ? npcAt.get(e.id) : plan.lots.get(e.id);
+    if (!at) { beacon = null; return null; }
+    return { id: e.id, x: at.x, z: at.z, p: clamp(p, 0, 1) };
+  };
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
   let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
   // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
@@ -557,6 +567,12 @@ function view(container, input, options = {}) {
         else flash.delete(e.id);
       }
     }
+    const glow = !still && beaconState();
+    if (glow) {
+      // A column of light that rises and fades over the centred item.
+      const fade = 1 - glow.p, r = 0.3 + 0.25 * glow.p;
+      box(dynAlpha, glow.x - r, 0, glow.z - r, glow.x + r, 0.2 + 2.6 * Math.sin(Math.min(1, glow.p * 2) * Math.PI / 2) * fade, glow.z + r, c(T.accent, 0.4 * fade, 1), ALWAYS);
+    }
     for (const [id, strength] of [[hovered, 0.35], [selected, 1]]) {
       if (!id || id === HALL || !plan.lots.has(id)) continue;
       const lot = plan.lots.get(id), r = 0.5 + (id === selected && !still ? 0.03 * Math.sin(time * 5) : 0), w = 0.05, y = 0.025;
@@ -688,7 +704,7 @@ function view(container, input, options = {}) {
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
     const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
-    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
+    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
   function drawLabels(b, still) {
@@ -738,6 +754,29 @@ function view(container, input, options = {}) {
         ctx.restore();
         bars.push({ id: e.id, health, x: top.x, y: y + hh / 2, width: w });
       }
+    }
+    const glow = beaconState();
+    if (glow) {
+      // Glowing rings ripple out on the ground around the centred item; one steady ring under reduced motion.
+      const g = project(b, glow.x, 0, glow.z), base = clamp(camera.k * 0.8, 24, 80), tilt = Math.max(0.3, Math.sin(camera.pitch));
+      const col = hex(T.accent), core = hex(mix(T.accent, T.light ? T.fg : [1, 1, 1], 0.35));
+      ctx.save();
+      // Light adds up on dark themes, so the glow reads over any building or park.
+      if (!T.light) ctx.globalCompositeOperation = "lighter";
+      // A soft halo under the rings.
+      const halo = ctx.createRadialGradient(g.x, g.y / tilt, 0, g.x, g.y / tilt, base * 1.4);
+      halo.addColorStop(0, col); halo.addColorStop(1, "transparent");
+      ctx.globalAlpha = still ? 0.35 : 0.55 * (1 - glow.p); ctx.fillStyle = halo;
+      ctx.setTransform(ratio, 0, 0, ratio * tilt, 0, 0); ctx.beginPath(); ctx.arc(g.x, g.y / tilt, base * 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.strokeStyle = core; ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.lineWidth = 4;
+      for (const q of still ? [0.4] : [0, 1, 2].map(i => glow.p * 1.6 - i * 0.3)) {
+        if (q <= 0 || q >= 1) continue;
+        const rx = base * (0.4 + q * 1.6);
+        ctx.globalAlpha = still ? 0.9 : (1 - q) * 0.95;
+        ctx.beginPath(); ctx.ellipse(g.x, g.y, rx, rx * tilt, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
     }
     // Speech bubbles from NPC scripts (api.say), above the walker.
     for (const n of world.npcs) {
@@ -1056,7 +1095,34 @@ function view(container, input, options = {}) {
     const e = resolveRef(model, id);
     if (!e) fail(`focus: unknown id ${id}`);
     const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id) || { x: 0, z: 0 }) : plan.lots.get(e.id);
-    moveTo({ x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+    // Land the item where it shows: the view's centre, or beside an open crafting table or permit.
+    const saved = { ...camera }, spot = clearSpot();
+    Object.assign(camera, { x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+    const g = ground(basis(), width - spot.x, height - spot.y), target = { x: g.x, z: g.z, k: camera.k };
+    Object.assign(camera, saved);
+    moveTo(target);
+    beacon = { id: e.id, at: clock() };
+    // Reduced motion draws no frames on its own, so repaint once the steady ring is due to go.
+    if (reducedMotion()) win.setTimeout(schedule, BEACON * 1000 + 50);
+    schedule();
+  }
+  // The middle of the widest part of the view that the open crafting table or permit leaves free, in canvas pixels.
+  function clearSpot() {
+    const centre = { x: width / 2, y: height / 2 }, panels = [...(editor?.id ? [editor.el] : []), ...(permit?.isOpen ? [permit.el] : [])];
+    const c = canvas.getBoundingClientRect(), scale = c.width / (canvas.clientWidth || c.width) || 1;
+    let box = null;
+    for (const r of panels.map(el => el.getBoundingClientRect()).filter(r => r.width && r.height)) {
+      const x0 = (r.left - c.left) / scale, x1 = (r.right - c.left) / scale, y0 = (r.top - c.top) / scale, y1 = (r.bottom - c.top) / scale;
+      box = box ? { x0: Math.min(box.x0, x0), x1: Math.max(box.x1, x1), y0: Math.min(box.y0, y0), y1: Math.max(box.y1, y1) } : { x0, x1, y0, y1 };
+    }
+    if (!box || box.x1 <= 0 || box.x0 >= width || box.y1 <= 0 || box.y0 >= height) return centre;
+    const bands = [
+      { w: clamp(box.x0, 0, width), h: height, x: clamp(box.x0, 0, width) / 2, y: height / 2 },
+      { w: width - clamp(box.x1, 0, width), h: height, x: (clamp(box.x1, 0, width) + width) / 2, y: height / 2 },
+      { w: width, h: clamp(box.y0, 0, height), x: width / 2, y: clamp(box.y0, 0, height) / 2 },
+      { w: width, h: height - clamp(box.y1, 0, height), x: width / 2, y: (clamp(box.y1, 0, height) + height) / 2 },
+    ].sort((a, b) => b.w * b.h - a.w * a.h);
+    return bands[0].w >= 48 && bands[0].h >= 48 ? bands[0] : centre;
   }
   function step(delta) {
     const order = [...model.entities.filter(e => e.kind !== "hall").map(e => e.id), ...model.people.map(p => p.id)];
@@ -1103,7 +1169,7 @@ function view(container, input, options = {}) {
     // A modified or middle click on a linked item is the browser's: the cover link opens it (see the click handler below).
     if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || e.shiftKey)))) return;
     if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
-    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); }
+    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); if (hit) focus(hit.id); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
@@ -1435,7 +1501,7 @@ function view(container, input, options = {}) {
     else if (e.key === "[") step(-1);
     else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
     else if (e.key.toLowerCase() === "b" && (permit || editor)) handled = openBuild(nearestLot());
-    else if (e.key === "Enter" && selected) { focus(selected); edit(model.byId.get(selected)); }
+    else if (e.key === "Enter" && selected) { edit(model.byId.get(selected)); focus(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
@@ -1459,8 +1525,16 @@ function view(container, input, options = {}) {
     if (fresh && width > 1) Object.assign(camera, fitCamera());
   });
   observer.observe(canvas);
-  const themeObserver = new win.MutationObserver(() => { theme = readTheme(); staticDirty = true; uploadAtlas(); refreshHud(); schedule(); });
-  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
+  // Redraws only when an ancestor's attributes change the theme. Hosts rewrite classes often without changing them (the
+  // deck's dock wake removes an absent class on every focusin), and refreshing the HUD can move focus, so reacting to
+  // those records would loop forever while a picker is open.
+  const themeObserver = new win.MutationObserver(records => {
+    if (!records.some(r => r.oldValue !== r.target.getAttribute(r.attributeName))) return;
+    const next = readTheme();
+    if (JSON.stringify(next) === JSON.stringify(theme)) return;
+    theme = next; staticDirty = true; uploadAtlas(); refreshHud(); schedule();
+  });
+  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeOldValue: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
 
   // ----- start -----
   theme = readTheme();
@@ -1566,6 +1640,8 @@ function view(container, input, options = {}) {
     closeVital: () => closePick(false),
     /** The vital sign whose picker is open, or null. */
     pickingVital: () => pickKey,
+    /** The id of the item glowing after the view centred on it, or null once the glow has faded. */
+    glowing: () => beaconState()?.id ?? null,
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
     /** The id of the agent or Actions run whose crafting table is open, or null. */

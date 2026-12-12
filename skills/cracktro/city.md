@@ -634,6 +634,8 @@ call `attach(world)` and then `active(true)`.
     `"agents"`, `"dependencies"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
     lists nothing). `closeVital()` closes it and `pickingVital()` returns the
     open key or `null`.
+  - `glowing()` returns the id of the item whose locator glow is playing
+    after `focus` (about 1.8 s), or `null`.
 
   - `sound` (the [sound](#sound) player, or `null`) and `setSound(on)`.
 
@@ -679,6 +681,13 @@ Keyboard, once the map has focus:
 | `B` | Open the build menu on the free lot nearest the view's centre |
 | `Enter` | Focus the selection; on an agent factory, open its crafting table; on an issue, edit it |
 | `Escape` | Close a vital sign's picker, the build menu or the permit, else drop the held block, else close the crafting table, else leave full screen |
+
+Clicking a building or a person selects it and centres the view on it, zooming
+in if needed. When the click opens a crafting table or the issue permit, the
+item lands in the widest part of the view the panel leaves free. Whenever the view centres on an item (a click, a vital sign's
+picker, `[` / `]`, `Enter` or `focus`), a short glow marks it: a column of light
+and rings that ripple out on the ground. With reduced motion it is one steady
+ring instead. Clicking open ground clears the selection.
 
 The building list gives keyboard and screen-reader access to every lot. Without
 WebGL the city falls back to the HUD and that list.

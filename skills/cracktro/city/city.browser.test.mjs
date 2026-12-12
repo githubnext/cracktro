@@ -87,6 +87,11 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     await send("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button: "left", clickCount: 1 });
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button: "left", clickCount: 1 });
     assert.equal(await evaluate(`demoViewer.el.querySelector('[data-id=${JSON.stringify(hit)}]').getAttribute("aria-pressed")`), "true");
+    // The click zooms in on it; frame the whole city again for the colour checks below.
+    await new Promise(r => setTimeout(r, 500));
+    assert.ok(await evaluate(`demoViewer.camera().zoom >= 60 && demoViewer.glowing() === ${JSON.stringify(hit)}`), "the click centres on the building and makes it glow");
+    await evaluate(`demoViewer.fit()`);
+    await new Promise(r => setTimeout(r, 500));
 
     const before = await evaluate(`demoViewer.camera().yaw`);
     await evaluate(`demoViewer.rotate(1)`);
@@ -621,6 +626,14 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...plot.at });
     await send("Input.dispatchMouseEvent", { type: "mousePressed", ...plot.at, button: "left", clickCount: 1 });
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...plot.at, button: "left", clickCount: 1 });
+    // The click also zooms in on the plot, landing it beside the permit it opened (not under it), and a glow marks it.
+    await new Promise(r => setTimeout(r, 600));
+    assert.deepEqual(await evaluate(`(() => {
+      const id = ${JSON.stringify(plot.id)}, canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
+      const p = demoViewer.locate(id), at = { x: r.x + p.x * scale, y: r.y + p.y * scale }, form = demoViewer.el.querySelector(".ccity-is").getBoundingClientRect();
+      const covered = at.x >= form.left && at.x <= form.right && at.y >= form.top && at.y <= form.bottom;
+      return { onScreen: at.x > r.left && at.x < r.right && at.y > r.top && at.y < r.bottom, covered, zoomed: demoViewer.camera().zoom >= 60, glowing: demoViewer.glowing() };
+    })()`), { onScreen: true, covered: false, zoomed: true, glowing: plot.id });
     const edited = await evaluate(`(() => {
       const permit = demoViewer.el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name"), id = ${JSON.stringify(plot.id)};
       const issue = demoViewer.model.byId.get(id), chip = text => [...permit.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === text);
@@ -637,6 +650,17 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       return out;
     })()`);
     assert.deepEqual(edited, { editing: true, heading: "Edit issue", prefilled: true, open: "true", save: "Save issue", closed: true, label: "Renamed plot", state: "closed", api: true, notRun: false });
+    // A host that touches body classes on every focus change (as the deck's dock does, even for absent classes) must not
+    // retrigger the theme refresh, which re-renders the open picker and refocuses it: that loop froze the page.
+    const churn = await evaluate(`new Promise(done => {
+      let n = 0;
+      const touch = () => { if (n++ < 50) document.body.classList.remove("ccity-absent"); };
+      document.addEventListener("focusin", touch);
+      demoViewer.pickVital("pulls");
+      demoViewer.el.querySelector(".ccity-pick button[data-id]").focus();
+      setTimeout(() => { document.removeEventListener("focusin", touch); const open = demoViewer.pickingVital(); demoViewer.closeVital(); done({ open, settled: n < 5 }); }, 300);
+    })`);
+    assert.deepEqual(churn, { open: "pulls", settled: true });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();
