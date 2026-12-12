@@ -91,7 +91,7 @@ function createServer(data, gameInput, options = {}) {
   function npcRecords() {
     return world.npcs.map(n => {
       const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
-        error: n.error, script: n.script, lot: n.lot, target: n.target };
+        error: n.error, script: n.script, lot: n.lot, seated: n.seated || null, target: n.target };
       // A person the simulation added (a coding agent) has no row: the record says who it is.
       if (!rows.has(`people/${n.id}`)) Object.assign(rec, { avatar: n.person.avatar, label: n.person.label });
       return [n.id, JSON.stringify(rec), rec];
