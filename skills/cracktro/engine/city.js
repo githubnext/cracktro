@@ -513,6 +513,7 @@ const STATES = {
   agent: ["idle", "running", "success", "failure"],
   // A dependency's power tower: healthy, outdated (a newer version exists, the tower breaks down) or a Dependabot alert (sparks).
   dependency: ["healthy", "outdated", "alert"],
+  queue: ["waiting", "empty"],
   // Derived from a feature's floors (its pull requests), never set in data.
   feature: ["planned", "building", "blocked", "shipped"],
 };
@@ -527,16 +528,16 @@ const AVATARS = ["mona", "ducky"];
 const AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
 // The town hall's reserved id: flows and runs reference the default branch as "branch".
 const HALL = "branch";
-const KINDS = ["issue", "pull", "run", "agent", "dependency"];
+const KINDS = ["issue", "pull", "run", "agent", "dependency", "queue"];
 // Building kinds that take a lot in another kind's district: a feature building stands with the pull requests.
 const ZONE_OF = { feature: "pull" };
 const zoneOf = kind => ZONE_OF[kind] || kind;
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents; the dependencies'
 // power line runs straight south between runs and agents. Maps may override.
-const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1], dependency: [0, 1] };
-const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", person: "Person" };
-const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", person: "walker" };
-const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents", dependency: "Dependencies" };
+const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1], dependency: [0, 1], queue: [-1, 0] };
+const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", queue: "Work queue", person: "Person" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", queue: "crate stack", person: "walker" };
+const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents", dependency: "Dependencies", queue: "Work queues" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
   "issue:open": ["issue-opened", "open"], "issue:closed": ["issue-closed", "done"],
@@ -550,6 +551,7 @@ const SIGNS = {
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
   "dependency:healthy": ["package", "ok"], "dependency:outdated": ["hourglass", "warn"], "dependency:alert": ["zap", "fail"],
+  "queue:waiting": ["stack", "warn"], "queue:empty": ["stack", "idle"],
 };
 // Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
 // Triggers and outputs the city has no building for still export to gh-aw; they run from the crafting table.
@@ -2422,6 +2424,7 @@ function heightOf(e) {
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "dependency") return 1.05;
+  if (e.kind === "queue") return 0.14 + 0.23 * Math.min(e.count, 6);
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
   if (e.stack) return e.stack.top;
   return e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e);
@@ -2525,7 +2528,7 @@ const { KINDS, ZONES, DISTRICTS } = require("./catalog.js");
 
 const TERRAIN = ["park", "water", "plaza"];
 const TILES = ["hall", ...KINDS, ...TERRAIN, "open"];
-const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", d: "dependency", "*": "park", "~": "water", "=": "plaza", ".": "open" };
+const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", d: "dependency", q: "queue", "*": "park", "~": "water", "=": "plaza", ".": "open" };
 const MAX_SIDE = 64;
 const MAX_PINS = 4;
 const maps = new WeakSet();
@@ -2546,6 +2549,8 @@ function defineMap(input = {}) {
   if (maps.has(input)) return input;
   if (!isObject(input)) fail("map must be an object");
   const legend = { ...LEGEND };
+  // Older maps could pin a building with "q" before queues had a tile.
+  if (input.pins && Object.hasOwn(input.pins, "q")) delete legend.q;
   if (input.legend != null) {
     if (!isObject(input.legend)) fail("map.legend must be an object");
     for (const [ch, tile] of Object.entries(input.legend)) {
@@ -2800,6 +2805,18 @@ function normalize(input) {
     add({ id, kind: "dependency", label: text(o.name, `${where} name`) || id, state, ecosystem: text(o.ecosystem, `${where} ecosystem`, 40),
       version, latest, severity, url: link(o.url, `${where} url`), ...gh });
   });
+  list("queues").forEach((o, i) => {
+    const id = idOf(o, `queues[${i}]`), where = `queue ${id}`, seen = new Set();
+    if (o.items != null && !Array.isArray(o.items)) fail(`${where} items must be an array`);
+    const items = (o.items ?? []).map((item, j) => {
+      const key = idOf(item, `${where} items[${j}]`);
+      if (seen.has(key)) fail(`${where} duplicate item ${key}`);
+      seen.add(key);
+      return { id: key, title: text(item.title, `${where} item ${key} title`) || key, target: String(item.target ?? "") };
+    });
+    add({ id, kind: "queue", label: text(o.name, `${where} name`) || id, items, count: items.length,
+      state: items.length ? "waiting" : "empty", agent: String(o.agent ?? "") });
+  });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
     if (people.length >= MAX_PEOPLE) fail(`more than ${MAX_PEOPLE} people`);
@@ -2828,6 +2845,10 @@ function normalize(input) {
     if (e.kind === "pull") { e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`); e.feature = ref(e.feature, ["feature"], `pull ${e.id} feature`); }
     if (e.kind === "run") e.for = ref(e.for, ["pull", "hall"], `run ${e.id} for`);
     if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull", "feature"], `agent ${e.id} for`);
+    if (e.kind === "queue") {
+      e.agent = ref(e.agent, ["agent"], `queue ${e.id} agent`);
+      for (const item of e.items) item.target = ref(item.target, ["issue", "pull", "feature"], `queue ${e.id} item ${item.id} target`);
+    }
   }
   stack(entities, byId);
   wire(entities);
@@ -2889,7 +2910,7 @@ const { Code, CityError, portEndpoint, channel } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
 const { dataOf, applyOps, diffOps, clone } = require("./store.js");
 
-const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent", dependencies: "dependency" };
+const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent", dependencies: "dependency", queues: "queue" };
 const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
 // A person with no row (one the simulation added, such as a coding agent) comes from its NPC record.
 const personOf = rec => ({ id: rec.id, kind: "person", avatar: [...AVATARS, ...ENGINES].includes(rec.avatar) ? rec.avatar : "mona",
@@ -3564,7 +3585,7 @@ const { COLLECTION, rowsOf, splitRows, dataOf, applyOps, overlay, same, clone } 
 const SERVICE = "cracktro.city.v1.City";
 const METHODS = Object.freeze(["Transact", "Watch"]);
 const WINDOW = 4, MAX_EVENTS = 256, MAX_EVENT_CHARS = 4096, MAX_CLIENT = 64;
-const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency"];
+const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency", "queue"];
 const round = v => Math.round(v * 1000) / 1000;
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -3848,7 +3869,7 @@ defs["./net/store.js"] = function (module, exports, require) {
 // The replicated document: a repository state stored as keyed rows, and the transaction ops both the server (to
 // commit) and clients (to predict) apply. A row is one issue, pull request, run, agent, person or flow, plus three
 // singletons: "repo" ({ name, host }), "branch" and "events". Keys are "features/<id>", "issues/<id>", "pulls/<id>", "runs/<id>",
-// "agents/<id>", "dependencies/<id>", "people/<id>" and "flows/<from>><to>". Ops:
+// "agents/<id>", "dependencies/<id>", "queues/<id>", "people/<id>" and "flows/<from>><to>". Ops:
 //   { op: "put", key, value, rev? }     create or replace a row
 //   { op: "merge", key, value, rev? }   JSON Merge Patch (RFC 7386) an existing row; null removes a field
 //   { op: "delete", key, rev? }         remove a row (idempotent)
@@ -3860,13 +3881,13 @@ const { fail, isObject } = require("../util.js");
 const { normalize } = require("../model.js");
 const { Code, CityError } = require("./rpc.js");
 
-const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "dependencies", "people", "flows"];
+const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "dependencies", "queues", "people", "flows"];
 const SINGLETONS = ["repo", "branch", "events"];
-const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" };
+const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", queue: "queues", person: "people" };
 const MAX_OPS = 4096, MAX_ID = 120;
 // Events each client raises itself; a world event with one of these names would reach other replicas as if local.
 const LOCAL_EVENTS = ["model:changed", "tx:rejected", "disconnected"];
-const KEY = /^(features|issues|pulls|runs|agents|dependencies|people|flows)\/(.+)$/s;
+const KEY = /^(features|issues|pulls|runs|agents|dependencies|queues|people|flows)\/(.+)$/s;
 
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -3917,7 +3938,7 @@ function splitRows(data) {
 
 /** Joins rows (an iterable of [key, value] in document order) back into a repository state. */
 function dataOf(entries) {
-  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], people: [], flows: [] };
+  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], queues: [], people: [], flows: [] };
   for (const [key, value] of entries) {
     if (key === "repo") { if (value.name !== undefined) data.name = value.name; if (value.host !== undefined) data.host = value.host; }
     else if (key === "branch") data.branch = value;
@@ -4754,6 +4775,103 @@ function sampleHealth(table, producer, rng) {
 module.exports = { PRODUCERS, QUALITY, SHODDY, defineQuality, sampleHealth };
 };
 
+defs["./queue-table.js"] = function (module, exports, require) {
+"use strict";
+
+function createQueueTable({ h, octicon, world, readOnly, onOpen, onClose, onChange, onDispatch }) {
+  let id = null, selected = null, returnFocus = null, previous = [];
+  const heading = h("h2", {}), count = h("p", { class: "ccity-wf-meta" });
+  const close = h("button", { type: "button", class: "ccity-wf-x", "aria-label": "Close work queue (Escape)" }, octicon("x", "currentColor"));
+  const inventory = h("div", { class: "ccity-wf-recipes", role: "group", "aria-label": "Waiting work" });
+  const detail = h("div", { class: "ccity-wf-table" });
+  const agent = h("select", { "aria-label": "Agent factory" });
+  const dispatch = h("button", { type: "button" }, octicon("zap", "currentColor"), "Dispatch");
+  const cancel = h("button", { type: "button" }, octicon("x-circle", "currentColor"), "Cancel work");
+  const status = h("span", { class: "ccity-wf-status", role: "status" });
+  const el = h("div", { class: "ccity-wf ccity-queue", role: "dialog", "aria-modal": "true", "data-table": "queue", hidden: true },
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, count), close), inventory, detail,
+    h("div", { class: "ccity-wf-foot" }, ...(readOnly ? ["Read only"] : [agent, dispatch, cancel]), status));
+
+  function review() {
+    const pool = world.model.byId.get(id), item = pool.items.find(i => i.id === selected);
+    for (const card of inventory.children) card.setAttribute("aria-pressed", String(card.dataset.item === selected));
+    const factory = world.model.byId.get(agent.value);
+    const target = world.model.byId.get(item?.target || factory?.for);
+    detail.replaceChildren(h("h3", {}, item ? item.title : pool.count ? "Select a crate" : "Queue empty"));
+    if (item) detail.append(h("span", {}, target ? `Target: ${target.ref || target.id} · ${target.label}` : "No target"));
+    if (!readOnly && !factory) detail.append(h("p", {}, agent.disabled ? "Build an agent factory to dispatch work." : "Select an agent factory."));
+    dispatch.disabled = !item || !factory;
+    cancel.disabled = !item;
+  }
+  function refresh() {
+    if (!id) return;
+    const pool = world.model.byId.get(id);
+    if (pool?.kind !== "queue") return api.close();
+    heading.textContent = pool.label;
+    el.setAttribute("aria-label", `Work queue: ${pool.label}`);
+    count.textContent = `Work queue · ${pool.count} waiting`;
+    const choice = agent.value || pool.agent;
+    const agents = world.model.entities.filter(e => e.kind === "agent");
+    if (agent.options.length !== agents.length || agents.some((e, i) => agent.options[i].value !== e.id || agent.options[i].textContent !== e.label)) {
+      agent.replaceChildren(...agents.map(e => h("option", { value: e.id }, e.label)));
+      if (choice) agent.value = choice;
+    }
+    agent.disabled = !agents.length;
+    if (previous.length === pool.count && previous.every((item, i) => item.id === pool.items[i].id && item.title === pool.items[i].title)) return review();
+    previous = pool.items;
+    if (!pool.items.some(i => i.id === selected)) selected = null;
+    const focused = inventory.contains(el.ownerDocument.activeElement);
+    inventory.replaceChildren(...pool.items.map((item, i) => {
+      const card = h("button", { type: "button", class: "ccity-wf-card", "data-item": item.id },
+        h("span", { class: "ccity-wf-item" }, octicon("package", "currentColor")),
+        h("strong", {}, item.title), h("small", {}, `${i + 1} · ${item.id}`));
+      card.addEventListener("click", () => { selected = item.id; status.textContent = ""; review(); });
+      return card;
+    }));
+    review();
+    if (focused) focusCard();
+  }
+  function focusCard() {
+    (inventory.querySelector("[aria-pressed=true]") || inventory.firstElementChild || close).focus({ preventScroll: true });
+  }
+  function act(send) {
+    if (readOnly || !selected) return;
+    const item = selected;
+    const ok = send ? world.dispatchWork(id, item, agent.value) : world.cancelWork(id, item);
+    if (send) onDispatch(ok);
+    status.textContent = ok ? `${send ? "Dispatched" : "Cancelled"} ${item}` :
+      send ? "Dispatch declined. Check the factory queue and city budget." : "Work no longer waiting.";
+    onChange();
+    if (ok) focusCard();
+  }
+  const api = {
+    el, kind: "queue", get id() { return id; }, refresh, cancel: () => false,
+    open(next) {
+      const pool = world.model.byId.get(next);
+      if (pool?.kind !== "queue") return false;
+      if (!id) { returnFocus = el.ownerDocument.activeElement; onOpen(pool); }
+      id = next; selected = pool.items[0]?.id ?? null;
+      agent.replaceChildren(); status.textContent = ""; el.hidden = false;
+      refresh(); focusCard();
+      return true;
+    },
+    close() {
+      if (!id) return;
+      id = null; el.hidden = true;
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = null; onClose();
+    },
+  };
+  agent.addEventListener("change", review);
+  close.addEventListener("click", api.close);
+  dispatch.addEventListener("click", () => act(true));
+  cancel.addEventListener("click", () => act(false));
+  return api;
+}
+
+module.exports = { createQueueTable };
+};
+
 defs["./real.js"] = function (module, exports, require) {
 // The browser side of the city's "for real" mode (see city.md, For real mode, and city/real.mjs). serve.mjs
 // --city-read or --city-write prints a preview URL with #city=<token>; this reads the token once when the bundle loads
@@ -5585,6 +5703,18 @@ const STRUCTURES = {
     });
     box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
   },
+  queue(ctx, e, { x, z }, t0) {
+    const { T, solid: g, c } = ctx, strap = c(T.roof);
+    box(g, x - 0.4, 0, z - 0.4, x + 0.4, 0.14, z + 0.4, strap, t0);
+    for (let i = 0; i < Math.min(e.count, 6); i++) {
+      const y = 0.14 + i * 0.23, wood = c(mix(T.warn, T.building, i % 2 ? 0.4 : 0.15));
+      box(g, x - 0.33, y, z - 0.33, x + 0.33, y + 0.22, z + 0.33, wood, t0);
+      for (const d of [-0.21, 0.21]) {
+        box(g, x + d - 0.025, y, z - 0.34, x + d + 0.025, y + 0.23, z + 0.34, strap, t0);
+        box(g, x - 0.34, y, z + d - 0.025, x + 0.34, y + 0.225, z + d + 0.025, strap, t0);
+      }
+    }
+  },
   // A dependency is a lattice power tower: four tapering legs, X-braced faces and two cross arms carrying insulators.
   // Power lines string it to the next tower of its ecosystem. An outdated tower rusts, leans, loses an arm and lets its
   // lines sag; a tower with a Dependabot alert is reddened (EFFECTS adds its sparks).
@@ -6100,6 +6230,8 @@ const CSS = `
 .ccity-wf-prompt,.ccity-wf textarea,.ccity-wf input,.ccity-wf select{box-sizing:border-box;font:12px/1.45 var(--mono,ui-monospace,monospace);color:var(--_cc-fg);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset 2px 2px 0 var(--_wf-lo),inset -2px -2px 0 var(--_wf-hi);padding:6px 8px}.ccity-wf textarea{width:100%;resize:vertical;min-height:58px}
 .ccity-wf-fields{display:flex;flex-wrap:wrap;gap:10px 16px}.ccity-wf-field{display:inline-flex;flex-direction:column;gap:4px}.ccity-wf-field input,.ccity-wf-field select{width:10em}.ccity-wf-field small,.ccity-wf-hint{color:var(--_cc-muted);font-size:11px;margin:0}.ccity-wf-search{width:100%}
 .ccity-wf-recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.ccity-queue{overflow-wrap:anywhere}.ccity-queue .ccity-wf-recipes{max-height:35vh;overflow:auto;flex:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));padding:3px}
+.ccity-queue .ccity-wf-item{background:var(--city-attention,#d29922);color:#111}.ccity-queue .ccity-wf-card[aria-pressed=true]{outline:2px solid var(--_cc-accent)}.ccity-queue select{max-width:100%}.ccity-queue button:disabled{opacity:.5;cursor:default}
 .ccity .ccity-wf .ccity-wf-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;padding:8px;text-align:left;background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);cursor:pointer}.ccity-wf-card>.ccity-wf-item{--_wf-s:40px;grid-row:span 2}.ccity-wf-card-text{display:flex;flex-direction:column}.ccity-wf-card-ings{display:flex;gap:2px}.ccity-wf-card-ings .ccity-wf-item{--_wf-s:24px}
 .ccity-wf-jobs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .ccity .ccity-wf .ccity-wf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;color:var(--_cc-muted);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);font:600 11px var(--mono,ui-monospace,monospace);cursor:pointer}.ccity-wf-chip .ccity-wf-item{--_wf-s:24px}
@@ -7702,6 +7834,7 @@ const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { drawFreeLot } = require("./render/lots.js");
 const { architectureOf } = require("./architecture.js");
 const { createEditor, AGENT } = require("./editor.js");
+const { createQueueTable } = require("./queue-table.js");
 const { createDrafts, liveProfile } = require("./live-table.js");
 const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
@@ -7781,7 +7914,7 @@ function view(container, input, options = {}) {
   const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
   const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
-  const table = profile => createEditor({
+  const tableEnv = {
     h, world, octicon, readOnly: !!live && !drafts, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     link: e => itemLink(e),
@@ -7791,10 +7924,12 @@ function view(container, input, options = {}) {
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
-  }, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
+  };
+  const table = profile => createEditor(tableEnv, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
   const agentTable = editing ? table(AGENT) : null;
   const actionsTable = editing && (drafts || typeof world.setActions === "function") ? table(ACTIONS) : null;
-  const tables = [agentTable, actionsTable].filter(Boolean);
+  const queueTable = options.editor !== false ? createQueueTable({ ...tableEnv, readOnly: world.live || typeof world.dispatchWork !== "function" }) : null;
+  const tables = [agentTable, actionsTable, queueTable].filter(Boolean);
   // A live table opens once its workflow file arrived from GitHub; a draft with changes opens at once.
   let loading = null;
   function loadDraft(id, t) {
@@ -7821,7 +7956,8 @@ function view(container, input, options = {}) {
       const t = tables.find(x => x.kind === entity?.kind);
       if (!t) return false;
       for (const other of tables) if (other !== t) other.close();
-      if (drafts && !drafts.dirty(id)) return loadDraft(id, t);
+      if (drafts && t !== queueTable && !drafts.dirty(id)) return loadDraft(id, t);
+      loading = null;
       return t.open(id);
     },
     cancel: () => tables.some(t => t.cancel()),
@@ -8578,6 +8714,7 @@ function view(container, input, options = {}) {
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "queue") s += `, ${e.count} items`;
     if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
   }
@@ -8592,6 +8729,7 @@ function view(container, input, options = {}) {
     failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
     agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
     dependencies: { heading: "Dependencies", items: () => model.entities.filter(e => e.kind === "dependency") },
+    queues: { heading: "Work queues", items: () => model.entities.filter(e => e.kind === "queue") },
     alerts: { heading: "Dependabot alerts", items: () => model.entities.filter(e => e.kind === "dependency" && e.state === "alert") },
     people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
   };
@@ -8629,6 +8767,7 @@ function view(container, input, options = {}) {
   }
   function refreshStats(T = theme || readTheme(), s = summarize(model)) {
     const focused = stats.contains(doc.activeElement) ? doc.activeElement.dataset.pick : null;
+    const pools = VITALS.queues.items();
     const items = [
       chip("issue-opened", hex(T.open), s.openIssues, "open issues", "", "issues"),
       chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`, "", "pulls"),
@@ -8638,6 +8777,7 @@ function view(container, input, options = {}) {
       chip("sync", hex(T.run), s.running, "builds running", "", "running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`, "", "failing"),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
+      ...(pools.length ? [chip("stack", hex(T.warn), pools.reduce((n, q) => n + q.count, 0), "waiting", "Work queues", "queues")] : []),
       ...(s.dependencies ? [chip("package", hex(s.outdated ? T.warn : T.ok), s.dependencies, `dependencies${s.outdated ? ` (${s.outdated} outdated)` : ""}`, "Power towers: the repository's dependencies", "dependencies")] : []),
       ...(s.alerts ? [chip("zap", hex(T.fail), s.alerts, "! Dependabot alerts", "Sparking towers: dependencies with a Dependabot alert", "alerts")] : []),
       chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
@@ -8664,11 +8804,12 @@ function view(container, input, options = {}) {
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
       row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
-      ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
+      ...(model.entities.some(e => e.kind === "queue") ? [row([["stack", T.warn]], "Crate stack: work queue, one crate per waiting item up to six")] : []),
+      ...(!live && (permit || agentTable) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       ...(chat ? [row([[null, T.agent]], "Empty lot: click or press B to start a Copilot cloud task. Click R&D to chat.")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["dependency", "Dependencies"], ["person", "People"]];
+    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["queue", "Work queues"], ["dependency", "Dependencies"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
@@ -8735,6 +8876,7 @@ function view(container, input, options = {}) {
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
     }
+    if (e.kind === "queue") fields.push(["Waiting", String(e.count)]);
     if (e.kind === "dependency") {
       if (e.ecosystem) fields.push(["Ecosystem", e.ecosystem]);
       if (e.version) fields.push(["Version", e.version]);
@@ -8949,7 +9091,7 @@ function view(container, input, options = {}) {
   const kindsHere = lot => chat ? ["task"] : live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable));
   /** The free lot under the screen point that something can be built on, or null. */
   function freeLot(x, y) {
-    if (!permit && !editor && !chat) return null;
+    if (!permit && !agentTable && !chat) return null;
     const g = ground(basis(), x, y), lot = lotAt(plan, g.x, g.z);
     return lot && kindsHere(lot).length ? lot : null;
   }
@@ -9039,7 +9181,7 @@ function view(container, input, options = {}) {
     const shown = q && !pickFilter.hidden ? items.filter(e => `${pickText(e)} ${describe(e)}`.toLowerCase().includes(q)) : items;
     pickItems.replaceChildren(...shown.map(e => {
       const b = h("button", { type: "button", class: "ccity-build-item", "data-id": e.id, "aria-pressed": String(e.id === selected), title: describe(e) },
-        pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.state)]));
+        pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.kind === "queue" ? `${e.count} waiting` : e.state)]));
       b.addEventListener("click", event => inspecting(event) ? showDetails(e) : choosePick(e.id));
       return b;
     }), ...(shown.length ? [] : [h("p", { class: "ccity-pick-empty" }, "No matches")]));
@@ -9088,7 +9230,7 @@ function view(container, input, options = {}) {
   // whether one opened.
   function edit(e) {
     if (chat && e?.lab) { closePick(false); editor?.close(); return chat.open(null, e.id); }
-    const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable;
+    const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable || e?.kind === "queue" && queueTable;
     if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
     if (crafted) { permit?.close(false); return editor.open(e.id); }
     if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
@@ -9200,7 +9342,7 @@ function view(container, input, options = {}) {
       // Escape first drops a block held on the cursor, then closes the dialog.
       if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => !el.disabled && el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -9262,7 +9404,7 @@ function view(container, input, options = {}) {
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
     else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
-    else if (e.key.toLowerCase() === "b" && (permit || editor || chat)) handled = openBuild(nearestLot());
+    else if (e.key.toLowerCase() === "b" && (permit || agentTable || chat)) handled = openBuild(nearestLot());
     else if (e.key === "Enter" && selected) { edit(model.byId.get(selected)); focus(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
@@ -9377,6 +9519,7 @@ function view(container, input, options = {}) {
     editWorkflow: id => { const e = resolveRef(model, id); return !!(e?.kind === "agent" && editor?.open(e.id)); },
     /** Opens the GitHub Actions crafting table for an Actions run; returns false for other buildings or without the table. */
     editActions: id => { const e = resolveRef(model, id); return !!(e?.kind === "run" && actionsTable && editor.open(e.id)); },
+    editQueue: id => { const e = resolveRef(model, id); return !!(e?.kind === "queue" && queueTable && editor.open(e.id)); },
     closeEditor: () => editor?.close(),
     /**
      * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue). Returns
@@ -9406,7 +9549,7 @@ function view(container, input, options = {}) {
     glowing: () => beaconState()?.id ?? null,
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
-    /** The id of the agent or Actions run whose crafting table is open, or null. */
+    /** The id of the agent, Actions run or work queue whose crafting table is open, or null. */
     editing: () => editor?.id ?? null,
     /** The for-real client (options.live) or null. */
     get live() { return live; },
@@ -9472,7 +9615,8 @@ const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
 const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 
-const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" });
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", queue: "queues", person: "people" });
+const buildingCount = state => 1 + Object.values(LISTS).reduce((n, key) => n + (key === "people" ? 0 : state[key].length), 0);
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
 const copilotTask = npc => npc?.person.avatar === "copilot" &&
@@ -9569,7 +9713,7 @@ function toMarkdown(agent, branch = "main") {
 function toState(model) {
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
   const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
-    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], queues: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
   for (const e of model.entities) {
     const base = pick(e, ["number", "repo", "url"]);
     if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
@@ -9577,6 +9721,7 @@ function toState(model) {
     else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
     else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
     else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "queue") out.queues.push({ id: e.id, name: e.label, ...pick(e, ["agent"]), items: e.items.map(item => ({ ...item })) });
     else if (e.kind === "dependency") out.dependencies.push({ id: e.id, name: e.label, state: e.state, ...pick(e, ["ecosystem", "version", "latest", "severity"]), ...base });
   }
   for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
@@ -9673,7 +9818,7 @@ function createRunner(host) {
     return out;
   }
   const uid = (state, prefix) => {
-    const used = new Set([...state.features, ...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...(state.dependencies || []), ...state.people].map(o => o.id));
+    const used = new Set(Object.values(LISTS).flatMap(key => state[key].map(o => o.id)));
     let id;
     do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
     return id;
@@ -9687,7 +9832,7 @@ function createRunner(host) {
     const pull = state.pulls.find(o => o.id === (target || a.for));
     const any = issue || pull;
     const results = [];
-    const total = () => state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    const total = () => buildingCount(state);
     // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
     const feature = [target, a.for].map(id => state.features.find(f => f.id === id)?.id || state.pulls.find(o => o.id === id)?.feature).find(Boolean);
     for (const out of agent.workflow.outputs) {
@@ -9832,7 +9977,7 @@ function createRunner(host) {
     const workflow = defineWorkflow(spec);
     let id = "";
     edit(state => {
-      if (state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
+      if (buildingCount(state) >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
       economy.pay(economy.settings?.build, "addWorkflow: building an agent factory");
       id = uid(state, "workflow");
       state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
@@ -9848,6 +9993,17 @@ function createRunner(host) {
     if (agent?.kind !== "agent") fail(`dispatch: unknown agent ${id}`);
     const t = target == null ? agent.for : host.model.byId.get(String(target))?.id ?? "";
     return trigger(agent, t, 0, true);
+  }
+  function takeWork(id, itemId, agentId, cancel) {
+    const pool = host.model.byId.get(String(id));
+    if (pool?.kind !== "queue") fail(`unknown work queue ${id}`);
+    const index = pool.items.findIndex(item => item.id === String(itemId));
+    if (index < 0) return false;
+    const item = pool.items[index], agent = cancel ? "" : String(agentId ?? pool.agent);
+    if (!cancel && !dispatch(agent, item.target || null)) return false;
+    edit(state => { state.queues.find(q => q.id === pool.id).items.splice(index, 1); });
+    host.emit(cancel ? "queue:cancelled" : "queue:dispatched", { id: pool.id, item: item.id, agent, target: item.target });
+    return true;
   }
   const status = id => {
     const s = runs.get(String(id));
@@ -9945,7 +10101,7 @@ function createRunner(host) {
     if (created >= MAX_CREATED || (feature.stack?.floors.length ?? 0) >= MAX_FLOORS) return "";
     let id = "";
     edit(state => {
-      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      if (buildingCount(state) >= MAX_ENTITIES) return;
       id = uid(state, `${feature.id}-floor`);
       state.pulls.push({ id, title: `${feature.label}: part ${serial}`, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
         health: sampleHealth(quality, producer, rng), feature: feature.id });
@@ -9990,7 +10146,7 @@ function createRunner(host) {
       .find(f => f && (f.stack?.floors.length ?? 0) < MAX_FLOORS);
     let id = "";
     edit(state => {
-      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      if (buildingCount(state) >= MAX_ENTITIES) return;
       id = uid(state, `${issue.id}-pr`);
       state.pulls.push({ id, title: issue.label, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
         health: sampleHealth(quality, producer, rng), closes: issue.id, ...(feature ? { feature: feature.id } : {}) });
@@ -10037,7 +10193,7 @@ function createRunner(host) {
     const issue = defineIssue(input, host.model);
     let id = "";
     edit(state => {
-      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`fileIssue: more than ${MAX_ENTITIES} buildings`);
+      if (buildingCount(state) >= MAX_ENTITIES) fail(`fileIssue: more than ${MAX_ENTITIES} buildings`);
       id = uid(state, "issue");
       state.issues.push({ id, title: issue.title, state: "open", labels: issue.labels, ...(issue.assignee ? { assignee: issue.assignee } : {}) });
       if (issue.about && state.flows.length < MAX_FLOWS) state.flows.push({ from: id, to: issue.about, label: "about", active: true });
@@ -10086,10 +10242,11 @@ function createRunner(host) {
       const reason = s.reason === "trigger" ? "trigger" : "";
       return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
     };
-    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
+    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), dispatchWork: real("dispatchWork"), cancelWork: real("cancelWork"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
       file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, comment: no, steer: no, build: none, code: none, leave, summon, SHODDY };
   }
-  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
+  return { tick, set, add, dispatch, status, dispatchWork: (id, item, agent) => takeWork(id, item, agent, false), cancelWork: (id, item) => takeWork(id, item, null, true),
+    setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS };
@@ -10563,6 +10720,8 @@ function createWorld(state, gameInput, options = {}) {
     step() { step(); return world; },
     advance, update, on, emit, createPlayer,
     dispatch: (id, target) => workflows.dispatch(id, target),
+    dispatchWork: (id, item, agent) => workflows.dispatchWork(id, item, agent),
+    cancelWork: (id, item) => workflows.cancelWork(id, item),
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
     workflowStatus: id => workflows.status(id),

@@ -159,6 +159,18 @@ function normalize(input) {
     add({ id, kind: "dependency", label: text(o.name, `${where} name`) || id, state, ecosystem: text(o.ecosystem, `${where} ecosystem`, 40),
       version, latest, severity, url: link(o.url, `${where} url`), ...gh });
   });
+  list("queues").forEach((o, i) => {
+    const id = idOf(o, `queues[${i}]`), where = `queue ${id}`, seen = new Set();
+    if (o.items != null && !Array.isArray(o.items)) fail(`${where} items must be an array`);
+    const items = (o.items ?? []).map((item, j) => {
+      const key = idOf(item, `${where} items[${j}]`);
+      if (seen.has(key)) fail(`${where} duplicate item ${key}`);
+      seen.add(key);
+      return { id: key, title: text(item.title, `${where} item ${key} title`) || key, target: String(item.target ?? "") };
+    });
+    add({ id, kind: "queue", label: text(o.name, `${where} name`) || id, items, count: items.length,
+      state: items.length ? "waiting" : "empty", agent: String(o.agent ?? "") });
+  });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
     if (people.length >= MAX_PEOPLE) fail(`more than ${MAX_PEOPLE} people`);
@@ -187,6 +199,10 @@ function normalize(input) {
     if (e.kind === "pull") { e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`); e.feature = ref(e.feature, ["feature"], `pull ${e.id} feature`); }
     if (e.kind === "run") e.for = ref(e.for, ["pull", "hall"], `run ${e.id} for`);
     if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull", "feature"], `agent ${e.id} for`);
+    if (e.kind === "queue") {
+      e.agent = ref(e.agent, ["agent"], `queue ${e.id} agent`);
+      for (const item of e.items) item.target = ref(item.target, ["issue", "pull", "feature"], `queue ${e.id} item ${item.id} target`);
+    }
   }
   stack(entities, byId);
   wire(entities);

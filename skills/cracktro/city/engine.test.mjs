@@ -23,6 +23,34 @@ test("engine/city.js is the fresh bundle of engine/city/", () => {
   assert.equal(readFileSync(OUT, "utf8"), build(), "run node city/build.mjs");
 });
 
+test("work queues transfer selected crates to agent factories only on accepted dispatch", () => {
+  const data = state({ agents: [{ id: "triage", engine: "copilot" }],
+    queues: [{ id: "inbox", agent: "triage", items: [{ id: "a", target: "i1" }, { id: "b", target: "i2" }] },
+      { id: "later", items: [{ id: "a" }] }] });
+  const world = C.createWorld(data, { map: { grid: "qH" } });
+  const pool = () => world.model.byId.get("inbox");
+  const lot = world.plan.lots.get("inbox");
+  assert.equal(lot.bx, -1);
+  assert.deepEqual(C.defineMap({ grid: "qH", pins: { q: "i1" } }).pinned.get("-1,0"), ["i1"]);
+  assert.equal(world.dispatchWork("inbox", "b"), true);
+  assert.equal(world.dispatchWork("inbox", "b"), false);
+  world.step();
+  assert.equal(world.workflowStatus("triage").target, "i2");
+  for (let i = 0; i < 3; i++) assert.ok(world.dispatch("triage"));
+  assert.equal(world.dispatchWork("inbox", "a"), false);
+  assert.deepEqual(pool().items.map(i => i.id), ["a"]);
+  assert.ok(world.cancelWork("inbox", "a"));
+  assert.equal(world.cancelWork("inbox", "a"), false);
+  assert.equal(pool().state, "empty");
+  assert.equal(world.model.byId.get("later").count, 1);
+  assert.equal(world.workflowStatus("triage").queued, 3);
+  assert.deepEqual(world.plan.lots.get("inbox"), lot);
+  assert.equal(data.queues[0].items.length, 2);
+  assert.throws(() => C.normalize({ queues: [{ id: "q", items: [{ id: 1 }, { id: "1" }] }] }), /duplicate item/);
+  assert.throws(() => C.normalize({ queues: [{ id: "q", items: [{ id: "a", target: "missing" }] }] }), /target references unknown/);
+  assert.throws(() => C.createWorld(data, undefined, { live: true }).cancelWork("inbox", "a"), /live city/);
+});
+
 test("map grids zone districts, reserve terrain and report bad tiles", () => {
   const map = C.defineMap({ grid: `
     ~~~~
