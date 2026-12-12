@@ -187,7 +187,11 @@ function createRunner(host) {
     editing = true;
     try { host.update(state); } finally { editing = false; }
   }
-  const own = (id, kind, state) => owned.set(id, { kind, raw: JSON.parse(JSON.stringify(state[LISTS[kind]].find(x => x.id === id))) });
+  function own(id, kind, state) {
+    // Replicated buildings persist in server rows. Carrying them here would resurrect committed deletions.
+    if (host.replicated && kind !== "person") return;
+    owned.set(id, { kind, raw: JSON.parse(JSON.stringify(state[LISTS[kind]].find(x => x.id === id))) });
+  }
   // Adds the simulation's own buildings back into raw state from a data update that left them out.
   function carry(state) {
     if (editing || !owned.size || !isObject(state)) return state;

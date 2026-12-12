@@ -13,6 +13,31 @@ Use it when a slide shows the live shape of a repository and who or what is
 working on it. A list or table is better for exact numbers, and `graph.md` is
 better for large connection networks.
 
+## Play without a deck
+
+Run `node skills/cracktro/serve.mjs --city` from the repository root. Open
+`http://127.0.0.1:4329/city/play/` (or the printed URL with `--port 0`).
+No layout, deck, room or GitHub access is needed. This is a local simulation,
+not `--city-read` or `--city-write`. Reload to reset it.
+
+Append `?config=` followed by URL-encoded JSON. For example,
+`?config=%7B%22game%22%3A%22stroll%22%7D` changes the game and keeps the
+sample repository. For a custom scenario, encode an object like:
+
+```json
+{
+  "data": { "name": "sample/test", "issues": [{ "id": "clock", "title": "Repair clock" }] },
+  "game": { "game": "town", "seed": "run-1" }
+}
+```
+
+`data` replaces the sample [repository data](#data). `game` accepts a built-in
+game id or game options including a seed and map. Use only synthetic data:
+URLs can appear in logs. Invalid configurations show a startup error.
+Click **Capture City trace** before and after a player action to snapshot the
+state, recent events, errors and entities (up to 12 per list) with the
+read-only City debug queries. No deck or script evaluation is involved.
+
 ## Loading
 
 The module is optional. A scaffolded deck copies `city.js` only when a deck
@@ -412,7 +437,9 @@ permission and runner ids. Recipes live in `engine/city/actions-table.js`.
 
 Players build the way a city builder places a zone:
 
-1. Hover an empty lot: it lights up and the cursor becomes a pointer. Any
+1. Hover an empty lot: it lights up and the cursor becomes a pointer. Empty
+   lots show a lawn, trees, a pond, a garden or a small parking lot, picked
+   per lot so the open city does not repeat; park terrain is always wooded. Any
    free lot takes an issue or an agent factory, whatever its district: issues,
    pull requests, Actions, agents or open ground. The build menu names the
    lot's district, which keeps its name. Streets, the town hall, terrain and
@@ -1002,7 +1029,10 @@ in Quake and Source:
 
 - **The server holds the truth.** It owns the world (game, NPCs, layout)
   and the repository state, stored as keyed rows. Each row carries the global
-  revision that last changed it. Deleted rows leave a tombstone.
+  revision that last changed it. Deleted rows leave a tombstone. Changes made
+  by the simulation (such as a workflow opening a pull request) join the same
+  revision stream before the next read, transaction or broadcast. Unchanged
+  rows keep their revisions, so unrelated edits can still commit.
 - **Clients send transactions.** A transaction is a list of ops applied
   atomically, in arrival order. A transaction that no longer applies to the
   current state is rejected whole: the server wins.
@@ -1059,6 +1089,13 @@ API:
 - `CracktroCity.createServer(data, game, { rate })` is the same server
   without a worker. An invalid `game` throws `INVALID_ARGUMENT`. It runs in Node: call `transact`, `step` and `flush`
   directly, or `start()` its loop and `serve(endpoint)` it.
+  `watch({ clientId }, send)` delivers an isolated full snapshot followed by
+  deltas. Use the returned handle's `ack(n)` to return credit and `close()`
+  to disconnect. If `send` throws, the server disconnects that watcher.
+  A manual `flush()` reports delivery errors after serving the other watchers;
+  the timer loop logs them and continues. The snapshot clock stays aligned to
+  `rate` even when a simulation step runs late, skipping missed broadcasts
+  rather than sending a burst.
   `CracktroCity.connect(endpoint, options)` connects a client to any endpoint:
   a `MessagePort`, a `Worker` or `{ post, listen }`.
 
@@ -1516,7 +1553,7 @@ CommonJS with relative `require`s only:
 | `economy.js` | AI Credits economy: the gh-aw cost model, calendar, budget, guardrails and adoption Value |
 | `quality.js` | Floor health: per-producer quality distributions and seeded sampling |
 | `sound.js` | Declarative sound: spec validation, the seeded endless tune, event and interaction cues, and the WebAudio player |
-| `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
+| `render/` | Theme tokens, mesh builders, shaders and sign atlas, building prefabs and empty-lot scenes |
 | `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
