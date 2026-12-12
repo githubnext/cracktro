@@ -433,6 +433,28 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.deepEqual(networked, { before: 2, after: 3, seen: true, moved: true, game: "stroll", script: ["patrol", "attendee"], listed: true, early: "CANCELLED", refused: ["INVALID_ARGUMENT", "INVALID_ARGUMENT", "INVALID_ARGUMENT"],
       inline: "refused", fileGame: "standup", said: "1 open pull request" });
 
+    const queue = await evaluate(`(() => {
+      const v = demoViewer, el = v.el, pool = () => v.model.byId.get("triage-pool");
+      el.querySelector('.ccity-sr [data-id="triage-pool"]').click();
+      const table = el.querySelector('[data-table="queue"]'), cards = () => table.querySelectorAll("[data-item]");
+      const [dispatch, cancel] = table.querySelectorAll(".ccity-wf-foot button");
+      const before = pool().count, second = cards()[1].dataset.item;
+      cards()[1].click();
+      const out = { open: v.editing(), selected: cards()[1].getAttribute("aria-pressed"), agent: table.querySelector("select").value };
+      cancel.click();
+      out.cancelled = !pool().items.some(i => i.id === second) && dispatch.disabled;
+      cards()[0].click();
+      const queued = v.world.workflowStatus("aw-triage").queued;
+      dispatch.click();
+      out.sent = v.world.workflowStatus("aw-triage").queued === queued + 1;
+      v.update(citySim.snapshot());
+      out.removed = before - cards().length;
+      v.closeEditor();
+      v.fit();
+      return out;
+    })()`);
+    assert.deepEqual(queue, { open: "triage-pool", selected: "true", agent: "aw-triage", cancelled: true, sent: true, removed: 2 });
+
     // The crafting table: a workflow always has its prompt block, and a trigger dropped on a tool puts the tool on the cursor.
     const crafted = await evaluate(`(() => {
       demoViewer.editWorkflow("aw-docs");

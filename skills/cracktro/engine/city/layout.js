@@ -185,6 +185,7 @@ function heightOf(e) {
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "dependency") return 1.05;
+  if (e.kind === "queue") return 0.14 + 0.23 * Math.min(e.count, 6);
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
   if (e.stack) return e.stack.top;
   return e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e);

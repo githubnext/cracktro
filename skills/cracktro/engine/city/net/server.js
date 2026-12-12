@@ -15,7 +15,7 @@ const { COLLECTION, rowsOf, splitRows, dataOf, applyOps, overlay, same, clone } 
 const SERVICE = "cracktro.city.v1.City";
 const METHODS = Object.freeze(["Transact", "Watch"]);
 const WINDOW = 4, MAX_EVENTS = 256, MAX_EVENT_CHARS = 4096, MAX_CLIENT = 64;
-const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency"];
+const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency", "queue"];
 const round = v => Math.round(v * 1000) / 1000;
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 

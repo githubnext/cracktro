@@ -464,6 +464,8 @@ function createWorld(state, gameInput, options = {}) {
     step() { step(); return world; },
     advance, update, on, emit, createPlayer,
     dispatch: (id, target) => workflows.dispatch(id, target),
+    dispatchWork: (id, item, agent) => workflows.dispatchWork(id, item, agent),
+    cancelWork: (id, item) => workflows.cancelWork(id, item),
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
     workflowStatus: id => workflows.status(id),
