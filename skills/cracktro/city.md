@@ -344,9 +344,12 @@ The city has a declarative sound system, `engine/city/sound.js`. It plays an
 endless background tune and short cues for world events and viewer
 interactions. Every note is synthesized with WebAudio oscillators, filters and
 noise: there are no samples or recordings, and the default score is original,
-so a deck ships no proprietary audio. The ♪ toolbar button or `M` turns it on.
-It starts muted, because browsers only allow audio after a gesture, and the
-choice persists in `localStorage` (`cracktro-city-sound`). It never plays in
+so a deck ships no proprietary audio. The city has no sound button of its own:
+it follows the deck's sound, which the deck's sound button or `M` turns on
+(`M` also works while the map has focus). It starts muted, because browsers
+only allow audio after a gesture. Outside a deck with sound (an embed, or a
+deck without sound), `M` on the map turns it on and the choice persists in
+`localStorage` (`cracktro-city-sound`). It never plays in
 the deck's private presenter window. It is silent while the viewer is parked
 (`cancel()`), and pausing the simulation holds the music while interaction cues
 still play.
@@ -376,9 +379,8 @@ The **cues** map event types to notes. They cover:
 Cues about a building pan towards where it stands on screen. A game's own
 events, such as `game:goal`, can have cues too.
 
-Pass `sound` to `view` or `slide`. `false` turns sound off and removes the
-button. An object is merged over the defaults: `music` keys, layers and cues
-merge by key, and a layer or cue set to `false` is removed. Specs are data
+Pass `sound` to `view` or `slide`. `false` turns city sound off. An object is
+merged over the defaults: `music` keys, layers and cues merge by key, and a layer or cue set to `false` is removed. Specs are data
 only. Functions, unknown keys, voices and scales are rejected.
 
 ```js
@@ -416,7 +418,8 @@ CracktroCity.slide({ id: "city", data, sound: {
 
 `viewer.sound` is the player: `muted`, `playing`, `mood`, `mute(on)`,
 `toggle()`, `ui(kind, detail)`, `cue(type, detail)` and `setMood({ intensity,
-tense })`. `viewer.setSound(on)` turns sound on or off; call it from a user
+tense })`. `viewer.setSound(on)` turns sound on or off, and in a deck with
+sound turns the deck's sound on or off too; call it from a user
 gesture. `CracktroCity.defineSound`, `composeBar(music, bar, mood)` and
 `cueEvents(spec, type, detail)` are pure and run in Node, and
 `CracktroCity.sound` lists the scales, voices and validated defaults.
@@ -505,7 +508,7 @@ Keyboard, once the map has focus:
 | `O` | Open the selection on GitHub |
 | `P` | Pause |
 | `F` | Full screen (the ⛶ toolbar button) |
-| `M` | Sound on or off (the ♪ toolbar button) |
+| `M` | Sound on or off (the deck's sound, in a deck with sound) |
 | `I` | File an issue about the selection |
 | `B` | Open the build menu on the free lot nearest the view's centre |
 | `Enter` | Focus the selection; on an agent factory, open its crafting table |
@@ -917,5 +920,5 @@ CommonJS with relative `require`s only:
   Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback, the GitHub link and `O` key, the sound toggle, a server in a Web Worker driving a
-  viewer through a client, and a game file running in that worker.
+  fallback, the GitHub link and `O` key, the `M` sound key and following the
+  deck's sound, a server in a Web Worker driving a viewer through a client, and a game file running in that worker.
