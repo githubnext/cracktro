@@ -6190,6 +6190,7 @@ const CSS = `
 .ccity-details-bar [role=status]{margin-left:auto;font-size:12px}
 .ccity-details button{display:inline-grid;place-items:center;vertical-align:middle;padding:0;border:0;border-radius:6px;background:transparent;color:var(--_cc-muted)}
 .ccity-details button .ccity-oct{margin:0;width:17px;height:17px}
+.ccity-details button.ccity-session{margin-top:16px;padding:6px 12px;color:inherit;border:1px solid var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
 .ccity-details h2{margin:8px 0 16px;font:600 22px/1.35 var(--sans,system-ui,sans-serif);letter-spacing:-.02em;color:inherit}
 .ccity-details h2 a{text-decoration:none}.ccity-details h2 a:hover{text-decoration:underline}
 .ccity-details p{white-space:pre-wrap;margin:0 0 18px}
@@ -7759,9 +7760,10 @@ function taskDialog(h, live, selected) {
     generation++; clearTimeout(timer);
     log.replaceChildren(); last = prompt.value = "";
   });
-  return { el, open(at, existing) {
+  return { el, open(at, existing, initialPrompt = "") {
     lot = at; id = existing; busy = false;
-    error.textContent = prompt.value = last = "";
+    error.textContent = last = "";
+    prompt.value = initialPrompt;
     log.replaceChildren(); render(); el.showModal();
     const n = ++generation;
     if (id) read(n);
@@ -8894,6 +8896,7 @@ function view(container, input, options = {}) {
     return fields;
   }
   const fieldList = fields => h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  const canStartSession = e => chat && (e?.kind === "issue" || e?.kind === "pull");
   function showDetails(e) {
     hideTooltip();
     const gh = itemLink(e), ref = e.ref || e.id;
@@ -8913,6 +8916,17 @@ function view(container, input, options = {}) {
       h("h2", { id: `${tooltip.id}-title` }, e.label === ref ? "" : `${e.label} `, id, copy),
       ...(e.workflow?.prompt ? [h("p", {}, e.workflow.prompt)] : []),
       fieldList(itemFields(e)));
+    if (canStartSession(e)) {
+      const start = h("button", { type: "button", class: "ccity-session" }, "New session");
+      start.addEventListener("click", () => {
+        const lot = nearestLot();
+        if (!lot) { status.textContent = "No empty lot available."; return; }
+        details.close();
+        closePick(false);
+        chat.open(lot, null, `Work on ${e.kind === "issue" ? "issue" : "pull request"} ${live.repo}${ref}.`);
+      });
+      details.append(start);
+    }
     details.showModal();
     details.scrollTop = 0;
   }
@@ -9230,6 +9244,7 @@ function view(container, input, options = {}) {
   // whether one opened.
   function edit(e) {
     if (chat && e?.lab) { closePick(false); editor?.close(); return chat.open(null, e.id); }
+    if (canStartSession(e)) { closePick(false); editor?.close(); showDetails(e); return true; }
     const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable || e?.kind === "queue" && queueTable;
     if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
     if (crafted) { permit?.close(false); return editor.open(e.id); }
@@ -9527,7 +9542,7 @@ function view(container, input, options = {}) {
      */
     newIssue: ref => fileAbout(ref ?? null),
     /** Opens the issue permit to edit an issue (an id or GitHub reference); returns false for other buildings or replicas. */
-    editIssue: ref => { const e = resolveRef(model, ref); return e?.kind === "issue" && edit(e); },
+    editIssue: ref => { const e = resolveRef(model, ref); return editingIssues && e?.kind === "issue" && edit(e); },
     /** The id of the issue the permit is editing, or null. */
     editingIssue: () => permit?.editing ?? null,
     /** Closes the build menu and the issue permit. */

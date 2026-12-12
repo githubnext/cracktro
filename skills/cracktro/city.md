@@ -1231,6 +1231,10 @@ it never runs an agent or checks out the task branch locally.
 
 1. Click an empty lot or press **B**, choose **R&D · Copilot cloud task**,
    enter a prompt and select **Start cloud task**. No PR opens yet.
+   Alternatively, click an issue or PR and choose **New session**. Review
+   or edit the prompt referencing that item, then select **Start cloud task**
+   to place a new R&D lab on the nearest free lot to the center of the view.
+   Referencing a PR does not check out its branch.
 2. The lab shows the task state, including **reasoning** while GitHub reports
    `in_progress`. Click it to reopen the conversation. The dialog shows your
    prompts and cloud session logs, refreshing every five seconds. Once a

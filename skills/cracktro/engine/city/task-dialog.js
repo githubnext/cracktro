@@ -86,9 +86,10 @@ function taskDialog(h, live, selected) {
     generation++; clearTimeout(timer);
     log.replaceChildren(); last = prompt.value = "";
   });
-  return { el, open(at, existing) {
+  return { el, open(at, existing, initialPrompt = "") {
     lot = at; id = existing; busy = false;
-    error.textContent = prompt.value = last = "";
+    error.textContent = last = "";
+    prompt.value = initialPrompt;
     log.replaceChildren(); render(); el.showModal();
     const n = ++generation;
     if (id) read(n);
