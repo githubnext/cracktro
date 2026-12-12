@@ -87,6 +87,11 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     await send("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button: "left", clickCount: 1 });
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button: "left", clickCount: 1 });
     assert.equal(await evaluate(`demoViewer.el.querySelector('[data-id=${JSON.stringify(hit)}]').getAttribute("aria-pressed")`), "true");
+    // The click zooms in on it; frame the whole city again for the colour checks below.
+    await new Promise(r => setTimeout(r, 500));
+    assert.ok(await evaluate(`demoViewer.camera().zoom >= 60 && demoViewer.glowing() === ${JSON.stringify(hit)}`), "the click centres on the building and makes it glow");
+    await evaluate(`demoViewer.fit()`);
+    await new Promise(r => setTimeout(r, 500));
 
     const before = await evaluate(`demoViewer.camera().yaw`);
     await evaluate(`demoViewer.rotate(1)`);
@@ -255,7 +260,8 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
 
     const linked = await evaluate(`(() => {
       const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
-      const v = CracktroCity.view(div, { name: "octo-org/linked", issues: [{ id: "i", number: 12 }], pulls: [{ id: "p", number: 13, closes: "#12" }] }, { renderer: "none" });
+      const v = CracktroCity.view(div, { name: "octo-org/linked", issues: [{ id: "i", number: 12 }], pulls: [{ id: "p", number: 13, closes: "#12" }],
+        features: [{ id: "f", title: "Dark mode" }], agents: [{ id: "a", name: "Triage", engine: "copilot" }], people: [{ id: "m", avatar: "mona" }] }, { renderer: "none" });
       const a = v.el.querySelector("a.ccity-gh"), opened = [], open = window.open;
       const link = () => ({ hidden: a.hidden, href: a.href, text: a.textContent, rel: a.rel, target: a.target });
       const repo = link();
@@ -263,14 +269,63 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const pull = link();
       window.open = (...args) => { opened.push(args); return null; };
       v.el.querySelector(".ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "o", bubbles: true }));
+      // Items without a page of their own still lead back to GitHub: a search, the Actions tab or the repository.
+      const fallback = ["f", "a", "m"].map(id => { v.select(id); return { href: a.href, text: a.textContent }; });
+      const focusTip = id => { const b = v.el.querySelector(\`.ccity-sr button[data-id="\${id}"]\`); b.focus(); const t = v.el.querySelector(".ccity-tip-gh")?.textContent; b.blur(); return t; };
+      const tips = { pull: focusTip("p"), feature: focusTip("f") };
+      v.editWorkflow("a");
+      const wf = v.el.querySelector(".ccity-wf-gh"), editor = { hidden: wf.hidden, href: wf.href, text: wf.textContent, target: wf.target };
       window.open = open;
       v.destroy(); div.remove();
-      return { repo, pull, opened };
+      return { repo, pull, opened, fallback, tips, editor };
     })()`);
     assert.deepEqual(linked.repo, { hidden: false, href: "https://github.com/octo-org/linked", text: "octo-org/linked \u2197", rel: "noopener noreferrer", target: "_blank" });
     assert.equal(linked.pull.href, "https://github.com/octo-org/linked/pull/13");
     assert.equal(linked.pull.text, "#13 \u2197");
     assert.deepEqual(linked.opened, [["https://github.com/octo-org/linked/pull/13", "_blank", "noopener,noreferrer"]]);
+    assert.deepEqual(linked.fallback, [
+      { href: `https://github.com/search?type=issues&q=${encodeURIComponent('repo:octo-org/linked "Dark mode"')}`, text: "Search \u2197" },
+      { href: "https://github.com/octo-org/linked/actions", text: "Actions \u2197" },
+      { href: "https://github.com/octo-org/linked", text: "octo-org/linked \u2197" }]);
+    const mod = await evaluate(`/mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || "") ? "\u2318" : "Ctrl"`);
+    assert.equal(linked.tips.pull, `\u2197 github.com/octo-org/linked/pull/13 \u00B7 ${mod}-click, or select then O, opens it on GitHub`);
+    assert.equal(linked.tips.feature, `\u2197 github.com/search \u00B7 ${mod}-click, or select then O, opens it on GitHub`);
+    assert.deepEqual(linked.editor, { hidden: false, href: "https://github.com/octo-org/linked/actions", text: "Actions \u2197", target: "_blank" }, "the crafting table, which hides the toolbar, links to GitHub too");
+
+    // The map is a real link to the item under the mouse, so the browser handles Ctrl-, Cmd-, Shift- and middle-clicks as it
+    // does for any link; a plain click still selects. Real input goes through CDP; a document listener records whether
+    // the viewer let the browser follow the link, then cancels it so no tab opens during the test.
+    const target = await evaluate(`(() => {
+      const div = document.createElement("div"); div.id = "cover-city"; div.style.cssText = "position:fixed;left:0;top:0;width:400px;height:300px;z-index:2147483647"; document.body.append(div);
+      const v = window.coverCity = CracktroCity.view(div, { name: "octo-org/linked", pulls: [{ id: "p", number: 13 }] });
+      window.followed = [];
+      for (const type of ["click", "auxclick"]) document.addEventListener(type, e => { if (e.target.closest?.("#cover-city")) { followed.push({ type, button: e.button, follows: !e.defaultPrevented }); e.preventDefault(); } });
+      const canvas = div.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), p = v.locate("p"), scale = r.width / canvas.clientWidth;
+      const at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
+      const top = document.elementFromPoint(at.x, at.y);
+      return { at, under: top === canvas, top: top?.className, hit: v.pick(p.x, p.y) };
+    })()`);
+    assert.ok(target.under && target.hit === "p", `the pull request is under its own location: ${JSON.stringify(target)}`);
+    const click = async (button, modifiers = 0) => {
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...target.at, modifiers });
+      await send("Input.dispatchMouseEvent", { type: "mousePressed", ...target.at, button, clickCount: 1, modifiers });
+      await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...target.at, button, clickCount: 1, modifiers });
+      return evaluate(`(() => { const out = { followed: followed.splice(0), selected: coverCity.el.querySelector("a.ccity-gh").textContent }; coverCity.select(null); return out; })()`);
+    };
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...target.at });
+    const hovered = await evaluate(`document.querySelector("#cover-city a.ccity-cover").href`);
+    const clicks = { plain: await click("left"), ctrl: await click("left", 2), meta: await click("left", 4), shift: await click("left", 8), middle: await click("middle") };
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+    const left = await evaluate(`(() => { const a = document.querySelector("#cover-city a.ccity-cover"), out = a.hasAttribute("href"); coverCity.destroy(); document.getElementById("cover-city").remove(); return out; })()`);
+    assert.equal(hovered, "https://github.com/octo-org/linked/pull/13", "the map links to the item under the mouse");
+    assert.deepEqual(clicks.plain, { followed: [{ type: "click", button: 0, follows: false }], selected: "#13 \u2197" }, "a plain click selects and does not follow the link");
+    for (const [name, modifiers] of [["ctrl", "Ctrl"], ["meta", "Cmd"], ["shift", "Shift"]]) {
+      // On macOS, Ctrl-click is the context-menu click, so the browser sends no click at all.
+      const followed = name === "ctrl" && mod === "\u2318" ? [] : [{ type: "click", button: 0, follows: true }];
+      assert.deepEqual(clicks[name], { followed, selected: "octo-org/linked \u2197" }, `${modifiers}-click is left to the browser and does not select`);
+    }
+    assert.deepEqual(clicks.middle, { followed: [{ type: "auxclick", button: 1, follows: true }], selected: "octo-org/linked \u2197" }, "a middle click is left to the browser");
+    assert.equal(left, false, "the map is not a link when the mouse is off the items");
 
     // Sound starts muted; with no deck sound, M plays the synthesized score and cues through real WebAudio. There is no
     // city sound button: in a deck the deck's own sound toggle drives it (see the deck test below).
@@ -404,7 +459,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const look = (id, table) => {
         const ed = v.el.querySelector('.ccity-wf[data-table="' + table + '"]'), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
         const before = JSON.stringify(v.model.byId.get(id).workflow);
-        const out = { readonly: ed.dataset.readonly, link: ed.querySelector(".ccity-wf-source")?.href, tabs: [...ed.querySelectorAll("[role=tab]")].map(t => t.dataset.tab),
+        const out = { readonly: ed.dataset.readonly, link: ed.querySelector(".ccity-wf-source")?.href, head: ed.querySelector(".ccity-wf-gh")?.hidden, tabs: [...ed.querySelectorAll("[role=tab]")].map(t => t.dataset.tab),
           inventory: !!ed.querySelector("[data-inv]"), blocks: panel().querySelectorAll(".ccity-wf-grid [data-block]").length };
         const block = panel().querySelector(".ccity-wf-grid [data-block]");
         click(block); out.holding = ed.classList.contains("ccity-wf-holding"); click(block, true);
@@ -425,6 +480,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const t = readOnly[table];
       assert.equal(t.readonly, "true", `${table} table is read only`);
       assert.equal(t.link, `https://github.com/octo/live/actions/runs/${gh}`, `${table} table links to GitHub`);
+      assert.equal(t.head, true, `${table} table links GitHub once, from its read-only note`);
       assert.deepEqual(t.tabs, tabs);
       assert.ok(!t.tabs.includes("recipes") && !t.tabs.includes("search"), `${table} table hides recipes and search`);
       assert.equal(t.inventory, false, `${table} table has no inventory`);
@@ -570,6 +626,14 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...plot.at });
     await send("Input.dispatchMouseEvent", { type: "mousePressed", ...plot.at, button: "left", clickCount: 1 });
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...plot.at, button: "left", clickCount: 1 });
+    // The click also zooms in on the plot, landing it beside the permit it opened (not under it), and a glow marks it.
+    await new Promise(r => setTimeout(r, 600));
+    assert.deepEqual(await evaluate(`(() => {
+      const id = ${JSON.stringify(plot.id)}, canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
+      const p = demoViewer.locate(id), at = { x: r.x + p.x * scale, y: r.y + p.y * scale }, form = demoViewer.el.querySelector(".ccity-is").getBoundingClientRect();
+      const covered = at.x >= form.left && at.x <= form.right && at.y >= form.top && at.y <= form.bottom;
+      return { onScreen: at.x > r.left && at.x < r.right && at.y > r.top && at.y < r.bottom, covered, zoomed: demoViewer.camera().zoom >= 60, glowing: demoViewer.glowing() };
+    })()`), { onScreen: true, covered: false, zoomed: true, glowing: plot.id });
     const edited = await evaluate(`(() => {
       const permit = demoViewer.el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name"), id = ${JSON.stringify(plot.id)};
       const issue = demoViewer.model.byId.get(id), chip = text => [...permit.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === text);
@@ -586,6 +650,17 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       return out;
     })()`);
     assert.deepEqual(edited, { editing: true, heading: "Edit issue", prefilled: true, open: "true", save: "Save issue", closed: true, label: "Renamed plot", state: "closed", api: true, notRun: false });
+    // A host that touches body classes on every focus change (as the deck's dock does, even for absent classes) must not
+    // retrigger the theme refresh, which re-renders the open picker and refocuses it: that loop froze the page.
+    const churn = await evaluate(`new Promise(done => {
+      let n = 0;
+      const touch = () => { if (n++ < 50) document.body.classList.remove("ccity-absent"); };
+      document.addEventListener("focusin", touch);
+      demoViewer.pickVital("pulls");
+      demoViewer.el.querySelector(".ccity-pick button[data-id]").focus();
+      setTimeout(() => { document.removeEventListener("focusin", touch); const open = demoViewer.pickingVital(); demoViewer.closeVital(); done({ open, settled: n < 5 }); }, 300);
+    })`);
+    assert.deepEqual(churn, { open: "pulls", settled: true });
 
     // The repo picker: start empty (saved in IndexedDB as the player files an issue), switch, resume the saved city,
     // open a public repository anonymously (a stubbed api.github.com) read only, and report one that is missing.

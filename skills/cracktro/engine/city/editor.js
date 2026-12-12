@@ -168,11 +168,12 @@ const AGENT = {
 
 /**
  * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
- *   onClose(), readOnly, link(entity) => url }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
+ *   onClose(), readOnly, link(entity) => { url, text, hint, exact } or null }. link(entity) is the head's GitHub link, while the
+ *   dialog hides the viewer's toolbar. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
  *   actions-table.js). A readOnly table shows the workflow without changing or running it: no inventory, recipes or search,
- *   locked settings and an inert result slot; link(entity) points its "Read only" note at the real workflow. A profile
- *   that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as written, and
- *   save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
+ *   locked settings and an inert result slot; its "Read only" note links the real workflow when link(entity) is exact. A
+ *   profile that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as
+ *   written, and save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
  * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env, profile = AGENT) {
@@ -194,6 +195,7 @@ function createEditor(env, profile = AGENT) {
   const heading = h("h2", { id: `ccity-wf-title-${n}` });
   const meta = h("p", { class: "ccity-wf-meta" });
   const closeButton = h("button", { type: "button", class: "ccity-wf-x", "data-act": "close", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
+  const github = h("a", { class: "ccity-wf-gh", target: "_blank", rel: "noopener noreferrer", hidden: true });
   const tabs = h("div", { class: "ccity-wf-tabs", role: "tablist", "aria-label": "Crafting stations" });
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
   const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
@@ -245,7 +247,7 @@ function createEditor(env, profile = AGENT) {
       : [h("div", { class: "ccity-wf-foot" }, copy), kept, markdown]))]));
   const el = h("div", { class: `ccity-wf${readOnly ? " ccity-wf-readonly" : ""}`, role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind,
     ...(readOnly ? { "data-readonly": "true" } : {}), hidden: true },
-    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), closeButton),
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), h("div", { class: "ccity-wf-head-end" }, github, closeButton)),
     tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status, ...(saveButton ? [saveButton] : [])), tip, cursor);
 
   const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
@@ -428,12 +430,16 @@ function createEditor(env, profile = AGENT) {
     heading.textContent = e.label;
     meta.replaceChildren(...profile.meta(e, keyed));
     meta.title = profile.metaTitle?.(e) || "";
+    const gh = env.link?.(e), url = gh?.exact ? gh.url : "";
+    // A read-only table's note already links the real workflow.
+    github.hidden = !gh || !!(lock && url);
+    if (!github.hidden) { github.href = gh.url; github.title = gh.hint; github.setAttribute("aria-label", gh.hint); github.replaceChildren(octicon("globe", "currentColor"), `${gh.text} \u2197`); }
+    else github.removeAttribute("href");
     const s = profile.status(world, e.id), counts = profile.counts(spec, s, job);
     tabs.replaceChildren(...SHOWN.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
       "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
     octicon(st.icon, "currentColor"), h("span", {}, st.tab || st.title), ...(counts[st.id] ? [h("span", { class: "ccity-wf-badge" }, String(counts[st.id]))] : []))));
     for (const st of SHOWN) panels[st.id].hidden = st.id !== tab;
-    const url = env.link?.(e) || "";
     if (lock) { source.hidden = !url; source.textContent = url ? "Open on GitHub \u2197" : ""; if (url) source.href = url; else source.removeAttribute("href"); }
     const st = station(tab);
     if (st.groups) {

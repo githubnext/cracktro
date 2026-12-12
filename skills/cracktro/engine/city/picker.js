@@ -64,7 +64,7 @@ const CSS = `
 .ccity-picker button,.ccity-picker input{font:inherit;color:inherit;background:color-mix(in srgb,var(--_cp-bg) 82%,var(--_cp-fg) 4%);border:1px solid var(--_cp-line);border-radius:12px;padding:8px 12px;min-height:36px}
 .ccity-picker button{cursor:pointer;font-weight:600}.ccity-picker button:hover{background:color-mix(in srgb,var(--_cp-accent) 14%,var(--_cp-bg))}
 .ccity-picker :focus-visible{outline:2px solid var(--_cp-accent);outline-offset:1px}
-.ccity-pick{display:grid;gap:4px;width:100%;text-align:left}.ccity-pick small{font-weight:400;color:var(--_cp-muted)}.ccity-pick-main{border-color:var(--_cp-accent)!important}
+.ccity-choice{display:grid;gap:4px;width:100%;text-align:left}.ccity-choice small{font-weight:400;color:var(--_cp-muted)}.ccity-choice-main{border-color:var(--_cp-accent)!important}
 .ccity-pick-gh{display:grid;gap:8px;padding:12px;border:1px solid var(--_cp-line);border-radius:12px}.ccity-pick-gh form{display:flex;gap:8px}.ccity-pick-gh input{flex:1;min-width:0}
 .ccity-pick-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ccity-pick-row button{min-height:30px;padding:4px 10px;font-size:12px}
 .ccity-pick-error{color:var(--city-error,#f85149)!important}.ccity-pick-label{font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase}
@@ -79,10 +79,10 @@ function renderPicker(doc, h, choices, onPick, onForget) {
   if (!doc.getElementById("cracktro-city-picker-css")) doc.head.appendChild(h("style", { id: "cracktro-city-picker-css", textContent: CSS }));
   const empty = choices.empty || EMPTY;
   const error = h("p", { class: "ccity-pick-error", role: "alert", hidden: !choices.error }, choices.error || "");
-  const startEmpty = h("button", { type: "button", class: "ccity-pick ccity-pick-main", "data-pick": "empty" },
+  const startEmpty = h("button", { type: "button", class: "ccity-choice ccity-choice-main", "data-pick": "empty" },
     h("span", {}, "Start empty"), h("small", {}, `A synthetic repository (${empty}) with nothing in it yet. Saved in this browser.`));
   startEmpty.addEventListener("click", () => onPick({ kind: "synthetic", repo: empty }));
-  const sample = choices.sample ? h("button", { type: "button", class: "ccity-pick", "data-pick": "sample" },
+  const sample = choices.sample ? h("button", { type: "button", class: "ccity-choice", "data-pick": "sample" },
     h("span", {}, `Open ${choices.sample}`), h("small", {}, "This slide's synthetic repository. Your changes are saved in this browser.")) : null;
   sample?.addEventListener("click", () => onPick({ kind: "synthetic", repo: choices.sample, sample: true }));
 

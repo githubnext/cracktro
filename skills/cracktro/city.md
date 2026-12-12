@@ -49,6 +49,9 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
+  dependencies: [{ id, name, version, latest, ecosystem,   // power towers, see "Dependencies and power lines"
+                   severity: "low" | "moderate" | "high" | "critical", number, repo, url, // Dependabot alert
+                   state: "healthy" | "outdated" | "alert" }], // optional, derived when left out
   people: [{ id, avatar: "mona" | "ducky" | engine, label, visits: [entityId, …],
             script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
@@ -97,6 +100,35 @@ the health of the floors it builds from its own seeded normal distribution
 careful, `pi` the most erratic). Tune it with the game's `quality` option.
 `summarize` counts `blocked` floors and `features`.
 
+#### Dependencies and power lines
+
+Each dependency is a lattice electrical pylon in the dependency district, south
+of the town hall. Power lines string the towers of each `ecosystem` (`npm`,
+`pip`, `actions`, …) together in `dependencies[]` order. Each span sags between
+the two towers' cross arms, and a lone tower of its ecosystem has none.
+`entity.line` is `{ prev, next }`, the neighbouring tower ids (or `""`).
+The first tower of each ecosystem takes its supply from the package registry
+outside the city. A feeder line on wooden poles runs from it to the nearest
+road, then along the road off the closest edge of the map. Its poles stand at
+the road's edge, clear of every lot.
+
+A tower has one of three states. When `state` is left out it is derived:
+`alert` when a Dependabot alert is given (`severity` or `number`), else
+`outdated` when `latest` differs from `version`, else `healthy`.
+
+- `healthy`: a straight steel tower with taut lines and a steady green beacon.
+- `outdated`: the tower starts to break down. It rusts and leans, one upper
+  arm snaps and droops, its lines sag and its amber beacon flickers.
+- `alert`: a Dependabot alert. The insulators spark and arc, one more per
+  severity step (`low` 1 to `critical` 4), the beacon blinks red, a critical
+  alert leans the tower and its lines glow red.
+
+A Dependabot alert `number` links to `security/dependabot/<number>`, and
+`alert 12` or that URL [resolves](#github-references) to the tower.
+`world.upgrade(id, by)` updates a dependency to its `latest` version,
+clears its alert and repairs its tower. `summarize` counts `dependencies`,
+`outdated` and `alerts`, and the toolbar shows their chips when they are not 0.
+
 ## GitHub references
 
 `number` is the real issue, pull request or Actions run number (the run id
@@ -119,10 +151,24 @@ That covers `closes`, `for`, `visits`, flow ends, map pins, `select`, `focus`,
 `CracktroCity.parseRef(ref)` and `CracktroCity.resolveRef(model, ref)` expose
 the parser and resolver.
 
-The tooltip and building list show each item's reference. The toolbar links
-to the selected item on GitHub, or to the repository when nothing is selected,
-and `O` opens the selection in a new tab. Pass `links: false` to the viewer to
-hide the links.
+Every item leads back to GitHub. An item with a `url` opens its own page; the
+rest open the closest one: a GitHub search for the title (issues, pull requests
+and features without a `number`), the repository's Actions tab (runs and
+agentic workflows without one) or the repository (people).
+`CracktroCity.linkOf(model, entity)` returns `{ url, text, title, exact }`, or
+`null` without a linked repository.
+
+The tooltip and building list show each item's reference, and the tooltip ends
+with where the item leads on GitHub. The toolbar links to the selected item on
+GitHub, or to the repository when nothing is selected, and `O` opens the
+selection in a new tab. With a mouse, the map is a link to the item under the
+pointer, so it behaves like any link in the browser: ⌘-click (macOS) or
+Ctrl-click opens the item in a new tab, Shift-click in a new window,
+middle-click in a new tab, the context menu can copy or open its address, and
+the status bar shows it. A plain click still selects, and a drag never follows
+the link. Touch only selects. The crafting table hides the toolbar, so its header
+links the factory or run it edits. Pass `links: false` to the viewer to hide
+the links.
 
 Label synthetic data as synthetic, both in event text and on the slide. Feed
 real data from `gh` (issues, PRs, check runs and workflow runs). Keep people to
@@ -196,6 +242,10 @@ The world adds:
   emits `pull:reviewed`, `pull:repaired`, `pull:merged`, `pull:ready` or
   `pull:built`. Scripts call the same actions on their NPC API, as that
   person.
+- `upgrade(id, by)`: updates a [dependency](#dependencies-and-power-lines) to
+  its `latest` version and clears its Dependabot alert. It throws on an
+  unknown id, returns `false` when the tower is already healthy and emits
+  `dependency:upgraded`. NPC scripts call `upgrade(ref)` as that person.
 - `code(issue, producer, by)`: a coding agent (producer: an engine id,
   `copilot` by default) opens a draft pull request that closes an open
   issue and returns its id, or `""` when the issue is closed. See
@@ -582,9 +632,11 @@ call `attach(world)` and then `active(true)`.
     opened.
   - `pickVital(key)` opens the picker for a vital sign (`"issues"`, `"pulls"`,
     `"merged"`, `"features"`, `"blocked"`, `"running"`, `"failing"`,
-    `"agents"` or `"people"`) and returns whether it opened (`false` when it
+    `"agents"`, `"dependencies"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
     lists nothing). `closeVital()` closes it and `pickingVital()` returns the
     open key or `null`.
+  - `glowing()` returns the id of the item whose locator glow is playing
+    after `focus` (about 1.8 s), or `null`.
 
   - `sound` (the [sound](#sound) player, or `null`) and `setSound(on)`.
 
@@ -607,7 +659,7 @@ call `attach(world)` and then `active(true)`.
   [history playlist](#history-playlists) and returns a player;
   `CracktroCity.definePlaylist` validates one.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
-  `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`,
+  `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`, `linkOf`,
   `defineWorkflow`, `toMarkdown`, `defineActions`, `toYaml`, `toState`, `defineEconomy`, `sampleRun`,
   `defineSound`, `composeBar`, `cueEvents`, `lotsOf`, `emptyCity`, `parseRepo` and `fromRest`.
   `createWorld(state, game, { lots })` places buildings on the lots `lotsOf(world.plan)` returned
@@ -635,6 +687,13 @@ Keyboard, once the map has focus:
 | `B` | Open the build menu on the free lot nearest the view's centre |
 | `Enter` | Focus the selection; on an agent factory, open its crafting table; on an issue, edit it |
 | `Escape` | Close a vital sign's picker, the build menu or the permit, else drop the held block, else close the crafting table, else leave full screen |
+
+Clicking a building or a person selects it and centres the view on it, zooming
+in if needed. When the click opens a crafting table or the issue permit, the
+item lands in the widest part of the view the panel leaves free. Whenever the view centres on an item (a click, a vital sign's
+picker, `[` / `]`, `Enter` or `focus`), a short glow marks it: a column of light
+and rings that ripple out on the ground. With reduced motion it is one steady
+ring instead. Clicking open ground clears the selection.
 
 The building list gives keyboard and screen-reader access to every lot. Without
 WebGL the city falls back to the HUD and that list.
@@ -725,6 +784,7 @@ The default legend is:
 | `p` | Pull requests |
 | `r` | Actions runs |
 | `a` | Agentic workflows |
+| `d` | Dependencies |
 | `*` | Park |
 | `~` | Water |
 | `=` | Plaza |
@@ -924,7 +984,7 @@ in Quake and Source:
   `avatar` and `label` instead.
 
 Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
-`runs/<id>`, `agents/<id>`, `people/<id>` or `flows/<from>><to>`):
+`runs/<id>`, `agents/<id>`, `dependencies/<id>`, `people/<id>` or `flows/<from>><to>`):
 
 | Op | Effect |
 | --- | --- |
@@ -1429,7 +1489,7 @@ CommonJS with relative `require`s only:
   Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback, the GitHub link and `O` key, the `M` sound key and following the
+  fallback, the GitHub link, `O` key and modified clicks, the `M` sound key and following the
   deck's sound, a server in a Web Worker driving a viewer through a client, a
   game file running in that worker, and a history playlist slide replaying and
   reporting a failed load.

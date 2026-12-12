@@ -26,6 +26,25 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### City maps reserve `d` for the dependency district
+
+**What broke and who is affected:** the city now draws `dependencies` as
+electrical towers and power lines, and the default map legend gains
+`d: "dependency"`. A city map that uses `d` as a pin character, or as a custom
+tile in `legend`, now throws because pins cannot reuse legend tiles. Search a
+consuming repository's `defineMap` calls and map files for a `d` pin or legend
+key.
+
+**How to migrate:** rename the custom `d` pin or tile to an unused character
+and update the grid rows that use it. Before: `pins: { d: ["#12"] }` with a `d`
+in the grid. After: `pins: { k: ["#12"] }` with a `k` in the grid. To zone
+dependencies in a custom map, draw `d` blocks. Data without `dependencies` is
+unchanged.
+
+**How to verify:** open the city slide. It loads without a map error, and
+`CracktroCity.summarize(model).dependencies` matches the number of
+`dependencies` rows.
+
 ### The city's ♪ sound button is gone; city sound follows the deck's sound
 
 **What broke and who is affected:** `CracktroCity.view` and

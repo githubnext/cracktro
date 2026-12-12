@@ -511,27 +511,32 @@ const STATES = {
   pull: ["draft", "open", "merged", "closed"],
   run: ["queued", "running", "success", "failure", "cancelled"],
   agent: ["idle", "running", "success", "failure"],
+  // A dependency's power tower: healthy, outdated (a newer version exists, the tower breaks down) or a Dependabot alert (sparks).
+  dependency: ["healthy", "outdated", "alert"],
   // Derived from a feature's floors (its pull requests), never set in data.
   feature: ["planned", "building", "blocked", "shipped"],
 };
 const CHECKS = ["success", "failure", "running", "pending"];
 const REVIEWS = ["approved", "changes", "pending"];
 const BRANCH_STATES = ["success", "failure", "running", "pending"];
+// Dependabot alert severities, mildest first: a worse alert throws more sparks and leans its tower further.
+const SEVERITIES = ["low", "moderate", "high", "critical"];
 const ENGINES = ["codex", "claude", "copilot", "pi", "agy"];
 const ENGINE_NAMES = { copilot: "Copilot", claude: "Claude", codex: "Codex", pi: "Pi", agy: "Antigravity" };
 const AVATARS = ["mona", "ducky"];
 const AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
 // The town hall's reserved id: flows and runs reference the default branch as "branch".
 const HALL = "branch";
-const KINDS = ["issue", "pull", "run", "agent"];
+const KINDS = ["issue", "pull", "run", "agent", "dependency"];
 // Building kinds that take a lot in another kind's district: a feature building stands with the pull requests.
 const ZONE_OF = { feature: "pull" };
 const zoneOf = kind => ZONE_OF[kind] || kind;
-// Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
-const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
-const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", person: "walker" };
-const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
+// Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents; the dependencies'
+// power line runs straight south between runs and agents. Maps may override.
+const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1], dependency: [0, 1] };
+const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", person: "Person" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", person: "walker" };
+const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents", dependency: "Dependencies" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
   "issue:open": ["issue-opened", "open"], "issue:closed": ["issue-closed", "done"],
@@ -544,6 +549,7 @@ const SIGNS = {
   "run:queued": ["clock", "idle"], "run:running": ["sync", "run"], "run:success": ["check-circle", "ok"],
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
+  "dependency:healthy": ["package", "ok"], "dependency:outdated": ["hourglass", "warn"], "dependency:alert": ["zap", "fail"],
 };
 // Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
 // Triggers and outputs the city has no building for still export to gh-aw; they run from the crafting table.
@@ -590,7 +596,7 @@ for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
 
 module.exports = {
-  STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
+  STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
   KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
 };
 };
@@ -986,11 +992,12 @@ const AGENT = {
 
 /**
  * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
- *   onClose(), readOnly, link(entity) => url }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
+ *   onClose(), readOnly, link(entity) => { url, text, hint, exact } or null }. link(entity) is the head's GitHub link, while the
+ *   dialog hides the viewer's toolbar. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
  *   actions-table.js). A readOnly table shows the workflow without changing or running it: no inventory, recipes or search,
- *   locked settings and an inert result slot; link(entity) points its "Read only" note at the real workflow. A profile
- *   that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as written, and
- *   save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
+ *   locked settings and an inert result slot; its "Read only" note links the real workflow when link(entity) is exact. A
+ *   profile that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as
+ *   written, and save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
  * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env, profile = AGENT) {
@@ -1012,6 +1019,7 @@ function createEditor(env, profile = AGENT) {
   const heading = h("h2", { id: `ccity-wf-title-${n}` });
   const meta = h("p", { class: "ccity-wf-meta" });
   const closeButton = h("button", { type: "button", class: "ccity-wf-x", "data-act": "close", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
+  const github = h("a", { class: "ccity-wf-gh", target: "_blank", rel: "noopener noreferrer", hidden: true });
   const tabs = h("div", { class: "ccity-wf-tabs", role: "tablist", "aria-label": "Crafting stations" });
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
   const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
@@ -1063,7 +1071,7 @@ function createEditor(env, profile = AGENT) {
       : [h("div", { class: "ccity-wf-foot" }, copy), kept, markdown]))]));
   const el = h("div", { class: `ccity-wf${readOnly ? " ccity-wf-readonly" : ""}`, role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind,
     ...(readOnly ? { "data-readonly": "true" } : {}), hidden: true },
-    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), closeButton),
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), h("div", { class: "ccity-wf-head-end" }, github, closeButton)),
     tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status, ...(saveButton ? [saveButton] : [])), tip, cursor);
 
   const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
@@ -1246,12 +1254,16 @@ function createEditor(env, profile = AGENT) {
     heading.textContent = e.label;
     meta.replaceChildren(...profile.meta(e, keyed));
     meta.title = profile.metaTitle?.(e) || "";
+    const gh = env.link?.(e), url = gh?.exact ? gh.url : "";
+    // A read-only table's note already links the real workflow.
+    github.hidden = !gh || !!(lock && url);
+    if (!github.hidden) { github.href = gh.url; github.title = gh.hint; github.setAttribute("aria-label", gh.hint); github.replaceChildren(octicon("globe", "currentColor"), `${gh.text} \u2197`); }
+    else github.removeAttribute("href");
     const s = profile.status(world, e.id), counts = profile.counts(spec, s, job);
     tabs.replaceChildren(...SHOWN.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
       "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
     octicon(st.icon, "currentColor"), h("span", {}, st.tab || st.title), ...(counts[st.id] ? [h("span", { class: "ccity-wf-badge" }, String(counts[st.id]))] : []))));
     for (const st of SHOWN) panels[st.id].hidden = st.id !== tab;
-    const url = env.link?.(e) || "";
     if (lock) { source.hidden = !url; source.textContent = url ? "Open on GitHub \u2197" : ""; if (url) source.href = url; else source.removeAttribute("href"); }
     const st = station(tab);
     if (st.groups) {
@@ -1735,7 +1747,7 @@ const { normalize, summarize } = require("./model.js");
 const { QUALITY } = require("./quality.js");
 const { layout, route } = require("./layout.js");
 const { defineMap, mapInput } = require("./map.js");
-const { parseRef, resolveRef } = require("./refs.js");
+const { parseRef, resolveRef, linkOf } = require("./refs.js");
 const { createWorld, defineGame, registerGame, lotsOf } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { gameIds } = require("./games.js");
@@ -1755,7 +1767,7 @@ const { listSaved, emptyCity } = require("./picker.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
+  defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, linkOf, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
   defineActions, toYaml, actions: Object.freeze({ triggers: Object.keys(ACTION_TRIGGERS), jobs: Object.keys(ACTION_JOBS), steps: Object.keys(ACTION_STEPS),
     permissions: Object.keys(ACTION_PERMISSIONS), runners: Object.keys(RUNNERS) }),
@@ -2069,7 +2081,7 @@ function layout(model, previous, map, wanted) {
       block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
     }
   }
-  const pending = { issue: [], pull: [], run: [], agent: [] }, hinted = [];
+  const pending = Object.fromEntries(KINDS.map(k => [k, []])), hinted = [];
   for (const e of model.entities) {
     if (e.kind === "hall" || pinnedIds.has(e.id) || floorOf(e)) continue;
     const old = previous?.lots?.get(e.id), zone = zoneOf(e.kind), hint = !old && wanted?.get(e.id);
@@ -2120,7 +2132,7 @@ function layout(model, previous, map, wanted) {
     best.block.slots[slot] = e.id; lots.set(e.id, lotOf(e, best.bx, best.bz, slot));
   };
   // Round-robin across zones so the districts grow at the same pace.
-  const cursor = { issue: 0, pull: 0, run: 0, agent: 0 };
+  const cursor = Object.fromEntries(KINDS.map(k => [k, 0]));
   for (let left = KINDS.reduce((n, k) => n + pending[k].length, 0); left > 0;) {
     for (const kind of KINDS) if (cursor[kind] < pending[kind].length) { placeOne(kind, pending[kind][cursor[kind]++]); left--; }
   }
@@ -2207,6 +2219,7 @@ function heightOf(e) {
   if (e.kind === "issue") return 0.2;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
+  if (e.kind === "dependency") return 1.05;
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
   if (e.stack) return e.stack.top;
   return e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e);
@@ -2310,7 +2323,7 @@ const { KINDS, ZONES, DISTRICTS } = require("./catalog.js");
 
 const TERRAIN = ["park", "water", "plaza"];
 const TILES = ["hall", ...KINDS, ...TERRAIN, "open"];
-const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", "*": "park", "~": "water", "=": "plaza", ".": "open" };
+const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", d: "dependency", "*": "park", "~": "water", "=": "plaza", ".": "open" };
 const MAX_SIDE = 64;
 const MAX_PINS = 4;
 const maps = new WeakSet();
@@ -2432,7 +2445,7 @@ const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
 const { defineActions } = require("./actions.js");
 const { constructionHeight } = require("./architecture.js");
-const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
+const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
 // Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
 const LOBBY = 0.1;
@@ -2478,6 +2491,21 @@ function stack(entities, byId) {
     const health = rated.length ? Math.round(rated.reduce((n, p) => n + p.health, 0) / rated.length) : null;
     feature.stack = { floors: pulls.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
     feature.state = count.blocked ? "blocked" : count.open + count.draft ? "building" : count.merged ? "shipped" : "planned";
+  }
+}
+
+/**
+ * Strings each ecosystem's dependencies on one power line, in source order: sets dependency.line to
+ * { prev, next } (the neighbouring towers' ids, "" at the ends of the line).
+ */
+function wire(entities) {
+  const last = new Map();
+  for (const e of entities) {
+    if (e.kind !== "dependency") continue;
+    const prev = last.get(e.ecosystem);
+    e.line = { prev: prev ? prev.id : "", next: "" };
+    if (prev) prev.line.next = e.id;
+    last.set(e.ecosystem, e);
   }
 }
 
@@ -2560,6 +2588,16 @@ function normalize(input) {
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
       workflow, ...github(o, where) });
   });
+  list("dependencies").forEach((o, i) => {
+    const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;
+    const version = text(o.version, `${where} version`, 40), latest = text(o.latest, `${where} latest`, 40), gh = github(o, where);
+    const severity = o.severity == null ? "" : oneOf(o.severity, SEVERITIES, `${where} severity`);
+    // Without a state, a Dependabot alert (a severity or an alert number) throws sparks; a newer release breaks the tower down.
+    const state = o.state != null ? oneOf(o.state, STATES.dependency, `${where} state`)
+      : severity || gh.number ? "alert" : latest && latest !== version ? "outdated" : "healthy";
+    add({ id, kind: "dependency", label: text(o.name, `${where} name`) || id, state, ecosystem: text(o.ecosystem, `${where} ecosystem`, 40),
+      version, latest, severity, url: link(o.url, `${where} url`), ...gh });
+  });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
     if (people.length >= MAX_PEOPLE) fail(`more than ${MAX_PEOPLE} people`);
@@ -2573,7 +2611,7 @@ function normalize(input) {
   for (const e of entities) {
     e.url = urlOf(e, host, repo); e.ref = refOf(e, repo);
     if (!e.number) continue;
-    const key = `${(e.repo || repo).toLowerCase()}${e.kind === "issue" || e.kind === "pull" ? "#" : " run "}${e.number}`;
+    const key = `${(e.repo || repo).toLowerCase()}${e.kind === "issue" || e.kind === "pull" ? "#" : e.kind === "dependency" ? " alert " : " run "}${e.number}`;
     if (seen.has(key)) fail(`${e.kind} ${e.id} and ${seen.get(key)} are both ${e.ref}`);
     seen.set(key, `${e.kind} ${e.id}`);
   }
@@ -2590,6 +2628,7 @@ function normalize(input) {
     if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull", "feature"], `agent ${e.id} for`);
   }
   stack(entities, byId);
+  wire(entities);
   for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS, "feature"], `person ${p.id} visits`));
   list("flows").forEach((o, i) => {
     if (!o || typeof o !== "object") fail(`flows[${i}] must be an object`);
@@ -2613,13 +2652,14 @@ function normalize(input) {
 
 /** Counts for the HUD and the screen-reader summary. */
 function summarize(model) {
-  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, people: model.people.length };
+  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, dependencies: 0, outdated: 0, alerts: 0, people: model.people.length };
   for (const e of model.entities) {
     if (e.kind === "issue") s[e.state === "open" ? "openIssues" : "closedIssues"]++;
     else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; if (e.stack?.blocked) s.blocked++; }
     else if (e.kind === "feature") s.features++;
     else if (e.kind === "run") { if (e.state === "running") s.running++; else if (e.state === "failure") s.failing++; else if (e.state === "queued") s.queued++; }
     else if (e.kind === "agent") { s.agents++; if (e.state === "running") s.activeAgents++; }
+    else if (e.kind === "dependency") { s.dependencies++; if (e.state === "outdated") s.outdated++; else if (e.state === "alert") s.alerts++; }
   }
   return s;
 }
@@ -2647,7 +2687,7 @@ const { Code, CityError, portEndpoint, channel } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
 const { dataOf, applyOps, diffOps, clone } = require("./store.js");
 
-const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent" };
+const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent", dependencies: "dependency" };
 const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
 // A person with no row (one the simulation added, such as a coding agent) comes from its NPC record.
 const personOf = rec => ({ id: rec.id, kind: "person", avatar: [...AVATARS, ...ENGINES].includes(rec.avatar) ? rec.avatar : "mona",
@@ -3162,7 +3202,7 @@ const { COLLECTION, rowsOf, dataOf, applyOps, overlay, same, clone } = require("
 const SERVICE = "cracktro.city.v1.City";
 const METHODS = Object.freeze(["Transact", "Watch"]);
 const WINDOW = 4, MAX_EVENTS = 256, MAX_EVENT_CHARS = 4096, MAX_CLIENT = 64;
-const LOT_KINDS = ["feature", "issue", "pull", "run", "agent"];
+const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency"];
 const round = v => Math.round(v * 1000) / 1000;
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -3364,7 +3404,7 @@ defs["./net/store.js"] = function (module, exports, require) {
 // The replicated document: a repository state stored as keyed rows, and the transaction ops both the server (to
 // commit) and clients (to predict) apply. A row is one issue, pull request, run, agent, person or flow, plus three
 // singletons: "repo" ({ name, host }), "branch" and "events". Keys are "features/<id>", "issues/<id>", "pulls/<id>", "runs/<id>",
-// "agents/<id>", "people/<id>" and "flows/<from>><to>". Ops:
+// "agents/<id>", "dependencies/<id>", "people/<id>" and "flows/<from>><to>". Ops:
 //   { op: "put", key, value, rev? }     create or replace a row
 //   { op: "merge", key, value, rev? }   JSON Merge Patch (RFC 7386) an existing row; null removes a field
 //   { op: "delete", key, rev? }         remove a row (idempotent)
@@ -3376,13 +3416,13 @@ const { fail, isObject } = require("../util.js");
 const { normalize } = require("../model.js");
 const { Code, CityError } = require("./rpc.js");
 
-const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "people", "flows"];
+const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "dependencies", "people", "flows"];
 const SINGLETONS = ["repo", "branch", "events"];
-const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" };
+const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" };
 const MAX_OPS = 4096, MAX_ID = 120;
 // Events each client raises itself; a world event with one of these names would reach other replicas as if local.
 const LOCAL_EVENTS = ["model:changed", "tx:rejected", "disconnected"];
-const KEY = /^(features|issues|pulls|runs|agents|people|flows)\/(.+)$/s;
+const KEY = /^(features|issues|pulls|runs|agents|dependencies|people|flows)\/(.+)$/s;
 
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -3426,7 +3466,7 @@ function rowsOf(data) {
 
 /** Joins rows (an iterable of [key, value] in document order) back into a repository state. */
 function dataOf(entries) {
-  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], people: [], flows: [] };
+  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], people: [], flows: [] };
   for (const [key, value] of entries) {
     if (key === "repo") { if (value.name !== undefined) data.name = value.name; if (value.host !== undefined) data.host = value.host; }
     else if (key === "branch") data.branch = value;
@@ -3922,7 +3962,7 @@ const CSS = `
 .ccity-picker button,.ccity-picker input{font:inherit;color:inherit;background:color-mix(in srgb,var(--_cp-bg) 82%,var(--_cp-fg) 4%);border:1px solid var(--_cp-line);border-radius:12px;padding:8px 12px;min-height:36px}
 .ccity-picker button{cursor:pointer;font-weight:600}.ccity-picker button:hover{background:color-mix(in srgb,var(--_cp-accent) 14%,var(--_cp-bg))}
 .ccity-picker :focus-visible{outline:2px solid var(--_cp-accent);outline-offset:1px}
-.ccity-pick{display:grid;gap:4px;width:100%;text-align:left}.ccity-pick small{font-weight:400;color:var(--_cp-muted)}.ccity-pick-main{border-color:var(--_cp-accent)!important}
+.ccity-choice{display:grid;gap:4px;width:100%;text-align:left}.ccity-choice small{font-weight:400;color:var(--_cp-muted)}.ccity-choice-main{border-color:var(--_cp-accent)!important}
 .ccity-pick-gh{display:grid;gap:8px;padding:12px;border:1px solid var(--_cp-line);border-radius:12px}.ccity-pick-gh form{display:flex;gap:8px}.ccity-pick-gh input{flex:1;min-width:0}
 .ccity-pick-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ccity-pick-row button{min-height:30px;padding:4px 10px;font-size:12px}
 .ccity-pick-error{color:var(--city-error,#f85149)!important}.ccity-pick-label{font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase}
@@ -3937,10 +3977,10 @@ function renderPicker(doc, h, choices, onPick, onForget) {
   if (!doc.getElementById("cracktro-city-picker-css")) doc.head.appendChild(h("style", { id: "cracktro-city-picker-css", textContent: CSS }));
   const empty = choices.empty || EMPTY;
   const error = h("p", { class: "ccity-pick-error", role: "alert", hidden: !choices.error }, choices.error || "");
-  const startEmpty = h("button", { type: "button", class: "ccity-pick ccity-pick-main", "data-pick": "empty" },
+  const startEmpty = h("button", { type: "button", class: "ccity-choice ccity-choice-main", "data-pick": "empty" },
     h("span", {}, "Start empty"), h("small", {}, `A synthetic repository (${empty}) with nothing in it yet. Saved in this browser.`));
   startEmpty.addEventListener("click", () => onPick({ kind: "synthetic", repo: empty }));
-  const sample = choices.sample ? h("button", { type: "button", class: "ccity-pick", "data-pick": "sample" },
+  const sample = choices.sample ? h("button", { type: "button", class: "ccity-choice", "data-pick": "sample" },
     h("span", {}, `Open ${choices.sample}`), h("small", {}, "This slide's synthetic repository. Your changes are saved in this browser.")) : null;
   sample?.addEventListener("click", () => onPick({ kind: "synthetic", repo: choices.sample, sample: true }));
 
@@ -4313,16 +4353,17 @@ module.exports = { live, readToken, PREFIX, ACTIONS };
 
 defs["./refs.js"] = function (module, exports, require) {
 // GitHub references: link entities back to github.com (or GitHub Enterprise) and resolve "#12", "owner/repo#12" or a
-// GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls and runs.
+// GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls, runs and
+// Dependabot alerts.
 "use strict";
 
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const URL_PATH = /^https?:\/\/[^/?#]+\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/(issues|pull|actions\/runs)\/(\d+))?\/?(?:[?#].*)?$/i;
-const KIND_OF_PATH = { issues: ["issue"], pull: ["pull"], "actions/runs": ["run", "agent"] };
+const URL_PATH = /^https?:\/\/[^/?#]+\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/(issues|pull|actions\/runs|security\/dependabot)\/(\d+))?\/?(?:[?#].*)?$/i;
+const KIND_OF_PATH = { issues: ["issue"], pull: ["pull"], "actions/runs": ["run", "agent"], "security/dependabot": ["dependency"] };
 
 /**
- * Parses a reference: "#12" and "owner/repo#12" name an issue or pull request; an issue, pull request or Actions run
- * URL names that item, and a repository URL names its default branch (the town hall). Anything else is an entity id.
+ * Parses a reference: "#12" and "owner/repo#12" name an issue or pull request; an issue, pull request, Actions run or
+ * Dependabot alert URL names that item, and a repository URL names its default branch (the town hall). Anything else is an entity id.
  * Returns { repo, number, kinds } or { id }.
  */
 function parseRef(value) {
@@ -4360,17 +4401,37 @@ function urlOf(e, host, repo) {
   const base = `${host}/${repo}`;
   if (e.kind === "hall") return e.label ? `${base}/tree/${e.label.split("/").map(encodeURIComponent).join("/")}` : base;
   if (!e.number) return "";
-  return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : "actions/runs"}/${e.number}`;
+  return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : e.kind === "dependency" ? "security/dependabot" : "actions/runs"}/${e.number}`;
 }
 
-/** The short label of a reference: "#12" in the city's repository, "owner/repo#12" elsewhere, "run 123" for runs. */
+/** The short label of a reference: "#12" in the city's repository, "owner/repo#12" elsewhere, "run 123" for runs and "alert 4" for Dependabot alerts. */
 function refOf(e, repo) {
   if (!e.number) return "";
   if (e.kind === "issue" || e.kind === "pull") return `${e.repo && e.repo !== repo ? e.repo : ""}#${e.number}`;
-  return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}run ${e.number}`;
+  return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}${e.kind === "dependency" ? "alert" : "run"} ${e.number}`;
 }
 
-module.exports = { REPO, parseRef, resolveRef, urlOf, refOf };
+/**
+ * Where an item of a normalized model leads on GitHub: { url, text, title, exact }, or null when the city has no
+ * linked repository and the item no URL of its own. exact items open their own page (url, "#12" text); the rest fall
+ * back to the closest GitHub page: a search for the title (issues, pull requests and features without a number), the
+ * Actions tab (runs and agentic workflows without a run id) or the repository (people).
+ */
+function linkOf(model, e) {
+  if (!e) return null;
+  if (e.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), title: e.ref || e.label, exact: true };
+  const repo = e.repo || model.repo;
+  if (!model.host || !repo) return null;
+  const base = `${model.host}/${repo}`;
+  if (e.kind === "issue" || e.kind === "pull" || e.kind === "feature") {
+    const q = `repo:${repo} ${e.kind === "issue" ? "is:issue " : e.kind === "pull" ? "is:pr " : ""}"${e.label.replace(/"/g, "")}"`;
+    return { url: `${model.host}/search?type=issues&q=${encodeURIComponent(q)}`, text: "Search", title: `a search for \u201C${e.label}\u201D in ${repo}`, exact: false };
+  }
+  if (e.kind === "run" || e.kind === "agent") return { url: `${base}/actions`, text: "Actions", title: `the ${repo} Actions tab`, exact: false };
+  return { url: base, text: repo, title: repo, exact: false };
+}
+
+module.exports = { REPO, parseRef, resolveRef, urlOf, refOf, linkOf };
 };
 
 defs["./render/architecture.js"] = function (module, exports, require) {
@@ -4781,8 +4842,9 @@ const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { LOBBY } = require("../model.js");
 const { architecture } = require("./architecture.js");
-const { box, flat, quad, gable, pyramid, edges, ring, bar } = require("./mesh.js");
+const { box, flat, quad, gable, pyramid, edges, ring, bar, beam } = require("./mesh.js");
 const { mix } = require("./style.js");
+const { PITCH } = require("../layout.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
 // Output docks share the east edge: dock i of n spans this z range.
@@ -4933,6 +4995,46 @@ const STRUCTURES = {
     });
     box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
   },
+  // A dependency is a lattice power tower: four tapering legs, X-braced faces and two cross arms carrying insulators.
+  // Power lines string it to the next tower of its ecosystem. An outdated tower rusts, leans, loses an arm and lets its
+  // lines sag; a tower with a Dependabot alert is reddened (EFFECTS adds its sparks).
+  dependency(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c } = ctx, f = pylon(e, lot, ctx.lotOf), steel = c(towerColor(T, e)), brace = c(mix(towerColor(T, e), T.bg, 0.2));
+    const { base, neck, top, peak, lower, upper, reach: [lo, hi], drop } = TOWER, corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const half = y => base - (base - neck) * (y / top), line = (p, q, col) => { lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0); };
+    for (const [su, sv] of corners) {
+      const p = f.at(su * base, 0, sv * base);
+      box(g, p[0] - 0.05, 0, p[2] - 0.05, p[0] + 0.05, 0.05, p[2] + 0.05, c(mix(T.road, T.fg, 0.2)), t0);
+      beam(g, f.at(su * base, 0.04, sv * base), f.at(su * neck, top, sv * neck), 0.035, steel, t0);
+    }
+    const levels = [0.04, 0.3, 0.52, lower, top];
+    for (let i = 0; i < corners.length; i++) {
+      const [au, av] = corners[i], [bu, bv] = corners[(i + 1) % 4];
+      for (let k = 0; k + 1 < levels.length; k++) {
+        const y0 = levels[k], y1 = levels[k + 1], h0 = half(y0), h1 = half(y1);
+        line(f.at(au * h0, y0, av * h0), f.at(bu * h1, y1, bv * h1), brace);
+        line(f.at(bu * h0, y0, bv * h0), f.at(au * h1, y1, av * h1), brace);
+        line(f.at(au * h1, y1, av * h1), f.at(bu * h1, y1, bv * h1), brace);
+      }
+    }
+    beam(g, f.at(-lo, lower), f.at(lo, lower), 0.04, steel, t0);
+    if (f.broken) {
+      beam(g, f.at(-f.broken * hi, upper), f.at(0, upper), 0.035, steel, t0);
+      beam(g, f.at(0, upper), f.at(f.broken * 0.2, upper - 0.14), 0.035, steel, t0);
+    } else beam(g, f.at(-hi, upper), f.at(hi, upper), 0.035, steel, t0);
+    for (const s of [-1, 1]) {
+      line(f.at(s * lo, lower), f.at(s * half(lower + 0.1), lower + 0.1), brace);
+      if (s !== f.broken) line(f.at(s * hi, upper), f.at(s * half(top), top), brace);
+    }
+    beam(g, f.at(0, top), f.at(0, peak), 0.025, steel, t0);
+    const glass = c(mix(T.info, T.fg, 0.3), 1, 0.15);
+    for (const w of f.wires.slice(0, 4)) {
+      const y = w.broken ? w.y + 0.08 : w.y + drop;
+      beam(g, f.at(w.u, y), f.at(w.u, w.y), 0.026, glass, t0);
+    }
+    span(ctx, e, f, lot, t0);
+    feeder(ctx, e, f, lot, t0);
+  },
 };
 
 // A tower crane on a corner mast above full; the jib swings while a pull request is under construction. Hooks hang
@@ -4949,6 +5051,106 @@ function crane(ctx, x, z, full, top, seed, t0, mast = false) {
   const hookD = 0.35 + (still ? 0.2 : 0.2 * Math.sin(time * 0.9 + seed * 9)), hx = mastX + dx * hookD, hz = mastZ + dz * hookD;
   box(solid, hx - 0.006, top + 0.25, hz - 0.006, hx + 0.006, y, hz + 0.006, c(mix(T.fg, T.bg, 0.4)), t0);
   box(solid, hx - 0.045, top + 0.18, hz - 0.045, hx + 0.045, top + 0.26, hz + 0.045, c(T.building), t0);
+}
+
+// ----- dependencies: lattice power towers strung together by power lines -----
+// A tower's frame: its cross arms run across the line (perpendicular to its ecosystem neighbours) and a failing tower
+// leans. at(u, y, v) maps arm-space (u along the arms, y up, v along the line) to the world.
+const TOWER = { base: 0.22, neck: 0.05, top: 0.95, peak: 1.02, lower: 0.7, upper: 0.88, reach: [0.36, 0.26], drop: 0.08 };
+const SPARKS = { low: 1, moderate: 2, high: 3, critical: 4 };
+function pylon(e, lot, lotOf = () => null) {
+  const near = [e.line?.prev, e.line?.next].map(id => id && lotOf(id)).filter(Boolean);
+  let dx = 1, dz = 0;
+  if (near.length) {
+    const [a, b] = near;
+    dx = b ? b.x - a.x : a.x - lot.x; dz = b ? b.z - a.z : a.z - lot.z;
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  }
+  const ax = -dz, az = dx, tilt = e.state === "outdated" ? 0.08 : e.state === "alert" && e.severity === "critical" ? 0.14 : 0;
+  const heading = hash(`${e.id}lean`) * Math.PI * 2, lx = Math.cos(heading) * tilt, lz = Math.sin(heading) * tilt;
+  // An outdated tower has a broken upper arm on one side: it droops, and its conductor hangs from the drooped tip.
+  const broken = e.state === "outdated" ? (hash(`${e.id}arm`) < 0.5 ? -1 : 1) : 0;
+  const at = (u, y, v = 0) => [lot.x + ax * u + dx * v + lx * y, y, lot.z + az * u + dz * v + lz * y];
+  const [lo, hi] = TOWER.reach;
+  // Conductors hang from insulators under each arm tip; the earth wire runs over the peak.
+  const wires = [
+    { u: -lo, y: TOWER.lower - TOWER.drop }, { u: lo, y: TOWER.lower - TOWER.drop },
+    broken === -1 ? { u: -0.2, y: TOWER.upper - 0.22, broken: true } : { u: -hi, y: TOWER.upper - TOWER.drop },
+    broken === 1 ? { u: 0.2, y: TOWER.upper - 0.22, broken: true } : { u: hi, y: TOWER.upper - TOWER.drop },
+    { u: 0, y: TOWER.peak },
+  ];
+  return { at, arm: [ax, az], broken, wires };
+}
+const towerColor = (T, e) => {
+  const steel = mix(T.fg, T.bg, 0.45);
+  return e.state === "outdated" ? mix(steel, mix(T.warn, T.fail, 0.35), 0.5) : e.state === "alert" ? mix(steel, T.fail, 0.2) : steel;
+};
+// How far a span sags at mid-length: taut when healthy, slack once a tower breaks down.
+const sagOf = e => ({ healthy: 0.06, outdated: 0.2, alert: 0.12 })[e.state] ?? 0.06;
+// The power line from a tower to the next one in its ecosystem: one catenary per conductor plus the earth wire.
+function span(ctx, e, f, lot, t0) {
+  const { T, lines, c, lotOf, entityOf } = ctx, n = e.line?.next && entityOf?.(e.line.next), nlot = n && lotOf(n.id);
+  if (!nlot) return;
+  const g = pylon(n, nlot, lotOf), flip = f.arm[0] * g.arm[0] + f.arm[1] * g.arm[1] < 0;
+  const length = Math.hypot(nlot.x - lot.x, nlot.z - lot.z), sag = Math.max(sagOf(e), sagOf(n)) * Math.min(2, Math.max(0.5, length / 1.5));
+  const hot = e.state === "alert" || n.state === "alert", col = c(hot ? mix(T.fg, T.fail, 0.45) : mix(T.fg, T.bg, 0.3), 1, hot ? 0.3 : 0);
+  f.wires.forEach((w, i) => {
+    const o = g.wires[flip && i < 4 ? i ^ 1 : i], a = f.at(w.u, w.y), b = g.at(o.u, o.y), steps = 10;
+    let p = a;
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+      lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0);
+      p = q;
+    }
+  });
+}
+
+// The route of the feeder that supplies an ecosystem from its package registry beyond the map: from the head tower
+// across to the nearest road, then along it on poles placed mid-block (clear of crossings), and out past the edge of
+// the ground at the closest side of the map. Returns the pole positions and the off-map end, each with its heading.
+function feederRoute(lot, edge) {
+  const { x, z } = lot, sides = [[x - edge.x0, "x", -1], [edge.x1 - x, "x", 1], [z - edge.z0, "z", -1], [edge.z1 - z, "z", 1]];
+  const [, axis, s] = sides.reduce((a, b) => (b[0] < a[0] ? b : a));
+  // The road beside the lot, across the run; poles stand on its lot-side shoulder.
+  const across = axis === "z" ? x : z, road = PITCH * Math.round((across + 1.5) / PITCH) - 1.5, side = road + Math.sign(across - road) * 0.4;
+  const along = axis === "z" ? z : x, far = s > 0 ? (axis === "z" ? edge.z1 : edge.x1) : (axis === "z" ? edge.z0 : edge.x0);
+  const pt = (a, b) => (axis === "z" ? { x: b, z: a } : { x: a, z: b });
+  const poles = [pt(along, side)];
+  for (let k = Math.ceil((along * s + 1.5) / PITCH); PITCH * k <= far * s - 1.5; k++) poles.push(pt(PITCH * k * s, side));
+  return { poles, end: pt(far + s * 3, side), dir: axis === "z" ? [0, s] : [s, 0] };
+}
+// A wooden feeder pole: a post with two cross arms carrying the tower's conductors at the same heights, arms across
+// the run. at(u, y) maps arm-space to the world like a pylon frame.
+const POLE = { top: TOWER.peak, scale: 0.6 };
+const poleFrame = (p, dir) => (u, y) => [p.x - dir[1] * u, y, p.z + dir[0] * u];
+// The feeder: head towers (the first of each ecosystem) take the supply from outside the map.
+function feeder(ctx, e, f, lot, t0) {
+  const { T, solid, lines, c, edge } = ctx;
+  if (!edge || e.line?.prev) return;
+  const { poles, end, dir } = feederRoute(lot, edge), wood = c(mix(mix(T.warn, T.bg, 0.55), T.fg, 0.15)), arm = c(mix(T.fg, T.bg, 0.45));
+  const hot = e.state === "alert", col = c(hot ? mix(T.fg, T.fail, 0.45) : mix(T.fg, T.bg, 0.3), 1, hot ? 0.3 : 0);
+  const canon = [{ u: -TOWER.reach[0], y: TOWER.lower - TOWER.drop }, { u: TOWER.reach[0], y: TOWER.lower - TOWER.drop }, { u: -TOWER.reach[1], y: TOWER.upper - TOWER.drop }, { u: TOWER.reach[1], y: TOWER.upper - TOWER.drop }, { u: 0, y: TOWER.peak }];
+  for (const p of poles) {
+    const at = poleFrame(p, dir), k = POLE.scale;
+    beam(solid, [p.x, 0, p.z], [p.x, POLE.top, p.z], 0.035, wood, t0);
+    beam(solid, at(-TOWER.reach[0] * k, TOWER.lower), at(TOWER.reach[0] * k, TOWER.lower), 0.025, arm, t0);
+    beam(solid, at(-TOWER.reach[1] * k, TOWER.upper), at(TOWER.reach[1] * k, TOWER.upper), 0.025, arm, t0);
+  }
+  // String the conductors tower → poles → off the map, keeping each wire on its side of the run.
+  const flip = f.arm[0] * -dir[1] + f.arm[1] * dir[0] < 0, sag = sagOf(e);
+  f.wires.forEach((w, i) => {
+    const o = canon[flip && i < 4 ? i ^ 1 : i];
+    const stops = [f.at(w.u, w.y), ...poles.map(p => poleFrame(p, dir)(o.u * POLE.scale, o.y)), poleFrame(end, dir)(o.u * POLE.scale, o.y)];
+    for (let j = 1; j < stops.length; j++) {
+      const a = stops[j - 1], b = stops[j], length = Math.hypot(b[0] - a[0], b[2] - a[2]), s = sag * Math.min(2, Math.max(0.5, length / 1.5)), steps = 10;
+      let p = a;
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - s * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+        lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0);
+        p = q;
+      }
+    }
+  });
 }
 
 // (ctx, entity, lot, bornAt), every frame: ctx adds { alpha, sprite(cell, x, y, z, size, bornAt), basis, time, still, pulse }.
@@ -5015,9 +5217,33 @@ const EFFECTS = {
       sprite(ATLAS_SLOTS.indexOf(`out:${out}`), x + 0.34, 0.36, (sz0 + sz1) / 2, 0.08, t0);
     });
   },
+  // An aviation beacon tops every tower: steady green when healthy, a failing amber flicker when outdated and a red
+  // blink with sparks arcing off its insulators under a Dependabot alert (more insulators the more severe the alert).
+  dependency(ctx, e, lot, t0) {
+    const { T, solid, alpha, c, time, still } = ctx, f = pylon(e, lot, ctx.lotOf), seed = hash(e.id), p = f.at(0, TOWER.peak);
+    const tone = { healthy: T.ok, outdated: T.warn, alert: T.fail }[e.state] || T.idle;
+    const on = e.state === "alert" ? (still || Math.sin(time * 7 + seed * 6) > 0 ? 1 : 0.1)
+      : e.state === "outdated" ? (still ? 0.5 : 0.15 + 0.6 * Math.max(0, Math.sin(time * 1.3 + seed * 5)) * (hash(Math.floor(time * 8) + e.id) > 0.3 ? 1 : 0)) : 0.8;
+    box(solid, p[0] - 0.03, p[1], p[2] - 0.03, p[0] + 0.03, p[1] + 0.05, p[2] + 0.03, c(tone, 1, on), t0);
+    if (e.state !== "alert") return;
+    box(alpha, p[0] - 0.08, p[1] - 0.03, p[2] - 0.08, p[0] + 0.08, p[1] + 0.1, p[2] + 0.08, c(T.fail, 0.3 * on, 1), t0);
+    const count = SPARKS[e.severity] ?? 2, order = hash(`${e.id}sparks`) < 0.5 ? [1, 2, 0, 3] : [0, 3, 1, 2], spark = c(mix(T.warn, T.fg, 0.45), 1, 1);
+    for (let i = 0; i < count; i++) {
+      const w = f.wires[order[i]], tip = f.at(w.u, w.y), burst = still || Math.sin(time * 5 + i * 2.1 + seed * 9) > -0.2;
+      const flick = still ? 0.7 : 0.4 + 0.6 * hash(Math.floor(time * 20) + `${e.id}${i}`);
+      box(alpha, tip[0] - 0.06, tip[1] - 0.06, tip[2] - 0.06, tip[0] + 0.06, tip[1] + 0.06, tip[2] + 0.06, c(T.warn, 0.35 * flick, 1), t0);
+      if (!burst) continue;
+      for (let j = 0; j < (still ? 3 : 5); j++) {
+        const clock = still ? 0 : time * 1.8 + hash(`${e.id}${i}${j}`), cycle = Math.floor(clock), q = still ? 0.25 + j * 0.2 : clock - cycle;
+        const a = hash(`${e.id}${i}${j}${cycle}`) * Math.PI * 2, r = q * 0.2, s = 0.006 + 0.016 * (1 - q);
+        const sx = tip[0] + Math.cos(a) * r, sy = tip[1] + q * 0.06 - q * q * 0.32, sz = tip[2] + Math.sin(a) * r;
+        box(solid, sx - s, sy - s, sz - s, sx + s, sy + s, sz + s, spark, t0);
+      }
+    }
+  },
 };
 
-module.exports = { STRUCTURES, EFFECTS, ALWAYS };
+module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute };
 };
 
 defs["./render/mesh.js"] = function (module, exports, require) {
@@ -5098,7 +5324,23 @@ function bar(g, ax, az, bx, bz, w, y0, y1, col, born) {
   for (let i = 0; i < 4; i++) { const [px, pz] = p[i], [qx, qz] = p[(i + 1) % 4]; quad(g, [px, y0, pz], [qx, y0, qz], [qx, y1, qz], [px, y1, pz], col, born, c); }
 }
 
-module.exports = { STRIDE, buffer, tri, quad, box, flat, gable, pyramid, edges, ring, bar, dot };
+// A square beam of width w between two 3D points a and b, at any angle: lattice legs, braces and cross arms.
+function beam(g, a, b, w, col, born) {
+  const k = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...k) || 1;
+  const up = Math.abs(k[1] / len) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  let u = [k[1] * up[2] - k[2] * up[1], k[2] * up[0] - k[0] * up[2], k[0] * up[1] - k[1] * up[0]];
+  const ul = Math.hypot(...u) || 1; u = u.map(n => n / ul * w / 2);
+  let v = [k[1] * u[2] - k[2] * u[1], k[2] * u[0] - k[0] * u[2], k[0] * u[1] - k[1] * u[0]];
+  const vl = Math.hypot(...v) || 1; v = v.map(n => n / vl * w / 2);
+  const at = (p, su, sv) => [p[0] + u[0] * su + v[0] * sv, p[1] + u[1] * su + v[1] * sv, p[2] + u[2] * su + v[2] * sv];
+  const sides = [[1, 1], [-1, 1], [-1, -1], [1, -1]], c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  for (let i = 0; i < 4; i++) {
+    const [su, sv] = sides[i], [tu, tv] = sides[(i + 1) % 4];
+    quad(g, at(a, su, sv), at(a, tu, tv), at(b, tu, tv), at(b, su, sv), col, born, c);
+  }
+}
+
+module.exports = { STRIDE, buffer, tri, quad, box, flat, gable, pyramid, edges, ring, bar, beam, dot };
 };
 
 defs["./render/style.js"] = function (module, exports, require) {
@@ -5133,6 +5375,7 @@ const CSS = `
 .ccity-tip{position:absolute;z-index:4;pointer-events:none;width:270px;max-width:calc(100% - 20px);padding:12px 14px;border:1px solid var(--_cc-line);border-radius:14px;background:var(--_cc-panel);backdrop-filter:blur(16px);box-shadow:0 10px 40px #0004;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .ccity-tip[hidden]{display:none}.ccity-tip strong{display:block;font-size:14px}.ccity-tip p{margin:2px 0 8px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity-tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.ccity-tip dt{color:var(--_cc-muted)}.ccity-tip dd{margin:0;text-align:right;font-weight:600}
+.ccity-tip-gh{display:block;margin-top:8px;padding-top:6px;border-top:1px solid var(--_cc-line);font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--_cc-accent)}
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
@@ -5140,6 +5383,7 @@ const CSS = `
 .ccity-wf[hidden],.ccity-wf-book[hidden],.ccity-wf-panel[hidden],.ccity-wf-fields[hidden],.ccity-wf-tip[hidden],.ccity-wf-cursor[hidden]{display:none}.ccity-wf h2{margin:0;font-size:15px}.ccity-wf h3,.ccity-wf h4,.ccity-wf-book label{display:block;margin:0 0 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf h4{margin-top:8px;font-size:10px}
 .ccity-wf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ccity-wf-meta{margin:2px 0 0;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity .ccity-wf .ccity-wf-x{padding:4px 8px}
+.ccity-wf-head-end{display:flex;align-items:center;gap:8px}.ccity-wf-gh{display:inline-flex;align-items:center;gap:6px;max-width:22ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 11px var(--mono,ui-monospace,monospace);color:var(--_cc-accent);text-decoration:none}.ccity-wf-gh:hover,.ccity-wf-gh:focus-visible{text-decoration:underline}.ccity-wf-gh[hidden]{display:none}.ccity-wf-gh .ccity-oct{flex:none;margin:0}
 .ccity-wf-tabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:-12px;padding:0 4px}
 .ccity .ccity-wf [role=tab]{display:inline-flex;align-items:center;gap:5px;padding:6px 8px 10px;border:2px solid #000;border-bottom:0;border-radius:6px 6px 0 0;background:var(--_wf-slot);color:var(--_cc-muted);box-shadow:inset 2px 2px 0 var(--_wf-hi);font:600 10.5px var(--mono,ui-monospace,monospace);cursor:pointer}
 .ccity .ccity-wf [role=tab][aria-selected=true]{position:relative;z-index:1;background:var(--_wf-well);color:var(--_cc-fg);padding-bottom:14px;margin-top:-4px}.ccity-wf [role=tab] .ccity-oct{margin:0;width:14px;height:14px}
@@ -5184,7 +5428,7 @@ const CSS = `
 .ccity-is-state{display:flex;flex-direction:column;gap:6px}.ccity-is-state[hidden]{display:none}.ccity-is-dot{width:9px;height:9px;border-radius:50%;flex:none}.ccity-is-status{margin:0;min-height:1.2em;color:var(--city-fail,#f85149)}
 .ccity-is-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}.ccity-is-gh{display:inline-flex;align-items:center;gap:6px;margin-right:auto;color:var(--_cc-fg)}.ccity-is-gh[hidden]{display:none}
 .ccity .ccity-is .ccity-is-file{display:inline-flex;align-items:center;gap:6px;border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
-.ccity-gl.ccity-lot{cursor:pointer}
+.ccity-gl.ccity-lot{cursor:pointer}.ccity-cover{display:contents}.ccity-cover[href] .ccity-gl:not(.ccity-drag){cursor:pointer}
 .ccity-build{position:absolute;z-index:5;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_cc-panel);backdrop-filter:blur(16px);box-shadow:0 10px 40px #0004}.ccity-build[hidden]{display:none}
 .ccity-build-head{margin:2px 4px 4px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity .ccity-build .ccity-build-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:34px;padding:6px 10px}.ccity .ccity-build .ccity-build-item:hover,.ccity .ccity-build .ccity-build-item:focus-visible{border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
@@ -5673,7 +5917,10 @@ const DEFAULT_SOUND = {
       { when: { kind: "run", state: "failure" }, voice: "bass", notes: [1, 0], octave: 0, every: 0.12, dur: 0.3, vol: 0.35, gap: 0.3, pan: true },
       { when: { kind: "run", state: "success" }, voice: "pluck", notes: [4, 7], octave: 1, every: 0.06, dur: 0.15, vol: 0.2, gap: 0.2, pan: true },
       { when: { kind: "issue", state: "closed" }, voice: "pluck", notes: [7, 4], octave: 1, every: 0.06, dur: 0.15, vol: 0.18, gap: 0.2, pan: true },
+      // A Dependabot alert crackles like sparks off a power line.
+      { when: { kind: "dependency", state: "alert" }, voice: "hat", notes: [0, 0, 0, 0], every: 0.04, dur: 0.03, vol: 0.2, gap: 0.3, pan: true },
     ],
+    "dependency:upgraded": { voice: "bell", notes: [0, 4, 7], octave: 1, every: 0.06, dur: 0.4, vol: 0.2, gap: 0.2, pan: true },
     "npc:arrived": { voice: "hat", notes: [0], dur: 0.03, vol: 0.08, gap: 0.25, pan: true },
     "npc:said": { voice: "blip", notes: [4, 5], octave: 2, every: 0.05, dur: 0.05, vol: 0.12, gap: 0.4, pan: true },
     "comment:added": { voice: "blip", notes: [2, 4], octave: 2, every: 0.05, dur: 0.06, vol: 0.15, gap: 0.2, pan: true },
@@ -6491,7 +6738,7 @@ const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
 const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
-const { resolveRef } = require("./refs.js");
+const { resolveRef, linkOf } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
@@ -6520,6 +6767,8 @@ const RUN_BLOCKED = { trigger: "This workflow has no workflow_dispatch trigger, 
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
+  // The modifier that opens a link in a new tab here, as the browser names it.
+  const MOD = /mac|iphone|ipad|ipod/i.test(win.navigator?.userAgentData?.platform || win.navigator?.platform || "") ? "\u2318" : "Ctrl";
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
   // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
   if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
@@ -6541,6 +6790,10 @@ function view(container, input, options = {}) {
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
   const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
+  // The map is a link to the item under the mouse, so Ctrl-, Cmd-, Shift- and middle-clicks, the context menu and the status
+  // bar do what the browser does for any link. It has an href only while the mouse is over an item that leads to GitHub,
+  // and a plain click never follows it: that selects the item instead.
+  const cover = h("a", { class: "ccity-cover", target: "_blank", rel: "noopener noreferrer", draggable: false, tabIndex: -1 }, canvas);
   const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
   const title = h("div", { class: "ccity-title" });
   const stats = h("div", { class: "ccity-stats", role: "list", "aria-label": "Repository vital signs" });
@@ -6571,8 +6824,9 @@ function view(container, input, options = {}) {
   const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
   const table = profile => createEditor({
-    h, world, octicon, readOnly: !!live && !drafts, link: e => (links && e?.url) || "", tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    h, world, octicon, readOnly: !!live && !drafts, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
+    link: e => itemLink(e),
     // A draft edit leaves the world as it is, so only the table itself shows it.
     onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
@@ -6689,7 +6943,7 @@ function view(container, input, options = {}) {
   const pickFilter = h("input", { type: "search", class: "ccity-pick-filter", placeholder: "Filter", "aria-label": "Filter the list", autocomplete: "off" });
   const pickItems = h("div", { class: "ccity-pick-items" });
   const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
-  const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu, pickMenu,
+  const map = h("div", { class: "ccity-map" }, cover, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
@@ -6706,6 +6960,16 @@ function view(container, input, options = {}) {
   let selected = null, hovered = null, overlay = null, marker = null, returnFocus = null, tooltipTarget = null;
   let width = 1, height = 1, ratio = 1, theme = null, bars = [], born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
   let yawStep = 0;
+  // A short glow over the item the view just centred on, so the eye finds it: { id, at } while it plays.
+  let beacon = null;
+  const BEACON = 1.8;
+  const beaconState = () => {
+    if (!beacon) return null;
+    const p = (clock() - beacon.at) / BEACON, e = model.byId.get(beacon.id);
+    const at = !e || p >= 1 ? null : e.kind === "person" ? npcAt.get(e.id) : plan.lots.get(e.id);
+    if (!at) { beacon = null; return null; }
+    return { id: e.id, x: at.x, z: at.z, p: clamp(p, 0, 1) };
+  };
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
   let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
   // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
@@ -6760,6 +7024,7 @@ function view(container, input, options = {}) {
     const s = e.kind === "pull" && e.checks && (e.state === "open" || e.state === "draft") ? e.checks : e.state;
     if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
     if (e.kind === "feature") return { planned: theme.idle, building: theme.run, blocked: theme.warn, shipped: theme.done }[s];
+    if (e.kind === "dependency") return { healthy: theme.ok, outdated: theme.warn, alert: theme.fail }[s];
     return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
   };
   const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
@@ -6937,6 +7202,7 @@ function view(container, input, options = {}) {
 
   // ----- scene -----
   const entityHeight = id => heightOf(model.byId.get(id));
+  const lotOf = id => plan.lots.get(id), entityOf = id => model.byId.get(id);
   function rebuildRoutes() {
     routes = model.flows.map((f, i) => {
       const a = model.byId.get(f.from), b = model.byId.get(f.to);
@@ -7010,14 +7276,14 @@ function view(container, input, options = {}) {
     }
   }
   function addBuilding(e, lot, t0, c) {
-    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor }, e, lot, t0);
+    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor, lotOf, entityOf, edge: extent() }, e, lot, t0);
   }
   function buildDynamic(time, still) {
     dynSolid.reset(); dynAlpha.reset(); spriteCount = 0;
     const T = theme, ALWAYS = -1000, b = basis();
     const c = (v, a = 1, glow = 0) => [v[0], v[1], v[2], a, glow];
     const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(time * 4);
-    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse };
+    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse, lotOf, entityOf };
     for (const e of model.entities) {
       if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id), t0 = still ? ALWAYS : (born.get(e.id) ?? ALWAYS), x = lot.x, z = lot.z, seed = hash(e.id);
@@ -7030,6 +7296,12 @@ function view(container, input, options = {}) {
         if (p < 1) { const r = 0.5 + p * 0.5; box(dynAlpha, x - r, 0, z - r, x + r, 0.02 + (1 - p) * 0.6, z + r, c(stateColor(e), 0.25 * (1 - p), 1), ALWAYS); }
         else flash.delete(e.id);
       }
+    }
+    const glow = !still && beaconState();
+    if (glow) {
+      // A column of light that rises and fades over the centred item.
+      const fade = 1 - glow.p, r = 0.3 + 0.25 * glow.p;
+      box(dynAlpha, glow.x - r, 0, glow.z - r, glow.x + r, 0.2 + 2.6 * Math.sin(Math.min(1, glow.p * 2) * Math.PI / 2) * fade, glow.z + r, c(T.accent, 0.4 * fade, 1), ALWAYS);
     }
     for (const [id, strength] of [[hovered, 0.35], [selected, 1]]) {
       if (!id || id === HALL || !plan.lots.has(id)) continue;
@@ -7162,7 +7434,7 @@ function view(container, input, options = {}) {
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
     const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
-    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
+    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
   function drawLabels(b, still) {
@@ -7212,6 +7484,29 @@ function view(container, input, options = {}) {
         ctx.restore();
         bars.push({ id: e.id, health, x: top.x, y: y + hh / 2, width: w });
       }
+    }
+    const glow = beaconState();
+    if (glow) {
+      // Glowing rings ripple out on the ground around the centred item; one steady ring under reduced motion.
+      const g = project(b, glow.x, 0, glow.z), base = clamp(camera.k * 0.8, 24, 80), tilt = Math.max(0.3, Math.sin(camera.pitch));
+      const col = hex(T.accent), core = hex(mix(T.accent, T.light ? T.fg : [1, 1, 1], 0.35));
+      ctx.save();
+      // Light adds up on dark themes, so the glow reads over any building or park.
+      if (!T.light) ctx.globalCompositeOperation = "lighter";
+      // A soft halo under the rings.
+      const halo = ctx.createRadialGradient(g.x, g.y / tilt, 0, g.x, g.y / tilt, base * 1.4);
+      halo.addColorStop(0, col); halo.addColorStop(1, "transparent");
+      ctx.globalAlpha = still ? 0.35 : 0.55 * (1 - glow.p); ctx.fillStyle = halo;
+      ctx.setTransform(ratio, 0, 0, ratio * tilt, 0, 0); ctx.beginPath(); ctx.arc(g.x, g.y / tilt, base * 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.strokeStyle = core; ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.lineWidth = 4;
+      for (const q of still ? [0.4] : [0, 1, 2].map(i => glow.p * 1.6 - i * 0.3)) {
+        if (q <= 0 || q >= 1) continue;
+        const rx = base * (0.4 + q * 1.6);
+        ctx.globalAlpha = still ? 0.9 : (1 - q) * 0.95;
+        ctx.beginPath(); ctx.ellipse(g.x, g.y, rx, rx * tilt, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
     }
     // Speech bubbles from NPC scripts (api.say), above the walker.
     for (const n of world.npcs) {
@@ -7288,6 +7583,7 @@ function view(container, input, options = {}) {
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
   }
   // Vital signs that list buildings: clicking one opens a picker of them (openPick).
@@ -7300,6 +7596,8 @@ function view(container, input, options = {}) {
     running: { heading: "Builds running", items: () => model.entities.filter(e => e.kind === "run" && e.state === "running") },
     failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
     agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
+    dependencies: { heading: "Dependencies", items: () => model.entities.filter(e => e.kind === "dependency") },
+    alerts: { heading: "Dependabot alerts", items: () => model.entities.filter(e => e.kind === "dependency" && e.state === "alert") },
     people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
   };
   // Chips are keyed and only redrawn when their content changes: economy ticks refresh the stats often, and replacing a
@@ -7345,6 +7643,8 @@ function view(container, input, options = {}) {
       chip("sync", hex(T.run), s.running, "builds running", "", "running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`, "", "failing"),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
+      ...(s.dependencies ? [chip("package", hex(s.outdated ? T.warn : T.ok), s.dependencies, `dependencies${s.outdated ? ` (${s.outdated} outdated)` : ""}`, "Power towers: the repository's dependencies", "dependencies")] : []),
+      ...(s.alerts ? [chip("zap", hex(T.fail), s.alerts, "! Dependabot alerts", "Sparking towers: dependencies with a Dependabot alert", "alerts")] : []),
       chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
       ...economyChips(T)];
     if (items.length === stats.children.length && items.every((el, i) => el === stats.children[i])) return;
@@ -7368,10 +7668,11 @@ function view(container, input, options = {}) {
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
       ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
+    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["dependency", "Dependencies"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
@@ -7441,6 +7742,13 @@ function view(container, input, options = {}) {
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
     }
+    if (e.kind === "dependency") {
+      if (e.ecosystem) fields.push(["Ecosystem", e.ecosystem]);
+      if (e.version) fields.push(["Version", e.version]);
+      if (e.latest && e.latest !== e.version) fields.push(["Latest", e.latest]);
+      if (e.state === "alert") fields.push(["Dependabot", `${e.severity || "alert"}${e.severity ? " severity" : ""}: update it`]);
+      else if (e.state === "outdated") fields.push(["Update", "breaking down: upgrade it"]);
+    }
     // A live run's jobs are GitHub's, not the simulation's, so it shows only its real workflow's triggers.
     if (e.kind === "run" && e.workflow) {
       fields.push(...(live ? [] : [["Jobs", e.workflow.jobs.map(j => j.id).join(", ")]]), ["On", e.workflow.on.join(", ")]);
@@ -7448,20 +7756,28 @@ function view(container, input, options = {}) {
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
-    if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
+    const gh = links ? linkOf(model, e) : null;
+    if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
+    // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
+    const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
     tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
-      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
+      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+      ...(gh ? [h("small", { class: "ccity-tip-gh" }, `\u2197 ${short(where, 48)} \u00B7 ${MOD}-click${selected === e.id ? " or O" : ", or select then O,"} opens it on GitHub`)] : []));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
     const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
     tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
     tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
   }
+  // Every item leads back to GitHub: its own page, else the closest one (see linkOf).
+  function itemLink(e) {
+    const t = links && linkOf(model, e);
+    return t ? { ...t, hint: t.exact ? `Open ${e.ref || describe(e)} on GitHub (O)` : `Open ${t.title} on GitHub (O)` } : null;
+  }
   function linkTarget() {
     const e = selected && model.byId.get(selected);
     if (!links) return null;
-    if (e?.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), hint: `Open ${e.ref || describe(e)} on GitHub (O)` };
-    return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
+    return itemLink(e) || (model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null);
   }
   function refreshLink() {
     const e = selected && model.byId.get(selected);
@@ -7479,10 +7795,14 @@ function view(container, input, options = {}) {
     if (!t) { ghLink.removeAttribute("href"); return; }
     ghLink.href = t.url; ghLink.textContent = `${t.text} \u2197`; ghLink.title = t.hint; ghLink.setAttribute("aria-label", t.hint);
   }
+  function coverOn(id) {
+    const e = id && model.byId.get(id), t = e && itemLink(e);
+    if (t) cover.href = t.url; else cover.removeAttribute("href");
+  }
   function openSelected() {
-    const e = selected && model.byId.get(selected);
-    if (!links || !e?.url) return false;
-    win.open(e.url, "_blank", "noopener,noreferrer");
+    const t = selected && itemLink(model.byId.get(selected));
+    if (!t) return false;
+    win.open(t.url, "_blank", "noopener,noreferrer");
     return true;
   }
   function select(id, center = false) {
@@ -7505,7 +7825,34 @@ function view(container, input, options = {}) {
     const e = resolveRef(model, id);
     if (!e) fail(`focus: unknown id ${id}`);
     const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id) || { x: 0, z: 0 }) : plan.lots.get(e.id);
-    moveTo({ x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+    // Land the item where it shows: the view's centre, or beside an open crafting table or permit.
+    const saved = { ...camera }, spot = clearSpot();
+    Object.assign(camera, { x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+    const g = ground(basis(), width - spot.x, height - spot.y), target = { x: g.x, z: g.z, k: camera.k };
+    Object.assign(camera, saved);
+    moveTo(target);
+    beacon = { id: e.id, at: clock() };
+    // Reduced motion draws no frames on its own, so repaint once the steady ring is due to go.
+    if (reducedMotion()) win.setTimeout(schedule, BEACON * 1000 + 50);
+    schedule();
+  }
+  // The middle of the widest part of the view that the open crafting table or permit leaves free, in canvas pixels.
+  function clearSpot() {
+    const centre = { x: width / 2, y: height / 2 }, panels = [...(editor?.id ? [editor.el] : []), ...(permit?.isOpen ? [permit.el] : [])];
+    const c = canvas.getBoundingClientRect(), scale = c.width / (canvas.clientWidth || c.width) || 1;
+    let box = null;
+    for (const r of panels.map(el => el.getBoundingClientRect()).filter(r => r.width && r.height)) {
+      const x0 = (r.left - c.left) / scale, x1 = (r.right - c.left) / scale, y0 = (r.top - c.top) / scale, y1 = (r.bottom - c.top) / scale;
+      box = box ? { x0: Math.min(box.x0, x0), x1: Math.max(box.x1, x1), y0: Math.min(box.y0, y0), y1: Math.max(box.y1, y1) } : { x0, x1, y0, y1 };
+    }
+    if (!box || box.x1 <= 0 || box.x0 >= width || box.y1 <= 0 || box.y0 >= height) return centre;
+    const bands = [
+      { w: clamp(box.x0, 0, width), h: height, x: clamp(box.x0, 0, width) / 2, y: height / 2 },
+      { w: width - clamp(box.x1, 0, width), h: height, x: (clamp(box.x1, 0, width) + width) / 2, y: height / 2 },
+      { w: width, h: clamp(box.y0, 0, height), x: width / 2, y: clamp(box.y0, 0, height) / 2 },
+      { w: width, h: height - clamp(box.y1, 0, height), x: width / 2, y: (clamp(box.y1, 0, height) + height) / 2 },
+    ].sort((a, b) => b.w * b.h - a.w * a.h);
+    return bands[0].w >= 48 && bands[0].h >= 48 ? bands[0] : centre;
   }
   function step(delta) {
     const order = [...model.entities.filter(e => e.kind !== "hall").map(e => e.id), ...model.people.map(p => p.id)];
@@ -7524,13 +7871,15 @@ function view(container, input, options = {}) {
   };
   on(canvas, "pointerdown", e => {
     canvas.focus({ preventScroll: true });
-    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, position(e)); moved = false; rebase();
+    const p = position(e);
+    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, p); moved = false; rebase();
+    coverOn(e.pointerType === "touch" ? null : pick(p.x, p.y));
   });
   on(canvas, "pointermove", e => {
     const p = position(e);
     if (!pointers.has(e.pointerId)) {
       const id = pick(p.x, p.y);
-      if (e.pointerType !== "touch") showTooltip(id, { x: e.clientX, y: e.clientY });
+      if (e.pointerType !== "touch") { showTooltip(id, { x: e.clientX, y: e.clientY }); coverOn(id); }
       if (hovered !== id) { hovered = id; schedule(); }
       hoverOn(id ? null : freeLot(p.x, p.y));
       return;
@@ -7547,12 +7896,16 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    // A modified or middle click on a linked item is the browser's: the cover link opens it (see the click handler below).
+    if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || e.shiftKey)))) return;
     if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
-    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); }
+    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); if (hit) focus(hit.id); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
-  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } hoverOn(null); });
+  on(cover, "click", e => { if (moved || !(e.ctrlKey || e.metaKey || e.shiftKey)) e.preventDefault(); });
+  on(cover, "auxclick", e => { if (moved || e.button !== 1) e.preventDefault(); });
+  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") { hideTooltip(); coverOn(null); } if (hovered) { hovered = null; schedule(); } hoverOn(null); });
   on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
   on(canvas, "wheel", e => { e.preventDefault(); const p = position(e); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0025), p.x, p.y); }, { passive: false });
   const button = (text, hint, action) => { const b = h("button", { type: "button", title: hint, "aria-label": hint }, text); on(b, "click", action); bar.appendChild(b); return b; };
@@ -7878,7 +8231,7 @@ function view(container, input, options = {}) {
     else if (e.key === "[") step(-1);
     else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
     else if (e.key.toLowerCase() === "b" && (permit || editor)) handled = openBuild(nearestLot());
-    else if (e.key === "Enter" && selected) { focus(selected); edit(model.byId.get(selected)); }
+    else if (e.key === "Enter" && selected) { edit(model.byId.get(selected)); focus(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
@@ -7902,8 +8255,16 @@ function view(container, input, options = {}) {
     if (fresh && width > 1) Object.assign(camera, fitCamera());
   });
   observer.observe(canvas);
-  const themeObserver = new win.MutationObserver(() => { theme = readTheme(); staticDirty = true; uploadAtlas(); refreshHud(); schedule(); });
-  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
+  // Redraws only when an ancestor's attributes change the theme. Hosts rewrite classes often without changing them (the
+  // deck's dock wake removes an absent class on every focusin), and refreshing the HUD can move focus, so reacting to
+  // those records would loop forever while a picker is open.
+  const themeObserver = new win.MutationObserver(records => {
+    if (!records.some(r => r.oldValue !== r.target.getAttribute(r.attributeName))) return;
+    const next = readTheme();
+    if (JSON.stringify(next) === JSON.stringify(theme)) return;
+    theme = next; staticDirty = true; uploadAtlas(); refreshHud(); schedule();
+  });
+  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeOldValue: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
 
   // ----- start -----
   theme = readTheme();
@@ -8009,6 +8370,8 @@ function view(container, input, options = {}) {
     closeVital: () => closePick(false),
     /** The vital sign whose picker is open, or null. */
     pickingVital: () => pickKey,
+    /** The id of the item glowing after the view centred on it, or null once the glow has faded. */
+    glowing: () => beaconState()?.id ?? null,
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
     /** The id of the agent or Actions run whose crafting table is open, or null. */
@@ -8072,7 +8435,7 @@ const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
 const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 
-const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" });
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
@@ -8167,7 +8530,7 @@ function toMarkdown(agent, branch = "main") {
 function toState(model) {
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
   const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
-    features: [], issues: [], pulls: [], runs: [], agents: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
   for (const e of model.entities) {
     const base = pick(e, ["number", "repo", "url"]);
     if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
@@ -8175,6 +8538,7 @@ function toState(model) {
     else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
     else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
     else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "dependency") out.dependencies.push({ id: e.id, name: e.label, state: e.state, ...pick(e, ["ecosystem", "version", "latest", "severity"]), ...base });
   }
   for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
   return out;
@@ -8266,7 +8630,7 @@ function createRunner(host) {
     return out;
   }
   const uid = (state, prefix) => {
-    const used = new Set([...state.features, ...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...state.people].map(o => o.id));
+    const used = new Set([...state.features, ...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...(state.dependencies || []), ...state.people].map(o => o.id));
     let id;
     do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
     return id;
@@ -8478,6 +8842,21 @@ function createRunner(host) {
     host.emit("pull:repaired", { id: pull.id, health, by });
     return true;
   }
+  /** A developer updates an outdated or alerting dependency to its latest release: its tower is repaired and its sparks stop. */
+  function upgrade(id, by = "") {
+    const dep = host.model.byId.get(String(id));
+    if (dep?.kind !== "dependency") fail(`upgrade: unknown dependency ${id}`);
+    if (dep.state === "healthy") return false;
+    edit(state => {
+      const o = state.dependencies.find(x => x.id === dep.id);
+      if (o.latest) o.version = o.latest;
+      o.state = "healthy";
+      delete o.severity; delete o.number;
+      say(state, `${by ? `${by} ` : ""}updated ${dep.label}${o.version ? ` to ${o.version}` : ""}`);
+    });
+    host.emit("dependency:upgraded", { id: dep.id, by });
+    return true;
+  }
   /** Merges a pull request that is ready: approved, checks green and every floor below it merged. */
   function merge(id, by = "") {
     const pull = pullOf(id, "merge");
@@ -8643,9 +9022,9 @@ function createRunner(host) {
       return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
     };
     return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
-      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
+      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
   }
-  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
+  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, build, code, leave, summon, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
@@ -8909,6 +9288,7 @@ function createWorld(state, gameInput, options = {}) {
       requestChanges: ref => workflows.review(idOf(ref), "changes", n.person.label),
       repair: ref => workflows.repair(idOf(ref), n.person.avatar, n.person.label),
       merge: ref => workflows.merge(idOf(ref), n.person.label),
+      upgrade: ref => workflows.upgrade(idOf(ref), n.person.label),
       markReady: ref => workflows.markReady(idOf(ref), n.person.label),
       build: ref => workflows.build(idOf(ref), n.person.avatar, n.person.label),
       // Coding agents (see the coder script): open a draft pull request that closes an issue, and leave the city.
@@ -9089,6 +9469,7 @@ function createWorld(state, gameInput, options = {}) {
     requestChanges: (id, by) => workflows.review(id, "changes", by),
     repair: (id, producer = "mona", by) => workflows.repair(id, producer, by),
     merge: (id, by) => workflows.merge(id, by),
+    upgrade: (id, by) => workflows.upgrade(id, by),
     markReady: (id, by) => workflows.markReady(id, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),

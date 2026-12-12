@@ -255,6 +255,7 @@ function createWorld(state, gameInput, options = {}) {
       requestChanges: ref => workflows.review(idOf(ref), "changes", n.person.label),
       repair: ref => workflows.repair(idOf(ref), n.person.avatar, n.person.label),
       merge: ref => workflows.merge(idOf(ref), n.person.label),
+      upgrade: ref => workflows.upgrade(idOf(ref), n.person.label),
       markReady: ref => workflows.markReady(idOf(ref), n.person.label),
       build: ref => workflows.build(idOf(ref), n.person.avatar, n.person.label),
       // Coding agents (see the coder script): open a draft pull request that closes an issue, and leave the city.
@@ -435,6 +436,7 @@ function createWorld(state, gameInput, options = {}) {
     requestChanges: (id, by) => workflows.review(id, "changes", by),
     repair: (id, producer = "mona", by) => workflows.repair(id, producer, by),
     merge: (id, by) => workflows.merge(id, by),
+    upgrade: (id, by) => workflows.upgrade(id, by),
     markReady: (id, by) => workflows.markReady(id, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
