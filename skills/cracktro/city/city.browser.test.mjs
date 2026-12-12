@@ -120,6 +120,25 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.equal(linked.pull.href, "https://github.com/octo-org/linked/pull/13");
     assert.equal(linked.pull.text, "#13 \u2197");
     assert.deepEqual(linked.opened, [["https://github.com/octo-org/linked/pull/13", "_blank", "noopener,noreferrer"]]);
+
+    // A server in a Web Worker: one client's replica drives a viewer, another client's transaction reaches it.
+    const networked = await evaluate(`(async () => {
+      const until = async ok => { for (let i = 0; i < 400 && !ok(); i++) await new Promise(r => setTimeout(r, 10)); return ok(); };
+      const server = CracktroCity.spawn({ data: { name: "octo-org/net", issues: [{ id: "i1" }], people: [{ id: "m", avatar: "mona", visits: ["i1", "branch"] }] },
+        game: City => ({ cast: { m: City.scripts[0] } }) });
+      const a = server.connect({ id: "a" }), b = server.connect({ id: "b" });
+      await Promise.all([server.ready, a.ready, b.ready]);
+      const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
+      const v = CracktroCity.view(div, null, { world: a, renderer: "none" });
+      const before = v.stats().entities;
+      await b.transact([{ op: "put", key: "pulls/p1", value: { state: "open", size: 40 } }]);
+      const seen = await until(() => v.model.byId.has("p1") && a.pending === 0);
+      const at = a.npc("m"), from = [at.x, at.z], moved = await until(() => (a.advance(), a.npc("m").x !== from[0] || a.npc("m").z !== from[1]));
+      const out = { before, after: v.stats().entities, seen, moved, script: a.npc("m").script, listed: !!v.el.querySelector('.ccity-sr [data-id="p1"]') };
+      v.destroy(); div.remove(); server.terminate();
+      return out;
+    })()`);
+    assert.deepEqual(networked, { before: 2, after: 3, seen: true, moved: true, script: "patrol", listed: true });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

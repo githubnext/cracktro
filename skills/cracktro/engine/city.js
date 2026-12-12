@@ -1252,17 +1252,21 @@ const root = globalThis;
 const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
 
 /**
- * Starts a city server in a Web Worker. options: data (repository state), game (a function City => game definition;
- * its source is copied into the worker, so it must not use outer variables), rate (snapshot Hz), city (URL of
- * engine/city.js; defaults to the script that loaded it). Returns { ready, connect(options), terminate() }.
+ * Starts a city server in a Web Worker. options: data (repository state); game, either a self-contained function
+ * City => game definition (its source is copied into the worker, as engine/sim.js does with models, so it must not
+ * use outer variables) or the URL of a classic script that calls CracktroCity.worker(City => definition); rate
+ * (snapshot Hz); city (URL of engine/city.js, defaulting to the script that loaded it).
+ * Returns { ready, worker, connect(options), terminate() }.
  */
 function spawn(options = {}) {
   if (typeof root.Worker !== "function" || typeof root.Blob !== "function" || typeof root.MessageChannel !== "function") throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs a browser with Web Workers");
-  if (options.game != null && typeof options.game !== "function") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: spawn() takes game as a function City => definition, so it can be copied into the worker");
-  const base = root.document?.baseURI ?? root.location?.href;
+  const { game } = options;
+  if (game != null && typeof game !== "function" && typeof game !== "string") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: spawn() takes game as a self-contained function City => definition or a script URL");
+  const base = root.document?.baseURI ?? root.location?.href ?? "about:blank";
   const city = options.city ? new URL(options.city, base).href : SELF_URL;
   if (!city) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: pass options.city, the URL of engine/city.js");
-  const source = `importScripts(${JSON.stringify(city)});\nCracktroCity.worker(${options.game ? `(${options.game})` : "null"});\n`;
+  const start = typeof game === "string" ? `importScripts(${JSON.stringify(new URL(game, base).href)});` : `CracktroCity.worker(${game ? `(${game})` : "null"});`;
+  const source = `importScripts(${JSON.stringify(city)});\n${start}\n`;
   const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
   const w = new Worker(url), host = portEndpoint(w);
   URL.revokeObjectURL(url);

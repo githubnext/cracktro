@@ -97,10 +97,13 @@ real people's pictures in the city.
 
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
   `renderer: "none"`, `select`, `focus`, `screen`, `onSelect`, `links`,
-  `game` and `map`. Pass a map either inside `game` or as `map`, not both.
-  `viewer.world` is the running game world.
-- `CracktroCity.slide` accepts `game` and `map` as well and passes them to the
-  viewer.
+  `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not
+  both. `viewer.world` is the running game world. Pass `world` (a connected
+  client, see [Server and clients](#server-and-clients)) with `data: null`
+  instead of `game` or `map` to draw a replica; the viewer redraws on every
+  `model:changed`.
+- `CracktroCity.slide` accepts `game`, `map` and `world` as well and passes
+  them to the viewer. Give it either `data` or `world`.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
   `defineMap`, `defineGame`, `createWorld`, `parseRef` and `resolveRef`.
   `CracktroCity.scripts` lists the
@@ -292,6 +295,76 @@ wrote or reviewed. A script that throws stops only its own NPC. The world sets
 `npc.error`, adds the error to `world.errors` and emits `npc:error`, and the
 tooltip shows the error. A system that throws is disabled the same way.
 
+## Server and clients
+
+The engine can run as an authoritative server in a Web Worker, with any number
+of clients that keep an eventually consistent replica. This is the classic
+authoritative-server model with client-side prediction and reconciliation, as
+in Quake and Source:
+
+- **The server holds the truth.** It owns the world (scripts, NPCs, layout)
+  and the repository state, stored as keyed rows. Each row carries the global
+  revision that last changed it. Deleted rows leave a tombstone.
+- **Clients send transactions.** A transaction is a list of ops applied
+  atomically, in arrival order. A transaction that no longer applies to the
+  current state is rejected whole: the server wins.
+- **Clients predict.** A client applies its own pending transactions on top of
+  the last confirmed state, so local edits show at once. Each delta carries the
+  client's last acknowledged sequence number. The client drops confirmed
+  transactions, replays the rest and drops rejected ones (`tx:rejected`).
+- **Deltas, not snapshots.** A watcher receives only the rows newer than the
+  revision it was last sent, plus NPC positions and world events. Flow control
+  is credit-based. A slow client gets one coalesced delta instead of a queue.
+- **NPCs interpolate.** Clients render NPCs two snapshot intervals in the past
+  and interpolate between server samples, so movement stays smooth between
+  snapshots.
+
+Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
+`runs/<id>`, `agents/<id>`, `people/<id>` or `flows/<from>><to>`):
+
+| Op | Effect |
+| --- | --- |
+| `{ op: "put", key, value, rev? }` | Create or replace a row |
+| `{ op: "merge", key, value, rev? }` | [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7386) an existing row; `null` removes a field |
+| `{ op: "delete", key, rev? }` | Remove a row; idempotent |
+| `{ op: "emit", type, detail? }` | Queue a world event on the server once the transaction commits |
+
+Concurrent merges to different fields of a row both apply. Concurrent puts end
+with the last write the server received. `rev` makes an op a compare-and-set on
+the row's committed revision; `rev: 0` requires that the row does not exist.
+The server validates the whole resulting state, so a transaction that leaves a
+dangling reference, such as a flow to a deleted agent, is rejected.
+
+API:
+
+- `CracktroCity.spawn({ data, game, rate, city })` starts a server in a Web
+  Worker and returns `{ ready, worker, connect(options), terminate() }`.
+  `game` is a self-contained function `City => definition` (its source is
+  copied into the worker, so it must not use outer variables) or the URL of a
+  classic script that calls `CracktroCity.worker(City => definition)`. `rate`
+  is the snapshot rate in Hz (default 20). `city` is the URL of
+  `engine/city.js`, defaulting to the script that loaded it.
+- `server.connect({ id, delay })` returns a client. Await `client.ready`, then
+  pass it to `CracktroCity.view(el, null, { world: client })`.
+- A client has `transact(ops)` (resolves with `{ seq, revision }` or rejects
+  with a `CityError`), `update(data)` (sends the difference from the visible
+  state), `emit(type, detail)`, `on(type, fn)`, `advance()`, `npc(id)`,
+  `resolve(ref)`, `data()`, `close()`, and the read-only `model`, `time`,
+  `revision`, `pending`, `connected`, `npcs` and `errors`. Its events are
+  `model:changed`, `tx:rejected`, `disconnected` and the world's events.
+- `CracktroCity.createServer(data, game, { rate })` is the same server
+  without a worker. It runs in Node: call `transact`, `step` and `flush`
+  directly, or `start()` its loop and `serve(endpoint)` it.
+  `CracktroCity.connect(endpoint, options)` connects a client to any endpoint:
+  a `MessagePort`, a `Worker` or `{ post, listen }`.
+
+The wire protocol is the `cracktro.city.v1.City` gRPC service in
+`engine/city.proto`: unary `Transact` and server-streaming `Watch`. Messages
+carry plain objects shaped like the proto messages over `postMessage`, and
+errors use gRPC status codes (`CracktroCity.Code`). Another transport, such as
+gRPC-Web, can carry the same service. Clients never run scripts; NPC state
+comes only from the server.
+
 ## Theme
 
 The city reads the deck's tokens: `--ui-bg`, `--ui-fg`, `--ui-hi`,
@@ -325,6 +398,9 @@ CommonJS with relative `require`s only:
 | `layout.js` | Lots, blocks, roads and routing |
 | `world.js`, `scripts.js` | Game loop, events, systems and NPC scripts |
 | `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
+| `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
+| `net/store.js` | Row keys, ops and merge patch shared by server and client |
+| `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `view.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), slide wrapper and public API |
 
 ## Examples and tests
@@ -334,8 +410,10 @@ CommonJS with relative `require`s only:
   (`#pr-review`). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from
   `skills/cracktro`.
-- `node --test city/city.test.mjs city/engine.test.mjs` runs the data layer,
-  maps, world loop, scripts and bundle freshness in Node.
+- `node --test city/city.test.mjs city/engine.test.mjs city/net.test.mjs`
+  runs the data layer, maps, world loop, scripts, server and client
+  replication, and bundle freshness in Node.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback, and the GitHub link and `O` key.
+  fallback, the GitHub link and `O` key, and a server in a Web Worker driving a
+  viewer through a client.
