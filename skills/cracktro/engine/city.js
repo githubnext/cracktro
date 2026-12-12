@@ -4263,15 +4263,16 @@ const LAYER_VOICE = { pad: "pad", bass: "bass", arp: "pluck", lead: "bell", kick
 const CUE_KEYS = ["voice", "notes", "octave", "every", "dur", "vol", "gap", "when", "rise", "pan"];
 const STORAGE_KEY = "cracktro-city-sound";
 
-// The default score: a calm A dorian loop (i - VI - IV - v in scale degrees) that thickens as agents and runs get busy
-// and turns minor while runs fail or the AI Credits budget is broken. Composed here; it quotes no existing tune.
+// The default score: a calm A dorian loop (i - IV - VII - v: Am, D, G, Em, each sharing a tone with the next) that
+// thickens as agents and runs get busy and turns minor (Am, Dm, G, Em) while runs fail or the AI Credits budget is
+// broken. It sits well under the cues as a background bed. Composed here; it quotes no existing tune.
 const DEFAULT_SOUND = {
   volume: 0.5,
   music: {
-    tempo: 96, key: 57, scale: "dorian", tense: "minor", progression: [0, 5, 3, 4], seed: 7,
+    tempo: 96, key: 57, scale: "dorian", tense: "minor", progression: [0, 3, 6, 4], seed: 7,
     layers: {
-      pad: { vol: 0.16, from: 0 }, bass: { vol: 0.3, from: 0 }, arp: { vol: 0.12, from: 0.15 }, lead: { vol: 0.08, from: 0.6 },
-      kick: { vol: 0.32, from: 0.35 }, hat: { vol: 0.06, from: 0.5 }, snare: { vol: 0.12, from: 0.75 },
+      pad: { vol: 0.1, from: 0 }, bass: { vol: 0.14, from: 0 }, arp: { vol: 0.06, from: 0.15 }, lead: { vol: 0.045, from: 0.6 },
+      kick: { vol: 0.14, from: 0.35 }, hat: { vol: 0.03, from: 0.5 }, snare: { vol: 0.05, from: 0.75 },
     },
   },
   cues: {
@@ -4406,12 +4407,32 @@ function pitch(key, scale, degree, octave = 0) {
   return key + 12 * (octave + o) + s[degree - o * n];
 }
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+/** The octave of `midi` nearest `center`, so a pitch class keeps its place as chords change. */
+const near = (midi, center) => midi + 12 * Math.round((center - midi) / 12);
+
+/**
+ * The triad on scale degree `root` as MIDI notes in close voicing around `center`: stacked thirds (degrees 0, 2, 4),
+ * except that a tone a tritone from the root (the fifth of a diminished chord) becomes the root's octave, so held
+ * chords never clash with their own bass. Each tone takes the octave nearest the center, so common tones hold and
+ * the others move by step from chord to chord (smooth voice leading). Returns { root, tones (ascending), fifth }.
+ */
+function chordOf(key, scale, root, center) {
+  const base = pitch(key, scale, root), steps = new Set();
+  for (const d of [0, 2, 4]) {
+    const up = (((pitch(key, scale, root + d) - base) % 12) + 12) % 12;
+    steps.add(up === 6 ? 0 : up);
+  }
+  const tones = [...new Set([...steps].map(s => near(base + s, center)))].sort((a, b) => a - b);
+  const fifth = [...steps].includes(7) ? 7 : 12;
+  return { root: base, tones, fifth };
+}
 
 /**
  * Composes bar `bar` (0, 1, 2, ... forever) of the background tune. Deterministic: the same music, bar and mood give
  * the same notes. A motif is seeded per pair of phrases, so the tune develops instead of looping one bar. intensity
- * (0-1) brings layers in at their `from` threshold; tense swaps the scale for music.tense. Returns events
- * { layer, voice, t (beats into the bar), dur (beats), midi, vol }.
+ * (0-1) brings layers in at their `from` threshold; tense swaps the scale for music.tense. Every pitched layer plays
+ * tones of the bar's chord: the pad holds it, the bass walks root and fifth, and the arpeggio and lead pick its tones
+ * an octave up. Returns events { layer, voice, t (beats into the bar), dur (beats), midi, vol }.
  */
 function composeBar(music, bar, { intensity = 0.3, tense = false } = {}) {
   if (!music) return [];
@@ -4421,23 +4442,29 @@ function composeBar(music, bar, { intensity = 0.3, tense = false } = {}) {
   const on = name => L[name] && intensity + 1e-9 >= L[name].from;
   const out = [];
   const add = (layer, t, dur, midi, vol) => out.push({ layer, voice: LAYER_VOICE[layer], t, dur, midi, vol: vol * L[layer].vol });
-  if (on("pad")) for (const d of [0, 2, 4]) add("pad", 0, 4, pitch(key, scale, root + d, 0), 1);
+  const chord = chordOf(key, scale, root, key + 5), bass = near(chord.root, key - 9);
+  // The bass fifth stays below the pad: above the bass register it drops an octave.
+  const fifth = bass + chord.fifth > key - 3 ? bass + chord.fifth - 12 : bass + chord.fifth;
+  const high = [...chord.tones, chord.tones[0] + 12].map(m => m + 12);
+  if (on("pad")) for (const m of chord.tones) add("pad", 0, 4, m, 1 / 3);
   if (on("bass")) {
-    add("bass", 0, 1.5, pitch(key, scale, root, -1), 1);
-    add("bass", 2, 1, pitch(key, scale, root + (bar % 2 ? 4 : 0), -1), 0.8);
-    if (intensity > 0.55) add("bass", 3.5, 0.5, pitch(key, scale, root + 4, -1), 0.7);
+    add("bass", 0, 1.5, bass, 1);
+    add("bass", 2, 1, bar % 2 ? fifth : bass, 0.8);
+    if (intensity > 0.55) add("bass", 3.5, 0.5, fifth, 0.7);
   }
   if (on("arp")) {
     // An eighth-note figure over chord tones; denser with intensity. The motif's shape repeats, transposed to the chord.
-    const shape = Array.from({ length: 8 }, () => [0, 2, 4, 7, 2, 4][Math.floor(motif() * 6)]);
+    const shape = Array.from({ length: 8 }, () => [0, 1, 2, 3, 1, 2][Math.floor(motif() * 6)]);
     const rests = Array.from({ length: 8 }, () => groove());
-    for (let i = 0; i < 8; i++) if (i === 0 || rests[i] < 0.35 + intensity * 0.6) add("arp", i / 2, 0.45, pitch(key, scale, root + shape[i], 1), i % 2 ? 0.7 : 1);
+    for (let i = 0; i < 8; i++) if (i === 0 || rests[i] < 0.35 + intensity * 0.6) add("arp", i / 2, 0.45, high[Math.min(shape[i], high.length - 1)], i % 2 ? 0.7 : 1);
   }
   if (on("lead") && phrase % 2 === 1) {
-    const line = Array.from({ length: 3 }, () => Math.floor(motif() * 5));
-    line.forEach((d, i) => add("lead", i * 1.5, 1.2, pitch(key, scale, root + d + 2, 1), 1));
+    // A short line that steps through the chord's tones from a seeded start, then continues or turns back.
+    const start = Math.floor(motif() * high.length), dir = start < high.length / 2 ? 1 : -1, back = motif() < 0.4;
+    motif();
+    [start, start + dir, back ? start : start + 2 * dir].forEach((i, n) => add("lead", n * 1.5, 1.2, high[clamp(i, 0, high.length - 1)], 1));
   }
-  if (on("kick")) for (let b = 0; b < 4; b += intensity > 0.6 ? 1 : 2) add("kick", b, 0.25, 36, 1);
+  if (on("kick")) for (let b = 0; b < 4; b += intensity > 0.6 ? 1 : 2) add("kick", b, 0.25, near(key, 33), 1);
   if (on("hat")) for (let i = 0; i < 8; i++) if (i % 2 || intensity > 0.85) add("hat", i / 2, 0.1, 0, i % 2 ? 1 : 0.5);
   if (on("snare")) for (const b of [1, 3]) add("snare", b, 0.2, 50, 1);
   return out;
@@ -4479,22 +4506,25 @@ function voice(ctx, out, noise, { voice: kind, midi, dur, vol }, at) {
   const nodes = [];
   let stop;
   if (kind === "pad") {
-    const lp = filter("lowpass", 1100, 0.5);
-    for (const d of [-7, 7]) { const o = osc("sawtooth", f, d); o.connect(lp); nodes.push(o); }
-    stop = fade(Math.min(0.8, dur / 3), 0.8);
+    // A steady chord: linear fades of equal length crossfade one bar's chord into the next, with no swell between.
+    const lp = filter("lowpass", 900, 0.5), fadeTime = Math.min(0.6, dur / 4), level = Math.max(vol / 2, 0.0002);
+    for (const d of [-4, 4]) { const o = osc("sawtooth", f, d); o.connect(lp); nodes.push(o); }
+    g.gain.linearRampToValueAtTime(level, at + fadeTime); g.gain.setValueAtTime(level, end); g.gain.linearRampToValueAtTime(0.0001, end + fadeTime);
+    stop = end + fadeTime + 0.05;
   } else if (kind === "bass") {
-    const lp = filter("lowpass", 420, 2), o = osc("sawtooth", f); o.connect(lp); nodes.push(o); stop = fade(0.01, 0.12);
+    const lp = filter("lowpass", 320, 0.7), o = osc("sawtooth", f); o.connect(lp); nodes.push(o); stop = fade(0.02, 0.15);
   } else if (kind === "pluck") {
     const lp = filter("lowpass", 2600, 1), o = osc("triangle", f); o.connect(lp); nodes.push(o);
     g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.15); stop = end + 0.2;
   } else if (kind === "bell") {
-    // Inharmonic partials give a struck-metal ring.
-    for (const [m, a] of [[1, 1], [2.76, 0.4], [5.4, 0.18]]) { const pg = ctx.createGain(); pg.gain.setValueAtTime(a, at); pg.connect(g); const o = osc("sine", f * m); o.connect(pg); nodes.push(o); }
+    // Inharmonic partials give a struck-metal ring; kept soft so they color the note without clashing with the chord.
+    for (const [m, a] of [[1, 1], [2.76, 0.22], [5.4, 0.07]]) { const pg = ctx.createGain(); pg.gain.setValueAtTime(a, at); pg.connect(g); const o = osc("sine", f * m); o.connect(pg); nodes.push(o); }
     g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.6); stop = end + 0.65;
   } else if (kind === "blip") {
     const o = osc("square", f); o.connect(g); nodes.push(o); stop = fade(0.003, 0.03);
   } else if (kind === "kick") {
-    const o = osc("sine", 140); o.frequency.exponentialRampToValueAtTime(42, at + 0.12); o.connect(g); nodes.push(o); stop = fade(0.003, 0.18);
+    // A pitch drop that lands on the note (kept in the kick's range), so the drums sit on the key.
+    const low = clamp(f, 40, 70), o = osc("sine", low * 3); o.frequency.exponentialRampToValueAtTime(low, at + 0.12); o.connect(g); nodes.push(o); stop = fade(0.003, 0.18);
   } else if (kind === "hat") {
     const s = hiss(); s.connect(filter("highpass", 7000, 0.7)); nodes.push(s); stop = fade(0.002, 0.03);
   } else if (kind === "snare") {
