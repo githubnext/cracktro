@@ -44,6 +44,7 @@ building strings, and wrap costly values in a function or `log.enabled`.
 |---|---|---|
 | `cracktro:nav` | `engine/runtime.js` | Slide navigation targets |
 | `cracktro:pdf` | `engine/runtime.js` | Lazy `pdf.js` loading |
+| `cracktro:speech` | `engine/runtime.js` | Kiosk voice on/off and refusals, recorded clip choice (or why speech synthesis is used), clip failure, retry and fallback, no local voice, spoken line count and voice names, and kiosk voice-hold start and timeout |
 | `cracktro:scaffold` | `scaffold.mjs` | Engine copy target and each talk file written or kept |
 | `cracktro:serve` | `serve.mjs` | Preview layout or `--dir` resolution, validated root and deck index, bound port and allowed hosts, each request's served file, redirect, or rejection status and reason |
 | `cracktro:perf` | `perf/perf.mjs` | Chrome lookup and launch/exit/close, CDP command timeouts, deck layout or `--root` bypass, preview server port, deck startup polling, slide count and measurement settings, slow slide navigation, per-revisit tour state and each budget violation |

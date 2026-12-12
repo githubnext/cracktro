@@ -141,6 +141,7 @@
   };
   const dbgNav = debugLog("cracktro:nav");
   const dbgPdf = debugLog("cracktro:pdf");
+  const dbgSpeech = debugLog("cracktro:speech");
   // ---------- helpers ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
   // Labels in these elements stay literal text even when they look like markup.
@@ -6205,8 +6206,12 @@
           if (left > 50) return kioskArm(left);
           // hold the slide while its voice is still speaking, for at most VOICE_HOLD_MS past the dwell (see "voice" below)
           if (voiceBusy()) {
-            if (!kiosk.hold) kiosk.hold = performance.now();
+            if (!kiosk.hold) {
+              kiosk.hold = performance.now();
+              dbgSpeech("kiosk holds slide %s for the voice (at most %d ms)", slides[cur].id, VOICE_HOLD_MS);
+            }
             if (performance.now() - kiosk.hold < VOICE_HOLD_MS) return kioskArm(500);
+            dbgSpeech("voice hold timed out on slide %s; advancing", slides[cur].id);
           }
           go(kioskNext());
           kioskArm();
@@ -10416,13 +10421,26 @@
         va.preload = "auto";
       }
       const a = va,
-        fail = () => vc === s && !s.done && (a.pause(), voiceSpeak(s));
+        fail = () => {
+          if (vc !== s || s.done) return;
+          dbgSpeech("recorded clip %s failed; falling back to speech synthesis", src);
+          a.pause();
+          voiceSpeak(s);
+        };
       a.onended = () => vc === s && (s.done = true);
       a.onerror = fail;
       a.src = src;
       const p = a.play();
       // an interrupted load (AbortError) is transient: start the same file once more before speech synthesis takes over
-      if (p?.catch) p.catch(e => (e?.name === "AbortError" && vc === s && !s.done ? a.play()?.catch?.(fail) : fail()));
+      if (p?.catch) {
+        p.catch(e => {
+          dbgSpeech("clip %s play() rejected: %s", src, e?.name);
+          if (e?.name === "AbortError" && vc === s && !s.done) {
+            dbgSpeech("retrying interrupted clip %s once", src);
+            a.play()?.catch?.(fail);
+          } else fail();
+        });
+      }
     }
     const voiceStop = () => {
       TTS?.cancel();
@@ -10437,17 +10455,29 @@
       const s = { done: false };
       vc = s;
       const clip = voiceClip(cur);
-      if (clip) voicePlay(s, clip);
-      else voiceSpeak(s);
+      if (clip) {
+        dbgSpeech("slide %s: playing recorded clip %s", slides[cur].id, clip);
+        voicePlay(s, clip);
+      } else {
+        if (dbgSpeech.enabled) dbgSpeech("slide %s: no recorded clip (%s); using speech synthesis", slides[cur].id, locks.has(slides[cur]) ? "locked" : REC ? voiceStatus(cur) : "no voice track");
+        voiceSpeak(s);
+      }
     }
     function voiceSpeak(/** @type {{ done: boolean }} */ s) {
       // a video recording hears only the recorded track: tab capture never carries the system speech engine
-      if (!TTS || vidRun) return void (s.done = true);
+      if (!TTS || vidRun) {
+        dbgSpeech("speech synthesis skipped for slide %s: %s", slides[cur].id, vidRun ? "video recording" : "unsupported");
+        return void (s.done = true);
+      }
       const lines = capLines(cur).map(String).filter(Boolean),
         voices = voicePick();
-      if (!lines.length) return void (s.done = true);
+      if (!lines.length) {
+        dbgSpeech("slide %s has no caption lines to speak", slides[cur].id);
+        return void (s.done = true);
+      }
       if (!voices[0]) {
         // no local voice: release the slide; voices load asynchronously, so speak this slide once they arrive
+        dbgSpeech("no local voice for slide %s (voiceschanged pending: %s)", slides[cur].id, voiceWait);
         s.done = true;
         if (!voiceWait && !(TTS.getVoices?.() || []).length && TTS.addEventListener) {
           voiceWait = true;
@@ -10455,6 +10485,7 @@
         }
         return;
       }
+      dbgSpeech("slide %s: speaking %d line(s) with %s / %s", slides[cur].id, lines.length, voices[0].name, voices[1]?.name);
       lines.forEach((line, turn) => {
         const u = new SpeechSynthesisUtterance(line);
         const v = voices[turn % 2];
@@ -10475,8 +10506,11 @@
       vcb.title = VOICE ? `${lbl} (V)` : lbl;
     };
     function setVoice(on) {
-      on = !!on && VOICE && !readingMode;
+      const asked = !!on;
+      on = asked && VOICE && !readingMode;
+      if (asked && !on) dbgSpeech("voice request refused: %s", !VOICE ? "unsupported" : "reading mode");
       if (on === voiceOn) return on;
+      dbgSpeech("voice %s", on ? "on" : "off");
       voiceOn = on;
       if (on) {
         if (!kiosk) setKiosk(true);
