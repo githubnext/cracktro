@@ -38,8 +38,11 @@ function view(container, input, options = {}) {
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
+  // In a deck with sound it follows the deck's choice instead of remembering its own.
+  const deckSound = () => { const s = deck.deck?.()?.soundState?.(); return s?.available ? s : null; };
+  const linked = deckSound();
   const sound = options.sound === false || deck.presenter ? null : createSound(defineSound(options.sound ?? true), {
-    audio: options.audio, timer: win,
+    audio: options.audio, timer: win, ...(linked ? { muted: !linked.on, storage: null } : {}),
     // Cues about a building pan towards where it stands on screen.
     pan: d => { const at = plan.lots.get(d?.id) || plan.lots.get(d?.agent) || plan.lots.get(d?.target); return at ? project(basis(), at.x, 0, at.z).x / Math.max(1, width) * 2 - 1 : 0; },
   });
@@ -79,7 +82,9 @@ function view(container, input, options = {}) {
   }) : null;
   // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
   // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
+  // Clicking an issue's plot reopens the permit to edit it.
   const filing = options.issues !== false && typeof world.fileIssue === "function";
+  const editingIssues = filing && typeof world.editIssue === "function";
   let hoverLot = null, menuLot = null, menuReturn = null;
   const permit = filing ? createIssueForm({
     h, octicon, world, links: options.links,
@@ -88,6 +93,11 @@ function view(container, input, options = {}) {
       sync(); select(id, true); sound?.ui("issue", { id });
       announceText(`Filed ${issue.label}: a new zoned plot in the issues district.`);
       options.onIssue?.(issue);
+    },
+    onEdit: (id, issue, changed) => {
+      sync(); sound?.ui("issue", { id });
+      announceText(`Saved ${issue.label}.`);
+      options.onIssueEdit?.(issue, changed);
     },
     onClose: () => schedule(),
   }) : null;
@@ -705,7 +715,7 @@ function view(container, input, options = {}) {
     refreshStats(T, s);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
-      row([["issue-opened", T.open], ["issue-closed", T.done]], "Zoned plot: issue, open or closed"),
+      row([["issue-opened", T.open], ["issue-closed", T.done]], `Zoned plot: issue, open or closed${editingIssues ? " (click to edit)" : ""}`),
       row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Feature: architectural constructions stacked on supporting platforms in dependency order"),
       row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: a basic structure or famous landmark (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
@@ -722,7 +732,7 @@ function view(container, input, options = {}) {
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => { select(e.id, true); if (e.kind === "agent") editor?.open(e.id); });
+        b.addEventListener("click", () => { select(e.id, true); edit(e); });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -870,7 +880,7 @@ function view(container, input, options = {}) {
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
-    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (hit?.kind === "agent") { hideTooltip(); editor?.open(hit.id); } else editor?.close(); }
+    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
@@ -961,6 +971,12 @@ function view(container, input, options = {}) {
     return true;
   }
   on(doc, "pointerdown", e => { if (!buildMenu.hidden && !buildMenu.contains(e.target)) closeBuild(false); }, true);
+  // Opens an entity's editor: the crafting table for an agent factory, the permit for an issue. Returns whether one opened.
+  function edit(e) {
+    if (e?.kind === "agent" && editor) { permit?.close(false); return editor.open(e.id); }
+    if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
+    return false;
+  }
   // Opens the permit about an entity or person id (null: a general issue) in the issues district.
   function fileAbout(id) {
     if (!permit) return false;
@@ -970,15 +986,16 @@ function view(container, input, options = {}) {
     editor?.close();
     return permit.open(target);
   }
-  const soundButton = sound ? button("\u266A", "", () => toggleSound()) : null;
+  // The deck's sound (its sound button or M) turns city sound on and off; outside a deck with sound, M and setSound
+  // keep the city's own remembered choice.
   function toggleSound(value = sound?.muted) {
     if (!sound) return false;
-    if (value === sound.muted) sound.mute(!value);
-    const hint = sound.muted ? "Turn city sound on (M)" : "Turn city sound off (M)";
-    soundButton.title = hint; soundButton.setAttribute("aria-label", hint); soundButton.setAttribute("aria-pressed", String(!sound.muted));
+    if (deckSound()) value = deck.deck().sound(!!value);
+    if (!!value === sound.muted) sound.mute(!value);
     return !sound.muted;
   }
-  if (soundButton) { soundButton.classList.add("ccity-sound"); toggleSound(!sound.muted); sound.attach(world).hold(paused).active(active); }
+  function followDeck() { const s = deckSound(); if (s && sound && s.on === sound.muted) sound.mute(!s.on); }
+  if (sound) { on(win, "cracktro:sound", followDeck); sound.attach(world).hold(paused).active(active); }
   const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
   fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
   bar.appendChild(ghLink);
@@ -1069,7 +1086,7 @@ function view(container, input, options = {}) {
     else if (e.key === "[") step(-1);
     else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
     else if (e.key.toLowerCase() === "b" && (permit || editor)) handled = openBuild(nearestLot());
-    else if (e.key === "Enter" && selected) { focus(selected); if (model.byId.get(selected)?.kind === "agent") editor?.open(selected); }
+    else if (e.key === "Enter" && selected) { focus(selected); edit(model.byId.get(selected)); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
@@ -1151,7 +1168,7 @@ function view(container, input, options = {}) {
     isFullscreen: () => !!overlay, isPaused: () => paused,
     /** The sound player (see sound.js), or null with options.sound false. */
     get sound() { return sound; },
-    /** Turns city sound on or off (from a user gesture, so browsers allow audio); returns whether it is on. */
+    /** Turns city sound on or off (from a user gesture, so browsers allow audio), and the deck's sound in a deck with sound; returns whether it is on. */
     setSound: value => toggleSound(!!value),
     /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
     editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
@@ -1161,6 +1178,10 @@ function view(container, input, options = {}) {
      * false when filing is unavailable.
      */
     newIssue: ref => fileAbout(ref ?? null),
+    /** Opens the issue permit to edit an issue (an id or GitHub reference); returns false for other buildings or replicas. */
+    editIssue: ref => edit(resolveRef(model, ref)),
+    /** The id of the issue the permit is editing, or null. */
+    editingIssue: () => permit?.editing ?? null,
     /** Closes the build menu and the issue permit. */
     closeIssue: () => { closeBuild(false); permit?.close(); },
     /** The free lot under a canvas point ({ bx, bz, slot, x, z, kinds }), or null: what a click there would build on. */
@@ -1190,7 +1211,7 @@ function view(container, input, options = {}) {
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
     },
-    resume() { active = true; lastTick = 0; sound?.active(true); schedule(); },
+    resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); schedule(); },
     cancel() { active = false; sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
