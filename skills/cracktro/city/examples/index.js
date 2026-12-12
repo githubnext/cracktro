@@ -398,7 +398,8 @@
     });
     status.remove();
     window.citySim = { tick, snapshot };
-    window.demoDeck = CracktroDeck.create({ css: "", skins, skin: "night", loader: false });
+    // Deck sound puts the sound button in the toolbar (and M); the city's music and cues follow it.
+    window.demoDeck = CracktroDeck.create({ css: "", skins, skin: "night", loader: false, sound: CracktroDeck.synth({ muted: true }) });
     const syncTheme = () => { const picker = document.querySelector(".city-theme"); if (picker) picker.value = window.demoDeck.skin(); };
     syncTheme();
     new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });

@@ -4173,6 +4173,10 @@ const CSS = `
 .ccity-build{position:absolute;z-index:5;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_cc-panel);backdrop-filter:blur(16px);box-shadow:0 10px 40px #0004}.ccity-build[hidden]{display:none}
 .ccity-build-head{margin:2px 4px 4px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity .ccity-build .ccity-build-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:34px;padding:6px 10px}.ccity .ccity-build .ccity-build-item:hover,.ccity .ccity-build .ccity-build-item:focus-visible{border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
+.ccity-chip-item{display:contents}.ccity .ccity-stats button.ccity-chip{min-height:0;min-width:0;padding:5px 9px;border-radius:999px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.06em;color:var(--_cc-muted)}.ccity .ccity-stats button.ccity-chip[aria-expanded=true]{border-color:var(--_cc-accent)}
+.ccity-pick{width:min(340px,calc(100% - 20px));overflow:hidden}.ccity-pick-items{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto}
+.ccity-pick .ccity-build-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ccity-pick .ccity-build-item small{font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity-pick-filter{flex:none;font:13px var(--sans,system-ui,sans-serif);color:inherit;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px;padding:5px 8px;min-height:30px}.ccity-pick-filter[hidden]{display:none}.ccity-pick-empty{margin:4px;font-size:12px;color:var(--_cc-muted)}
 .ccity-crafting .ccity-hud,.ccity-crafting .ccity-foot{visibility:hidden}.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
 .ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}
@@ -4472,15 +4476,16 @@ const LAYER_VOICE = { pad: "pad", bass: "bass", arp: "pluck", lead: "bell", kick
 const CUE_KEYS = ["voice", "notes", "octave", "every", "dur", "vol", "gap", "when", "rise", "pan"];
 const STORAGE_KEY = "cracktro-city-sound";
 
-// The default score: a calm A dorian loop (i - VI - IV - v in scale degrees) that thickens as agents and runs get busy
-// and turns minor while runs fail or the AI Credits budget is broken. Composed here; it quotes no existing tune.
+// The default score: a calm A dorian loop (i - IV - VII - v: Am, D, G, Em, each sharing a tone with the next) that
+// thickens as agents and runs get busy and turns minor (Am, Dm, G, Em) while runs fail or the AI Credits budget is
+// broken. It sits well under the cues as a background bed. Composed here; it quotes no existing tune.
 const DEFAULT_SOUND = {
   volume: 0.5,
   music: {
-    tempo: 96, key: 57, scale: "dorian", tense: "minor", progression: [0, 5, 3, 4], seed: 7,
+    tempo: 96, key: 57, scale: "dorian", tense: "minor", progression: [0, 3, 6, 4], seed: 7,
     layers: {
-      pad: { vol: 0.16, from: 0 }, bass: { vol: 0.3, from: 0 }, arp: { vol: 0.12, from: 0.15 }, lead: { vol: 0.08, from: 0.6 },
-      kick: { vol: 0.32, from: 0.35 }, hat: { vol: 0.06, from: 0.5 }, snare: { vol: 0.12, from: 0.75 },
+      pad: { vol: 0.1, from: 0 }, bass: { vol: 0.14, from: 0 }, arp: { vol: 0.06, from: 0.15 }, lead: { vol: 0.045, from: 0.6 },
+      kick: { vol: 0.14, from: 0.35 }, hat: { vol: 0.03, from: 0.5 }, snare: { vol: 0.05, from: 0.75 },
     },
   },
   cues: {
@@ -4615,12 +4620,32 @@ function pitch(key, scale, degree, octave = 0) {
   return key + 12 * (octave + o) + s[degree - o * n];
 }
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+/** The octave of `midi` nearest `center`, so a pitch class keeps its place as chords change. */
+const near = (midi, center) => midi + 12 * Math.round((center - midi) / 12);
+
+/**
+ * The triad on scale degree `root` as MIDI notes in close voicing around `center`: stacked thirds (degrees 0, 2, 4),
+ * except that a tone a tritone from the root (the fifth of a diminished chord) becomes the root's octave, so held
+ * chords never clash with their own bass. Each tone takes the octave nearest the center, so common tones hold and
+ * the others move by step from chord to chord (smooth voice leading). Returns { root, tones (ascending), fifth }.
+ */
+function chordOf(key, scale, root, center) {
+  const base = pitch(key, scale, root), steps = new Set();
+  for (const d of [0, 2, 4]) {
+    const up = (((pitch(key, scale, root + d) - base) % 12) + 12) % 12;
+    steps.add(up === 6 ? 0 : up);
+  }
+  const tones = [...new Set([...steps].map(s => near(base + s, center)))].sort((a, b) => a - b);
+  const fifth = [...steps].includes(7) ? 7 : 12;
+  return { root: base, tones, fifth };
+}
 
 /**
  * Composes bar `bar` (0, 1, 2, ... forever) of the background tune. Deterministic: the same music, bar and mood give
  * the same notes. A motif is seeded per pair of phrases, so the tune develops instead of looping one bar. intensity
- * (0-1) brings layers in at their `from` threshold; tense swaps the scale for music.tense. Returns events
- * { layer, voice, t (beats into the bar), dur (beats), midi, vol }.
+ * (0-1) brings layers in at their `from` threshold; tense swaps the scale for music.tense. Every pitched layer plays
+ * tones of the bar's chord: the pad holds it, the bass walks root and fifth, and the arpeggio and lead pick its tones
+ * an octave up. Returns events { layer, voice, t (beats into the bar), dur (beats), midi, vol }.
  */
 function composeBar(music, bar, { intensity = 0.3, tense = false } = {}) {
   if (!music) return [];
@@ -4630,23 +4655,29 @@ function composeBar(music, bar, { intensity = 0.3, tense = false } = {}) {
   const on = name => L[name] && intensity + 1e-9 >= L[name].from;
   const out = [];
   const add = (layer, t, dur, midi, vol) => out.push({ layer, voice: LAYER_VOICE[layer], t, dur, midi, vol: vol * L[layer].vol });
-  if (on("pad")) for (const d of [0, 2, 4]) add("pad", 0, 4, pitch(key, scale, root + d, 0), 1);
+  const chord = chordOf(key, scale, root, key + 5), bass = near(chord.root, key - 9);
+  // The bass fifth stays below the pad: above the bass register it drops an octave.
+  const fifth = bass + chord.fifth > key - 3 ? bass + chord.fifth - 12 : bass + chord.fifth;
+  const high = [...chord.tones, chord.tones[0] + 12].map(m => m + 12);
+  if (on("pad")) for (const m of chord.tones) add("pad", 0, 4, m, 1 / 3);
   if (on("bass")) {
-    add("bass", 0, 1.5, pitch(key, scale, root, -1), 1);
-    add("bass", 2, 1, pitch(key, scale, root + (bar % 2 ? 4 : 0), -1), 0.8);
-    if (intensity > 0.55) add("bass", 3.5, 0.5, pitch(key, scale, root + 4, -1), 0.7);
+    add("bass", 0, 1.5, bass, 1);
+    add("bass", 2, 1, bar % 2 ? fifth : bass, 0.8);
+    if (intensity > 0.55) add("bass", 3.5, 0.5, fifth, 0.7);
   }
   if (on("arp")) {
     // An eighth-note figure over chord tones; denser with intensity. The motif's shape repeats, transposed to the chord.
-    const shape = Array.from({ length: 8 }, () => [0, 2, 4, 7, 2, 4][Math.floor(motif() * 6)]);
+    const shape = Array.from({ length: 8 }, () => [0, 1, 2, 3, 1, 2][Math.floor(motif() * 6)]);
     const rests = Array.from({ length: 8 }, () => groove());
-    for (let i = 0; i < 8; i++) if (i === 0 || rests[i] < 0.35 + intensity * 0.6) add("arp", i / 2, 0.45, pitch(key, scale, root + shape[i], 1), i % 2 ? 0.7 : 1);
+    for (let i = 0; i < 8; i++) if (i === 0 || rests[i] < 0.35 + intensity * 0.6) add("arp", i / 2, 0.45, high[Math.min(shape[i], high.length - 1)], i % 2 ? 0.7 : 1);
   }
   if (on("lead") && phrase % 2 === 1) {
-    const line = Array.from({ length: 3 }, () => Math.floor(motif() * 5));
-    line.forEach((d, i) => add("lead", i * 1.5, 1.2, pitch(key, scale, root + d + 2, 1), 1));
+    // A short line that steps through the chord's tones from a seeded start, then continues or turns back.
+    const start = Math.floor(motif() * high.length), dir = start < high.length / 2 ? 1 : -1, back = motif() < 0.4;
+    motif();
+    [start, start + dir, back ? start : start + 2 * dir].forEach((i, n) => add("lead", n * 1.5, 1.2, high[clamp(i, 0, high.length - 1)], 1));
   }
-  if (on("kick")) for (let b = 0; b < 4; b += intensity > 0.6 ? 1 : 2) add("kick", b, 0.25, 36, 1);
+  if (on("kick")) for (let b = 0; b < 4; b += intensity > 0.6 ? 1 : 2) add("kick", b, 0.25, near(key, 33), 1);
   if (on("hat")) for (let i = 0; i < 8; i++) if (i % 2 || intensity > 0.85) add("hat", i / 2, 0.1, 0, i % 2 ? 1 : 0.5);
   if (on("snare")) for (const b of [1, 3]) add("snare", b, 0.2, 50, 1);
   return out;
@@ -4688,22 +4719,25 @@ function voice(ctx, out, noise, { voice: kind, midi, dur, vol }, at) {
   const nodes = [];
   let stop;
   if (kind === "pad") {
-    const lp = filter("lowpass", 1100, 0.5);
-    for (const d of [-7, 7]) { const o = osc("sawtooth", f, d); o.connect(lp); nodes.push(o); }
-    stop = fade(Math.min(0.8, dur / 3), 0.8);
+    // A steady chord: linear fades of equal length crossfade one bar's chord into the next, with no swell between.
+    const lp = filter("lowpass", 900, 0.5), fadeTime = Math.min(0.6, dur / 4), level = Math.max(vol / 2, 0.0002);
+    for (const d of [-4, 4]) { const o = osc("sawtooth", f, d); o.connect(lp); nodes.push(o); }
+    g.gain.linearRampToValueAtTime(level, at + fadeTime); g.gain.setValueAtTime(level, end); g.gain.linearRampToValueAtTime(0.0001, end + fadeTime);
+    stop = end + fadeTime + 0.05;
   } else if (kind === "bass") {
-    const lp = filter("lowpass", 420, 2), o = osc("sawtooth", f); o.connect(lp); nodes.push(o); stop = fade(0.01, 0.12);
+    const lp = filter("lowpass", 320, 0.7), o = osc("sawtooth", f); o.connect(lp); nodes.push(o); stop = fade(0.02, 0.15);
   } else if (kind === "pluck") {
     const lp = filter("lowpass", 2600, 1), o = osc("triangle", f); o.connect(lp); nodes.push(o);
     g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.15); stop = end + 0.2;
   } else if (kind === "bell") {
-    // Inharmonic partials give a struck-metal ring.
-    for (const [m, a] of [[1, 1], [2.76, 0.4], [5.4, 0.18]]) { const pg = ctx.createGain(); pg.gain.setValueAtTime(a, at); pg.connect(g); const o = osc("sine", f * m); o.connect(pg); nodes.push(o); }
+    // Inharmonic partials give a struck-metal ring; kept soft so they color the note without clashing with the chord.
+    for (const [m, a] of [[1, 1], [2.76, 0.22], [5.4, 0.07]]) { const pg = ctx.createGain(); pg.gain.setValueAtTime(a, at); pg.connect(g); const o = osc("sine", f * m); o.connect(pg); nodes.push(o); }
     g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.6); stop = end + 0.65;
   } else if (kind === "blip") {
     const o = osc("square", f); o.connect(g); nodes.push(o); stop = fade(0.003, 0.03);
   } else if (kind === "kick") {
-    const o = osc("sine", 140); o.frequency.exponentialRampToValueAtTime(42, at + 0.12); o.connect(g); nodes.push(o); stop = fade(0.003, 0.18);
+    // A pitch drop that lands on the note (kept in the kick's range), so the drums sit on the key.
+    const low = clamp(f, 40, 70), o = osc("sine", low * 3); o.frequency.exponentialRampToValueAtTime(low, at + 0.12); o.connect(g); nodes.push(o); stop = fade(0.003, 0.18);
   } else if (kind === "hat") {
     const s = hiss(); s.connect(filter("highpass", 7000, 0.7)); nodes.push(s); stop = fade(0.002, 0.03);
   } else if (kind === "snare") {
@@ -4971,7 +5005,7 @@ function view(container, input, options = {}) {
   const writing = live?.mode === "write";
   const filing = options.issues !== false && (live ? writing : typeof world.fileIssue === "function");
   const editingIssues = filing && (writing || typeof world.editIssue === "function");
-  let hoverLot = null, menuLot = null, menuReturn = null;
+  let hoverLot = null, menuLot = null, menuReturn = null, pickKey = null;
   const permit = filing ? createIssueForm({
     h, octicon, world, links: options.links,
     ...(live ? { assignees: LIVE_ASSIGNEES, labels: () => live.labels || [], submit: submitLive } : {}),
@@ -5036,7 +5070,12 @@ function view(container, input, options = {}) {
   }
   const buildHead = h("p", { class: "ccity-build-head" });
   const buildMenu = h("div", { class: "ccity-build", role: "menu", "aria-label": "Build on this empty lot", hidden: true }, buildHead);
-  const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu,
+  // Clicking a vital sign (open issues, PRs, ...) opens a picker of those buildings; choosing one centres the view on it.
+  const pickHead = h("p", { class: "ccity-build-head", id: `cracktro-city-pick-${tooltipId}` });
+  const pickFilter = h("input", { type: "search", class: "ccity-pick-filter", placeholder: "Filter", "aria-label": "Filter the list", autocomplete: "off" });
+  const pickItems = h("div", { class: "ccity-pick-items" });
+  const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
+  const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
@@ -5051,7 +5090,7 @@ function view(container, input, options = {}) {
   const clock = () => (win.performance.now() - start) / 1000;
   let destroyed = false, active = options.active !== false, paused = !!options.paused, frame = 0, simTime = 0, lastTick = 0;
   let selected = null, hovered = null, overlay = null, marker = null, returnFocus = null, tooltipTarget = null;
-  let width = 1, height = 1, ratio = 1, theme = null, born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
+  let width = 1, height = 1, ratio = 1, theme = null, bars = [], born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
   let yawStep = 0;
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
   let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
@@ -5502,15 +5541,16 @@ function view(container, input, options = {}) {
       gl.depthMask(true);
       triangles = (staticSolid.count + staticAlpha.count + dynSolid.count + dynAlpha.count + spriteCount) / 3;
     }
-    drawLabels(b);
+    drawLabels(b, still);
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
     const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
-  function drawLabels(b) {
+  function drawLabels(b, still) {
     const ctx = labels.getContext("2d");
+    bars = [];
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
     const T = theme, fg = hex(T.fg), bg = hex(T.bg);
@@ -5532,15 +5572,28 @@ function view(container, input, options = {}) {
         ctx.restore();
       }
     };
+    const signSize = clamp(camera.k * 0.2, 9, 16);
     for (const e of model.entities) {
       if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id);
       if (failing(e) && e.state !== "failure") {
         // Failing checks on a PR add a "!" beside its sign, so colour is never the only cue (failed runs already show x-circle).
-        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x + signShift(e), signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
+        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x + signShift(e), signHeight(e), lot.z), x = top.x + signSize;
         ctx.beginPath(); ctx.arc(x, top.y - r * 0.6, r, 0, Math.PI * 2); ctx.fillStyle = hex(T.fail); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = bg; ctx.stroke();
         ctx.font = `800 ${Math.round(r * 1.5)}px ${T.sans}`; ctx.fillStyle = "#ffffff"; ctx.fillText("!", x, top.y - r * 0.6 + 0.5);
+      }
+      const health = healthOf(e), t0 = still ? -1000 : (born.get(e.id) ?? -1000);
+      const alpha = t0 < -100 ? 1 : clamp((clock() - t0 - 0.6) / 0.3, 0, 1);
+      if (health != null && alpha > 0) {
+        // Building health as a HUD progress bar above its sign, coloured like the walls: sound, worn, then shoddy.
+        const top = project(b, lot.x + signShift(e), signHeight(e), lot.z), w = clamp(camera.k * 0.8, 22, 40), hh = 5;
+        const x = top.x - w / 2, y = top.y - signSize - 4 - hh, fill = health >= 75 ? T.ok : health >= 50 ? T.warn : T.fail;
+        ctx.save(); ctx.globalAlpha = alpha * 0.88; ctx.fillStyle = bg; roundRect(ctx, x - 1.5, y - 1.5, w + 3, hh + 3, 3.5); ctx.fill();
+        ctx.globalAlpha = alpha; ctx.strokeStyle = hex(T.muted); ctx.lineWidth = 1; ctx.stroke();
+        if (health > 0) { ctx.fillStyle = hex(fill); roundRect(ctx, x, y, Math.max(hh, w * health / 100), hh, hh / 2); ctx.fill(); }
+        ctx.restore();
+        bars.push({ id: e.id, health, x: top.x, y: y + hh / 2, width: w });
       }
     }
     // Speech bubbles from NPC scripts (api.say), above the walker.
@@ -5553,9 +5606,12 @@ function view(container, input, options = {}) {
       if (!e || e.kind === "hall") continue;
       if (e.kind === "person") { const at = npcAt.get(e.id); if (at) { const p = project(b, at.x, 0.5, at.z); tag(e.label, p.x, p.y - 10, hex(T.accent)); } continue; }
       const lot = plan.lots.get(id), top = project(b, lot.x + signShift(e), signHeight(e), lot.z);
-      tag(short(e.label, 34), top.x, top.y - clamp(camera.k * 0.2, 9, 16) - 14, hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
+      tag(short(e.label, 34), top.x, top.y - signSize - 14 - (healthOf(e) != null ? 10 : 0), hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
     }
   }
+  // A building's health: a feature's (the mean of its merged floors) or a standalone pull request's; floors of a feature
+  // show theirs through their walls.
+  const healthOf = e => e.kind === "feature" ? e.stack?.health ?? null : e.kind === "pull" && !e.stack?.feature ? e.health ?? null : null;
   const roundRect = (ctx, x, y, w, hh, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const short = (s, n) => s.length > n ? `${s.slice(0, n - 1)}\u2026` : s;
 
@@ -5613,10 +5669,41 @@ function view(container, input, options = {}) {
     else if (e.kind === "pull" && e.stack?.blocked) s += ", awaiting approval";
     if (e.kind === "pull" && e.health != null) s += `, health ${e.health}`;
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
+    if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     return s;
   }
-  const chip = (icon, color, value, text, title) => h("span", { class: "ccity-chip", role: "listitem", ...(title ? { title } : {}) }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
+  // Vital signs that list buildings: clicking one opens a picker of them (openPick).
+  const VITALS = {
+    issues: { heading: "Open issues", items: () => model.entities.filter(e => e.kind === "issue" && e.state === "open") },
+    pulls: { heading: "Open pull requests", items: () => model.entities.filter(e => e.kind === "pull" && (e.state === "open" || e.state === "draft")) },
+    merged: { heading: "Merged pull requests", items: () => model.entities.filter(e => e.kind === "pull" && e.state === "merged") },
+    features: { heading: "Features", items: () => model.entities.filter(e => e.kind === "feature") },
+    blocked: { heading: "Blocked pull requests", items: () => model.entities.filter(e => e.kind === "pull" && e.stack?.blocked) },
+    running: { heading: "Builds running", items: () => model.entities.filter(e => e.kind === "run" && e.state === "running") },
+    failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
+    agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
+    people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
+  };
+  // Chips are keyed and only redrawn when their content changes: economy ticks refresh the stats often, and replacing a
+  // vital sign's button between press and release would swallow the click.
+  const chips = new Map();
+  const chip = (icon, color, value, text, title, pick, key = pick || icon) => {
+    const pickable = !!pick && VITALS[pick].items().length > 0;
+    let c = chips.get(key);
+    if (!c || c.pickable !== pickable) {
+      const el = pickable ? h("button", { type: "button", class: "ccity-chip", "data-pick": pick, "aria-haspopup": "dialog" }) : h("span", { class: "ccity-chip", role: "listitem" });
+      if (pickable) el.addEventListener("click", () => { if (pickKey === pick) closePick(); else openPick(pick); });
+      c = { pickable, el, item: pickable ? h("span", { class: "ccity-chip-item", role: "listitem" }, el) : el, sig: null };
+      chips.set(key, c);
+    }
+    const sig = `${typeof icon === "string" ? icon : key}|${color}|${value}|${text}|${theme?.info}|${theme?.ok}`;
+    if (c.sig !== sig) { c.sig = sig; c.el.replaceChildren(typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text); }
+    const hint = pickable ? `${title ? `${title}. ` : ""}Choose one to centre the view on it` : title;
+    if (hint) c.el.title = hint; else c.el.removeAttribute("title");
+    if (pickable) c.el.setAttribute("aria-expanded", String(pickKey === pick));
+    return c.item;
+  };
   // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
   // A live city has no simulated economy, so it shows none.
   function economyChips(T) {
@@ -5631,17 +5718,21 @@ function view(container, input, options = {}) {
     ];
   }
   function refreshStats(T = theme || readTheme(), s = summarize(model)) {
-    stats.replaceChildren(
-      chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
-      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
-      chip("git-merge", hex(T.done), s.merged, "merged"),
-      ...(s.features ? [chip("stack", hex(T.info), s.features, "features")] : []),
-      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "blocked PRs", "Open pull requests awaiting approval or earlier constructions to merge")] : []),
-      chip("sync", hex(T.run), s.running, "builds running"),
-      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
-      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
-      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"),
-      ...economyChips(T));
+    const focused = stats.contains(doc.activeElement) ? doc.activeElement.dataset.pick : null;
+    const items = [
+      chip("issue-opened", hex(T.open), s.openIssues, "open issues", "", "issues"),
+      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`, "", "pulls"),
+      chip("git-merge", hex(T.done), s.merged, "merged", "", "merged"),
+      ...(s.features ? [chip("stack", hex(T.info), s.features, "features", "", "features")] : []),
+      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "blocked PRs", "Open pull requests awaiting approval or earlier constructions to merge", "blocked")] : []),
+      chip("sync", hex(T.run), s.running, "builds running", "", "running"),
+      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`, "", "failing"),
+      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
+      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
+      ...economyChips(T)];
+    if (items.length === stats.children.length && items.every((el, i) => el === stats.children[i])) return;
+    stats.replaceChildren(...items);
+    if (focused) stats.querySelector(`[data-pick="${focused}"]`)?.focus({ preventScroll: true });
   }
   function refreshHud() {
     const T = theme || readTheme(), s = summarize(model), hall = model.branch;
@@ -5649,6 +5740,7 @@ function view(container, input, options = {}) {
       h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
         `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
     refreshStats(T, s);
+    if (pickKey && !renderPick()) closePick(false);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], `Zoned plot: issue, open or closed${editingIssues ? " (click to edit)" : ""}`),
@@ -5656,7 +5748,7 @@ function view(container, input, options = {}) {
       row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: a basic structure or famous landmark (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
-      row([[null, T.fail]], "Health: a shoddy floor's walls redden, its windows go dark and it cracks"),
+      row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
@@ -5864,7 +5956,7 @@ function view(container, input, options = {}) {
   function openBuild(lot, point) {
     const kinds = lot ? kindsHere(lot) : [];
     if (!kinds.length) return false;
-    editor?.close(); permit?.close(false);
+    editor?.close(); permit?.close(false); closePick(false);
     if (buildMenu.hidden) menuReturn = doc.activeElement;
     menuLot = lot;
     const about = selected && model.byId.get(selected);
@@ -5911,8 +6003,70 @@ function view(container, input, options = {}) {
     return true;
   }
   on(doc, "pointerdown", e => { if (!buildMenu.hidden && !buildMenu.contains(e.target)) closeBuild(false); }, true);
+  // ----- vital sign pickers -----
+  const pickChip = () => pickKey && stats.querySelector(`[data-pick="${pickKey}"]`);
+  const pickText = e => e.kind === "person" ? `${who(e.avatar)} (${e.label})` : `${e.ref ? `${e.ref} ` : ""}${e.label}`;
+  function pickIcon(e) {
+    const T = theme || readTheme();
+    if (e.kind === "person") return AVATAR_FILES[e.avatar] ? face(e.avatar) : octicon("agent", hex(T.agent));
+    const [name, tone] = SIGNS[signOf(e)] || SIGNS[`${e.kind}:${e.state}`] || [];
+    return OCTICONS[name] ? octicon(name, hex(T[tone] || T.idle)) : swatch(hex(T.idle));
+  }
+  function renderPick() {
+    const items = VITALS[pickKey].items(), q = pickFilter.value.trim().toLowerCase();
+    const focused = pickItems.contains(doc.activeElement) ? doc.activeElement.dataset.id : null;
+    pickFilter.hidden = items.length <= 8;
+    const shown = q && !pickFilter.hidden ? items.filter(e => `${pickText(e)} ${describe(e)}`.toLowerCase().includes(q)) : items;
+    pickItems.replaceChildren(...shown.map(e => {
+      const b = h("button", { type: "button", class: "ccity-build-item", "data-id": e.id, "aria-pressed": String(e.id === selected), title: describe(e) },
+        pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.state)]));
+      b.addEventListener("click", () => choosePick(e.id));
+      return b;
+    }), ...(shown.length ? [] : [h("p", { class: "ccity-pick-empty" }, "No matches")]));
+    if (focused) [...pickItems.querySelectorAll("button")].find(b => b.dataset.id === focused)?.focus({ preventScroll: true });
+    return items.length;
+  }
+  /** Opens the picker for a vital sign (a VITALS key) under its chip; returns whether it opened (false with nothing to list). */
+  function openPick(key) {
+    if (!VITALS[key]) fail(`pickVital: unknown vital sign ${JSON.stringify(key)}; expected one of ${Object.keys(VITALS).join(", ")}`);
+    if (!VITALS[key].items().length) return false;
+    closeBuild(false); permit?.close(false); hideTooltip();
+    if (pickKey !== key) pickFilter.value = "";
+    pickKey = key;
+    pickHead.textContent = VITALS[key].heading;
+    renderPick();
+    pickMenu.hidden = false;
+    for (const b of stats.querySelectorAll("[data-pick]")) b.setAttribute("aria-expanded", String(b.dataset.pick === key));
+    const anchor = pickChip(), rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const r = anchor ? anchor.getBoundingClientRect() : { left: rect.left + 10, bottom: rect.top + 50 };
+    const x = (r.left - rect.left) * sx, y = (r.bottom - rect.top) * sy + 6;
+    pickMenu.style.maxHeight = `${Math.max(120, map.clientHeight - y - 10)}px`;
+    pickMenu.style.left = `${clamp(x, 10, Math.max(10, map.clientWidth - pickMenu.offsetWidth - 10))}px`;
+    pickMenu.style.top = `${clamp(y, 10, Math.max(10, map.clientHeight - pickMenu.offsetHeight - 10))}px`;
+    (pickFilter.hidden ? pickItems.querySelector("button") : pickFilter)?.focus({ preventScroll: true });
+    sound?.ui("select", { id: "" });
+    schedule(); return true;
+  }
+  function closePick(restore = true) {
+    if (pickMenu.hidden) return;
+    const chipEl = pickChip();
+    pickMenu.hidden = true; pickKey = null;
+    for (const b of stats.querySelectorAll("[data-pick]")) b.setAttribute("aria-expanded", "false");
+    if (restore) chipEl?.focus({ preventScroll: true });
+    schedule();
+  }
+  // Selects a listed building or person and centres the view on it.
+  function choosePick(id) {
+    closePick(false);
+    const e = select(id, true);
+    canvas.focus({ preventScroll: true });
+    return e;
+  }
+  on(pickFilter, "input", () => renderPick());
+  on(doc, "pointerdown", e => { if (!pickMenu.hidden && !pickMenu.contains(e.target) && !e.target.closest?.("[data-pick]")) closePick(false); }, true);
   // Opens an entity's editor: the crafting table for an agent factory, the permit for an issue. Returns whether one opened.
   function edit(e) {
+    if (e?.kind === "agent" && editor || e?.kind === "issue" && editingIssues) closePick(false);
     if (e?.kind === "agent" && editor) { permit?.close(false); return editor.open(e.id); }
     if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
     return false;
@@ -5920,7 +6074,7 @@ function view(container, input, options = {}) {
   // Opens the permit about an entity or person id (null: a general issue) in the issues district.
   function fileAbout(id) {
     if (!permit) return false;
-    closeBuild(false);
+    closeBuild(false); closePick(false);
     const target = id == null ? null : resolveRef(model, id) || model.people.find(p => p.id === id) || null;
     if (target && target.kind !== "person") select(target.id);
     editor?.close();
@@ -6023,6 +6177,18 @@ function view(container, input, options = {}) {
       else if (e.key === "Tab") closeBuild(false);
       return;
     }
+    if (!pickMenu.hidden && pickMenu.contains(e.target)) {
+      // The vital sign picker: arrows move between the filter and its items, Escape closes it, Enter in the filter
+      // chooses the first match and Tab stays in the dialog.
+      const all = [pickFilter, ...pickItems.querySelectorAll("button")].filter(el => !el.hidden), i = all.indexOf(doc.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); closePick(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if ((e.key === "Home" || e.key === "End") && e.target !== pickFilter) { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Enter" && e.target === pickFilter) { e.preventDefault(); const first = pickItems.querySelector("button"); if (first) choosePick(first.dataset.id); }
+      else if (e.key === "Tab") { e.preventDefault(); all[((i + (e.shiftKey ? -1 : 1)) % all.length + all.length) % all.length].focus(); }
+      return;
+    }
     if (permit?.isOpen && permit.el.contains(e.target)) {
       // Inside the permit, keys type into the form; Escape cancels and Tab stays in the dialog.
       if (e.key === "Escape") { e.preventDefault(); permit.close(); }
@@ -6034,7 +6200,7 @@ function view(container, input, options = {}) {
       }
       return;
     }
-    if (e.key === "Escape") { e.preventDefault(); if (!buildMenu.hidden) closeBuild(); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (e.key === "Escape") { e.preventDefault(); if (!pickMenu.hidden) closePick(); else if (!buildMenu.hidden) closeBuild(); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -6177,6 +6343,15 @@ function view(container, input, options = {}) {
     lotAt: (x, y) => freeLot(x, y),
     /** Opens the build menu on a free lot (default: the one nearest the centre of the view); returns whether it opened. */
     buildMenu: lot => openBuild(lot === undefined ? nearestLot() : lot && lotAt(plan, lot.x, lot.z)),
+    /**
+     * Opens the picker for a vital sign ("issues", "pulls", "merged", "features", "blocked", "running", "failing",
+     * "agents" or "people"); choosing an item selects it and centres the view on it. Returns false when it lists nothing.
+     */
+    pickVital: key => openPick(key),
+    /** Closes the vital sign picker. */
+    closeVital: () => closePick(false),
+    /** The vital sign whose picker is open, or null. */
+    pickingVital: () => pickKey,
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
     /** The id of the agent whose workflow editor is open, or null. */
@@ -6197,6 +6372,8 @@ function view(container, input, options = {}) {
       const p = project(basis(), at.x, e.kind === "person" ? 0.3 : heightOf(e) / 2, at.z);
       return { x: p.x, y: p.y };
     },
+    /** The health bars drawn in the last frame: `{ id, health, x, y, width }` in unscaled canvas pixels. */
+    healthBars: () => bars.map(o => ({ ...o })),
     camera: () => ({ x: camera.x, z: camera.z, zoom: camera.k, yaw: Math.round(camera.yaw * 180 / Math.PI), pitch: Math.round(camera.pitch * 180 / Math.PI) }),
     stats: () => ({ entities: model.entities.length, people: model.people.length, flows: model.flows.length, blocks: plan.blocks.size, triangles: Math.round(triangles), renderer: gl ? "webgl" : "none" }),
     /** Renders now and returns a PNG data URL of the map, labels included. */
