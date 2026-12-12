@@ -186,11 +186,13 @@ agentic workflows without one) or the repository (people).
 The tooltip and building list show each item's reference, and the tooltip ends
 with where the item leads on GitHub. The toolbar links to the selected item on
 GitHub, or to the repository when nothing is selected, and `O` opens the
-selection in a new tab. With a mouse, the map is a link to the item under the
-pointer, so it behaves like any link in the browser: ⌘-click (macOS) or
-Ctrl-click opens the item in a new tab, Shift-click in a new window,
-middle-click in a new tab, the context menu can copy or open its address, and
-the status bar shows it. A plain click still selects, and a drag never follows
+selection in a new tab. **Ctrl-click** an item on Windows or Linux
+(**⌘-click** on macOS) to read its
+details without changing the selection. The ID in the dialog title opens GitHub
+and the copy icon copies the link. Without a link, it copies the ID instead.
+Press Escape or use Close to return to the city. On the map, Shift-click opens
+a link in a new window, middle-click in a new tab, and the context menu can
+copy or open its address. A plain click still selects, and a drag never follows
 the link. Touch only selects. The crafting table hides the toolbar, so its header
 links the factory or run it edits. Pass `links: false` to the viewer to hide
 the links.

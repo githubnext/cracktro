@@ -26,6 +26,12 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### City Ctrl-click opens item details
+
+Ctrl-click on a City map item on Windows or Linux (Command-click on macOS) now opens an in-game
+dialog instead of a new tab. Update deck instructions and interaction tests to
+use middle-click, select then `O`, or the dialog's linked ID to open GitHub.
+
 ## v0.4.0
 
 ### City maps reserve `d` for the dependency district
