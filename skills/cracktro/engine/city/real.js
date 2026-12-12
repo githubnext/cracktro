@@ -2,6 +2,8 @@
 // --city-read or --city-write prints a preview URL with #city=<token>; this reads the token once when the bundle loads
 // (before the deck rewrites the hash), keeps it in sessionStorage and drops it from the address bar. live() then
 // polls the serve process for the repository's real state and sends write actions to it; the serve process runs gh.
+// Writes are single player: while a room runs in this window (CracktroRoom), the client reports read mode and act()
+// refuses before anything is sent. ?debug=cracktro:city:real logs polls, writes and refusals (never the token).
 "use strict";
 
 const PREFIX = "/.cracktro/city/api/";
@@ -9,6 +11,23 @@ const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 const KEY = "cracktro.city.real", OK = "cracktro.city.real.ok";
 const ACTIONS = ["issue.create", "issue.edit", "workflow.dispatch", "pull.merge"];
 const root = globalThis;
+// Logs through debug.js once the runtime loaded it (see debug.md); until then, and without ?debug, logging is a no-op.
+let logger = null;
+const log = (...args) => {
+  if (!logger) { const make = root.CracktroDebug; if (typeof make !== "function") return; logger = make("cracktro:city:real"); }
+  logger(...args);
+};
+/** Whether a live room runs in this window (any CracktroRoom status but off), so writes are not allowed. */
+const roomActive = () => { try { const status = root.CracktroRoom?.status?.(); return typeof status === "string" && status !== "off"; } catch { return true; } };
+/** Throws when a condition every write relies on does not hold; the write is never sent. */
+function invariant(condition, message) {
+  if (condition) return;
+  const error = new Error(`invariant failed: ${message}`);
+  log("%s", error.message);
+  root.console?.error?.(`city: ${error.message}`);
+  throw error;
+}
+const ROOM_REFUSAL = "Write is not allowed in room mode: the for-real city is single player.";
 
 const storage = () => { try { return root.sessionStorage || null; } catch { return null; } };
 /** Reads #city=<token> from the address, stores it for this tab and removes it from the address bar and history. */
@@ -16,10 +35,11 @@ function readToken(loc = root.location, hist = root.history, store = storage()) 
   if (loc?.hash) {
     const parts = loc.hash.slice(1).split("&"), i = parts.findIndex(p => p.startsWith("city="));
     if (i >= 0) {
+      log("found a #city= token in the address; removing it");
       let value = "";
       try { value = decodeURIComponent(parts[i].slice(5)); } catch {}
       parts.splice(i, 1);
-      try { if (TOKEN.test(value)) store?.setItem(KEY, value); } catch {}
+      try { if (TOKEN.test(value)) store?.setItem(KEY, value); else log("ignored a malformed city token"); } catch { log("sessionStorage refused the city token"); }
       const rest = parts.filter(Boolean).join("&");
       hist?.replaceState?.(hist.state, "", loc.pathname + loc.search + (rest ? `#${rest}` : ""));
     }
@@ -35,24 +55,33 @@ let token = root.document && root.location ? readToken() : null;
  * ready (a promise of the client once the first state or error arrived), labels, on(fn) (fn(client) on every new state; returns an unsubscribe), start(), stop(),
  * refresh(), act(action), confirmed, confirm() }. act() posts a write action ({ type: issue.create, issue.edit,
  * workflow.dispatch or pull.merge, ... }) and resolves { id, url, changed } once the city shows the result; it
- * rejects in read mode. confirmed says whether the player already accepted, in this tab, that writes change GitHub.
+ * rejects in read mode and while a room runs (options.room, default: CracktroRoom says one runs in this window; mode
+ * then reads "read"). confirmed says whether the player already accepted, in this tab, that writes change GitHub.
  */
 function live(options = {}) {
   const secret = options.token ?? (token ??= root.document && root.location ? readToken() : null);
-  if (!secret || !TOKEN.test(secret)) return null;
+  if (!secret || !TOKEN.test(secret)) { log("no city token: the city is not live"); return null; }
   const get = options.fetch ?? (typeof root.fetch === "function" ? root.fetch.bind(root) : null);
-  if (!get) return null;
+  if (!get) { log("no fetch: the city is not live"); return null; }
+  const inRoom = options.room ?? roomActive;
   const timer = options.timer ?? root, interval = Math.max(1000, Number(options.interval) || 5000);
   const base = options.base ?? root.location?.origin ?? "";
   const listeners = new Set();
   let state = { mode: "read", repo: "", url: "", version: -1, updated: "", error: "", labels: [], data: null }, handle = 0, running = false, pending = null, accepted = false;
   try { accepted = storage()?.getItem(OK) === "1"; } catch {}
 
+  let calls = 0;
   const call = async (path, init = {}) => {
-    const res = await get(`${base}${PREFIX}${path}`, { ...init, cache: "no-store", credentials: "same-origin",
-      headers: { ...(init.headers || {}), Authorization: `Bearer ${secret}` } });
+    const n = ++calls, t0 = Date.now(), method = init.method || "GET";
+    log("#%d %s %s", n, method, path);
+    let res;
+    try {
+      res = await get(`${base}${PREFIX}${path}`, { ...init, cache: "no-store", credentials: "same-origin",
+        headers: { ...(init.headers || {}), Authorization: `Bearer ${secret}` } });
+    } catch (e) { log("#%d %s %s failed in %d ms: %s", n, method, path, Date.now() - t0, e?.message); throw e; }
     let body = null;
     try { body = await res.json(); } catch {}
+    log("#%d %s %s: %d in %d ms%s", n, method, path, res.status, Date.now() - t0, res.ok ? "" : ` (${body?.error || "no message"})`);
     if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
     return body;
   };
@@ -60,6 +89,9 @@ function live(options = {}) {
   const apply = next => {
     if (!next || typeof next !== "object") return;
     const changed = next.version !== state.version || next.error !== state.error || next.updated !== state.updated;
+    if (next.mode !== state.mode) log("server mode %s for %s", next.mode, next.repo);
+    if (next.version !== state.version) log("version %d -> %d (updated %s)", state.version, next.version, next.updated);
+    if (next.error && next.error !== state.error) log("GitHub error: %s", next.error);
     state = { ...state, ...next, data: next.data ?? state.data };
     if (changed) emit();
   };
@@ -73,7 +105,10 @@ function live(options = {}) {
   const off = unreadyOn(() => { off(); resolveReady(client); });
 
   const client = {
-    get mode() { return state.mode; },
+    /** "write" only when the server allows writes and no room runs in this window; otherwise "read". */
+    get mode() { return state.mode === "write" && !inRoom() ? "write" : "read"; },
+    /** Whether a room runs in this window, which turns writes off. */
+    get room() { return inRoom(); },
     get repo() { return state.repo; },
     get url() { return state.url; },
     get data() { return state.data; },
@@ -85,17 +120,27 @@ function live(options = {}) {
     get interval() { return interval; },
     ready,
     on: unreadyOn,
-    start() { if (running) return client; running = true; refresh().finally(schedule); return client; },
-    stop() { running = false; timer.clearTimeout(handle); handle = 0; return client; },
+    start() { if (running) return client; log("start polling every %d ms", interval); running = true; refresh().finally(schedule); return client; },
+    stop() { if (running) log("stop polling"); running = false; timer.clearTimeout(handle); handle = 0; return client; },
     refresh,
     /** Whether the player accepted, in this tab, that write actions change the real repository. */
     get confirmed() { return accepted; },
-    confirm() { accepted = true; try { storage()?.setItem(OK, "1"); } catch {} return client; },
+    confirm() { log("the player confirmed writes for this tab"); accepted = true; try { storage()?.setItem(OK, "1"); } catch {} return client; },
     async act(action) {
-      if (state.mode !== "write") throw new Error("This city is read-only: restart serve with --city-write to change GitHub.");
+      const what = `${action?.type ?? "?"} ${action?.id ?? action?.number ?? ""}`.trim();
+      if (inRoom()) { log("refused %s: a room runs in this window", what); throw new Error(ROOM_REFUSAL); }
+      if (state.mode !== "write") { log("refused %s: read mode", what); throw new Error("This city is read-only: restart serve with --city-write to change GitHub."); }
       if (!action || !ACTIONS.includes(action.type)) throw new Error(`action type must be one of ${ACTIONS.join(", ")}`);
-      const out = await call("action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action) });
+      invariant(TOKEN.test(secret), "the city token is malformed");
+      invariant(state.data !== null && state.version >= 0, "write attempted before the city loaded GitHub");
+      const body = JSON.stringify(action);
+      // Checked again right before the request: the room may have started while the confirmation dialog was open.
+      invariant(!inRoom(), "write attempted while a room runs in this window");
+      log("send %s (%d bytes)", what, body.length);
+      const out = await call("action", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+      invariant(out && out.ok === true, "the server answered a write without ok");
       apply(out.state);
+      log("%s %s: id %s url %s", what, out.changed ? "changed GitHub" : "changed nothing", out.id || "-", out.url || "-");
       return { id: out.id || "", url: out.url || "", changed: !!out.changed };
     },
   };

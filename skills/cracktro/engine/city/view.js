@@ -136,7 +136,8 @@ function view(container, input, options = {}) {
   }
   /** Confirms, then sends a write action; resolves the server's result, or null when the player called it off. */
   async function writeLive(what, action) {
-    if (!(await confirmReal(what))) return null;
+    // Only a client that can write right now asks; otherwise act() rejects with the reason (read only, or a room runs).
+    if (live.mode === "write" && !(await confirmReal(what))) return null;
     return live.act(action);
   }
   function submitLive(kind, id, issue) {
@@ -1250,8 +1251,9 @@ function view(container, input, options = {}) {
     if (!liveChip) return;
     const at = live.updated ? new Date(live.updated) : null;
     const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
-    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${writing ? "read & write" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
-    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${writing ? "; Merge, Run workflow and the permit act on it for real" : ""}`;
+    const canWrite = live.mode === "write";
+    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow and the permit act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
     liveChip.classList.toggle("ccity-live-error", !!live.error);
   }
   let liveVersion = live?.version;

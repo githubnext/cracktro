@@ -993,6 +993,34 @@ names the action and the repository. **Cancel** is focused, and Escape cancels.
 server polls again, so the city shows the result at once. GitHub's errors show
 as "GitHub said no: …".
 
+Writes are never allowed in room mode, and every layer checks:
+
+- The command line refuses `--city-read` and `--city-write` with `--room`.
+  `startPreview` refuses `--city-write` while a room runs. `serve.mjs` asserts
+  that no room starts beside the city.
+- The server answers 403 "write is not allowed in room mode" while a room
+  runs. It checks again right before each `gh` command, so a room that starts
+  while a write waits in the queue stops it.
+- In the browser, the client reports `mode: "read"` and `room: true` while
+  `CracktroRoom` runs (it fails closed if the status can't be read). It then
+  refuses writes without calling the server, and the live chip says
+  "read only (room)".
+
+Before each `gh` write the server asserts its invariants (`checkWrite` in
+`city/real.mjs`):
+
+- write mode with no room, and a loaded snapshot
+- a known write command (`issue create`, `edit`, `close` or `reopen`,
+  `workflow run`, or `pr merge`) with a numeric target
+- exactly one `--repo=` for the followed repository
+- only `--flag` or `--flag=value` options, with no newline outside `--body`
+
+A failed invariant answers 500 "invariant failed: …", is logged to stderr and
+runs nothing. To trace the `gh` commands, polls, writes and API requests, run
+`DEBUG=cracktro:city:* node <skill>/serve.mjs --city-write`. Add
+`?debug=cracktro:city:real` to the deck URL for the browser client (see
+[debug.md](debug.md)).
+
 ## History playlists
 
 A playlist replays a repository's history in the city: issues open and close,

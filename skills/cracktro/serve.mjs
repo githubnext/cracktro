@@ -106,7 +106,9 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (cityOptions && roomOptions) throw new Error(`--city-${cityOptions.mode === "write" ? "write" : "read"} is single player only; drop --room`);
   // Only the checkout the preview runs in names the repository, so writes never land in the skill's own repository.
-  const real = cityOptions ? createRealCity({ ...cityOptions, repo: cityOptions.repo ?? resolveRepo(process.env, [(cmd, args) => {
+  let live = null;
+  // The city asks before every write whether a room runs (single player), so a room can never share a writing city.
+  const real = cityOptions ? createRealCity({ ...cityOptions, room: () => Boolean(roomOptions || live), repo: cityOptions.repo ?? resolveRepo(process.env, [(cmd, args) => {
     try { return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; }
   }]) }) : null;
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
@@ -136,7 +138,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   if (!inside(root, index) || !(await stat(index)).isFile()) throw new Error(`deck index must be a regular file inside preview root: ${index}`);
   log("validated root %s index %s page /%s", root, index, page);
 
-  let hosts = new Set(), live = null;
+  let hosts = new Set();
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     let file;
@@ -230,6 +232,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     const tls = cert ? { cert: await readFile(resolve(cwd, cert)), key: await readFile(resolve(cwd, key)) } : null;
     const mascots = Object.fromEntries(await Promise.all(ANONYMOUS.map(async name =>
       [name, await readFile(new URL(`./engine/assets/avatars/${name}.jpg`, import.meta.url))])));
+    if (real) throw new Error("a room cannot start beside the for-real city");
     live = await startRoom({ lookup: ghLookup(), mascots, ...rest, tls });
   } catch (error) {
     server.close();

@@ -6,10 +6,15 @@
 // preview URL's #city= fragment as a bearer token; writes must also come from the same origin.
 //   GET  state   -> { mode, repo, url, version, updated, interval, error, labels, data }
 //   POST action  -> { ok, id, url, state } (write mode only): issue.create, issue.edit, workflow.dispatch, pull.merge
-// Only gh runs, with fixed subcommands and validated --flag=value arguments, never a shell.
+// Only gh runs, with fixed subcommands and validated --flag=value arguments, never a shell. Writes are single player:
+// every write re-checks its invariants (write mode, no room, a loaded snapshot, a known gh command on this repository)
+// right before gh runs. DEBUG=cracktro:city:* logs every gh command, poll, write and API request (never the token).
 import { execFile } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import createDebug from "../debug.mjs";
 import { mascot } from "./history.mjs";
+
+const debug = { gh: createDebug("cracktro:city:gh"), poll: createDebug("cracktro:city:poll"), act: createDebug("cracktro:city:act"), http: createDebug("cracktro:city:http") };
 
 export const CITY_PREFIX = "/.cracktro/city/api/";
 export const MODES = Object.freeze(["read", "write"]);
@@ -23,6 +28,13 @@ const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
+/** Throws (and reports on stderr) when a condition every write relies on does not hold; the write never reaches gh. */
+export function invariant(condition, message) {
+  if (condition) return;
+  const error = Object.assign(new Error(`invariant failed: ${message}`), { status: 500, invariant: true });
+  console.error(`city: ${error.message}`);
+  throw error;
+}
 const clip = (s, n) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t; };
 const digest = value => createHash("sha256").update(String(value)).digest();
 const sameSecret = (given, expected) => typeof given === "string" && timingSafeEqual(digest(given), digest(expected));
@@ -36,13 +48,35 @@ const byTime = (a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
 
 /** Runs gh with fixed arguments (no shell) and resolves its stdout; rejects with gh's own error message. */
 export function ghRunner({ gh = "gh", timeout = 30000, env = process.env } = {}) {
+  debug.gh("runner: %s, timeout %d ms", gh, timeout);
   return args => new Promise((resolve, reject) => {
-    execFile(gh, args, { timeout, maxBuffer: 32 * 1024 * 1024, windowsHide: true, env: { ...env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" } }, (error, stdout, stderr) => {
+    const child = execFile(gh, args, { timeout, maxBuffer: 32 * 1024 * 1024, windowsHide: true, env: { ...env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" } }, (error, stdout, stderr) => {
+      if (String(stderr || "").trim()) debug.gh("pid %s stderr: %s", child.pid, clip(stderr, 500));
       if (!error) return resolve(String(stdout));
+      debug.gh("pid %s failed: code %s signal %s killed %s: %s", child.pid, error.code, error.signal, error.killed, clip(error.message, 300));
       const message = clip(String(stderr || error.message).split("\n").filter(Boolean).slice(-3).join(" "), 300);
       reject(fail(502, `gh ${args[0]} ${args[1] || ""}: ${message || "failed"}`.replace(/\s+:/, ":")));
     });
+    debug.gh("pid %s spawned: gh %s %s", child.pid, args[0], args[1] || "");
   });
+}
+let ghSeq = 0;
+/** One gh argument list as a log line: issue and pull request bodies are summarized, titles clipped. */
+export const showArgs = args => args.map(a => (a.startsWith("--body=") ? `--body=<${a.length - 7} chars>` : clip(a, 80))).join(" ");
+/** Wraps a gh runner so every command logs its arguments, duration, output size or error, numbered in order. */
+export function traced(run, log = debug.gh) {
+  return async args => {
+    const n = ++ghSeq, t0 = Date.now();
+    log("#%d gh %s", n, showArgs(args));
+    try {
+      const out = await run(args);
+      log("#%d ok in %d ms, %d bytes", n, Date.now() - t0, String(out ?? "").length);
+      return out;
+    } catch (e) {
+      log("#%d failed in %d ms (status %s): %s", n, Date.now() - t0, e?.status ?? "-", e?.message);
+      throw e;
+    }
+  };
 }
 
 // ----- GitHub to city data -----------------------------------------------------------------------------------------
@@ -232,18 +266,47 @@ export function planAction(action, { repo, snapshot }) {
   }
 }
 
+// gh subcommands a write may run, and the arguments each takes besides --repo and --flag=value options.
+const WRITES = { "issue create": 0, "issue edit": 1, "issue close": 1, "issue reopen": 1, "workflow run": 1, "pr merge": 1 };
+/**
+ * Asserts what every write relies on right before gh runs: write mode, no room (the for-real city is single player),
+ * a loaded snapshot, and steps that are known gh write commands on this repository with --flag=value options only.
+ */
+export function checkWrite({ mode, room, repo, snapshot, steps }) {
+  invariant(mode === "write", `write attempted in ${mode} mode`);
+  invariant(room === false, "write attempted while a room is running; the for-real city is single player");
+  invariant(typeof repo === "string" && REPO.test(repo), `bad repository ${repo}`);
+  invariant(snapshot && snapshot.data && snapshot.issues instanceof Map && snapshot.pulls instanceof Map, "write attempted before the city loaded GitHub");
+  invariant(Array.isArray(steps) && steps.length <= 2, "a write runs at most two gh commands");
+  for (const args of steps) {
+    invariant(Array.isArray(args) && args.every(a => typeof a === "string"), "gh arguments must be strings");
+    const command = `${args[0]} ${args[1]}`, positional = WRITES[command];
+    invariant(positional !== undefined, `gh ${command} is not a city write`);
+    const rest = args.slice(2 + positional);
+    invariant(positional === 0 || /^[1-9]\d*$/.test(args[2]), `gh ${command} needs a number, got ${clip(args[2], 40)}`);
+    invariant(rest.filter(a => a === `--repo=${repo}`).length === 1 && !rest.some(a => a.startsWith("--repo=") && a !== `--repo=${repo}`), `gh ${command} must target ${repo} exactly once`);
+    invariant(rest.every(a => /^--[a-z][a-z-]*(=|$)/.test(a)), `gh ${command} options must be --flag or --flag=value`);
+    invariant(rest.every(a => a.startsWith("--body=") || !/[\r\n]/.test(a)), `gh ${command} options must be one line`);
+  }
+}
+
 // ----- the poller and the API --------------------------------------------------------------------------------------
 
 /**
  * Creates the for-real city for one repository. options: { mode: "read" | "write", repo: "owner/name", run (gh
- * runner, see ghRunner), interval (ms between polls, default 30 s), now }. Returns { mode, repo, token, state(),
+ * runner, see ghRunner; every call is traced), interval (ms between polls, default 30 s), room (a function that says
+ * whether a room is running; writes refuse while it does), now }. Returns { mode, repo, token, state(),
  * poll(), act(action), start(), close(), handle(req, res) }. Polling pauses while no client asked for state in the
  * last few intervals.
  */
-export function createRealCity({ mode = "read", repo, run = ghRunner(), interval = 30000, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
+export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
   if (!MODES.includes(mode)) throw new Error(`city mode must be ${MODES.join(" or ")}`);
   if (typeof repo !== "string" || !REPO.test(repo)) throw new Error("--city-repo must look like owner/name");
   if (!(Number.isFinite(interval) && interval >= 1000)) throw new Error("city poll interval must be at least 1000 ms");
+  if (typeof room !== "function") throw new Error("city room must be a function that says whether a room runs");
+  if (mode === "write" && room()) throw new Error("--city-write is single player only; drop --room");
+  const run = traced(runGh);
+  debug.poll("city %s in %s mode, polling every %d ms", repo, mode, interval);
   const json = async args => JSON.parse(await run(args));
   let snapshot = null, version = 0, body = "", error = "", updated = "", timer = null, inflight = null, seen = now(), queue = Promise.resolve(), login = null;
 
@@ -261,7 +324,9 @@ export function createRealCity({ mode = "read", repo, run = ghRunner(), interval
     return { repo: info, login, issues, pulls, runs, workflows, labels };
   }
   function poll() {
-    return (inflight ||= fetchAll().then(raw => {
+    if (inflight) debug.poll("poll already running; joining it");
+    const t0 = now();
+    return (inflight ||= (debug.poll("poll %s", repo), fetchAll()).then(raw => {
       const out = toCityData(raw), text = JSON.stringify([out.data, labelsIn(raw.labels)]);
       if (text !== body) { body = text; version++; }
       const me = (login || "").toLowerCase();
@@ -270,35 +335,59 @@ export function createRealCity({ mode = "read", repo, run = ghRunner(), interval
           logins: (i.assignees || []).map(a => (a.login.toLowerCase() === me ? "@me" : a.login)), assignee: who((i.assignees || []).map(a => a.login), login) }])),
         pulls: new Map(raw.pulls.map(p => [p.number, { state: p.state, isDraft: !!p.isDraft }])) };
       error = ""; updated = new Date(now()).toISOString();
-    }).catch(e => { error = e.message; }).finally(() => { inflight = null; }));
+      debug.poll("polled %s in %d ms: %d issues, %d pull requests, %d runs, %d workflows, %d labels, %d dispatch targets, branch %s, version %d",
+        repo, now() - t0, raw.issues.length, raw.pulls.length, raw.runs.length, raw.workflows.length, raw.labels.length, out.dispatch.size, out.branch, version);
+    }).catch(e => { error = e.message; debug.poll("poll %s failed in %d ms: %s", repo, now() - t0, e.message); }).finally(() => { inflight = null; }));
   }
   const state = () => ({ mode, repo, url: snapshot?.data ? `${snapshot.data.host}/${repo}` : `https://github.com/${repo}`, version, updated, interval, error,
     labels: snapshot?.labels ?? [], data: snapshot?.data ?? null });
   // Writes run one at a time, each followed by a fresh poll so the city shows the result at once.
+  const roomRunning = () => { const on = room(); invariant(typeof on === "boolean", "room() must say true or false"); return on; };
+  const refuse = () => {
+    if (mode !== "write") return fail(403, "the city is read-only; restart serve with --city-write to act on GitHub");
+    if (roomRunning()) return fail(403, "write is not allowed in room mode: the for-real city is single player");
+    return null;
+  };
   function act(action) {
-    if (mode !== "write") return Promise.reject(fail(403, "the city is read-only; restart serve with --city-write to act on GitHub"));
+    const what = `${action?.type ?? "?"} ${action?.id ?? action?.number ?? ""}`.trim();
+    let refused;
+    try { refused = refuse(); } catch (e) { return Promise.reject(e); }
+    if (refused) { debug.act("refused %s: %s", what, refused.message); return Promise.reject(refused); }
+    debug.act("queued %s", what);
     const job = queue.then(async () => {
-      if (!snapshot) await poll();
+      const t0 = now();
+      if (!snapshot) { debug.act("%s: no snapshot yet; polling first", what); await poll(); }
       if (!snapshot) throw fail(503, error || "the city has not loaded GitHub yet");
       const steps = planAction(action, { repo, snapshot });
+      debug.act("%s plans %d gh command(s)%s", what, steps.length, steps.length ? "" : "; nothing changed");
       let out = "";
-      for (const args of steps) out = await run(args);
+      for (const args of steps) {
+        // A room could start while the write waited in the queue, so the invariants are checked again before each command.
+        checkWrite({ mode, room: roomRunning(), repo, snapshot, steps: [args] });
+        out = await run(args);
+      }
       await poll();
       const url = /https:\/\/\S+/.exec(out)?.[0] || "";
       const created = /\/issues\/(\d+)/.exec(url)?.[1];
       const id = action.type === "issue.create" ? (created ? `issue-${created}` : "") : String(action.id ?? "");
+      invariant(action.type !== "issue.create" || !steps.length || id, "gh issue create printed no issue URL");
+      debug.act("%s done in %d ms: id %s url %s", what, now() - t0, id || "-", url || "-");
       return { ok: true, id, url, changed: steps.length > 0, state: state() };
     });
-    queue = job.catch(() => {});
+    queue = job.catch(e => { debug.act("%s failed: %s", what, e.message); });
     return job;
   }
   function start() {
     if (timer) return;
+    debug.poll("start polling %s every %d ms", repo, interval);
     poll();
-    timer = setInterval(() => { if (now() - seen < interval * 4) poll(); }, interval);
+    timer = setInterval(() => {
+      if (now() - seen < interval * 4) poll();
+      else debug.poll("idle: no client asked for %d ms; skipping this poll", now() - seen);
+    }, interval);
     timer.unref?.();
   }
-  function close() { clearInterval(timer); timer = null; }
+  function close() { if (timer) debug.poll("stop polling %s", repo); clearInterval(timer); timer = null; }
 
   const send = (res, status, data) => {
     const text = JSON.stringify(data);
@@ -315,8 +404,10 @@ export function createRealCity({ mode = "read", repo, run = ghRunner(), interval
   }
   /** Serves CITY_PREFIX requests on the loopback preview server (which already checked the Host header). */
   async function handle(req, res) {
+    const t0 = now();
+    const path = (req.url || "").split("?")[0].slice(CITY_PREFIX.length);
+    res.once?.("finish", () => debug.http("%s %s: %d in %d ms", req.method, clip(path, 40), res.statusCode, now() - t0));
     try {
-      const path = (req.url || "").split("?")[0].slice(CITY_PREFIX.length);
       const auth = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || "")?.[1];
       if (!sameSecret(auth, token)) throw fail(401, "Missing or wrong city token; open the URL serve printed");
       if (path === "state" && req.method === "GET") {
@@ -332,8 +423,9 @@ export function createRealCity({ mode = "read", repo, run = ghRunner(), interval
       throw fail(path === "state" || path === "action" ? 405 : 404, path === "state" || path === "action" ? "Method not allowed" : "Not found");
     } catch (e) {
       const status = e.status || 500;
-      if (status === 500) console.error(`city: ${e.message}`);
-      if (!res.headersSent) send(res, status, { error: status === 500 ? "Internal error" : e.message });
+      if (status === 500 && !e.invariant) console.error(`city: ${e.message}`);
+      debug.http("%s %s rejected %d: %s", req.method, clip(path, 40), status, e.message);
+      if (!res.headersSent) send(res, status, { error: status === 500 && !e.invariant ? "Internal error" : e.message });
     }
   }
   return { mode, repo, token, interval, state, poll, act, start, close, handle };

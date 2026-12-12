@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { CITY_PREFIX, checksOf, createRealCity, labelsIn, planAction, toCityData } from "./real.mjs";
+import { format } from "node:util";
+import { CITY_PREFIX, checksOf, checkWrite, createRealCity, labelsIn, planAction, toCityData, traced } from "./real.mjs";
 
 const require = createRequire(import.meta.url);
 const C = require("../engine/city.js");
@@ -125,6 +126,55 @@ test("act runs writes through gh in write mode only and returns fresh state", as
   assert.throws(() => createRealCity({ mode: "admin", repo: REPO, run: gh.run }), /read or write/);
 });
 
+test("writes refuse while a room runs and re-check their invariants right before gh", async () => {
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    assert.throws(() => createRealCity({ mode: "write", repo: REPO, run: fakeGh().run, room: () => true }), /single player/);
+    let room = false;
+    const gh = fakeGh(), city = createRealCity({ mode: "write", repo: REPO, run: gh.run, room: () => room });
+    await city.poll();
+    room = true;
+    await assert.rejects(city.act({ type: "pull.merge", id: "pull-4" }), e => e.status === 403 && /room mode/.test(e.message));
+    room = false;
+    const waiting = city.act({ type: "pull.merge", id: "pull-4" });
+    room = true; // the room starts while the write waits in the queue
+    await assert.rejects(waiting, e => e.invariant && /room/.test(e.message));
+    assert.deepEqual(gh.writes(), [], "no write reached gh");
+    room = "yes";
+    await assert.rejects(city.act({ type: "pull.merge", id: "pull-4" }), /true or false/);
+
+    const snapshot = { data: {}, issues: new Map(), pulls: new Map() }, R = `--repo=${REPO}`;
+    const ok = { mode: "write", room: false, repo: REPO, snapshot };
+    checkWrite({ ...ok, steps: [["issue", "create", R, "--title=t", "--body=two\nlines", "--label=bug", "--assignee=@me"], ["pr", "merge", "4", R, "--squash"]] });
+    for (const [bad, message] of [
+      [{ mode: "read" }, /read mode/],
+      [{ room: true }, /room/],
+      [{ snapshot: null }, /loaded/],
+      [{ steps: [["repo", "delete", REPO, R]] }, /not a city write/],
+      [{ steps: [["pr", "merge", "--admin", R]] }, /needs a number/],
+      [{ steps: [["pr", "merge", "4", "--repo=evil/repo"]] }, /exactly once/],
+      [{ steps: [["pr", "merge", "4", R, R]] }, /exactly once/],
+      [{ steps: [["issue", "edit", "1", R, "-t", "x"]] }, /--flag/],
+      [{ steps: [["issue", "edit", "1", R, "--title=a\nb"]] }, /one line/],
+    ]) assert.throws(() => checkWrite({ steps: [], ...ok, ...bad }), e => e.invariant && message.test(e.message), JSON.stringify(bad));
+  } finally {
+    console.error = quiet;
+  }
+});
+
+test("traced logs every gh command with its outcome and summarizes bodies", async () => {
+  const lines = [], log = (...args) => lines.push(args);
+  const run = traced(async args => { if (args[1] === "merge") throw Object.assign(new Error("not mergeable"), { status: 502 }); return "out"; }, log);
+  assert.equal(await run(["issue", "create", "--title=Hi", "--body=secret plan"]), "out");
+  await assert.rejects(run(["pr", "merge", "4"]), /not mergeable/);
+  const text = lines.map(args => format(...args)).join("\n");
+  assert.match(text, /gh issue create --title=Hi --body=<11 chars>/);
+  assert.doesNotMatch(text, /secret plan/);
+  assert.match(text, /ok in \d+ ms, 3 bytes/);
+  assert.match(text, /failed in \d+ ms \(status 502\): not mergeable/);
+});
+
 async function serve(city) {
   const server = createServer((req, res) => city.handle(req, res));
   await new Promise(r => server.listen(0, "127.0.0.1", r));
@@ -184,6 +234,20 @@ test("the browser client reads the token from the fragment and acts only in writ
   assert.equal(requests[0][1].headers.Authorization, `Bearer ${token}`);
   await assert.rejects(client.act({ type: "pull.merge", id: "pull-4" }), /read only|read-only/);
   assert.equal(requests.length, 1, "a read-only client never posts");
+
+  // A writing server, but a room runs in this window: the client reads only and never posts.
+  let room = true;
+  state.mode = "write";
+  const writer = live({ token, fetch: async (url, init = {}) => { requests.push([url, init]); return { ok: true, status: 200, json: async () => (init.method === "POST" ? { ok: true, id: "pull-4", changed: true, state } : state) }; }, timer: { setTimeout: () => 0, clearTimeout() {} }, room: () => room });
+  await writer.refresh();
+  assert.equal(writer.mode, "read");
+  assert.equal(writer.room, true);
+  await assert.rejects(writer.act({ type: "pull.merge", id: "pull-4" }), /room mode/);
+  assert.equal(requests.filter(([, init]) => init.method === "POST").length, 0, "no write leaves while a room runs");
+  room = false;
+  assert.equal(writer.mode, "write");
+  assert.equal((await writer.act({ type: "pull.merge", id: "pull-4" })).changed, true);
+  assert.equal(requests.filter(([, init]) => init.method === "POST").length, 1);
 });
 
 test("a live world walks people but simulates nothing and refuses simulated writes", () => {
