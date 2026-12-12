@@ -467,10 +467,13 @@ test("each repo-memory branch is a data center that successful runs commit notes
   assert.equal(world.model.byId.get("memory/default").url, "https://github.com/octo-org/engine/tree/memory/default");
   assert.ok(world.plan.lots.has("memory/default"), "data centers get a lot");
   assert.deepEqual(C.toState(world.model).memories.map(m => m.id), ["memory/triage"], "a data center only agents imply is not stored");
+  const carried = [];
+  world.on("workflow:memory", ({ agent, branch }) => carried.push({ agent, branch }));
   world.dispatch("docs");
   run(world, 1);
   assert.equal(world.model.byId.get("memory/default").state, "writing");
   run(world, 10);
+  assert.deepEqual(carried, [{ agent: "docs", branch: "memory/default" }], "an NPC carries the memory unit to the branch");
   const notes = world.model.byId.get("memory/default");
   assert.deepEqual([notes.state, notes.files.map(f => f.path)], ["stored", ["docs.md"]]);
   assert.match(notes.files[0].content, /^# Docs\n- repository: no safe outputs\n$/);

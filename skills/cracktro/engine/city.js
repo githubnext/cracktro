@@ -8221,7 +8221,7 @@ function view(container, input, options = {}) {
     return { id: e.id, x: at.x, z: at.z, p: clamp(p, 0, 1) };
   };
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
-  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
+  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [], couriers = [];
   // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
   world.on("workflow:output", ({ agent, output, target }) => {
     const at = world.plan;
@@ -8231,6 +8231,18 @@ function view(container, input, options = {}) {
       if (length > 0) deliveries.push({ path, length, at: clock(), output });
       if (deliveries.length > 24) deliveries.shift();
     } catch { /* lots without a road between them skip the animation */ }
+  });
+  // A repo-memory run sends an NPC in its engine's likeness on foot, carrying a memory unit from the agent factory to
+  // its branch's data center; the center pulses when the unit is dropped off.
+  const COURIER_SPEED = 0.8, COURIER_DROP = 0.6;
+  world.on("workflow:memory", ({ agent, branch }) => {
+    const at = world.plan, a = world.model.byId.get(agent);
+    if (!a || reducedMotion() || !at.lots.has(agent) || !at.lots.has(branch)) return;
+    try {
+      const path = route(at, agent, branch), length = lengthOf(path);
+      if (length > 0) couriers.push({ path, length, at: clock(), walk: clamp(length / COURIER_SPEED, 2, 10), engine: a.engine, branch, seed: hash(agent) });
+      if (couriers.length > 12) couriers.shift();
+    } catch { /* lots without a road between them skip the walk */ }
   });
 
   // ----- theme -----
@@ -8586,6 +8598,29 @@ function view(container, input, options = {}) {
       box(dynSolid, p.x - s, 0.04, p.z - s, p.x + s, 0.04 + s * 2, p.z + s, c(T[tone] || T.agent, 1, 1), ALWAYS);
       addSprite(b, ATLAS_SLOTS.indexOf(`out:${d.output}`), p.x, 0.5, p.z, Math.max(0.2, 9 / camera.k), ALWAYS);
     }
+    couriers = couriers.filter(m => now - m.at < m.walk + COURIER_DROP);
+    for (const m of couriers) {
+      const p = (now - m.at) / m.walk;
+      if (p < 1) {
+        const d = m.length * clamp(p, 0, 0.999), here = pointAt(m.path, m.length, d), ahead = pointAt(m.path, m.length, Math.min(m.length, d + 0.05));
+        const dx = Math.sign(Math.round((ahead.x - here.x) * 100)), dz = Math.sign(Math.round((ahead.z - here.z) * 100));
+        const x = here.x + (dz ? 0.18 : 0), z = here.z + (dx ? 0.18 : 0), hop = still ? 0 : Math.abs(Math.sin(time * 7 + m.seed * 9)) * 0.03;
+        const size = Math.max(0.26, 11 / camera.k), s = 0.07, y = 0.3 + hop + size * 0.5;
+        flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c([0, 0, 0], 0.3), ALWAYS);
+        addSprite(b, ATLAS_SLOTS.indexOf(m.engine), x, 0.3 + hop, z, size, ALWAYS);
+        // The memory unit: a small rack module held overhead, its front LED in the info colour.
+        box(dynSolid, x - s, y, z - s, x + s, y + s * 1.4, z + s, c(mix(T.info, T.idle, 0.45), 1, 0.25), ALWAYS);
+        flat(dynSolid, x - s * 0.6, z + s - 0.01, x + s * 0.6, z + s, y + s * 1.4 + 0.002, c(T.info, 1, 1), ALWAYS);
+      } else {
+        const lot = plan.lots.get(m.branch);
+        if (!lot) continue;
+        const q = clamp((p - 1) * m.walk / COURIER_DROP, 0, 1), r = 0.3 + 0.25 * q, w = 0.05, col = c(T.info, 1 - q, 1);
+        flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, 0.03, col, ALWAYS);
+        flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, 0.03, col, ALWAYS);
+        flat(dynSolid, lot.x - r, lot.z - r, lot.x - r + w, lot.z + r, 0.03, col, ALWAYS);
+        flat(dynSolid, lot.x + r - w, lot.z - r, lot.x + r, lot.z + r, 0.03, col, ALWAYS);
+      }
+    }
     // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
     npcAt.clear();
     const t = still ? 1 : world.alpha;
@@ -8649,7 +8684,7 @@ function view(container, input, options = {}) {
     draw(now, still);
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
-    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
+    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0 || couriers.length > 0);
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   // Snapshots redraw the WebGL buffer without advancing the world or scheduling another frame.
@@ -10019,6 +10054,7 @@ function createRunner(host) {
     const lines = [...file.content.split("\n").filter(Boolean), `- ${about ? about.label : "repository"}: ${did}`.slice(0, 160)];
     while (lines.length > 2 && lines.join("\n").length + 1 > MAX_MEMORY_FILE) lines.splice(1, 1);
     file.content = `${lines.join("\n")}\n`;
+    return branch;
   }
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
   const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
@@ -10114,7 +10150,7 @@ function createRunner(host) {
       if (s.run && now >= s.run.until) {
         const run = s.run; s.run = null;
         const { aic, failed } = economy.charge(a, run.cost);
-        let results = [];
+        let results = [], memory = null;
         edit(state => {
           const o = state.agents.find(x => x.id === a.id);
           if (o) o.status = failed ? "failure" : "success";
@@ -10122,10 +10158,11 @@ function createRunner(host) {
           else results = apply(state, a, run.target, run.depth, run.guidance);
           // A run with cache-memory or repo-memory stores what it learned: one more memory entry, up to MAX_MEMORY.
           if (o && !failed && a.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) o.memory = Math.min(MAX_MEMORY, (o.memory || 0) + 1);
-          if (o && !failed && a.workflow.tools.includes("repo-memory")) remember(state, a, run.target, results);
+          if (o && !failed && a.workflow.tools.includes("repo-memory")) memory = remember(state, a, run.target, results);
         });
         for (const r of results) economy.deliver(a, r.output, r.target);
         host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
+        if (memory) host.emit("workflow:memory", { agent: a.id, branch: memory });
         if (economy.broken && !broken) { broken = true; breakAll(); }
       } else if (!s.run && s.queue.length) {
         const gate = economy.check(a, s.queue[0].manual);

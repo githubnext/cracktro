@@ -240,6 +240,7 @@ function createRunner(host) {
     const lines = [...file.content.split("\n").filter(Boolean), `- ${about ? about.label : "repository"}: ${did}`.slice(0, 160)];
     while (lines.length > 2 && lines.join("\n").length + 1 > MAX_MEMORY_FILE) lines.splice(1, 1);
     file.content = `${lines.join("\n")}\n`;
+    return branch;
   }
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
   const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
@@ -335,7 +336,7 @@ function createRunner(host) {
       if (s.run && now >= s.run.until) {
         const run = s.run; s.run = null;
         const { aic, failed } = economy.charge(a, run.cost);
-        let results = [];
+        let results = [], memory = null;
         edit(state => {
           const o = state.agents.find(x => x.id === a.id);
           if (o) o.status = failed ? "failure" : "success";
@@ -343,10 +344,11 @@ function createRunner(host) {
           else results = apply(state, a, run.target, run.depth, run.guidance);
           // A run with cache-memory or repo-memory stores what it learned: one more memory entry, up to MAX_MEMORY.
           if (o && !failed && a.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) o.memory = Math.min(MAX_MEMORY, (o.memory || 0) + 1);
-          if (o && !failed && a.workflow.tools.includes("repo-memory")) remember(state, a, run.target, results);
+          if (o && !failed && a.workflow.tools.includes("repo-memory")) memory = remember(state, a, run.target, results);
         });
         for (const r of results) economy.deliver(a, r.output, r.target);
         host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
+        if (memory) host.emit("workflow:memory", { agent: a.id, branch: memory });
         if (economy.broken && !broken) { broken = true; breakAll(); }
       } else if (!s.run && s.queue.length) {
         const gate = economy.check(a, s.queue[0].manual);

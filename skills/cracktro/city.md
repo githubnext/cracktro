@@ -294,6 +294,9 @@ A data center is `empty`, `stored` (it holds files) or `writing` (a workflow
 using it is running: its LEDs blink and the next bay pulses in). Every
 successful run of a repo-memory workflow commits a note: a line in
 `<agent id>.md` on its branch, oldest lines dropped past 4,000 characters.
+The world then emits `workflow:memory` (`{ agent, branch }`), and an NPC in
+the agent's engine likeness walks a memory unit from the factory to the data
+center, which pulses when the unit is dropped off (skipped with reduced motion).
 Clicking a data center, or pressing Enter on it, opens its content pane: the
 branch, the workflows writing to it and each file's text, shown as written.
 `toState` stores only data centers that `memories[]` declared or that hold
@@ -356,7 +359,8 @@ The world adds:
   agent's `for`) as a new floor, with health drawn from the agent's engine.
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
-  (with the run's `aic` and `failed`), `workflow:changed`, `issue:filed`
+  (with the run's `aic` and `failed`), `workflow:memory` (`{ agent, branch }`,
+  after a successful repo-memory run), `workflow:changed`, `issue:filed`
   (`{ id, about, assignee, labels, by }`), `issue:edited` (`{ id, changed,
   title, labels, assignee, about, state, by }`), the coding agent events
   `agent:assigned` (`{ id, issue, engine }`) and `agent:left` (`{ id }`), and the economy
