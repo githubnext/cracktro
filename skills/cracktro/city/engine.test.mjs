@@ -917,6 +917,14 @@ test("fromRest maps an anonymous REST poll to city data without logins", () => {
   assert.throws(() => C.parseRepo("../etc/passwd"), /owner\/name/);
 });
 
+test("the preview host defaults the City client unless the deck specifies a host", t => {
+  const previous = globalThis.document;
+  t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous; });
+  globalThis.document = { querySelector: selector => selector === 'meta[name="cracktro-city-host"]' ? { content: "https://git.example.org" } : null };
+  assert.equal(C.publicRepo("https://git.example.org/octo/pub").url, "https://git.example.org/octo/pub");
+  assert.equal(C.publicRepo("octo/pub", { host: "https://github.com" }).url, "https://github.com/octo/pub");
+});
+
 test("publicRepo keeps Enterprise REST requests, links and cached snapshots on the selected deployment", async () => {
   assert.equal(C.parseRepo("octo.ghe.com/dev_octo/pub", { host: "https://octo.ghe.com" }), "dev_octo/pub");
   const store = await C.openSaved("octo/pub", { indexedDB: fakeIndexedDB() });

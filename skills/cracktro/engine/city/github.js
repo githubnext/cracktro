@@ -24,7 +24,7 @@ const stamp = iso => {
 };
 const byTime = (a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
 
-function endpoints({ host = HOST, api } = {}) {
+function endpoints({ host = root.document?.querySelector?.('meta[name="cracktro-city-host"]')?.content || HOST, api } = {}) {
   const url = new URL(host);
   if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash)
     throw new Error("GitHub host must be an HTTP(S) origin");

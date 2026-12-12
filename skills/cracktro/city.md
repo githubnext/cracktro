@@ -1188,8 +1188,11 @@ node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
   `refresh/repo.mjs`), or `--city-repo owner/name`. `gh` must be installed and
   signed in, and writes run as that account. For GitHub Enterprise, sign in
   with `gh auth login --hostname git.example.org` and export `GH_HOST=git.example.org`
-  before running the preview or history miner. This selects the host for
-  `gh` and the default history links. History's `--host URL` overrides links only.
+  before running the preview or history miner. At startup the preview server
+  reads `GH_HOST`, falling back to `GITHUB_SERVER_URL` (for example
+  `https://git.example.org` in Actions), for both `gh` and the deck's City
+  picker. Restart the server to change hosts. History's `--host URL` overrides
+  links only.
 - `--city-interval <seconds>` (5 to 3600, default 30) sets how often the server
   polls: issues and pull requests (the newest 50 and 40), Actions runs, workflows
   and labels. It also reads the triggers (`on:`) of each shown Actions run's
@@ -1408,7 +1411,8 @@ goes back to the picker.
 For GitHub Enterprise Server, use `picker: { host: "https://git.example.org" }`.
 City reads `/api/v3` on that host. For Enterprise Cloud with data residency,
 `host: "https://octo.ghe.com"` selects `https://api.octo.ghe.com`. The default
-is GitHub.com. Set `api` to override the REST base URL, including any path prefix.
+is the preview server's detected host or GitHub.com. An explicit `host` wins.
+Set `api` to override the REST base URL, including any path prefix.
 The picker accepts URLs only for the selected host and separates its default
 database by deployment and endpoint. Anonymous access and cross-origin reads
 must be allowed; for private repositories use [for real mode](#for-real-mode).

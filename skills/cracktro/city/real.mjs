@@ -492,14 +492,14 @@ export function checkWrite({ mode, room, repo, snapshot, steps }) {
  * poll(), source(id), act(action), start(), close(), handle(req, res) }. Polling pauses while no client asked for state in the
  * last few intervals.
  */
-export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), compile = ghAwCompiler(), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
+export function createRealCity({ mode = "read", repo, env = process.env, host = `https://${env.GH_HOST || "github.com"}`,
+  run: runGh = ghRunner({ env }), compile = ghAwCompiler({ env }), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
   if (!MODES.includes(mode)) throw new Error(`city mode must be ${MODES.join(" or ")}`);
   if (typeof repo !== "string" || !REPO.test(repo)) throw new Error("--city-repo must look like owner/name");
   if (!(Number.isFinite(interval) && interval >= 1000)) throw new Error("city poll interval must be at least 1000 ms");
   if (typeof room !== "function") throw new Error("city room must be a function that says whether a room runs");
   if (mode === "write" && room()) throw new Error("--city-write is single player only; drop --room");
   const run = traced(runGh);
-  const host = `https://${process.env.GH_HOST || "github.com"}`;
   debug.poll("city %s in %s mode, polling every %d ms", repo, mode, interval);
   const json = async args => JSON.parse(await run(args));
   let snapshot = null, version = 0, body = "", error = "", updated = "", timer = null, inflight = null, seen = now(), queue = Promise.resolve(), login = null;

@@ -37,7 +37,7 @@ Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on
 
 For real city (see city.md, For real mode): single player, so not with --room. The city slides that opt in
 show the repository's live GitHub state, polled with gh in the background, on real clock time.
-  --city-read          Follow the repository read only; set GH_HOST for GitHub Enterprise
+  --city-read          Follow the repository read only; detects GH_HOST or GITHUB_SERVER_URL
   --city-write         Also file and edit issues, run workflows, merge pull requests and propose workflow edits for real
                        (the first write in a browser tab asks "It's for real!" first)
   --city-repo <owner/name>  Repository to follow (default: the current checkout's GitHub repository)
@@ -105,7 +105,7 @@ export function parseCLI(args) {
 // With `city` ({ mode: "read" | "write", repo, interval, run }, see city/real.mjs createRealCity), polls the repository
 // (default: the one checked out in cwd) with gh and serves the for-real city API under /.cracktro/city/api/; the result
 // then includes `city` and `cityUrl`, the preview URL carrying the city token. Single player: not with `room`.
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, city: cityOptions, standaloneCity = false } = {}) {
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, city: cityOptions, standaloneCity = false, env: environment = process.env } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (standaloneCity) {
     if (dir !== undefined || serveDir !== undefined || roomOptions || cityOptions) throw new Error("--city requires a standalone simulation");
@@ -113,16 +113,26 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     dir = join(serveDir, "city/play");
   }
   if (cityOptions && roomOptions) throw new Error(`--city-${cityOptions.mode === "write" ? "write" : "read"} is single player only; drop --room`);
-  // Only the checkout the preview runs in names the repository, so writes never land in the skill's own repository.
   let live = null;
-  const inCwd = (cmd, args) => { try { return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
-  const repo = cityOptions ? cityOptions.repo ?? resolveRepo(process.env, [inCwd]) : null;
+  const env = { ...environment };
+  const serverUrl = env.GH_HOST ? `https://${env.GH_HOST}` : env.GITHUB_SERVER_URL;
+  let cityHost;
+  if (serverUrl) {
+    const url = new URL(serverUrl);
+    if (!/^https?:$/.test(url.protocol) || !/^[a-z0-9._:[\]-]+$/i.test(url.host) || url.username || url.password || url.pathname !== "/" || url.search || url.hash)
+      throw new Error("Expected GH_HOST to be a hostname or GITHUB_SERVER_URL to be an HTTP(S) origin");
+    env.GH_HOST = url.host;
+    cityHost = url.origin;
+  }
+  // Only the checkout the preview runs in names the repository, so writes never land in the skill's own repository.
+  const inCwd = (cmd, args) => { try { return execFileSync(cmd, args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+  const repo = cityOptions ? cityOptions.repo ?? resolveRepo(env, [inCwd]) : null;
   // An edited agentic workflow compiles in place in this checkout (its references resolve) when it is the city's repository.
   let here = "";
   if (cityOptions) try { here = resolveRepo({}, [inCwd]); } catch { /* not a GitHub checkout */ }
   const checkout = here && typeof repo === "string" && here.toLowerCase() === repo.toLowerCase() ? inCwd("git", ["rev-parse", "--show-toplevel"]) || null : null;
   // The city asks before every write whether a room runs (single player), so a room can never share a writing city.
-  const real = cityOptions ? createRealCity({ compile: ghAwCompiler({ root: checkout }), ...cityOptions, room: () => Boolean(roomOptions || live), repo }) : null;
+  const real = cityOptions ? createRealCity({ env, host: cityHost, compile: ghAwCompiler({ root: checkout, env }), ...cityOptions, room: () => Boolean(roomOptions || live), repo }) : null;
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
   let deck, serve;
   if (dir !== undefined) {
@@ -198,7 +208,11 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       info = await file.stat();
       if (!info.isFile()) throw failure(404, "Not a regular file");
       // One snapshot keeps Content-Length and body consistent while an editor rewrites the file.
-      const body = await file.readFile();
+      let body = await file.readFile();
+      if (cityHost && cityHost !== "https://github.com" && path === index) {
+        const cityMeta = `<meta name="cracktro-city-host" content="${cityHost}">`;
+        body = Buffer.from(body.toString("utf8").replace(/<head\b[^>]*>|(?=<(?:body|script)\b)/i, head => head + cityMeta));
+      }
       log("%s %s -> %s (%d bytes)", req.method, pathname, path, body.length);
       res.writeHead(200, {
         "Content-Type": TYPES[extname(path).toLowerCase()] || "application/octet-stream",
