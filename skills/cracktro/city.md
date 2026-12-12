@@ -1,8 +1,9 @@
 # Repository city
 
 `engine/city.js` (`CracktroCity`) draws one repository's state as an isometric
-WebGL "sim city": issues are houses, pull requests are towers, Actions runs are
-factories, agentic workflows are agent factories, and the default branch is the town hall.
+WebGL "sim city": issues are houses, pull requests are distinctive architectural
+constructions, Actions runs are factories, and agentic workflows are agent factories.
+The default branch is metadata, not a building.
 Mona (maintainer) and Ducky (contributor) walk between the lots they work on.
 Human and agent hand-offs glide along the roads as packets.
 
@@ -24,9 +25,10 @@ The mascot pictures resolve relative to `city.js`
 
 ## Data
 
-Every field except the ids is optional. The town hall's id is always `"branch"`
-(`CracktroCity.HALL`). Unknown states, engines, avatars or flow ends throw with
-a message that names the field.
+Every field except the ids is optional. The default branch's reserved id remains
+`"branch"` (`CracktroCity.HALL`) for runs, flows and NPC visits. It is an invisible
+routing anchor in the central plaza, not a rendered or keyboard-listed building.
+Unknown states, engines, avatars or flow ends throw with a message that names the field.
 
 ```js
 {
@@ -34,11 +36,11 @@ a message that names the field.
   host: "https://github.com",             // optional GitHub Enterprise host, or false for no links
   branch: { name: "main", status: "success" | "failure" | "running" | "pending" },
   issues: [{ id, number, repo, title, state: "open" | "closed", assignee, labels, url }],
-  features: [{ id, title, url }],         // buildings; their pull requests are its floors
-  pulls: [{ id, number, repo, title, state: "draft" | "open" | "merged" | "closed", size, // lines changed: tower height
+  features: [{ id, title, url }],         // platforms for stacking PR constructions
+  pulls: [{ id, number, repo, title, state: "draft" | "open" | "merged" | "closed", size, // lines changed: construction scale
             checks: "success" | "failure" | "running" | "pending",
             review: "approved" | "changes" | "pending", author, closes, url,
-            feature,                      // optional feature id: this pull request is a floor of it
+            feature,                      // optional feature id: stack in pulls[] dependency order
             health }],                    // optional floor quality, 0 to 100
   runs: [{ id, number, repo, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for, url }],
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
@@ -53,17 +55,34 @@ a message that names the field.
 
 #### Features and floors
 
-A feature is a building and each of its pull requests is a floor. Floors stack
-on the feature's lot: merged floors at the bottom, then open ones, then drafts
-on top. A draft floor is a wireframe of beams, an open floor has walls, a
-merged floor is occupied with lit windows, and a closed floor has broken out
-and lies as rubble beside the building. A crane works on the top floor until
-it merges. A pull request without `feature` stays a standalone tower.
+A PR's id deterministically chooses a design from a 15-model low-poly library.
+The five basic structures are a gabled house, setback high-rise, stadium,
+warehouse and apartment block. The ten famous-landmark models are the Eiffel
+Tower, Big Ben, Taj Mahal, Colosseum, Sydney Opera House, Great Pyramid of Giza,
+Leaning Tower of Pisa, Brandenburg Gate, Space Needle and Burj Khalifa.
+Seeded finishes, proportions and orientations distinguish individual PRs.
+Reviews, checks and merges do not change their designs. Changed-line counts
+modestly increase their height. The building list and tooltip name each model.
+
+A feature stacks these complete constructions on its lot, with corner supports
+and flat platforms between them. The existing `stack.floor`, `base`, `top` and
+`feature.stack.floors` fields still describe their vertical positions. Within
+each feature, **the order in `pulls[]` is the dependency order**, bottom first;
+states never reorder it. A draft is a wireframe of its own architecture, an open
+PR has walls, and a merged PR is occupied with lit windows. Closed PRs lie as
+rubble beside the stack and no longer block it. A crane works on the top
+construction until it merges. A PR without `feature` stands alone with the
+same architectural library.
 
 An open pull request needs a developer's approval (`review: "approved"`) and
 green checks before it can merge. Until then it is blocked: it shows a barrier
-band and a blocked sign, and its feature's state is `blocked`. A floor can
-merge only once every floor below it has merged. A feature's state is
+band and a blocked sign, and its feature's state is `blocked`. A PR can
+merge only once every construction below it has merged. Otherwise it has a
+simulated **merge conflict** (`stack.conflict`): a red cross, red barrier and
+conflict sign explain why it cannot merge even with approval and green checks.
+`world.merge(id)` returns `false` without changing its state; merging the earlier
+PRs clears the conflict. Drafts also show dependency conflicts, but only open
+PRs count toward `summarize().blocked`. A feature's state is
 `planned` (no floors), `building`, `blocked` or `shipped` (every floor merged
 or closed), and its health is the mean health of its merged floors.
 
@@ -81,7 +100,7 @@ careful, `pi` the most erratic). Tune it with the game's `quality` option.
 for runs and agents). `repo` names another repository (`"owner/name"`) for
 cross-repository items. When `name` looks like `owner/name`, the city derives
 each item's `url` on `host`: `/issues/N`, `/pull/N`, `/actions/runs/N`, and
-`/tree/<branch>` for the town hall. An explicit `url` wins, and `host: false`
+`/tree/<branch>` for the branch metadata. An explicit `url` wins, and `host: false`
 turns derived links off.
 
 Wherever the data, a map or a script names a building, it accepts an id or a
@@ -89,8 +108,8 @@ GitHub reference:
 
 - `"#12"`: issue or pull request 12 in this repository.
 - `"owner/name#12"`: the same number in another repository.
-- An issue, pull request or Actions run URL, or the repository URL for the town
-  hall.
+- An issue, pull request or Actions run URL, or the repository URL for the branch
+  routing anchor.
 
 That covers `closes`, `for`, `visits`, flow ends, map pins, `select`, `focus`,
 `locate` and the script `api`. Two items with the same reference throw.
@@ -572,7 +591,7 @@ Use `cast` when the data comes from `gh` and should stay free of behavior.
 
 The built-in scripts, available in every game, are:
 
-- `patrol`: loop through `visits`, starting from the town hall.
+- `patrol`: loop through `visits`, starting from the central plaza.
 - `wander`: stroll between random buildings.
 - `idle`: stand at the first visited lot.
 - `reviewer`: walk to open pull requests and give a verdict from their checks,
@@ -808,7 +827,7 @@ CommonJS with relative `require`s only:
 | Module | Owns |
 | --- | --- |
 | `util.js`, `catalog.js`, `octicons.js` | Helpers, vocabularies, limits and icons |
-| `model.js`, `refs.js` | Data validation, feature floor stacking, summary and GitHub references |
+| `model.js`, `refs.js`, `architecture.js` | Data validation, ordered PR stacks, architectural identities and heights, summary and GitHub references |
 | `map.js` | Map grids, legend, pins and terrain |
 | `layout.js` | Lots, blocks, roads and routing |
 | `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts, built-in games and the game-file registry (`registerGame`) |

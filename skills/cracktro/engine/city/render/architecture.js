@@ -2,8 +2,32 @@
 
 const { architectureOf } = require("../architecture.js");
 const { hash } = require("../util.js");
-const { box, gable, pyramid } = require("./mesh.js");
+const { box, gable, pyramid, quad, tri } = require("./mesh.js");
 const { mix } = require("./style.js");
+
+function frustum(sink, x, z, r0, r1, y0, y1, col, t0, segments = 16, cap = true) {
+  const center = [x, (y0 + y1) / 2, z];
+  for (let i = 0; i < segments; i++) {
+    const a = i * Math.PI * 2 / segments, b = (i + 1) * Math.PI * 2 / segments;
+    const point = (r, y, angle) => [x + r * Math.cos(angle), y, z + r * Math.sin(angle)];
+    quad(sink, point(r0, y0, a), point(r0, y0, b), point(r1, y1, b), point(r1, y1, a), col, t0, center);
+    if (cap) tri(sink, [x, y1, z], point(r1, y1, a), point(r1, y1, b), col, t0);
+  }
+}
+
+function dome(sink, x, z, r, y0, y1, col, t0) {
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI / 2, b = (i + 1) / 5 * Math.PI / 2;
+    frustum(sink, x, z, r * Math.cos(a), r * Math.cos(b), y0 + (y1 - y0) * Math.sin(a), y0 + (y1 - y0) * Math.sin(b), col, t0);
+  }
+}
+
+function beam(sink, x0, z0, x1, z1, y0, y1, r, col, t0) {
+  const a = [[x0 - r, y0, z0 - r], [x0 + r, y0, z0 - r], [x0 + r, y0, z0 + r], [x0 - r, y0, z0 + r]];
+  const b = [[x1 - r, y1, z1 - r], [x1 + r, y1, z1 - r], [x1 + r, y1, z1 + r], [x1 - r, y1, z1 + r]];
+  const center = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+  for (let i = 0; i < 4; i++) quad(sink, a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i], col, t0, center);
+}
 
 // Local coordinates fit a unit-height lot. The same complete silhouettes fit standalone sites or stack platforms.
 const PREFABS = {
@@ -43,23 +67,38 @@ const PREFABS = {
       b(x - 0.055, 0.91, z - 0.025, x + 0.055, 1, z + 0.025, glass);
     }
   },
-  pyramid(b, g, p, wall, roof) {
-    for (let i = 0; i < 5; i++) {
-      const r = 0.38 - i * 0.065;
-      b(-r, i * 0.16, -r, r, (i + 1) * 0.16, r, i % 2 ? roof : wall);
+  warehouse(b, g, p, wall, roof, glass) {
+    b(-0.36, 0, -0.3, 0.36, 0.68, 0.3, wall);
+    for (let i = 0; i < 3; i++) g(-0.36, -0.3 + i * 0.2, 0.36, -0.1 + i * 0.2, 0.68, 1, roof);
+    for (const x of [-0.26, 0.02]) {
+      b(x, 0.02, 0.301, x + 0.23, 0.48, 0.31, glass);
+      b(x - 0.02, 0.02, 0.31, x + 0.25, 0.08, 0.38, roof);
     }
-    p(0, 0, 0.065, 0.8, 1, roof);
   },
-  pagoda(b, g, p, wall, roof, glass) {
-    for (let i = 0; i < 3; i++) {
-      const r = 0.25 - i * 0.05, y = i * 0.29;
-      b(-r, y, -r, r, y + 0.18, r, wall);
-      b(-r * 0.55, y + 0.04, r, r * 0.55, y + 0.13, r + 0.01, glass);
-      p(0, 0, r + 0.12, y + 0.18, y + 0.37, roof);
+  apartment(b, g, p, wall, roof, glass) {
+    b(-0.34, 0, -0.27, 0.34, 0.92, 0.27, wall);
+    b(-0.36, 0.92, -0.29, 0.36, 1, 0.29, roof);
+    for (const y of [0.12, 0.38, 0.64]) for (const x of [-0.25, 0, 0.25]) {
+      for (const z of [-0.28, 0.28]) {
+        b(x - 0.055, y, z - 0.005, x + 0.055, y + 0.16, z + 0.005, glass);
+        b(x - 0.08, y - 0.02, z - 0.055, x + 0.08, y + 0.02, z + 0.055, roof);
+      }
     }
-    b(-0.015, 0.87, -0.015, 0.015, 1, 0.015, roof);
   },
-  clock(b, g, p, wall, roof, glass) {
+  eiffel(b, g, p, wall, roof, glass, s) {
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      s.beam(x * 0.34, z * 0.34, x * 0.15, z * 0.15, 0, 0.4, 0.034, wall);
+      s.beam(x * 0.15, z * 0.15, x * 0.055, z * 0.055, 0.4, 0.74, 0.025, wall);
+    }
+    for (const [r, y] of [[0.22, 0.35], [0.14, 0.57], [0.075, 0.76]]) b(-r, y, -r, r, y + 0.035, r, roof);
+    for (const z of [-1, 1]) {
+      s.beam(-0.28, z * 0.28, 0.15, z * 0.15, 0.12, 0.4, 0.012, roof);
+      s.beam(0.28, z * 0.28, -0.15, z * 0.15, 0.12, 0.4, 0.012, roof);
+    }
+    p(0, 0, 0.07, 0.74, 0.94, wall);
+    b(-0.012, 0.92, -0.012, 0.012, 1, 0.012, roof);
+  },
+  "big-ben"(b, g, p, wall, roof, glass) {
     b(-0.29, 0, -0.29, 0.29, 0.12, 0.29, roof);
     b(-0.18, 0.12, -0.18, 0.18, 0.7, 0.18, wall);
     b(-0.23, 0.66, -0.23, 0.23, 0.84, 0.23, roof);
@@ -70,14 +109,89 @@ const PREFABS = {
     }
     p(0, 0, 0.26, 0.84, 1, roof);
   },
-  arch(b, g, p, wall, roof) {
-    for (const x of [-0.34, 0.16]) {
-      b(x, 0, -0.22, x + 0.18, 0.72, 0.22, wall);
-      b(x - 0.03, 0, -0.25, x + 0.21, 0.12, 0.25, roof);
+  "taj-mahal"(b, g, p, wall, roof, glass, s) {
+    b(-0.39, 0, -0.39, 0.39, 0.07, 0.39, roof);
+    b(-0.24, 0.07, -0.22, 0.24, 0.5, 0.22, wall);
+    s.dome(0, 0, 0.23, 0.5, 0.9, roof);
+    b(-0.009, 0.88, -0.009, 0.009, 1, 0.009, roof);
+    b(-0.065, 0.08, 0.221, 0.065, 0.36, 0.23, glass);
+    for (const x of [-0.33, 0.33]) for (const z of [-0.33, 0.33]) {
+      s.round(x, z, 0.035, 0.027, 0.07, 0.64, wall, 8);
+      s.dome(x, z, 0.05, 0.64, 0.73, roof);
     }
-    b(-0.34, 0.66, -0.22, 0.34, 0.87, 0.22, wall);
-    b(-0.38, 0.87, -0.26, 0.38, 1, 0.26, roof);
-    b(-0.11, 0.73, 0.22, 0.11, 0.81, 0.23, roof);
+  },
+  colosseum(b, g, p, wall, roof, glass, s) {
+    for (let tier = 0; tier < 3; tier++) {
+      const y = tier * 0.31, r = 0.35 - tier * 0.012;
+      s.ring(r, r - 0.065, y + 0.22, y + 0.28, roof);
+      for (let i = 0; i < 20; i++) {
+        const a = i * Math.PI / 10, x = Math.cos(a) * r, z = Math.sin(a) * r;
+        b(x - 0.022, y, z - 0.022, x + 0.022, y + 0.24, z + 0.022, wall);
+      }
+    }
+    // A hollow arena, not a capped cylinder.
+    b(-0.21, 0, -0.21, 0.21, 0.025, 0.21, glass);
+  },
+  "opera-house"(b, g, p, wall, roof, glass, s) {
+    b(-0.39, 0, -0.32, 0.39, 0.14, 0.32, wall);
+    b(-0.35, 0.14, -0.28, 0.35, 0.27, 0.28, glass);
+    for (const z of [-0.16, 0.14]) for (let i = 0; i < 3; i++) {
+      const x = -0.26 + i * 0.23, peak = 0.7 + (1 - i) * 0.14;
+      s.sail([x - 0.1, 0.27, z - 0.13], [x + 0.16, 0.27, z - 0.13], [x + 0.08, peak, z],
+        [x - 0.1, 0.27, z + 0.13], [x + 0.16, 0.27, z + 0.13], roof);
+    }
+  },
+  giza(b, g, p, wall, roof) {
+    b(-0.39, 0, -0.39, 0.39, 0.06, 0.39, wall);
+    p(0, 0, 0.38, 0.06, 1, roof);
+    for (let i = 1; i < 7; i++) {
+      const y = i * 0.12, r = 0.38 * (1 - (y - 0.06) / 0.94);
+      b(-r, y, -r, r, y + 0.012, r, wall);
+    }
+  },
+  pisa(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 7; i++) {
+      const y = i * 0.125, x = y * 0.16, r = i === 6 ? 0.13 : 0.19;
+      s.round(x, 0, r + 0.025, r + 0.025, y, y + 0.025, roof);
+      s.round(x, 0, r * 0.75, r * 0.75, y + 0.025, y + 0.125, glass);
+      for (let j = 0; j < 12; j++) {
+        const a = j * Math.PI / 6, dx = x + r * Math.cos(a), z = r * Math.sin(a);
+        b(dx - 0.012, y + 0.025, z - 0.012, dx + 0.012, y + 0.125, z + 0.012, wall);
+      }
+    }
+    s.round(0.14, 0, 0.15, 0.15, 0.875, 1, roof);
+  },
+  brandenburg(b, g, p, wall, roof) {
+    for (let i = 0; i < 6; i++) for (const z of [-0.16, 0.16]) {
+      const x = -0.32 + i * 0.128;
+      b(x - 0.03, 0, z - 0.03, x + 0.03, 0.65, z + 0.03, wall);
+    }
+    b(-0.39, 0.65, -0.24, 0.39, 0.82, 0.24, wall);
+    b(-0.4, 0.82, -0.25, 0.4, 0.86, 0.25, roof);
+    b(-0.12, 0.86, -0.08, 0.12, 0.91, 0.08, roof);
+    for (const x of [-0.09, -0.03, 0.03, 0.09]) b(x - 0.02, 0.91, -0.04, x + 0.02, 1, 0.04, roof);
+  },
+  "space-needle"(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      s.beam(Math.cos(a) * 0.2, Math.sin(a) * 0.2, Math.cos(a) * 0.055, Math.sin(a) * 0.055, 0, 0.68, 0.02, wall);
+    }
+    s.round(0, 0, 0.09, 0.32, 0.65, 0.72, roof);
+    s.round(0, 0, 0.32, 0.28, 0.72, 0.79, glass);
+    s.round(0, 0, 0.33, 0.06, 0.79, 0.9, roof);
+    b(-0.01, 0.9, -0.01, 0.01, 1, 0.01, roof);
+  },
+  "burj-khalifa"(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 7; i++) {
+      const r = 0.28 - i * 0.035, y = i * 0.12;
+      for (let wing = 0; wing < 3; wing++) {
+        const a = wing * Math.PI * 2 / 3, x = Math.cos(a) * r * 0.5, z = Math.sin(a) * r * 0.5;
+        s.round(x, z, r * 0.65, r * 0.65, y, y + 0.12, wall, 8);
+        s.round(x, z, r * 0.67, r * 0.67, y + 0.08, y + 0.095, glass, 8);
+      }
+    }
+    p(0, 0, 0.035, 0.84, 0.95, roof);
+    b(-0.009, 0.94, -0.009, 0.009, 1, 0.009, roof);
   },
 };
 
@@ -105,7 +219,27 @@ function architecture(ctx, e, lot, y0, y1, t0) {
     (...args) => box(sink, ...args, t0),
     (...args) => gable(sink, ...args, t0),
     (...args) => pyramid(sink, ...args, t0),
-    ...(e.state === "draft" ? cols.map(() => c(mix(T.line, T.fg, 0.4))) : cols));
+    ...(e.state === "draft" ? cols.map(() => c(mix(T.line, T.fg, 0.4))) : cols),
+    {
+      round: (x, z, r0, r1, a, b, col, n) => frustum(sink, x, z, r0, r1, a, b, col, t0, n),
+      ring(outer, inner, y0, y1, col) {
+        frustum(sink, 0, 0, outer, outer, y0, y1, col, t0, 20, false);
+        for (let i = 0; i < 20; i++) {
+          const a = i * Math.PI / 10, b = (i + 1) * Math.PI / 10;
+          const point = (r, angle) => [r * Math.cos(angle), y1, r * Math.sin(angle)];
+          quad(sink, point(outer, a), point(outer, b), point(inner, b), point(inner, a), col, t0);
+        }
+      },
+      dome: (...args) => dome(sink, ...args, t0),
+      beam: (...args) => beam(sink, ...args, t0),
+      sail(a, b, peak, d, e, col) {
+        const center = [(a[0] + b[0]) / 2, a[1], (a[2] + d[2]) / 2];
+        tri(sink, a, b, peak, col, t0, center);
+        tri(sink, d, e, peak, col, t0, center);
+        tri(sink, a, d, peak, col, t0, center);
+        tri(sink, b, e, peak, col, t0, center);
+      },
+    });
 }
 
 module.exports = { architecture, PREFABS };

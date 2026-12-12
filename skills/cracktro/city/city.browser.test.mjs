@@ -130,19 +130,21 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.ok(fallback.buttons > 10, "building list stays navigable without WebGL");
     assert.equal(fallback.removed, true);
 
-    const architecture = await evaluate(`(() => {
+    const architecture = await evaluate(`(async () => {
       const div = document.createElement("div"); div.style.cssText = "width:800px;height:600px"; document.body.append(div);
       const data = { features: [{ id: "f" }], pulls: [
         { id: "base", feature: "f", state: "draft" },
         { id: "upper", feature: "f", state: "open", review: "approved", checks: "success" },
-        ...Array.from({ length: 14 }, (_, i) => ({ id: "gallery-" + i, state: "merged", size: 80 }))
+        ...Array.from({ length: 100 }, (_, i) => ({ id: "gallery-" + i, state: "merged", size: 80 }))
       ] };
       const v = CracktroCity.view(div, data);
+      await frames2();
       const conflict = v.el.querySelector('[data-id="upper"]');
       conflict.focus();
       const out = { hallButton: !!v.el.querySelector('[data-id="branch"]'), conflict: conflict.textContent,
-        tooltip: v.el.querySelector(".ccity-tooltip").textContent,
-        descriptions: [...v.el.querySelectorAll(".ccity-sr button")].map(b => b.textContent).join(" ") };
+        tooltip: v.el.querySelector(".ccity-tip").textContent,
+        descriptions: [...v.el.querySelectorAll(".ccity-sr button")].map(b => b.textContent).join(" "),
+        rendered: v.stats() };
       v.destroy();
       const empty = CracktroCity.view(div, { branch: { name: "main" } });
       const at = empty.locate("branch");
@@ -155,9 +157,12 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.equal(architecture.hallButton, false, "the default branch is not a building in the navigation list");
     assert.equal(architecture.plazaPick, null, "the invisible routing anchor cannot be picked as a building");
     assert.equal(architecture.emptyButtons, 0);
+    assert.equal(architecture.rendered.renderer, "webgl");
+    assert.ok(architecture.rendered.triangles > 10000, "the full architectural gallery renders geometry");
     assert.match(architecture.conflict, /merge conflict/);
     assert.match(architecture.tooltip, /merge the constructions below first/);
-    for (const label of ["Gabled house", "Setback high-rise", "Stadium", "Step pyramid", "Pagoda", "Clock tower", "Triumphal arch"]) {
+    for (const label of ["Gabled house", "Setback high-rise", "Stadium", "Warehouse", "Apartment block", "Eiffel Tower", "Big Ben",
+      "Taj Mahal", "Colosseum", "Sydney Opera House", "Great Pyramid of Giza", "Leaning Tower of Pisa", "Brandenburg Gate", "Space Needle", "Burj Khalifa"]) {
       assert.ok(architecture.descriptions.includes(label), `${label} is accessible in the building list`);
     }
 

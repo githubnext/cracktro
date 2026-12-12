@@ -134,7 +134,9 @@ test("the PR architecture library gives every identity a stable, bounded constru
     }
     return { e, solid: solid.view(), lines: lines.view() };
   };
-  const ids = Array.from({ length: 60 }, (_, i) => `pr-${i}`);
+  assert.equal(ARCHITECTURES.filter(a => a.group === "basic").length, 5);
+  assert.equal(ARCHITECTURES.filter(a => a.group === "landmark").length, 10);
+  const ids = Array.from({ length: 120 }, (_, i) => `pr-${i}`);
   assert.deepEqual(new Set(ids.map(id => architectureOf({ id }).id)), new Set(ARCHITECTURES.map(a => a.id)));
   const signatures = new Set();
   for (const id of ids) {
