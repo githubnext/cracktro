@@ -11,9 +11,10 @@ const { createWorld } = require("./world.js");
 const { track, untrack } = require("./debug.js");
 const { resolveRef, linkOf } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
-const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
+const { STRIDE, buffer, tri, box, flat, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
+const { drawFreeLot } = require("./render/lots.js");
 const { architectureOf } = require("./architecture.js");
 const { createEditor, AGENT } = require("./editor.js");
 const { createDrafts, liveProfile } = require("./live-table.js");
@@ -506,8 +507,10 @@ function view(container, input, options = {}) {
     const dash = c(mix(T.road, T.fg, 0.35));
     for (let k = minBx; k <= maxBx + 1; k++) for (let z = e.z0; z < e.z1; z += 0.5) if (Math.abs(((z - roadAt(0)) % PITCH + PITCH) % PITCH) > 0.6) flat(staticSolid, roadAt(k) - 0.025, z, roadAt(k) + 0.025, z + 0.22, 0.004, dash, ALWAYS);
     for (let k = minBz; k <= maxBz + 1; k++) for (let x = e.x0; x < e.x1; x += 0.5) if (Math.abs(((x - roadAt(0)) % PITCH + PITCH) % PITCH) > 0.6) flat(staticSolid, x, roadAt(k) - 0.025, x + 0.22, roadAt(k) + 0.025, 0.004, dash, ALWAYS);
-    // Parks: every free lot in the map gets trees, so the city reads as a planned grid. Map terrain blocks are
-    // never built on: water and plazas fill the whole block, while park blocks are always wooded.
+    // Parks: every free lot in the map gets a lawn, trees, a pond, a garden or a parking lot, so the city reads as a
+    // planned grid. Map terrain blocks are never built on: water and plazas fill the whole block, while park blocks
+    // are always wooded.
+    const lotCtx = { T, solid: staticSolid, c, born: ALWAYS };
     const ground = { water: c(mix(T.info, T.ground, 0.6)), plaza: c(mix(T.road, T.fg, 0.12)) };
     for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) {
       const block = plan.blocks.get(keyOf(bx, bz)), terrain = plan.terrain.get(keyOf(bx, bz));
@@ -515,14 +518,10 @@ function view(container, input, options = {}) {
       if (ground[terrain]) { flat(staticSolid, PITCH * bx - 1, PITCH * bz - 1, PITCH * bx + 1, PITCH * bz + 1, 0.003, ground[terrain], ALWAYS); continue; }
       for (let slot = 0; slot < 4; slot++) {
         if (block?.slots[slot]) continue;
-        const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5, r = terrain === "park" ? 0.5 : hash(`${bx},${bz},${slot}`);
-        flat(staticSolid, x - 0.48, z - 0.48, x + 0.48, z + 0.48, 0.003, c(T.park), ALWAYS);
-        const trees = r < 0.35 ? 1 : r < 0.8 ? 2 : 0;
-        for (let i = 0; i < trees; i++) {
-          const tx = x + (hash(`${r}${i}x`) - 0.5) * 0.5, tz = z + (hash(`${r}${i}z`) - 0.5) * 0.5, s = 0.14 + hash(`${r}${i}s`) * 0.08;
-          box(staticSolid, tx - 0.03, 0, tz - 0.03, tx + 0.03, 0.1, tz + 0.03, c(mix(T.building, T.bg, 0.3)), ALWAYS);
-          pyramid(staticSolid, tx, tz, s, 0.08, 0.08 + s * 2.8, c(mix(T.park, T.ok, T.light ? 0.3 : 0.24)), ALWAYS);
-        }
+        const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5;
+        if (terrain === "park") drawFreeLot(lotCtx, x, z, 0.5, "trees");
+        // The slot leads the key: the hash mixes early characters further, so a block's lots differ.
+        else drawFreeLot(lotCtx, x, z, hash(`${slot}:${bx},${bz}`));
       }
     }
     const still = reducedMotion();

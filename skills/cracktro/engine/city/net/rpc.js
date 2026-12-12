@@ -75,10 +75,23 @@ function serve(endpoint, methods) {
     if (msg.t > 0) call.timer = setTimeout(() => end(id, { code: Code.DEADLINE_EXCEEDED, message: `deadline of ${msg.t}ms exceeded` }), msg.t);
     const m = Object.prototype.hasOwnProperty.call(methods, msg.m) ? methods[msg.m] : null;
     if (!m) return end(id, { code: Code.UNIMPLEMENTED, message: `unknown method ${msg.m}` });
-    const ctx = { id, onCancel: fn => call.cancel.push(fn) };
+    const ctx = { id, onCancel(fn) {
+      // A synchronous endpoint may cancel while the handler is sending its initial snapshot.
+      if (calls.get(id) === call) call.cancel.push(fn);
+      else fn({ code: Code.CANCELLED, message: "call already ended" });
+    } };
     if (m.stream) {
       call.stream = ctx.stream = {
-        send(value) { if (!calls.has(id)) return false; post({ k: "msg", id, p: value }); return true; },
+        send(value) {
+          if (calls.get(id) !== call) return false;
+          try { post({ k: "msg", id, p: value }); }
+          catch (err) {
+            // A broken transport cannot carry trailers. Release the stream and its deadline locally.
+            if (calls.get(id) === call) end(id, { code: Code.UNAVAILABLE, message: "stream delivery failed" }, undefined, false);
+            throw err;
+          }
+          return true;
+        },
         end(status = OK) { end(id, status); },
         onAck: null,
       };
