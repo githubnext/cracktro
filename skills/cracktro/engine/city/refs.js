@@ -57,4 +57,24 @@ function refOf(e, repo) {
   return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}${e.kind === "dependency" ? "alert" : "run"} ${e.number}`;
 }
 
-module.exports = { REPO, parseRef, resolveRef, urlOf, refOf };
+/**
+ * Where an item of a normalized model leads on GitHub: { url, text, title, exact }, or null when the city has no
+ * linked repository and the item no URL of its own. exact items open their own page (url, "#12" text); the rest fall
+ * back to the closest GitHub page: a search for the title (issues, pull requests and features without a number), the
+ * Actions tab (runs and agentic workflows without a run id) or the repository (people).
+ */
+function linkOf(model, e) {
+  if (!e) return null;
+  if (e.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), title: e.ref || e.label, exact: true };
+  const repo = e.repo || model.repo;
+  if (!model.host || !repo) return null;
+  const base = `${model.host}/${repo}`;
+  if (e.kind === "issue" || e.kind === "pull" || e.kind === "feature") {
+    const q = `repo:${repo} ${e.kind === "issue" ? "is:issue " : e.kind === "pull" ? "is:pr " : ""}"${e.label.replace(/"/g, "")}"`;
+    return { url: `${model.host}/search?type=issues&q=${encodeURIComponent(q)}`, text: "Search", title: `a search for \u201C${e.label}\u201D in ${repo}`, exact: false };
+  }
+  if (e.kind === "run" || e.kind === "agent") return { url: `${base}/actions`, text: "Actions", title: `the ${repo} Actions tab`, exact: false };
+  return { url: base, text: repo, title: repo, exact: false };
+}
+
+module.exports = { REPO, parseRef, resolveRef, urlOf, refOf, linkOf };

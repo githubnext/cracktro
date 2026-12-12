@@ -8,7 +8,7 @@ const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
 const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
-const { resolveRef } = require("./refs.js");
+const { resolveRef, linkOf } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
@@ -37,6 +37,8 @@ const RUN_BLOCKED = { trigger: "This workflow has no workflow_dispatch trigger, 
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
+  // The modifier that opens a link in a new tab here, as the browser names it.
+  const MOD = /mac|iphone|ipad|ipod/i.test(win.navigator?.userAgentData?.platform || win.navigator?.platform || "") ? "\u2318" : "Ctrl";
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
   // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
   if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
@@ -58,6 +60,10 @@ function view(container, input, options = {}) {
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
   const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
+  // The map is a link to the item under the mouse, so Ctrl-, Cmd-, Shift- and middle-clicks, the context menu and the status
+  // bar do what the browser does for any link. It has an href only while the mouse is over an item that leads to GitHub,
+  // and a plain click never follows it: that selects the item instead.
+  const cover = h("a", { class: "ccity-cover", target: "_blank", rel: "noopener noreferrer", draggable: false, tabIndex: -1 }, canvas);
   const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
   const title = h("div", { class: "ccity-title" });
   const stats = h("div", { class: "ccity-stats", role: "list", "aria-label": "Repository vital signs" });
@@ -88,8 +94,9 @@ function view(container, input, options = {}) {
   const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
   const table = profile => createEditor({
-    h, world, octicon, readOnly: !!live && !drafts, link: e => (links && e?.url) || "", tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    h, world, octicon, readOnly: !!live && !drafts, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
+    link: e => itemLink(e),
     // A draft edit leaves the world as it is, so only the table itself shows it.
     onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
@@ -206,7 +213,7 @@ function view(container, input, options = {}) {
   const pickFilter = h("input", { type: "search", class: "ccity-pick-filter", placeholder: "Filter", "aria-label": "Filter the list", autocomplete: "off" });
   const pickItems = h("div", { class: "ccity-pick-items" });
   const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
-  const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu, pickMenu,
+  const map = h("div", { class: "ccity-map" }, cover, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
@@ -980,20 +987,28 @@ function view(container, input, options = {}) {
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
-    if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
+    const gh = links ? linkOf(model, e) : null;
+    if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
+    // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
+    const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
     tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
-      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
+      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+      ...(gh ? [h("small", { class: "ccity-tip-gh" }, `\u2197 ${short(where, 48)} \u00B7 ${MOD}-click${selected === e.id ? " or O" : ", or select then O,"} opens it on GitHub`)] : []));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
     const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
     tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
     tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
   }
+  // Every item leads back to GitHub: its own page, else the closest one (see linkOf).
+  function itemLink(e) {
+    const t = links && linkOf(model, e);
+    return t ? { ...t, hint: t.exact ? `Open ${e.ref || describe(e)} on GitHub (O)` : `Open ${t.title} on GitHub (O)` } : null;
+  }
   function linkTarget() {
     const e = selected && model.byId.get(selected);
     if (!links) return null;
-    if (e?.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), hint: `Open ${e.ref || describe(e)} on GitHub (O)` };
-    return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
+    return itemLink(e) || (model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null);
   }
   function refreshLink() {
     const e = selected && model.byId.get(selected);
@@ -1011,10 +1026,14 @@ function view(container, input, options = {}) {
     if (!t) { ghLink.removeAttribute("href"); return; }
     ghLink.href = t.url; ghLink.textContent = `${t.text} \u2197`; ghLink.title = t.hint; ghLink.setAttribute("aria-label", t.hint);
   }
+  function coverOn(id) {
+    const e = id && model.byId.get(id), t = e && itemLink(e);
+    if (t) cover.href = t.url; else cover.removeAttribute("href");
+  }
   function openSelected() {
-    const e = selected && model.byId.get(selected);
-    if (!links || !e?.url) return false;
-    win.open(e.url, "_blank", "noopener,noreferrer");
+    const t = selected && itemLink(model.byId.get(selected));
+    if (!t) return false;
+    win.open(t.url, "_blank", "noopener,noreferrer");
     return true;
   }
   function select(id, center = false) {
@@ -1056,13 +1075,15 @@ function view(container, input, options = {}) {
   };
   on(canvas, "pointerdown", e => {
     canvas.focus({ preventScroll: true });
-    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, position(e)); moved = false; rebase();
+    const p = position(e);
+    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, p); moved = false; rebase();
+    coverOn(e.pointerType === "touch" ? null : pick(p.x, p.y));
   });
   on(canvas, "pointermove", e => {
     const p = position(e);
     if (!pointers.has(e.pointerId)) {
       const id = pick(p.x, p.y);
-      if (e.pointerType !== "touch") showTooltip(id, { x: e.clientX, y: e.clientY });
+      if (e.pointerType !== "touch") { showTooltip(id, { x: e.clientX, y: e.clientY }); coverOn(id); }
       if (hovered !== id) { hovered = id; schedule(); }
       hoverOn(id ? null : freeLot(p.x, p.y));
       return;
@@ -1079,12 +1100,16 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    // A modified or middle click on a linked item is the browser's: the cover link opens it (see the click handler below).
+    if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || e.shiftKey)))) return;
     if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
     if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
-  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } hoverOn(null); });
+  on(cover, "click", e => { if (moved || !(e.ctrlKey || e.metaKey || e.shiftKey)) e.preventDefault(); });
+  on(cover, "auxclick", e => { if (moved || e.button !== 1) e.preventDefault(); });
+  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") { hideTooltip(); coverOn(null); } if (hovered) { hovered = null; schedule(); } hoverOn(null); });
   on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
   on(canvas, "wheel", e => { e.preventDefault(); const p = position(e); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0025), p.x, p.y); }, { passive: false });
   const button = (text, hint, action) => { const b = h("button", { type: "button", title: hint, "aria-label": hint }, text); on(b, "click", action); bar.appendChild(b); return b; };
