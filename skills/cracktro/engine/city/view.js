@@ -679,7 +679,7 @@ function view(container, input, options = {}) {
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
       row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Feature: architectural constructions stacked on supporting platforms in dependency order"),
-      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: 5 basic structures and 10 famous landmarks (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
+      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: a basic structure or famous landmark (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.fail]], "Health: a shoddy floor's walls redden, its windows go dark and it cracks"),

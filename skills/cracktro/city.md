@@ -55,11 +55,12 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
 
 #### Features and floors
 
-A PR's id deterministically chooses a design from a 15-model low-poly library.
+A PR's id deterministically chooses a design from a 17-model low-poly library.
 The five basic structures are a gabled house, setback high-rise, stadium,
-warehouse and apartment block. The ten famous-landmark models are the Eiffel
+warehouse and apartment block. The twelve famous-landmark models are the Eiffel
 Tower, Big Ben, Taj Mahal, Colosseum, Sydney Opera House, Great Pyramid of Giza,
-Leaning Tower of Pisa, Brandenburg Gate, Space Needle and Burj Khalifa.
+Leaning Tower of Pisa, Brandenburg Gate, Space Needle, Burj Khalifa, Atomium
+and Seattle Central Library.
 Seeded finishes, proportions and orientations distinguish individual PRs.
 Reviews, checks and merges do not change their designs. Changed-line counts
 modestly increase their height. The building list and tooltip name each model.

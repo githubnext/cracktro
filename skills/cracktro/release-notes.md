@@ -29,7 +29,7 @@ Each entry should tell an upgrading agent:
 ### City PRs are architectural constructions in dependency order
 
 **What broke and who is affected:** City PRs now use a seeded library of houses,
-high-rises, stadiums and ten famous landmarks (15 models total), including when stacked
+high-rises, stadiums and twelve famous landmarks (17 models total), including when stacked
 on features. Feature PRs keep their order in `pulls[]`; they no longer sort by
 merged/open/draft state. An earlier draft therefore blocks an approved open PR
 above it instead of moving out of its way. `stack.conflict` identifies this

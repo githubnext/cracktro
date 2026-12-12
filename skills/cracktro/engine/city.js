@@ -51,6 +51,8 @@ const ARCHITECTURES = [
   { id: "brandenburg", label: "Brandenburg Gate", group: "landmark", height: 0.8 },
   { id: "space-needle", label: "Space Needle", group: "landmark", height: 1.25 },
   { id: "burj-khalifa", label: "Burj Khalifa", group: "landmark", height: 1.5 },
+  { id: "atomium", label: "Atomium", group: "landmark", height: 1.14 },
+  { id: "seattle-central-library", label: "Seattle Central Library", group: "landmark", height: 0.9 },
 ];
 
 // Identity, not state or array position, chooses the design: reviews and merges never replace a building.
@@ -2832,8 +2834,9 @@ function frustum(sink, x, z, r0, r1, y0, y1, col, t0, segments = 16, cap = true)
   for (let i = 0; i < segments; i++) {
     const a = i * Math.PI * 2 / segments, b = (i + 1) * Math.PI * 2 / segments;
     const point = (r, y, angle) => [x + r * Math.cos(angle), y, z + r * Math.sin(angle)];
-    quad(sink, point(r0, y0, a), point(r0, y0, b), point(r1, y1, b), point(r1, y1, a), col, t0, center);
-    if (cap) tri(sink, [x, y1, z], point(r1, y1, a), point(r1, y1, b), col, t0);
+    if (r0) tri(sink, point(r0, y0, a), point(r0, y0, b), point(r1, y1, b), col, t0, center);
+    if (r1) tri(sink, point(r0, y0, a), point(r1, y1, b), point(r1, y1, a), col, t0, center);
+    if (cap && r1) tri(sink, [x, y1, z], point(r1, y1, a), point(r1, y1, b), col, t0);
   }
 }
 
@@ -2842,6 +2845,40 @@ function dome(sink, x, z, r, y0, y1, col, t0) {
     const a = i / 5 * Math.PI / 2, b = (i + 1) / 5 * Math.PI / 2;
     frustum(sink, x, z, r * Math.cos(a), r * Math.cos(b), y0 + (y1 - y0) * Math.sin(a), y0 + (y1 - y0) * Math.sin(b), col, t0);
   }
+}
+
+function sphere(sink, x, y, z, radius, col, t0) {
+  const bands = 6;
+  for (let i = 0; i < bands; i++) {
+    const a = i * Math.PI / bands, b = (i + 1) * Math.PI / bands;
+    frustum(sink, x, z, i ? radius * Math.sin(a) : 0, i < bands - 1 ? radius * Math.sin(b) : 0,
+      y - radius * Math.cos(a), y - radius * Math.cos(b), col, t0, 10, false);
+  }
+}
+
+function foldedGlass(sink, slices, wall, roof, glass, t0) {
+  const corners = ([y, x, z, w, d]) => [[x - w, y, z - d], [x + w, y, z - d], [x + w, y, z + d], [x - w, y, z + d]];
+  const pane = mix(wall, glass, 0.38), grid = mix(roof, glass, 0.28);
+  const ring = slices.map(corners);
+  for (let j = 1; j < ring.length; j++) for (let i = 0; i < 4; i++) {
+    const k = (i + 1) % 4, a = ring[j - 1][i], b = ring[j - 1][k], c = ring[j][k], d = ring[j][i];
+    const center = slices[j], outward = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0]][i];
+    quad(sink, a, b, c, d, pane, t0, [center[1], center[0], center[2]]);
+    const point = (u, v) => a.map((n, axis) => (1 - v) * (n + (b[axis] - n) * u)
+      + v * (d[axis] + (c[axis] - d[axis]) * u) + outward[axis] * 0.0015);
+    const slope = (c[1] - a[1]) * 1.4;
+    for (const flip of [false, true]) for (let offset = -1; offset <= 1; offset += 0.16) {
+      const v0 = Math.max(0, -offset / slope), v1 = Math.min(1, (1 - offset) / slope);
+      if (v0 >= v1) continue;
+      const u = (v, width) => {
+        const x = Math.max(0, Math.min(1, offset + slope * v + width));
+        return flip ? 1 - x : x;
+      };
+      quad(sink, point(u(v0, -0.006), v0), point(u(v0, 0.006), v0), point(u(v1, 0.006), v1), point(u(v1, -0.006), v1),
+        grid, t0, [center[1], center[0], center[2]]);
+    }
+  }
+  quad(sink, ...ring.at(-1), roof, t0);
 }
 
 function beam(sink, x0, z0, x1, z1, y0, y1, r, col, t0) {
@@ -3015,6 +3052,34 @@ const PREFABS = {
     p(0, 0, 0.035, 0.84, 0.95, roof);
     b(-0.009, 0.94, -0.009, 0.009, 1, 0.009, roof);
   },
+  atomium(b, g, p, wall, roof, glass, s) {
+    const corners = Array.from({ length: 8 }, (_, i) => {
+      const [x, y, z] = [1, 2, 4].map(bit => i & bit ? 1 : -1);
+      return [(x - y) * 0.128, 0.56 + (x + y + z) * 0.117, (x + y - 2 * z) * 0.073];
+    });
+    const hub = [0, 0.56, 0], radius = 0.089;
+    s.round(0, 0, 0.15, 0.12, 0, 0.07, roof, 10);
+    s.round(0, 0, 0.065, 0.045, 0.07, 0.18, wall, 10);
+    const link = ([ax, ay, az], [bx, by, bz]) => s.beam(ax, az, bx, bz, ay, by, 0.018, wall);
+    // The cube's twelve edges and eight spokes surround the center atom.
+    corners.forEach((corner, i) => {
+      for (const bit of [1, 2, 4]) if (!(i & bit)) link(corner, corners[i | bit]);
+      link(corner, hub);
+      s.sphere(...corner, radius, roof);
+    });
+    s.sphere(...hub, radius, glass);
+  },
+  "seattle-central-library"(b, g, p, wall, roof, glass, s) {
+    b(-0.36, 0, -0.3, 0.36, 0.08, 0.3, wall);
+    // Height, plan center, half width and half depth at each crease of the glass shell.
+    s.foldedGlass([
+      [0.08, -0.04, 0.02, 0.27, 0.23],
+      [0.31, 0.055, 0.02, 0.29, 0.245],
+      [0.52, -0.04, 0, 0.345, 0.3],
+      [0.73, 0.035, -0.035, 0.355, 0.3],
+      [1, -0.07, -0.07, 0.255, 0.205],
+    ], wall, roof, glass);
+  },
 };
 
 function architecture(ctx, e, lot, y0, y1, t0) {
@@ -3054,6 +3119,8 @@ function architecture(ctx, e, lot, y0, y1, t0) {
       },
       dome: (...args) => dome(sink, ...args, t0),
       beam: (...args) => beam(sink, ...args, t0),
+      sphere: (...args) => sphere(sink, ...args, t0),
+      foldedGlass: (...args) => foldedGlass(sink, ...args, t0),
       sail(a, b, peak, d, e, col) {
         const center = [(a[0] + b[0]) / 2, a[1], (a[2] + d[2]) / 2];
         tri(sink, a, b, peak, col, t0, center);
@@ -4772,7 +4839,7 @@ function view(container, input, options = {}) {
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
       row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Feature: architectural constructions stacked on supporting platforms in dependency order"),
-      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: 5 basic structures and 10 famous landmarks (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
+      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: a basic structure or famous landmark (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.fail]], "Health: a shoddy floor's walls redden, its windows go dark and it cracks"),

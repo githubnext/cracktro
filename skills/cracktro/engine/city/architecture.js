@@ -18,6 +18,8 @@ const ARCHITECTURES = [
   { id: "brandenburg", label: "Brandenburg Gate", group: "landmark", height: 0.8 },
   { id: "space-needle", label: "Space Needle", group: "landmark", height: 1.25 },
   { id: "burj-khalifa", label: "Burj Khalifa", group: "landmark", height: 1.5 },
+  { id: "atomium", label: "Atomium", group: "landmark", height: 1.14 },
+  { id: "seattle-central-library", label: "Seattle Central Library", group: "landmark", height: 0.9 },
 ];
 
 // Identity, not state or array position, chooses the design: reviews and merges never replace a building.
