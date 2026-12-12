@@ -5726,6 +5726,17 @@ const CSS = `
 .ccity-tip[hidden]{display:none}.ccity-tip strong{display:block;font-size:14px}.ccity-tip p{margin:2px 0 8px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity-tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.ccity-tip dt{color:var(--_cc-muted)}.ccity-tip dd{margin:0;text-align:right;font-weight:600}
 .ccity-tip-gh{display:block;margin-top:8px;padding-top:6px;border-top:1px solid var(--_cc-line);font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--_cc-accent)}
+.ccity-details{width:min(520px,92vw);max-height:85dvh;margin:auto;padding:18px 24px 24px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;user-select:text;border:1px solid var(--_cc-line);border-radius:16px;background:var(--_cc-bg);color:var(--_cc-fg);box-shadow:0 16px 64px #0006;font:14px/1.55 var(--sans,system-ui,sans-serif)}
+.ccity-details::backdrop{background:#01040980;backdrop-filter:blur(3px)}
+.ccity-details-bar{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--_cc-muted)}
+.ccity-details-bar [role=status]{margin-left:auto;font-size:12px}
+.ccity-details button{display:inline-grid;place-items:center;vertical-align:middle;padding:0;border:0;border-radius:6px;background:transparent;color:var(--_cc-muted)}
+.ccity-details button .ccity-oct{margin:0;width:17px;height:17px}
+.ccity-details h2{margin:8px 0 16px;font:600 22px/1.35 var(--sans,system-ui,sans-serif);letter-spacing:-.02em;color:inherit}
+.ccity-details h2 a{text-decoration:none}.ccity-details h2 a:hover{text-decoration:underline}
+.ccity-details p{white-space:pre-wrap;margin:0 0 18px}
+.ccity-details dl{margin:0;padding-top:16px;border-top:1px solid var(--_cc-line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px 16px}
+.ccity-details dt{color:var(--_cc-muted)}.ccity-details dd{margin:0;font-weight:500}
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
@@ -7158,8 +7169,9 @@ const RUN_BLOCKED = { trigger: "This workflow has no workflow_dispatch trigger, 
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
-  // The modifier that opens a link in a new tab here, as the browser names it.
+  // macOS reserves Control-click for the context menu.
   const MOD = /mac|iphone|ipad|ipod/i.test(win.navigator?.userAgentData?.platform || win.navigator?.platform || "") ? "\u2318" : "Ctrl";
+  const inspecting = e => e.ctrlKey || (MOD === "\u2318" && e.metaKey);
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
   // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
   if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
@@ -7181,9 +7193,7 @@ function view(container, input, options = {}) {
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
   const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
-  // The map is a link to the item under the mouse, so Ctrl-, Cmd-, Shift- and middle-clicks, the context menu and the status
-  // bar do what the browser does for any link. It has an href only while the mouse is over an item that leads to GitHub,
-  // and a plain click never follows it: that selects the item instead.
+  // Keep native Shift-click, middle-click and context menus; plain clicks select and Ctrl/Cmd-click inspects.
   const cover = h("a", { class: "ccity-cover", target: "_blank", rel: "noopener noreferrer", draggable: false, tabIndex: -1 }, canvas);
   const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
   const title = h("div", { class: "ccity-title" });
@@ -7195,6 +7205,7 @@ function view(container, input, options = {}) {
   const legend = h("details", { class: "ccity-legend" });
   const ticker = h("div", { class: "ccity-ticker", hidden: true });
   const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
+  const details = h("dialog", { class: "ccity-details", "aria-labelledby": `${tooltip.id}-title`, closedby: "any" });
   const list = h("div", { class: "ccity-sr", role: "group", "aria-label": "Buildings" });
   const info = h("div", { class: "ccity-info", role: "status", "aria-live": "polite" });
   const SVG = "http://www.w3.org/2000/svg";
@@ -7337,7 +7348,7 @@ function view(container, input, options = {}) {
   const map = h("div", { class: "ccity-map" }, cover, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
-  const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
+  const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info, details);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
   container.append(host, themeProbe);
@@ -8067,7 +8078,7 @@ function view(container, input, options = {}) {
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => { select(e.id, true); edit(e); });
+        b.addEventListener("click", event => { if (inspecting(event)) showDetails(e); else { select(e.id, true); edit(e); } });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -8088,11 +8099,7 @@ function view(container, input, options = {}) {
   }
   function announceText(text) { info.textContent = text; }
   function hideTooltip() { tooltip.hidden = true; tooltipTarget?.removeAttribute("aria-describedby"); tooltipTarget = null; }
-  function showTooltip(id, point, target = canvas) {
-    const e = id && model.byId.get(id);
-    if (!e) { hideTooltip(); return; }
-    if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
-    tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
+  function itemFields(e) {
     const fields = [];
     if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
@@ -8145,13 +8152,44 @@ function view(container, input, options = {}) {
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
+    return fields;
+  }
+  const fieldList = fields => h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  function showDetails(e) {
+    hideTooltip();
+    const gh = itemLink(e), ref = e.ref || e.id;
+    const id = gh ? h("a", { href: gh.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${gh.title} on GitHub`, style: { color: hex((theme || readTheme()).info) } }, ref) : h("span", {}, ref);
+    const action = gh ? "Copy GitHub link" : "Copy item ID";
+    const copy = h("button", { type: "button", title: action, "aria-label": action }, octicon("copy", "currentColor"));
+    const status = h("span", { role: "status" });
+    copy.addEventListener("click", () => {
+      const done = ok => { status.textContent = ok ? "Copied!" : "Could not copy"; };
+      if (win.navigator.clipboard?.writeText) win.navigator.clipboard.writeText(gh ? gh.url : ref).then(() => done(true), () => done(false));
+      else done(false);
+    });
+    const close = h("button", { type: "button", title: "Close", "aria-label": "Close" }, octicon("x", "currentColor"));
+    close.addEventListener("click", () => details.close());
+    details.replaceChildren(
+      h("div", { class: "ccity-details-bar" }, pickIcon(e), KIND_NAMES[e.kind], status, close),
+      h("h2", { id: `${tooltip.id}-title` }, e.label === ref ? "" : `${e.label} `, id, copy),
+      ...(e.workflow?.prompt ? [h("p", {}, e.workflow.prompt)] : []),
+      fieldList(itemFields(e)));
+    details.showModal();
+    details.scrollTop = 0;
+  }
+  function showTooltip(id, point, target = canvas) {
+    const e = id && model.byId.get(id);
+    if (!e) { hideTooltip(); return; }
+    if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
+    tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
+    const fields = itemFields(e);
     const gh = links ? linkOf(model, e) : null;
     if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
     // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
     const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
     tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
-      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
-      ...(gh ? [h("small", { class: "ccity-tip-gh" }, `\u2197 ${short(where, 48)} \u00B7 ${MOD}-click${selected === e.id ? " or O" : ", or select then O,"} opens it on GitHub`)] : []));
+      fieldList(fields),
+      h("small", { class: "ccity-tip-gh" }, `${MOD}-click for details${gh ? ` \u00B7 ${selected === e.id ? "O" : "Select then O"} \u2197 ${short(where, 48)}` : ""}`));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
     const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
@@ -8285,14 +8323,19 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    // A modified or middle click on a linked item is the browser's: the cover link opens it (see the click handler below).
-    if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || e.shiftKey)))) return;
+    if (activate && !moved && e.button === 0 && inspecting(e) && e.pointerType !== "touch") return;
+    if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.metaKey || e.shiftKey)))) return;
     if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
     if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); if (hit) focus(hit.id); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
-  on(cover, "click", e => { if (moved || !(e.ctrlKey || e.metaKey || e.shiftKey)) e.preventDefault(); });
+  on(cover, "click", e => {
+    if (moved || inspecting(e) || !(e.metaKey || e.shiftKey)) e.preventDefault();
+    if (moved || !inspecting(e) || e.pointerType === "touch") return;
+    const p = position(e), item = model.byId.get(pick(p.x, p.y));
+    if (item) showDetails(item);
+  });
   on(cover, "auxclick", e => { if (moved || e.button !== 1) e.preventDefault(); });
   on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") { hideTooltip(); coverOn(null); } if (hovered) { hovered = null; schedule(); } hoverOn(null); });
   on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
@@ -8399,7 +8442,7 @@ function view(container, input, options = {}) {
     pickItems.replaceChildren(...shown.map(e => {
       const b = h("button", { type: "button", class: "ccity-build-item", "data-id": e.id, "aria-pressed": String(e.id === selected), title: describe(e) },
         pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.state)]));
-      b.addEventListener("click", () => choosePick(e.id));
+      b.addEventListener("click", event => inspecting(event) ? showDetails(e) : choosePick(e.id));
       return b;
     }), ...(shown.length ? [] : [h("p", { class: "ccity-pick-empty" }, "No matches")]));
     if (focused) [...pickItems.querySelectorAll("button")].find(b => b.dataset.id === focused)?.focus({ preventScroll: true });
@@ -8545,6 +8588,7 @@ function view(container, input, options = {}) {
   on(realNo, "click", () => answerReal(false));
   on(host, "keydown", e => {
     e.stopPropagation();
+    if (details.open) return;
     if (!realBox.hidden) {
       // "It's for real!" stays until answered: Escape cancels, Tab moves between its two buttons, nothing else runs.
       if (e.key === "Escape") { e.preventDefault(); answerReal(false); }
