@@ -9,7 +9,7 @@
 const PREFIX = "/.cracktro/city/api/";
 const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 const KEY = "cracktro.city.real", OK = "cracktro.city.real.ok";
-const ACTIONS = ["issue.create", "issue.edit", "workflow.dispatch", "pull.merge"];
+const ACTIONS = ["issue.create", "issue.edit", "workflow.dispatch", "workflow.edit", "pull.merge"];
 const root = globalThis;
 // Logs through debug.js once the runtime loaded it (see debug.md); until then, and without ?debug, logging is a no-op.
 let logger = null;
@@ -53,8 +53,10 @@ let token = root.document && root.location ? readToken() : null;
  * interval (ms between polls, default 5000), timer (setTimeout and clearTimeout), base (default: this page's origin) }.
  * Returns null without a token. The client: { mode ("read" or "write"), repo, url, data, updated, error, version,
  * ready (a promise of the client once the first state or error arrived), labels, on(fn) (fn(client) on every new state; returns an unsubscribe), start(), stop(),
- * refresh(), act(action), confirmed, confirm() }. act() posts a write action ({ type: issue.create, issue.edit,
- * workflow.dispatch or pull.merge, ... }) and resolves { id, url, changed } once the city shows the result; it
+ * refresh(), source(id), act(action), confirmed, confirm() }. source(id) reads the workflow file behind an agent factory
+ * or an Actions run ({ id, kind, path, sha, head, branch, content }) for the crafting tables. act() posts a write action
+ * ({ type: issue.create, issue.edit, workflow.dispatch, workflow.edit or pull.merge, ... }) and resolves { id, url,
+ * changed } once the city shows the result (workflow.edit: the id of the pull request it opened); it
  * rejects in read mode and while a room runs (options.room, default: CracktroRoom says one runs in this window; mode
  * then reads "read"). confirmed says whether the player already accepted, in this tab, that writes change GitHub.
  */
@@ -123,6 +125,13 @@ function live(options = {}) {
     start() { if (running) return client; log("start polling every %d ms", interval); running = true; refresh().finally(schedule); return client; },
     stop() { if (running) log("stop polling"); running = false; timer.clearTimeout(handle); handle = 0; return client; },
     refresh,
+    /** The workflow file behind an agent factory or an Actions run, read from the default branch. */
+    async source(id) {
+      if (typeof id !== "string" || !id) throw new Error("source needs an agent factory or Actions run id");
+      const out = await call(`workflow?id=${encodeURIComponent(id)}`);
+      if (!out || typeof out.content !== "string" || typeof out.path !== "string") throw new Error("the server sent no workflow file");
+      return out;
+    },
     /** Whether the player accepted, in this tab, that write actions change the real repository. */
     get confirmed() { return accepted; },
     confirm() { log("the player confirmed writes for this tab"); accepted = true; try { storage()?.setItem(OK, "1"); } catch {} return client; },

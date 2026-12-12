@@ -14,7 +14,8 @@ const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { architectureOf } = require("./architecture.js");
-const { createEditor } = require("./editor.js");
+const { createEditor, AGENT } = require("./editor.js");
+const { createDrafts, liveProfile } = require("./live-table.js");
 const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
@@ -79,39 +80,59 @@ function view(container, input, options = {}) {
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
   // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
-  // A live city has neither: its workflows change on GitHub, and Run workflow dispatches them there.
-  const editing = !live && options.editor !== false && typeof world.setWorkflow === "function";
+  // A live city in write mode edits the real workflow files instead (see live-table.js): the tables change drafts, and
+  // Propose opens a pull request with them. A read-only live city has neither table.
+  const writing = live?.mode === "write";
+  const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
+  const editing = live ? !!drafts : options.editor !== false && typeof world.setWorkflow === "function";
+  const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
   const table = profile => createEditor({
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
-    onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
+    // A draft edit leaves the world as it is, so only the table itself shows it.
+    onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
-  }, profile);
-  const agentTable = editing ? table() : null;
-  const actionsTable = editing && typeof world.setActions === "function" ? table(ACTIONS) : null;
+  }, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
+  const agentTable = editing ? table(AGENT) : null;
+  const actionsTable = editing && (drafts || typeof world.setActions === "function") ? table(ACTIONS) : null;
   const tables = [agentTable, actionsTable].filter(Boolean);
+  // A live table opens once its workflow file arrived from GitHub; a draft with changes opens at once.
+  let loading = null;
+  function loadDraft(id, t) {
+    const e = world.model.byId.get(id);
+    loading = id;
+    announceText(`Reading ${e?.label || id} from GitHub\u2026`);
+    live.source(id).then(file => {
+      if (loading !== id) return;
+      loading = null;
+      drafts.load(id, file, { name: e?.label, branch: model.branch.label });
+      if (world.model.byId.get(id)) t.open(id);
+    }).catch(err => { if (loading === id) loading = null; announceText(`GitHub said no: ${err?.message || err}`); });
+    return true;
+  }
   // One facade over the crafting tables: at most one is open, and open() picks the table for the entity's kind.
   const editor = tables.length ? {
     els: tables.map(t => t.el),
     get el() { return (tables.find(t => t.id) || tables[0]).el; },
     get id() { return tables.find(t => t.id)?.id ?? null; },
     open(id) {
-      const t = tables.find(x => x.kind === world.model.byId.get(String(id))?.kind);
+      id = String(id);
+      const t = tables.find(x => x.kind === world.model.byId.get(id)?.kind);
       if (!t) return false;
       for (const other of tables) if (other !== t) other.close();
+      if (drafts && !drafts.dirty(id)) return loadDraft(id, t);
       return t.open(id);
     },
     cancel: () => tables.some(t => t.cancel()),
-    close() { for (const t of tables) t.close(); },
+    close() { loading = null; for (const t of tables) t.close(); },
     refresh() { for (const t of tables) t.refresh(); },
   } : null;
   // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
   // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
   // Clicking an issue's plot reopens the permit to edit it.
-  const writing = live?.mode === "write";
   const filing = options.issues !== false && (live ? writing : typeof world.fileIssue === "function");
   const editingIssues = filing && (writing || typeof world.editIssue === "function");
   let hoverLot = null, menuLot = null, menuReturn = null, pickKey = null;
@@ -858,7 +879,7 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? " (click to craft and dispatch its workflow)" : ""}`),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? drafts ? " (click to edit its workflow file)" : " (click to craft and dispatch its workflow)" : ""}`),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
@@ -1231,11 +1252,27 @@ function view(container, input, options = {}) {
     const r = await writeLive(`merge pull request ${e.ref} (${short(e.label, 60)})`, { type: "pull.merge", id: e.id });
     return r && `Merged ${e.ref} on GitHub.`;
   }) : null;
-  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", async e => {
+  async function dispatchLive(e) {
     const r = await writeLive(`run the ${short(e.label, 60)} workflow`, { type: "workflow.dispatch", id: e.id });
     if (r) sound?.ui("dispatch", { ok: true });
     return r && `Started ${e.label} on GitHub; its run shows up within a poll or two.`;
-  }) : null;
+  }
+  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", dispatchLive) : null;
+  // The crafting table's result slot runs the workflow on GitHub, as the default branch has it.
+  function runLive(e) {
+    dispatchLive(e).then(r => { if (r) announceText(r); }, err => { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); });
+  }
+  // Propose: commits the draft to a new city/ branch and opens a pull request; the draft then starts over from it.
+  async function proposeLive(e) {
+    const d = drafts.get(e.id);
+    const r = await writeLive(`open a pull request that changes ${d.path}`, { type: "workflow.edit", id: e.id, sha: d.sha, head: d.head, content: drafts.text(e.id) });
+    if (!r) return "";
+    drafts.saved(e.id);
+    sound?.ui("dispatch", { ok: true });
+    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}.`;
+    announceText(line);
+    return line;
+  }
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -1421,7 +1458,7 @@ function view(container, input, options = {}) {
     const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
     const canWrite = live.mode === "write";
     liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
-    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow and the permit act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
     liveChip.classList.toggle("ccity-live-error", !!live.error);
   }
   let liveVersion = live?.version;

@@ -1001,7 +1001,7 @@ real. It is single player only: `serve.mjs` refuses `--city-read` or
 
 ```sh
 node <skill>/serve.mjs --city-read              # follow the repository, read only
-node <skill>/serve.mjs --city-write             # also file, edit, run and merge
+node <skill>/serve.mjs --city-write             # also file, edit, run, merge and propose workflow edits
 node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
 ```
 
@@ -1046,8 +1046,9 @@ The mapping follows the [data](#data) model, and logins never reach the page:
   real github.com page (`O`, or the toolbar's GitHub link). The live chip in
   the title shows the mode and the local time of the last poll.
 - Nothing is simulated: workflows never fire and assigned issues summon no
-  coding agent. Building on lots and both crafting tables (agentic workflows and
-  Actions) are off. People still walk.
+  coding agent. Building on lots is off, and so are both crafting tables
+  (agentic workflows and Actions) unless the city can write (see
+  [Editing real workflows](#editing-real-workflows)). People still walk.
 - The world's Actions operators follow GitHub. `runStatus(id)` reports the real
   run's state. It is `dispatchable` exactly when the real workflow has the
   `workflow_dispatch` trigger (`reason: "trigger"` otherwise), because GitHub
@@ -1068,6 +1069,9 @@ With `--city-write`, and only then:
   dispatches its workflow on the default branch. For an Actions run whose
   workflow has no `workflow_dispatch` trigger the button is disabled and says
   why, and the server answers 409 instead of running `gh workflow run`.
+- Clicking an agent factory or an Actions run (or `Enter` on it) opens its
+  crafting table on the real workflow file. **Propose** opens a pull request
+  with the changes (see [Editing real workflows](#editing-real-workflows)).
 
 The first write in a browser tab asks first: an **It's for real!** dialog
 names the action and the repository. **Cancel** is focused, and Escape cancels.
@@ -1091,17 +1095,67 @@ Writes are never allowed in room mode, and every layer checks:
 Before each `gh` write the server asserts its invariants (`checkWrite` in
 `city/real.mjs`):
 
-- write mode with no room, and a loaded snapshot
+- write mode with no room, and a loaded snapshot, and at most three commands
 - a known write command (`issue create`, `edit`, `close` or `reopen`,
-  `workflow run`, or `pr merge`) with a numeric target
+  `workflow run`, `pr merge` or `pr create`) with a numeric target where one
+  is needed
 - exactly one `--repo=` for the followed repository
 - only `--flag` or `--flag=value` options, with no newline outside `--body`
+- `pr create` only from a `city/` branch
+- `gh api` only to create a `city/` branch (`POST repos/<repo>/git/refs` with
+  `ref` and `sha`) or to commit one file under `.github/workflows/` to it
+  (`PUT repos/<repo>/contents/<path>` with `message`, base64 `content`, the
+  file's `sha` and the `branch`), each field once and on one line
 
 A failed invariant answers 500 "invariant failed: …", is logged to stderr and
 runs nothing. To trace the `gh` commands, polls, writes and API requests, run
 `DEBUG=cracktro:city:* node <skill>/serve.mjs --city-write`. Add
 `?debug=cracktro:city:real` to the deck URL for the browser client (see
 [debug.md](debug.md)).
+
+### Editing real workflows
+
+With `--city-write`, the crafting tables edit the real workflow files: an
+agent factory's gh-aw source (`.github/workflows/<name>.md`, next to the
+`.lock.yml` GitHub runs) and an Actions run's workflow file. Opening a table
+reads the file from the default branch (`GET workflow?id=<id>`, which runs
+`gh api` for the file and the branch's head commit). The table shows the
+blocks the file has, and you edit them as in the simulation:
+
+- The agent table has the Craft, Engine, Network, Permissions, Settings,
+  Search and gh-aw tabs. The prompt is the whole markdown body. The AI Credit
+  budgets and the recipe book are left out because they belong to the
+  simulation.
+- The Actions table has the on, Permissions, Search and YAML tabs. Jobs,
+  steps, needs and runners can't be blocks of a real workflow, so its jobs
+  stay as written.
+
+The table keeps what blocks can't encode. Top-level keys such as `name:`,
+`jobs:` or `mcp-servers:` stay byte for byte. So do entries inside a block
+section that aren't blocks, such as a second trigger, `roles:`, a tool or
+safe output the catalog doesn't know, a domain in `network: allowed:` or a
+write scope. A block that stays keeps its own lines, including nested
+settings such as `github: toolsets:`. A section the table can't read, such as
+`permissions: read-all`, is locked: its blocks show, but changing them says
+why. The gh-aw (or YAML) tab shows the file with your changes and lists what
+it keeps as written. Only the sections whose blocks changed are rewritten, and
+comments inside a rewritten section's header line are dropped.
+
+Changes stay in a draft for the file until **Propose**. A changed draft
+survives closing the table, and an Actions run's next run finds it. The
+result slot still runs the workflow on GitHub as the default branch has it.
+
+**Propose** asks "It's for real!" like any write. It then commits the file to a
+new `city/<name>-<time>` branch made from the head commit it read and opens a
+pull request against the default branch (`workflow.edit`). The pull request
+shows up in the city. For an agentic workflow, run `gh aw compile` on that
+branch to update the `.lock.yml` before merging. If the file changed on GitHub
+since it was read, the commit fails and nothing is proposed.
+
+`engine/city/source.js` reads and writes the files. It is a small line-based
+reader for the YAML workflow files use, not a general YAML parser: anything
+it doesn't understand is kept as written. `engine/city/live-table.js` holds
+the drafts and adapts the two table profiles.
 
 ## History playlists
 
@@ -1240,7 +1294,8 @@ CommonJS with relative `require`s only:
 | `playlist.js` | History playlists: validation, replayed states and the timed player |
 | `view.js`, `editor.js`, `actions-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), the crafting table (the agent profile and the Actions profile), slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
-| `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, writes and the per-tab confirmation) |
+| `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, workflow files, writes and the per-tab confirmation) |
+| `source.js`, `live-table.js` | For real mode: reading real workflow files into crafting table blocks and writing changed blocks back, keeping the rest as written; the drafts and live table profiles |
 
 ## Examples and tests
 
@@ -1260,6 +1315,8 @@ CommonJS with relative `require`s only:
   mapping to city data, the write plans and the API (see
   [For real mode](#for-real-mode)). `node --test city/real.test.mjs` covers it
   with a fake `gh`, plus the browser client and the live world.
+  `node --test city/source.test.mjs` covers editing real workflow files: the
+  round trip, kept and locked parts, and the drafts.
 - `city/history.mjs` is the history miner (see [History playlists](#history-playlists)).
   `node --test city/history.test.mjs` covers git and GitHub parsing, the
   compiler, a temporary git repository end to end, playlist validation and

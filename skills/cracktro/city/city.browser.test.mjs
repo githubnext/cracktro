@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
+import { toCityData } from "./real.mjs";
 
 const chrome = findChrome();
 test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates and falls back", {
@@ -389,6 +390,48 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.deepEqual(actions, { opened: true, notAgent: false, visible: true, editing: true, jobs: ["job:build", "job:test"], picker: ["build", "test"],
       steps: ["checkout", "setup-node", "install", "test", "lint"], needInv: ["need:build"], yaml: true, dispatched: true, status: actions.status, closed: true });
     assert.match(actions.status, /Dispatched|Queued/);
+
+    // For real with --city-write: the crafting table edits the real workflow file, keeps what blocks cannot encode,
+    // and Propose sends the changed file to GitHub after the "It's for real!" confirmation.
+    const liveData = JSON.stringify(toCityData({ repo: { nameWithOwner: "octo/city", url: "https://github.com/octo/city", defaultBranchRef: { name: "main" } }, login: "octocat", issues: [],
+      pulls: [{ number: 4, title: "Edit", state: "OPEN", isDraft: false, author: { login: "octocat" }, url: "https://github.com/octo/city/pull/4", headRefName: "city/triage", statusCheckRollup: [] }],
+      runs: [], workflows: [{ id: 11, name: "Triage", path: ".github/workflows/triage.lock.yml", state: "active" }], labels: [] }).data);
+    const proposed = await evaluate(`(async () => {
+      const tick = () => new Promise(r => setTimeout(r, 0)), acts = [];
+      const client = { mode: "write", repo: "octo/city", url: "https://github.com/octo/city", data: ${liveData}, labels: [], version: 1, updated: "", error: "", room: false, confirmed: false,
+        on: () => () => {}, start() {}, stop() {}, refresh: async () => client, confirm() { client.confirmed = true; },
+        source: async id => ({ id, kind: "agent", path: ".github/workflows/triage.md", sha: "b".repeat(40), head: "c".repeat(40), branch: "main",
+          content: "---\\non: issues\\ntools:\\n  serena: [go]\\nsafe-outputs:\\n  add-labels:\\n---\\n\\n# Triage\\n" }),
+        act: async a => { acts.push(a); return { id: "pull-4", url: "https://github.com/octo/city/pull/4", changed: true }; } };
+      const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:900px;height:700px"; document.body.append(box);
+      const v = CracktroCity.view(box, null, { live: client, sound: false, motion: false });
+      const out = { opened: v.editWorkflow("agent-11") };
+      await tick(); await tick();
+      const ed = box.querySelector('.ccity-wf[data-table="agent"]'), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
+      const click = (t, shiftKey = false) => t.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey, detail: 1 }));
+      const save = ed.querySelector('[data-act="save"]');
+      Object.assign(out, { visible: !ed.hidden, tabs: [...ed.querySelectorAll("[data-tab]")].map(t => t.dataset.tab), clean: save.disabled });
+      click(panel().querySelector('[data-inv="do:github"]'), true);
+      out.dirty = !save.disabled;
+      click(ed.querySelector('[data-tab="md"]'));
+      out.kept = panel().querySelector(".ccity-wf-kept").textContent;
+      out.file = panel().querySelector(".ccity-wf-md").textContent;
+      click(save);
+      await tick();
+      const real = box.querySelector(".ccity-real");
+      out.asked = !real.hidden && real.textContent.includes("open a pull request that changes .github/workflows/triage.md");
+      real.querySelector(".ccity-real-yes").click();
+      await tick(); await tick();
+      out.act = acts.map(a => [a.type, a.id, a.sha === "b".repeat(40), a.head === "c".repeat(40), a.content]);
+      out.status = ed.querySelector(".ccity-wf-status").textContent;
+      out.after = save.disabled;
+      v.destroy(); box.remove();
+      return out;
+    })()`);
+    const editedFile = "---\non: issues\ntools:\n  serena: [go]\n  github:\nsafe-outputs:\n  add-labels:\n---\n\n# Triage\n";
+    assert.deepEqual(proposed, { opened: true, visible: true, tabs: ["craft", "engine", "network", "permissions", "settings", "search", "md"], clean: true, dirty: true,
+      kept: "Kept as written, not as blocks: tools: serena", file: editedFile, asked: true, act: [["workflow.edit", "agent-11", true, true, editedFile]],
+      status: "Opened #4 with your changes to .github/workflows/triage.md.", after: true });
 
     // Building on empty lots (the demo has no host, so no GitHub link): with a run selected, hovering a free issues lot
     // highlights it, clicking it opens the build menu, Issue opens the permit about the run, and filing stakes the plot on that lot.

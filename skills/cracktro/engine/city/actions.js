@@ -290,5 +290,5 @@ function createActions(host) {
 
 module.exports = {
   ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS, JOB_STEPS, STEP_YAML,
-  defineActions, toYaml, createActions, DEFAULT_ACTIONS: DEFAULT,
+  defineActions, toYaml, createActions, DEFAULT_ACTIONS: DEFAULT, ACTION_TRIGGER_YAML: TRIGGER_YAML, DEFAULT_CRON,
 };

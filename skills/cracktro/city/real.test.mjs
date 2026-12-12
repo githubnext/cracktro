@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { format } from "node:util";
-import { CITY_PREFIX, TRIGGER_TTL, checksOf, checkWrite, cityTriggers, createRealCity, labelsIn, planAction, toCityData, traced, triggersOf } from "./real.mjs";
+import { CITY_PREFIX, LIMITS, TRIGGER_TTL, checksOf, checkWrite, cityTriggers, createRealCity, labelsIn, planAction, toCityData, traced, triggersOf } from "./real.mjs";
 
 const require = createRequire(import.meta.url);
 const C = require("../engine/city.js");
@@ -35,7 +35,9 @@ const fixture = () => ({
   ],
   labels: [{ name: "bug", color: "D73A4A" }, { name: "docs", color: "nothex" }, { name: "" }],
   yaml: { 10: "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\njobs: {}\n" },
+  files: { ".github/workflows/triage.md": "---\non: issues\nsafe-outputs:\n  add-labels:\n---\n\n# Triage\n" },
 });
+const BLOB = "b".repeat(40), HEAD = "c".repeat(40);
 
 // A gh stand-in that answers the reads from the fixture and records every write.
 function fakeGh(raw = fixture()) {
@@ -43,14 +45,21 @@ function fakeGh(raw = fixture()) {
   const run = async args => {
     calls.push(args);
     const [a, b] = args;
-    if (a === "api") return `${raw.login}\n`;
+    if (a === "api" && /\/contents\//.test(b)) {
+      const path = b.split("/contents/")[1].split("?")[0];
+      return JSON.stringify(path in raw.files ? { type: "file", sha: BLOB, content: Buffer.from(raw.files[path]).toString("base64") } : {});
+    }
+    if (a === "api" && /\/git\/ref\/heads\//.test(b)) return JSON.stringify({ object: { sha: HEAD } });
+    if (a === "api" && !b.startsWith("--method=")) return `${raw.login}\n`;
+    if (a === "api") return "{}";
+    if (a === "pr" && b === "create") return "https://github.com/octo/city/pull/8\n";
     if (a === "repo") return JSON.stringify(raw.repo);
     if (b === "list") return JSON.stringify({ issue: raw.issues, pr: raw.pulls, run: raw.runs, workflow: raw.workflows, label: raw.labels }[a]);
     if (a === "workflow" && b === "view") return raw.yaml[args[2]] ?? "";
     if (a === "issue" && b === "create") return "https://github.com/octo/city/issues/7\n";
     return "";
   };
-  return { run, calls, writes: () => calls.filter(c => !(c[0] === "api" || c[0] === "repo" || c[1] === "list" || c[1] === "view")) };
+  return { run, calls, writes: () => calls.filter(c => !((c[0] === "api" && !c[1].startsWith("--method=")) || c[0] === "repo" || c[1] === "list" || c[1] === "view")) };
 }
 
 test("toCityData maps GitHub state to valid city data that links every building to github.com", () => {
@@ -63,7 +72,8 @@ test("toCityData maps GitHub state to valid city data that links every building 
     [["pull-4", "open", "success", "ducky", "issue-1"], ["pull-5", "draft", "", "mona", ""], ["pull-6", "merged", "success", "mona", ""]]);
   assert.deepEqual(data.runs.map(r => [r.id, r.status]), [["run-100", "running"]]);
   assert.deepEqual(data.agents.map(a => [a.id, a.status]), [["agent-11", "success"]]);
-  assert.deepEqual(dispatch.get("agent-11"), { workflow: 11, name: "Triage" });
+  assert.deepEqual(dispatch.get("agent-11"), { workflow: 11, name: "Triage", source: ".github/workflows/triage.md" });
+  assert.equal(dispatch.get("run-100").source, ".github/workflows/ci.yml");
   for (const e of [...data.issues, ...data.pulls, ...data.runs, ...data.agents]) assert.match(e.url, /^https:\/\/github\.com\/octo\/city\//);
   assert.equal(data.branch.url, "https://github.com/octo/city/tree/main");
   assert.ok(!JSON.stringify(data).includes("octocat") && !JSON.stringify(data).includes("someone"), "logins never reach the data");
@@ -248,12 +258,17 @@ test("handle needs the token, same-origin JSON writes and serves state", async (
     assert.equal((await post({ "content-type": "application/json", origin: "https://evil.example" })).status, 403);
     assert.equal((await post({ "content-type": "application/json", "sec-fetch-site": "cross-site" })).status, 403);
     assert.equal((await post({ "content-type": "application/json" }, "{")).status, 400);
-    assert.equal((await post({ "content-type": "application/json" }, "x".repeat(20000))).status, 413);
+    assert.equal((await post({ "content-type": "application/json" }, "x".repeat(LIMITS.bytes + 1))).status, 413);
     const merged = await post({ "content-type": "application/json" }, JSON.stringify({ type: "pull.merge", id: "pull-4" }));
     assert.equal(merged.status, 200);
     assert.equal((await merged.json()).changed, true);
     assert.equal((await fetch(`${base}state`, { method: "DELETE", headers: auth })).status, 405);
     assert.equal((await fetch(`${base}other`, { headers: auth })).status, 404);
+    const file = await fetch(`${base}workflow?id=agent-11`, { headers: auth });
+    assert.equal(file.status, 200);
+    assert.equal((await file.json()).path, ".github/workflows/triage.md");
+    assert.equal((await fetch(`${base}workflow?id=issue-1`, { headers: auth })).status, 404);
+    assert.equal((await fetch(`${base}workflow?id=agent-11`)).status, 401);
   } finally {
     city.close();
     await close();
@@ -295,6 +310,10 @@ test("the browser client reads the token from the fragment and acts only in writ
   assert.equal(writer.mode, "write");
   assert.equal((await writer.act({ type: "pull.merge", id: "pull-4" })).changed, true);
   assert.equal(requests.filter(([, init]) => init.method === "POST").length, 1);
+  const reader = live({ token, timer: { setTimeout: () => 0, clearTimeout() {} }, fetch: async url => { requests.push([url, {}]); return { ok: true, status: 200, json: async () => ({ id: "agent-11", path: ".github/workflows/triage.md", content: "on: issues\n" }) }; } });
+  assert.equal((await reader.source("agent-11")).path, ".github/workflows/triage.md");
+  assert.match(requests.at(-1)[0], /\/\.cracktro\/city\/api\/workflow\?id=agent-11$/);
+  await assert.rejects(reader.source(""), /needs an agent factory/);
 });
 
 test("a live world walks people but simulates nothing and refuses simulated writes", () => {
@@ -315,4 +334,56 @@ test("a live world reports real run status and refuses simulated Actions changes
   assert.throws(() => world.dispatchRun("run-100"), /dispatchRun: a live city/);
   assert.throws(() => world.setActions("run-100", { on: ["push"] }), /setActions: a live city/);
   assert.equal(world.runStatus("issue-1"), null);
+});
+
+test("workflow.edit reads a workflow file, then proposes the edited file on a city/ branch as a pull request", async () => {
+  const gh = fakeGh(), city = createRealCity({ mode: "write", repo: REPO, run: gh.run, now: () => 1e12 });
+  const file = await city.source("agent-11");
+  assert.deepEqual(file, { id: "agent-11", kind: "agent", path: ".github/workflows/triage.md", sha: BLOB, head: HEAD, branch: "main", content: fixture().files[".github/workflows/triage.md"] });
+  await assert.rejects(city.source("issue-1"), e => e.status === 404);
+  await assert.rejects(city.source("run-100"), e => e.status === 502, "a file GitHub does not return");
+  const content = `${file.content}Label it.\n`, branch = `city/triage-${(1e12).toString(36)}`;
+  const out = await city.act({ type: "workflow.edit", id: "agent-11", sha: file.sha, head: file.head, content });
+  assert.equal(out.id, "pull-8");
+  const [ref, put, pr] = gh.writes();
+  assert.deepEqual(ref, ["api", "--method=POST", "repos/octo/city/git/refs", `--raw-field=ref=refs/heads/${branch}`, `--raw-field=sha=${HEAD}`]);
+  assert.deepEqual(put, ["api", "--method=PUT", "repos/octo/city/contents/.github/workflows/triage.md", "--raw-field=message=Edit triage.md in the city",
+    `--raw-field=content=${Buffer.from(content).toString("base64")}`, `--raw-field=sha=${BLOB}`, `--raw-field=branch=${branch}`]);
+  assert.deepEqual(pr.slice(0, 6), ["pr", "create", "--repo=octo/city", "--base=main", `--head=${branch}`, "--title=Edit the Triage workflow"]);
+  assert.match(pr[6], /gh aw compile/);
+
+  const plan = action => planAction(action, { repo: REPO, snapshot: snapshotOf(fixture()) });
+  const edit = { type: "workflow.edit", id: "run-100", sha: BLOB, head: HEAD, content: "on: push\n" };
+  assert.equal(plan(edit)[1][2], "repos/octo/city/contents/.github/workflows/ci.yml");
+  for (const [action, status, message] of [
+    [{ ...edit, id: "issue-1" }, 404, /can be edited/],
+    [{ ...edit, sha: "main" }, 400, /sha must be/],
+    [{ ...edit, content: "" }, 400, /content must be/],
+    [{ ...edit, content: "x".repeat(LIMITS.source + 1) }, 400, /content must be/],
+  ]) assert.throws(() => plan(action), e => e.status === status && message.test(e.message), JSON.stringify(action).slice(0, 80));
+  const dynamic = { ...fixture(), workflows: [{ id: 10, name: "CI", path: "dynamic/copilot", state: "active" }] };
+  assert.equal(toCityData(dynamic).dispatch.get("run-100").source, undefined, "only files in .github/workflows");
+});
+
+test("checkWrite lets gh api write only one workflow file on a new city/ branch", () => {
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    const snapshot = { data: {}, issues: new Map(), pulls: new Map() }, ok = { mode: "write", room: false, repo: REPO, snapshot };
+    const steps = planAction({ type: "workflow.edit", id: "agent-11", sha: BLOB, head: HEAD, content: "on: issues\n" }, { repo: REPO, snapshot: snapshotOf(fixture()), now: () => 1 });
+    checkWrite({ ...ok, steps });
+    const [ref, put, pr] = steps;
+    for (const [bad, message] of [
+      [[["api", "--method=DELETE", ...ref.slice(2)]], /POST or PUT/],
+      [[["api", "--method=POST", "repos/evil/repo/git/refs", ...ref.slice(3)]], /not a city write/],
+      [[["api", "--method=PUT", "repos/octo/city/contents/README.md", ...put.slice(3)]], /not a city write/],
+      [[["api", "--method=POST", ref[2], "--raw-field=ref=refs/heads/main", ref[4]]], /city\/ branch/],
+      [[[...put, "--raw-field=committer=x"]], /fields/],
+      [[[...put.slice(0, 4), "--raw-field=content=not base64!", ...put.slice(5)]], /base64/],
+      [[["pr", "create", `--repo=${REPO}`, "--head=main", "--title=x"]], /city\/ branch/],
+      [[ref, put, pr, pr], /three/],
+    ]) assert.throws(() => checkWrite({ ...ok, steps: bad }), e => e.invariant && message.test(e.message), JSON.stringify(bad).slice(0, 80));
+  } finally {
+    console.error = quiet;
+  }
 });

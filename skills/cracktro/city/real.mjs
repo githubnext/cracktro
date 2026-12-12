@@ -1,11 +1,14 @@
 // "For real" city mode: serve.mjs --city-read or --city-write polls a GitHub repository with gh in the background
 // and serves its live state as city data to the deck on loopback (see city.md, For real mode). With --city-write, the
-// city's permit, Run workflow and Merge buttons call the API below, which runs the matching gh command for real.
+// city's permit, Run workflow, Merge and Propose buttons call the API below, which runs the matching gh command for real.
 //
 // The API lives under CITY_PREFIX on the loopback preview server. Every request carries the token printed in the
 // preview URL's #city= fragment as a bearer token; writes must also come from the same origin.
 //   GET  state   -> { mode, repo, url, version, updated, interval, error, labels, data }
-//   POST action  -> { ok, id, url, state } (write mode only): issue.create, issue.edit, workflow.dispatch, pull.merge
+//   GET  workflow?id=<agent or run id> -> { id, kind, path, sha, head, branch, content }: the workflow file behind an
+//        agent factory (its gh-aw .md source) or an Actions run, on the default branch, for the crafting tables
+//   POST action  -> { ok, id, url, state } (write mode only): issue.create, issue.edit, workflow.dispatch, pull.merge,
+//        workflow.edit (commits an edited workflow file to a new city/ branch and opens a pull request)
 // Each Actions run carries its real workflow's triggers (on:, read with gh workflow view --yaml and cached), so the city
 // offers Run workflow only for workflows GitHub can run by hand.
 // Only gh runs, with fixed subcommands and validated --flag=value arguments, never a shell. Writes are single player:
@@ -23,7 +26,7 @@ const debug = { gh: createDebug("cracktro:city:gh"), poll: createDebug("cracktro
 
 export const CITY_PREFIX = "/.cracktro/city/api/";
 export const MODES = Object.freeze(["read", "write"]);
-export const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4, title: 256, body: 4000, labels: 8, label: 50, bytes: 16 * 1024 });
+export const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4, title: 256, body: 4000, labels: 8, label: 50, source: 64 * 1024, bytes: 160 * 1024 });
 export const ISSUE_FIELDS = "number,title,state,assignees,labels,url,updatedAt,createdAt";
 export const PULL_FIELDS = "number,title,state,isDraft,additions,deletions,statusCheckRollup,reviewDecision,author,url,closingIssuesReferences,headRefName,updatedAt,mergedAt";
 export const RUN_FIELDS = "databaseId,workflowName,workflowDatabaseId,status,conclusion,headBranch,event,url,createdAt,updatedAt";
@@ -32,6 +35,10 @@ export const WORKFLOW_FIELDS = "id,name,path,state";
 export const TRIGGER_TTL = 10 * 60 * 1000;
 const MERGE_METHODS = ["squash", "merge", "rebase"];
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+// The workflow files the crafting tables may read and edit, and the branches their pull requests come from.
+export const SOURCE = /^\.github\/workflows\/[A-Za-z0-9_][A-Za-z0-9_.-]*\.(md|ya?ml)$/;
+const SHA = /^[0-9a-f]{40}$/;
+const EDIT_BRANCH = /^city\/[a-z0-9][a-z0-9-]{0,60}$/;
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -224,7 +231,8 @@ export function toCityData(raw, { limits = LIMITS } = {}) {
   const { latest, agentic, agentIds, runs: shown } = shownRuns(raw, limits);
   const cityAgents = agentic.map(w => {
     const id = `agent-${w.id}`, r = latest.get(w.id), s = r ? runState(r) : "";
-    dispatch.set(id, { workflow: w.id, name: w.name });
+    const source = String(w.path || "").replace(/\.lock\.ya?ml$/i, ".md");
+    dispatch.set(id, { workflow: w.id, name: w.name, ...(SOURCE.test(source) ? { source } : {}) });
     return { id, name: clip(w.name, 80) || id, engine: "copilot", status: s === "running" || s === "queued" ? "running" : s === "success" ? "success" : s === "failure" ? "failure" : "idle",
       url: r?.url || workflowUrl(base, w.path) };
   });
@@ -233,7 +241,8 @@ export function toCityData(raw, { limits = LIMITS } = {}) {
     const id = `run-${r.databaseId}`, status = runState(r);
     const target = r.headBranch === branch ? "branch" : pullOfBranch.get(r.headBranch) || "";
     const on = cityTriggers(raw.triggers?.[r.workflowDatabaseId]);
-    dispatch.set(id, { workflow: r.workflowDatabaseId, name: r.workflowName, ...(on ? { dispatchable: on.includes("workflow_dispatch") } : {}) });
+    const path = (raw.workflows || []).find(w => w.id === r.workflowDatabaseId)?.path;
+    dispatch.set(id, { workflow: r.workflowDatabaseId, name: r.workflowName, ...(on ? { dispatchable: on.includes("workflow_dispatch") } : {}), ...(SOURCE.test(path || "") ? { source: path } : {}) });
     timeline.push({ time: r.updatedAt || r.createdAt, text: `${clip(r.workflowName, 60)} on ${clip(r.headBranch, 40)}: ${status}` });
     return { id, number: r.databaseId, name: clip(r.workflowName, 80) || id, status, ...(target ? { for: target } : {}), ...(on ? { workflow: { on } } : {}), url: r.url };
   });
@@ -289,7 +298,7 @@ const assigneeOf = value => {
 };
 
 /** Validates a write action and returns the gh argument lists that carry it out, in order. */
-export function planAction(action, { repo, snapshot }) {
+export function planAction(action, { repo, snapshot, now = Date.now }) {
   if (!action || typeof action !== "object") throw fail(400, "action must be an object");
   const R = `--repo=${repo}`;
   switch (action.type) {
@@ -334,12 +343,52 @@ export function planAction(action, { repo, snapshot }) {
       if (!MERGE_METHODS.includes(method)) throw fail(400, `method must be one of ${MERGE_METHODS.join(", ")}`);
       return [["pr", "merge", String(n), R, `--${method}`]];
     }
-    default: throw fail(400, "type must be issue.create, issue.edit, workflow.dispatch or pull.merge");
+    case "workflow.edit": {
+      const target = typeof action.id === "string" && snapshot.dispatch.get(action.id);
+      if (!target?.source) throw fail(404, "only the city's agent factories and Actions runs with a file in .github/workflows can be edited");
+      for (const key of ["sha", "head"]) if (typeof action[key] !== "string" || !SHA.test(action[key])) throw fail(400, `${key} must be a 40-character commit or blob SHA`);
+      const content = action.content;
+      if (typeof content !== "string" || !content.trim() || Buffer.byteLength(content) > LIMITS.source || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(content))
+        throw fail(400, `content must be the workflow file's text, at most ${LIMITS.source / 1024} KB`);
+      const file = target.source.split("/").pop(), agentic = target.source.endsWith(".md");
+      const stem = file.replace(/\.(md|ya?ml)$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "workflow";
+      const branch = `city/${stem}-${now().toString(36)}`, name = clip(target.name, 80) || file;
+      const body = [`Edited \`${target.source}\` in the Cracktro city's crafting table.`,
+        ...(agentic ? ["", `This is a gh-aw workflow: run \`gh aw compile\` on this branch to update \`${file.replace(/\.md$/, ".lock.yml")}\` before merging.`] : [])].join("\n");
+      return [
+        ["api", "--method=POST", `repos/${repo}/git/refs`, `--raw-field=ref=refs/heads/${branch}`, `--raw-field=sha=${action.head}`],
+        ["api", "--method=PUT", `repos/${repo}/contents/${target.source}`, `--raw-field=message=Edit ${file} in the city`,
+          `--raw-field=content=${Buffer.from(content, "utf8").toString("base64")}`, `--raw-field=sha=${action.sha}`, `--raw-field=branch=${branch}`],
+        ["pr", "create", R, `--base=${snapshot.branch}`, `--head=${branch}`, `--title=Edit the ${name} workflow`, `--body=${body}`],
+      ];
+    }
+    default: throw fail(400, "type must be issue.create, issue.edit, workflow.dispatch, workflow.edit or pull.merge");
   }
 }
 
 // gh subcommands a write may run, and the arguments each takes besides --repo and --flag=value options.
-const WRITES = { "issue create": 0, "issue edit": 1, "issue close": 1, "issue reopen": 1, "workflow run": 1, "pr merge": 1 };
+const WRITES = { "issue create": 0, "issue edit": 1, "issue close": 1, "issue reopen": 1, "workflow run": 1, "pr merge": 1, "pr create": 0 };
+// gh api writes (workflow.edit only): a city/ branch, then one workflow file committed to it, with these fields only.
+const API_FIELDS = { POST: ["ref", "sha"], PUT: ["message", "content", "sha", "branch"] };
+function checkApi(args, repo) {
+  const [, method, endpoint, ...fields] = args, verb = /^--method=(POST|PUT)$/.exec(method || "")?.[1];
+  invariant(verb, `gh api must POST or PUT, got ${clip(method, 20)}`);
+  const path = verb === "POST" ? (endpoint === `repos/${repo}/git/refs` ? "refs" : null)
+    : endpoint?.startsWith(`repos/${repo}/contents/`) && SOURCE.test(endpoint.slice(`repos/${repo}/contents/`.length)) ? "contents" : null;
+  invariant(path, `gh api ${verb} ${clip(endpoint, 80)} is not a city write on ${repo}`);
+  const values = {};
+  for (const f of fields) {
+    const m = /^--raw-field=([a-z]+)=(.*)$/s.exec(f);
+    invariant(m && API_FIELDS[verb].includes(m[1]) && !(m[1] in values), `gh api ${verb} takes only ${API_FIELDS[verb].join(", ")} fields, once each`);
+    invariant(!/[\r\n]/.test(m[2]), `gh api ${verb} fields must be one line`);
+    values[m[1]] = m[2];
+  }
+  invariant(API_FIELDS[verb].every(k => k in values), `gh api ${verb} needs ${API_FIELDS[verb].join(", ")}`);
+  invariant(SHA.test(values.sha), `gh api ${verb} needs a 40-character sha`);
+  const branch = verb === "POST" ? values.ref.replace(/^refs\/heads\//, "") : values.branch;
+  invariant((verb === "PUT" || values.ref.startsWith("refs/heads/")) && EDIT_BRANCH.test(branch), `gh api ${verb} may only write a new city/ branch, got ${clip(branch, 60)}`);
+  invariant(verb === "POST" || /^[A-Za-z0-9+/]+=*$/.test(values.content), "gh api PUT content must be base64");
+}
 /**
  * Asserts what every write relies on right before gh runs: write mode, no room (the for-real city is single player),
  * a loaded snapshot, and steps that are known gh write commands on this repository with --flag=value options only.
@@ -349,9 +398,10 @@ export function checkWrite({ mode, room, repo, snapshot, steps }) {
   invariant(room === false, "write attempted while a room is running; the for-real city is single player");
   invariant(typeof repo === "string" && REPO.test(repo), `bad repository ${repo}`);
   invariant(snapshot && snapshot.data && snapshot.issues instanceof Map && snapshot.pulls instanceof Map, "write attempted before the city loaded GitHub");
-  invariant(Array.isArray(steps) && steps.length <= 2, "a write runs at most two gh commands");
+  invariant(Array.isArray(steps) && steps.length <= 3, "a write runs at most three gh commands");
   for (const args of steps) {
     invariant(Array.isArray(args) && args.every(a => typeof a === "string"), "gh arguments must be strings");
+    if (args[0] === "api") { checkApi(args, repo); continue; }
     const command = `${args[0]} ${args[1]}`, positional = WRITES[command];
     invariant(positional !== undefined, `gh ${command} is not a city write`);
     const rest = args.slice(2 + positional);
@@ -359,6 +409,7 @@ export function checkWrite({ mode, room, repo, snapshot, steps }) {
     invariant(rest.filter(a => a === `--repo=${repo}`).length === 1 && !rest.some(a => a.startsWith("--repo=") && a !== `--repo=${repo}`), `gh ${command} must target ${repo} exactly once`);
     invariant(rest.every(a => /^--[a-z][a-z-]*(=|$)/.test(a)), `gh ${command} options must be --flag or --flag=value`);
     invariant(rest.every(a => a.startsWith("--body=") || !/[\r\n]/.test(a)), `gh ${command} options must be one line`);
+    invariant(command !== "pr create" || rest.some(a => a.startsWith("--head=") && EDIT_BRANCH.test(a.slice(7))), "gh pr create may only propose a city/ branch");
   }
 }
 
@@ -368,7 +419,7 @@ export function checkWrite({ mode, room, repo, snapshot, steps }) {
  * Creates the for-real city for one repository. options: { mode: "read" | "write", repo: "owner/name", run (gh
  * runner, see ghRunner; every call is traced), interval (ms between polls, default 30 s), room (a function that says
  * whether a room is running; writes refuse while it does), now }. Returns { mode, repo, token, state(),
- * poll(), act(action), start(), close(), handle(req, res) }. Polling pauses while no client asked for state in the
+ * poll(), source(id), act(action), start(), close(), handle(req, res) }. Polling pauses while no client asked for state in the
  * last few intervals.
  */
 export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
@@ -434,6 +485,27 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
         repo, now() - t0, raw.issues.length, raw.pulls.length, raw.runs.length, raw.workflows.length, raw.labels.length, out.dispatch.size, out.branch, version);
     }).catch(e => { error = e.message; debug.poll("poll %s failed in %d ms: %s", repo, now() - t0, e.message); }).finally(() => { inflight = null; }));
   }
+  /**
+   * The workflow file behind an agent factory or an Actions run on the default branch, for the crafting tables: its
+   * text, its blob SHA and the branch's head commit, which a later workflow.edit needs to propose a change.
+   */
+  async function source(id) {
+    if (!snapshot) await poll();
+    if (!snapshot) throw fail(503, error || "the city has not loaded GitHub yet");
+    const target = typeof id === "string" && snapshot.dispatch.get(id);
+    if (!target?.source) throw fail(404, "only the city's agent factories and Actions runs with a file in .github/workflows have a workflow file");
+    const branch = snapshot.branch, ref = encodeURIComponent(branch);
+    const [file, head] = await Promise.all([
+      json(["api", `repos/${repo}/contents/${target.source}?ref=${ref}`]),
+      json(["api", `repos/${repo}/git/ref/heads/${ref}`]),
+    ]);
+    if (file?.type !== "file" || typeof file.content !== "string" || !SHA.test(file.sha || "")) throw fail(502, `GitHub returned no file for ${target.source}`);
+    if (!SHA.test(head?.object?.sha || "")) throw fail(502, `GitHub returned no head commit for ${branch}`);
+    const content = Buffer.from(file.content, "base64").toString("utf8");
+    if (Buffer.byteLength(content) > LIMITS.source) throw fail(413, `${target.source} is larger than ${LIMITS.source / 1024} KB`);
+    debug.act("read %s for %s: %d bytes, blob %s, head %s", target.source, id, content.length, file.sha.slice(0, 7), head.object.sha.slice(0, 7));
+    return { id, kind: id.startsWith("agent-") ? "agent" : "run", path: target.source, sha: file.sha, head: head.object.sha, branch, content };
+  }
   const state = () => ({ mode, repo, url: snapshot?.data ? `${snapshot.data.host}/${repo}` : `https://github.com/${repo}`, version, updated, interval, error,
     labels: snapshot?.labels ?? [], data: snapshot?.data ?? null });
   // Writes run one at a time, each followed by a fresh poll so the city shows the result at once.
@@ -453,7 +525,7 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
       const t0 = now();
       if (!snapshot) { debug.act("%s: no snapshot yet; polling first", what); await poll(); }
       if (!snapshot) throw fail(503, error || "the city has not loaded GitHub yet");
-      const steps = planAction(action, { repo, snapshot });
+      const steps = planAction(action, { repo, snapshot, now });
       debug.act("%s plans %d gh command(s)%s", what, steps.length, steps.length ? "" : "; nothing changed");
       let out = "";
       for (const args of steps) {
@@ -464,8 +536,10 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
       await poll();
       const url = /https:\/\/\S+/.exec(out)?.[0] || "";
       const created = /\/issues\/(\d+)/.exec(url)?.[1];
-      const id = action.type === "issue.create" ? (created ? `issue-${created}` : "") : String(action.id ?? "");
+      const opened = /\/pull\/(\d+)/.exec(url)?.[1];
+      const id = action.type === "issue.create" ? (created ? `issue-${created}` : "") : action.type === "workflow.edit" ? (opened ? `pull-${opened}` : "") : String(action.id ?? "");
       invariant(action.type !== "issue.create" || !steps.length || id, "gh issue create printed no issue URL");
+      invariant(action.type !== "workflow.edit" || id, "gh pr create printed no pull request URL");
       debug.act("%s done in %d ms: id %s url %s", what, now() - t0, id || "-", url || "-");
       return { ok: true, id, url, changed: steps.length > 0, state: state() };
     });
@@ -510,12 +584,17 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
         if (!snapshot && !error) await poll();
         return send(res, 200, state());
       }
+      if (path === "workflow" && req.method === "GET") {
+        seen = now();
+        return send(res, 200, await source(new URLSearchParams((req.url || "").split("?")[1] || "").get("id")));
+      }
       if (path === "action" && req.method === "POST") {
         const site = req.headers["sec-fetch-site"], origin = req.headers.origin;
         if ((site && site !== "same-origin") || (origin !== undefined && origin !== `http://${req.headers.host}`)) throw fail(403, "Cross-origin request rejected");
         return send(res, 200, await act(await readBody(req)));
       }
-      throw fail(path === "state" || path === "action" ? 405 : 404, path === "state" || path === "action" ? "Method not allowed" : "Not found");
+      const known = ["state", "action", "workflow"].includes(path);
+      throw fail(known ? 405 : 404, known ? "Method not allowed" : "Not found");
     } catch (e) {
       const status = e.status || 500;
       if (status === 500 && !e.invariant) console.error(`city: ${e.message}`);
@@ -523,5 +602,5 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
       if (!res.headersSent) send(res, status, { error: status === 500 && !e.invariant ? "Internal error" : e.message });
     }
   }
-  return { mode, repo, token, interval, state, poll, act, start, close, handle };
+  return { mode, repo, token, interval, state, poll, source, act, start, close, handle };
 }
