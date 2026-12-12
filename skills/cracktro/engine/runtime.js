@@ -11135,14 +11135,59 @@
           }, context?.signal),
         },
       ];
-      const ready = Promise.all(tools.map(async tool => {
+      /** @param {WebMcpTool[]} list */
+      const register = list => Promise.all(list.map(async tool => {
         try {
           await modelContext.registerTool({ ...tool, annotations: { ...tool.annotations, untrustedContentHint: true } }, { signal: registration.signal });
         } catch (error) {
           if (!registration.signal.aborted) console.warn(`CracktroDeck: could not register WebMCP tool "${tool.name}"`, error);
         }
       }));
-      modelContext.waitForToolsUntil?.(ready);
+      modelContext.waitForToolsUntil?.(register(tools));
+      // Repository city game tools (engine/city.js, often loaded on demand by a city slide): read-only game state.
+      /** @returns {{ diagnostics(): unknown, query(city: string | null, query: Record<string, unknown>): unknown }} */
+      const city = () => {
+        const C = /** @type {any} */ (window).CracktroCity;
+        if (typeof C?.query !== "function") throw new Error("This Cracktro deck has not loaded a repository city.");
+        return C;
+      };
+      let cityTools = false;
+      const addCityTools = () => {
+        if (cityTools || registration.signal.aborted || typeof (/** @type {any} */ (window).CracktroCity?.query) !== "function") return;
+        cityTools = true;
+        register([
+          {
+            name: "cracktro_city_state",
+            description: "List the live repository city games on this page (mounted city slides): game id, simulation time, NPC, building and error counts, selection and vital signs. Jump to a city slide first to mount its city.",
+            inputSchema: schema(),
+            annotations: { readOnlyHint: true },
+            execute: async (_, context) => { checkDeck(context?.signal); return city().diagnostics(); },
+          },
+          {
+            name: "cracktro_city_query",
+            description: "Read a live repository city game's state for debugging: state, npcs, npc (ref = person id), entities (filter by kind and state), entity (ref = id or GitHub reference such as #12), events (recent world events, newest first; filter by type), errors (script and system errors) or economy. Never changes the game.",
+            inputSchema: schema({
+              what: { type: "string", enum: ["state", "npcs", "npc", "entities", "entity", "events", "errors", "economy"] },
+              city: { type: "string", description: "A city id from cracktro_city_state (its slide id). Omit when one city is live." },
+              ref: { type: "string", description: "npc and entity only: a person or building id, or a GitHub reference." },
+              kind: { type: "string", description: "entities only: issue, pull, run, agent, feature, dependency or hall." },
+              state: { type: "string", description: "entities: a building state such as open or merged; npcs: walking, seated, idle or error." },
+              script: { type: "string", description: "npcs only: an NPC script name." },
+              type: { type: "string", description: "events only: an event type such as npc:arrived, or a prefix ending in a colon such as npc:." },
+              match: { type: "string", description: "Case-insensitive text that a listed item's id, label or message contains." },
+              limit: { type: "integer", minimum: 1, maximum: 500, description: "Maximum listed items (default 50)." },
+            }, ["what"]),
+            annotations: { readOnlyHint: true },
+            execute: async (input, context) => {
+              checkDeck(context?.signal);
+              const { city: id, ...query } = input;
+              return city().query(typeof id === "string" && id ? id : null, query);
+            },
+          },
+        ]);
+      };
+      addCityTools();
+      if (!cityTools) window.addEventListener("cracktro:city-ready", addCityTools, { signal: registration.signal });
     }
   }
 

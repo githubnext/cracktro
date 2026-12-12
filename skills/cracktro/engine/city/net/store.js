@@ -53,11 +53,18 @@ function parseKey(key) {
 /** Splits a repository state into rows: a Map of key -> JSON value in document order. Validates it first. */
 function rowsOf(data) {
   normalize(data);
+  const rows = splitRows(data);
+  for (const [key, value] of rows) rows.set(key, clone(value));
+  return rows;
+}
+
+/** Also used for states exported from an already validated simulation model. */
+function splitRows(data) {
   const rows = new Map();
-  rows.set("repo", clone({ name: data.name, host: data.host }));
-  rows.set("branch", clone(data.branch ?? {}));
-  rows.set("events", clone(data.events ?? []));
-  for (const c of COLLECTIONS) for (const item of data[c] || []) rows.set(keyOf(c, item), clone(item));
+  rows.set("repo", { name: data.name, host: data.host });
+  rows.set("branch", data.branch ?? {});
+  rows.set("events", data.events ?? []);
+  for (const c of COLLECTIONS) for (const item of data[c] || []) rows.set(keyOf(c, item), item);
   return rows;
 }
 
@@ -150,4 +157,4 @@ function diffOps(rows, data) {
   return ops;
 }
 
-module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, dataOf, applyOps, overlay, diffOps, mergePatch, same, clone };
+module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, splitRows, dataOf, applyOps, overlay, diffOps, mergePatch, same, clone };

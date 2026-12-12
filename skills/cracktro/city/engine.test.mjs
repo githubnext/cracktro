@@ -945,3 +945,40 @@ test("publicRepo follows a public repository anonymously, read only, from its sa
   again.stop();
   assert.throws(() => C.publicRepo("not a repo", { fetch }), /owner\/name/);
 });
+
+test("debug queries read a tracked world's game state as plain data and never change it", () => {
+  const D = require("../engine/city/debug.js");
+  const world = W.createWorld(state({ features: [{ id: "f", title: "Search" }], pulls: [{ id: "p1", number: 7, state: "open", size: 200, feature: "f" }] }), { seed: "debug" });
+  const id = D.track({ id: "town", slide: "town", world, selected: () => "p1", active: () => true });
+  try {
+    assert.throws(() => D.query("nope", "state"), /unknown city nope; live cities: .*town/);
+    run(world, 1);
+    world.emit("custom:ping", { id: "m", note: "hello" });
+    run(world, 0.2);
+    const before = JSON.stringify(world.snapshot());
+    const s = D.query("town", "state");
+    assert.deepEqual([s.id, s.slide, s.repo, s.game, s.npcs, s.selected, s.active, s.vitals.openPulls, s.vitals.features], ["town", "town", "octo-org/engine", "town", 2, "p1", true, 1, 1]);
+    assert.ok(D.diagnostics().cities.some(c => c.id === "town"));
+    assert.deepEqual(D.diagnostics({ slide: "elsewhere" }).cities, []);
+    assert.deepEqual(D.query("town", { what: "entities", kind: "issue", limit: 2 }), { city: "town", total: 3, more: 1, items: D.query("town", { what: "entities", kind: "issue" }).items.slice(0, 2) });
+    const pull = D.query("#town", { what: "entity", ref: "#7" });
+    assert.deepEqual([pull.id, pull.kind, pull.feature, pull.stack.floor, typeof pull.lot.x], ["p1", "pull", "f", 0, "number"]);
+    assert.deepEqual(D.query("town", { what: "entity", ref: "f" }).floors.map(f => f.id), ["p1"]);
+    const npcs = D.query("town", { what: "npcs", script: "patrol" });
+    assert.deepEqual(npcs.items.map(n => n.id).sort(), ["d", "m"]);
+    assert.equal(typeof npcs.items[0].x, "number");
+    assert.deepEqual(D.query("town", { what: "npc", ref: "m" }).visits, ["p1"]);
+    const events = D.query("town", { what: "events", type: "custom:ping" });
+    assert.deepEqual(events.items.map(e => [e.type, e.note]), [["custom:ping", "hello"]]);
+    assert.ok(D.query("town", { what: "events", type: "npc:" }).items.every(e => e.type.startsWith("npc:")));
+    assert.deepEqual(D.query("town", "errors"), { city: "town", total: 0, items: [] });
+    assert.throws(() => D.query("town", { what: "npcs", state: "dancing" }), /walking, seated, idle, error/);
+    assert.throws(() => D.query("town", { what: "eval" }), /what must be one of/);
+    assert.throws(() => D.query("town", { what: "npc", ref: "nobody" }), /no NPC nobody/);
+    assert.throws(() => D.query("town", { what: "npcs", limit: 0 }), /limit must be a positive integer/);
+    assert.equal(JSON.stringify(world.snapshot()), before, "queries leave the world untouched");
+  } finally {
+    D.untrack(id);
+  }
+  assert.throws(() => D.query(null, "state"), /no city is live/);
+});

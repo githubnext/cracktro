@@ -601,6 +601,187 @@ module.exports = {
 };
 };
 
+defs["./debug.js"] = function (module, exports, require) {
+// Debugging: a registry of the live city viewers on the page, with a recent-event log each, and read-only queries
+// over their game state (world, NPCs, buildings, events, errors, economy). CracktroCity.diagnostics() and
+// CracktroCity.query() return plain JSON data; engine/diagnose.js and the deck's WebMCP tools call them. Queries are
+// data only: they read state, never change it, and never run code from their input.
+"use strict";
+
+const { summarize } = require("./model.js");
+
+const MAX_EVENTS = 200, MAX_LIMIT = 500, DEFAULT_LIMIT = 50, MAX_DEPTH = 4, MAX_TEXT = 200;
+const QUERIES = Object.freeze(["state", "npcs", "npc", "entities", "entity", "events", "errors", "economy"]);
+const NPC_STATES = Object.freeze({ walking: n => n.walking, seated: n => !!n.seated, idle: n => !n.walking && !n.error, error: n => !!n.error });
+const cities = new Map();
+let serial = 0;
+
+const r3 = n => (typeof n === "number" && Number.isFinite(n) ? Math.round(n * 1000) / 1000 : n ?? null);
+const lower = v => String(v ?? "").toLowerCase();
+const matches = (needle, ...hay) => !needle || hay.some(v => lower(v).includes(lower(needle)));
+const limitOf = v => (v == null ? DEFAULT_LIMIT : Number.isSafeInteger(v) && v > 0 ? Math.min(v, MAX_LIMIT) : bad("limit must be a positive integer"));
+function bad(message) { throw new Error(`CracktroCity query: ${message}`); }
+
+/** JSON-safe copy: drops functions, caps depth and long strings, and turns Maps and Sets into plain data. */
+function plain(value, depth = 0) {
+  if (value == null || typeof value === "boolean") return value ?? null;
+  if (typeof value === "number") return Number.isFinite(value) ? r3(value) : null;
+  if (typeof value === "string") return value.length > MAX_TEXT ? `${value.slice(0, MAX_TEXT - 1)}\u2026` : value;
+  if (typeof value !== "object") return null;
+  if (depth >= MAX_DEPTH) return Array.isArray(value) ? `[${value.length} items]` : "{\u2026}";
+  if (value instanceof Map) value = Object.fromEntries(value);
+  else if (value instanceof Set) value = [...value];
+  if (Array.isArray(value)) return value.slice(0, 50).map(v => plain(v, depth + 1));
+  const out = {};
+  for (const [k, v] of Object.entries(value)) if (typeof v !== "function" && v !== undefined) out[k] = plain(v, depth + 1);
+  return out;
+}
+
+/**
+ * Registers a viewer's world so diagnostics can find it; returns the city's debug id. view.js calls it once per viewer
+ * with live getters, and calls untrack(id) on destroy. The id is the slide id (options.id) or city-<n>.
+ */
+function track(source) {
+  let id = String(source.id || `city-${++serial}`);
+  if (cities.has(id)) id = `${id}#${++serial}`;
+  const events = [];
+  const world = source.world;
+  const off = world.on("*", event => {
+    events.push({ t: r3(world.time), frame: world.frame, event });
+    if (events.length > MAX_EVENTS) events.shift();
+  });
+  cities.set(id, { ...source, id, events, off });
+  return id;
+}
+function untrack(id) {
+  const entry = cities.get(id);
+  if (!entry) return;
+  entry.off?.();
+  cities.delete(id);
+}
+
+const gameId = world => (typeof world.game === "string" ? world.game : world.game?.id ?? null);
+const lotOf = (plan, id) => {
+  const l = plan?.lots?.get(id);
+  return l ? { bx: l.bx, bz: l.bz, slot: l.slot, x: r3(l.x), z: r3(l.z) } : null;
+};
+
+/** The one-line state of a tracked city. */
+function summary(entry) {
+  const { world } = entry, model = world.model;
+  return {
+    id: entry.id,
+    slide: entry.slide ?? null,
+    repo: model?.name ?? null,
+    game: gameId(world),
+    seed: typeof world.game === "object" ? world.game?.seed ?? null : null,
+    replica: typeof world.revision === "number",
+    live: !!(world.live || entry.live?.()),
+    time: r3(world.time),
+    frame: world.frame,
+    version: world.version ?? world.revision ?? null,
+    active: !!entry.active?.(),
+    paused: !!entry.paused?.(),
+    selected: entry.selected?.() ?? null,
+    editing: entry.editing?.() ?? null,
+    entities: model?.entities.length ?? 0,
+    npcs: world.npcs.length,
+    errors: world.errors.length,
+    vitals: model ? summarize(model) : null,
+    ...(entry.camera && { camera: entry.camera() }),
+  };
+}
+
+const npcRow = n => ({
+  id: n.id, script: n.script ?? null, avatar: n.person?.avatar ?? n.avatar ?? null, label: n.person?.label ?? n.label ?? null,
+  x: r3(n.x), z: r3(n.z), lot: n.lot ?? null, seated: n.seated ?? null, target: n.target ?? null, walking: !!n.walking,
+  speech: n.speech?.text ?? null, error: n.error ?? null,
+});
+const entityRow = (e, plan) => ({ id: e.id, kind: e.kind, ref: e.ref || null, label: e.label, state: e.state ?? null, lot: lotOf(plan, e.id) });
+
+function entityDetail(world, e) {
+  const model = world.model, out = {};
+  for (const [k, v] of Object.entries(e)) out[k] = plain(v);
+  out.lot = lotOf(world.plan, e.id);
+  out.npcs = world.npcs.filter(n => n.lot === e.id || n.target === e.id || n.seated === e.id).map(n => n.id);
+  out.flows = model.flows.filter(f => f.from === e.id || f.to === e.id).map(f => ({ from: f.from, to: f.to, label: f.label, active: f.active }));
+  if (e.kind === "feature") out.floors = model.entities.filter(p => p.kind === "pull" && p.feature === e.id).map(p => entityRow(p, world.plan));
+  if (e.kind === "agent" && typeof world.workflowStatus === "function") out.workflowStatus = plain(world.workflowStatus(e.id));
+  if (e.kind === "run" && typeof world.runStatus === "function") out.runStatus = plain(world.runStatus(e.id));
+  return out;
+}
+
+function cityOf(id) {
+  if (id == null || id === "") {
+    if (cities.size === 1) return [...cities.values()][0];
+    if (!cities.size) bad("no city is live on this page; open a city slide first");
+    bad(`${cities.size} cities are live; name one of ${[...cities.keys()].join(", ")}`);
+  }
+  const entry = cities.get(String(id)) || [...cities.values()].find(c => c.slide === String(id).replace(/^#/, ""));
+  return entry || bad(`unknown city ${id}; live cities: ${[...cities.keys()].join(", ") || "none"}`);
+}
+
+/**
+ * Read-only game queries. query(city, { what, ref, kind, state, script, type, match, limit }): what is one of QUERIES;
+ * ref names an NPC or building (an id or GitHub reference); kind, state, script, type and match (case-insensitive
+ * text) filter lists; limit caps them (default 50). city is a city or slide id, or omitted when one city is live.
+ */
+function query(id, q = {}) {
+  if (typeof q === "string") q = { what: q };
+  if (!q || typeof q !== "object" || Array.isArray(q)) bad("pass a query object such as { what: \"npcs\" }");
+  const what = q.what ?? "state";
+  if (!QUERIES.includes(what)) bad(`what must be one of ${QUERIES.join(", ")}`);
+  if (what === "npcs" && q.state != null && !Object.hasOwn(NPC_STATES, q.state)) bad(`npcs state must be one of ${Object.keys(NPC_STATES).join(", ")}`);
+  const entry = cityOf(id), { world } = entry, model = world.model, limit = limitOf(q.limit);
+  const page = list => ({ total: list.length, ...(list.length > limit && { more: list.length - limit }), items: list.slice(0, limit) });
+  switch (what) {
+    case "state":
+      return { ...summary(entry), flows: model?.flows.length ?? 0, recentEvents: entry.events.length, economy: plain(world.economy?.() ?? null) };
+    case "npcs":
+      return { city: entry.id, time: r3(world.time), ...page(world.npcs.map(npcRow).filter(n =>
+        (!q.script || n.script === q.script) && (!q.state || NPC_STATES[q.state]?.(n)) && matches(q.match, n.id, n.script, n.label, n.speech, n.lot))) };
+    case "npc": {
+      if (q.ref == null) bad("npc needs ref: a person id");
+      const n = world.npc(q.ref) ?? world.npc(world.resolve?.(q.ref)?.id);
+      if (!n) bad(`no NPC ${q.ref}; people: ${world.npcs.map(x => x.id).slice(0, 20).join(", ") || "none"}`);
+      return { city: entry.id, time: r3(world.time), ...npcRow(n), visits: plain(n.person?.visits ?? []), memory: plain(n.memory ?? null) };
+    }
+    case "entities":
+      return { city: entry.id, ...page(model.entities.filter(e => (!q.kind || e.kind === q.kind) && (!q.state || e.state === q.state)
+        && matches(q.match, e.id, e.ref, e.label)).map(e => entityRow(e, world.plan))) };
+    case "entity": {
+      if (q.ref == null) bad("entity needs ref: an id or GitHub reference such as #12");
+      const e = world.resolve?.(q.ref);
+      if (!e) bad(`no building or person ${q.ref}`);
+      return { city: entry.id, ...entityDetail(world, e) };
+    }
+    case "events":
+      return { city: entry.id, time: r3(world.time), ...page(entry.events.filter(({ event }) => (!q.type || event.type === q.type || (q.type.endsWith(":") && event.type.startsWith(q.type)))
+        && matches(q.match, event.type, event.id, event.lot, event.message, event.text)).slice().reverse().map(({ t, frame, event }) => ({ t, frame, ...plain(event) }))) };
+    case "errors":
+      return { city: entry.id, ...page(world.errors.map(plain).filter(e => matches(q.match, e.id, e.script, e.message, e.event))) };
+    case "economy":
+      return { city: entry.id, economy: plain(world.economy?.() ?? null) };
+  }
+}
+
+/**
+ * Every live city on the page, with the queries query() accepts. Options narrow the list to one deck slide: the cities
+ * a slide() with that id shows (also while it is a backdrop outside the slide), or that sit inside the element within.
+ */
+function diagnostics({ slide, within } = {}) {
+  const list = [...cities.values()].filter(c => (slide == null && within == null) || (slide != null && c.slide === slide) || !!within?.contains?.(c.el));
+  return { version: 1, cities: list.map(summary), queries: QUERIES };
+}
+
+// Lets the deck runtime add its city WebMCP tools when city.js loads after the deck started.
+const root = globalThis;
+if (root.document && typeof root.dispatchEvent === "function" && typeof root.CustomEvent === "function")
+  Promise.resolve().then(() => root.dispatchEvent(new root.CustomEvent("cracktro:city-ready")));
+
+module.exports = { track, untrack, query, diagnostics, QUERIES };
+};
+
 defs["./economy.js"] = function (module, exports, require) {
 // The AI Credits (AIC) economy of agent factories, modelled on GitHub Agentic Workflows (github/gh-aw). 1 AIC is
 // $0.01 of model inference. Every run costs AIC drawn from a stochastic model fitted to real gh-aw runs; a
@@ -1735,7 +1916,7 @@ defs["./index.js"] = function (module, exports, require) {
 // cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
 // and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
 // run in Node; publicRepo() follows a public repository anonymously and read only, openSaved() and listSaved() keep
-// picked cities in IndexedDB; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
+// picked cities in IndexedDB; diagnostics() and query() read the live viewers' game state for debugging; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
 "use strict";
 
@@ -1764,6 +1945,7 @@ const { live } = require("./real.js");
 const { publicRepo, fromRest, parseRepo } = require("./github.js");
 const { openSaved, listSaved, dbName } = require("./saved.js");
 const { emptyCity } = require("./picker.js");
+const { query, diagnostics, QUERIES } = require("./debug.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
@@ -1778,6 +1960,7 @@ const api = {
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   quality: QUALITY,
+  diagnostics, query, queries: QUERIES,
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
   get games() { return gameIds(); },
 };
@@ -3112,10 +3295,23 @@ function serve(endpoint, methods) {
     if (msg.t > 0) call.timer = setTimeout(() => end(id, { code: Code.DEADLINE_EXCEEDED, message: `deadline of ${msg.t}ms exceeded` }), msg.t);
     const m = Object.prototype.hasOwnProperty.call(methods, msg.m) ? methods[msg.m] : null;
     if (!m) return end(id, { code: Code.UNIMPLEMENTED, message: `unknown method ${msg.m}` });
-    const ctx = { id, onCancel: fn => call.cancel.push(fn) };
+    const ctx = { id, onCancel(fn) {
+      // A synchronous endpoint may cancel while the handler is sending its initial snapshot.
+      if (calls.get(id) === call) call.cancel.push(fn);
+      else fn({ code: Code.CANCELLED, message: "call already ended" });
+    } };
     if (m.stream) {
       call.stream = ctx.stream = {
-        send(value) { if (!calls.has(id)) return false; post({ k: "msg", id, p: value }); return true; },
+        send(value) {
+          if (calls.get(id) !== call) return false;
+          try { post({ k: "msg", id, p: value }); }
+          catch (err) {
+            // A broken transport cannot carry trailers. Release the stream and its deadline locally.
+            if (calls.get(id) === call) end(id, { code: Code.UNAVAILABLE, message: "stream delivery failed" }, undefined, false);
+            throw err;
+          }
+          return true;
+        },
         end(status = OK) { end(id, status); },
         onAck: null,
       };
@@ -3195,9 +3391,10 @@ defs["./net/server.js"] = function (module, exports, require) {
 "use strict";
 
 const { createWorld, defineGame } = require("../world.js");
+const { toState } = require("../workflow.js");
 const { mapInput } = require("../map.js");
 const { Code, CityError, serve: rpcServe } = require("./rpc.js");
-const { COLLECTION, rowsOf, dataOf, applyOps, overlay, same, clone } = require("./store.js");
+const { COLLECTION, rowsOf, splitRows, dataOf, applyOps, overlay, same, clone } = require("./store.js");
 
 const SERVICE = "cracktro.city.v1.City";
 const METHODS = Object.freeze(["Transact", "Watch"]);
@@ -3223,19 +3420,23 @@ function createServer(data, gameInput, options = {}) {
   const rate = options.rate ?? 20;
   if (typeof rate !== "number" || !(rate >= 1 && rate <= 120)) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: rate must be from 1 to 120 snapshots per second");
   const interval = 1 / rate, map = game.map ? mapInput(game.map) : null;
-  const rows = new Map(), tombstones = new Map(), clients = new Map(), watchers = new Set(), events = [];
+  const rows = new Map(), tombstones = new Map(), clients = new Map(), watchers = new Map(), events = [];
   let revision = 1, ord = 0, evSeq = 0, timer = 0, soon = 0, paused = false;
   for (const [key, value] of rowsOf(data)) rows.set(key, { ord: ++ord, rev: revision, value, lot: null });
   const entries = function* () { for (const [key, row] of rows) yield [key, row.value]; };
-  const world = createWorld(dataOf(entries()), game);
+  const world = createWorld(dataOf(entries()), game, { replicated: true });
+  let committed = world.model;
 
   // Lots are authoritative too: clients lay out confirmed buildings exactly where the server put them.
   function syncLots() {
     for (const e of world.model.entities) {
       if (!LOT_KINDS.includes(e.kind)) continue;
       const row = rows.get(`${COLLECTION[e.kind]}/${e.id}`), l = world.plan.lots.get(e.id);
-      const lot = l ? [l.bx, l.bz, l.slot] : null;
-      if (row && !same(row.lot, lot)) { row.lot = lot; row.rev = revision; }
+      if (!row) continue;
+      const lot = row.lot;
+      if (l ? lot && lot[0] === l.bx && lot[1] === l.bz && lot[2] === l.slot : !lot) continue;
+      row.lot = l ? [l.bx, l.bz, l.slot] : null;
+      row.rev = revision;
     }
   }
   syncLots();
@@ -3248,60 +3449,99 @@ function createServer(data, gameInput, options = {}) {
   });
 
   const client = id => { if (!clients.has(id)) clients.set(id, { ack: 0 }); return clients.get(id); };
-  const later = () => { if (timer && !soon) soon = setTimeout(() => { soon = 0; flush(); }, 0); };
+  const later = () => { if (timer && !soon) soon = setTimeout(() => { soon = 0; flushTimed(); }, 0); };
+
+  function commit(writes) {
+    committed = world.model;
+    if (!writes.size) return;
+    revision++;
+    for (const [key, value] of writes) {
+      const row = rows.get(key);
+      if (value === null) { rows.delete(key); tombstones.set(key, revision); }
+      else if (row) { row.value = value; row.rev = revision; }
+      else { rows.set(key, { ord: ++ord, rev: revision, value, lot: null }); tombstones.delete(key); }
+    }
+    syncLots();
+  }
+
+  // Workflows change the world without a client transaction. Compare like-for-like model exports, not raw
+  // input against normalized defaults, so unrelated rows keep their original shape and compare-and-set revision.
+  function syncWorld() {
+    if (committed === world.model) return;
+    const before = splitRows(toState(committed)), after = splitRows(toState(world.model)), writes = new Map();
+    for (const [key, value] of after) {
+      if (key.startsWith("people/") && !rows.has(key)) continue;
+      const old = before.get(key);
+      if (same(old, value)) continue;
+      if (!old || Array.isArray(value)) { writes.set(key, value); continue; }
+      const updated = { ...rows.get(key).value };
+      for (const field of Object.keys(old)) if (!Object.hasOwn(value, field)) delete updated[field];
+      for (const [field, v] of Object.entries(value)) if (!same(old[field], v)) updated[field] = v;
+      writes.set(key, updated);
+    }
+    for (const key of before.keys()) if (!after.has(key) && rows.has(key)) writes.set(key, null);
+    commit(writes);
+  }
 
   /** Applies one client transaction atomically. Returns { seq, revision }; throws a CityError when it is rejected. */
   function transact(request = {}) {
     const id = clientIdOf(request.clientId), seq = request.seq;
     if (!Number.isSafeInteger(seq) || seq < 1) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: seq must be a positive integer");
+    syncWorld();
     const c = client(id);
     if (seq <= c.ack) return { seq, revision, duplicate: true };
     // Acknowledged whether it commits or not: the ack tells the client to stop predicting this transaction.
     c.ack = seq; later();
     const { writes, emits } = applyOps(key => rows.get(key), request.ops);
-    for (const [key, value] of [...writes]) if (value === null ? !rows.has(key) : same(rows.get(key)?.value, value)) writes.delete(key);
+    for (const [key, value] of writes) if (value === null ? !rows.has(key) : same(rows.get(key)?.value, value)) writes.delete(key);
     if (writes.size) {
       // world.update validates the whole next state (normalize, script names) before it changes anything.
       world.update(dataOf(overlay(entries(), writes)));
-      revision++;
-      for (const [key, value] of writes) {
-        const row = rows.get(key);
-        if (value === null) { rows.delete(key); tombstones.set(key, revision); }
-        else if (row) { row.value = value; row.rev = revision; }
-        else { rows.set(key, { ord: ++ord, rev: revision, value, lot: null }); tombstones.delete(key); }
-      }
-      syncLots();
+      commit(writes);
     }
     for (const e of emits) world.emit(e.type, { ...e.detail, client: id });
     return { seq, revision };
   }
 
-  function npcRecords() {
-    return world.npcs.map(n => {
+  function snapshot() {
+    const npcs = new Map();
+    for (const n of world.npcs) {
       const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
         error: n.error, script: n.script, lot: n.lot, seated: n.seated || null, target: n.target };
       // A person the simulation added (a coding agent) has no row: the record says who it is.
       if (!rows.has(`people/${n.id}`)) Object.assign(rec, { avatar: n.person.avatar, label: n.person.label });
-      return [n.id, JSON.stringify(rec), rec];
-    });
+      npcs.set(n.id, { json: JSON.stringify(rec), rec });
+    }
+    const economy = world.economy();
+    return { npcs, economy, economyKey: JSON.stringify(economy), changes: new Map(), movements: new Map() };
   }
-  function delta(w, npcs, economy = JSON.stringify(world.economy())) {
+  function delta(w, { npcs, economy, economyKey, changes, movements }) {
     const full = w.sent === 0, out = { revision, ack: clients.get(w.client)?.ack ?? 0, time: world.time, frame: world.frame };
     let changed = full || out.ack !== w.ack;
     if (full) Object.assign(out, { full: true, game: game.id, map, step: game.step, interval });
     if (full || revision > w.sent) {
-      const list = [], removed = [];
-      for (const [key, r] of rows) if (full || r.rev > w.sent) list.push({ key, ord: r.ord, rev: r.rev, value: r.value, lot: r.lot });
-      if (!full) for (const [key, rev] of tombstones) if (rev > w.sent) removed.push(key);
+      if (!changes.has(w.sent)) {
+        const list = [], removed = [];
+        for (const [key, r] of rows) if (full || r.rev > w.sent) list.push({ key, ord: r.ord, rev: r.rev, value: r.value, lot: r.lot });
+        if (!full) for (const [key, rev] of tombstones) if (rev > w.sent) removed.push(key);
+        changes.set(w.sent, { list, removed });
+      }
+      const { list, removed } = changes.get(w.sent);
       if (list.length) out.rows = list;
       if (removed.length) out.removed = removed;
       changed = changed || list.length > 0 || removed.length > 0;
     }
     // The AI Credits economy is small and changes with runs and days: resend it whole when it differs.
-    if (full || economy !== w.economy) { out.economy = JSON.parse(economy); w.economy = economy; changed = true; }
-    const moved = [], gone = [], seen = new Set();
-    for (const [id, json, rec] of npcs) { seen.add(id); if (w.npcs.get(id) !== json) { w.npcs.set(id, json); moved.push(rec); } }
-    for (const id of [...w.npcs.keys()]) if (!seen.has(id)) { w.npcs.delete(id); gone.push(id); }
+    if (full || economyKey !== w.economy) { out.economy = economy; w.economy = economyKey; changed = true; }
+    // Watchers caught up on the same flush share their previous NPC sample, even when nobody moved.
+    if (!movements.has(w.npcs)) {
+      const moved = [], gone = [];
+      for (const [id, { json, rec }] of npcs) if (w.npcs.get(id)?.json !== json) moved.push(rec);
+      for (const id of w.npcs.keys()) if (!npcs.has(id)) gone.push(id);
+      movements.set(w.npcs, { moved, gone });
+    }
+    const { moved, gone } = movements.get(w.npcs);
+    w.npcs = npcs;
     if (moved.length) out.npcs = moved;
     if (gone.length) out.gone = gone;
     if (evSeq > w.ev) {
@@ -3313,29 +3553,64 @@ function createServer(data, gameInput, options = {}) {
     w.sent = revision; w.ack = out.ack;
     return changed || moved.length || gone.length || out.events ? out : null;
   }
-  /** Sends every watcher with credit what changed since its last delta. */
-  function flush() {
+  function remove(w) {
+    if (watchers.get(w.client) !== w) return;
+    watchers.delete(w.client);
+    clients.delete(w.client);
+  }
+  function broadcast(errors) {
     if (!watchers.size) { tombstones.clear(); return; }
-    const npcs = npcRecords(), economy = JSON.stringify(world.economy());
-    let oldest = revision;
-    for (const w of watchers) {
-      if (w.credit > 0) { const d = delta(w, npcs, economy); if (d) { w.credit--; w.send(d); } }
+    syncWorld();
+    const pending = [];
+    let oldest = revision, state;
+    for (const w of watchers.values()) {
+      if (w.credit > 0) {
+        const d = delta(w, state ??= snapshot());
+        if (d) { w.credit--; pending.push([w, d]); }
+      }
       if (w.sent) oldest = Math.min(oldest, w.sent);
     }
     for (const [key, rev] of tombstones) if (rev <= oldest) tombstones.delete(key);
+    // Deliver only after every delta is captured: a local callback can transact, disconnect or request another flush.
+    for (const [w, d] of pending) {
+      if (watchers.get(w.client) !== w) continue;
+      try { w.send(d); } catch (err) { remove(w); errors.push(err); }
+    }
+  }
+  let flushing = false, again = false;
+  function deliver() {
+    if (flushing) { again = true; return []; }
+    const errors = [];
+    flushing = true;
+    try {
+      do { again = false; broadcast(errors); } while (again);
+    } finally { flushing = false; }
+    return errors;
+  }
+  function flush() {
+    const errors = deliver();
+    if (errors.length === 1) throw errors[0];
+    if (errors.length) throw new AggregateError(errors, "CracktroCity: watcher delivery failed");
+  }
+  function flushTimed() {
+    for (const err of deliver()) console.error("CracktroCity: watcher delivery failed", err);
   }
   /** Registers a watcher: send(delta) receives a full state first, then deltas; returns its handle. */
-  function watch(request = {}, send) {
+  function watch(request, send) {
+    return subscribe(request, d => send(clone(d)));
+  }
+  function subscribe(request = {}, send) {
     const w = { client: clientIdOf(request.clientId), credit: WINDOW, sent: 0, ack: -1, ev: evSeq, npcs: new Map(), send };
     // A client id names one replica's transaction sequence; a second replica with the same id would have its
     // transactions acknowledged as duplicates and silently dropped.
-    for (const o of watchers) if (o.client === w.client) throw new CityError(Code.ALREADY_EXISTS, `CracktroCity: client ${w.client} is already connected`);
-    client(w.client); watchers.add(w);
-    const d = delta(w, npcRecords());
-    w.credit--; send(d);
+    if (watchers.has(w.client)) throw new CityError(Code.ALREADY_EXISTS, `CracktroCity: client ${w.client} is already connected`);
+    syncWorld();
+    client(w.client); watchers.set(w.client, w);
+    w.credit--;
+    try { send(delta(w, snapshot())); } catch (err) { remove(w); throw err; }
     return {
       ack(n = 1) { w.credit = Math.min(WINDOW, w.credit + n); },
-      close() { if (watchers.delete(w)) clients.delete(w.client); },
+      close() { remove(w); },
     };
   }
 
@@ -3343,12 +3618,12 @@ function createServer(data, gameInput, options = {}) {
   const server = {
     get world() { return world; },
     get model() { return world.model; },
-    get revision() { return revision; },
+    get revision() { syncWorld(); return revision; },
     get game() { return game; },
     get interval() { return interval; },
     get watchers() { return watchers.size; },
     /** The authoritative repository state as plain data. */
-    data: () => clone(dataOf(entries())),
+    data() { syncWorld(); return clone(dataOf(entries())); },
     transact, watch, flush,
     step() { if (!paused) world.step(); return server; },
     advance: seconds => (paused ? world.alpha : world.advance(seconds)),
@@ -3356,12 +3631,17 @@ function createServer(data, gameInput, options = {}) {
     /** Runs the fixed-timestep loop on timers and flushes deltas at options.rate (as a Web Worker server does). */
     start() {
       if (timer) return server;
-      let last = now(), next = 0;
+      const period = interval * 1000;
+      let last = now(), next = last + period;
       timer = setInterval(() => {
         const t = now();
         server.advance((t - last) / 1000); last = t;
-        if (t >= next) { next = t + interval * 1000; flush(); }
-      }, game.step * 1000);
+        if (t >= next) {
+          // Stay on the snapshot clock even when a tick is late, without replaying missed broadcasts.
+          next += (1 + Math.floor((t - next) / period)) * period;
+          flushTimed();
+        }
+      }, Math.min(game.step * 1000, period));
       return server;
     },
     stop() { clearInterval(timer); clearTimeout(soon); timer = soon = 0; return server; },
@@ -3382,17 +3662,16 @@ function createServer(data, gameInput, options = {}) {
         [`/${SERVICE}/Watch`]: {
           stream: true,
           handler(request, ctx) {
-            const handle = watch(as(request), d => ctx.stream.send(d));
-            ctx.stream.onAck = n => handle.ack(n);
+            const handle = subscribe(as(request), d => ctx.stream.send(d));
             ctx.onCancel(() => handle.close());
-            return new Promise(() => {});
+            ctx.stream.onAck = n => handle.ack(n);
           },
         },
       });
       servers.add(rpc);
       return { close(quiet) { servers.delete(rpc); rpc.close(quiet); } };
     },
-    close() { server.stop(); for (const s of servers) s.close(); servers.clear(); watchers.clear(); },
+    close() { server.stop(); for (const s of servers) s.close(); servers.clear(); watchers.clear(); clients.clear(); tombstones.clear(); },
   };
   return server;
 }
@@ -3456,11 +3735,18 @@ function parseKey(key) {
 /** Splits a repository state into rows: a Map of key -> JSON value in document order. Validates it first. */
 function rowsOf(data) {
   normalize(data);
+  const rows = splitRows(data);
+  for (const [key, value] of rows) rows.set(key, clone(value));
+  return rows;
+}
+
+/** Also used for states exported from an already validated simulation model. */
+function splitRows(data) {
   const rows = new Map();
-  rows.set("repo", clone({ name: data.name, host: data.host }));
-  rows.set("branch", clone(data.branch ?? {}));
-  rows.set("events", clone(data.events ?? []));
-  for (const c of COLLECTIONS) for (const item of data[c] || []) rows.set(keyOf(c, item), clone(item));
+  rows.set("repo", { name: data.name, host: data.host });
+  rows.set("branch", data.branch ?? {});
+  rows.set("events", data.events ?? []);
+  for (const c of COLLECTIONS) for (const item of data[c] || []) rows.set(keyOf(c, item), item);
   return rows;
 }
 
@@ -3553,7 +3839,7 @@ function diffOps(rows, data) {
   return ops;
 }
 
-module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, dataOf, applyOps, overlay, diffOps, mergePatch, same, clone };
+module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, splitRows, dataOf, applyOps, overlay, diffOps, mergePatch, same, clone };
 };
 
 defs["./net/worker.js"] = function (module, exports, require) {
@@ -6841,6 +7127,7 @@ const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
 const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
+const { track, untrack } = require("./debug.js");
 const { resolveRef, linkOf } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, dot } = require("./render/mesh.js");
@@ -8510,7 +8797,7 @@ function view(container, input, options = {}) {
     destroy() {
       if (destroyed) return;
       answerReal(false); live?.stop(); unlive?.();
-      editor?.close(); permit?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); permit?.close(); fullscreen(false); destroyed = true; untrack(debugId); sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },
@@ -8518,6 +8805,10 @@ function view(container, input, options = {}) {
   if (options.select != null) select(options.select);
   if (options.focus != null) focus(options.focus);
   if (options.screen) fullscreen(true);
+  // CracktroCity.diagnostics() and query() (debug.js) read this viewer's game state; destroy() drops it. Tracked
+  // last, so a viewer whose options throw never registers.
+  const debugId = track({ id: options.id, slide: options.id ?? null, el: host, world, live: () => !!live,
+    active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera });
   schedule();
   return api;
 }
@@ -8713,7 +9004,11 @@ function createRunner(host) {
     editing = true;
     try { host.update(state); } finally { editing = false; }
   }
-  const own = (id, kind, state) => owned.set(id, { kind, raw: JSON.parse(JSON.stringify(state[LISTS[kind]].find(x => x.id === id))) });
+  function own(id, kind, state) {
+    // Replicated buildings persist in server rows. Carrying them here would resurrect committed deletions.
+    if (host.replicated && kind !== "person") return;
+    owned.set(id, { kind, raw: JSON.parse(JSON.stringify(state[LISTS[kind]].find(x => x.id === id))) });
+  }
   // Adds the simulation's own buildings back into raw state from a data update that left them out.
   function carry(state) {
     if (editing || !owned.size || !isObject(state)) return state;
@@ -9581,7 +9876,7 @@ function createWorld(state, gameInput, options = {}) {
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
-  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
+  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy, replicated: options.replicated,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);

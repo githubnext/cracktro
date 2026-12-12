@@ -13,6 +13,31 @@ Use it when a slide shows the live shape of a repository and who or what is
 working on it. A list or table is better for exact numbers, and `graph.md` is
 better for large connection networks.
 
+## Play without a deck
+
+Run `node skills/cracktro/serve.mjs --city` from the repository root. Open
+`http://127.0.0.1:4329/city/play/` (or the printed URL with `--port 0`).
+No layout, deck, room or GitHub access is needed. This is a local simulation,
+not `--city-read` or `--city-write`. Reload to reset it.
+
+Append `?config=` followed by URL-encoded JSON. For example,
+`?config=%7B%22game%22%3A%22stroll%22%7D` changes the game and keeps the
+sample repository. For a custom scenario, encode an object like:
+
+```json
+{
+  "data": { "name": "sample/test", "issues": [{ "id": "clock", "title": "Repair clock" }] },
+  "game": { "game": "town", "seed": "run-1" }
+}
+```
+
+`data` replaces the sample [repository data](#data). `game` accepts a built-in
+game id or game options including a seed and map. Use only synthetic data:
+URLs can appear in logs. Invalid configurations show a startup error.
+Click **Capture City trace** before and after a player action to snapshot the
+state, recent events, errors and entities (up to 12 per list) with the
+read-only City debug queries. No deck or script evaluation is involved.
+
 ## Loading
 
 The module is optional. A scaffolded deck copies `city.js` only when a deck
@@ -708,6 +733,42 @@ selects it and centres the view on its tile. In the picker, the arrow keys
 move between the filter and the items, `Enter` in the filter chooses the first
 match, and `Escape` closes it and returns focus to the vital sign.
 
+### Debugging
+
+Every mounted viewer registers its world for read-only inspection. Both calls
+return plain JSON-safe data and never change the game; filters are data, not
+code.
+
+- `CracktroCity.diagnostics({ slide, within })` returns
+  `{ version, cities, queries }`. Each city summary has `id`, `slide`, `repo`,
+  `game`, `seed`, `replica`, `live`, `time`, `frame`, `version`, `active`,
+  `paused`, `selected`, `editing`, `entities`, `npcs`, `errors` (NPCs whose
+  script threw), `vitals` and `camera`. `slide` or `within` (an element) keeps
+  only the cities of one slide.
+- `CracktroCity.query(cityId, query)` answers one question. `cityId` may be
+  omitted when only one city is live. `query` is a name or
+  `{ what, ref, kind, state, script, type, match, limit }`:
+
+  | `what` | Result |
+  |---|---|
+  | `state` | The city summary. |
+  | `npcs` | NPCs with script, position, lot, target, seat, speech and error. `state` is `walking`, `seated`, `idle` or `error`. |
+  | `npc` | One NPC by `ref` (id or person reference), with visited lots and script memory. |
+  | `entities` | Buildings and people, by `kind` and `state`, with their lot. |
+  | `entity` | One entity by id or `#number`: its fields, lot, NPCs there, flows, a feature's floors, an agent's workflow status and a run's status. |
+  | `events` | The last 200 world events, newest first. `type` matches exactly, or as a prefix when it ends in `:` (`npc:`). |
+  | `errors` | NPC script errors with script and message. |
+  | `economy` | The AI Credits ledger, when the game has one. |
+
+  `match` is a case-insensitive substring, and `limit` caps items (default 50,
+  maximum 500); lists report `total` and `more`.
+
+The same data is reachable through `verify/diagnose.mjs city` and
+`deck.diagnose().city()` (see `diagnose.md`), and the WebMCP tools
+`cracktro_city_state` and `cracktro_city_query` (see `mechanics.md`). The city
+engine loads lazily, so the tools appear once a city slide first loads it,
+signalled by the `cracktro:city-ready` window event.
+
 ## Engine
 
 The city is a small simulation engine with a renderer on top. Its design
@@ -968,7 +1029,10 @@ in Quake and Source:
 
 - **The server holds the truth.** It owns the world (game, NPCs, layout)
   and the repository state, stored as keyed rows. Each row carries the global
-  revision that last changed it. Deleted rows leave a tombstone.
+  revision that last changed it. Deleted rows leave a tombstone. Changes made
+  by the simulation (such as a workflow opening a pull request) join the same
+  revision stream before the next read, transaction or broadcast. Unchanged
+  rows keep their revisions, so unrelated edits can still commit.
 - **Clients send transactions.** A transaction is a list of ops applied
   atomically, in arrival order. A transaction that no longer applies to the
   current state is rejected whole: the server wins.
@@ -1025,6 +1089,13 @@ API:
 - `CracktroCity.createServer(data, game, { rate })` is the same server
   without a worker. An invalid `game` throws `INVALID_ARGUMENT`. It runs in Node: call `transact`, `step` and `flush`
   directly, or `start()` its loop and `serve(endpoint)` it.
+  `watch({ clientId }, send)` delivers an isolated full snapshot followed by
+  deltas. Use the returned handle's `ack(n)` to return credit and `close()`
+  to disconnect. If `send` throws, the server disconnects that watcher.
+  A manual `flush()` reports delivery errors after serving the other watchers;
+  the timer loop logs them and continues. The snapshot clock stays aligned to
+  `rate` even when a simulation step runs late, skipping missed broadcasts
+  rather than sending a burst.
   `CracktroCity.connect(endpoint, options)` connects a client to any endpoint:
   a `MessagePort`, a `Worker` or `{ post, listen }`.
 
