@@ -610,6 +610,22 @@ test("an issue assigned to a coding agent summons its NPC, who opens a draft pul
   assert.deepEqual(world.errors, []);
 });
 
+test("guidance affects only the running Copilot factory job", () => {
+  const world = C.createWorld({ name: "octo-org/tests", issues: [{ id: "i1" }], agents: [
+    { id: "p", name: "Tests", engine: "copilot", workflow: { outputs: ["create-pull-request"] } },
+  ] }, { seed: 1, economy: false });
+  assert.equal(world.steer("p", "Too early"), false);
+  world.dispatch("p", "i1");
+  world.step();
+  assert.equal(world.steer("p", "Add regression tests", "Mona"), true);
+  run(world, 5);
+  assert.equal(world.steer("p", "Too late"), false);
+  world.dispatch("p", "i1");
+  run(world, 5);
+  assert.deepEqual(world.model.entities.filter(e => e.kind === "pull").map(e => e.label),
+    ["Tests: Add regression tests", "Tests: changes"]);
+});
+
 test("a coding agent sits on its issue's plot while it works, then stands up and walks home", () => {
   const world = C.createWorld(state(), { seed: 4, economy: false });
   const id = world.fileIssue({ title: "Add dark mode", assignee: "copilot" }, "Mona");

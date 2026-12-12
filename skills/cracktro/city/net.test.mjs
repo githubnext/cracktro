@@ -484,6 +484,87 @@ test("servers and workers take only game ids or data, and load only same-origin 
   scope.port1.close(); scope.port2.close();
 });
 
+test("phone players control only their room actor and use their joined avatar for City actions", () => {
+  const { hostPlayers } = createRequire(import.meta.url)("../engine/city/net/play.js");
+  const world = C.createWorld(state({ pulls: [{ id: "p1", state: "draft", checks: "success" }] }));
+  const replies = new Map(), events = [];
+  world.on("*", e => events.push(e));
+  let handlers;
+  const participants = [
+    { id: "a", login: "Ada", avatar: "https://avatars.githubusercontent.com/Ada?s=96", anonymous: false },
+    { id: "b", login: "ducky", anonymous: true },
+    { id: "c", login: "ducky", anonymous: true },
+    { id: "d", login: "mona", anonymous: true },
+  ];
+  const room = { state: () => ({ participants }), pipe(ch, h) {
+    assert.equal(ch, "city-play");
+    handlers = h;
+    return { send(id, frame) { replies.set(id, JSON.parse(frame)); }, close() {} };
+  } };
+  const host = hostPlayers(world, room);
+  const send = (from, op, extra) => {
+    handlers.message(from, JSON.stringify({ op, actor: replies.get(from)?.actor, target: "p1", ...extra }));
+    return replies.get(from);
+  };
+  const run = seconds => { for (let i = 0; i < seconds * 4; i++) world.advance(0.25); };
+  try {
+    const npc = world.npc("m");
+    assert.equal(send("missing", "join", { from: "a" }).actor, "");
+    const a = send("a", "join", { actor: "m", avatar: "ducky", login: "Other" }).actor;
+    const n = world.npc(a);
+    assert.equal(n.person.photo, participants[0].avatar);
+    assert.equal(n.person.label, "@Ada");
+    const b = send("b", "join", { actor: a, from: "a" }).actor;
+    const c = send("c", "join").actor;
+    assert.notEqual(b, c);
+    for (const id of [b, c]) assert.equal(world.npc(id).person.avatar, "ducky");
+    assert.equal(world.npc(send("d", "join").actor).person.avatar, "mona");
+    assert.equal(send("b", "select", { actor: "m" }).actor, b);
+    send("b", "walk", { actor: a, x: 1, z: 1 });
+    assert.equal(n.walking, false);
+    send("b", "leave", { actor: a });
+    assert.equal(world.npc(a), n);
+    send("b", "ready", { from: "a", actor: a });
+    assert.equal(world.resolve("p1").state, "draft");
+    assert.match(send("a", "walk", { x: 1e7, z: 1 }).message, /Outside/);
+    send("a", "walk", { x: 0.25, z: -0.75 });
+    send("a", "comment", { body: "Check this" });
+    run(12);
+    assert.equal(world.npc(a), n, "simulation edits keep the room actor");
+    assert.equal(world.npc("m"), npc);
+    assert.deepEqual(C.toState(world.model).people.map(p => p.id), ["m"]);
+    assert.ok(Math.hypot(n.x - 0.25, n.z + 0.75) < 1e-9);
+    assert.equal(n.walking, false);
+    assert.ok(events.some(e => e.type === "comment:added" && e.target === "p1" && e.text === "Check this" && e.by === n.person.label));
+    assert.ok(world.model.events.some(e => e.text.includes("Check this")));
+    send("a", "ready");
+    assert.equal(world.resolve("p1").state, "open");
+    assert.match(send("a", "merge").message, /blocked/);
+    world.approve("p1");
+    send("a", "merge");
+    assert.equal(world.resolve("p1").state, "merged");
+    const issue = world.fileIssue({ title: "Fix CI", assignee: "copilot" });
+    run(0.25);
+    const task = world.npcs.find(n => n.script === "coder");
+    assert.equal(send("b", "select", { actor: task.id }).actor, b);
+    send("a", "steer", { target: task.id, body: "Add tests" });
+    run(40);
+    const pull = world.model.entities.find(e => e.closes === issue);
+    assert.ok(events.some(e => e.type === "agent:steered" && e.text === "Add tests" && e.id === task.id));
+    assert.ok(events.some(e => e.type === "pull:repaired" && e.id === pull.id));
+    assert.match(send("a", "steer", { target: task.id, body: "Too late" }).message, /unavailable/);
+    handlers.leave("a");
+    assert.equal(world.npc(a), null);
+    assert.equal(send("b", "select", { actor: a }).actor, b);
+    send("c", "leave");
+    assert.equal(world.npc(c), null);
+    handlers.reset();
+    assert.deepEqual(world.npcs, [npc]);
+    assert.deepEqual(world.errors, []);
+    assert.throws(() => hostPlayers(C.createWorld(state(), {}, { live: true }), room), /local simulation/);
+  } finally { host.close(); }
+});
+
 // A stand-in for CracktroRoom (engine/room.js): the pipe hands frames between hostRoom and per-participant endpoints.
 // endpoint(id) is that participant's newest stream; frames reach only it, as after a phone reconnects.
 function fakeRoom() {
