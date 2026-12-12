@@ -19,10 +19,12 @@ For this repository, Cracktro itself means the skill implementation in
   update [release-notes.md](skills/cracktro/release-notes.md) in the same change.
   Explain how agents should migrate existing decks or integrations.
 - Never run arbitrary code: no evals. That means no `eval`, no `new Function`,
-  no string timers, no Blob or `data:` scripts assembled from input, and no
-  `importScripts` / `import()` of caller-supplied URLs. Never run game code
-  supplied by decks, data, clients or participants. Games are predefined in the
-  engine and chosen by identifier; inputs are data only.
+  no string timers, no Blob or `data:` scripts, and no `importScripts` /
+  `import()` of URLs that come from data, clients or participants. Code runs
+  only from source files: the engine's own, or files written into the deck and
+  reviewed like any slide, such as a city game file that calls
+  `CracktroCity.registerGame`. Data, clients and participants choose games and
+  scripts by identifier; their inputs are data only.
 - Report tests that were blocked by environment prerequisites separately from
   tests that passed.
 - When using Playwright CLI for browser work, install its agent skill locally

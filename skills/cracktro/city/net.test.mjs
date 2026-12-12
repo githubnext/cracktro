@@ -287,7 +287,7 @@ test("the worker bootstrap serves clients over transferred ports", async () => {
   relay.port1.close();
 });
 
-test("servers and workers take only predefined game ids or data, never game code", async () => {
+test("servers and workers take only game ids or data, and load only same-origin game files", async () => {
   for (const game of ["../evil.js", { scripts: { *x() {} } }, { systems: [() => {}] }, { game: "nope" }]) {
     assert.throws(() => C.createServer(state(), game), { status: "INVALID_ARGUMENT" }, JSON.stringify(game));
   }
@@ -300,8 +300,21 @@ test("servers and workers take only predefined game ids or data, never game code
   ctl.port1.postMessage(frame({ k: "init", p: { data: state(), game: "https://example.com/game.js" } }));
   await until(() => got.length, "the fatal frame");
   assert.equal(got[0].k, "fatal");
-  assert.match(got[0].s.message, /not a predefined game/);
+  assert.match(got[0].s.message, /not a defined game/);
   ctl.port1.close(); ctl.port2.close();
+  // A worker loads a game file only from its own origin.
+  const loaded = [], scope = new MessageChannel(), frames = [];
+  scope.port2.location = { href: "https://deck.example/engine/city.js" };
+  scope.port2.importScripts = url => loaded.push(url);
+  scope.port1.addEventListener("message", e => frames.push(JSON.parse(e.data)));
+  scope.port1.start();
+  C.worker(scope.port2);
+  scope.port1.postMessage(frame({ k: "init", p: { data: state(), game: "town", file: "https://evil.example/game.js" } }));
+  await until(() => frames.length, "the fatal frame");
+  assert.equal(frames[0].k, "fatal");
+  assert.match(frames[0].s.message, /same-origin \.js file/);
+  assert.deepEqual(loaded, []);
+  scope.port1.close(); scope.port2.close();
 });
 
 // A stand-in for CracktroRoom (engine/room.js): the pipe hands frames between hostRoom and per-participant endpoints.

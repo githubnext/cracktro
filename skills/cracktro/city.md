@@ -41,7 +41,7 @@ a message that names the field.
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url }],
   people: [{ id, avatar: "mona" | "ducky", label, visits: [entityId, …],
-            script }],                    // optional built-in NPC script name, see "Games and NPC scripts"
+            script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
   events: [{ text, time }],               // the advisor ticker, oldest first
 }
@@ -120,7 +120,8 @@ real people's pictures in the city.
   them to the viewer. Give it either `data` or `world`.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
   `defineMap`, `defineGame`, `createWorld`, `parseRef` and `resolveRef`.
-  `CracktroCity.games` lists the predefined game ids and
+  `CracktroCity.games` lists the defined game ids, `registerGame` adds one
+  from a [game file](#game-files), and
   `CracktroCity.scripts` lists the built-in script names.
 
 Keyboard, once the map has focus:
@@ -165,8 +166,8 @@ follows common sim-game patterns:
   - `npc:arrived`, with `{ id, lot }`
   - `npc:said`
   - `npc:error`
-- **Systems.** A predefined game can carry engine systems, `(world, dt)`
-  functions run on every step, before scripts.
+- **Systems.** A game can carry systems, `(world, dt)` functions run on every
+  step, before scripts (see [Game files](#game-files)).
 - **Data-driven content.** Maps are ASCII grids. Building kinds are prefabs in
   the renderer's registry (`engine/city/render/buildings.js`), with a static
   structure and per-frame effects.
@@ -237,29 +238,30 @@ legend tiles.
 
 ## Games and NPC scripts
 
-Games are predefined in the engine and chosen by id. Cracktro never runs game
-code from a deck, the data, a client or a room participant: no custom scripts,
-no systems, no script URLs and no `eval`. A game is either an id or an object
-of data options:
+A game is chosen by id. It is either built in or registered by a
+[game file](#game-files) that the deck loads. Game options are data only:
+Cracktro never runs code from options, repository data, clients or room
+participants, and never from strings, `eval`, Blob or `data:` scripts. A game
+is either an id or an object of data options:
 
 | Option | Meaning |
 | --- | --- |
-| `game` | Predefined game id, from `CracktroCity.games` (default `"town"`) |
+| `game` | Game id, from `CracktroCity.games` (default `"town"`) |
 | `seed` | Seed for all randomness (default: the repository name) |
 | `step` | Simulation step in seconds, from 1/240 to 0.25 (default 1/30) |
 | `speed` | NPC walking speed in cells per second (default 0.8) |
-| `cast` | Person id to built-in script name |
+| `cast` | Person id to script name |
 | `defaultScript` | Script for everyone else (default: the game's) |
 | `map` | A [map](#maps) |
 
-The predefined games are:
+The built-in games are:
 
 - `town`: everyone patrols. This is the default.
 - `stroll`: everyone wanders.
 - `greet`: everyone patrols and says hi to the client that emits a `wave`
   event.
 
-Each person is an NPC driven by a built-in script. A person runs, in order of
+Each person is an NPC driven by a script. A person runs, in order of
 precedence:
 
 1. `person.script` from the data.
@@ -268,7 +270,7 @@ precedence:
 
 Use `cast` when the data comes from `gh` and should stay free of behavior.
 
-The built-in scripts are:
+The built-in scripts, available in every game, are:
 
 - `patrol`: loop through `visits`, starting from the town hall.
 - `wander`: stroll between random buildings.
@@ -288,12 +290,62 @@ CracktroCity.slide({ id: "city", data, game });
 ```
 
 `defineGame` rejects `scripts`, `systems`, functions, unknown options and ids
-that are not predefined. A new behavior is an engine change: add the script to
-`engine/city/scripts.js` or the game to `engine/city/games.js`, with tests.
+that are not defined. New behavior goes in a game file.
 
-Built-in scripts use the engine's script interface. A script is a generator
-coroutine `run(npc, api)` or a hooks object `{ init, update, on, run }`.
-A generator can yield the following:
+### Game files
+
+A game file is a new game an agent writes for a deck: a JavaScript source file
+in the deck, reviewed like any slide. It calls
+`CracktroCity.registerGame(id, definition)` once at its top level. Load it with
+a `<script src>` after `engine/city.js`, then pick the game by id. A server in
+a Web Worker (`spawn`) loads the same file by its URL. Start from
+[`city/examples/game.js`](city/examples/game.js):
+
+```html
+<script src="engine/city.js"></script>
+<script src="deck/standup-game.js"></script>
+```
+
+```js
+// deck/standup-game.js
+CracktroCity.registerGame("standup", {
+  defaultScript: "attendee",
+  scripts: {
+    // A generator is a coroutine: yield to wait without blocking the frame.
+    *attendee(npc, api) {
+      yield api.walkTo("branch");
+      const open = api.find({ kind: "pull", state: "open" }).length;
+      api.say(`${open} open pull requests`, 3);
+      yield 3;
+      for (;;) { yield api.walkTo(api.pick(npc.person.visits) || "branch"); yield 1; }
+    },
+    // A hooks object reacts to events.
+    host: {
+      init(npc, api) { api.place("branch"); },
+      on: { "entity:added"(npc, event, api) { api.say(`Welcome ${event.id}`); } },
+    },
+  },
+  cast: { mona: "host" },
+});
+```
+
+```js
+CracktroCity.slide({ id: "city", data, game: { game: "standup", seed: "demo" } });
+```
+
+The definition takes `scripts` (named scripts, which may replace a built-in one
+in this game), `systems` (an array of `(world, dt)` functions run every step,
+before scripts), `defaultScript`, `cast`, `seed`, `step`, `speed` and `map`.
+Game options passed to `defineGame` override these, and `cast` entries merge.
+The id must be an identifier of at most 40 characters and not already defined.
+
+`registerGame` accepts only a file: a page `<script src>` on `http:`,
+`https:` or `file:`, a Node `require`, or the file the city worker loads. It
+throws when called from an inline script, the console, a timer, `eval`, or a
+`blob:` or `data:` script. The worker loads only same-origin `.js` files.
+
+A script is a generator coroutine `run(npc, api)` or a hooks object
+`{ init, update, on, run }`. A generator can yield the following:
 
 - Nothing, to resume on the next step.
 - A number of seconds to wait.
@@ -324,7 +376,7 @@ of clients that keep an eventually consistent replica. This is the classic
 authoritative-server model with client-side prediction and reconciliation, as
 in Quake and Source:
 
-- **The server holds the truth.** It owns the world (scripts, NPCs, layout)
+- **The server holds the truth.** It owns the world (game, NPCs, layout)
   and the repository state, stored as keyed rows. Each row carries the global
   revision that last changed it. Deleted rows leave a tombstone.
 - **Clients send transactions.** A transaction is a list of ops applied
@@ -361,11 +413,12 @@ API:
 
 - `CracktroCity.spawn({ data, game, rate })` starts a server in a Web
   Worker and returns `{ ready, worker, connect(options), serve(endpoint, options), terminate() }`.
-  `game` is a predefined game id or data options (see
+  `game` is a game id or data options (see
   [Games and NPC scripts](#games-and-npc-scripts)), sent to the worker as data.
   Anything else, such as a function, a URL or a `defineGame()` result, throws
-  `INVALID_ARGUMENT`. The worker loads only `engine/city.js`, from the URL of
-  the page's `<script src>`. `rate` is the snapshot rate in Hz (default 20).
+  `INVALID_ARGUMENT`. The worker starts from `engine/city.js` itself, at the
+  URL of the page's `<script src>`, and for a game from a game file loads that
+  same file. `rate` is the snapshot rate in Hz (default 20).
 - `server.connect({ id, delay })` returns a client. Await `client.ready`, then
   pass it to `CracktroCity.view(el, null, { world: client })`. `id` defaults
   to a random one. While a client is connected, another client with the same
@@ -455,7 +508,7 @@ CommonJS with relative `require`s only:
 | `model.js`, `refs.js` | Data validation, summary and GitHub references |
 | `map.js` | Map grids, legend, pins and terrain |
 | `layout.js` | Lots, blocks, roads and routing |
-| `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts and predefined games |
+| `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts, built-in games and the game-file registry (`registerGame`) |
 | `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
 | `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
@@ -467,7 +520,7 @@ CommonJS with relative `require`s only:
 
 - `city/examples/`: a simulated repository (`#repo-city`) and a six-step pull
   request reviewed by Mona, Ducky and the Copilot code reviewer
-  (`#pr-review`). Serve it with
+  (`#pr-review`). `game.js` is the example [game file](#game-files). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from
   `skills/cracktro`.
 - `node --test city/city.test.mjs city/engine.test.mjs city/net.test.mjs`
@@ -477,5 +530,5 @@ CommonJS with relative `require`s only:
   Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback, the GitHub link and `O` key, and a server in a Web Worker driving a
-  viewer through a client.
+  fallback, the GitHub link and `O` key, a server in a Web Worker driving a
+  viewer through a client, and a game file running in that worker.

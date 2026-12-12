@@ -1,6 +1,6 @@
 // Built-in NPC scripts. A script is a generator coroutine run(npc, api) or a hooks object { init, update, on, run };
-// see city.md "NPC scripts" for the api and the yield protocol. These are the only scripts NPCs run: decks, data and
-// clients choose them by name and never supply code.
+// see city.md "Game files" for the api and the yield protocol. Every game can use them; a game file adds its own.
+// Data and clients choose scripts by name and never supply code.
 "use strict";
 
 const { HALL } = require("./catalog.js");

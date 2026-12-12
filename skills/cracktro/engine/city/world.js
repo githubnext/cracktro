@@ -9,13 +9,14 @@ const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
-const { GAMES, DEFAULT_GAME } = require("./games.js");
+const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
 const games = new WeakSet();
 const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map"];
+const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map"];
 
 function scriptOf(name, value) {
   if (typeof value === "function") return Object.freeze({ name, run: value, on: Object.freeze({}) });
@@ -28,9 +29,10 @@ function scriptOf(name, value) {
 }
 
 /**
- * Engine-internal: compiles a game from engine code (the built-in scripts plus def.scripts, and def.systems). Only
- * the predefined games in games.js and the engine's own tests call it; it is not part of the CracktroCity API, so
- * decks and clients can never hand the engine code to run. Returns a frozen game that createWorld() accepts.
+ * Engine-internal: compiles a game definition (the built-in scripts plus def.scripts, and def.systems). Only
+ * defineGame (for built-in and registered game files) and the engine's own tests call it; it is not part of the
+ * CracktroCity API, so data, clients and participants can never hand the engine code to run. Returns a frozen game
+ * that createWorld() accepts.
  */
 function compileGame(def = {}) {
   const step = def.step ?? 1 / 30;
@@ -59,7 +61,7 @@ function compileGame(def = {}) {
   const map = def.map == null ? null : defineMap(def.map);
   // Read-only views: a game handed to a deck must not be a way to slip a script in after validation.
   const game = Object.freeze({
-    id: def.id ?? null, seed, step, speed, defaultScript, map, systems: Object.freeze([...systems]),
+    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, systems: Object.freeze([...systems]),
     scripts: Object.freeze({ get: name => scripts.get(name), has: name => scripts.has(name), names: () => [...scripts.keys()] }),
     cast: Object.freeze({ get: id => cast.get(id), has: id => cast.has(id) }),
   });
@@ -68,24 +70,46 @@ function compileGame(def = {}) {
 }
 
 /**
- * Validates a game: a predefined game id (see CracktroCity.games), or data options { game, seed, step, speed, cast,
- * defaultScript, map } where game is the id (default "town"), cast maps person ids to built-in script names
- * (CracktroCity.scripts) and defaultScript names the script everyone else runs. Games are data only: Cracktro never
- * runs deck-supplied scripts or systems. A person runs person.script, else cast[person.id], else defaultScript.
- * Returns a frozen game that createWorld() and view({ game }) accept.
+ * Registers a game from a game file: id (an identifier of at most 40 characters, not already defined) and a definition
+ * { scripts, systems, defaultScript, cast, seed, step, speed, map } (see city.md "Game files"). Call it at the top level
+ * of a JavaScript file loaded with <script src> (or required in Node); calls from inline scripts, the console, timers,
+ * eval or blob: and data: scripts are refused. The city worker loads the same file when spawn() runs this game.
+ */
+function registerGame(id, definition) {
+  const file = GAMES.callerFile();
+  if (file == null) fail(`registerGame("${id}") must run at the top level of a game file loaded with <script src>; Cracktro never runs game code from strings, data or messages`);
+  if (typeof id !== "string" || !NAME.test(id)) fail("registerGame: the game id must be an identifier of at most 40 characters");
+  if (GAMES.gameOf(id)) fail(`registerGame: game "${id}" is already defined`);
+  if (!isObject(definition)) fail(`registerGame("${id}"): the definition must be an object`);
+  for (const key of Object.keys(definition)) if (!DEFINITION.includes(key)) fail(`registerGame("${id}"): ${key} is not a game definition field (${DEFINITION.join(", ")})`);
+  if (definition.scripts != null && !isObject(definition.scripts)) fail(`registerGame("${id}"): scripts must be an object of named scripts`);
+  // A snapshot, validated now, so a later change to the file's objects cannot add code after registration.
+  const def = Object.freeze({ ...definition, scripts: Object.freeze({ ...(definition.scripts || {}) }), systems: Object.freeze([...(definition.systems || [])]) });
+  compileGame({ ...def, id });
+  GAMES.add(id, def, file || null);
+  return id;
+}
+
+/**
+ * Validates a game: a game id (see CracktroCity.games: a built-in game or one registered by a game file), or data
+ * options { game, seed, step, speed, cast, defaultScript, map } where game is the id (default "town"), cast maps
+ * person ids to script names and defaultScript names the script everyone else runs. Options are data only: scripts
+ * and systems come from the engine or a game file, never from options. A person runs person.script, else
+ * cast[person.id], else defaultScript. Returns a frozen game that createWorld() and view({ game }) accept.
  */
 function defineGame(input = {}) {
   if (games.has(input)) return input;
   if (typeof input === "string") input = { game: input };
-  if (!isObject(input) || Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null) fail(`game must be a predefined game id (${Object.keys(GAMES).join(", ")}) or a plain object of options`);
+  if (!isObject(input) || Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null) fail(`game must be a game id (${GAMES.gameIds().join(", ")}) or a plain object of options`);
   for (const key of Object.keys(input)) {
-    if (key === "scripts" || key === "systems") fail(`game.${key} is not supported: Cracktro never runs game code. Pick a predefined game id from CracktroCity.games and built-in scripts from CracktroCity.scripts`);
+    if (key === "scripts" || key === "systems") fail(`game.${key} is not supported: Cracktro never runs game code from options. Pick a game id from CracktroCity.games, or write a game file that calls CracktroCity.registerGame (see city.md "Game files")`);
     if (!OPTIONS.includes(key)) fail(`game.${key} is not a game option (${OPTIONS.join(", ")})`);
   }
-  const id = input.game ?? DEFAULT_GAME;
-  if (typeof id !== "string" || !Object.hasOwn(GAMES, id)) fail(`game ${JSON.stringify(id)} is not a predefined game (${Object.keys(GAMES).join(", ")})`);
+  const id = input.game ?? GAMES.DEFAULT_GAME, entry = GAMES.gameOf(id);
+  if (!entry) fail(`game ${JSON.stringify(id)} is not a defined game (${GAMES.gameIds().join(", ")}); load its game file first`);
   const { game: _, ...options } = input;
-  return compileGame({ ...GAMES[id], ...options, id, defaultScript: input.defaultScript ?? GAMES[id].defaultScript });
+  const cast = entry.def.cast || options.cast ? { ...(entry.def.cast || {}), ...(options.cast || {}) } : undefined;
+  return compileGame({ ...entry.def, ...options, cast, id, file: entry.file, defaultScript: input.defaultScript ?? entry.def.defaultScript });
 }
 
 // A signal is what a coroutine yields to wait: the world resumes it once done() is true, passing value().
@@ -370,4 +394,4 @@ function createWorld(state, gameInput) {
   return world;
 }
 
-module.exports = { createWorld, defineGame, compileGame };
+module.exports = { createWorld, defineGame, registerGame, compileGame };

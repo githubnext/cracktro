@@ -188,8 +188,8 @@
         pins: { 1: "#101", 2: "#116" },
         districts: { pull: "Review row" },
       },
-      // Behaviour binds to people here, so the repository data stays portable. Games and scripts are predefined in the
-      // engine and picked by name (CracktroCity.games, CracktroCity.scripts); decks never supply game code.
+      // Behaviour binds to people here, so the repository data stays portable. Games and scripts are picked by name
+      // (CracktroCity.games, CracktroCity.scripts); a new game is a game file, such as game.js next to this one.
       cast: { mona: "reviewer", "ducky-1": "wander" },
     });
     let viewer = null, timer = 0;

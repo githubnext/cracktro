@@ -26,39 +26,45 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
-### City games are predefined ids; custom game code is refused
+### City game code moves from game options into game files
 
 **What broke and who is affected:** `CracktroCity.defineGame`, `createWorld`,
-`view` and `slide` no longer accept game code. The `scripts` option (custom
-generator or hooks NPC scripts) and the `systems` option now throw
-`game.scripts is not supported: Cracktro never runs game code`, and so do
-functions and unknown options. Cracktro never runs code supplied by a deck,
-the data, a client or a room participant. This affects city slides that
-defined their own scripts. Find usages with
+`view` and `slide` no longer take code in game options. The `scripts` option
+(custom generator or hooks NPC scripts) and the `systems` option now throw
+`game.scripts is not supported: Cracktro never runs game code from options`,
+and so do functions and unknown options. Game code now lives only in a game
+file, a deck source file loaded with `<script src>` that calls
+`CracktroCity.registerGame`. This affects city slides that defined their own
+scripts or systems inline. Find usages with
 `grep -rnE "defineGame|scripts:|systems:" deck deck.js index.html`.
 
-**How to migrate:** pick a predefined game by id and assign built-in scripts by
-name. The games are `town` (everyone patrols, the default), `stroll`
-(everyone wanders) and `greet` (patrol and say hi on a `wave` event). The
-built-in scripts are `patrol`, `wander`, `idle`, `reviewer` (visits open pull
-requests and gives a verdict from their checks) and `greeter`. Remove
-`scripts` and `systems` and keep the data options `game`, `seed`, `step`,
-`speed`, `cast`, `defaultScript` and `map`:
+**How to migrate:** if a built-in game and built-in scripts cover the behavior,
+pick them by name. The games are `town` (everyone patrols, the default),
+`stroll` (everyone wanders) and `greet` (patrol and say hi on a `wave` event).
+The scripts are `patrol`, `wander`, `idle`, `reviewer` (visits open pull
+requests and gives a verdict from their checks) and `greeter`. Otherwise move
+`scripts` and `systems` into a game file, give the game an id, load the file
+after `engine/city.js` and pass the id as `game`. Keep `seed`, `step`,
+`speed`, `cast`, `defaultScript` and `map` in either place:
 
 ```js
-// before
-CracktroCity.defineGame({ cast: { mona: "reviewer" }, scripts: { *reviewer(npc, api) { … } } });
-// after
-CracktroCity.defineGame({ game: "town", cast: { mona: "reviewer" } });
+// before, in deck/city.js
+const game = CracktroCity.defineGame({ cast: { mona: "lead" }, scripts: { *lead(npc, api) { … } } });
+CracktroCity.slide({ id: "city", data, game });
+
+// after, in deck/city-game.js, loaded with <script src="deck/city-game.js"> after engine/city.js
+CracktroCity.registerGame("lead", { cast: { mona: "lead" }, scripts: { *lead(npc, api) { … } } });
+// and in deck/city.js
+CracktroCity.slide({ id: "city", data, game: "lead" });
 ```
 
-If no built-in script matches the behavior, use the closest one; new behavior
-needs an engine change in `engine/city/scripts.js` or `engine/city/games.js`.
-Rerun the scaffold to copy the new `engine/city.js`.
+Call `registerGame` at the top level of the file, not from an inline script,
+a timer or the console. Rerun the scaffold to copy the new `engine/city.js`.
 
-**How to verify:** the grep above finds no `scripts:` or `systems:` in city game
-options, and the city slide loads with no `CracktroCity:` error in the console.
-`CracktroCity.games` lists `["town", "stroll", "greet"]`.
+**How to verify:** the grep above finds no `scripts:` or `systems:` in
+`defineGame`, `slide` or `view` options. `CracktroCity.games` in the browser
+console includes your game id, and the city slide loads with no
+`CracktroCity:` error.
 
 ## v0.3.2
 

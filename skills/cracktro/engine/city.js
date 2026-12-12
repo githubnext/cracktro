@@ -73,12 +73,14 @@ module.exports = {
 };
 
 defs["./games.js"] = function (module, exports, require) {
-// Predefined games. A game is engine code: the NPC scripts it can run (scripts.js) and its ordered systems live in
-// the engine and are chosen by id. Decks, repository data, clients and room participants only pick a game and script
-// names; Cracktro never runs game code they supply (no eval, no Function, no loaded game scripts).
+// Games. Built-in games ship in the engine; a deck adds a game with a game file: a JavaScript source file, written and
+// reviewed like a slide, that calls CracktroCity.registerGame(id, definition) when it loads. Registration only
+// accepts a file: a page <script src>, a Node require, or the same file loaded by the city worker. Decks, repository
+// data, clients and room participants only pick a game id and script names; Cracktro never runs code from strings,
+// data or messages (no eval, no Function, no Blob or data: scripts).
 "use strict";
 
-const GAMES = Object.freeze({
+const BUILT_IN = Object.freeze({
   // Everyone patrols the lots they visit; the default.
   town: Object.freeze({ defaultScript: "patrol" }),
   // Everyone strolls between random buildings.
@@ -87,15 +89,52 @@ const GAMES = Object.freeze({
   greet: Object.freeze({ defaultScript: "greeter" }),
 });
 const DEFAULT_GAME = "town";
+const registered = new Map();
+const root = globalThis;
+// The game file the city worker is loading (worker.js sets it around importScripts), else null.
+let loading = null;
 
-module.exports = { GAMES, DEFAULT_GAME };
+/** The definition and file URL of a game id, or undefined. */
+function gameOf(id) {
+  if (typeof id !== "string") return undefined;
+  if (Object.hasOwn(BUILT_IN, id)) return { def: BUILT_IN[id], file: null };
+  return registered.get(id);
+}
+
+const gameIds = () => [...Object.keys(BUILT_IN), ...registered.keys()];
+
+/**
+ * The URL of the game file calling registerGame right now: the page's current <script src>, or the file the worker is
+ * loading. Node (require) has no URL and returns "". Anything else, such as an inline script, the console, a timer or
+ * a blob: or data: script, returns null.
+ */
+function callerFile() {
+  if (root.document) {
+    let src = "";
+    try { src = root.document.currentScript?.src || ""; } catch { return null; }
+    return /^(https?|file):/i.test(src) ? src : null;
+  }
+  if (typeof root.importScripts === "function") return loading;
+  return typeof root.process === "object" && root.process.versions?.node ? "" : null;
+}
+
+function add(id, def, file) { registered.set(id, Object.freeze({ def, file })); }
+
+function withLoading(file, fn) {
+  const before = loading;
+  loading = file;
+  try { return fn(); } finally { loading = before; }
+}
+
+module.exports = { BUILT_IN, DEFAULT_GAME, gameOf, gameIds, callerFile, add, withLoading };
 };
 
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
 // defineGame, createWorld) and the networked server and client (createServer, connect, worker, and the room bridge
 // hostRoom and roomEndpoint) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and
-// spawn() needs Web Workers. Games are predefined and chosen by id (games); the engine never runs caller code.
+// spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
+// the engine never runs code from strings, data or messages.
 "use strict";
 
 const { HALL, ENGINES, AVATARS } = require("./catalog.js");
@@ -103,9 +142,9 @@ const { normalize, summarize } = require("./model.js");
 const { layout, route } = require("./layout.js");
 const { defineMap, mapInput } = require("./map.js");
 const { parseRef, resolveRef } = require("./refs.js");
-const { createWorld, defineGame } = require("./world.js");
+const { createWorld, defineGame, registerGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
-const { GAMES } = require("./games.js");
+const { gameIds } = require("./games.js");
 const { view } = require("./view.js");
 const { slide } = require("./slide.js");
 const { Code, CityError, portEndpoint } = require("./net/rpc.js");
@@ -116,11 +155,15 @@ const { hostRoom, roomEndpoint } = require("./net/room.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, mapInput, defineGame, createWorld, parseRef, resolveRef,
+  defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef,
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
-  HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN), games: Object.keys(GAMES),
+  HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
+  get games() { return gameIds(); },
 };
+// engine/city.js started by spawn() as a named worker hosts the server.
+const root = globalThis;
+if (typeof root.WorkerGlobalScope === "function" && root instanceof root.WorkerGlobalScope && root.name === net.WORKER_NAME) net.worker(root);
 module.exports = api;
 };
 
@@ -1424,9 +1467,10 @@ module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, dataOf, appl
 };
 
 defs["./net/worker.js"] = function (module, exports, require) {
-// Runs a city server in a Web Worker. The page calls spawn() to start a worker and connect() clients to it; the
-// worker calls worker() to host the server. Control frames on the Worker itself (same JSON envelope as rpc.js):
-//   init  { data, game, rate } start the server for a predefined game (an id or data options)        page -> worker
+// Runs a city server in a Web Worker. The page calls spawn() to start a worker from engine/city.js itself (no Blob,
+// no eval) and connect() clients to it; the bundle sees it runs in that worker and calls worker() to host the server.
+// Control frames on the Worker itself (same JSON envelope as rpc.js):
+//   init  { data, game, rate, file } load the game's file, if any, and start the server             page -> worker
 //   port  { clientId?, n? } serve one client on the transferred MessagePort, bound to clientId       page -> worker
 //   drop  { n }             quietly end the calls of served port n (its relayed client left)         page -> worker
 //   close {}                stop the server and close the worker                                     page -> worker
@@ -1438,27 +1482,39 @@ const { Code, CityError, toStatus, fromStatus, frame, parseFrame, portEndpoint }
 const { createServer } = require("./server.js");
 const { connect } = require("./client.js");
 const { defineGame } = require("../world.js");
+const { withLoading } = require("../games.js");
 
 const root = globalThis;
-// Resolved while the bundle evaluates: the worker loads this same file with importScripts, and nothing else.
+// The worker's name: engine/city.js loaded in a worker with this name hosts a server (see index.js).
+const WORKER_NAME = "cracktro-city";
+// Resolved while the bundle evaluates: the worker runs this same file, plus at most the game's own file.
 const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
 
+// A game file the worker may load: a same-origin .js file, as recorded by registerGame from the page's <script src>.
+function gameFile(file, scope) {
+  if (file == null) return null;
+  let url = null;
+  try { url = new URL(String(file), scope.location?.href); } catch { /* invalid */ }
+  const origin = scope.location ? new URL(scope.location.href).origin : null;
+  if (!url || !/^(https?|file):$/.test(url.protocol) || url.origin !== origin || !/\.js$/i.test(url.pathname)) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: a game file must be a same-origin .js file");
+  return url.href;
+}
+
 /**
- * Starts a city server in a Web Worker. options: data (repository state); game, a predefined game id or data options
- * (see defineGame; never code); rate (snapshot Hz). The worker runs only engine/city.js, loaded from the same URL as
- * the page's <script src>. Returns { ready, worker, serve(endpoint, options), connect(options), terminate() }.
+ * Starts a city server in a Web Worker. options: data (repository state); game, a game id or data options (see
+ * defineGame; never code); rate (snapshot Hz). The worker runs engine/city.js from the page's <script src> URL and, for
+ * a game registered by a game file, that same file. Returns { ready, worker, serve(endpoint, options),
+ * connect(options), terminate() }.
  */
 function spawn(options = {}) {
-  if (typeof root.Worker !== "function" || typeof root.Blob !== "function" || typeof root.MessageChannel !== "function") throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs a browser with Web Workers");
+  if (typeof root.Worker !== "function" || typeof root.MessageChannel !== "function") throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs a browser with Web Workers");
   const game = options.game ?? null;
   let checked;
   try { checked = defineGame(game ?? {}); } catch (err) { throw new CityError(Code.INVALID_ARGUMENT, err.message); }
-  if (checked === game) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: pass spawn() a predefined game id or data options, not a defineGame() result");
+  if (checked === game) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: pass spawn() a game id or data options, not a defineGame() result");
   if (!SELF_URL) throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs engine/city.js loaded with a <script src>");
-  const source = `importScripts(${JSON.stringify(SELF_URL)});\nCracktroCity.worker();\n`;
-  const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
-  const w = new Worker(url), host = portEndpoint(w);
-  URL.revokeObjectURL(url);
+  if (checked.file === "") throw new CityError(Code.UNIMPLEMENTED, `CracktroCity: game "${checked.id}" was not registered from a game file URL`);
+  const w = new Worker(SELF_URL, { name: WORKER_NAME }), host = portEndpoint(w);
   let failed = null, settle;
   const ready = new Promise((resolve, reject) => { settle = { resolve, reject }; });
   ready.catch(() => {});
@@ -1471,7 +1527,7 @@ function spawn(options = {}) {
     failed = new CityError(Code.INTERNAL, `CracktroCity: worker failed: ${e.message || "could not load engine/city.js"}`);
     settle.reject(failed);
   });
-  host.post(frame({ k: "init", p: { data: options.data, game, rate: options.rate } }));
+  host.post(frame({ k: "init", p: { data: options.data, game, rate: options.rate, file: checked.file } }));
   const clients = new Set();
   let served = 0;
   const handle = {
@@ -1510,8 +1566,9 @@ function spawn(options = {}) {
 }
 
 /**
- * The worker side: hosts one server for the page that spawned it, for the game named in the init frame. scope is the
- * worker global (or any MessagePort-like object, for tests).
+ * The worker side: hosts one server for the page that spawned it, for the game named in the init frame, after loading
+ * that game's file (init.file) with importScripts. scope is the worker global (or any MessagePort-like object, for
+ * tests).
  */
 function worker(scope = root) {
   const host = portEndpoint(scope), queued = [], served = new Map();
@@ -1529,6 +1586,11 @@ function worker(scope = root) {
     if (!m) return;
     if (m.k === "init" && !server && !fatal) {
       try {
+        const file = gameFile(m.p?.file, scope);
+        if (file) {
+          if (typeof scope.importScripts !== "function") throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: this worker cannot load game files");
+          withLoading(file, () => scope.importScripts(file));
+        }
         server = createServer(m.p?.data, m.p?.game ?? null, { rate: m.p?.rate ?? undefined }).start();
         host.post(frame({ k: "ready" }));
       } catch (err) {
@@ -1557,7 +1619,7 @@ function worker(scope = root) {
   return { get server() { return server; } };
 }
 
-module.exports = { spawn, worker };
+module.exports = { spawn, worker, WORKER_NAME };
 };
 
 defs["./octicons.js"] = function (module, exports, require) {
@@ -2004,8 +2066,8 @@ module.exports = { CSS, DARK, LIGHT, mix, hex };
 
 defs["./scripts.js"] = function (module, exports, require) {
 // Built-in NPC scripts. A script is a generator coroutine run(npc, api) or a hooks object { init, update, on, run };
-// see city.md "NPC scripts" for the api and the yield protocol. These are the only scripts NPCs run: decks, data and
-// clients choose them by name and never supply code.
+// see city.md "Game files" for the api and the yield protocol. Every game can use them; a game file adds its own.
+// Data and clients choose scripts by name and never supply code.
 "use strict";
 
 const { HALL } = require("./catalog.js");
@@ -3100,13 +3162,14 @@ const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
-const { GAMES, DEFAULT_GAME } = require("./games.js");
+const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
 const games = new WeakSet();
 const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map"];
+const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map"];
 
 function scriptOf(name, value) {
   if (typeof value === "function") return Object.freeze({ name, run: value, on: Object.freeze({}) });
@@ -3119,9 +3182,10 @@ function scriptOf(name, value) {
 }
 
 /**
- * Engine-internal: compiles a game from engine code (the built-in scripts plus def.scripts, and def.systems). Only
- * the predefined games in games.js and the engine's own tests call it; it is not part of the CracktroCity API, so
- * decks and clients can never hand the engine code to run. Returns a frozen game that createWorld() accepts.
+ * Engine-internal: compiles a game definition (the built-in scripts plus def.scripts, and def.systems). Only
+ * defineGame (for built-in and registered game files) and the engine's own tests call it; it is not part of the
+ * CracktroCity API, so data, clients and participants can never hand the engine code to run. Returns a frozen game
+ * that createWorld() accepts.
  */
 function compileGame(def = {}) {
   const step = def.step ?? 1 / 30;
@@ -3150,7 +3214,7 @@ function compileGame(def = {}) {
   const map = def.map == null ? null : defineMap(def.map);
   // Read-only views: a game handed to a deck must not be a way to slip a script in after validation.
   const game = Object.freeze({
-    id: def.id ?? null, seed, step, speed, defaultScript, map, systems: Object.freeze([...systems]),
+    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, systems: Object.freeze([...systems]),
     scripts: Object.freeze({ get: name => scripts.get(name), has: name => scripts.has(name), names: () => [...scripts.keys()] }),
     cast: Object.freeze({ get: id => cast.get(id), has: id => cast.has(id) }),
   });
@@ -3159,24 +3223,46 @@ function compileGame(def = {}) {
 }
 
 /**
- * Validates a game: a predefined game id (see CracktroCity.games), or data options { game, seed, step, speed, cast,
- * defaultScript, map } where game is the id (default "town"), cast maps person ids to built-in script names
- * (CracktroCity.scripts) and defaultScript names the script everyone else runs. Games are data only: Cracktro never
- * runs deck-supplied scripts or systems. A person runs person.script, else cast[person.id], else defaultScript.
- * Returns a frozen game that createWorld() and view({ game }) accept.
+ * Registers a game from a game file: id (an identifier of at most 40 characters, not already defined) and a definition
+ * { scripts, systems, defaultScript, cast, seed, step, speed, map } (see city.md "Game files"). Call it at the top level
+ * of a JavaScript file loaded with <script src> (or required in Node); calls from inline scripts, the console, timers,
+ * eval or blob: and data: scripts are refused. The city worker loads the same file when spawn() runs this game.
+ */
+function registerGame(id, definition) {
+  const file = GAMES.callerFile();
+  if (file == null) fail(`registerGame("${id}") must run at the top level of a game file loaded with <script src>; Cracktro never runs game code from strings, data or messages`);
+  if (typeof id !== "string" || !NAME.test(id)) fail("registerGame: the game id must be an identifier of at most 40 characters");
+  if (GAMES.gameOf(id)) fail(`registerGame: game "${id}" is already defined`);
+  if (!isObject(definition)) fail(`registerGame("${id}"): the definition must be an object`);
+  for (const key of Object.keys(definition)) if (!DEFINITION.includes(key)) fail(`registerGame("${id}"): ${key} is not a game definition field (${DEFINITION.join(", ")})`);
+  if (definition.scripts != null && !isObject(definition.scripts)) fail(`registerGame("${id}"): scripts must be an object of named scripts`);
+  // A snapshot, validated now, so a later change to the file's objects cannot add code after registration.
+  const def = Object.freeze({ ...definition, scripts: Object.freeze({ ...(definition.scripts || {}) }), systems: Object.freeze([...(definition.systems || [])]) });
+  compileGame({ ...def, id });
+  GAMES.add(id, def, file || null);
+  return id;
+}
+
+/**
+ * Validates a game: a game id (see CracktroCity.games: a built-in game or one registered by a game file), or data
+ * options { game, seed, step, speed, cast, defaultScript, map } where game is the id (default "town"), cast maps
+ * person ids to script names and defaultScript names the script everyone else runs. Options are data only: scripts
+ * and systems come from the engine or a game file, never from options. A person runs person.script, else
+ * cast[person.id], else defaultScript. Returns a frozen game that createWorld() and view({ game }) accept.
  */
 function defineGame(input = {}) {
   if (games.has(input)) return input;
   if (typeof input === "string") input = { game: input };
-  if (!isObject(input) || Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null) fail(`game must be a predefined game id (${Object.keys(GAMES).join(", ")}) or a plain object of options`);
+  if (!isObject(input) || Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null) fail(`game must be a game id (${GAMES.gameIds().join(", ")}) or a plain object of options`);
   for (const key of Object.keys(input)) {
-    if (key === "scripts" || key === "systems") fail(`game.${key} is not supported: Cracktro never runs game code. Pick a predefined game id from CracktroCity.games and built-in scripts from CracktroCity.scripts`);
+    if (key === "scripts" || key === "systems") fail(`game.${key} is not supported: Cracktro never runs game code from options. Pick a game id from CracktroCity.games, or write a game file that calls CracktroCity.registerGame (see city.md "Game files")`);
     if (!OPTIONS.includes(key)) fail(`game.${key} is not a game option (${OPTIONS.join(", ")})`);
   }
-  const id = input.game ?? DEFAULT_GAME;
-  if (typeof id !== "string" || !Object.hasOwn(GAMES, id)) fail(`game ${JSON.stringify(id)} is not a predefined game (${Object.keys(GAMES).join(", ")})`);
+  const id = input.game ?? GAMES.DEFAULT_GAME, entry = GAMES.gameOf(id);
+  if (!entry) fail(`game ${JSON.stringify(id)} is not a defined game (${GAMES.gameIds().join(", ")}); load its game file first`);
   const { game: _, ...options } = input;
-  return compileGame({ ...GAMES[id], ...options, id, defaultScript: input.defaultScript ?? GAMES[id].defaultScript });
+  const cast = entry.def.cast || options.cast ? { ...(entry.def.cast || {}), ...(options.cast || {}) } : undefined;
+  return compileGame({ ...entry.def, ...options, cast, id, file: entry.file, defaultScript: input.defaultScript ?? entry.def.defaultScript });
 }
 
 // A signal is what a coroutine yields to wait: the world resumes it once done() is true, passing value().
@@ -3461,7 +3547,7 @@ function createWorld(state, gameInput) {
   return world;
 }
 
-module.exports = { createWorld, defineGame, compileGame };
+module.exports = { createWorld, defineGame, registerGame, compileGame };
 };
 
 return load("./index.js");

@@ -6,7 +6,7 @@ import { build, OUT } from "./build.mjs";
 
 const require = createRequire(import.meta.url);
 const C = require("../engine/city.js");
-// Engine-internal: compiles a game from engine code. Script runtime tests use it; the public API takes only game ids.
+// Engine-internal: compiles a game definition. Script runtime tests use it; the public API takes game ids and game files.
 const W = require("../engine/city/world.js");
 
 const state = (extra = {}) => ({
@@ -128,8 +128,8 @@ test("games and people validate script names", () => {
   assert.deepEqual(C.scripts, ["patrol", "wander", "idle", "reviewer", "greeter"]);
 });
 
-test("games are predefined and picked by id; the public API never takes game code", () => {
-  assert.deepEqual(C.games, ["town", "stroll", "greet"]);
+test("games are picked by id; game options never carry game code", () => {
+  assert.deepEqual(C.games.slice(0, 3), ["town", "stroll", "greet"]);
   assert.equal(C.compileGame, undefined, "the engine-internal compiler is not public");
   const town = C.createWorld(state());
   assert.equal(town.game.id, "town");
@@ -140,19 +140,51 @@ test("games are predefined and picked by id; the public API never takes game cod
   for (const [input, error] of [
     [{ scripts: { *mine() {} } }, /game.scripts is not supported: Cracktro never runs game code/],
     [{ systems: [() => {}] }, /game.systems is not supported/],
-    ["https://example.com/game.js", /is not a predefined game/],
-    [{ game: "nope" }, /"nope" is not a predefined game/],
+    ["https://example.com/game.js", /is not a defined game/],
+    [{ game: "nope" }, /"nope" is not a defined game \(town, stroll, greet.*\); load its game file first/],
     [{ cast: { m: () => {} } }, /game.cast.m script/],
     [{ defaultScript: function* () {} }, /game.defaultScript/],
     [{ onTick() {} }, /game.onTick is not a game option/],
-    [() => ({}), /must be a predefined game id/],
-    [new (class Game {})(), /must be a predefined game id/],
+    [() => ({}), /must be a game id/],
+    [new (class Game {})(), /must be a game id/],
   ]) assert.throws(() => C.defineGame(input), error);
   // A validated game is read-only: there is no way to add a script after defineGame().
   const game = C.defineGame("town");
   assert.throws(() => { game.scripts.set = () => {}; }, TypeError);
   assert.equal(game.scripts.has("toString"), false);
   assert.equal(Object.isFrozen(game.cast), true);
+});
+
+test("a game file registers a new game, and only a file can", () => {
+  // The example game file, loaded like a deck would: a classic script that calls CracktroCity.registerGame.
+  globalThis.CracktroCity = C;
+  try { require("./examples/game.js"); } finally { delete globalThis.CracktroCity; }
+  assert.ok(C.games.includes("standup"));
+  const data = state({ pulls: [{ id: "p1", state: "open" }, { id: "p2", state: "open" }] });
+  const world = C.createWorld(data, { game: "standup", cast: { d: "idle" } });
+  assert.deepEqual(world.npcs.map(n => n.script), ["attendee", "idle"]);
+  let said = null;
+  for (let i = 0; i < 2000 && !said; i++) { world.advance(1 / 30); said = world.snapshot().npcs[0].speech; }
+  assert.equal(said, "2 open pull requests");
+  assert.equal(world.game.id, "standup");
+  assert.throws(() => C.registerGame("standup", {}), /game "standup" is already defined/);
+  assert.throws(() => C.registerGame("town", {}), /already defined/);
+  assert.throws(() => C.registerGame("bad id", {}), /identifier/);
+  assert.throws(() => C.registerGame("odd", { onTick() {} }), /onTick is not a game definition field/);
+  assert.throws(() => C.registerGame("odd", { scripts: { *x() {} }, defaultScript: "nope" }), /defaultScript "nope"/);
+  assert.equal(C.games.includes("odd"), false, "a refused game is not registered");
+  // A page registers only from a file loaded with <script src>: not inline scripts, the console, blob: or data:.
+  const page = src => { globalThis.document = { currentScript: src == null ? null : { src } }; };
+  try {
+    for (const src of [null, "", "blob:https://example.com/1", "data:text/javascript,1"]) {
+      page(src);
+      assert.throws(() => C.registerGame("sneaky", { scripts: { *x() {} } }), /must run at the top level of a game file/, String(src));
+    }
+    page("https://example.com/deck/games/relay.js");
+    C.registerGame("relay", { defaultScript: "idle" });
+  } finally { delete globalThis.document; }
+  assert.equal(C.defineGame("relay").file, "https://example.com/deck/games/relay.js");
+  assert.equal(C.defineGame("town").file, null);
 });
 
 const linked = () => ({
