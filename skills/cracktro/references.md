@@ -5,6 +5,12 @@ to design choices a deck author can use. The linked guides hold the full
 citation lists and explain where the evidence stops. The final section keeps
 planning references separate from sources whose influence is documented.
 
+## Learning science and adaptive instruction
+
+Use the [learning task router](learning/index.md) for activity recipes,
+adaptation, assessment, system precedents, and the annotated bibliography.
+Load only the task-relevant guide; shared evidence rules live in the reference.
+
 ## Storytelling and presentation
 
 See [story craft](story-craft.md#references) and [concept design](story-delight.md).
