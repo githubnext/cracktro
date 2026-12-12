@@ -417,6 +417,7 @@ function createWorld(state, gameInput) {
     markReady: (id, by) => workflows.markReady(id, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
+    editIssue: (id, patch, by) => workflows.editIssue(id, patch, by),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.

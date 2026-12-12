@@ -502,6 +502,29 @@ test("people file issues: a zoned plot about a building, kept across updates, th
   assert.throws(() => world.fileIssue({ title: "x", about: "nope" }), /unknown building/);
 });
 
+test("people edit issues: title, labels, assignee, about and state change in place and survive updates", () => {
+  const data = state({ runs: [{ id: "r1", name: "CI", status: "failure" }] });
+  const world = C.createWorld(data, { seed: 1, economy: false }), edited = [];
+  world.on("issue:edited", e => edited.push(e));
+  const id = world.fileIssue({ title: "Fix CI", labels: ["bug"], assignee: "mona", about: "r1" }, "You");
+  assert.deepEqual(world.editIssue(id, { title: "Fix CI" }), [], "an unchanged issue reports no changes");
+  assert.deepEqual(world.editIssue(id, { title: " Make  CI green ", labels: ["enhancement"], assignee: "", about: "i1", state: "closed" }, "Ducky"),
+    ["title", "labels", "assignee", "about", "state"]);
+  const issue = world.model.byId.get(id);
+  assert.deepEqual([issue.label, issue.labels, issue.assignee, issue.state], ["Make CI green", ["enhancement"], "", "closed"]);
+  assert.deepEqual(world.model.flows.filter(f => f.from === id).map(f => [f.to, f.label]), [["i1", "about"]], "the about flow moves to the new building");
+  run(world, 0.1);
+  assert.deepEqual(edited.map(e => [e.id, e.state, e.by]), [[id, "closed", "Ducky"]]);
+  world.update(data);
+  assert.equal(world.model.byId.get(id).label, "Make CI green", "edits to filed issues survive data updates");
+  assert.deepEqual(world.editIssue("i1", { labels: ["question"] }), ["labels"], "data issues are editable too");
+  assert.deepEqual(world.model.byId.get("i1").labels, ["question"]);
+  assert.throws(() => world.editIssue("r1", { title: "x" }), /unknown issue/);
+  assert.throws(() => world.editIssue(id, { title: " " }), /editIssue: title is required/);
+  assert.throws(() => world.editIssue(id, { state: "merged" }), /state/);
+  assert.throws(() => world.editIssue(id, { about: id }), /about itself/);
+});
+
 test("players build on free lots in any district: lotAt finds them, and new issues and factories take the chosen lot", () => {
   const L = require("../engine/city/layout.js");
   const world = C.createWorld(state(), { seed: 1, economy: false }), plan = world.plan;
