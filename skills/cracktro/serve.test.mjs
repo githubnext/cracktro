@@ -311,6 +311,24 @@ test("shellQuote keeps metacharacters literal for POSIX shells and PowerShell", 
   assert.equal(shellQuote("C:\\my deck's $x", "win32"), "'C:\\my deck''s $x'");
 });
 
+test("preview captures the City host at startup for live links and the browser picker", async t => {
+  const cwd = fixture(t);
+  writeFileSync(join(cwd, "public/talk/index.html"), "<!doctype html><head></head><body>City</body>");
+  const env = { GITHUB_SERVER_URL: "https://git.example.org:8443/" };
+  const run = async args => args[0] === "api" ? "octocat" : args[0] === "repo" ? '{"nameWithOwner":"octo/city"}' : "[]";
+  const { url, city } = await preview(t, { cwd, env, city: { repo: "octo/city", run } });
+  env.GH_HOST = "octo.ghe.com";
+  await city.poll();
+  assert.equal(city.state().url, "https://git.example.org:8443/octo/city");
+  const page = await fetch(url);
+  const html = await page.text();
+  assert.equal(Number(page.headers.get("content-length")), Buffer.byteLength(html));
+  assert.match(html, /<meta name="cracktro-city-host" content="https:\/\/git\.example\.org:8443">/);
+  const next = await preview(t, { cwd, env });
+  assert.match(await (await fetch(next.url)).text(), /content="https:\/\/octo\.ghe\.com"/);
+  await assert.rejects(startPreview({ cwd, env: { GITHUB_SERVER_URL: "https://git.example.org/path" } }), /HTTP\(S\) origin/);
+});
+
 test("the for-real city API rides the loopback preview behind the token in the printed URL", async t => {
   const cwd = fixture(t);
   const run = async args => {

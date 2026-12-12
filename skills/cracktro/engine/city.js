@@ -1683,8 +1683,8 @@ defs["./github.js"] = function (module, exports, require) {
 // the repository's saved state (see saved.js) to reopen without asking GitHub again. ?debug=cracktro:city:github logs it.
 "use strict";
 
-const API = "https://api.github.com";
-const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+const HOST = "https://github.com", API = "https://api.github.com";
+const REPO = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4 });
 const CACHE = "github";
 const root = globalThis;
@@ -1702,12 +1702,25 @@ const stamp = iso => {
 };
 const byTime = (a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
 
-/** "owner/name" from "owner/name", a github.com repository URL or "github.com/owner/name"; throws otherwise. */
-function parseRepo(text) {
+function endpoints({ host = root.document?.querySelector?.('meta[name="cracktro-city-host"]')?.content || HOST, api } = {}) {
+  const url = new URL(host);
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash)
+    throw new Error("GitHub host must be an HTTP(S) origin");
+  const web = url.origin;
+  const rest = web === HOST ? API : url.hostname.endsWith(".ghe.com") ? `${url.protocol}//api.${url.host}` : `${web}/api/v3`;
+  return { host: web, api: (api ?? rest).replace(/\/+$/, "") };
+}
+
+/** Only the configured deployment can be named by a repository URL. */
+function parseRepo(text, options) {
   let s = String(text ?? "").trim().replace(/\.git$/i, "").replace(/\/+$/, "");
-  const m = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)/i.exec(s);
-  if (m) s = `${m[1]}/${m[2].replace(/\.git$/i, "")}`;
-  if (!REPO.test(s)) throw new Error(`"${clip(text, 60)}" is not a GitHub repository: use owner/name`);
+  const m = /^(?:https?:\/\/)?([^/?#]+)\/([^/?#]+)\/([^/?#]+)/i.exec(s);
+  if (m) {
+    const { host } = endpoints(options);
+    if (m[1].toLowerCase() === new URL(host).host || (host === HOST && /^www\.github\.com$/i.test(m[1])))
+      s = `${m[2]}/${m[3].replace(/\.git$/i, "")}`;
+  }
+  if (!REPO.test(s) || /\/\.{1,2}$/.test(s)) throw new Error(`"${clip(text, 60)}" is not a GitHub repository: use owner/name`);
   return s;
 }
 
@@ -1733,15 +1746,15 @@ const isAgentic = path => /\.lock\.ya?ml$/i.test(String(path || ""));
 const CLOSES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi;
 
 /**
- * Turns one anonymous REST poll ({ repo, issues, pulls, runs, workflows }, as api.github.com returns them) into city
+ * Turns one anonymous REST poll ({ repo, issues, pulls, runs, workflows }) into city
  * data (see city.md, Data). Logins never reach the data: Copilot is the copilot engine, maintainers (owner, member or
  * collaborator) are Mona and everyone else is Ducky. The REST lists carry no pull request sizes, checks or reviews, so
  * open pull requests show pending reviews and no checks; merged ones show green checks and an approval.
  */
-function fromRest(raw, { limits = LIMITS } = {}) {
+function fromRest(raw, { limits = LIMITS, host: web = HOST } = {}) {
   const repo = raw?.repo?.full_name || "";
   if (!repo) throw new Error("GitHub sent no repository");
-  const base = raw.repo.html_url || `https://github.com/${repo}`, host = new URL(base).origin, branch = raw.repo.default_branch || "main";
+  const base = raw.repo.html_url || `${web}/${repo}`, host = new URL(base).origin, branch = raw.repo.default_branch || "main";
   const issues = (raw.issues || []).filter(i => !i.pull_request).slice(0, limits.issues), pulls = (raw.pulls || []).slice(0, limits.pulls);
   const issueIds = new Set(issues.map(i => `issue-${i.number}`));
   const pullOfBranch = new Map(pulls.filter(p => p.state === "open").map(p => [p.head?.ref, `pull-${p.number}`]));
@@ -1804,15 +1817,15 @@ function fromRest(raw, { limits = LIMITS } = {}) {
 /**
  * Follows a public repository read only, anonymously. options: { fetch, store (a saved.js store: the last snapshot is
  * read from and written to its "github" key), interval (ms between polls, at least 60000, default 600000), timer,
- * now, api (default https://api.github.com) }. The client has the for-real client's shape (see real.js) in read mode:
+ * now, host (web origin), api (REST base override) }. The client has the for-real client's shape (see real.js) in read mode:
  * { mode: "read", anonymous: true, repo, url, data, updated, error, version, ready, labels, on, start, stop, refresh,
  * act (always rejects), confirmed, confirm }. A cached snapshot younger than interval opens without a request.
  */
 function publicRepo(name, options = {}) {
-  const repo = parseRepo(name);
+  const { host, api } = endpoints(options), repo = parseRepo(name, { host });
   const get = options.fetch ?? (typeof root.fetch === "function" ? root.fetch.bind(root) : null);
   if (!get) throw new Error("publicRepo needs fetch");
-  const timer = options.timer ?? root, now = options.now ?? Date.now, api = options.api ?? API, store = options.store ?? null;
+  const timer = options.timer ?? root, now = options.now ?? Date.now, store = options.store ?? null;
   const interval = Math.max(60000, Number(options.interval) || 600000);
   const listeners = new Set();
   let state = { version: -1, updated: "", fetched: 0, error: "", data: null }, attempted = 0, handle = 0, running = false, pending = null, cached = null;
@@ -1840,7 +1853,8 @@ function publicRepo(name, options = {}) {
   };
   const load = async () => {
     if (!store) return null;
-    cached ||= store.get(CACHE).then(v => (v && v.repo === repo && v.data && Number.isFinite(v.fetched) ? v : null), () => null);
+    cached ||= store.get(CACHE).then(v => (v && v.repo === repo && (v.host ?? HOST) === host && (v.api ?? API) === api &&
+      v.data && Number.isFinite(v.fetched) ? v : null), () => null);
     return cached;
   };
   async function poll() {
@@ -1851,7 +1865,7 @@ function publicRepo(name, options = {}) {
       call("/actions/workflows?per_page=100", true),
       call("/actions/runs?per_page=50", true),
     ]);
-    return fromRest({ repo: meta, issues, pulls, workflows: workflows?.workflows || [], runs: runs?.workflow_runs || [] });
+    return fromRest({ repo: meta, issues, pulls, workflows: workflows?.workflows || [], runs: runs?.workflow_runs || [] }, { host });
   }
   function refresh(force = true) {
     return (pending ||= (async () => {
@@ -1866,7 +1880,7 @@ function publicRepo(name, options = {}) {
         const data = await poll(), fetched = now();
         log("polled %s: %d issues, %d pull requests", repo, data.issues.length, data.pulls.length);
         apply(data, fetched);
-        await store?.put(CACHE, { repo, fetched, data }).catch(e => log("could not save the snapshot: %s", e?.message));
+        await store?.put(CACHE, { repo, host, api, fetched, data }).catch(e => log("could not save the snapshot: %s", e?.message));
       } catch (e) {
         log("poll failed: %s", e?.message);
         state = { ...state, error: e?.message || String(e) }; emit();
@@ -1889,7 +1903,7 @@ function publicRepo(name, options = {}) {
     anonymous: true,
     room: false,
     get repo() { return repo; },
-    get url() { return `https://github.com/${repo}`; },
+    get url() { return `${state.data?.host || host}/${repo}`; },
     get data() { return state.data; },
     get updated() { return state.updated; },
     get error() { return state.error; },
@@ -1907,7 +1921,7 @@ function publicRepo(name, options = {}) {
   return client;
 }
 
-module.exports = { publicRepo, fromRest, parseRepo, API, LIMITS: LIMITS };
+module.exports = { publicRepo, fromRest, parseRepo, endpoints, HOST, API, LIMITS };
 };
 
 defs["./index.js"] = function (module, exports, require) {
@@ -3069,6 +3083,143 @@ function connect(endpoint, options = {}) {
 }
 
 module.exports = { connect };
+};
+
+defs["./net/play.js"] = function (module, exports, require) {
+// Phone controllers send intentions to the presenter's simulation, never store edits or GitHub requests.
+"use strict";
+
+const { doorOf, roadAt } = require("../layout.js");
+const { text } = require("../util.js");
+const { copilotTask } = require("../workflow.js");
+
+const PAGE = 40;
+
+function hostPlayers(world, room) {
+  if (world.live || !world.createPlayer) throw new Error("City play needs a local simulation");
+  const players = new Map();
+  let version = -1, targets = [];
+  function refresh() {
+    for (const p of players.values()) if (p.claim && !p.claim.active) release(p);
+    targets = [];
+    for (const n of world.npcs) {
+      if (copilotTask(n))
+        targets.push({ id: n.id, task: true, label: `Copilot: ${n.person.visits[0]}` });
+    }
+    for (const e of world.model.entities) {
+      if (e.kind === "agent" && e.engine === "copilot" && e.state === "running")
+        targets.push({ id: e.id, task: true, label: `Copilot: ${e.label}` });
+      if (e.kind === "pull" && ["open", "draft"].includes(e.state))
+        targets.push({ id: e.id, label: `${e.number ? `#${e.number}` : e.id} ${e.label}`, draft: e.state === "draft", ready: e.stack.ready });
+    }
+    for (const t of targets) {
+      const at = world.plan.lots.get(t.id) || world.npc(t.id);
+      if (at) t.point = [at.x, at.z];
+    }
+    version = world.version;
+  }
+  function release(p) {
+    p.claim?.release();
+    p.claim = null;
+    p.actor = "";
+  }
+  function send(from, p, message) {
+    const pages = Math.max(1, Math.ceil(targets.length / PAGE));
+    p.page = Math.min(p.page, pages - 1);
+    const n = world.npc(p.actor);
+    const b = world.plan.bounds;
+    pipe.send(from, JSON.stringify({ actor: p.actor, message, page: p.page, pages,
+      bounds: [roadAt(b.minBx), roadAt(b.minBz), roadAt(b.maxBx + 1), roadAt(b.maxBz + 1)],
+      targets: n ? targets.slice(p.page * PAGE, (p.page + 1) * PAGE) : [],
+      position: n && [n.x, n.z] }));
+  }
+  function broadcast() {
+    refresh();
+    for (const [from, p] of players) send(from, p);
+  }
+  function act(from, p, cmd) {
+    if (cmd.op === "join") {
+      if (p.claim?.active) return "Already playing.";
+      const who = room.state()?.participants.find(person => person.id === from);
+      if (!who) return "Waiting for the room. Tap Play City again.";
+      const claim = world.createPlayer(who);
+      if (!claim) return "Your actor is unavailable.";
+      p.actor = claim.id; p.claim = claim;
+      return `Playing as ${world.npc(p.actor).person.label}.`;
+    }
+    if (cmd.actor !== p.actor) return "You can only control your own actor.";
+    if (!p.claim?.active) return "Tap Play City first.";
+    if (cmd.op === "leave") { release(p); return "You left City."; }
+    const n = world.npc(p.actor), by = n.person.label;
+    if (cmd.op === "page" && Number.isSafeInteger(cmd.page) && cmd.page >= 0) {
+      p.page = cmd.page;
+      return "";
+    }
+    if (cmd.op === "walk") {
+      if (!p.claim.walk(cmd.x, cmd.z)) return "Outside the city.";
+      return n.walking ? "Walking…" : "Arrived.";
+    }
+    const e = world.model.byId.get(cmd.target);
+    if (!e) return "Target unavailable.";
+    if (cmd.op === "visit") {
+      const lot = world.plan.lots.get(e.id), at = lot ? doorOf(lot, n) : world.npc(e.id);
+      return at && p.claim.walk(at.x, at.z) ? `Walking to ${e.label}.` : "Destination unavailable.";
+    }
+    if (cmd.op === "steer" || cmd.op === "comment") {
+      const line = typeof cmd.body === "string" && text(cmd.body, "message", 80);
+      if (!line) return "Enter a message.";
+      const steer = cmd.op === "steer";
+      if (!(steer ? world.steer(e.id, line, by) : world.comment(e.id, line, by))) return "Task or PR no longer active.";
+      p.claim.say(line);
+      return steer ? "Guidance sent to Copilot." : "Comment posted.";
+    }
+    if (e.kind !== "pull") return "Select a pull request.";
+    if (cmd.op === "ready") return world.markReady(e.id, by) ? "Ready for review." : "Not a draft.";
+    if (cmd.op === "merge") return world.merge(e.id, by) ? "Merged." : "Merge blocked: check approval, checks and earlier floors.";
+    return "Unknown action.";
+  }
+  function reset() {
+    for (const p of players.values()) release(p);
+    players.clear();
+  }
+  const pipe = room.pipe("city-play", {
+    message(from, frame) {
+      let cmd;
+      try { cmd = JSON.parse(frame); } catch { cmd = null; }
+      const p = players.get(from) || { actor: "", page: 0 };
+      players.set(from, p);
+      let message;
+      try { message = cmd ? act(from, p, cmd) : "Invalid command."; }
+      catch (err) { message = err.message; }
+      if (version !== world.version) {
+        refresh();
+        for (const [id, other] of players) if (id !== from) send(id, other);
+      }
+      send(from, p, message);
+    },
+    leave(from) {
+      const p = players.get(from);
+      players.delete(from);
+      if (p?.claim) release(p);
+    },
+    reset,
+    error(err) { reset(); console.error(err); },
+  });
+  const timer = setInterval(() => {
+    if (!players.size) return;
+    if (version !== world.version) return broadcast();
+    for (const [id, p] of players) {
+      const n = p.actor && world.npc(p.actor);
+      if (n?.walking) pipe.send(id, JSON.stringify({ moving: p.actor, position: [n.x, n.z] }));
+    }
+  }, 250);
+  const off = world.on("npc:arrived", e => {
+    for (const [id, p] of players) if (p.actor === e.id && p.claim.active && !world.npc(e.id).walking) send(id, p, "Arrived.");
+  });
+  return { close() { clearInterval(timer); off(); reset(); pipe.close(); } };
+}
+
+module.exports = { hostPlayers };
 };
 
 defs["./net/room.js"] = function (module, exports, require) {
@@ -4259,7 +4410,7 @@ function renderPicker(doc, h, choices, onPick, onForget) {
   const input = h("input", { type: "text", name: "repo", placeholder: "owner/name", "aria-label": "Public GitHub repository (owner/name)", autocomplete: "off", spellcheck: false });
   const form = h("form", {}, input, h("button", { type: "submit" }, "Open"));
   const openRepo = text => {
-    try { onPick({ kind: "github", repo: parseRepo(text) }); } catch (e) { error.textContent = e.message; error.hidden = false; input.focus(); }
+    try { onPick({ kind: "github", repo: parseRepo(text, choices.github) }); } catch (e) { error.textContent = e.message; error.hidden = false; input.focus(); }
   };
   form.addEventListener("submit", e => { e.preventDefault(); openRepo(input.value); });
   const suggestions = (choices.repos || []).map(r => {
@@ -4269,7 +4420,7 @@ function renderPicker(doc, h, choices, onPick, onForget) {
   });
   const gh = h("div", { class: "ccity-pick-gh" },
     h("span", {}, h("b", {}, "Public GitHub repository"), " ", h("small", { class: "ccity-pick-label" }, "read only")),
-    h("p", {}, "Read anonymously from the GitHub API, without signing in: nothing is written to GitHub."),
+    h("p", {}, `Read anonymously from ${new URL(choices.github.host).host}, without signing in: nothing is written to GitHub.`),
     form, ...(suggestions.length ? [h("div", { class: "ccity-pick-row" }, ...suggestions)] : []));
 
   const savedRow = h("div", { class: "ccity-pick-row", hidden: true });
@@ -5726,6 +5877,17 @@ const CSS = `
 .ccity-tip[hidden]{display:none}.ccity-tip strong{display:block;font-size:14px}.ccity-tip p{margin:2px 0 8px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity-tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.ccity-tip dt{color:var(--_cc-muted)}.ccity-tip dd{margin:0;text-align:right;font-weight:600}
 .ccity-tip-gh{display:block;margin-top:8px;padding-top:6px;border-top:1px solid var(--_cc-line);font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--_cc-accent)}
+.ccity-details{width:min(520px,92vw);max-height:85dvh;margin:auto;padding:18px 24px 24px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;user-select:text;border:1px solid var(--_cc-line);border-radius:16px;background:var(--_cc-bg);color:var(--_cc-fg);box-shadow:0 16px 64px #0006;font:14px/1.55 var(--sans,system-ui,sans-serif)}
+.ccity-details::backdrop{background:#01040980;backdrop-filter:blur(3px)}
+.ccity-details-bar{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--_cc-muted)}
+.ccity-details-bar [role=status]{margin-left:auto;font-size:12px}
+.ccity-details button{display:inline-grid;place-items:center;vertical-align:middle;padding:0;border:0;border-radius:6px;background:transparent;color:var(--_cc-muted)}
+.ccity-details button .ccity-oct{margin:0;width:17px;height:17px}
+.ccity-details h2{margin:8px 0 16px;font:600 22px/1.35 var(--sans,system-ui,sans-serif);letter-spacing:-.02em;color:inherit}
+.ccity-details h2 a{text-decoration:none}.ccity-details h2 a:hover{text-decoration:underline}
+.ccity-details p{white-space:pre-wrap;margin:0 0 18px}
+.ccity-details dl{margin:0;padding-top:16px;border-top:1px solid var(--_cc-line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px 16px}
+.ccity-details dt{color:var(--_cc-muted)}.ccity-details dd{margin:0;font-weight:500}
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
@@ -6009,6 +6171,7 @@ function* coder(npc, api) {
   const mine = () => (e => e?.kind === "issue" && e.state === "open" && e.assignee === npc.person.avatar)(api.get(issueId));
   api.place(HALL);
   if (mine()) {
+    npc.memory.coding = true;
     api.say("On it!");
     yield api.sit(issueId);
     yield 1 + api.random();
@@ -6016,10 +6179,15 @@ function* coder(npc, api) {
     if (pr) {
       api.say("Building...", 3);
       yield 3 + api.random() * 2;
-      if (api.get(pr)?.state === "draft") { api.markReady(pr); api.say("Ready for review"); }
+      npc.memory.coding = false;
+      if (api.get(pr)?.state === "draft") {
+        if (npc.memory.guidance) api.repair(pr);
+        api.markReady(pr); api.say("Ready for review");
+      }
       yield 1.5;
     }
   }
+  npc.memory.coding = false;
   yield api.walkTo(HALL);
   api.leave();
 }
@@ -6054,16 +6222,17 @@ defs["./slide.js"] = function (module, exports, require) {
 
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
+const { hostPlayers } = require("./net/play.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
 const { live: connectLive } = require("./real.js");
-const { publicRepo } = require("./github.js");
-const { openSaved, listSaved } = require("./saved.js");
+const { publicRepo, parseRepo, endpoints, HOST, API } = require("./github.js");
+const { openSaved, listSaved, dbName } = require("./saved.js");
 const { renderPicker, autosave, emptyCity, loadOf } = require("./picker.js");
 
 function slide(options) {
   // live: true follows the real repository when the deck was opened from the URL serve.mjs printed for --city-read or
   // --city-write, and falls back to data, world or playlist otherwise; a for-real client (CracktroCity.live()) needs none.
-  // picker: true or { empty, repos, database, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
+  // picker: true or { empty, repos, host, api, database, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
   // then the optional sample repository it offers.
   const picker = options?.picker ? (options.picker === true ? {} : options.picker) : null;
   if (picker && (typeof picker !== "object" || options.world != null || options.playlist != null || options.live)) fail("slide picker takes data at most: not world, playlist or live");
@@ -6101,6 +6270,13 @@ function slide(options) {
   // one. The deck's dock lives outside the stage, so its bottom toolbar stays. Visibility keeps the layout, so leaving
   // the slide restores it unmoved.
   let hidden = [], active = false, playing = false, editing = false;
+  let players = null;
+  function startPlayers() {
+    const room = globalThis.CracktroRoom;
+    if (!active || players || options.players === false || options.playlist || liveClient || !viewer?.world.createPlayer || viewer.world.live) return;
+    if (["connecting", "live", "offline"].includes(room?.status())) players = hostPlayers(viewer.world, room);
+  }
+  function stopPlayers() { players?.close(); players = null; }
   const conceal = () => {
     for (const [n, v] of hidden) n.style.visibility = v;
     hidden = [];
@@ -6123,6 +6299,7 @@ function slide(options) {
     viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
       lots, onEditor: open => { crafting(open); options.onEditor?.(open); } });
     if (options.screen) viewer.fullscreen(true);
+    startPlayers();
   };
   // playlist: a history playlist (playlist.js), or the URL of its JSON file fetched on the first enter, replayed while
   // the slide is active. options.replay passes play() options (interval, loop, autoplay, onFrame).
@@ -6162,12 +6339,14 @@ function slide(options) {
   // The repo picker: a choice opens the repository's saved city in the deployment's database (saved.js), mounts it,
   // autosaves it, and adds a "Switch repository" button that goes back to the picker.
   let shown = null, picked = null, store = null, saver = null, switcher = null, turn = 0;
-  const savedIn = picker && { indexedDB: picker.indexedDB, database: picker.database };
+  const github = picker && endpoints(picker);
+  const savedIn = picker && { indexedDB: picker.indexedDB, database: picker.database ??
+    (github.host === HOST && github.api === API ? dbName() : `${dbName()}:${github.host}:${github.api}`) };
   const unload = () => saver?.flush();
   const win = el.ownerDocument.defaultView;
   const showPicker = error => {
     const doc = el.ownerDocument, sample = typeof options.data === "function" ? options.data() : options.data;
-    shown = renderPicker(doc, h, { empty: picker.empty, sample: sample?.name || null, repos: picker.repos, error,
+    shown = renderPicker(doc, h, { empty: picker.empty, sample: sample?.name || null, repos: picker.repos, github, error,
       saved: listSaved(savedIn) }, choose, forget);
     el.appendChild(shown.el);
     if (active) shown.focus();
@@ -6185,6 +6364,7 @@ function slide(options) {
     win?.addEventListener("pagehide", unload);
   };
   const unpick = () => {
+    stopPlayers();
     turn++;
     win?.removeEventListener("pagehide", unload);
     saver?.stop(); saver?.flush(); saver = null;
@@ -6205,7 +6385,7 @@ function slide(options) {
     store = db; picked = choice;
     const state = loadOf(saved), lots = saved?.lots && typeof saved.lots === "object" ? saved.lots : undefined;
     if (choice.kind === "github") {
-      liveClient = publicRepo(choice.repo, { store: db, fetch: picker.fetch, interval: picker.interval });
+      liveClient = publicRepo(choice.repo, { ...github, store: db, fetch: picker.fetch, interval: picker.interval });
       return goLive(lots, error => { const repo = choice.repo; unpick(); showPicker(`Could not open ${repo}: ${error}`); });
     }
     const sample = choice.sample ? (typeof options.data === "function" ? options.data() : options.data) : null;
@@ -6226,13 +6406,18 @@ function slide(options) {
     /** With picker: the open choice { kind: "synthetic" | "github", repo }, or null while the picker shows. */
     get repo() { return picked ? { kind: picked.kind, repo: picked.repo } : null; },
     /** With picker: opens a choice as if picked ({ kind, repo }); resolves once it is mounted or loading. */
-    pick(choice) { if (!picker) fail("pick needs a slide with picker"); unpick(); shown?.el.remove(); shown = null; return choose(choice); },
+    pick(choice) {
+      if (!picker) fail("pick needs a slide with picker");
+      if (choice.kind === "github") choice = { ...choice, repo: parseRepo(choice.repo, github) };
+      unpick(); shown?.el.remove(); shown = null; return choose(choice);
+    },
     /** With picker: writes the open city's save now. */
     save() { return saver?.flush() ?? Promise.resolve(); },
     enter() {
       active = true;
       const moved = toBackdrop();
       if (viewer) {
+        startPlayers();
         viewer.resume(); if (moved) viewer.fit();
         if (options.screen) viewer.fullscreen(true);
         if (player && options.replay?.autoplay !== false) player.play();
@@ -6241,8 +6426,8 @@ function slide(options) {
       else if (options.playlist != null) load();
       else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { stopPlayers(); saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { stopPlayers(); if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 
@@ -7158,8 +7343,9 @@ const RUN_BLOCKED = { trigger: "This workflow has no workflow_dispatch trigger, 
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
-  // The modifier that opens a link in a new tab here, as the browser names it.
+  // macOS reserves Control-click for the context menu.
   const MOD = /mac|iphone|ipad|ipod/i.test(win.navigator?.userAgentData?.platform || win.navigator?.platform || "") ? "\u2318" : "Ctrl";
+  const inspecting = e => e.ctrlKey || (MOD === "\u2318" && e.metaKey);
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
   // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
   if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
@@ -7181,9 +7367,7 @@ function view(container, input, options = {}) {
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
   const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
-  // The map is a link to the item under the mouse, so Ctrl-, Cmd-, Shift- and middle-clicks, the context menu and the status
-  // bar do what the browser does for any link. It has an href only while the mouse is over an item that leads to GitHub,
-  // and a plain click never follows it: that selects the item instead.
+  // Keep native Shift-click, middle-click and context menus; plain clicks select and Ctrl/Cmd-click inspects.
   const cover = h("a", { class: "ccity-cover", target: "_blank", rel: "noopener noreferrer", draggable: false, tabIndex: -1 }, canvas);
   const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
   const title = h("div", { class: "ccity-title" });
@@ -7195,6 +7379,7 @@ function view(container, input, options = {}) {
   const legend = h("details", { class: "ccity-legend" });
   const ticker = h("div", { class: "ccity-ticker", hidden: true });
   const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
+  const details = h("dialog", { class: "ccity-details", "aria-labelledby": `${tooltip.id}-title`, closedby: "any" });
   const list = h("div", { class: "ccity-sr", role: "group", "aria-label": "Buildings" });
   const info = h("div", { class: "ccity-info", role: "status", "aria-live": "polite" });
   const SVG = "http://www.w3.org/2000/svg";
@@ -7337,7 +7522,7 @@ function view(container, input, options = {}) {
   const map = h("div", { class: "ccity-map" }, cover, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
-  const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
+  const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info, details);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
   container.append(host, themeProbe);
@@ -7737,8 +7922,9 @@ function view(container, input, options = {}) {
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
       if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
       else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
-      npcAt.set(n.id, { x, z });
+      const y = (n.seated ? 0.24 : 0.3) + hop;
+      if (!n.person.photo) addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, y, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      npcAt.set(n.id, { x, y, z });
     }
   }
   function addSprite(b, cell, x, y, z, s, t0) {
@@ -7826,6 +8012,29 @@ function view(container, input, options = {}) {
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
+  // Room photos are transient and don't occupy slots in the fixed building and mascot atlas.
+  const portraits = new WeakMap();
+  function portrait(ctx, n, p, color) {
+    let img = portraits.get(n);
+    if (!img) {
+      img = h("img", { alt: "", decoding: "async", referrerpolicy: "no-referrer" });
+      img.crossOrigin = "anonymous";
+      img.onload = schedule;
+      img.src = n.person.photo;
+      portraits.set(n, img);
+    }
+    const r = Math.max(11, camera.k * 0.26);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke(); ctx.clip();
+    if (img.naturalWidth) ctx.drawImage(img, p.x - r, p.y - r, 2 * r, 2 * r);
+    else {
+      ctx.fillStyle = hex(theme.bg); ctx.fill();
+      ctx.fillStyle = color; ctx.font = `bold ${r}px ${theme.sans}`;
+      ctx.fillText(n.person.label.slice(1, 2).toUpperCase(), p.x, p.y);
+    }
+    ctx.restore();
+  }
   function drawLabels(b, still) {
     const ctx = labels.getContext("2d");
     bars = [];
@@ -7899,8 +8108,10 @@ function view(container, input, options = {}) {
     }
     // Speech bubbles from NPC scripts (api.say), above the walker.
     for (const n of world.npcs) {
-      const at = n.speech && npcAt.get(n.id);
-      if (at) { const p = project(b, at.x, 0.5, at.z); tag(short(n.speech.text, 40), p.x, p.y - 34, fg); }
+      const at = npcAt.get(n.id);
+      if (!at) continue;
+      if (n.person.photo) portrait(ctx, n, project(b, at.x, at.y, at.z), hex(T.accent));
+      if (n.speech) { const p = project(b, at.x, 0.5, at.z); tag(short(n.speech.text, 40), p.x, p.y - 34, fg); }
     }
     for (const id of [hovered, selected]) {
       const e = id && model.byId.get(id);
@@ -7933,7 +8144,11 @@ function view(container, input, options = {}) {
   }
   function pick(x, y) {
     const b = basis();
-    for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
+    for (const [id, at] of npcAt) {
+      if (!model.byId.has(id)) continue;
+      const p = project(b, at.x, 0.3, at.z);
+      if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id;
+    }
     let best = null, depth = Infinity;
     for (const e of model.entities) {
       if (e.kind === "hall") continue;
@@ -8067,7 +8282,7 @@ function view(container, input, options = {}) {
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => { select(e.id, true); edit(e); });
+        b.addEventListener("click", event => { if (inspecting(event)) showDetails(e); else { select(e.id, true); edit(e); } });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -8088,11 +8303,7 @@ function view(container, input, options = {}) {
   }
   function announceText(text) { info.textContent = text; }
   function hideTooltip() { tooltip.hidden = true; tooltipTarget?.removeAttribute("aria-describedby"); tooltipTarget = null; }
-  function showTooltip(id, point, target = canvas) {
-    const e = id && model.byId.get(id);
-    if (!e) { hideTooltip(); return; }
-    if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
-    tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
+  function itemFields(e) {
     const fields = [];
     if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
@@ -8145,13 +8356,44 @@ function view(container, input, options = {}) {
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
+    return fields;
+  }
+  const fieldList = fields => h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  function showDetails(e) {
+    hideTooltip();
+    const gh = itemLink(e), ref = e.ref || e.id;
+    const id = gh ? h("a", { href: gh.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${gh.title} on GitHub`, style: { color: hex((theme || readTheme()).info) } }, ref) : h("span", {}, ref);
+    const action = gh ? "Copy GitHub link" : "Copy item ID";
+    const copy = h("button", { type: "button", title: action, "aria-label": action }, octicon("copy", "currentColor"));
+    const status = h("span", { role: "status" });
+    copy.addEventListener("click", () => {
+      const done = ok => { status.textContent = ok ? "Copied!" : "Could not copy"; };
+      if (win.navigator.clipboard?.writeText) win.navigator.clipboard.writeText(gh ? gh.url : ref).then(() => done(true), () => done(false));
+      else done(false);
+    });
+    const close = h("button", { type: "button", title: "Close", "aria-label": "Close" }, octicon("x", "currentColor"));
+    close.addEventListener("click", () => details.close());
+    details.replaceChildren(
+      h("div", { class: "ccity-details-bar" }, pickIcon(e), KIND_NAMES[e.kind], status, close),
+      h("h2", { id: `${tooltip.id}-title` }, e.label === ref ? "" : `${e.label} `, id, copy),
+      ...(e.workflow?.prompt ? [h("p", {}, e.workflow.prompt)] : []),
+      fieldList(itemFields(e)));
+    details.showModal();
+    details.scrollTop = 0;
+  }
+  function showTooltip(id, point, target = canvas) {
+    const e = id && model.byId.get(id);
+    if (!e) { hideTooltip(); return; }
+    if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
+    tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
+    const fields = itemFields(e);
     const gh = links ? linkOf(model, e) : null;
     if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
     // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
     const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
     tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
-      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
-      ...(gh ? [h("small", { class: "ccity-tip-gh" }, `\u2197 ${short(where, 48)} \u00B7 ${MOD}-click${selected === e.id ? " or O" : ", or select then O,"} opens it on GitHub`)] : []));
+      fieldList(fields),
+      h("small", { class: "ccity-tip-gh" }, `${MOD}-click for details${gh ? ` \u00B7 ${selected === e.id ? "O" : "Select then O"} \u2197 ${short(where, 48)}` : ""}`));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
     const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
@@ -8285,14 +8527,19 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    // A modified or middle click on a linked item is the browser's: the cover link opens it (see the click handler below).
-    if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || e.shiftKey)))) return;
+    if (activate && !moved && e.button === 0 && inspecting(e) && e.pointerType !== "touch") return;
+    if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.metaKey || e.shiftKey)))) return;
     if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
     if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); if (hit) focus(hit.id); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
-  on(cover, "click", e => { if (moved || !(e.ctrlKey || e.metaKey || e.shiftKey)) e.preventDefault(); });
+  on(cover, "click", e => {
+    if (moved || inspecting(e) || !(e.metaKey || e.shiftKey)) e.preventDefault();
+    if (moved || !inspecting(e) || e.pointerType === "touch") return;
+    const p = position(e), item = model.byId.get(pick(p.x, p.y));
+    if (item) showDetails(item);
+  });
   on(cover, "auxclick", e => { if (moved || e.button !== 1) e.preventDefault(); });
   on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") { hideTooltip(); coverOn(null); } if (hovered) { hovered = null; schedule(); } hoverOn(null); });
   on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
@@ -8399,7 +8646,7 @@ function view(container, input, options = {}) {
     pickItems.replaceChildren(...shown.map(e => {
       const b = h("button", { type: "button", class: "ccity-build-item", "data-id": e.id, "aria-pressed": String(e.id === selected), title: describe(e) },
         pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.state)]));
-      b.addEventListener("click", () => choosePick(e.id));
+      b.addEventListener("click", event => inspecting(event) ? showDetails(e) : choosePick(e.id));
       return b;
     }), ...(shown.length ? [] : [h("p", { class: "ccity-pick-empty" }, "No matches")]));
     if (focused) [...pickItems.querySelectorAll("button")].find(b => b.dataset.id === focused)?.focus({ preventScroll: true });
@@ -8545,6 +8792,7 @@ function view(container, input, options = {}) {
   on(realNo, "click", () => answerReal(false));
   on(host, "keydown", e => {
     e.stopPropagation();
+    if (details.open) return;
     if (!realBox.hidden) {
       // "It's for real!" stays until answered: Escape cancels, Tab moves between its two buttons, nothing else runs.
       if (e.key === "Escape") { e.preventDefault(); answerReal(false); }
@@ -8821,7 +9069,7 @@ defs["./workflow.js"] = function (module, exports, require) {
 // (THEN). This module validates workflow specs, exports them as gh-aw markdown and simulates them inside a world.
 "use strict";
 
-const { fail, isObject, hash, oneOf } = require("./util.js");
+const { fail, isObject, hash, oneOf, text } = require("./util.js");
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
@@ -8831,6 +9079,8 @@ const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
+const copilotTask = npc => npc?.person.avatar === "copilot" &&
+  (npc.script === CODER && npc.memory.coding || npc.script === "agent" && npc.person.visits.length > 0);
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
@@ -8947,7 +9197,7 @@ function toState(model) {
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
  * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
- * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
  * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
  * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
  * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
@@ -9035,7 +9285,7 @@ function createRunner(host) {
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
   const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
 
-  function apply(state, agent, target, depth) {
+  function apply(state, agent, target, depth, guidance) {
     const a = state.agents.find(o => o.id === agent.id);
     const issue = state.issues.find(o => o.id === (target || a.for));
     const pull = state.pulls.find(o => o.id === (target || a.for));
@@ -9052,7 +9302,7 @@ function createRunner(host) {
         created++; createdBy.set(to, agent.id); own(to, "issue", state);
       } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-pr`);
-        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+        state.pulls.push({ id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
           ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
         created++; createdBy.set(to, agent.id); own(to, "pull", state);
       } else if (out === "add-comment" && any) {
@@ -9131,7 +9381,7 @@ function createRunner(host) {
           const o = state.agents.find(x => x.id === a.id);
           if (o) o.status = failed ? "failure" : "success";
           if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
-          else results = apply(state, a, run.target, run.depth);
+          else results = apply(state, a, run.target, run.depth, run.guidance);
         });
         for (const r of results) economy.deliver(a, r.output, r.target);
         host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
@@ -9268,6 +9518,28 @@ function createRunner(host) {
     if (pull.state !== "draft") return false;
     edit(state => { state.pulls.find(x => x.id === pull.id).state = "open"; say(state, `${by ? `${by} ` : ""}marked ${pull.label} ready for review`); });
     host.emit("pull:ready", { id: pull.id, by });
+    return true;
+  }
+  function comment(id, body, by = "") {
+    const pull = host.model.byId.get(id), line = text(body, "comment", 80);
+    if (!line || pull?.kind !== "pull" || !["open", "draft"].includes(pull.state)) return false;
+    edit(state => say(state, `${by} on ${id}: ${line}`));
+    host.emit("comment:added", { target: id, by, text: line, depth: 0 });
+    return true;
+  }
+  function steer(id, body, by = "") {
+    const task = host.model.byId.get(id), line = text(body, "guidance", 80);
+    if (!line) return false;
+    if (task?.kind === "agent" && task.engine === "copilot" && task.state === "running") {
+      const run = runs.get(id)?.run;
+      if (run) run.guidance = line;
+    } else {
+      const npc = host.npc(id);
+      if (!copilotTask(npc)) return false;
+      npc.memory.guidance = line;
+    }
+    edit(state => say(state, `${by} to ${id}: ${line}`));
+    host.emit("agent:steered", { id, by, text: line });
     return true;
   }
   /** A developer (producer: mona or ducky) starts a new draft floor on a feature. Returns its id, or "". */
@@ -9419,12 +9691,12 @@ function createRunner(host) {
       return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
     };
     return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
-      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
+      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, comment: no, steer: no, build: none, code: none, leave, summon, SHODDY };
   }
-  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, build, code, leave, summon, SHODDY };
+  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
 };
 
 defs["./world.js"] = function (module, exports, require) {
@@ -9434,10 +9706,10 @@ defs["./world.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail, text, isObject, random } = require("./util.js");
-const { HALL } = require("./catalog.js");
+const { HALL, AVATARS } = require("./catalog.js");
 const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
-const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
+const { layout, routeBetween, doorOf, pathAt, lengthOf, roadAt } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
 const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
@@ -9725,16 +9997,16 @@ function createWorld(state, gameInput, options = {}) {
     resume(n, r);
   }
   function scriptName(person) { return person.script || game.cast.get(person.id) || game.defaultScript; }
-  function spawn(person) {
-    const name = scriptName(person), script = game.scripts.get(name);
+  function spawn(person, player = false) {
+    const name = player ? "idle" : scriptName(person), script = game.scripts.get(name);
     if (!script) fail(`person ${person.id} script "${name}" is not defined`);
     const hall = standAt(HALL);
     const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
       lot: HALL, seated: null, target: null, walking: false, speech: null, error: null, memory: {} };
-    const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
+    const r = { player, script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
     r.api = makeApi(n, r);
     npcs.set(n.id, n); runtime.set(n.id, r);
-    start(n, r);
+    if (!player) start(n, r);
     emit("npc:spawned", { id: n.id, script: name });
     return n;
   }
@@ -9752,6 +10024,7 @@ function createWorld(state, gameInput, options = {}) {
       try { fn(event); } catch (err) { record({ event: event.type, message: messageOf(err) }); }
     }
     for (const [id, r] of runtime) {
+      if (r.player) continue;
       const n = npcs.get(id), handler = r.script.on[event.type];
       if (handler) guard(n, r, () => handler(n, event, r.api));
       if (!r.waiters.length) continue;
@@ -9786,6 +10059,7 @@ function createWorld(state, gameInput, options = {}) {
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
     });
     for (const [id, r] of runtime) {
+      if (r.player) continue;
       const n = npcs.get(id);
       if (r.script.update) guard(n, r, () => r.script.update(n, r.api, dt));
       resume(n, r);
@@ -9821,7 +10095,10 @@ function createWorld(state, gameInput, options = {}) {
       if (changed.length) emit("entity:changed", { id: e.id, kind: e.kind, changed, previous: Object.fromEntries(changed.map(k => [k, old[k]])) });
     }
     for (const e of before.entities) if (!next.byId.has(e.id)) emit("entity:removed", { id: e.id, kind: e.kind });
-    for (const id of [...npcs.keys()]) if (next.byId.get(id)?.kind !== "person") despawn(id);
+    for (const [id, r] of runtime) {
+      // Room actors are transient. A deck update that introduces the same id always wins.
+      if (r.player ? next.byId.has(id) : next.byId.get(id)?.kind !== "person") despawn(id);
+    }
     for (const p of next.people) {
       const n = npcs.get(p.id);
       if (!n) { spawn(p); continue; }
@@ -9829,13 +10106,47 @@ function createWorld(state, gameInput, options = {}) {
       n.person = p;
       if (restart) { despawn(p.id); spawn(p); continue; }
       const r = runtime.get(p.id);
-      if (r.walk && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
+      if (r.walk?.target && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
       if (n.lot && !plan.lots.has(n.lot)) n.lot = null;
       // A seated NPC moves with its tile when the layout changes, and stands up when the tile is gone.
       const seat = n.seated && plan.lots.get(n.seated);
       if (seat) { n.x = n.px = seat.x; n.z = n.pz = seat.z; } else n.seated = null;
     }
     return world;
+  }
+
+  function createPlayer(participant) {
+    const id = `room:${participant.id}`;
+    if (options.live || model.byId.has(id) || runtime.has(id)) return null;
+    const { login, anonymous } = participant;
+    const avatar = anonymous ? login : "github";
+    const photo = anonymous ? null : participant.avatar;
+    if (anonymous ? !AVATARS.includes(login) : typeof photo !== "string" || !photo.startsWith("https://avatars.githubusercontent.com/")) return null;
+    const label = anonymous ? `${login} (${participant.id})` : `@${login}`;
+    const n = spawn({ id, kind: "person", avatar, photo, label, visits: [] }, true);
+    const r = runtime.get(id);
+    const handle = {
+      id,
+      get active() { return runtime.get(id) === r; },
+      walk(x, z) {
+        const b = plan.bounds;
+        if (!handle.active || !Number.isFinite(x) || !Number.isFinite(z) ||
+            x < roadAt(b.minBx) || x > roadAt(b.maxBx + 1) || z < roadAt(b.minBz) || z > roadAt(b.maxBz + 1)) return false;
+        endWalk(n, r, false);
+        n.seated = n.lot = null;
+        const path = [{ x: n.x, z: n.z }];
+        if (x !== n.x) path.push({ x, z: n.z });
+        if (z !== n.z) path.push({ x, z });
+        if (path.length > 1) {
+          r.walk = { path, length: lengthOf(path), d: 0, target: null, job: {} };
+          n.walking = true;
+        }
+        return true;
+      },
+      say: line => { if (handle.active) r.api.say(line); },
+      release() { if (handle.active) despawn(id); },
+    };
+    return handle;
   }
 
   const world = {
@@ -9853,7 +10164,7 @@ function createWorld(state, gameInput, options = {}) {
     resolve,
     random: () => rng(),
     step() { step(); return world; },
-    advance, update, on, emit,
+    advance, update, on, emit, createPlayer,
     dispatch: (id, target) => workflows.dispatch(id, target),
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
@@ -9868,6 +10179,8 @@ function createWorld(state, gameInput, options = {}) {
     merge: (id, by) => workflows.merge(id, by),
     upgrade: (id, by) => workflows.upgrade(id, by),
     markReady: (id, by) => workflows.markReady(id, by),
+    comment: (id, body, by) => workflows.comment(id, body, by),
+    steer: (id, body, by) => workflows.steer(id, body, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
@@ -9876,7 +10189,8 @@ function createWorld(state, gameInput, options = {}) {
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
-  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy, replicated: options.replicated,
+  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
+    npc: world.npc, replicated: options.replicated,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);

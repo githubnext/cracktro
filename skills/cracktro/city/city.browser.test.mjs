@@ -288,18 +288,18 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       { href: "https://github.com/octo-org/linked/actions", text: "Actions \u2197" },
       { href: "https://github.com/octo-org/linked", text: "octo-org/linked \u2197" }]);
     const mod = await evaluate(`/mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || "") ? "\u2318" : "Ctrl"`);
-    assert.equal(linked.tips.pull, `\u2197 github.com/octo-org/linked/pull/13 \u00B7 ${mod}-click, or select then O, opens it on GitHub`);
-    assert.equal(linked.tips.feature, `\u2197 github.com/search \u00B7 ${mod}-click, or select then O, opens it on GitHub`);
+    assert.equal(linked.tips.pull, `${mod}-click for details \u00B7 Select then O \u2197 github.com/octo-org/linked/pull/13`);
+    assert.equal(linked.tips.feature, `${mod}-click for details \u00B7 Select then O \u2197 github.com/search`);
     assert.deepEqual(linked.editor, { hidden: false, href: "https://github.com/octo-org/linked/actions", text: "Actions \u2197", target: "_blank" }, "the crafting table, which hides the toolbar, links to GitHub too");
 
-    // The map is a real link to the item under the mouse, so the browser handles Ctrl-, Cmd-, Shift- and middle-clicks as it
-    // does for any link; a plain click still selects. Real input goes through CDP; a document listener records whether
+    // Plain clicks select, Ctrl/Cmd-click inspects, Shift- and middle-click follow the link.
+    // Real input goes through CDP; a document listener records whether
     // the viewer let the browser follow the link, then cancels it so no tab opens during the test.
     const target = await evaluate(`(() => {
       const div = document.createElement("div"); div.id = "cover-city"; div.style.cssText = "position:fixed;left:0;top:0;width:400px;height:300px;z-index:2147483647"; document.body.append(div);
-      const v = window.coverCity = CracktroCity.view(div, { name: "octo-org/linked", pulls: [{ id: "p", number: 13 }] });
+      const v = window.coverCity = CracktroCity.view(div, { name: "octo-org/linked", pulls: [{ id: "p", title: "Update <code>", number: 13, size: 42 }] });
       window.followed = [];
-      for (const type of ["click", "auxclick"]) document.addEventListener(type, e => { if (e.target.closest?.("#cover-city")) { followed.push({ type, button: e.button, follows: !e.defaultPrevented }); e.preventDefault(); } });
+      for (const type of ["click", "auxclick"]) document.addEventListener(type, e => { if (e.target.closest?.("#cover-city a.ccity-cover")) { followed.push({ type, button: e.button, follows: !e.defaultPrevented }); e.preventDefault(); } });
       const canvas = div.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), p = v.locate("p"), scale = r.width / canvas.clientWidth;
       const at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
       const top = document.elementFromPoint(at.x, at.y);
@@ -314,18 +314,54 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     };
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...target.at });
     const hovered = await evaluate(`document.querySelector("#cover-city a.ccity-cover").href`);
-    const clicks = { plain: await click("left"), ctrl: await click("left", 2), meta: await click("left", 4), shift: await click("left", 8), middle: await click("middle") };
+    const inspect = await click("left", mod === "Ctrl" ? 2 : 4);
+    assert.deepEqual(inspect, { followed: [{ type: "click", button: 0, follows: false }], selected: "octo-org/linked \u2197" });
+    assert.deepEqual(await evaluate("window.errors"), []);
+    const detail = await evaluate(`(async () => {
+      const dialog = coverCity.el.querySelector("dialog:modal"), a = dialog.querySelector("h2 a");
+      let copied;
+      const clipboard = navigator.clipboard;
+      clipboard.writeText = async value => { copied = value; };
+      try {
+        dialog.querySelector('button[aria-label="Copy GitHub link"]').click();
+        await Promise.resolve();
+        return { title: dialog.querySelector("h2").textContent, href: a.href, copied, status: dialog.querySelector('[role=status]').textContent,
+          size: [...dialog.querySelectorAll("dd")].some(d => d.textContent === "42 lines") };
+      } finally { delete clipboard.writeText; }
+    })()`);
+    assert.deepEqual(detail, { title: "Update <code> #13", href: hovered, copied: hovered, status: "Copied!", size: true });
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    assert.equal(await evaluate(`!coverCity.el.querySelector("dialog[open]") && document.activeElement === coverCity.el.querySelector("canvas.ccity-gl")`), true);
+    const clicks = { shift: await click("left", 8), middle: await click("middle"), plain: await click("left") };
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
     const left = await evaluate(`(() => { const a = document.querySelector("#cover-city a.ccity-cover"), out = a.hasAttribute("href"); coverCity.destroy(); document.getElementById("cover-city").remove(); return out; })()`);
     assert.equal(hovered, "https://github.com/octo-org/linked/pull/13", "the map links to the item under the mouse");
     assert.deepEqual(clicks.plain, { followed: [{ type: "click", button: 0, follows: false }], selected: "#13 \u2197" }, "a plain click selects and does not follow the link");
-    for (const [name, modifiers] of [["ctrl", "Ctrl"], ["meta", "Cmd"], ["shift", "Shift"]]) {
-      // On macOS, Ctrl-click is the context-menu click, so the browser sends no click at all.
-      const followed = name === "ctrl" && mod === "\u2318" ? [] : [{ type: "click", button: 0, follows: true }];
-      assert.deepEqual(clicks[name], { followed, selected: "octo-org/linked \u2197" }, `${modifiers}-click is left to the browser and does not select`);
-    }
+    assert.deepEqual(clicks.shift, { followed: [{ type: "click", button: 0, follows: true }], selected: "octo-org/linked \u2197" });
     assert.deepEqual(clicks.middle, { followed: [{ type: "auxclick", button: 1, follows: true }], selected: "octo-org/linked \u2197" }, "a middle click is left to the browser");
     assert.equal(left, false, "the map is not a link when the mouse is off the items");
+    await send("Emulation.setUserAgentOverride", {
+      userAgent: await evaluate("navigator.userAgent"), platform: "Win32",
+      userAgentMetadata: { platform: "Windows", platformVersion: "10.0.0", architecture: "x86", model: "", mobile: false },
+    });
+    const local = await evaluate(`(async () => {
+      const box = document.createElement("div"); document.body.append(box);
+      const v = CracktroCity.view(box, { name: "octo/local", issues: [{ id: "road", title: "Pave road" }] }, { links: false });
+      let copied;
+      navigator.clipboard.writeText = async value => { copied = value; };
+      try {
+        const item = v.el.querySelector('.ccity-sr button[data-id="road"]');
+        item.focus();
+        const hint = v.el.querySelector(".ccity-tip-gh").textContent;
+        item.dispatchEvent(new MouseEvent("click", { ctrlKey: true }));
+        const dialog = v.el.querySelector("dialog:modal");
+        dialog.querySelector('button[aria-label="Copy item ID"]').click();
+        dialog.querySelector('button[aria-label="Close"]').click();
+        return { hint, copied, linked: !!dialog.querySelector("a"), open: dialog.open };
+      } finally { delete navigator.clipboard.writeText; v.destroy(); box.remove(); }
+    })()`);
+    await send("Emulation.setUserAgentOverride", { userAgent: "" });
+    assert.deepEqual(local, { hint: "Ctrl-click for details", copied: "road", linked: false, open: false });
 
     // Sound starts muted; with no deck sound, M plays the synthesized score and cues through real WebAudio. There is no
     // city sound button: in a deck the deck's own sound toggle drives it (see the deck test below).

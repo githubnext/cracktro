@@ -610,6 +610,22 @@ test("an issue assigned to a coding agent summons its NPC, who opens a draft pul
   assert.deepEqual(world.errors, []);
 });
 
+test("guidance affects only the running Copilot factory job", () => {
+  const world = C.createWorld({ name: "octo-org/tests", issues: [{ id: "i1" }], agents: [
+    { id: "p", name: "Tests", engine: "copilot", workflow: { outputs: ["create-pull-request"] } },
+  ] }, { seed: 1, economy: false });
+  assert.equal(world.steer("p", "Too early"), false);
+  world.dispatch("p", "i1");
+  world.step();
+  assert.equal(world.steer("p", "Add regression tests", "Mona"), true);
+  run(world, 5);
+  assert.equal(world.steer("p", "Too late"), false);
+  world.dispatch("p", "i1");
+  run(world, 5);
+  assert.deepEqual(world.model.entities.filter(e => e.kind === "pull").map(e => e.label),
+    ["Tests: Add regression tests", "Tests: changes"]);
+});
+
 test("a coding agent sits on its issue's plot while it works, then stands up and walks home", () => {
   const world = C.createWorld(state(), { seed: 4, economy: false });
   const id = world.fileIssue({ title: "Add dark mode", assignee: "copilot" }, "Mona");
@@ -899,6 +915,44 @@ test("fromRest maps an anonymous REST poll to city data without logins", () => {
   assert.equal(C.parseRepo(" octo/pub/ "), "octo/pub");
   assert.throws(() => C.parseRepo("octo"), /owner\/name/);
   assert.throws(() => C.parseRepo("../etc/passwd"), /owner\/name/);
+});
+
+test("the preview host defaults the City client unless the deck specifies a host", t => {
+  const previous = globalThis.document;
+  t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous; });
+  globalThis.document = { querySelector: selector => selector === 'meta[name="cracktro-city-host"]' ? { content: "https://git.example.org" } : null };
+  assert.equal(C.publicRepo("https://git.example.org/octo/pub").url, "https://git.example.org/octo/pub");
+  assert.equal(C.publicRepo("octo/pub", { host: "https://github.com" }).url, "https://github.com/octo/pub");
+});
+
+test("publicRepo keeps Enterprise REST requests, links and cached snapshots on the selected deployment", async () => {
+  assert.equal(C.parseRepo("octo.ghe.com/dev_octo/pub", { host: "https://octo.ghe.com" }), "dev_octo/pub");
+  const store = await C.openSaved("octo/pub", { indexedDB: fakeIndexedDB() });
+  await store.put("github", { repo: "octo/pub", fetched: Date.now(), data: { host: "https://github.com" } });
+  for (const [host, base, api] of [
+    ["https://git.example.org:8443", "https://git.example.org:8443/api/v3"],
+    ["https://octo.ghe.com", "https://api.octo.ghe.com"],
+    ["https://octo.ghe.com", "https://rest.example.org/custom", "https://rest.example.org/custom/"],
+  ]) {
+    const calls = [];
+    const fetch = async (url, init) => {
+      calls.push(url);
+      assert.equal(init.credentials, "omit");
+      return { ok: true, json: async () => calls.length === 1 ? { full_name: "octo/pub" } : [] };
+    };
+    const client = C.publicRepo(`${host}/octo/pub.git`, { host: `${host}/`, api, fetch, store });
+    assert.equal(client.url, `${host}/octo/pub`);
+    client.start();
+    await client.ready;
+    await client.refresh();
+    client.stop();
+    assert.equal(client.error, "");
+    assert.deepEqual(calls.map(url => url.split("?")[0]), ["", "/issues", "/pulls", "/actions/workflows", "/actions/runs"]
+      .map(path => `${base}/repos/octo/pub${path}`));
+    assert.equal(client.data.branch.url, `${host}/octo/pub/tree/main`);
+    assert.throws(() => C.parseRepo("https://github.com/octo/pub", { host }), /owner\/name/);
+  }
+  store.close();
 });
 
 test("publicRepo follows a public repository anonymously, read only, from its saved snapshot first", async () => {

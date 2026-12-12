@@ -3,16 +3,17 @@
 
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
+const { hostPlayers } = require("./net/play.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
 const { live: connectLive } = require("./real.js");
-const { publicRepo } = require("./github.js");
-const { openSaved, listSaved } = require("./saved.js");
+const { publicRepo, parseRepo, endpoints, HOST, API } = require("./github.js");
+const { openSaved, listSaved, dbName } = require("./saved.js");
 const { renderPicker, autosave, emptyCity, loadOf } = require("./picker.js");
 
 function slide(options) {
   // live: true follows the real repository when the deck was opened from the URL serve.mjs printed for --city-read or
   // --city-write, and falls back to data, world or playlist otherwise; a for-real client (CracktroCity.live()) needs none.
-  // picker: true or { empty, repos, database, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
+  // picker: true or { empty, repos, host, api, database, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
   // then the optional sample repository it offers.
   const picker = options?.picker ? (options.picker === true ? {} : options.picker) : null;
   if (picker && (typeof picker !== "object" || options.world != null || options.playlist != null || options.live)) fail("slide picker takes data at most: not world, playlist or live");
@@ -50,6 +51,13 @@ function slide(options) {
   // one. The deck's dock lives outside the stage, so its bottom toolbar stays. Visibility keeps the layout, so leaving
   // the slide restores it unmoved.
   let hidden = [], active = false, playing = false, editing = false;
+  let players = null;
+  function startPlayers() {
+    const room = globalThis.CracktroRoom;
+    if (!active || players || options.players === false || options.playlist || liveClient || !viewer?.world.createPlayer || viewer.world.live) return;
+    if (["connecting", "live", "offline"].includes(room?.status())) players = hostPlayers(viewer.world, room);
+  }
+  function stopPlayers() { players?.close(); players = null; }
   const conceal = () => {
     for (const [n, v] of hidden) n.style.visibility = v;
     hidden = [];
@@ -72,6 +80,7 @@ function slide(options) {
     viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
       lots, onEditor: open => { crafting(open); options.onEditor?.(open); } });
     if (options.screen) viewer.fullscreen(true);
+    startPlayers();
   };
   // playlist: a history playlist (playlist.js), or the URL of its JSON file fetched on the first enter, replayed while
   // the slide is active. options.replay passes play() options (interval, loop, autoplay, onFrame).
@@ -111,12 +120,14 @@ function slide(options) {
   // The repo picker: a choice opens the repository's saved city in the deployment's database (saved.js), mounts it,
   // autosaves it, and adds a "Switch repository" button that goes back to the picker.
   let shown = null, picked = null, store = null, saver = null, switcher = null, turn = 0;
-  const savedIn = picker && { indexedDB: picker.indexedDB, database: picker.database };
+  const github = picker && endpoints(picker);
+  const savedIn = picker && { indexedDB: picker.indexedDB, database: picker.database ??
+    (github.host === HOST && github.api === API ? dbName() : `${dbName()}:${github.host}:${github.api}`) };
   const unload = () => saver?.flush();
   const win = el.ownerDocument.defaultView;
   const showPicker = error => {
     const doc = el.ownerDocument, sample = typeof options.data === "function" ? options.data() : options.data;
-    shown = renderPicker(doc, h, { empty: picker.empty, sample: sample?.name || null, repos: picker.repos, error,
+    shown = renderPicker(doc, h, { empty: picker.empty, sample: sample?.name || null, repos: picker.repos, github, error,
       saved: listSaved(savedIn) }, choose, forget);
     el.appendChild(shown.el);
     if (active) shown.focus();
@@ -134,6 +145,7 @@ function slide(options) {
     win?.addEventListener("pagehide", unload);
   };
   const unpick = () => {
+    stopPlayers();
     turn++;
     win?.removeEventListener("pagehide", unload);
     saver?.stop(); saver?.flush(); saver = null;
@@ -154,7 +166,7 @@ function slide(options) {
     store = db; picked = choice;
     const state = loadOf(saved), lots = saved?.lots && typeof saved.lots === "object" ? saved.lots : undefined;
     if (choice.kind === "github") {
-      liveClient = publicRepo(choice.repo, { store: db, fetch: picker.fetch, interval: picker.interval });
+      liveClient = publicRepo(choice.repo, { ...github, store: db, fetch: picker.fetch, interval: picker.interval });
       return goLive(lots, error => { const repo = choice.repo; unpick(); showPicker(`Could not open ${repo}: ${error}`); });
     }
     const sample = choice.sample ? (typeof options.data === "function" ? options.data() : options.data) : null;
@@ -175,13 +187,18 @@ function slide(options) {
     /** With picker: the open choice { kind: "synthetic" | "github", repo }, or null while the picker shows. */
     get repo() { return picked ? { kind: picked.kind, repo: picked.repo } : null; },
     /** With picker: opens a choice as if picked ({ kind, repo }); resolves once it is mounted or loading. */
-    pick(choice) { if (!picker) fail("pick needs a slide with picker"); unpick(); shown?.el.remove(); shown = null; return choose(choice); },
+    pick(choice) {
+      if (!picker) fail("pick needs a slide with picker");
+      if (choice.kind === "github") choice = { ...choice, repo: parseRepo(choice.repo, github) };
+      unpick(); shown?.el.remove(); shown = null; return choose(choice);
+    },
     /** With picker: writes the open city's save now. */
     save() { return saver?.flush() ?? Promise.resolve(); },
     enter() {
       active = true;
       const moved = toBackdrop();
       if (viewer) {
+        startPlayers();
         viewer.resume(); if (moved) viewer.fit();
         if (options.screen) viewer.fullscreen(true);
         if (player && options.replay?.autoplay !== false) player.play();
@@ -190,8 +207,8 @@ function slide(options) {
       else if (options.playlist != null) load();
       else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { stopPlayers(); saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { stopPlayers(); if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 

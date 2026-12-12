@@ -186,19 +186,22 @@ agentic workflows without one) or the repository (people).
 The tooltip and building list show each item's reference, and the tooltip ends
 with where the item leads on GitHub. The toolbar links to the selected item on
 GitHub, or to the repository when nothing is selected, and `O` opens the
-selection in a new tab. With a mouse, the map is a link to the item under the
-pointer, so it behaves like any link in the browser: ⌘-click (macOS) or
-Ctrl-click opens the item in a new tab, Shift-click in a new window,
-middle-click in a new tab, the context menu can copy or open its address, and
-the status bar shows it. A plain click still selects, and a drag never follows
+selection in a new tab. **Ctrl-click** an item on Windows or Linux
+(**⌘-click** on macOS) to read its
+details without changing the selection. The ID in the dialog title opens GitHub
+and the copy icon copies the link. Without a link, it copies the ID instead.
+Press Escape or use Close to return to the city. On the map, Shift-click opens
+a link in a new window, middle-click in a new tab, and the context menu can
+copy or open its address. A plain click still selects, and a drag never follows
 the link. Touch only selects. The crafting table hides the toolbar, so its header
 links the factory or run it edits. Pass `links: false` to the viewer to hide
 the links.
 
 Label synthetic data as synthetic, both in event text and on the slide. Feed
-real data from `gh` (issues, PRs, check runs and workflow runs). Keep people to
-the mascots, mapping maintainer to Mona and contributor to Ducky, and never put
-real people's pictures in the city.
+real data from `gh` (issues, PRs, check runs and workflow runs). Use mascots
+for repository contributors, mapping maintainer to Mona and contributor to
+Ducky. Only [room participants](#through-the-live-room) who choose **Play City**
+appear with their own GitHub avatars, never people imported from a repository.
 
 ## Agentic workflows
 
@@ -1101,6 +1104,34 @@ API:
 
 ### Through the live room
 
+**Play from a phone.** Load `engine/room.js` after `engine/runtime.js`, serve
+the deck with `--room`, and open the presenter URL. Enter a simulated
+`CracktroCity.slide` (the City example loads both scripts). Joined phones
+show **Play City**. Set `players: false` on a slide to disable this. Live
+repositories, history playback and client replicas never host phone controls.
+
+1. Tap **Play City** to bring your own actor into the city. It wears your
+   GitHub avatar or the Mona or Ducky mascot you joined with. Your room ID
+   controls only that actor, even when others chose the same mascot. Scripted
+   characters keep running. **Leave City**, disconnecting or leaving the slide
+   removes your actor without changing the deck's `people` or saved city.
+2. Tap anywhere on the map to walk there, use arrow keys with the map focused,
+   or select a PR or task and choose **Walk there**. Blue marks your position
+   and orange marks your selection. Watch the shared city for movement.
+3. Post a comment on an open or draft PR, mark a draft **Ready for review**,
+   or **Merge PR** after approval, passing checks and earlier floors permit it.
+   Select a running Copilot factory or coding agent to **Steer Copilot**.
+   Guidance requests a rework before a coding agent finishes its draft; a
+   running factory that creates a PR uses the guidance in its title. A task
+   can finish before the request arrives.
+
+Messages are plain text (80 characters), visible in the simulation. They
+emit `comment:added` (`target`, `by`, `text`) or `agent:steered` (`id`, `by`,
+`text`); custom simulations can handle these events. The presenter checks
+each command against the current world. No phone action writes to GitHub.
+The built-in controls use the `city-play` room channel, not the general
+replication interface below.
+
 With a [live room](room.md), the presenter window can serve phones and other
 participants over the room's own connections, through the
 [pipe](room.md#pipe), with no extra server or port:
@@ -1157,7 +1188,13 @@ node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
 - `--city-read` follows the repository read only. `--city-write` implies
   read. The repository is the current checkout's GitHub repository (see
   `refresh/repo.mjs`), or `--city-repo owner/name`. `gh` must be installed and
-  signed in, and writes run as that account.
+  signed in, and writes run as that account. For GitHub Enterprise, sign in
+  with `gh auth login --hostname git.example.org` and export `GH_HOST=git.example.org`
+  before running the preview or history miner. At startup the preview server
+  reads `GH_HOST`, falling back to `GITHUB_SERVER_URL` (for example
+  `https://git.example.org` in Actions), for both `gh` and the deck's City
+  picker. Restart the server to change hosts. History's `--host URL` overrides
+  links only.
 - `--city-interval <seconds>` (5 to 3600, default 30) sets how often the server
   polls: issues and pull requests (the newest 50 and 40), Actions runs, workflows
   and labels. It also reads the triggers (`on:`) of each shown Actions run's
@@ -1192,7 +1229,7 @@ The mapping follows the [data](#data) model, and logins never reach the page:
   workflows (gh-aw `.lock.yml` files) are agent factories. The default branch's
   newest runs set the town hall.
 - Every issue, pull request, run, agent factory and the branch link to their
-  real github.com page (`O`, or the toolbar's GitHub link). The live chip in
+  real GitHub page (`O`, or the toolbar's GitHub link). The live chip in
   the title shows the mode and the local time of the last poll.
 - Nothing is simulated: workflows never fire and assigned issues summon no
   coding agent. Building on lots is off. People still walk.
@@ -1340,7 +1377,7 @@ city. It offers:
   (`synthetic/empty`) with only the town hall, Mona and Ducky. File issues and
   build on lots to grow it.
 - **Open `<name>`**, when the slide also has `data`: that synthetic repository.
-- **Public GitHub repository**: an `owner/name` (or a github.com URL), read
+- **Public GitHub repository**: an `owner/name` (or a URL on the configured host), read
   anonymously and read only from the GitHub REST API, with no token and no
   cookies. Suggested repositories show as buttons.
 - **Saved**: every city this browser has saved, with `×` to forget one.
@@ -1373,7 +1410,16 @@ is private shows "Could not open" on the picker.
 **Switch repository**, at the start of the camera toolbar, saves the city and
 goes back to the picker.
 
-Options, as `picker: { empty, repos, database, indexedDB, fetch, interval }`:
+For GitHub Enterprise Server, use `picker: { host: "https://git.example.org" }`.
+City reads `/api/v3` on that host. For Enterprise Cloud with data residency,
+`host: "https://octo.ghe.com"` selects `https://api.octo.ghe.com`. The default
+is the preview server's detected host or GitHub.com. An explicit `host` wins.
+Set `api` to override the REST base URL, including any path prefix.
+The picker accepts URLs only for the selected host and separates its default
+database by deployment and endpoint. Anonymous access and cross-origin reads
+must be allowed; for private repositories use [for real mode](#for-real-mode).
+
+Options, as `picker: { empty, repos, host, api, database, indexedDB, fetch, interval }`:
 `empty` names the empty repository (default `synthetic/empty`), `repos` the
 suggested public repositories, `interval` the poll interval in ms,
 `database` the IndexedDB database (default `CracktroCity.dbName()`), and
@@ -1384,7 +1430,7 @@ most, not `world`, `playlist` or `live`.
   or `null` while the picker shows. `slide.pick({ kind, repo, sample })` opens
   a choice as if picked (`sample: true` starts a synthetic city from `data`),
   and `slide.save()` writes the open city now.
-- `CracktroCity.publicRepo(name, { fetch, store, interval })` returns the
+- `CracktroCity.publicRepo(name, { host, api, fetch, store, interval })` returns the
   read-only client, `CracktroCity.openSaved(repo, { database })` a
   repository's saved store in the deployment's database (`get`, `put`,
   `delete`, `clear`, `close`), and `CracktroCity.listSaved({ database })` the
@@ -1532,6 +1578,7 @@ CommonJS with relative `require`s only:
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
+| `net/play.js` | Participant-owned actors and validated phone commands for the presenter's simulation |
 | `playlist.js` | History playlists: validation, replayed states and the timed player |
 | `view.js`, `editor.js`, `actions-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), the crafting table (the agent profile and the Actions profile), slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
@@ -1554,6 +1601,12 @@ CommonJS with relative `require`s only:
   runs the data layer, maps, world loop, scripts, server and client
   replication, the room bridge, sound specs, the tune and cues, and bundle
   freshness in Node.
+- `node --test city/bench.mjs` runs the opt-in replication benchmark used by
+  Daily City Performance. It keeps 1, 8 and 32 synthetic repositories active,
+  each with a server and a MessageChannel client. After 10 warmups it reports
+  p50/p95 batch times over 40 updates: server transaction, step and flush,
+  then delivery through the last replica's model update (not rendering).
+  Compare repeated runs on the same machine, not absolute CI timings.
 - `city/real.mjs` is the for real mode's server side: the `gh` poller, the
   mapping to city data, the write plans and the API (see
   [For real mode](#for-real-mode)). `node --test city/real.test.mjs` covers it

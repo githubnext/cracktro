@@ -522,7 +522,13 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
         const pipes = pipesOf(req);
         for (const ch of pipes || []) if (owners.has(ch)) throw fail(409, `Another presenter window serves pipe channel ${ch}`);
         stream(req, res, presenterStreams, presenterView(), () => release(res), pipes, LIMITS.pipeBody);
-        for (const ch of pipes || []) owners.set(ch, res);
+        for (const ch of pipes || []) {
+          owners.set(ch, res);
+          if (ch === "city-play") {
+            const event = pipeEvent({ ch, open: true });
+            for (const who of participants.values()) for (const s of who.streams) if (subscribed.get(s)?.has(ch)) send(s, event);
+          }
+        }
         return;
       }
       if (path === "command" && req.method === "POST") return json(res, 200, command(await body(req, LIMITS.commandBody)));
@@ -559,10 +565,12 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
           if (participantStreamCount >= max * LIMITS.streamsPerParticipant) throw fail(503, "Too many connections");
           if (who.streams.size >= LIMITS.streamsPerParticipant) [...who.streams][0].end();
           participantStreamCount++;
-          return stream(req, res, who.streams, participantView(who), () => {
+          stream(req, res, who.streams, participantView(who), () => {
             participantStreamCount--;
             for (const ch of pipes || []) if (!listening(who, ch)) owners.get(ch) && send(owners.get(ch), pipeEvent({ ch, from: who.id, closed: true }));
           }, pipes);
+          if (pipes?.has("city-play") && owners.has("city-play")) send(res, pipeEvent({ ch: "city-play", open: true }));
+          return;
         }
         throw fail(404, "Not found");
       }

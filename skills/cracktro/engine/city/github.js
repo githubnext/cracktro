@@ -5,8 +5,8 @@
 // the repository's saved state (see saved.js) to reopen without asking GitHub again. ?debug=cracktro:city:github logs it.
 "use strict";
 
-const API = "https://api.github.com";
-const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+const HOST = "https://github.com", API = "https://api.github.com";
+const REPO = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4 });
 const CACHE = "github";
 const root = globalThis;
@@ -24,12 +24,25 @@ const stamp = iso => {
 };
 const byTime = (a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
 
-/** "owner/name" from "owner/name", a github.com repository URL or "github.com/owner/name"; throws otherwise. */
-function parseRepo(text) {
+function endpoints({ host = root.document?.querySelector?.('meta[name="cracktro-city-host"]')?.content || HOST, api } = {}) {
+  const url = new URL(host);
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash)
+    throw new Error("GitHub host must be an HTTP(S) origin");
+  const web = url.origin;
+  const rest = web === HOST ? API : url.hostname.endsWith(".ghe.com") ? `${url.protocol}//api.${url.host}` : `${web}/api/v3`;
+  return { host: web, api: (api ?? rest).replace(/\/+$/, "") };
+}
+
+/** Only the configured deployment can be named by a repository URL. */
+function parseRepo(text, options) {
   let s = String(text ?? "").trim().replace(/\.git$/i, "").replace(/\/+$/, "");
-  const m = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)/i.exec(s);
-  if (m) s = `${m[1]}/${m[2].replace(/\.git$/i, "")}`;
-  if (!REPO.test(s)) throw new Error(`"${clip(text, 60)}" is not a GitHub repository: use owner/name`);
+  const m = /^(?:https?:\/\/)?([^/?#]+)\/([^/?#]+)\/([^/?#]+)/i.exec(s);
+  if (m) {
+    const { host } = endpoints(options);
+    if (m[1].toLowerCase() === new URL(host).host || (host === HOST && /^www\.github\.com$/i.test(m[1])))
+      s = `${m[2]}/${m[3].replace(/\.git$/i, "")}`;
+  }
+  if (!REPO.test(s) || /\/\.{1,2}$/.test(s)) throw new Error(`"${clip(text, 60)}" is not a GitHub repository: use owner/name`);
   return s;
 }
 
@@ -55,15 +68,15 @@ const isAgentic = path => /\.lock\.ya?ml$/i.test(String(path || ""));
 const CLOSES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi;
 
 /**
- * Turns one anonymous REST poll ({ repo, issues, pulls, runs, workflows }, as api.github.com returns them) into city
+ * Turns one anonymous REST poll ({ repo, issues, pulls, runs, workflows }) into city
  * data (see city.md, Data). Logins never reach the data: Copilot is the copilot engine, maintainers (owner, member or
  * collaborator) are Mona and everyone else is Ducky. The REST lists carry no pull request sizes, checks or reviews, so
  * open pull requests show pending reviews and no checks; merged ones show green checks and an approval.
  */
-function fromRest(raw, { limits = LIMITS } = {}) {
+function fromRest(raw, { limits = LIMITS, host: web = HOST } = {}) {
   const repo = raw?.repo?.full_name || "";
   if (!repo) throw new Error("GitHub sent no repository");
-  const base = raw.repo.html_url || `https://github.com/${repo}`, host = new URL(base).origin, branch = raw.repo.default_branch || "main";
+  const base = raw.repo.html_url || `${web}/${repo}`, host = new URL(base).origin, branch = raw.repo.default_branch || "main";
   const issues = (raw.issues || []).filter(i => !i.pull_request).slice(0, limits.issues), pulls = (raw.pulls || []).slice(0, limits.pulls);
   const issueIds = new Set(issues.map(i => `issue-${i.number}`));
   const pullOfBranch = new Map(pulls.filter(p => p.state === "open").map(p => [p.head?.ref, `pull-${p.number}`]));
@@ -126,15 +139,15 @@ function fromRest(raw, { limits = LIMITS } = {}) {
 /**
  * Follows a public repository read only, anonymously. options: { fetch, store (a saved.js store: the last snapshot is
  * read from and written to its "github" key), interval (ms between polls, at least 60000, default 600000), timer,
- * now, api (default https://api.github.com) }. The client has the for-real client's shape (see real.js) in read mode:
+ * now, host (web origin), api (REST base override) }. The client has the for-real client's shape (see real.js) in read mode:
  * { mode: "read", anonymous: true, repo, url, data, updated, error, version, ready, labels, on, start, stop, refresh,
  * act (always rejects), confirmed, confirm }. A cached snapshot younger than interval opens without a request.
  */
 function publicRepo(name, options = {}) {
-  const repo = parseRepo(name);
+  const { host, api } = endpoints(options), repo = parseRepo(name, { host });
   const get = options.fetch ?? (typeof root.fetch === "function" ? root.fetch.bind(root) : null);
   if (!get) throw new Error("publicRepo needs fetch");
-  const timer = options.timer ?? root, now = options.now ?? Date.now, api = options.api ?? API, store = options.store ?? null;
+  const timer = options.timer ?? root, now = options.now ?? Date.now, store = options.store ?? null;
   const interval = Math.max(60000, Number(options.interval) || 600000);
   const listeners = new Set();
   let state = { version: -1, updated: "", fetched: 0, error: "", data: null }, attempted = 0, handle = 0, running = false, pending = null, cached = null;
@@ -162,7 +175,8 @@ function publicRepo(name, options = {}) {
   };
   const load = async () => {
     if (!store) return null;
-    cached ||= store.get(CACHE).then(v => (v && v.repo === repo && v.data && Number.isFinite(v.fetched) ? v : null), () => null);
+    cached ||= store.get(CACHE).then(v => (v && v.repo === repo && (v.host ?? HOST) === host && (v.api ?? API) === api &&
+      v.data && Number.isFinite(v.fetched) ? v : null), () => null);
     return cached;
   };
   async function poll() {
@@ -173,7 +187,7 @@ function publicRepo(name, options = {}) {
       call("/actions/workflows?per_page=100", true),
       call("/actions/runs?per_page=50", true),
     ]);
-    return fromRest({ repo: meta, issues, pulls, workflows: workflows?.workflows || [], runs: runs?.workflow_runs || [] });
+    return fromRest({ repo: meta, issues, pulls, workflows: workflows?.workflows || [], runs: runs?.workflow_runs || [] }, { host });
   }
   function refresh(force = true) {
     return (pending ||= (async () => {
@@ -188,7 +202,7 @@ function publicRepo(name, options = {}) {
         const data = await poll(), fetched = now();
         log("polled %s: %d issues, %d pull requests", repo, data.issues.length, data.pulls.length);
         apply(data, fetched);
-        await store?.put(CACHE, { repo, fetched, data }).catch(e => log("could not save the snapshot: %s", e?.message));
+        await store?.put(CACHE, { repo, host, api, fetched, data }).catch(e => log("could not save the snapshot: %s", e?.message));
       } catch (e) {
         log("poll failed: %s", e?.message);
         state = { ...state, error: e?.message || String(e) }; emit();
@@ -211,7 +225,7 @@ function publicRepo(name, options = {}) {
     anonymous: true,
     room: false,
     get repo() { return repo; },
-    get url() { return `https://github.com/${repo}`; },
+    get url() { return `${state.data?.host || host}/${repo}`; },
     get data() { return state.data; },
     get updated() { return state.updated; },
     get error() { return state.error; },
@@ -229,4 +243,4 @@ function publicRepo(name, options = {}) {
   return client;
 }
 
-module.exports = { publicRepo, fromRest, parseRepo, API, LIMITS: LIMITS };
+module.exports = { publicRepo, fromRest, parseRepo, endpoints, HOST, API, LIMITS };

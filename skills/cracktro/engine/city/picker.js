@@ -75,7 +75,7 @@ function renderPicker(doc, h, choices, onPick, onForget) {
   const input = h("input", { type: "text", name: "repo", placeholder: "owner/name", "aria-label": "Public GitHub repository (owner/name)", autocomplete: "off", spellcheck: false });
   const form = h("form", {}, input, h("button", { type: "submit" }, "Open"));
   const openRepo = text => {
-    try { onPick({ kind: "github", repo: parseRepo(text) }); } catch (e) { error.textContent = e.message; error.hidden = false; input.focus(); }
+    try { onPick({ kind: "github", repo: parseRepo(text, choices.github) }); } catch (e) { error.textContent = e.message; error.hidden = false; input.focus(); }
   };
   form.addEventListener("submit", e => { e.preventDefault(); openRepo(input.value); });
   const suggestions = (choices.repos || []).map(r => {
@@ -85,7 +85,7 @@ function renderPicker(doc, h, choices, onPick, onForget) {
   });
   const gh = h("div", { class: "ccity-pick-gh" },
     h("span", {}, h("b", {}, "Public GitHub repository"), " ", h("small", { class: "ccity-pick-label" }, "read only")),
-    h("p", {}, "Read anonymously from the GitHub API, without signing in: nothing is written to GitHub."),
+    h("p", {}, `Read anonymously from ${new URL(choices.github.host).host}, without signing in: nothing is written to GitHub.`),
     form, ...(suggestions.length ? [h("div", { class: "ccity-pick-row" }, ...suggestions)] : []));
 
   const savedRow = h("div", { class: "ccity-pick-row", hidden: true });

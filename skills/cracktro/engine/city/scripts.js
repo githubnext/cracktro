@@ -100,6 +100,7 @@ function* coder(npc, api) {
   const mine = () => (e => e?.kind === "issue" && e.state === "open" && e.assignee === npc.person.avatar)(api.get(issueId));
   api.place(HALL);
   if (mine()) {
+    npc.memory.coding = true;
     api.say("On it!");
     yield api.sit(issueId);
     yield 1 + api.random();
@@ -107,10 +108,15 @@ function* coder(npc, api) {
     if (pr) {
       api.say("Building...", 3);
       yield 3 + api.random() * 2;
-      if (api.get(pr)?.state === "draft") { api.markReady(pr); api.say("Ready for review"); }
+      npc.memory.coding = false;
+      if (api.get(pr)?.state === "draft") {
+        if (npc.memory.guidance) api.repair(pr);
+        api.markReady(pr); api.say("Ready for review");
+      }
       yield 1.5;
     }
   }
+  npc.memory.coding = false;
   yield api.walkTo(HALL);
   api.leave();
 }

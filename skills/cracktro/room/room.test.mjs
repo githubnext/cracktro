@@ -258,6 +258,31 @@ async function events(url, headers) {
   };
 }
 
+test("phones discover City whether they join before or after the slide opens", { timeout: 10000 }, async () => {
+  const preview = await startPreview({ cwd: ROOT, dir: "city/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  const open = [];
+  try {
+    const { room, join } = preview.room;
+    const phone = async () => {
+      const who = await room.join({ key: room.joinKey(), login: "ducky" }, null);
+      const stream = await events(new URL("/api/events?pipe=city-play", join), { authorization: `Bearer ${who.token}` });
+      open.push(stream);
+      assert.equal((await stream.next()).type, "message");
+      return stream;
+    };
+    const early = await phone();
+    const owner = await events(new URL("/.cracktro/room/api/events?pipe=city-play", preview.url), { authorization: `Bearer ${room.hostToken}` });
+    open.push(owner);
+    const late = await phone();
+    for (const s of [early, late]) assert.deepEqual(await s.pipe(), { ch: "city-play", open: true });
+    owner.close();
+    for (const s of [early, late]) assert.deepEqual(await s.pipe(), { ch: "city-play", closed: true });
+  } finally {
+    for (const s of open) s.close?.();
+    preview.server.close();
+  }
+});
+
 test("the pipe relays frames between the presenter window that owns a channel and participants", async () => {
   const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
   const open = [];
