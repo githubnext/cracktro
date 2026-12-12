@@ -154,7 +154,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(36 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(37 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -220,7 +220,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 36);
+  assert.equal(ids.length, 37);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");
@@ -230,8 +230,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(stderr, /loads deck\/title\.js, which does not exist/);
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
-  // the tutorial's #feature-* slides reference sim, kinetic, graph and uas and their demo assets; nothing uses treemap
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "kinetic", "graph", "uas", "graph-demo", "uas-demo"]);
+  // the tutorial's #feature-* slides reference sim, kinetic, city, graph and uas and their demo assets; nothing uses treemap
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "kinetic", "city", "graph", "uas", "graph-demo", "uas-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -472,15 +472,23 @@ test("scheme auto is the default: the dark starters follow prefers-color-scheme"
     if (pick) storage["aw-scheme"] = pick;
     else delete storage["aw-scheme"];
     const documentElement = { dataset: {} };
-    runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location: { pathname: "/" }, localStorage, matchMedia: () => ({ matches }), document: { documentElement } });
+    runInNewContext(inlineScript(loaderAuto), { location: { pathname: "/" }, localStorage, matchMedia: () => ({ matches }), document: { documentElement } });
     assert.equal(documentElement.dataset.scheme, want, `pick ${pick}, prefers light ${matches}`);
     assert.equal(storage["aw-loader"], want === "light" ? "L" : "D");
   }
   // storage that throws still paints the system preference
   const documentElement = { dataset: {} };
-  runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location: { pathname: "/" }, localStorage: { getItem() { throw new Error("blocked"); } }, matchMedia: () => ({ matches: true }), document: { documentElement } });
+  runInNewContext(inlineScript(loaderAuto), { location: { pathname: "/" }, localStorage: { getItem() { throw new Error("blocked"); } }, matchMedia: () => ({ matches: true }), document: { documentElement } });
   assert.equal(documentElement.dataset.scheme, "light");
 });
+
+// The generated loader blocks hold exactly one bare <script>; slicing avoids a regex HTML filter.
+function inlineScript(html) {
+  const start = html.indexOf("<script>") + "<script>".length;
+  const end = html.indexOf("</script>", start);
+  assert.ok(start >= "<script>".length && end > start, "one inline <script> block");
+  return html.slice(start, end);
+}
 
 // GitHub Pages serves an owner's project sites from one origin: the inline scripts key storage with the repo path, as
 // runtime.js does, so another repo's (or the site root's) pick never reaches this deck's first paint.
@@ -492,13 +500,13 @@ test("index.html's inline loader scripts key storage with the repo path", () => 
   const localStorage = { getItem: k => storage[k] ?? null, setItem: (k, v) => (storage[k] = v) };
   const documentElement = { dataset: {} };
   const location = { pathname: "/repo-a/", hash: "", search: "" };
-  runInNewContext(loaderAuto.match(/<script>([\s\S]*?)<\/script>/)[1], { location, localStorage, matchMedia: () => ({ matches: false }), document: { documentElement } });
+  runInNewContext(inlineScript(loaderAuto), { location, localStorage, matchMedia: () => ({ matches: false }), document: { documentElement } });
   assert.equal(documentElement.dataset.scheme, "dark", "another repo's light pick is not read back");
   assert.equal(storage["aw-loader@/repo-a/"], "A");
   assert.equal(storage["aw-loader"], undefined, "the site root's map is untouched");
   storage["aw-loader@/repo-a/"] = JSON.stringify({ skins: { neon: { "--ld-bg": "#f00" }, paper: { "--ld-bg": "#fff" } } });
   const props = {}, l = { style: { setProperty: (k, v) => (props[k] = v) }, dataset: {} };
-  runInNewContext(loaderBody("T").match(/<script>([\s\S]*?)<\/script>/)[1], { location, localStorage, URLSearchParams, document: { getElementById: () => l }, addEventListener() {} });
+  runInNewContext(inlineScript(loaderBody("T")), { location, localStorage, URLSearchParams, document: { getElementById: () => l }, addEventListener() {} });
   assert.equal(props["--ld-bg"], "#fff", "this repo's skin, not the site root's");
   assert.equal(l.dataset.motion, undefined, "the site root's motion choice is not read back");
 });
@@ -807,7 +815,7 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
 test("scaffold copies optional engine modules and demo assets only when the deck uses them", t => {
   const dir = fixture(t);
   const scaffold = (...args) => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Static", ...args], { cwd: dir, encoding: "utf8" });
-  const optional = ["sim.js", "knobs.js", "kinetic.js", "treemap.js", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js"];
+  const optional = ["sim.js", "knobs.js", "kinetic.js", "treemap.js", "city.js", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js"];
   const has = file => existsSync(join(dir, "talk", file));
   assert.equal(scaffold("--minimal").status, 0);
   for (const file of CORE_ENGINE) assert.ok(has(file), file);
@@ -838,12 +846,13 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('<script src="./codegraph.js"></script> CracktroSimulator mysim.js'), []);
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
+  assert.deepEqual(optionalModules("CracktroCity.slide({})"), ["city"]);
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
   assert.deepEqual(optionalModules('fetch("assets/uas/synthetic-fan-out.jsonl")'), ["sim", "uas", "uas-demo"]);
   assert.deepEqual(optionalModules("", ["graph-demo"]), ["graph", "graph-demo"]);
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "kinetic", "treemap", "graph", "room", "uas", "graph-demo", "uas-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "kinetic", "treemap", "city", "graph", "room", "uas", "graph-demo", "uas-demo"])]));
 });
 
 class TestElement {
