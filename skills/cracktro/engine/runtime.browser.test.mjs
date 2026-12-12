@@ -85,7 +85,12 @@ CracktroDeck.create({
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
-  captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:undefined,
+  captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:
+    new URLSearchParams(location.search).has("learning")?{reading:{
+      first:{heading:"Fixture",learning:{teaches:["basics"]}},
+      light:{heading:"Light",learning:{kind:"quiz",completion:"passed",assesses:["safety"],requires:["basics"]}},
+      red:{heading:"Red",learning:{kind:"exercise",teaches:["safety"],requires:["basics"]}}
+    }}:undefined,
   themes:{light:{light:true}},bands:new URLSearchParams(location.search).has("band")?{dark:{title:"Agents behind a remarkably careful boundary",subtitle:"Design every workflow as if the agent is already compromised, then prove the walls hold",id:"dark-band",kicker:"Threat model",question:"What can a compromised agent still reach?",icon:"pr"},light:["Light","Tuple form"]}:undefined,tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
   css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
@@ -215,6 +220,26 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     assert.equal(heading, expected);
   }
   try {
+    await t.test("learner progress follows real slide visits and persists separately from outcomes", async () => {
+      const p = await page("learn?learning&motion=off#first");
+      assert.deepEqual(await p.evaluate(() => CracktroDeck.deck().learning.state()), { visited: ["first"], completed: [], competencies: [] });
+      const result = await p.evaluate(async () => {
+        const d = CracktroDeck.deck();
+        const before = d.learning.activities("safety");
+        d.setView("reading");
+        d.go("light");
+        await d.whenSettled();
+        d.learning.complete("light", "passed");
+        const afterCompletion = d.learning.state();
+        d.learning.demonstrate("basics");
+        return { before, afterCompletion, ready: d.learning.activities("safety") };
+      });
+      assert.deepEqual(result.before.map(a => a.ready), [false, false]);
+      assert.deepEqual(result.afterCompletion, { visited: ["first", "light"], completed: ["light"], competencies: [] });
+      assert.deepEqual(result.ready.map(a => a.ready), [true, true]);
+      const restored = await page("learn?learning&motion=off#first");
+      assert.deepEqual(await restored.evaluate(() => CracktroDeck.deck().learning.state()), { visited: ["first", "light"], completed: ["light"], competencies: ["basics"] });
+    });
     await t.test("slide locks gate stage, reading and captures until every requirement is met", async () => {
       const p = await page("calendar/?locks&motion=off#bonus");
       const locked = await p.evaluate(async () => {

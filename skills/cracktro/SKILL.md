@@ -187,7 +187,11 @@ Before calling a deck complete, run these gates in order:
   be large: search `// ---------- <section> ----------` and slide-title
   comments, then read a bounded range, not the whole file.
 - `<slides>`: the canonical ordered slide metadata, including generated band
-  headers; optional agent-only Frozen, Visualization, Evidence and Rank fields.
+  headers; optional public Learning metadata for interactive tutorials
+  (`slides.md`), and agent-only Frozen, Visualization, Evidence and Rank fields.
+  For learning journeys, use competency relationships rather than fixed branches;
+  implement and report activity outcomes explicitly, without equating a visit with
+  completion or demonstrated competence.
 - `<deck>/fonts/`, `assets/avatars/`, `pdf.js`: shipped engine assets and
   licences. `uas*.js` and `assets/uas/` power the UAS explorer
   (`uas-explorer.md`) and load only on a slide that uses it. `graph.js` with the vendored `msagl.js` layout engine draws

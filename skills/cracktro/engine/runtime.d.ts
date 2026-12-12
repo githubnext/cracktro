@@ -14,6 +14,26 @@ declare namespace CracktroDeck {
   interface ReadingSlide {
     summary?: string;
     blocks?: ReadingBlock[];
+    learning?: Learning;
+  }
+  interface Learning {
+    kind?: "information" | "demonstration" | "quiz" | "exercise" | "simulation" | "discussion" | "classroom-activity" | "reflection";
+    requirement?: "optional" | "recommended" | "required";
+    completion?: "viewed" | "acknowledged" | "attempted" | "passed" | "facilitator-approved";
+    teaches?: string[];
+    assesses?: string[];
+    requires?: string[];
+  }
+  interface LearnerState {
+    visited: string[];
+    completed: string[];
+    competencies: string[];
+  }
+  interface LearningApi {
+    state(): LearnerState;
+    complete(id: string, outcome: NonNullable<Learning["completion"]>): void;
+    demonstrate(competency: string): void;
+    activities(competency?: string): { id: string; learning: Learning; missing: string[]; ready: boolean }[];
   }
   /** `steps[k - 1]` describes in-slide step k (slides.md `#### Steps`), announced when the step settles. */
   type ReadingIndex = Record<string, ReadingSlide & { heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[] }>;
@@ -557,6 +577,8 @@ declare namespace CracktroDeck {
   interface Controller {
     slides: Slide[];
     rows: Row[];
+    /** Local learner progress and competency-linked activities; it never gates presentation navigation. */
+    learning: LearningApi;
     /** Every slide, band headers included, in navigation order, with its id, heading and voice status. */
     list(): SlideInfo[];
     /** Check the recorded voice track (`voice`) against the caption lines (`captions`) for every slide, without playing audio. */

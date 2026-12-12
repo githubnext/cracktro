@@ -70,6 +70,35 @@ fix: Recipe or technique to apply, plus a new action title.
   ```
 
   The build flags classified data, diagram, code, and non-decorative animated slides without a declared equivalent. It cannot tell whether the equivalent is complete, or whether an unclassified slide needs one. Review the rendered reading view alongside the stage.
+- **Learning** (optional, public; between Reading and Visualization): describe a tutorial activity with any of these keys. Omit the field for an ordinary presentation. Values are lowercase:
+  - `kind`: `information`, `demonstration`, `quiz`, `exercise`, `simulation`, `discussion`, `classroom-activity`, or `reflection`.
+  - `requirement`: `optional`, `recommended`, or `required`.
+  - `completion`: `viewed`, `acknowledged`, `attempted`, `passed`, or `facilitator-approved`.
+  - `teaches`, `assesses`, `requires`: indented `- ` lists of lowercase kebab-case competency IDs. Each prerequisite must be named in at least one slide's `teaches` or `assesses`; multiple slides may name the same competency. List only genuine prerequisites, not a fixed sequence of slide IDs.
+
+  For example, an introductory slide can declare `teaches:`, followed by `  - workflow-basics`. A quiz elsewhere can then declare:
+
+  ```text
+  #### Learning
+
+  kind: quiz
+  requirement: required
+  completion: passed
+  assesses:
+    - safe-outputs
+  requires:
+    - workflow-basics
+  ```
+
+  An optional exercise may use `kind: exercise`, `requirement: optional`, and `completion: attempted`; a facilitated activity may use `kind: classroom-activity` and `completion: facilitator-approved`. Metadata is descriptive: it does not enforce requirements or assess answers. Write the interaction and its accessible feedback in the slide; scaffold practice and let learners test ideas without unnecessary distractions ([research](references.md#simulation-and-reader-interaction)).
+
+  The build includes Learning in the generated reading metadata for integrated and static decks. Once regenerated, `CracktroDeck.deck().learning` provides:
+  - `state()`: copies of `visited` slide IDs, `completed` slide IDs, and demonstrated `competencies`. A real stage or reading visit records visitation, not completion or competence; locked placeholders and exports do not count.
+  - `complete(slideId, outcome)`: explicitly records an activity after its interaction or facilitator reports the exact declared `completion` value. No completion or competency is inferred from visiting.
+  - `demonstrate(competencyId)`: explicitly records demonstrated competence after an appropriate assessment or facilitator decision; completing an activity alone does not award it.
+  - `activities(competencyId)`: all slides teaching or assessing that competency, in deck order, with `learning` metadata, `missing` prerequisite IDs and `ready`. Omit the argument to list all activities (for example, to find `learning.requirement === "required"`). Use their existing slide IDs with `deck.go(id)` to offer nonlinear choices; missing prerequisites do not block navigation.
+
+  Progress is local to this browser and page path, stored in localStorage when available (otherwise in memory), not a secure assessment record or shared learner profile. The host decides when outcomes are trustworthy and how to present required activities; users can clear browser storage. No learning metadata means no visit tracking.
 - **Visualization** (optional, agent-only, never published): the implemented visualization as `key: value` lines with canonical ids from the skill's `visual-language.md`: `slide-type` (one), then comma lists, primary first: `analytical-intent`, `narrative-pattern`, `techniques`, `composition`, `animation`, `devices`; bespoke `techniques`, `composition` or `animation` values are `custom:<kebab-name>`; `continuity: <reason>` marks a deliberate repeat of the previous slide's technique. An indented line continues the previous key. Partial fields are allowed; a slide without the field is unclassified (unknown, not "no visualization"). The agent-guide slide index shows it as a `[viz: …]` tag, and `story/check.mjs --visuals` builds the visualization inventory from it.
   `slide-type` accepts `data`, `diagram`, `concept`, `guide`, `code`, `header`, `title`; other enums
   use [visual-language.md](visual-language.md). Invalid enum errors list allowed values and offer

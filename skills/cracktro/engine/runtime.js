@@ -12,6 +12,50 @@
   // index.html's inline loader scripts (scaffold.mjs loaderBody, loaderAuto) apply the same rule.
   const STORE_SCOPE = /^\/([^/]+)\//.exec(globalThis.location?.pathname ?? "")?.[1];
   const storeKey = (/** @type {string} */ name) => (STORE_SCOPE ? `${name}@/${STORE_SCOPE}/` : name);
+  // Learner evidence is deliberately independent of presentation locks and tour progress.
+  function createLearning(/** @type {{ id: string, learning?: CracktroDeck.Learning }[]} */ slides, /** @type {Storage | null} */ storage, /** @type {string} */ key) {
+    const byId = new Map(slides.map(slide => [slide.id, slide.learning]));
+    const competencies = new Set(slides.flatMap(slide => [...(slide.learning?.teaches || []), ...(slide.learning?.assesses || [])]));
+    const enabled = slides.some(slide => slide.learning);
+    /** @type {CracktroDeck.LearnerState} */
+    let saved = { visited: [], completed: [], competencies: [] };
+    try {
+      const data = JSON.parse(storage?.getItem(key) || "null");
+      if (data && typeof data === "object") {
+        const valid = (value, accepts) => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === "string" && accepts(id)))] : [];
+        saved = {
+          visited: valid(data.visited, id => byId.has(id)),
+          completed: valid(data.completed, id => !!byId.get(id)?.completion),
+          competencies: valid(data.competencies, id => competencies.has(id)),
+        };
+      }
+    } catch {}
+    const save = () => { try { storage?.setItem(key, JSON.stringify(saved)); } catch {} };
+    const add = (list, id) => { if (!list.includes(id)) { list.push(id); save(); } };
+    return {
+      visit: id => { if (enabled && byId.has(id)) add(saved.visited, id); },
+      state: () => ({ visited: [...saved.visited], completed: [...saved.completed], competencies: [...saved.competencies] }),
+      complete: (id, outcome) => {
+        const activity = byId.get(id);
+        if (!activity?.completion || activity.completion !== outcome) throw new Error(`CracktroDeck: invalid completion outcome for #${id}`);
+        add(saved.completed, id);
+      },
+      demonstrate: competency => {
+        if (!competencies.has(competency)) throw new Error(`CracktroDeck: unknown competency "${competency}"`);
+        add(saved.competencies, competency);
+      },
+      activities: competency => {
+        if (competency !== undefined && !competencies.has(competency)) throw new Error(`CracktroDeck: unknown competency "${competency}"`);
+        return slides.filter(slide => slide.learning && (competency === undefined || slide.learning.teaches?.includes(competency) || slide.learning.assesses?.includes(competency)))
+          .map(slide => {
+            const missing = (slide.learning?.requires || []).filter(id => !saved.competencies.includes(id));
+            const learning = { ...slide.learning };
+            for (const key of ["teaches", "assesses", "requires"]) if (learning[key]) learning[key] = [...learning[key]];
+            return { id: slide.id, learning, missing, ready: !missing.length };
+          });
+      },
+    };
+  }
   // ---------- diagnostics ----------
   // Namespaced logging through debug.js (window.CracktroDebug, beside runtime.js). Without ?debug=, localStorage
   // "debug" or window.DEBUG every logger is one shared no-op; with one, debug.js loads and the messages logged
@@ -5074,6 +5118,10 @@
         s.id = id;
       }
     }
+    let learningStorage = null;
+    try { learningStorage = localStorage; } catch {}
+    const learningMetadata = config.captions?.reading || window.CracktroReading || {};
+    const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: learningMetadata[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);
     // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
     // node that represents its source, so the proof opens in context.
     {
@@ -6504,6 +6552,7 @@
       if (cur === n) trackSlideProgress(n);
     }
     function trackSlideProgress(n) {
+      if (!EMBED && !PRESENTER && !pdfBusy && !capBusy && !vidRun && !rebuilding && !locks.has(slides[n])) learner.visit(slides[n].id);
       if (!locks.size || EMBED || PRESENTER || pdfBusy || capBusy || vidRun || rebuilding) return;
       const name = view?.tour;
       const slide = slides[n], rule = locks.get(slide);
@@ -10788,6 +10837,7 @@
     const controller = {
       slides,
       rows,
+      learning: learner,
       list: () =>
         slides.map((s, i) => ({
           index: i,
