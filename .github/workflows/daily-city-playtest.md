@@ -18,6 +18,8 @@ permissions:
 engine: pi
 model: router
 timeout-minutes: 35
+max-ai-credits: 10000
+max-daily-ai-credits: 10000
 network:
   allowed: [defaults, node, playwright]
 tools:
