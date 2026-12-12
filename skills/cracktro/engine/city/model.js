@@ -147,7 +147,7 @@ function normalize(input) {
     const workflow = defineWorkflow(o.workflow, `${where} workflow`);
     add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
-      workflow, ...github(o, where) });
+      workflow, ...(o.lab === true ? { lab: true } : {}), ...github(o, where) });
   });
   list("dependencies").forEach((o, i) => {
     const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;

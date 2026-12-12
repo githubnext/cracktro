@@ -239,7 +239,7 @@
         const stepButton = h("button", { type: "button", title: "Advance the simulation one step", hidden: !!real }, "Step");
         // The mode and repository arrive with the first poll.
         const eyebrow = h("p", { class: "city-eyebrow" }, real ? "For real \u00B7 connecting to GitHub\u2026" : "Illustrative / synthetic repository");
-        real?.on(() => { if (real.repo) eyebrow.textContent = `For real \u00B7 ${real.repo} \u00B7 ${real.mode === "write" ? "read & write" : "read only"}`; });
+        real?.on(() => { if (real.repo) eyebrow.textContent = `For real \u00B7 ${real.repo} \u00B7 ${real.tasks ? "R&D (presenter)" : real.mode === "write" ? "read & write" : "read only"}`; });
         stepButton.addEventListener("click", () => { tick(); viewer?.update(snapshot()); });
         const el = h("section", { class: "slide city-demo" },
           h("header", { class: "city-top" },

@@ -1174,6 +1174,39 @@ errors use gRPC status codes (`CracktroCity.Code`). Another transport, such as
 gRPC-Web, can carry the same service. Clients never run scripts; NPC state
 comes only from the server.
 
+## Presenter-only Copilot cloud tasks
+
+Start a room with `--city-tasks` and open the private **presenter** URL. Use
+a `live: true` City slide in a deck that loads `engine/room.js`, or try the
+built-in example from the skill directory:
+
+```sh
+node serve.mjs --dir city/examples --serve . --room --city-tasks --city-repo octo/city
+```
+
+Replace `octo/city` with your repository. Sign in to `gh` with access to
+[Copilot cloud agent tasks](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api),
+session logs (`gh agent-task view --log`) and pull request creation.
+Cloud work can consume credits. The server uses `gh` to talk to GitHub;
+it never runs an agent or checks out the task branch locally.
+
+1. Click an empty lot or press **B**, choose **R&D · Copilot cloud task**,
+   enter a prompt and select **Start cloud task**. No PR opens yet.
+2. The lab shows the task state, including **reasoning** while GitHub reports
+   `in_progress`. Click it to reopen the conversation. The dialog shows your
+   prompts and cloud session logs, refreshing every five seconds. Once a
+   branch is available and work pauses or finishes, a follow-up starts
+   another cloud task on that branch, shown in the same conversation.
+3. **Create draft PR** opens a real PR from that branch. When it appears in
+   the live repository snapshot, the PR building replaces the lab on its lot.
+   City also recognizes a matching PR opened on GitHub.
+
+The presenter token gates the loopback API, including transcript reads.
+Participant connections cannot start tasks, read conversations or open PRs.
+As with any presenter content, a projected screen shows whatever you open.
+Labs and their lot assignments survive page reloads for the lifetime of the
+preview server. Stopping it does not cancel cloud work on GitHub.
+
 ## For real mode
 
 In for real mode the city is the repository on GitHub right now, not a
@@ -1275,18 +1308,20 @@ names the action and the repository. **Cancel** is focused, and Escape cancels.
 server polls again, so the city shows the result at once. GitHub's errors show
 as "GitHub said no: …".
 
-Writes are never allowed in room mode, and every layer checks:
+Ordinary `--city-write` actions are never allowed in room mode. The
+[presenter-only tasks](#presenter-only-copilot-cloud-tasks) use a separate
+endpoint and do not enable ordinary writes:
 
 - The command line refuses `--city-read` and `--city-write` with `--room`.
-  `startPreview` refuses `--city-write` while a room runs. `serve.mjs` asserts
-  that no room starts beside the city.
+  `startPreview` only allows a read-only repository view alongside a room
+  when cloud tasks are explicitly enabled.
 - The server answers 403 "write is not allowed in room mode" while a room
   runs. It checks again right before each `gh` command, so a room that starts
   while a write waits in the queue stops it.
 - In the browser, the client reports `mode: "read"` and `room: true` while
   `CracktroRoom` runs (it fails closed if the status can't be read). It then
   refuses writes without calling the server, and the live chip says
-  "read only (room)".
+  "read only (room)" or "R&D (presenter)".
 
 Before each `gh` write the server asserts its invariants (`checkWrite` in
 `city/real.mjs`):
