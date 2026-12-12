@@ -8,7 +8,8 @@
 //   GET  workflow?id=<agent or run id> -> { id, kind, path, sha, head, branch, content }: the workflow file behind an
 //        agent factory (its gh-aw .md source) or an Actions run, on the default branch, for the crafting tables
 //   POST action  -> { ok, id, url, state } (write mode only): issue.create, issue.edit, workflow.dispatch, pull.merge,
-//        workflow.edit (commits an edited workflow file to a new city/ branch and opens a pull request)
+//        workflow.edit (commits an edited workflow file to a new city/ branch, with its gh aw compiled lock file for an
+//        agentic workflow, and opens a pull request)
 // Each Actions run carries its real workflow's triggers (on:, read with gh workflow view --yaml and cached), so the city
 // offers Run workflow only for workflows GitHub can run by hand.
 // Only gh runs, with fixed subcommands and validated --flag=value arguments, never a shell. Writes are single player:
@@ -16,7 +17,10 @@
 // right before gh runs. DEBUG=cracktro:city:* logs every gh command, poll, write and API request (never the token).
 import { execFile } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import createDebug from "../debug.mjs";
 import { mascot } from "./history.mjs";
 
@@ -26,7 +30,7 @@ const debug = { gh: createDebug("cracktro:city:gh"), poll: createDebug("cracktro
 
 export const CITY_PREFIX = "/.cracktro/city/api/";
 export const MODES = Object.freeze(["read", "write"]);
-export const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4, title: 256, body: 4000, labels: 8, label: 50, source: 64 * 1024, bytes: 160 * 1024 });
+export const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4, title: 256, body: 4000, labels: 8, label: 50, source: 64 * 1024, lock: 1024 * 1024, bytes: 160 * 1024 });
 export const ISSUE_FIELDS = "number,title,state,assignees,labels,url,updatedAt,createdAt";
 export const PULL_FIELDS = "number,title,state,isDraft,additions,deletions,statusCheckRollup,reviewDecision,author,url,closingIssuesReferences,headRefName,updatedAt,mergedAt";
 export const RUN_FIELDS = "databaseId,workflowName,workflowDatabaseId,status,conclusion,headBranch,event,url,createdAt,updatedAt";
@@ -40,6 +44,9 @@ export const SOURCE = /^\.github\/workflows\/[A-Za-z0-9_][A-Za-z0-9_.-]*\.(md|ya
 const SHA = /^[0-9a-f]{40}$/;
 const EDIT_BRANCH = /^city\/[a-z0-9][a-z0-9-]{0,60}$/;
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
+/** Where ghAwCompiler compiles: a fresh folder per edit, and the only files a city write may upload with @path. */
+export const COMPILE_PREFIX = join(tmpdir(), "cracktro-city-compile-");
+const COMPILED = /^[A-Za-z0-9_-]+\/lock\.b64$/;
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 /** Throws (and reports on stderr) when a condition every write relies on does not hold; the write never reaches gh. */
@@ -88,6 +95,39 @@ export function traced(run, log = debug.gh) {
       return out;
     } catch (e) {
       log("#%d failed in %d ms (status %s): %s", n, Date.now() - t0, e?.status ?? "-", e?.message);
+      throw e;
+    }
+  };
+}
+
+/**
+ * Compiles an edited gh-aw workflow the way its author would: \`gh aw compile\` in a fresh folder that holds only that
+ * file (no shell). Resolves { lock: the .lock.yml text, file: its base64 in the folder for \`gh api --field=content=@file\`
+ * (a lock file is too large for one command-line argument), dispose() }. A workflow that imports other files does not
+ * compile here; the caller proposes the .md alone and says so.
+ */
+export function ghAwCompiler({ gh = "gh", timeout = 120000, env = process.env } = {}) {
+  return async (path, content) => {
+    const dir = await mkdtemp(COMPILE_PREFIX), dispose = () => rm(dir, { recursive: true, force: true });
+    try {
+      const name = path.split("/").pop(), workflows = join(dir, ".github", "workflows");
+      await mkdir(workflows, { recursive: true });
+      await writeFile(join(workflows, name), content);
+      const t0 = Date.now();
+      await new Promise((resolve, reject) => execFile(gh, ["aw", "compile", name.replace(/\.md$/, "")], { cwd: dir, timeout, maxBuffer: 8 * 1024 * 1024, windowsHide: true,
+        env: { ...env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" } }, (error, stdout, stderr) => {
+        if (!error) return resolve();
+        const lines = String(stderr || stdout || error.message).split("\n").map(l => l.trim()).filter(l => /error/i.test(l));
+        reject(fail(502, clip(lines.slice(0, 3).join(" ") || error.message, 300)));
+      }));
+      const lock = await readFile(join(workflows, name.replace(/\.md$/, ".lock.yml")), "utf8");
+      if (Buffer.byteLength(lock) > LIMITS.lock) throw fail(413, `the compiled lock file is larger than ${LIMITS.lock / 1024} KB`);
+      const file = join(dir, "lock.b64");
+      await writeFile(file, Buffer.from(lock, "utf8").toString("base64"));
+      debug.act("compiled %s in %d ms: %d bytes", path, Date.now() - t0, lock.length);
+      return { lock, file, dispose };
+    } catch (e) {
+      await dispose();
       throw e;
     }
   };
@@ -298,7 +338,7 @@ const assigneeOf = value => {
 };
 
 /** Validates a write action and returns the gh argument lists that carry it out, in order. */
-export function planAction(action, { repo, snapshot, now = Date.now }) {
+export function planAction(action, { repo, snapshot, now = Date.now, lock = null }) {
   if (!action || typeof action !== "object") throw fail(400, "action must be an object");
   const R = `--repo=${repo}`;
   switch (action.type) {
@@ -353,12 +393,17 @@ export function planAction(action, { repo, snapshot, now = Date.now }) {
       const file = target.source.split("/").pop(), agentic = target.source.endsWith(".md");
       const stem = file.replace(/\.(md|ya?ml)$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "workflow";
       const branch = `city/${stem}-${now().toString(36)}`, name = clip(target.name, 80) || file;
+      const lockPath = target.source.replace(/\.md$/, ".lock.yml"), lockFile = lockPath.split("/").pop(), compiled = agentic && lock?.file;
       const body = [`Edited \`${target.source}\` in the Cracktro city's crafting table.`,
-        ...(agentic ? ["", `This is a gh-aw workflow: run \`gh aw compile\` on this branch to update \`${file.replace(/\.md$/, ".lock.yml")}\` before merging.`] : [])].join("\n");
+        ...(compiled ? ["", `The city server ran \`gh aw compile\` and committed the updated \`${lockFile}\`.`]
+          : agentic ? ["", `This is a gh-aw workflow: run \`gh aw compile\` on this branch to update \`${lockFile}\` before merging.`,
+            ...(lock?.error ? [`The city server could not compile it: ${clip(lock.error, 300)}`] : [])] : [])].join("\n");
       return [
         ["api", "--method=POST", `repos/${repo}/git/refs`, `--raw-field=ref=refs/heads/${branch}`, `--raw-field=sha=${action.head}`],
         ["api", "--method=PUT", `repos/${repo}/contents/${target.source}`, `--raw-field=message=Edit ${file} in the city`,
           `--raw-field=content=${Buffer.from(content, "utf8").toString("base64")}`, `--raw-field=sha=${action.sha}`, `--raw-field=branch=${branch}`],
+        ...(compiled ? [["api", "--method=PUT", `repos/${repo}/contents/${lockPath}`, `--raw-field=message=Compile ${file} in the city`,
+          `--field=content=@${lock.file}`, ...(lock.sha ? [`--raw-field=sha=${lock.sha}`] : []), `--raw-field=branch=${branch}`]] : []),
         ["pr", "create", R, `--base=${snapshot.branch}`, `--head=${branch}`, `--title=Edit the ${name} workflow`, `--body=${body}`],
       ];
     }
@@ -368,8 +413,10 @@ export function planAction(action, { repo, snapshot, now = Date.now }) {
 
 // gh subcommands a write may run, and the arguments each takes besides --repo and --flag=value options.
 const WRITES = { "issue create": 0, "issue edit": 1, "issue close": 1, "issue reopen": 1, "workflow run": 1, "pr merge": 1, "pr create": 0 };
-// gh api writes (workflow.edit only): a city/ branch, then one workflow file committed to it, with these fields only.
+// gh api writes (workflow.edit only): a city/ branch, then workflow files committed to it, with these fields only. A
+// PUT without sha creates a file (a lock file the workflow did not have yet); GitHub refuses it for an existing file.
 const API_FIELDS = { POST: ["ref", "sha"], PUT: ["message", "content", "sha", "branch"] };
+const API_REQUIRED = { POST: ["ref", "sha"], PUT: ["message", "content", "branch"] };
 function checkApi(args, repo) {
   const [, method, endpoint, ...fields] = args, verb = /^--method=(POST|PUT)$/.exec(method || "")?.[1];
   invariant(verb, `gh api must POST or PUT, got ${clip(method, 20)}`);
@@ -377,17 +424,25 @@ function checkApi(args, repo) {
     : endpoint?.startsWith(`repos/${repo}/contents/`) && SOURCE.test(endpoint.slice(`repos/${repo}/contents/`.length)) ? "contents" : null;
   invariant(path, `gh api ${verb} ${clip(endpoint, 80)} is not a city write on ${repo}`);
   const values = {};
+  let upload = false;
   for (const f of fields) {
-    const m = /^--raw-field=([a-z]+)=(.*)$/s.exec(f);
+    // --field=content=@file reads a compiled lock file's base64 from a folder ghAwCompiler made; every other value is raw.
+    const m = /^--raw-field=([a-z]+)=(.*)$/s.exec(f) || /^--field=(content)=@(.*)$/s.exec(f);
     invariant(m && API_FIELDS[verb].includes(m[1]) && !(m[1] in values), `gh api ${verb} takes only ${API_FIELDS[verb].join(", ")} fields, once each`);
     invariant(!/[\r\n]/.test(m[2]), `gh api ${verb} fields must be one line`);
+    if (f.startsWith("--field=")) {
+      upload = true;
+      invariant(m[2].startsWith(COMPILE_PREFIX) && COMPILED.test(m[2].slice(COMPILE_PREFIX.length)), "gh api PUT may only upload a compiled lock file");
+      invariant(/\.lock\.yml$/.test(endpoint), "gh api PUT uploads a compiled file only to a .lock.yml");
+    }
     values[m[1]] = m[2];
   }
-  invariant(API_FIELDS[verb].every(k => k in values), `gh api ${verb} needs ${API_FIELDS[verb].join(", ")}`);
-  invariant(SHA.test(values.sha), `gh api ${verb} needs a 40-character sha`);
+  invariant(API_REQUIRED[verb].every(k => k in values), `gh api ${verb} needs ${API_REQUIRED[verb].join(", ")}`);
+  invariant(!("sha" in values) || SHA.test(values.sha), `gh api ${verb} needs a 40-character sha`);
+  invariant(verb === "PUT" || "sha" in values, "gh api POST needs a 40-character sha");
   const branch = verb === "POST" ? values.ref.replace(/^refs\/heads\//, "") : values.branch;
   invariant((verb === "PUT" || values.ref.startsWith("refs/heads/")) && EDIT_BRANCH.test(branch), `gh api ${verb} may only write a new city/ branch, got ${clip(branch, 60)}`);
-  invariant(verb === "POST" || /^[A-Za-z0-9+/]+=*$/.test(values.content), "gh api PUT content must be base64");
+  invariant(verb === "POST" || upload || /^[A-Za-z0-9+/]+=*$/.test(values.content), "gh api PUT content must be base64");
 }
 /**
  * Asserts what every write relies on right before gh runs: write mode, no room (the for-real city is single player),
@@ -398,7 +453,7 @@ export function checkWrite({ mode, room, repo, snapshot, steps }) {
   invariant(room === false, "write attempted while a room is running; the for-real city is single player");
   invariant(typeof repo === "string" && REPO.test(repo), `bad repository ${repo}`);
   invariant(snapshot && snapshot.data && snapshot.issues instanceof Map && snapshot.pulls instanceof Map, "write attempted before the city loaded GitHub");
-  invariant(Array.isArray(steps) && steps.length <= 3, "a write runs at most three gh commands");
+  invariant(Array.isArray(steps) && steps.length <= 4, "a write runs at most four gh commands");
   for (const args of steps) {
     invariant(Array.isArray(args) && args.every(a => typeof a === "string"), "gh arguments must be strings");
     if (args[0] === "api") { checkApi(args, repo); continue; }
@@ -418,11 +473,12 @@ export function checkWrite({ mode, room, repo, snapshot, steps }) {
 /**
  * Creates the for-real city for one repository. options: { mode: "read" | "write", repo: "owner/name", run (gh
  * runner, see ghRunner; every call is traced), interval (ms between polls, default 30 s), room (a function that says
- * whether a room is running; writes refuse while it does), now }. Returns { mode, repo, token, state(),
+ * whether a room is running; writes refuse while it does), compile (compiles an edited gh-aw workflow, see
+ * ghAwCompiler), now }. Returns { mode, repo, token, state(),
  * poll(), source(id), act(action), start(), close(), handle(req, res) }. Polling pauses while no client asked for state in the
  * last few intervals.
  */
-export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
+export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), compile = ghAwCompiler(), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
   if (!MODES.includes(mode)) throw new Error(`city mode must be ${MODES.join(" or ")}`);
   if (typeof repo !== "string" || !REPO.test(repo)) throw new Error("--city-repo must look like owner/name");
   if (!(Number.isFinite(interval) && interval >= 1000)) throw new Error("city poll interval must be at least 1000 ms");
@@ -525,14 +581,18 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
       const t0 = now();
       if (!snapshot) { debug.act("%s: no snapshot yet; polling first", what); await poll(); }
       if (!snapshot) throw fail(503, error || "the city has not loaded GitHub yet");
-      const steps = planAction(action, { repo, snapshot, now });
-      debug.act("%s plans %d gh command(s)%s", what, steps.length, steps.length ? "" : "; nothing changed");
-      let out = "";
-      for (const args of steps) {
-        // A room could start while the write waited in the queue, so the invariants are checked again before each command.
-        checkWrite({ mode, room: roomRunning(), repo, snapshot, steps: [args] });
-        out = await run(args);
-      }
+      planAction(action, { repo, snapshot, now });
+      const lock = await compiled(action);
+      let out = "", steps;
+      try {
+        steps = planAction(action, { repo, snapshot, now, lock });
+        debug.act("%s plans %d gh command(s)%s", what, steps.length, steps.length ? "" : "; nothing changed");
+        for (const args of steps) {
+          // A room could start while the write waited in the queue, so the invariants are checked again before each command.
+          checkWrite({ mode, room: roomRunning(), repo, snapshot, steps: [args] });
+          out = await run(args);
+        }
+      } finally { await lock?.dispose?.(); }
       await poll();
       const url = /https:\/\/\S+/.exec(out)?.[0] || "";
       const created = /\/issues\/(\d+)/.exec(url)?.[1];
@@ -541,10 +601,29 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
       invariant(action.type !== "issue.create" || !steps.length || id, "gh issue create printed no issue URL");
       invariant(action.type !== "workflow.edit" || id, "gh pr create printed no pull request URL");
       debug.act("%s done in %d ms: id %s url %s", what, now() - t0, id || "-", url || "-");
-      return { ok: true, id, url, changed: steps.length > 0, state: state() };
+      return { ok: true, id, url, changed: steps.length > 0, ...(lock?.file ? { compiled: lock.path } : {}), state: state() };
     });
     queue = job.catch(e => { debug.act("%s failed: %s", what, e.message); });
     return job;
+  }
+  // An edited gh-aw workflow (.md) is compiled before anything is written, with the lock file's blob SHA at the commit the
+  // edit starts from. A compile that fails still lets the .md be proposed: { error } tells the pull request why.
+  async function compiled(action) {
+    const target = action?.type === "workflow.edit" && snapshot.dispatch.get(action.id);
+    if (!target?.source?.endsWith(".md")) return null;
+    const path = target.source.replace(/\.md$/, ".lock.yml");
+    let out;
+    try { out = await compile(target.source, action.content); } catch (e) {
+      debug.act("compile %s failed: %s", target.source, e.message);
+      return { path, error: e.message };
+    }
+    try {
+      const file = await json(["api", `repos/${repo}/contents/${path}?ref=${action.head}`]);
+      if (SHA.test(file?.sha || "")) out.sha = file.sha;
+    } catch (e) {
+      if (!/404|not found/i.test(e.message)) { await out.dispose?.(); throw e; }
+    }
+    return { ...out, path };
   }
   function start() {
     if (timer) return;

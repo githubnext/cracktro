@@ -1282,7 +1282,7 @@ function view(container, input, options = {}) {
     if (!r) return "";
     drafts.saved(e.id);
     sound?.ui("dispatch", { ok: true });
-    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}.`;
+    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}${r.compiled ? ` and its compiled ${r.compiled.split("/").pop()}` : ""}.`;
     announceText(line);
     return line;
   }

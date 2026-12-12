@@ -448,7 +448,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
         on: () => () => {}, start() {}, stop() {}, refresh: async () => client, confirm() { client.confirmed = true; },
         source: async id => ({ id, kind: "agent", path: ".github/workflows/triage.md", sha: "b".repeat(40), head: "c".repeat(40), branch: "main",
           content: "---\\non: issues\\ntools:\\n  serena: [go]\\nsafe-outputs:\\n  add-labels:\\n---\\n\\n# Triage\\n" }),
-        act: async a => { acts.push(a); return { id: "pull-4", url: "https://github.com/octo/city/pull/4", changed: true }; } };
+        act: async a => { acts.push(a); return { id: "pull-4", url: "https://github.com/octo/city/pull/4", changed: true, compiled: ".github/workflows/triage.lock.yml" }; } };
       const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:900px;height:700px"; document.body.append(box);
       const v = CracktroCity.view(box, null, { live: client, sound: false, motion: false });
       const out = { opened: v.editWorkflow("agent-11") };
@@ -477,7 +477,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     const editedFile = "---\non: issues\ntools:\n  serena: [go]\n  github:\nsafe-outputs:\n  add-labels:\n---\n\n# Triage\n";
     assert.deepEqual(proposed, { opened: true, visible: true, tabs: ["craft", "engine", "network", "permissions", "settings", "search", "md"], clean: true, dirty: true,
       kept: "Kept as written, not as blocks: tools: serena", file: editedFile, asked: true, act: [["workflow.edit", "agent-11", true, true, editedFile]],
-      status: "Opened #4 with your changes to .github/workflows/triage.md.", after: true });
+      status: "Opened #4 with your changes to .github/workflows/triage.md and its compiled triage.lock.yml.", after: true });
 
     // Building on empty lots (the demo has no host, so no GitHub link): with a run selected, hovering a free issues lot
     // highlights it, clicking it opens the build menu, Issue opens the permit about the run, and filing stakes the plot on that lot.

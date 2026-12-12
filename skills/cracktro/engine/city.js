@@ -3932,7 +3932,7 @@ function live(options = {}) {
       invariant(out && out.ok === true, "the server answered a write without ok");
       apply(out.state);
       log("%s %s: id %s url %s", what, out.changed ? "changed GitHub" : "changed nothing", out.id || "-", out.url || "-");
-      return { id: out.id || "", url: out.url || "", changed: !!out.changed };
+      return { id: out.id || "", url: out.url || "", changed: !!out.changed, ...(typeof out.compiled === "string" && out.compiled ? { compiled: out.compiled } : {}) };
     },
   };
   return client;
@@ -7265,7 +7265,7 @@ function view(container, input, options = {}) {
     if (!r) return "";
     drafts.saved(e.id);
     sound?.ui("dispatch", { ok: true });
-    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}.`;
+    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}${r.compiled ? ` and its compiled ${r.compiled.split("/").pop()}` : ""}.`;
     announceText(line);
     return line;
   }

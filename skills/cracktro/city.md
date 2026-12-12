@@ -1112,7 +1112,7 @@ Writes are never allowed in room mode, and every layer checks:
 Before each `gh` write the server asserts its invariants (`checkWrite` in
 `city/real.mjs`):
 
-- write mode with no room, and a loaded snapshot, and at most three commands
+- write mode with no room, and a loaded snapshot, and at most four commands
 - a known write command (`issue create`, `edit`, `close` or `reopen`,
   `workflow run`, `pr merge` or `pr create`) with a numeric target where one
   is needed
@@ -1120,9 +1120,12 @@ Before each `gh` write the server asserts its invariants (`checkWrite` in
 - only `--flag` or `--flag=value` options, with no newline outside `--body`
 - `pr create` only from a `city/` branch
 - `gh api` only to create a `city/` branch (`POST repos/<repo>/git/refs` with
-  `ref` and `sha`) or to commit one file under `.github/workflows/` to it
+  `ref` and `sha`) or to commit a file under `.github/workflows/` to it
   (`PUT repos/<repo>/contents/<path>` with `message`, base64 `content`, the
-  file's `sha` and the `branch`), each field once and on one line
+  file's `sha` and the `branch`), each field once and on one line. A new file
+  has no `sha`. Only a `.lock.yml` may take its content from a file
+  (`--field=content=@<path>`), and only from the folder the server compiled
+  it in
 
 A failed invariant answers 500 "invariant failed: …", is logged to stderr and
 runs nothing. To trace the `gh` commands, polls, writes and API requests, run
@@ -1165,9 +1168,16 @@ result slot still runs the workflow on GitHub as the default branch has it.
 **Propose** asks "It's for real!" like any write. It then commits the file to a
 new `city/<name>-<time>` branch made from the head commit it read and opens a
 pull request against the default branch (`workflow.edit`). The pull request
-shows up in the city. For an agentic workflow, run `gh aw compile` on that
-branch to update the `.lock.yml` before merging. If the file changed on GitHub
-since it was read, the commit fails and nothing is proposed.
+shows up in the city. If the file changed on GitHub since it was read, the
+commit fails and nothing is proposed.
+
+For an agentic workflow, the server first runs `gh aw compile` on the edited
+`.md`, in a fresh temporary folder that holds only that file. It then commits
+the compiled `.lock.yml` to the same branch, so the pull request is ready to
+merge. The server needs the `gh aw` extension for this. A workflow that
+doesn't compile there still gets its pull request, which says why and asks
+you to run `gh aw compile` on the branch. A workflow with `imports:` is one
+case, because the folder has no other files.
 
 `engine/city/source.js` reads and writes the files. It is a small line-based
 reader for the YAML workflow files use, not a general YAML parser: anything
