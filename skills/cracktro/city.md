@@ -494,8 +494,8 @@ exports. The interactions follow Minecraft:
   inventory, or out of the grid.
 - Drag and drop works too. `Escape` drops the held block, and a second
   `Escape` closes the table.
-- Hovering or focusing a block shows its tooltip: the name, the gh-aw key and
-  what it does.
+- Opening the table or applying a recipe focuses the selected tab. Hovering
+  or focusing a block shows its tooltip: the name, the gh-aw key and what it does.
 - With the keyboard, `←` `→` `Home` `End` switch tabs, the arrow keys move
   between slots, `Enter` picks up or places a block and `Shift+Enter`
   quick-moves it.

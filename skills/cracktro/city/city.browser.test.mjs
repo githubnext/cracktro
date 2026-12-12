@@ -503,6 +503,10 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const click = (t, shiftKey = false) => t.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey, detail: 1 }));
       const grid = () => [...panel().querySelectorAll(".ccity-wf-grid button")].map(b => b.dataset.block || null);
       const out = { prompt: grid().includes("in:prompt"), book: !panel().querySelector(".ccity-wf-book").hidden };
+      const tip = ed.querySelector(".ccity-wf-tip");
+      out.openedOnTab = document.activeElement === ed.querySelector('[role="tab"][aria-selected="true"]') && tip.hidden;
+      panel().querySelector(".ccity-wf-grid [data-block]").focus();
+      out.blockTip = !tip.hidden && document.activeElement.getAttribute("aria-describedby") === tip.id;
       click(panel().querySelector('.ccity-wf-grid [data-block="in:prompt"]'), true);
       out.kept = grid().includes("in:prompt");
       click(panel().querySelector('[data-inv="on:issues"]'));
@@ -512,7 +516,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       ed.querySelector('[data-act="close"]').click();
       return out;
     })()`);
-    assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory", "repo-memory"], holding: true, cursor: true });
+    assert.deepEqual(crafted, { prompt: true, book: true, openedOnTab: true, blockTip: true, kept: true, on: "issues", tools: ["cache-memory", "repo-memory"], holding: true, cursor: true });
 
     // The Actions crafting table: clicking an Actions run crafts its jobs, each job's steps and needs, and its result slot dispatches it.
     const actions = await evaluate(`(() => {
