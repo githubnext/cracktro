@@ -225,6 +225,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(await p.evaluate(() => CracktroDeck.deck().learning.state()), { visited: ["first"], completed: [], competencies: [] });
       const result = await p.evaluate(async () => {
         const d = CracktroDeck.deck();
+        const display = localStorage.getItem("cracktro-display-mode");
         const before = d.learning.activities("safety");
         d.setView("reading");
         d.go("light");
@@ -233,6 +234,8 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         const afterCompletion = d.learning.state();
         d.learning.demonstrate("basics");
         d.setView("stage");
+        if (display === null) localStorage.removeItem("cracktro-display-mode");
+        else localStorage.setItem("cracktro-display-mode", display);
         return { before, afterCompletion, ready: d.learning.activities("safety") };
       });
       assert.deepEqual(result.before.map(a => a.ready), [false, false]);
