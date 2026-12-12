@@ -412,6 +412,9 @@ function createWorld(state, gameInput) {
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
     workflowStatus: id => workflows.status(id),
+    setActions: (id, spec) => workflows.setActions(id, spec),
+    dispatchRun: id => workflows.dispatchRun(id),
+    runStatus: id => workflows.runStatus(id),
     economy: () => workflows.economy(),
     approve: (id, by) => workflows.review(id, "approved", by),
     requestChanges: (id, by) => workflows.review(id, "changes", by),
@@ -428,7 +431,7 @@ function createWorld(state, gameInput) {
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
   const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
-    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`) });
+    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`) });
   for (const p of model.people) spawn(p);
   return world;
 }

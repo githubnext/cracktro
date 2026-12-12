@@ -7,6 +7,7 @@ const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGI
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
+const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
@@ -109,7 +110,7 @@ function toState(model) {
     if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
     else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
     else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
-    else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
     else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
   }
   for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
@@ -124,8 +125,9 @@ function toState(model) {
  * Floors (pull requests) a factory builds draw their health from its engine's quality distribution (see quality.js).
  * An adopted pull request merges only once a developer approved it and every floor below it in its building merged:
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
- * build floors through review(), repair(), merge(), markReady() and build().
- * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random }.
+ * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
+ * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
+ * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom }.
  */
 function createRunner(host) {
   const economy = host.economy || createEconomy(host, null);
@@ -201,6 +203,7 @@ function createRunner(host) {
     return id;
   };
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
+  const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
 
   function apply(state, agent, target, depth) {
     const a = state.agents.find(o => o.id === agent.id);
@@ -279,6 +282,7 @@ function createRunner(host) {
 
   function tick() {
     const now = host.time;
+    actions.tick();
     for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") { runs.delete(id); economy.forget(id); }
     if (economy.clock() && broken) { broken = false; refill(); }
     adopt();
@@ -320,8 +324,9 @@ function createRunner(host) {
     }
   }
 
-  // Specs set from the editor survive later data updates for the same agent id.
+  // Specs set from the editor survive later data updates for the same agent or run id.
   function withOverrides(model) {
+    model = actions.withOverrides(model);
     if (!overrides.size) return model;
     let touched = false;
     const entities = model.entities.map(e => {
@@ -555,7 +560,7 @@ function createRunner(host) {
     host.emit("issue:edited", { id: issue.id, changed, ...next, by });
     return changed;
   }
-  return { tick, set, add, dispatch, status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
+  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
