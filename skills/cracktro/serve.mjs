@@ -6,6 +6,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
+import { PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
 import createDebug from "./debug.mjs";
 
 const log = createDebug("cracktro:serve");
@@ -19,6 +20,15 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
   --serve <directory>  Preview root (requires a deck directory; default: deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
   --help               Show help without starting a server
+
+Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on loopback.
+  --room               Start the participant listener and the presenter room API
+  --room-host <addr>   Participant listener address (default: 0.0.0.0)
+  --room-port <number> Participant listener port 0-65535 (default: 4330)
+  --room-url <origin>  Public https origin phones open, e.g. a tunnel (default: LAN address)
+  --room-cert <file>   TLS certificate (PEM) for the participant listener
+  --room-key <file>    TLS private key (PEM) for the participant listener
+  --room-max <number>  Participant cap (default: 500)
 `;
 
 const TYPES = {
@@ -41,18 +51,33 @@ const pagePath = (serve, deck) => relative(serve, deck).split(sep).filter(Boolea
 export function parseCLI(args) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" } },
+    options: {
+      dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" },
+      room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
+      "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" },
+    },
   });
   if (values.help) return { help: true };
   if (positionals.length > 1) throw new Error("Expected one positional deck directory at most; use --dir DIR.");
   if (positionals.length && values.dir !== undefined) throw new Error("Deck directory was provided both positionally and with --dir.");
   const dir = values.dir ?? positionals[0];
   if (values.serve !== undefined && dir === undefined) throw new Error("--serve requires --dir or a positional deck directory.");
-  return { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) };
+  const roomFlags = Object.keys(values).filter(k => k.startsWith("room-"));
+  if (roomFlags.length && !values.room) throw new Error(`--${roomFlags[0]} requires --room`);
+  const room = values.room ? {
+    host: values["room-host"] ?? "0.0.0.0",
+    port: values["room-port"] === undefined ? 4330 : Number(values["room-port"]),
+    url: values["room-url"], cert: values["room-cert"], key: values["room-key"],
+    max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
+  } : undefined;
+  const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) };
+  return room ? { ...options, room } : options;
 }
 
 // Unlike the build layout loader, preview also supports deck === serve (a deck at /).
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329 } = {}) {
+// With `room` (options for room/server.mjs startRoom), also starts the participant listener and serves the presenter
+// room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
   let deck, serve;
@@ -81,13 +106,14 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   if (!inside(root, index) || !(await stat(index)).isFile()) throw new Error(`deck index must be a regular file inside preview root: ${index}`);
   log("validated root %s index %s page /%s", root, index, page);
 
-  let hosts = new Set();
+  let hosts = new Set(), live = null;
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     let file;
     try {
       // DNS rebinding defense: a page on another hostname resolved to 127.0.0.1 still sends its own Host.
       if (!hosts.has((req.headers.host || "").toLowerCase())) throw failure(403, "Host must be a loopback address");
+      if (live && (req.url || "").startsWith(PRESENTER_PREFIX)) return await live.room.presenter(req, res);
       if (req.method !== "GET" && req.method !== "HEAD") {
         res.setHeader("Allow", "GET, HEAD");
         throw failure(405, "Only GET and HEAD are supported");
@@ -157,7 +183,22 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   hosts = new Set(["127.0.0.1", "localhost"].map(host => `${host}:${bound}`));
   const url = `http://127.0.0.1:${bound}/${page ? `${page}/` : ""}`;
   log("listening on 127.0.0.1:%d (requested %d), allowed hosts %s", bound, port, [...hosts].join(" "));
-  return { server, url, root };
+  if (!roomOptions) return { server, url, root };
+  try {
+    live = await startRoom(roomOptions);
+  } catch (error) {
+    server.close();
+    throw error;
+  }
+  const close = server.close.bind(server);
+  server.close = callback => {
+    live.server.close();
+    server.closeAllConnections();
+    return close(callback);
+  };
+  log("room: participants on %s, allowed hosts %s", live.join, live.hosts.join(" "));
+  // The presenter token rides in the fragment: it never reaches logs, and engine/room.js removes it on load.
+  return { server, url, root, room: live, presenter: `${url}#room=${live.room.hostToken}` };
 }
 
 if (isMain(import.meta.url)) {
@@ -165,8 +206,18 @@ if (isMain(import.meta.url)) {
     const options = parseCLI(process.argv.slice(2));
     if (options.help) console.log(HELP);
     else {
-      const { server, url, root } = await startPreview(options);
+      const { server, url, root, room, presenter } = await startPreview(options);
       console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
+      if (room) {
+        console.log(`presenter: ${presenter}\n  Open this URL to run the room; it carries the presenter token, so do not share it.`);
+        console.log(`room: ${room.join} (participants join by scanning the QR code on the join slide)`);
+        if (room.plaintext) console.warn("room: warning: participant traffic is unencrypted on the network; use --room-cert/--room-key or an https --room-url tunnel");
+        room.server.on("error", error => {
+          console.error(`room: ${error.message}`);
+          process.exitCode = 1;
+          server.close();
+        });
+      }
       server.on("error", error => {
         console.error(`serve: ${error.message}`);
         process.exitCode = 1;
