@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
 import { format } from "node:util";
-import { CITY_PREFIX, COMPILE_PREFIX, LIMITS, TRIGGER_TTL, checksOf, checkWrite, cityTriggers, createRealCity, labelsIn, planAction, toCityData, traced, triggersOf } from "./real.mjs";
+import { CITY_PREFIX, COMPILE_PREFIX, LIMITS, ghAwCompiler, TRIGGER_TTL, checksOf, checkWrite, cityTriggers, createRealCity, labelsIn, planAction, toCityData, traced, triggersOf } from "./real.mjs";
 
 const require = createRequire(import.meta.url);
 const C = require("../engine/city.js");
@@ -390,6 +391,52 @@ test("workflow.edit reads a workflow file, then proposes the edited file on a ci
   ]) assert.throws(() => plan(action), e => e.status === status && message.test(e.message), JSON.stringify(action).slice(0, 80));
   const dynamic = { ...fixture(), workflows: [{ id: 10, name: "CI", path: "dynamic/copilot", state: "active" }] };
   assert.equal(toCityData(dynamic).dispatch.get("run-100").source, undefined, "only files in .github/workflows");
+});
+
+test("ghAwCompiler compiles an edit in place in the checkout, then puts the checkout back as it was", { skip: process.platform === "win32" && "needs a POSIX shell" }, async () => {
+  const base = await mkdtemp(join(tmpdir(), "cracktro-city-test-")), root = join(base, "checkout"), wf = join(root, ".github", "workflows");
+  try {
+    await mkdir(join(root, "docs"), { recursive: true });
+    await mkdir(join(root, ".github", "aw"), { recursive: true });
+    await mkdir(wf, { recursive: true });
+    const checkout = { ".github/workflows/triage.md": "---\non: issues\n---\n# Local edit\n", ".github/workflows/triage.lock.yml": "old lock\n",
+      ".github/aw/actions-lock.json": "{}\n", ".gitattributes": "* text=auto\n", "docs/guide.md": "# Guide\n" };
+    for (const [name, text] of Object.entries(checkout)) await writeFile(join(root, name), text);
+    // A gh stand-in for `gh aw compile <id>`: it needs the referenced file from the repository, and writes what gh aw writes.
+    const gh = join(base, "gh");
+    await writeFile(gh, [
+      "#!/bin/sh",
+      '[ "$1 $2" = "aw compile" ] || exit 2',
+      'test -f docs/guide.md || { echo "error: file not found: docs/guide.md" >&2; exit 1; }',
+      '{ pwd; cat ".github/workflows/$3.md"; } > ".github/workflows/$3.lock.yml"',
+      'mkdir -p .github/aw && echo changed > .github/aw/actions-lock.json && echo "*.lock.yml linguist-generated" >> .gitattributes',
+      ""].join("\n"));
+    await chmod(gh, 0o755);
+    const edited = "---\non: issues\n---\n# New\n\n{{#runtime-import docs/guide.md}}\n";
+    const out = await ghAwCompiler({ gh, root })(".github/workflows/triage.md", edited);
+    try {
+      const [cwd, ...rest] = out.lock.split("\n");
+      assert.equal(await realpath(cwd), await realpath(root), "compiles in the checkout");
+      assert.equal(rest.join("\n"), edited, "the edited file is what compiles");
+      assert.equal(Buffer.from(await readFile(out.file, "utf8"), "base64").toString(), out.lock);
+      assert.ok(!out.file.startsWith(root), "the upload lives outside the checkout");
+    } finally { await out.dispose(); }
+    assert.equal(existsSync(join(out.file, "..")), false, "the upload folder is removed");
+    for (const [name, text] of Object.entries(checkout)) assert.equal(await readFile(join(root, name), "utf8"), text, `${name} is as it was`);
+
+    // Files the checkout did not have are removed again, and a failed compile restores too.
+    await rm(join(wf, "triage.lock.yml"));
+    await rm(join(root, ".gitattributes"));
+    await rm(join(root, ".github", "aw"), { recursive: true });
+    await (await ghAwCompiler({ gh, root })(".github/workflows/triage.md", edited)).dispose();
+    assert.deepEqual([existsSync(join(wf, "triage.lock.yml")), existsSync(join(root, ".github", "aw")), existsSync(join(root, ".gitattributes"))], [false, false, false]);
+    await rm(join(root, "docs", "guide.md"));
+    await assert.rejects(ghAwCompiler({ gh, root })(".github/workflows/triage.md", edited), e => e.status === 502 && /docs\/guide\.md/.test(e.message));
+    assert.equal(await readFile(join(wf, "triage.md"), "utf8"), checkout[".github/workflows/triage.md"], "a failed compile restores the workflow");
+    await assert.rejects(ghAwCompiler({ gh })(".github/workflows/triage.md", edited), e => e.status === 502, "without a checkout, references do not resolve");
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
 });
 
 test("checkWrite lets gh api write only one workflow file on a new city/ branch", () => {

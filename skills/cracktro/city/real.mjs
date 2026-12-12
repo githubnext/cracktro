@@ -17,6 +17,7 @@
 // right before gh runs. DEBUG=cracktro:city:* logs every gh command, poll, write and API request (never the token).
 import { execFile } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -100,35 +101,48 @@ export function traced(run, log = debug.gh) {
   };
 }
 
+// What `gh aw compile` may write in a checkout besides the lock file (its actions lock, and .gitattributes marking lock
+// files as generated); each is put back as it was after an in-place compile.
+const AW_STATE = [".github/aw/actions-lock.json", ".gitattributes"];
+const readOr = (path, fallback) => readFile(path).catch(e => { if (e.code === "ENOENT") return fallback; throw e; });
 /**
- * Compiles an edited gh-aw workflow the way its author would: \`gh aw compile\` in a fresh folder that holds only that
- * file (no shell). Resolves { lock: the .lock.yml text, file: its base64 in the folder for \`gh api --field=content=@file\`
- * (a lock file is too large for one command-line argument), dispose() }. A workflow that imports other files does not
- * compile here; the caller proposes the .md alone and says so.
+ * Compiles an edited gh-aw workflow the way its author would: `gh aw compile <id>` (no shell). root: the repository's
+ * checkout, when the server runs in one. There the compile runs in place, because a workflow may import or reference
+ * any file of the repository: the edited file is written over the checkout's, and afterwards the workflow, its lock
+ * file and what gh aw writes besides (see AW_STATE) are put back byte for byte (or removed if they were not there), so the checkout ends as
+ * it was. Without a checkout the compile runs in a fresh folder holding only the edited file, where a workflow that
+ * references others does not compile. Resolves { lock: the .lock.yml text, file: its base64 in a private folder for
+ * `gh api --field=content=@file` (a lock file is too large for one command-line argument), dispose() }.
  */
-export function ghAwCompiler({ gh = "gh", timeout = 120000, env = process.env } = {}) {
+export function ghAwCompiler({ gh = "gh", root = null, timeout = 120000, env = process.env } = {}) {
   return async (path, content) => {
     const dir = await mkdtemp(COMPILE_PREFIX), dispose = () => rm(dir, { recursive: true, force: true });
+    const base = root || dir, md = join(base, path), lockPath = md.replace(/\.md$/, ".lock.yml");
+    const touched = root ? [md, lockPath, ...AW_STATE.map(p => join(root, p))] : [];
+    const saved = await Promise.all(touched.map(p => readOr(p, null)));
+    const awDir = root && join(root, ".github", "aw"), hadAw = !!root && existsSync(awDir);
     try {
-      const name = path.split("/").pop(), workflows = join(dir, ".github", "workflows");
-      await mkdir(workflows, { recursive: true });
-      await writeFile(join(workflows, name), content);
+      await mkdir(join(md, ".."), { recursive: true });
+      await writeFile(md, content);
       const t0 = Date.now();
-      await new Promise((resolve, reject) => execFile(gh, ["aw", "compile", name.replace(/\.md$/, "")], { cwd: dir, timeout, maxBuffer: 8 * 1024 * 1024, windowsHide: true,
+      await new Promise((resolve, reject) => execFile(gh, ["aw", "compile", path.split("/").pop().replace(/\.md$/, "")], { cwd: base, timeout, maxBuffer: 8 * 1024 * 1024, windowsHide: true,
         env: { ...env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" } }, (error, stdout, stderr) => {
         if (!error) return resolve();
         const lines = String(stderr || stdout || error.message).split("\n").map(l => l.trim()).filter(l => /error/i.test(l));
         reject(fail(502, clip(lines.slice(0, 3).join(" ") || error.message, 300)));
       }));
-      const lock = await readFile(join(workflows, name.replace(/\.md$/, ".lock.yml")), "utf8");
+      const lock = await readFile(lockPath, "utf8");
       if (Buffer.byteLength(lock) > LIMITS.lock) throw fail(413, `the compiled lock file is larger than ${LIMITS.lock / 1024} KB`);
       const file = join(dir, "lock.b64");
       await writeFile(file, Buffer.from(lock, "utf8").toString("base64"));
-      debug.act("compiled %s in %d ms: %d bytes", path, Date.now() - t0, lock.length);
+      debug.act("compiled %s in %d ms %s: %d bytes", path, Date.now() - t0, root ? `in place in ${root}` : "alone", lock.length);
       return { lock, file, dispose };
     } catch (e) {
       await dispose();
       throw e;
+    } finally {
+      await Promise.all(touched.map((p, i) => (saved[i] === null ? rm(p, { force: true }) : writeFile(p, saved[i]))));
+      if (root && !hadAw) await rm(awDir, { recursive: true, force: true });
     }
   };
 }

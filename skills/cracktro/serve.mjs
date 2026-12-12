@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
-import { CITY_PREFIX, createRealCity } from "./city/real.mjs";
+import { CITY_PREFIX, createRealCity, ghAwCompiler } from "./city/real.mjs";
 import { resolveRepo } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
 
@@ -107,10 +107,14 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   if (cityOptions && roomOptions) throw new Error(`--city-${cityOptions.mode === "write" ? "write" : "read"} is single player only; drop --room`);
   // Only the checkout the preview runs in names the repository, so writes never land in the skill's own repository.
   let live = null;
+  const inCwd = (cmd, args) => { try { return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+  const repo = cityOptions ? cityOptions.repo ?? resolveRepo(process.env, [inCwd]) : null;
+  // An edited agentic workflow compiles in place in this checkout (its references resolve) when it is the city's repository.
+  let here = "";
+  if (cityOptions) try { here = resolveRepo({}, [inCwd]); } catch { /* not a GitHub checkout */ }
+  const checkout = here && typeof repo === "string" && here.toLowerCase() === repo.toLowerCase() ? inCwd("git", ["rev-parse", "--show-toplevel"]) || null : null;
   // The city asks before every write whether a room runs (single player), so a room can never share a writing city.
-  const real = cityOptions ? createRealCity({ ...cityOptions, room: () => Boolean(roomOptions || live), repo: cityOptions.repo ?? resolveRepo(process.env, [(cmd, args) => {
-    try { return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; }
-  }]) }) : null;
+  const real = cityOptions ? createRealCity({ compile: ghAwCompiler({ root: checkout }), ...cityOptions, room: () => Boolean(roomOptions || live), repo }) : null;
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
   let deck, serve;
   if (dir !== undefined) {

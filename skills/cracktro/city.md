@@ -1172,12 +1172,20 @@ shows up in the city. If the file changed on GitHub since it was read, the
 commit fails and nothing is proposed.
 
 For an agentic workflow, the server first runs `gh aw compile` on the edited
-`.md`, in a fresh temporary folder that holds only that file. It then commits
-the compiled `.lock.yml` to the same branch, so the pull request is ready to
-merge. The server needs the `gh aw` extension for this. A workflow that
-doesn't compile there still gets its pull request, which says why and asks
-you to run `gh aw compile` on the branch. A workflow with `imports:` is one
-case, because the folder has no other files.
+`.md`. It then commits the compiled `.lock.yml` to the same branch, so the
+pull request is ready to merge. The server needs the `gh aw` extension for
+this. When `serve` runs in a checkout of the city's repository, the compile
+runs in place, because a workflow can import or reference any file in the
+repository. The server writes the edited file over the checkout's copy and
+runs `gh aw compile` there. It then puts the workflow, its `.lock.yml` and
+`.github/aw/actions-lock.json` back exactly as they were, or removes them if
+they weren't there, so local edits survive. Referenced files come from the
+checkout as it is on disk, which may differ from the default branch. Writes
+run one at a time, so compiles never overlap. With `--city-repo` naming
+another repository, the compile runs in a temporary folder that holds only
+the edited file, so references to other files don't resolve. A workflow that
+doesn't compile still gets its pull request, which says why and asks you to
+run `gh aw compile` on the branch.
 
 `engine/city/source.js` reads and writes the files. It is a small line-based
 reader for the YAML workflow files use, not a general YAML parser: anything
