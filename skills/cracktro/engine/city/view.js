@@ -910,7 +910,6 @@ function view(container, input, options = {}) {
     }
     return best?.lot || null;
   }
-  const DISTRICTS = { issue: "issues district", agent: "agentic workflows district" };
   /** Opens the build menu on a free lot (from lotAt) at a client point (default: over the lot); returns whether it opened. */
   function openBuild(lot, point) {
     const kinds = lot ? kindsHere(lot) : [];
@@ -927,8 +926,8 @@ function view(container, input, options = {}) {
       on(b, "click", () => build(kind));
       return b;
     });
-    const zone = kinds.length === 1 ? DISTRICTS[kinds[0]] : "";
-    buildHead.textContent = zone ? `Empty lot \u00B7 ${zone}` : "Empty lot";
+    const district = lot.district && plan.map?.districts?.[lot.district];
+    buildHead.textContent = district ? `Empty lot \u00B7 ${district} district` : "Empty lot";
     buildMenu.replaceChildren(buildHead, ...items);
     buildMenu.hidden = false;
     let at = point;

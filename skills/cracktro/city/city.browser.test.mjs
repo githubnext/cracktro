@@ -270,7 +270,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
       for (let y = 20; y < canvas.clientHeight - 20; y += 7) for (let x = 20; x < canvas.clientWidth - 20; x += 7) {
         const lot = demoViewer.lotAt(x, y), at = { x: r.x + x * scale, y: r.y + y * scale };
-        if (lot && lot.kinds.length === 1 && lot.kinds[0] === ${JSON.stringify(kind)} && !demoViewer.pick(x, y) && document.elementFromPoint(at.x, at.y) === canvas) return { at, lot };
+        if (lot && lot.district === ${JSON.stringify(kind)} && !demoViewer.pick(x, y) && document.elementFromPoint(at.x, at.y) === canvas) return { at, lot };
       }
       return null;
     })()`);
@@ -301,7 +301,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       demoViewer.closeIssue(); out.cancelled = permit.hidden;
       return out;
     })()`);
-    assert.deepEqual(issued, { bar: false, menu: true, items: ["issue"], focused: true, about: true, menuClosed: true, open: true, prefilled: true, github: true,
+    assert.deepEqual(issued, { bar: false, menu: true, items: ["issue", "agent"], focused: true, about: true, menuClosed: true, open: true, prefilled: true, github: true,
       closed: true, assignee: "ducky", flow: true, placed: true, listed: true, required: true, cancelled: true });
     // The keyboard: B opens the menu on the free lot nearest the view's centre, Escape closes it; an agentic workflows lot builds a factory there.
     const workflowLot = await spot("agent");

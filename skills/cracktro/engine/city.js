@@ -1186,8 +1186,8 @@ const lotOf = (e, bx, bz, slot) => ({ id: e.id, kind: e.kind, bx, bz, slot, x: P
  * Assigns every building a lot. Pass the previous layout to keep surviving buildings where they were, and a map
  * definition (see defineMap) to pre-zone districts, pin GitHub items to blocks and reserve terrain; the previous
  * layout's map is the default. Pinned items always take their block, which no other building may use. wanted maps
- * the ids of new buildings to the free lot ({ bx, bz, slot }) the player chose for them (see lotAt); a lot that is
- * taken or outside the building's district is ignored and the building goes to its district as usual.
+ * the ids of new buildings to the free lot ({ bx, bz, slot }) the player chose for them (see lotAt), in any district; a
+ * lot that is taken by then is ignored and the building goes to its district as usual.
  * Returns { lots, blocks, bounds, terrain, map }.
  */
 function layout(model, previous, map, wanted) {
@@ -1219,9 +1219,10 @@ function layout(model, previous, map, wanted) {
     if (hint && Number.isInteger(hint.bx) && Number.isInteger(hint.bz) && [0, 1, 2, 3].includes(hint.slot)) { hinted.push([e, hint]); continue; }
     if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz)) && !map.pinned.has(keyOf(old.bx, old.bz))) {
       const key = keyOf(old.bx, old.bz);
-      if (!blocks.has(key)) blocks.set(key, { kind: zone, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
+      // A block keeps its district even when a player built another kind on one of its lots.
+      if (!blocks.has(key)) blocks.set(key, { kind: KINDS.includes(previous.blocks?.get(key)?.kind) ? previous.blocks.get(key).kind : zone, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
       const block = blocks.get(key);
-      if (block.kind === zone && block.slots[old.slot] == null) {
+      if (block.slots[old.slot] == null) {
         block.slots[old.slot] = e.id; lots.set(e.id, lotOf(e, old.bx, old.bz, old.slot)); continue;
       }
     }
@@ -1229,12 +1230,12 @@ function layout(model, previous, map, wanted) {
   }
   // Keep the previous zoning so new buildings move into their district's empty lots before it sprawls.
   if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
-  // New buildings take the free lot the player chose, once every surviving building and district is back in place.
+  // New buildings take the free lot the player chose, in any district, once every surviving building and district is back in place.
   for (const [e, { bx, bz, slot }] of hinted) {
     const key = keyOf(bx, bz), zone = zoneOf(e.kind);
     if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key)) blocks.set(key, { kind: zone, bx, bz, slots: [null, null, null, null] });
     const block = blocks.get(key);
-    if (block && block.kind === zone && !block.pinned && block.slots[slot] == null) { block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); }
+    if (block && block.kind !== "hall" && !block.pinned && block.slots[slot] == null) { block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); }
     else pending[zone].push(e);
   }
   const cost = (bx, bz, kind) => Math.hypot(bx, bz) - 0.5 * (bx * zones[kind][0] + bz * zones[kind][1]) / Math.hypot(zones[kind][0], zones[kind][1]);
@@ -1281,13 +1282,13 @@ function layout(model, previous, map, wanted) {
 // Building kinds a player may raise on an empty lot, in menu order.
 const BUILDABLE = ["issue", "agent"];
 /**
- * The free lot of plan under the world point (x, z), or null: { bx, bz, slot, x, z, kinds } where kinds lists the
- * buildable kinds the lot takes (its block's district, or any buildable kind on open parkland). The town hall,
- * terrain, pinned blocks and the streets are never free lots.
+ * The free lot of plan under the world point (x, z), or null: { bx, bz, slot, x, z, kinds, district } where kinds
+ * lists the buildable kinds the lot takes (every one: districts do not restrict building) and district is the kind of
+ * its block's district, or null on open parkland. The town hall, terrain, pinned blocks and the streets are never free lots.
  */
 function lotAt(plan, x, z) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-  const bx = Math.round(x / PITCH), bz = Math.round(z / PITCH), dx = x - PITCH * bx, dz = z - PITCH * bz;
+  const bx = Math.round(x / PITCH) || 0, bz = Math.round(z / PITCH) || 0, dx = x - PITCH * bx, dz = z - PITCH * bz;
   if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return null;
   const { minBx, maxBx, minBz, maxBz } = plan.bounds;
   if (bx < minBx || bx > maxBx || bz < minBz || bz > maxBz) return null;
@@ -1295,10 +1296,8 @@ function lotAt(plan, x, z) {
   if (plan.terrain.has(key) || plan.map?.pinned?.has(key)) return null;
   const block = plan.blocks.get(key), slot = (dx < 0 ? 0 : 1) + (dz < 0 ? 0 : 2);
   if (block && (block.pinned || block.slots[slot] != null)) return null;
-  const zone = block?.kind || plan.map?.zoned?.get(key);
-  const kinds = BUILDABLE.filter(k => !zone || zoneOf(k) === zone);
-  if (!kinds.length) return null;
-  return { bx, bz, slot, x: PITCH * bx + (slot % 2) - 0.5, z: PITCH * bz + (slot >> 1) - 0.5, kinds };
+  const district = block?.kind || plan.map?.zoned?.get(key) || null;
+  return { bx, bz, slot, x: PITCH * bx + (slot % 2) - 0.5, z: PITCH * bz + (slot >> 1) - 0.5, kinds: [...BUILDABLE], district };
 }
 
 const doorOf = (lot, toward) => lot.kind === "hall"
@@ -5351,7 +5350,6 @@ function view(container, input, options = {}) {
     }
     return best?.lot || null;
   }
-  const DISTRICTS = { issue: "issues district", agent: "agentic workflows district" };
   /** Opens the build menu on a free lot (from lotAt) at a client point (default: over the lot); returns whether it opened. */
   function openBuild(lot, point) {
     const kinds = lot ? kindsHere(lot) : [];
@@ -5368,8 +5366,8 @@ function view(container, input, options = {}) {
       on(b, "click", () => build(kind));
       return b;
     });
-    const zone = kinds.length === 1 ? DISTRICTS[kinds[0]] : "";
-    buildHead.textContent = zone ? `Empty lot \u00B7 ${zone}` : "Empty lot";
+    const district = lot.district && plan.map?.districts?.[lot.district];
+    buildHead.textContent = district ? `Empty lot \u00B7 ${district} district` : "Empty lot";
     buildMenu.replaceChildren(buildHead, ...items);
     buildMenu.hidden = false;
     let at = point;
