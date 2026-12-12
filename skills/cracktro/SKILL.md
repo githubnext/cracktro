@@ -193,7 +193,8 @@ Before calling a deck complete, run these gates in order:
   (`uas-explorer.md`) and load only on a slide that uses it. `graph.js` with the vendored `msagl.js` layout engine draws
   graphs, including massive ones (`graph.md`), and loads only on a slide that uses it. `kinetic.js` animates code stories
   (`kinetic.md`) and loads only where a deck or slide opts in. `treemap.js` explores weighted trees and forests
-  with canvas, drill-down, search and full-screen navigation (`treemap.md`), loaded only by an exploring slide. Host-owned diagrams, social cards, voice clips or extensions
+  with canvas, drill-down, search and full-screen navigation (`treemap.md`), loaded only by an exploring slide. `city.js`
+  draws a repository's state as an isometric WebGL city (`city.md`) and loads only on a slide that uses it. Host-owned diagrams, social cards, voice clips or extensions
   follow its own content policy, not gh-aw's asset whitelist.
 - `<skill-dir>/build/`: layout/parser helpers, framework-neutral metadata
   API/CLI, Vite plugin and Astro adapter; see `setup.md` Build integration.
@@ -242,6 +243,7 @@ Before calling a deck complete, run these gates in order:
 | `simulator.md` | Simulation-driven slides: authoring a micro-simulator (worker model, gRPC/JSON contract, clock, cancellation) and binding its state to a slide. |
 | `uas-explorer.md` | Story-driven explorers over recorded agent sessions (UAS): acquiring and sanitizing recordings, story steps, views, timeline tracks, new modules. |
 | `graph.md` | Any slide about connections (dependency networks, call graphs, service, org or ownership maps) beyond about 40 nodes, or graphs the audience explores; built for thousands of nodes: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`, packed `.cgl`; precompute so graphs appear instantly), story steps, graph tours with routed fly-throughs (`graph/tour.mjs`), upgrading MSAGL. |
+| `city.md` | Showing a repository's live state as a game-like isometric WebGL city: issues, pull requests, Actions runs, agentic workflows and the default branch as buildings with Octicons and GitHub state colours; Mona and Ducky walking human/agent flows; data schema, lazy loading, theme tokens and stepped slides. |
 | `treemap.md` | Exploring hierarchical containment and relative size in large trees or forests: weighted canvas treemaps, drill-down, breadcrumbs, history, search, pan/zoom, full-screen lifecycle, inherited Cracktro theme tokens, Octicons and reduced-motion-aware movement. |
 | `diagram-layout.md` | Static diagrams and connectors between already-positioned SVG artwork. Use `graph/diagram.mjs` at design time: for existing artwork, turn its bounds and any obstacles into fixed nodes, preview and refine the bundled paths, then bake the routes into plain slide SVG. No viewer or worker at runtime. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
