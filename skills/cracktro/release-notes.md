@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.4.1
+
 ### City moves to Repotown
 
 **Breaking:** City is no longer implemented or maintained inside Cracktro.
