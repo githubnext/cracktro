@@ -8,7 +8,7 @@ const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
 const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
-const { resolveRef } = require("./refs.js");
+const { resolveRef, linkOf } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
@@ -76,6 +76,7 @@ function view(container, input, options = {}) {
   const table = profile => createEditor({
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
+    link: e => itemLink(e),
     onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
@@ -873,20 +874,28 @@ function view(container, input, options = {}) {
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
-    if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
+    const gh = links ? linkOf(model, e) : null;
+    if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
+    // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
+    const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
     tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
-      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
+      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+      ...(gh ? [h("small", { class: "ccity-tip-gh" }, `\u2197 ${short(where, 48)} \u00B7 ${selected === e.id ? "O" : "select, then O"} opens it on GitHub`)] : []));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
     const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
     tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
     tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
   }
+  // Every item leads back to GitHub: its own page, else the closest one (see linkOf).
+  function itemLink(e) {
+    const t = links && linkOf(model, e);
+    return t ? { ...t, hint: t.exact ? `Open ${e.ref || describe(e)} on GitHub (O)` : `Open ${t.title} on GitHub (O)` } : null;
+  }
   function linkTarget() {
     const e = selected && model.byId.get(selected);
     if (!links) return null;
-    if (e?.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), hint: `Open ${e.ref || describe(e)} on GitHub (O)` };
-    return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
+    return itemLink(e) || (model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null);
   }
   function refreshLink() {
     const t = linkTarget();
@@ -895,9 +904,9 @@ function view(container, input, options = {}) {
     ghLink.href = t.url; ghLink.textContent = `${t.text} \u2197`; ghLink.title = t.hint; ghLink.setAttribute("aria-label", t.hint);
   }
   function openSelected() {
-    const e = selected && model.byId.get(selected);
-    if (!links || !e?.url) return false;
-    win.open(e.url, "_blank", "noopener,noreferrer");
+    const t = selected && itemLink(model.byId.get(selected));
+    if (!t) return false;
+    win.open(t.url, "_blank", "noopener,noreferrer");
     return true;
   }
   function select(id, center = false) {
@@ -1182,7 +1191,7 @@ function view(container, input, options = {}) {
       // Escape first drops a block held on the cursor, then closes the dialog.
       if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const all = [...editor.el.querySelectorAll("a[href],button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }

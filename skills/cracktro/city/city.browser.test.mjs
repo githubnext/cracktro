@@ -254,7 +254,8 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
 
     const linked = await evaluate(`(() => {
       const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
-      const v = CracktroCity.view(div, { name: "octo-org/linked", issues: [{ id: "i", number: 12 }], pulls: [{ id: "p", number: 13, closes: "#12" }] }, { renderer: "none" });
+      const v = CracktroCity.view(div, { name: "octo-org/linked", issues: [{ id: "i", number: 12 }], pulls: [{ id: "p", number: 13, closes: "#12" }],
+        features: [{ id: "f", title: "Dark mode" }], agents: [{ id: "a", name: "Triage", engine: "copilot" }], people: [{ id: "m", avatar: "mona" }] }, { renderer: "none" });
       const a = v.el.querySelector("a.ccity-gh"), opened = [], open = window.open;
       const link = () => ({ hidden: a.hidden, href: a.href, text: a.textContent, rel: a.rel, target: a.target });
       const repo = link();
@@ -262,14 +263,27 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const pull = link();
       window.open = (...args) => { opened.push(args); return null; };
       v.el.querySelector(".ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "o", bubbles: true }));
+      // Items without a page of their own still lead back to GitHub: a search, the Actions tab or the repository.
+      const fallback = ["f", "a", "m"].map(id => { v.select(id); return { href: a.href, text: a.textContent }; });
+      const focusTip = id => { const b = v.el.querySelector(\`.ccity-sr button[data-id="\${id}"]\`); b.focus(); const t = v.el.querySelector(".ccity-tip-gh")?.textContent; b.blur(); return t; };
+      const tips = { pull: focusTip("p"), feature: focusTip("f") };
+      v.editWorkflow("a");
+      const wf = v.el.querySelector(".ccity-wf-gh"), editor = { hidden: wf.hidden, href: wf.href, text: wf.textContent, target: wf.target };
       window.open = open;
       v.destroy(); div.remove();
-      return { repo, pull, opened };
+      return { repo, pull, opened, fallback, tips, editor };
     })()`);
     assert.deepEqual(linked.repo, { hidden: false, href: "https://github.com/octo-org/linked", text: "octo-org/linked \u2197", rel: "noopener noreferrer", target: "_blank" });
     assert.equal(linked.pull.href, "https://github.com/octo-org/linked/pull/13");
     assert.equal(linked.pull.text, "#13 \u2197");
     assert.deepEqual(linked.opened, [["https://github.com/octo-org/linked/pull/13", "_blank", "noopener,noreferrer"]]);
+    assert.deepEqual(linked.fallback, [
+      { href: `https://github.com/search?type=issues&q=${encodeURIComponent('repo:octo-org/linked "Dark mode"')}`, text: "Search \u2197" },
+      { href: "https://github.com/octo-org/linked/actions", text: "Actions \u2197" },
+      { href: "https://github.com/octo-org/linked", text: "octo-org/linked \u2197" }]);
+    assert.equal(linked.tips.pull, "\u2197 github.com/octo-org/linked/pull/13 \u00B7 select, then O opens it on GitHub");
+    assert.equal(linked.tips.feature, "\u2197 github.com/search \u00B7 select, then O opens it on GitHub");
+    assert.deepEqual(linked.editor, { hidden: false, href: "https://github.com/octo-org/linked/actions", text: "Actions \u2197", target: "_blank" }, "the crafting table, which hides the toolbar, links to GitHub too");
 
     // Sound starts muted; with no deck sound, M plays the synthesized score and cues through real WebAudio. There is no
     // city sound button: in a deck the deck's own sound toggle drives it (see the deck test below).

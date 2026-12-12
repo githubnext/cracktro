@@ -14,7 +14,7 @@ const { normalize, summarize } = require("./model.js");
 const { QUALITY } = require("./quality.js");
 const { layout, route } = require("./layout.js");
 const { defineMap, mapInput } = require("./map.js");
-const { parseRef, resolveRef } = require("./refs.js");
+const { parseRef, resolveRef, linkOf } = require("./refs.js");
 const { createWorld, defineGame, registerGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { gameIds } = require("./games.js");
@@ -30,7 +30,7 @@ const { hostRoom, roomEndpoint } = require("./net/room.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
+  defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, linkOf, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
   defineActions, toYaml, actions: Object.freeze({ triggers: Object.keys(ACTION_TRIGGERS), jobs: Object.keys(ACTION_JOBS), steps: Object.keys(ACTION_STEPS),
     permissions: Object.keys(ACTION_PERMISSIONS), runners: Object.keys(RUNNERS) }),

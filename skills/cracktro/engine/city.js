@@ -984,8 +984,8 @@ const AGENT = {
 };
 
 /**
- * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
- *   onClose() }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from actions-table.js).
+ * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, link(entity) => { url, text, hint } or null
+ *   (the head's GitHub link, while the dialog hides the viewer's toolbar), onChange(entity), onOpen(entity), onDispatch(ok), onClose() }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from actions-table.js).
  * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env, profile = AGENT) {
@@ -1005,6 +1005,7 @@ function createEditor(env, profile = AGENT) {
   const heading = h("h2", { id: `ccity-wf-title-${n}` });
   const meta = h("p", { class: "ccity-wf-meta" });
   const closeButton = h("button", { type: "button", class: "ccity-wf-x", "data-act": "close", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
+  const github = h("a", { class: "ccity-wf-gh", target: "_blank", rel: "noopener noreferrer", hidden: true });
   const tabs = h("div", { class: "ccity-wf-tabs", role: "tablist", "aria-label": "Crafting stations" });
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
   const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
@@ -1047,7 +1048,7 @@ function createEditor(env, profile = AGENT) {
       : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
       : [h("div", { class: "ccity-wf-foot" }, copy), markdown]))]));
   const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind, hidden: true },
-    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), closeButton),
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), h("div", { class: "ccity-wf-head-end" }, github, closeButton)),
     tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status), tip, cursor);
 
   const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
@@ -1217,6 +1218,10 @@ function createEditor(env, profile = AGENT) {
     heading.textContent = e.label;
     meta.replaceChildren(...profile.meta(e, keyed));
     meta.title = profile.metaTitle?.(e) || "";
+    const gh = env.link?.(e);
+    github.hidden = !gh;
+    if (gh) { github.href = gh.url; github.title = gh.hint; github.setAttribute("aria-label", gh.hint); github.replaceChildren(octicon("globe", "currentColor"), `${gh.text} \u2197`); }
+    else github.removeAttribute("href");
     const s = profile.status(world, e.id), counts = profile.counts(spec, s, job);
     tabs.replaceChildren(...STATIONS.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
       "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
@@ -1459,7 +1464,7 @@ const { normalize, summarize } = require("./model.js");
 const { QUALITY } = require("./quality.js");
 const { layout, route } = require("./layout.js");
 const { defineMap, mapInput } = require("./map.js");
-const { parseRef, resolveRef } = require("./refs.js");
+const { parseRef, resolveRef, linkOf } = require("./refs.js");
 const { createWorld, defineGame, registerGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { gameIds } = require("./games.js");
@@ -1475,7 +1480,7 @@ const { hostRoom, roomEndpoint } = require("./net/room.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
+  defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, linkOf, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
   defineActions, toYaml, actions: Object.freeze({ triggers: Object.keys(ACTION_TRIGGERS), jobs: Object.keys(ACTION_JOBS), steps: Object.keys(ACTION_STEPS),
     permissions: Object.keys(ACTION_PERMISSIONS), runners: Object.keys(RUNNERS) }),
@@ -3693,7 +3698,27 @@ function refOf(e, repo) {
   return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}run ${e.number}`;
 }
 
-module.exports = { REPO, parseRef, resolveRef, urlOf, refOf };
+/**
+ * Where an item of a normalized model leads on GitHub: { url, text, title, exact }, or null when the city has no
+ * linked repository and the item no URL of its own. exact items open their own page (url, "#12" text); the rest fall
+ * back to the closest GitHub page: a search for the title (issues, pull requests and features without a number), the
+ * Actions tab (runs and agentic workflows without a run id) or the repository (people).
+ */
+function linkOf(model, e) {
+  if (!e) return null;
+  if (e.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), title: e.ref || e.label, exact: true };
+  const repo = e.repo || model.repo;
+  if (!model.host || !repo) return null;
+  const base = `${model.host}/${repo}`;
+  if (e.kind === "issue" || e.kind === "pull" || e.kind === "feature") {
+    const q = `repo:${repo} ${e.kind === "issue" ? "is:issue " : e.kind === "pull" ? "is:pr " : ""}"${e.label.replace(/"/g, "")}"`;
+    return { url: `${model.host}/search?type=issues&q=${encodeURIComponent(q)}`, text: "Search", title: `a search for \u201C${e.label}\u201D in ${repo}`, exact: false };
+  }
+  if (e.kind === "run" || e.kind === "agent") return { url: `${base}/actions`, text: "Actions", title: `the ${repo} Actions tab`, exact: false };
+  return { url: base, text: repo, title: repo, exact: false };
+}
+
+module.exports = { REPO, parseRef, resolveRef, urlOf, refOf, linkOf };
 };
 
 defs["./render/architecture.js"] = function (module, exports, require) {
@@ -4456,6 +4481,7 @@ const CSS = `
 .ccity-tip{position:absolute;z-index:4;pointer-events:none;width:270px;max-width:calc(100% - 20px);padding:12px 14px;border:1px solid var(--_cc-line);border-radius:14px;background:var(--_cc-panel);backdrop-filter:blur(16px);box-shadow:0 10px 40px #0004;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .ccity-tip[hidden]{display:none}.ccity-tip strong{display:block;font-size:14px}.ccity-tip p{margin:2px 0 8px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity-tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.ccity-tip dt{color:var(--_cc-muted)}.ccity-tip dd{margin:0;text-align:right;font-weight:600}
+.ccity-tip-gh{display:block;margin-top:8px;padding-top:6px;border-top:1px solid var(--_cc-line);font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--_cc-accent)}
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
@@ -4463,6 +4489,7 @@ const CSS = `
 .ccity-wf[hidden],.ccity-wf-book[hidden],.ccity-wf-panel[hidden],.ccity-wf-fields[hidden],.ccity-wf-tip[hidden],.ccity-wf-cursor[hidden]{display:none}.ccity-wf h2{margin:0;font-size:15px}.ccity-wf h3,.ccity-wf h4,.ccity-wf-book label{display:block;margin:0 0 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf h4{margin-top:8px;font-size:10px}
 .ccity-wf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ccity-wf-meta{margin:2px 0 0;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity .ccity-wf .ccity-wf-x{padding:4px 8px}
+.ccity-wf-head-end{display:flex;align-items:center;gap:8px}.ccity-wf-gh{display:inline-flex;align-items:center;gap:6px;max-width:22ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 11px var(--mono,ui-monospace,monospace);color:var(--_cc-accent);text-decoration:none}.ccity-wf-gh:hover,.ccity-wf-gh:focus-visible{text-decoration:underline}.ccity-wf-gh[hidden]{display:none}.ccity-wf-gh .ccity-oct{flex:none;margin:0}
 .ccity-wf-tabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:-12px;padding:0 4px}
 .ccity .ccity-wf [role=tab]{display:inline-flex;align-items:center;gap:5px;padding:6px 8px 10px;border:2px solid #000;border-bottom:0;border-radius:6px 6px 0 0;background:var(--_wf-slot);color:var(--_cc-muted);box-shadow:inset 2px 2px 0 var(--_wf-hi);font:600 10.5px var(--mono,ui-monospace,monospace);cursor:pointer}
 .ccity .ccity-wf [role=tab][aria-selected=true]{position:relative;z-index:1;background:var(--_wf-well);color:var(--_cc-fg);padding-bottom:14px;margin-top:-4px}.ccity-wf [role=tab] .ccity-oct{margin:0;width:14px;height:14px}
@@ -5231,7 +5258,7 @@ const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
 const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
-const { resolveRef } = require("./refs.js");
+const { resolveRef, linkOf } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
@@ -5299,6 +5326,7 @@ function view(container, input, options = {}) {
   const table = profile => createEditor({
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
+    link: e => itemLink(e),
     onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
@@ -6096,20 +6124,28 @@ function view(container, input, options = {}) {
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
-    if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
+    const gh = links ? linkOf(model, e) : null;
+    if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
+    // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
+    const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
     tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
-      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
+      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+      ...(gh ? [h("small", { class: "ccity-tip-gh" }, `\u2197 ${short(where, 48)} \u00B7 ${selected === e.id ? "O" : "select, then O"} opens it on GitHub`)] : []));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
     const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
     tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
     tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
   }
+  // Every item leads back to GitHub: its own page, else the closest one (see linkOf).
+  function itemLink(e) {
+    const t = links && linkOf(model, e);
+    return t ? { ...t, hint: t.exact ? `Open ${e.ref || describe(e)} on GitHub (O)` : `Open ${t.title} on GitHub (O)` } : null;
+  }
   function linkTarget() {
     const e = selected && model.byId.get(selected);
     if (!links) return null;
-    if (e?.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), hint: `Open ${e.ref || describe(e)} on GitHub (O)` };
-    return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
+    return itemLink(e) || (model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null);
   }
   function refreshLink() {
     const t = linkTarget();
@@ -6118,9 +6154,9 @@ function view(container, input, options = {}) {
     ghLink.href = t.url; ghLink.textContent = `${t.text} \u2197`; ghLink.title = t.hint; ghLink.setAttribute("aria-label", t.hint);
   }
   function openSelected() {
-    const e = selected && model.byId.get(selected);
-    if (!links || !e?.url) return false;
-    win.open(e.url, "_blank", "noopener,noreferrer");
+    const t = selected && itemLink(model.byId.get(selected));
+    if (!t) return false;
+    win.open(t.url, "_blank", "noopener,noreferrer");
     return true;
   }
   function select(id, center = false) {
@@ -6405,7 +6441,7 @@ function view(container, input, options = {}) {
       // Escape first drops a block held on the cursor, then closes the dialog.
       if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const all = [...editor.el.querySelectorAll("a[href],button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }

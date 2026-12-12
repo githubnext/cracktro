@@ -167,8 +167,8 @@ const AGENT = {
 };
 
 /**
- * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
- *   onClose() }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from actions-table.js).
+ * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, link(entity) => { url, text, hint } or null
+ *   (the head's GitHub link, while the dialog hides the viewer's toolbar), onChange(entity), onOpen(entity), onDispatch(ok), onClose() }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from actions-table.js).
  * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env, profile = AGENT) {
@@ -188,6 +188,7 @@ function createEditor(env, profile = AGENT) {
   const heading = h("h2", { id: `ccity-wf-title-${n}` });
   const meta = h("p", { class: "ccity-wf-meta" });
   const closeButton = h("button", { type: "button", class: "ccity-wf-x", "data-act": "close", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
+  const github = h("a", { class: "ccity-wf-gh", target: "_blank", rel: "noopener noreferrer", hidden: true });
   const tabs = h("div", { class: "ccity-wf-tabs", role: "tablist", "aria-label": "Crafting stations" });
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
   const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
@@ -230,7 +231,7 @@ function createEditor(env, profile = AGENT) {
       : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
       : [h("div", { class: "ccity-wf-foot" }, copy), markdown]))]));
   const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind, hidden: true },
-    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), closeButton),
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), h("div", { class: "ccity-wf-head-end" }, github, closeButton)),
     tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status), tip, cursor);
 
   const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
@@ -400,6 +401,10 @@ function createEditor(env, profile = AGENT) {
     heading.textContent = e.label;
     meta.replaceChildren(...profile.meta(e, keyed));
     meta.title = profile.metaTitle?.(e) || "";
+    const gh = env.link?.(e);
+    github.hidden = !gh;
+    if (gh) { github.href = gh.url; github.title = gh.hint; github.setAttribute("aria-label", gh.hint); github.replaceChildren(octicon("globe", "currentColor"), `${gh.text} \u2197`); }
+    else github.removeAttribute("href");
     const s = profile.status(world, e.id), counts = profile.counts(spec, s, job);
     tabs.replaceChildren(...STATIONS.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
       "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },

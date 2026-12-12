@@ -216,6 +216,21 @@ test("GitHub references link entities back to GitHub and resolve to buildings", 
   for (const [ref, id] of [["#13", "p1"], ["octo-org/engine#12", "i1"], ["https://github.com/octo-org/docs/issues/7", "i2"],
     ["https://github.com/octo-org/engine/actions/runs/4242", "r1"], ["https://github.com/octo-org/engine", "branch"], ["p2", "p2"]]) assert.equal(C.resolveRef(m, ref)?.id, id, ref);
   assert.equal(C.resolveRef(m, "#99"), null);
+  // Every item leads back to GitHub: its own page, else the closest one.
+  const link = (model, id) => C.linkOf(model, model.byId.get(id));
+  assert.deepEqual(link(m, "p1"), { url: "https://github.com/octo-org/engine/pull/13", text: "#13", title: "#13", exact: true });
+  assert.equal(link(m, "branch").text, "release/1.x");
+  const titled = C.normalize({ ...linked(), features: [{ id: "f", title: 'Say "hi"' }], issues: [{ id: "i3", title: "Dark mode" }], pulls: [{ id: "p2", title: "Faster" }],
+    runs: [{ id: "r2", name: "CI" }], agents: [{ id: "a", name: "Triage", engine: "copilot" }], people: [{ id: "m", avatar: "mona" }], flows: [] });
+  const search = q => `https://github.com/search?type=issues&q=${encodeURIComponent(q)}`;
+  assert.deepEqual(link(titled, "i3"), { url: search('repo:octo-org/engine is:issue "Dark mode"'), text: "Search", title: "a search for \u201CDark mode\u201D in octo-org/engine", exact: false });
+  assert.equal(link(titled, "p2").url, search('repo:octo-org/engine is:pr "Faster"'));
+  assert.equal(link(titled, "f").url, search('repo:octo-org/engine "Say hi"'));
+  assert.equal(link(titled, "r2").url, "https://github.com/octo-org/engine/actions");
+  assert.equal(link(titled, "a").url, "https://github.com/octo-org/engine/actions");
+  assert.deepEqual(link(titled, "m"), { url: "https://github.com/octo-org/engine", text: "octo-org/engine", title: "octo-org/engine", exact: false });
+  assert.equal(link(C.normalize({ ...linked(), host: false }), "i3"), null);
+  assert.equal(link(C.normalize({ name: "Demo", issues: [{ id: "i" }] }), "i"), null);
   assert.equal(C.normalize({ ...linked(), host: "https://ghe.example.com/" }).byId.get("i1").url, "https://ghe.example.com/octo-org/engine/issues/12");
   assert.equal(C.normalize({ ...linked(), issues: [{ id: "i1", number: 12, url: "https://example.com/x" }], pulls: [], runs: [], flows: [], people: [] }).byId.get("i1").url, "https://example.com/x");
   assert.throws(() => C.normalize({ ...linked(), pulls: [{ id: "p1", number: 13, closes: "#99" }] }), /pull p1 closes references unknown issue #99/);

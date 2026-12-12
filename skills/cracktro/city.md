@@ -119,10 +119,19 @@ That covers `closes`, `for`, `visits`, flow ends, map pins, `select`, `focus`,
 `CracktroCity.parseRef(ref)` and `CracktroCity.resolveRef(model, ref)` expose
 the parser and resolver.
 
-The tooltip and building list show each item's reference. The toolbar links
-to the selected item on GitHub, or to the repository when nothing is selected,
-and `O` opens the selection in a new tab. Pass `links: false` to the viewer to
-hide the links.
+Every item leads back to GitHub. An item with a `url` opens its own page; the
+rest open the closest one: a GitHub search for the title (issues, pull requests
+and features without a `number`), the repository's Actions tab (runs and
+agentic workflows without one) or the repository (people).
+`CracktroCity.linkOf(model, entity)` returns `{ url, text, title, exact }`, or
+`null` without a linked repository.
+
+The tooltip and building list show each item's reference, and the tooltip ends
+with where the item leads on GitHub. The toolbar links to the selected item on
+GitHub, or to the repository when nothing is selected, and `O` opens the
+selection in a new tab. The crafting table hides the toolbar, so its header
+links the factory or run it edits. Pass `links: false` to the viewer to hide
+the links.
 
 Label synthetic data as synthetic, both in event text and on the slide. Feed
 real data from `gh` (issues, PRs, check runs and workflow runs). Keep people to
@@ -601,7 +610,7 @@ call `attach(world)` and then `active(true)`.
   [history playlist](#history-playlists) and returns a player;
   `CracktroCity.definePlaylist` validates one.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
-  `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`,
+  `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`, `linkOf`,
   `defineWorkflow`, `toMarkdown`, `defineActions`, `toYaml`, `toState`, `defineEconomy`, `sampleRun`,
   `defineSound`, `composeBar` and `cueEvents`.
   `CracktroCity.economy` holds the cost and value models and the defaults.
