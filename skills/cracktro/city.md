@@ -1002,7 +1002,10 @@ in Quake and Source:
 
 - **The server holds the truth.** It owns the world (game, NPCs, layout)
   and the repository state, stored as keyed rows. Each row carries the global
-  revision that last changed it. Deleted rows leave a tombstone.
+  revision that last changed it. Deleted rows leave a tombstone. Changes made
+  by the simulation (such as a workflow opening a pull request) join the same
+  revision stream before the next read, transaction or broadcast. Unchanged
+  rows keep their revisions, so unrelated edits can still commit.
 - **Clients send transactions.** A transaction is a list of ops applied
   atomically, in arrival order. A transaction that no longer applies to the
   current state is rejected whole: the server wins.
@@ -1059,6 +1062,13 @@ API:
 - `CracktroCity.createServer(data, game, { rate })` is the same server
   without a worker. An invalid `game` throws `INVALID_ARGUMENT`. It runs in Node: call `transact`, `step` and `flush`
   directly, or `start()` its loop and `serve(endpoint)` it.
+  `watch({ clientId }, send)` delivers an isolated full snapshot followed by
+  deltas. Use the returned handle's `ack(n)` to return credit and `close()`
+  to disconnect. If `send` throws, the server disconnects that watcher.
+  A manual `flush()` reports delivery errors after serving the other watchers;
+  the timer loop logs them and continues. The snapshot clock stays aligned to
+  `rate` even when a simulation step runs late, skipping missed broadcasts
+  rather than sending a burst.
   `CracktroCity.connect(endpoint, options)` connects a client to any endpoint:
   a `MessagePort`, a `Worker` or `{ post, listen }`.
 
