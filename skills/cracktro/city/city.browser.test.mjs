@@ -87,10 +87,34 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.ok(day.corner.every(v => v > 200), `daylight background is light (${day.corner})`);
     assert.ok(day.done > 300, "merged towers stay purple in the light theme");
 
+    const full = () => evaluate(`(b => ({ text: b.textContent, label: b.getAttribute("aria-label"), pressed: b.getAttribute("aria-pressed") }))(demoViewer.el.querySelector("button.ccity-full"))`);
+    assert.deepEqual(await full(), { text: "\u26F6", label: "Full screen (F)", pressed: "false" });
     await evaluate(`demoViewer.fullscreen(true)`);
     assert.equal(await evaluate(`demoViewer.isFullscreen()`), true);
+    assert.deepEqual(await full(), { text: "\u26F6", label: "Exit full screen (F or Escape)", pressed: "true" });
     await evaluate(`demoViewer.fullscreen(false)`);
     assert.equal(await evaluate(`demoViewer.isFullscreen()`), false);
+
+    // backdrop: the active slide's city moves to a window-sized layer before the deck's stage, under the slide's own
+    // content, and the stage lets pointer events through; leaving puts it back in the slide.
+    const backdrop = await evaluate(`(() => {
+      const stage = document.createElement("div"), section = document.createElement("section"), box = document.createElement("div");
+      stage.className = "stage"; section.className = "slide"; box.style.cssText = "width:400px;height:300px";
+      section.append(box); stage.append(section); document.body.append(stage);
+      const s = CracktroCity.slide({ id: "bd", data: citySim.snapshot(), embed: true, backdrop: true, renderer: "none" });
+      box.append(s.el); s.enter();
+      const layer = s.el.parentElement, r = s.el.getBoundingClientRect();
+      const on = { layer: layer.className, before: layer.nextElementSibling === stage, inSlide: box.contains(s.el), w: r.width === innerWidth, h: r.height === innerHeight,
+        pe: [stage.style.pointerEvents, section.style.pointerEvents], full: getComputedStyle(s.el.querySelector(".ccity-full")).display };
+      s.leave();
+      const off = { inSlide: box.contains(s.el), layers: document.querySelectorAll(".ccity-screen").length, pe: [stage.style.pointerEvents, section.style.pointerEvents] };
+      s.destroy(); stage.remove();
+      return { on, off };
+    })()`);
+    assert.deepEqual(backdrop, {
+      on: { layer: "ccity-screen", before: true, inSlide: false, w: true, h: true, pe: ["none", "none"], full: "none" },
+      off: { inSlide: true, layers: 0, pe: ["", ""] },
+    });
 
     const fallback = await evaluate(`(() => {
       const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
