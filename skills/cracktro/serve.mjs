@@ -6,7 +6,8 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
-import { PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
+import { ghLookup } from "./room/github.mjs";
+import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
 import createDebug from "./debug.mjs";
 
 const log = createDebug("cracktro:serve");
@@ -189,9 +190,11 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   try {
     const { cert, key, ...rest } = roomOptions;
     if (Boolean(cert) !== Boolean(key)) throw new Error("--room-cert and --room-key must be used together");
-    // The room server never touches the file system, so the TLS key pair is loaded here, once, before it starts.
+    // The room server never touches the file system, so the TLS key pair and the anonymous mascots are loaded here.
     const tls = cert ? { cert: await readFile(resolve(cwd, cert)), key: await readFile(resolve(cwd, key)) } : null;
-    live = await startRoom({ ...rest, tls });
+    const mascots = Object.fromEntries(await Promise.all(ANONYMOUS.map(async name =>
+      [name, await readFile(new URL(`./engine/assets/avatars/${name}.jpg`, import.meta.url))])));
+    live = await startRoom({ lookup: ghLookup(), mascots, ...rest, tls });
   } catch (error) {
     server.close();
     throw error;
