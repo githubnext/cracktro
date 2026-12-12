@@ -384,6 +384,10 @@ call `attach(world)` and then `active(true)`.
   puts the viewer back, so overviews, print and thumbnails keep the in-slide
   copy. Outside a deck stage it does nothing, and `slide.backdrop` reports
   whether the city is in the layer. The starter's `#feature-city` slide uses it.
+- While the crafting table is open, only the city and the table show: the
+  viewer hides its HUD, and the slide hides the deck's stage behind a backdrop
+  city, or the rest of the slide around an embedded one. Closing the table, or
+  leaving the slide, which closes it, restores them.
 - `inset: { top, bottom }`, or a function of the canvas's client rect that
   returns it, is the screen bands (CSS px) that your slide content covers.
   `fit()` frames the city between them; full screen ignores them.
@@ -404,6 +408,7 @@ call `attach(world)` and then `active(true)`.
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
   `renderer: "none"`, `select`, `focus`, `screen`, `inset`, `onSelect`, `links`,
   `editor: false` (no crafting table), `onWorkflow(agent, spec)`,
+  `onEditor(open)` (the crafting table opened or closed),
   `sound` (a [sound spec](#sound), or `false`), `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not both. `viewer.world` is the running game world. Pass `world` (a connected
   client, see [Server and clients](#server-and-clients)) with `data: null`
   instead of `game` or `map` to draw a replica; the viewer redraws on every

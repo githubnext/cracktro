@@ -3274,7 +3274,7 @@ const CSS = `
 .ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
-.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
+.ccity-crafting .ccity-hud,.ccity-crafting .ccity-foot{visibility:hidden}.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
 .ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}
 @media(max-width:640px){.ccity-head{max-width:100%}.ccity-bar{max-width:100%}.ccity-hud{flex-direction:column}.ccity-legend{display:none}}
@@ -3428,6 +3428,20 @@ function slide(options) {
     for (const [n, pe] of held) n.style.pointerEvents = pe;
     layer = mark = null; held = [];
   };
+  // While the crafting table is open everything but the city hides: the whole stage behind a backdrop city, or the
+  // rest of the slide around an embedded one. Visibility keeps the layout, so closing restores it unmoved.
+  let hidden = [];
+  const crafting = open => {
+    for (const [n, v] of hidden) n.style.visibility = v;
+    hidden = [];
+    if (!open) return;
+    let nodes = [];
+    if (layer) nodes = [layer.nextElementSibling].filter(n => n?.classList.contains("stage"));
+    else for (let n = el, top = el.closest(".slide"); n && n !== top && top?.contains(n); n = n.parentElement)
+      nodes.push(...[...n.parentElement.children].filter(c => c !== n));
+    hidden = nodes.map(n => [n, n.style.visibility]);
+    for (const [n] of hidden) n.style.visibility = "hidden";
+  };
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
@@ -3435,11 +3449,12 @@ function slide(options) {
     enter() {
       const moved = toBackdrop();
       if (viewer) { viewer.resume(); if (moved) viewer.fit(); }
-      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title });
+      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title,
+        onEditor: open => { crafting(open); options.onEditor?.(open); } });
       if (options.screen) viewer.fullscreen(true);
     },
-    leave() { viewer?.fullscreen(false); viewer?.cancel(); fromBackdrop(); },
-    destroy() { viewer?.destroy(); viewer = null; fromBackdrop(); },
+    leave() { viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); crafting(false); fromBackdrop(); },
+    destroy() { viewer?.destroy(); viewer = null; crafting(false); fromBackdrop(); },
   };
 }
 
@@ -3943,9 +3958,10 @@ function view(container, input, options = {}) {
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     onChange: e => { sync(); if (e) options.onWorkflow?.(e, e.workflow); },
-    onOpen: () => sound?.ui("editor"),
+    // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
+    onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
-    onClose: () => schedule(),
+    onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
   }) : null;
   const map = h("div", { class: "ccity-map" }, canvas, labels,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),

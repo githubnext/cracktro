@@ -109,14 +109,23 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const layer = s.el.parentElement, r = s.el.getBoundingClientRect();
       const on = { layer: layer.className, before: layer.nextElementSibling === stage, inSlide: box.contains(s.el), w: r.width === innerWidth, h: r.height === innerHeight,
         pe: [stage.style.pointerEvents, section.style.pointerEvents], full: getComputedStyle(s.el.querySelector(".ccity-full")).display };
+      // The open crafting table hides the slide's own content and the city HUD; closing it brings them back.
+      const hud = () => getComputedStyle(s.el.querySelector(".ccity-hud")).visibility;
+      const opened = s.viewer.editWorkflow("aw-docs");
+      on.craft = { opened, stage: getComputedStyle(stage).visibility, hud: hud() };
+      s.viewer.closeEditor();
+      on.closed = { stage: getComputedStyle(stage).visibility, hud: hud() };
+      s.viewer.editWorkflow("aw-docs");
       s.leave();
-      const off = { inSlide: box.contains(s.el), layers: document.querySelectorAll(".ccity-screen").length, pe: [stage.style.pointerEvents, section.style.pointerEvents] };
+      const off = { inSlide: box.contains(s.el), layers: document.querySelectorAll(".ccity-screen").length, pe: [stage.style.pointerEvents, section.style.pointerEvents],
+        stage: stage.style.visibility, editing: s.viewer.editing() };
       s.destroy(); stage.remove();
       return { on, off };
     })()`);
     assert.deepEqual(backdrop, {
-      on: { layer: "ccity-screen", before: true, inSlide: false, w: true, h: true, pe: ["none", "none"], full: "none" },
-      off: { inSlide: true, layers: 0, pe: ["", ""] },
+      on: { layer: "ccity-screen", before: true, inSlide: false, w: true, h: true, pe: ["none", "none"], full: "none",
+        craft: { opened: true, stage: "hidden", hud: "hidden" }, closed: { stage: "visible", hud: "visible" } },
+      off: { inSlide: true, layers: 0, pe: ["", ""], stage: "", editing: null },
     });
 
     const fallback = await evaluate(`(() => {
