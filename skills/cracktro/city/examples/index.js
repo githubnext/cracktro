@@ -42,6 +42,19 @@
     return run;
   };
 
+  function ready(pull) {
+    Object.assign(pull, { state: "open", checks: "pending", review: "pending" });
+    queueRun("CI", pull.id);
+    log(`${pull.id} is ready for review; CI queued`);
+  }
+  function merge(pull, by) {
+    pull.state = "merged";
+    const issue = sim.issues.find(i => i.id === pull.closes);
+    if (issue) issue.state = "closed";
+    queueRun("CI", "branch");
+    log(`${by} merged ${pull.id}${issue ? ` and closed ${issue.id}` : ""}`);
+  }
+
   const actions = [
     // Someone files an issue.
     () => open(sim.issues).length < 9 && (() => {
@@ -53,7 +66,7 @@
     () => {
       const agent = sim.agents.find(a => a.status !== "running" && a.id !== "aw-ci-doctor"), issue = open(sim.issues).find(i => !i.assignee);
       if (!agent || !issue) return false;
-      Object.assign(agent, { status: "running", for: issue.id, busy: 2 + Math.floor(random() * 3) });
+      Object.assign(agent, { status: "running", for: issue.id, busy: 2 + Math.floor(random() * 3), guidance: "" });
       issue.assignee = agent.engine;
       log(`${agent.name} (${agent.engine}) started on ${issue.id}`);
     },
@@ -66,7 +79,7 @@
       Object.assign(agent, { status: failed ? "failure" : "success" });
       if (failed) { log(`${agent.name} could not finish ${target}`); return; }
       if (target?.startsWith("issue-")) {
-        const pull = { id: id("pull-"), title: `Fix: ${sim.issues.find(i => i.id === target)?.title || target}`, state: "draft", size: 20 + Math.floor(random() * 600), checks: null, review: null, author: agent.engine, closes: target };
+        const pull = { id: id("pull-"), title: `Fix: ${agent.guidance || sim.issues.find(i => i.id === target)?.title || target}`, state: "draft", size: 20 + Math.floor(random() * 600), checks: null, review: null, author: agent.engine, closes: target };
         sim.pulls.push(pull);
         log(`${agent.name} opened draft ${pull.id}`);
       } else log(`${agent.name} pushed a fix to ${target}`);
@@ -83,9 +96,7 @@
     () => {
       const pull = sim.pulls.find(p => p.state === "draft");
       if (!pull) return false;
-      Object.assign(pull, { state: "open", checks: "pending", review: "pending" });
-      queueRun("CI", pull.id);
-      log(`${pull.id} is ready for review; CI queued`);
+      ready(pull);
     },
     // Actions runners pick up queued runs and finish running ones.
     () => {
@@ -113,11 +124,7 @@
       const pull = open(sim.pulls).find(p => p.state === "open" && p.checks === "success");
       if (!pull) return false;
       if (pull.review !== "approved") { pull.review = random() < 0.8 ? "approved" : "changes"; log(`Maintainer ${pull.review === "approved" ? "approved" : "requested changes on"} ${pull.id}`); if (pull.review === "changes") queueRun("CI", pull.id); return; }
-      pull.state = "merged";
-      const issue = sim.issues.find(i => i.id === pull.closes);
-      if (issue) issue.state = "closed";
-      queueRun("CI", "branch");
-      log(`Maintainer merged ${pull.id}${issue ? ` and closed ${issue.id}` : ""}`);
+      merge(pull, "Maintainer");
     },
   ];
 
@@ -250,6 +257,24 @@
           enter() {
             city.enter();
             if (real) return;
+            // Keep player actions in the demo's source of truth across its periodic snapshots.
+            if (!viewer) {
+              const world = city.viewer.world;
+              world.on("pull:ready", e => {
+                const pull = sim.pulls.find(p => p.id === e.id && p.state === "draft");
+                if (pull) ready(pull);
+              });
+              world.on("pull:merged", e => {
+                const pull = sim.pulls.find(p => p.id === e.id && p.state === "open");
+                if (pull) merge(pull, e.by);
+              });
+              world.on("comment:added", e => { if (e.text) log(`${e.by} on ${e.target}: ${e.text}`); });
+              world.on("agent:steered", e => {
+                const agent = sim.agents.find(a => a.id === e.id && a.status === "running");
+                if (agent) agent.guidance = e.text;
+                log(`${e.by} to ${e.id}: ${e.text}`);
+              });
+            }
             viewer = city.viewer;
             window.demoViewer = viewer;
             // The city opens in full screen; Escape (or F) returns to the slide with its theme and step controls.

@@ -4,10 +4,10 @@
 "use strict";
 
 const { fail, text, isObject, random } = require("./util.js");
-const { HALL } = require("./catalog.js");
+const { HALL, AVATARS } = require("./catalog.js");
 const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
-const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
+const { layout, routeBetween, doorOf, pathAt, lengthOf, roadAt } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
 const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
@@ -295,16 +295,16 @@ function createWorld(state, gameInput, options = {}) {
     resume(n, r);
   }
   function scriptName(person) { return person.script || game.cast.get(person.id) || game.defaultScript; }
-  function spawn(person) {
-    const name = scriptName(person), script = game.scripts.get(name);
+  function spawn(person, player = false) {
+    const name = player ? "idle" : scriptName(person), script = game.scripts.get(name);
     if (!script) fail(`person ${person.id} script "${name}" is not defined`);
     const hall = standAt(HALL);
     const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
       lot: HALL, seated: null, target: null, walking: false, speech: null, error: null, memory: {} };
-    const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
+    const r = { player, script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
     r.api = makeApi(n, r);
     npcs.set(n.id, n); runtime.set(n.id, r);
-    start(n, r);
+    if (!player) start(n, r);
     emit("npc:spawned", { id: n.id, script: name });
     return n;
   }
@@ -322,6 +322,7 @@ function createWorld(state, gameInput, options = {}) {
       try { fn(event); } catch (err) { record({ event: event.type, message: messageOf(err) }); }
     }
     for (const [id, r] of runtime) {
+      if (r.player) continue;
       const n = npcs.get(id), handler = r.script.on[event.type];
       if (handler) guard(n, r, () => handler(n, event, r.api));
       if (!r.waiters.length) continue;
@@ -356,6 +357,7 @@ function createWorld(state, gameInput, options = {}) {
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
     });
     for (const [id, r] of runtime) {
+      if (r.player) continue;
       const n = npcs.get(id);
       if (r.script.update) guard(n, r, () => r.script.update(n, r.api, dt));
       resume(n, r);
@@ -391,7 +393,10 @@ function createWorld(state, gameInput, options = {}) {
       if (changed.length) emit("entity:changed", { id: e.id, kind: e.kind, changed, previous: Object.fromEntries(changed.map(k => [k, old[k]])) });
     }
     for (const e of before.entities) if (!next.byId.has(e.id)) emit("entity:removed", { id: e.id, kind: e.kind });
-    for (const id of [...npcs.keys()]) if (next.byId.get(id)?.kind !== "person") despawn(id);
+    for (const [id, r] of runtime) {
+      // Room actors are transient. A deck update that introduces the same id always wins.
+      if (r.player ? next.byId.has(id) : next.byId.get(id)?.kind !== "person") despawn(id);
+    }
     for (const p of next.people) {
       const n = npcs.get(p.id);
       if (!n) { spawn(p); continue; }
@@ -399,13 +404,47 @@ function createWorld(state, gameInput, options = {}) {
       n.person = p;
       if (restart) { despawn(p.id); spawn(p); continue; }
       const r = runtime.get(p.id);
-      if (r.walk && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
+      if (r.walk?.target && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
       if (n.lot && !plan.lots.has(n.lot)) n.lot = null;
       // A seated NPC moves with its tile when the layout changes, and stands up when the tile is gone.
       const seat = n.seated && plan.lots.get(n.seated);
       if (seat) { n.x = n.px = seat.x; n.z = n.pz = seat.z; } else n.seated = null;
     }
     return world;
+  }
+
+  function createPlayer(participant) {
+    const id = `room:${participant.id}`;
+    if (options.live || model.byId.has(id) || runtime.has(id)) return null;
+    const { login, anonymous } = participant;
+    const avatar = anonymous ? login : "github";
+    const photo = anonymous ? null : participant.avatar;
+    if (anonymous ? !AVATARS.includes(login) : typeof photo !== "string" || !photo.startsWith("https://avatars.githubusercontent.com/")) return null;
+    const label = anonymous ? `${login} (${participant.id})` : `@${login}`;
+    const n = spawn({ id, kind: "person", avatar, photo, label, visits: [] }, true);
+    const r = runtime.get(id);
+    const handle = {
+      id,
+      get active() { return runtime.get(id) === r; },
+      walk(x, z) {
+        const b = plan.bounds;
+        if (!handle.active || !Number.isFinite(x) || !Number.isFinite(z) ||
+            x < roadAt(b.minBx) || x > roadAt(b.maxBx + 1) || z < roadAt(b.minBz) || z > roadAt(b.maxBz + 1)) return false;
+        endWalk(n, r, false);
+        n.seated = n.lot = null;
+        const path = [{ x: n.x, z: n.z }];
+        if (x !== n.x) path.push({ x, z: n.z });
+        if (z !== n.z) path.push({ x, z });
+        if (path.length > 1) {
+          r.walk = { path, length: lengthOf(path), d: 0, target: null, job: {} };
+          n.walking = true;
+        }
+        return true;
+      },
+      say: line => { if (handle.active) r.api.say(line); },
+      release() { if (handle.active) despawn(id); },
+    };
+    return handle;
   }
 
   const world = {
@@ -423,7 +462,7 @@ function createWorld(state, gameInput, options = {}) {
     resolve,
     random: () => rng(),
     step() { step(); return world; },
-    advance, update, on, emit,
+    advance, update, on, emit, createPlayer,
     dispatch: (id, target) => workflows.dispatch(id, target),
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
@@ -438,6 +477,8 @@ function createWorld(state, gameInput, options = {}) {
     merge: (id, by) => workflows.merge(id, by),
     upgrade: (id, by) => workflows.upgrade(id, by),
     markReady: (id, by) => workflows.markReady(id, by),
+    comment: (id, body, by) => workflows.comment(id, body, by),
+    steer: (id, body, by) => workflows.steer(id, body, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
@@ -446,7 +487,8 @@ function createWorld(state, gameInput, options = {}) {
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
-  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy, replicated: options.replicated,
+  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
+    npc: world.npc, replicated: options.replicated,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);
