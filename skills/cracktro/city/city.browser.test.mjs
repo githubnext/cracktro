@@ -144,6 +144,40 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.equal(linked.pull.href, "https://github.com/octo-org/linked/pull/13");
     assert.equal(linked.pull.text, "#13 \u2197");
     assert.deepEqual(linked.opened, [["https://github.com/octo-org/linked/pull/13", "_blank", "noopener,noreferrer"]]);
+
+    // A server in a Web Worker: one client's replica drives a viewer, another client's transaction reaches it.
+    const networked = await evaluate(`(async () => {
+      const until = async ok => { for (let i = 0; i < 400 && !ok(); i++) await new Promise(r => setTimeout(r, 10)); return ok(); };
+      const server = CracktroCity.spawn({ data: { name: "octo-org/net", issues: [{ id: "i1" }], people: [{ id: "m", avatar: "mona", visits: ["i1", "branch"] }] },
+        game: { game: "stroll", cast: { m: "patrol" } } });
+      const a = server.connect({ id: "a" }), b = server.connect({ id: "b" });
+      await Promise.all([server.ready, a.ready, b.ready]);
+      const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
+      const v = CracktroCity.view(div, null, { world: a, renderer: "none" });
+      const before = v.stats().entities;
+      await b.transact([{ op: "put", key: "pulls/p1", value: { state: "open", size: 40 } }]);
+      const seen = await until(() => v.model.byId.has("p1") && a.pending === 0);
+      const at = a.npc("m"), from = [at.x, at.z], moved = await until(() => (a.advance(), a.npc("m").x !== from[0] || a.npc("m").z !== from[1]));
+      const out = { before, after: v.stats().entities, seen, moved, game: a.game, script: a.npc("m").script, listed: !!v.el.querySelector('.ccity-sr [data-id="p1"]') };
+      v.destroy(); div.remove(); server.terminate();
+      const early = CracktroCity.spawn({ data: { name: "octo-org/early" } });
+      early.terminate();
+      out.early = await early.ready.then(() => "ready", e => e.status);
+      // Game code is never accepted: not functions, not script URLs, not compiled games.
+      out.refused = [() => ({}), "game.js", CracktroCity.defineGame("town")].map(game => { try { CracktroCity.spawn({ data: {}, game }).terminate(); return "spawned"; } catch (e) { return e.status; } });
+      // A game file loaded with <script src> registers a new game; the worker loads the same file to run it.
+      try { CracktroCity.registerGame("inline", { defaultScript: "idle" }); out.inline = "registered"; } catch (e) { out.inline = /game file/.test(e.message) ? "refused" : e.message; }
+      await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "game.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+      const g = CracktroCity.spawn({ data: { name: "octo-org/standup", pulls: [{ id: "p1", state: "open" }], people: [{ id: "m", avatar: "mona" }] }, game: "standup" });
+      const c = g.connect({ id: "c" });
+      await Promise.all([g.ready, c.ready]);
+      for (let i = 0; i < 1500 && !c.npc("m")?.speech; i++) { c.advance(); await new Promise(r => setTimeout(r, 10)); }
+      Object.assign(out, { fileGame: c.game, script: [out.script, c.npc("m").script], said: c.npc("m").speech?.text });
+      g.terminate();
+      return out;
+    })()`);
+    assert.deepEqual(networked, { before: 2, after: 3, seen: true, moved: true, game: "stroll", script: ["patrol", "attendee"], listed: true, early: "CANCELLED", refused: ["INVALID_ARGUMENT", "INVALID_ARGUMENT", "INVALID_ARGUMENT"],
+      inline: "refused", fileGame: "standup", said: "1 open pull request" });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

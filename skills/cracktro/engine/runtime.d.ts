@@ -1376,7 +1376,7 @@ declare namespace CracktroDeck {
     readonly presenter: boolean;
     /** Helpers for drawing agentic workflows: engines, Octicons and flow nodes (agents, people, outputs, wires). */
     readonly aw: AW;
-    /** The deck's fuzzy matcher, shared by the slide search and the graph viewer's node search. Both functions are self-contained so they can be stringified into a worker. */
+    /** The deck's fuzzy matcher, shared by the slide search and the graph viewer's node search. engine/graph.js keeps an identical copy for its search worker. */
     readonly fuzzy: Readonly<{
       /** Tightest window `[start, end)` of `text` holding the characters of `term` in order (at most 1.5× the term's length), or `null`. */
       bounds(text: string, term: string): [number, number] | null;
@@ -1791,8 +1791,8 @@ declare namespace CracktroDeck.Sim {
   interface CreateOptions {
     name?: string;
     slide?: string;
-    /** Simulator script URL (loaded with importScripts) or a self-contained function `(CracktroSim) => void`. */
-    model?: string | ((sim: API) => void);
+    /** URL of a same-origin `.js` model file, loaded in the worker with importScripts. Functions and blob:, data: or cross-origin URLs are refused. */
+    model?: string;
     /** Custom worker factory (CSP-restricted pages, tests); still a worker, never the main thread. */
     worker?: () => any;
     config?: any;

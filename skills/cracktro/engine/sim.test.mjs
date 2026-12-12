@@ -6,6 +6,7 @@ import { CracktroSim, nodeWorker } from "../sim.mjs";
 
 const here = (/** @type {string} */ p) => fileURLToPath(new URL(p, import.meta.url));
 const QUEUE = here("../sim/work-queue.js"), HANDSHAKE = here("../sim/handshake.js"), PI = here("../sim/monte-carlo.js");
+const fixture = (/** @type {string} */ name) => here(`../sim/fixtures/${name}.js`);
 const sleep = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
 const until = async (/** @type {() => any} */ fn, ms = 3000) => {
   const end = Date.now() + ms;
@@ -21,6 +22,37 @@ const tracked = (/** @type {any} */ model) => {
   return { spawned, worker: () => { const w = make(); spawned.push(w); return w; } };
 };
 const allExited = (/** @type {any[]} */ ws) => until(() => ws.every(w => w.exited));
+
+test("simulators run only from model files: function models, foreign URLs and code frames are refused", () => {
+  const invalid = (/** @type {any} */ e) => e.codeName === "INVALID_ARGUMENT";
+  assert.throws(() => CracktroSim.create({ name: "inline", model: () => {} }), invalid);
+  assert.throws(() => nodeWorker(/** @type {any} */ (() => {})), /inline function models are refused/);
+  assert.throws(() => nodeWorker("sim/work-queue.mjs"), /needs a \.js file/);
+  const { modelFile, workerBoot } = CracktroSim._internal;
+  const base = "https://deck.example/engine/sim.js";
+  assert.equal(modelFile("../deck/queue.js?v=2", base), "https://deck.example/deck/queue.js?v=2");
+  for (const bad of ["https://evil.example/q.js", "data:text/javascript,1", "blob:https://deck.example/1", "../deck/q.html", "javascript:1"])
+    assert.throws(() => modelFile(bad, base), invalid, bad);
+  // The worker side imports nothing until its first frame names a same-origin .js file.
+  const boot = (/** @type {any} */ data) => {
+    const posted = /** @type {string[]} */ ([]), imported = /** @type {string[]} */ ([]);
+    /** @type {any} */
+    let on = null;
+    workerBoot({
+      location: { href: base }, postMessage: (/** @type {string} */ m) => posted.push(m), importScripts: (/** @type {string} */ f) => imported.push(f),
+      addEventListener: (/** @type {string} */ _t, /** @type {any} */ fn) => { on = fn; }, removeEventListener: () => { on = null; },
+    });
+    on({ data });
+    return { posted, imported, listening: !!on };
+  };
+  const frame = (/** @type {any} */ m) => JSON.stringify({ cs: 1, ...m });
+  assert.deepEqual(boot(frame({ k: "load", file: "https://deck.example/sim/q.js" })), { posted: [], imported: ["https://deck.example/sim/q.js"], listening: false });
+  for (const data of [frame({ k: "load", file: "https://evil.example/q.js" }), frame({ k: "call", id: 1 }), "importScripts('x.js')"]) {
+    const r = boot(data);
+    assert.deepEqual(r.imported, [], data);
+    assert.match(r.posted[0], /"k":"fatal"/);
+  }
+});
 
 test("sim.proto is the generated contract", () => {
   const proto = readFileSync(here("sim.proto"), "utf8");
@@ -166,24 +198,7 @@ test("commands are journaled so a backward seek replays them deterministically",
 });
 
 /** A deterministic counter with a rate input, a mode choice and a one-shot "kick" trigger. */
-const INPUTS = (/** @type {any} */ Sim) => Sim.simulator({
-  service: "t.v1.Inputs", capabilities: { deterministic: true, replay: true, backwardSeek: true },
-  types: { State: { total: [1, "double"], rate: [2, "double"], kicks: [3, "uint32"] },
-    Input: { rate: [1, "double"], on: [2, "bool"], mode: [3, "Mode"], kick: [4, "uint32"] } },
-  enums: { Mode: ["SLOW", "FAST"] },
-  state: "State", input: "Input",
-  inputs: { rate: { label: "Rate", min: 0, max: 10, default: 2, unit: "/s", control: "knob" }, on: { label: "On", default: true },
-    mode: { label: "Mode" }, kick: { label: "Kick", trigger: true, min: 1, max: 100, default: 5 } },
-  init: () => ({ total: 0, rate: 0, on: false, kicks: 0, applies: 0 }),
-  onInput(/** @type {any} */ s, /** @type {any} */ v) {
-    s.applies++;
-    if (v.rate !== undefined) s.rate = v.rate;
-    if (v.on !== undefined) s.on = v.on;
-    if (v.kick) { s.total += v.kick; s.kicks++; }
-  },
-  step(/** @type {any} */ s) { if (s.on) s.total += s.rate; },
-  publicState: (/** @type {any} */ s) => ({ total: s.total, rate: s.rate, kicks: s.kicks }),
-});
+const INPUTS = fixture("inputs");
 
 test("Input: declared widgets, typed and range-checked values, defaults, triggers and replay", async () => {
   const sim = CracktroSim.create({ name: "inputs", worker: nodeWorker(INPUTS) });
@@ -279,10 +294,7 @@ test("Cancel stops a long cooperative computation promptly; Seek afterwards is r
 });
 
 test("Start advances a fixed-step clock at speed 1 even when dt is longer than one tick", async () => {
-  const sim = CracktroSim.create({ name: "slowclock", worker: nodeWorker((/** @type {any} */ Sim) => Sim.simulator({
-    service: "test.v1.Tick", model: "fixed-step", dt: 0.1, speed: 1, types: { S: { n: [1, "uint32"] } }, state: "S",
-    init: () => ({ n: 0 }), step(/** @type {any} */ s) { s.n++; }, publicState: (/** @type {any} */ s) => s,
-  })) });
+  const sim = CracktroSim.create({ name: "slowclock", worker: nodeWorker(fixture("tick")) });
   await sim.ready;
   try {
     await sim.start();
@@ -291,12 +303,7 @@ test("Start advances a fixed-step clock at speed 1 even when dt is longer than o
 });
 
 test("an unresponsive worker is terminated after the bounded close deadline", async () => {
-  const t = tracked((/** @type {any} */ Sim) => Sim.simulator({
-    service: "test.v1.Spin", types: { S: {} }, state: "S", speed: 1000,
-    init: () => ({}),
-    step() { const end = Date.now() + 60_000; while (Date.now() < end); },
-    publicState: () => ({}),
-  }));
+  const t = tracked(fixture("spin"));
   const sim = CracktroSim.create({ name: "spin", worker: t.worker, closeTimeout: 100 });
   await sim.ready;
   sim.start().catch(() => {});
@@ -313,23 +320,7 @@ test("an unresponsive worker is terminated after the bounded close deadline", as
 test("deadlines and structured errors propagate to the caller", async () => {
   const sim = CracktroSim.create({
     name: "errors",
-    worker: nodeWorker((/** @type {any} */ Sim) => Sim.simulator({
-      service: "test.v1.Errors", types: { S: {}, Empty: {}, Wait: { ms: [1, "uint32"] } }, state: "S",
-      init: () => ({}), step() {}, publicState: () => ({}),
-      commands: {
-        Refuse: { request: "Empty", response: "Empty", handle() { throw new Sim.SimError(Sim.Code.FAILED_PRECONDITION, "not now", { why: "test" }); } },
-        Crash: { request: "Empty", response: "Empty", handle() { throw new TypeError("boom"); } },
-        Slow: {
-          request: "Wait", response: "Empty",
-          async handle(_s, req, ctx) {
-            const end = Date.now() + req.ms;
-            while (Date.now() < end) { ctx.token.throwIfCancelled(); await ctx.yield(); }
-            return {};
-          },
-        },
-        Lie: { request: "Empty", response: "Wait", handle: () => ({ ms: "soon" }) },
-      },
-    })),
+    worker: nodeWorker(fixture("errors")),
   });
   await sim.ready;
   await assert.rejects(sim.commands.Refuse(), (/** @type {any} */ e) => e.codeName === "FAILED_PRECONDITION" && e.message === "not now");
@@ -346,11 +337,7 @@ test("deadlines and structured errors propagate to the caller", async () => {
 });
 
 test("backpressure coalesces snapshots for a slow consumer and keeps queues bounded", async () => {
-  const model = (/** @type {any} */ Sim) => Sim.simulator({
-    service: "test.v1.Counter", types: { S: { n: [1, "uint32"], pad: [2, "double", "repeated"] } }, state: "S",
-    publishHz: 1000, speed: 1e6,
-    init: () => ({ n: 0 }), step(s) { s.n++; }, publicState: s => ({ n: s.n, pad: new Array(64).fill(s.n) }),
-  });
+  const model = fixture("counter");
   const fast = CracktroSim.create({ name: "coalesce", worker: nodeWorker(model) });
   const queued = CracktroSim.create({ name: "queue", worker: nodeWorker(model), delivery: { mode: "queue", window: 1, maxQueue: 4 } });
   await Promise.all([fast.ready, queued.ready]);
@@ -372,10 +359,7 @@ test("a failing worker is isolated from the other simulators", async () => {
   const errors = /** @type {any[]} */ ([]);
   const bad = CracktroSim.create({
     name: "bad", slide: "iso", onError: e => errors.push(e),
-    worker: nodeWorker((/** @type {any} */ Sim) => Sim.simulator({
-      service: "test.v1.Bad", types: { S: {} }, state: "S",
-      init: () => ({}), step() { setTimeout(() => { throw new Error("kaboom"); }); }, publicState: () => ({}),
-    })),
+    worker: nodeWorker(fixture("kaboom")),
   });
   const good = CracktroSim.create({ name: "good", slide: "iso", worker: nodeWorker(QUEUE), seed: 2 });
   await Promise.all([bad.ready, good.ready]);

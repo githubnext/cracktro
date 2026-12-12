@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { CracktroSim, nodeWorker } from "../../sim.mjs";
 
@@ -14,7 +15,9 @@ function starterModel() {
     CracktroDeck: { slide(value) { slide = value; } },
     CracktroSim: { attach(value, options) { config = options; return value; } },
   };
-  runInNewContext(readFileSync(new URL("./feature-simulation.js", import.meta.url), "utf8"), { window });
+  // A scaffolded deck keeps slides in deck/ beside the engine's assets/; point currentScript there.
+  const src = new URL("../../engine/deck/feature-simulation.js", import.meta.url).href;
+  runInNewContext(readFileSync(new URL("./feature-simulation.js", import.meta.url), "utf8"), { window, document: { currentScript: { src } }, URL });
   slide.build({
     h: element,
     s: element,
@@ -23,7 +26,7 @@ function starterModel() {
     at: (_step, value) => value,
     steps: () => ({ steps: [], enter() {}, onNext() {}, onPrev() {} }),
   });
-  return { model: config.sims.queue.model, config: config.sims.queue.config };
+  return { model: fileURLToPath(config.sims.queue.model), config: config.sims.queue.config };
 }
 
 const until = async predicate => {

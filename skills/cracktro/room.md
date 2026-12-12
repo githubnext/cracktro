@@ -133,6 +133,7 @@ current slide while the dialog is open.
 | `on(fn)` | Calls `fn(state, status)` now and on every update; returns an unsubscribe function |
 | `command(body)` | Sends a presenter command and resolves to the new state |
 | `openJoin()`, `closeJoin()`, `joinOpen()` | Open, close or query the join dialog |
+| `pipe(channel, handlers)` | Own a pipe channel in this window; returns `{ send(to, frame), close() }` (see [Pipe](#pipe)) |
 
 The presenter view has this shape:
 
@@ -151,6 +152,50 @@ Commands are idempotent, so both windows can send the same one:
 | `open` / `close` / `clear` | `id` | Open voting, close it, or stop showing the poll; ignored unless `id` is the current poll |
 | `rotate` | | Issue a new join key and code, and resume typed codes if they were paused |
 | `kick` | `participant` | Remove a participant and issue a new join key and code, so the removed phone can't join again |
+
+## Pipe
+
+The pipe lets deck code, such as a game server, exchange messages with phones
+over the connections the room already holds open: the presenter's event stream
+and each participant's `/api/events` stream. It relays opaque string frames on
+named channels and never reads them, so any protocol can ride on it. The
+[city engine](city.md#server-and-clients) uses it to serve participants from
+the presenter window.
+
+```js
+const link = CracktroRoom.pipe("city", {
+  message(from, frame) {},   // a participant sent a frame; from is its participant id
+  leave(from) {},            // that participant's link is gone (it left, was removed or frames were lost)
+  reset() {},                // every link is gone (the presenter stream reconnected)
+  error(err) {},             // the channel was refused (another window owns it, or the token was rejected)
+});
+link.send("p1", "hello");    // false once the pipe is closed
+link.close();
+```
+
+- **Channels.** A channel name is 1-32 lowercase letters, digits, `_`, `.` or
+  `-`, starting with a letter. One presenter window owns a channel: a second
+  window that asks for it gets `error`. A stream subscribes to at most 4
+  channels.
+- **Presenter side.** `CracktroRoom.pipe` reopens the presenter stream as
+  `GET events?pipe=<channels>`, which claims the channels. Frames to phones go
+  in batches to `POST pipe` with `{ ch, messages: [[participantId, frame], …] }`,
+  one request in flight per channel, which keeps them in order. The reply
+  lists recipients with no stream on the channel as `gone`.
+- **Participant side.** A phone or custom client opens
+  `GET /api/events?pipe=<channels>` and receives `event: pipe` messages
+  `{ ch, data: [frames] }`, or `{ ch, closed: true }` when the owner goes away.
+  It sends with `POST /api/send` and `{ ch, data: [frames] }` (1-64 strings,
+  at most 16 KiB), which needs its own stream on that channel and an owner.
+  The owner receives `{ ch, from, data }`, then `{ ch, from, closed: true }`
+  once the participant has no stream on the channel (it closed, or the
+  participant left or was kicked).
+- **Limits.** Participant sends are rate limited (a burst of 40, then 20/s per
+  participant, and 500/s across the room). A presenter `pipe` body is at most
+  1 MiB. A participant stream that falls more than 256 KiB behind is closed,
+  so keep frames well under that.
+- **Compatibility.** Streams without `?pipe=` never see `event: pipe`
+  messages, and the phone page ignores event types it does not know.
 
 ## Security model
 
@@ -217,6 +262,11 @@ Commands are idempotent, so both windows can send the same one:
   - Request bodies, header counts, stream counts and the poll history are
     capped.
   - Unknown `Host` headers get 421; cross-origin POSTs are rejected.
+- **Pipe.** The room only relays frames and never parses them. The owner sees
+  each frame with the sender's authenticated participant id, so the receiving
+  code must treat frames as untrusted participant input and act on that id,
+  not on ids inside the frames. Participants reach only the owner, never each
+  other, and the owner can send only to participants.
 - **Headers.** Every response sends a strict CSP (`default-src 'none'`, with
   scripts and styles only from the same origin, `connect-src` adding only
   `https://api.github.com` and `img-src` only
@@ -244,12 +294,15 @@ The browser test serves `room/examples/` with `--room` and checks:
   text with their avatars;
 - deck keys stay with the dialog;
 - the open state syncs between windows;
-- **New join code** revokes the old key and code.
+- **New join code** revokes the old key and code;
+- a city server in the presenter page's Web Worker serves participants over
+  the pipe: replicas converge, a participant can't act as another, and a
+  participant who leaves can reconnect.
 
 `room.test.mjs` also checks code normalization, the wrong-guess budget
 (automatic rotation, the pause and resuming on **New join code**) and the
 token-free status endpoint. It also checks GitHub usernames (resolved by the
 phone or by the lookup, organizations and unknown users refused, duplicates
 refused before any lookup), anonymous `mona` and `ducky` joins (never looked
-up, any number of times, mascot served to phones), that a kicked phone can't join again, and that `room/server.mjs` and everything it imports never touch the
+up, any number of times, mascot served to phones), that a kicked phone can't join again, the pipe's channel ownership, relay and leave notices, and that `room/server.mjs` and everything it imports never touch the
 file system.

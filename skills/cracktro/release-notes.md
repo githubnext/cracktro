@@ -26,6 +26,90 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Simulator models must be files; inline function models are refused
+
+**What broke and who is affected:** `CracktroSim.create` and `CracktroSim.attach`
+no longer accept a function as `model` (`model: Sim => Sim.simulator({ ... })`).
+They fail with `INVALID_ARGUMENT: inline function models are refused`. A model
+URL must also be a same-origin `.js` file, so `blob:`, `data:` and
+cross-origin URLs fail the same way. The sim and graph workers are now started
+from `sim.js` and `graph.js` themselves, never from a Blob, so a deck can serve
+`worker-src 'self'`. In Node, `nodeWorker` accepts only a `.js` path or
+`file:` URL. The starter's `#feature-simulation` slide now loads
+`assets/sim/review-queue.js`, a new engine file that the scaffold copies.
+`CracktroGraph.workerSource` is gone, and `CracktroGraph.nodeSearch(nodes)`
+ignores a second `fuzzy` argument. This affects any slide that passed an
+inline model. Find usages with
+`grep -rnE "model: *\(?[A-Za-z_]*\)? *=>|model: *function" deck deck.js`.
+
+**How to migrate:** move each inline model into its own file in the deck
+folder. The file calls `CracktroSim.simulator` directly and keeps its helpers
+inside the file. Then pass the file's URL. For a slide in `deck/<id>.js`:
+
+```js
+// Before, in deck/queue.js
+sims: { q: { model: Sim => Sim.simulator({ service: "my.v1.Queue", ... }) } }
+
+// After: assets/sim/queue.js
+/* global CracktroSim */
+CracktroSim.simulator({ service: "my.v1.Queue", ... });
+
+// After, in deck/queue.js: resolve the file while the slide script runs
+const MODEL = new URL("../assets/sim/queue.js", document.currentScript.src).href;
+sims: { q: { model: MODEL } }
+```
+
+Capture `document.currentScript` at the slide file's top level, inside an IIFE,
+because it is null later in `build` or `enter`. Rerun the scaffold to copy
+`assets/sim/review-queue.js` for a deck that keeps the starter's
+`#feature-simulation` slide. In Node tests, replace `nodeWorker(fn)` with
+`nodeWorker("path/to/model.js")`.
+
+**How to verify:** the grep above prints nothing, and
+`node <skill-dir>/verify/smoke.mjs <deck-url>` exits 0. Each simulation slide
+reaches its ready state in a browser with the console clear of
+`INVALID_ARGUMENT`.
+
+### City game code moves from game options into game files
+
+**What broke and who is affected:** `CracktroCity.defineGame`, `createWorld`,
+`view` and `slide` no longer take code in game options. The `scripts` option
+(custom generator or hooks NPC scripts) and the `systems` option now throw
+`game.scripts is not supported: Cracktro never runs game code from options`,
+and so do functions and unknown options. Game code now lives only in a game
+file, a deck source file loaded with `<script src>` that calls
+`CracktroCity.registerGame`. This affects city slides that defined their own
+scripts or systems inline. Find usages with
+`grep -rnE "defineGame|scripts:|systems:" deck deck.js index.html`.
+
+**How to migrate:** if a built-in game and built-in scripts cover the behavior,
+pick them by name. The games are `town` (everyone patrols, the default),
+`stroll` (everyone wanders) and `greet` (patrol and say hi on a `wave` event).
+The scripts are `patrol`, `wander`, `idle`, `reviewer` (visits open pull
+requests and gives a verdict from their checks) and `greeter`. Otherwise move
+`scripts` and `systems` into a game file, give the game an id, load the file
+after `engine/city.js` and pass the id as `game`. Keep `seed`, `step`,
+`speed`, `cast`, `defaultScript` and `map` in either place:
+
+```js
+// before, in deck/city.js
+const game = CracktroCity.defineGame({ cast: { mona: "lead" }, scripts: { *lead(npc, api) { … } } });
+CracktroCity.slide({ id: "city", data, game });
+
+// after, in deck/city-game.js, loaded with <script src="deck/city-game.js"> after engine/city.js
+CracktroCity.registerGame("lead", { cast: { mona: "lead" }, scripts: { *lead(npc, api) { … } } });
+// and in deck/city.js
+CracktroCity.slide({ id: "city", data, game: "lead" });
+```
+
+Call `registerGame` at the top level of the file, not from an inline script,
+a timer or the console. Rerun the scaffold to copy the new `engine/city.js`.
+
+**How to verify:** the grep above finds no `scripts:` or `systems:` in
+`defineGame`, `slide` or `view` options. `CracktroCity.games` in the browser
+console includes your game id, and the city slide loads with no
+`CracktroCity:` error.
+
 ## v0.3.2
 
 ### Scaffold copies optional engine modules only when the deck uses them

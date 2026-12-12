@@ -41,7 +41,7 @@ a message that names the field.
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url }],
   people: [{ id, avatar: "mona" | "ducky", label, visits: [entityId, …],
-            script }],                    // optional NPC script name, see "NPC scripts"
+            script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
   events: [{ text, time }],               // the advisor ticker, oldest first
 }
@@ -111,14 +111,18 @@ real people's pictures in the city.
 
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
   `renderer: "none"`, `select`, `focus`, `screen`, `inset`, `onSelect`, `links`,
-  `game` and `map`. Pass a map either inside `game` or as `map`, not both.
-  `viewer.world` is the running game world.
-- `CracktroCity.slide` accepts `game` and `map` as well and passes them to the
-  viewer.
+  `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not
+  both. `viewer.world` is the running game world. Pass `world` (a connected
+  client, see [Server and clients](#server-and-clients)) with `data: null`
+  instead of `game` or `map` to draw a replica; the viewer redraws on every
+  `model:changed`.
+- `CracktroCity.slide` accepts `game`, `map` and `world` as well and passes
+  them to the viewer. Give it either `data` or `world`.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
   `defineMap`, `defineGame`, `createWorld`, `parseRef` and `resolveRef`.
-  `CracktroCity.scripts` lists the
-  built-in script names.
+  `CracktroCity.games` lists the defined game ids, `registerGame` adds one
+  from a [game file](#game-files), and
+  `CracktroCity.scripts` lists the built-in script names.
 
 Keyboard, once the map has focus:
 
@@ -162,8 +166,8 @@ follows common sim-game patterns:
   - `npc:arrived`, with `{ id, lot }`
   - `npc:said`
   - `npc:error`
-- **Systems.** `game.systems` is a list of `(world, dt)` functions run on every
-  step, before scripts.
+- **Systems.** A game can carry systems, `(world, dt)` functions run on every
+  step, before scripts (see [Game files](#game-files)).
 - **Data-driven content.** Maps are ASCII grids. Building kinds are prefabs in
   the renderer's registry (`engine/city/render/buildings.js`), with a static
   structure and per-frame effects.
@@ -232,56 +236,116 @@ pinned, use the normal layout. No other building may use a pinned block, and a
 pin whose item is missing leaves its block empty. Pin characters cannot reuse
 legend tiles.
 
-## NPC scripts
+## Games and NPC scripts
 
-Each person is an NPC driven by a JavaScript script. A person runs, in order of
+A game is chosen by id. It is either built in or registered by a
+[game file](#game-files) that the deck loads. Game options are data only:
+Cracktro never runs code from options, repository data, clients or room
+participants, and never from strings, `eval`, Blob or `data:` scripts. A game
+is either an id or an object of data options:
+
+| Option | Meaning |
+| --- | --- |
+| `game` | Game id, from `CracktroCity.games` (default `"town"`) |
+| `seed` | Seed for all randomness (default: the repository name) |
+| `step` | Simulation step in seconds, from 1/240 to 0.25 (default 1/30) |
+| `speed` | NPC walking speed in cells per second (default 0.8) |
+| `cast` | Person id to script name |
+| `defaultScript` | Script for everyone else (default: the game's) |
+| `map` | A [map](#maps) |
+
+The built-in games are:
+
+- `town`: everyone patrols. This is the default.
+- `stroll`: everyone wanders.
+- `greet`: everyone patrols and says hi to the client that emits a `wave`
+  event.
+
+Each person is an NPC driven by a script. A person runs, in order of
 precedence:
 
 1. `person.script` from the data.
 2. `game.cast[person.id]`.
-3. `game.defaultScript`, which defaults to `"patrol"`.
+3. `game.defaultScript`, which defaults to the game's script.
 
 Use `cast` when the data comes from `gh` and should stay free of behavior.
 
-The built-in scripts are:
+The built-in scripts, available in every game, are:
 
 - `patrol`: loop through `visits`, starting from the town hall.
 - `wander`: stroll between random buildings.
 - `idle`: stand at the first visited lot.
-
-A game script with the same name replaces a built-in one.
+- `reviewer`: walk to open pull requests and give a verdict from their checks;
+  say "Shipped!" when one merges.
+- `greeter`: patrol, and say hi to whoever emits a `wave` event.
 
 ```js
 const game = CracktroCity.defineGame({
+  game: "town",
   seed: "demo",
   map: { grid: "…" },
-  cast: { mona: "reviewer" },
-  scripts: {
-    // A generator is a coroutine: yield to wait without blocking the frame.
-    *reviewer(npc, api) {
-      for (;;) {
-        const pr = api.pick(api.find({ kind: "pull", state: "open" }));
-        if (pr) {
-          yield api.walkTo(pr.id);
-          api.say(pr.checks === "failure" ? "Checks are red" : "LGTM");
-          yield 1.5;
-        }
-        yield api.walkTo("branch");
-      }
-    },
-    // A hooks object reacts to events.
-    greeter: {
-      init(npc, api) { api.place("branch"); },
-      update(npc, api, dt) {},
-      on: { "entity:added"(npc, event, api) { api.say(`Welcome ${event.id}`); } },
-      *run(npc, api) {},                    // optional coroutine
-    },
-  },
+  cast: { mona: "reviewer", "ducky-1": "wander" },
 });
 CracktroCity.slide({ id: "city", data, game });
 ```
 
-A generator can yield the following:
+`defineGame` rejects `scripts`, `systems`, functions, unknown options and ids
+that are not defined. New behavior goes in a game file.
+
+### Game files
+
+A game file is a new game an agent writes for a deck: a JavaScript source file
+in the deck, reviewed like any slide. It calls
+`CracktroCity.registerGame(id, definition)` once at its top level. Load it with
+a `<script src>` after `engine/city.js`, then pick the game by id. A server in
+a Web Worker (`spawn`) loads the same file by its URL. Start from
+[`city/examples/game.js`](city/examples/game.js):
+
+```html
+<script src="engine/city.js"></script>
+<script src="deck/standup-game.js"></script>
+```
+
+```js
+// deck/standup-game.js
+CracktroCity.registerGame("standup", {
+  defaultScript: "attendee",
+  scripts: {
+    // A generator is a coroutine: yield to wait without blocking the frame.
+    *attendee(npc, api) {
+      yield api.walkTo("branch");
+      const open = api.find({ kind: "pull", state: "open" }).length;
+      api.say(`${open} open pull requests`, 3);
+      yield 3;
+      for (;;) { yield api.walkTo(api.pick(npc.person.visits) || "branch"); yield 1; }
+    },
+    // A hooks object reacts to events.
+    host: {
+      init(npc, api) { api.place("branch"); },
+      on: { "entity:added"(npc, event, api) { api.say(`Welcome ${event.id}`); } },
+    },
+  },
+  cast: { mona: "host" },
+});
+```
+
+```js
+CracktroCity.slide({ id: "city", data, game: { game: "standup", seed: "demo" } });
+```
+
+The definition takes `scripts` (named scripts, which may replace a built-in one
+in this game), `systems` (an array of `(world, dt)` functions run every step,
+before scripts), `defaultScript`, `cast`, `seed`, `step`, `speed` and `map`.
+Game options passed to `defineGame` override these, and `cast` entries merge.
+The id must be an identifier of at most 40 characters and not already defined.
+
+`registerGame` accepts only a file: a page `<script src>` on `http:`,
+`https:` or `file:`, a Node `require`, or the file the city worker loads. It
+throws when called from an inline script, the console, a timer, `eval`, or a
+`blob:` or `data:` script. The worker loads only same-origin `.js` files.
+
+A script is a generator coroutine `run(npc, api)` or a hooks object
+`{ init, update, on, run }`. A generator can yield the following:
 
 - Nothing, to resume on the next step.
 - A number of seconds to wait.
@@ -301,10 +365,117 @@ The `api` object provides:
   A `ref` is an id or a GitHub reference such as `"#12"`.
 - Seeded randomness: `random()`, `pick(list)` and `chance(p)`.
 
-Scripts are trusted deck code and are not sandboxed. Load only scripts you
-wrote or reviewed. A script that throws stops only its own NPC. The world sets
+A script that throws stops only its own NPC. The world sets
 `npc.error`, adds the error to `world.errors` and emits `npc:error`, and the
 tooltip shows the error. A system that throws is disabled the same way.
+
+## Server and clients
+
+The engine can run as an authoritative server in a Web Worker, with any number
+of clients that keep an eventually consistent replica. This is the classic
+authoritative-server model with client-side prediction and reconciliation, as
+in Quake and Source:
+
+- **The server holds the truth.** It owns the world (game, NPCs, layout)
+  and the repository state, stored as keyed rows. Each row carries the global
+  revision that last changed it. Deleted rows leave a tombstone.
+- **Clients send transactions.** A transaction is a list of ops applied
+  atomically, in arrival order. A transaction that no longer applies to the
+  current state is rejected whole: the server wins.
+- **Clients predict.** A client applies its own pending transactions on top of
+  the last confirmed state, so local edits show at once. Each delta carries the
+  client's last acknowledged sequence number. The client drops confirmed
+  transactions, replays the rest and drops rejected ones (`tx:rejected`).
+- **Deltas, not snapshots.** A watcher receives only the rows newer than the
+  revision it was last sent, plus NPC positions and world events. Flow control
+  is credit-based. A slow client gets one coalesced delta instead of a queue.
+- **NPCs interpolate.** Clients render NPCs two snapshot intervals in the past
+  and interpolate between server samples, so movement stays smooth between
+  snapshots.
+
+Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
+`runs/<id>`, `agents/<id>`, `people/<id>` or `flows/<from>><to>`):
+
+| Op | Effect |
+| --- | --- |
+| `{ op: "put", key, value, rev? }` | Create or replace a row |
+| `{ op: "merge", key, value, rev? }` | [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7386) an existing row; `null` removes a field |
+| `{ op: "delete", key, rev? }` | Remove a row; idempotent |
+| `{ op: "emit", type, detail? }` | Queue a world event on the server once the transaction commits; the client event names `model:changed`, `tx:rejected` and `disconnected` are reserved |
+
+Concurrent merges to different fields of a row both apply. Concurrent puts end
+with the last write the server received. `rev` makes an op a compare-and-set on
+the row's committed revision; `rev: 0` requires that the row does not exist.
+The server validates the whole resulting state, so a transaction that leaves a
+dangling reference, such as a flow to a deleted agent, is rejected.
+
+API:
+
+- `CracktroCity.spawn({ data, game, rate })` starts a server in a Web
+  Worker and returns `{ ready, worker, connect(options), serve(endpoint, options), terminate() }`.
+  `game` is a game id or data options (see
+  [Games and NPC scripts](#games-and-npc-scripts)), sent to the worker as data.
+  Anything else, such as a function, a URL or a `defineGame()` result, throws
+  `INVALID_ARGUMENT`. The worker starts from `engine/city.js` itself, at the
+  URL of the page's `<script src>`, and for a game from a game file loads that
+  same file. `rate` is the snapshot rate in Hz (default 20).
+- `server.connect({ id, delay })` returns a client. Await `client.ready`, then
+  pass it to `CracktroCity.view(el, null, { world: client })`. `id` defaults
+  to a random one. While a client is connected, another client with the same
+  `id` is refused with `ALREADY_EXISTS`.
+- A client has `transact(ops)` (resolves with `{ seq, revision }` or rejects
+  with a `CityError`), `update(data)` (sends the difference from the visible
+  state), `emit(type, detail)`, `on(type, fn)`, `advance()`, `npc(id)`,
+  `resolve(ref)`, `data()`, `close()`, and the read-only `game` (the
+  server's game id), `model`, `time`,
+  `revision`, `pending`, `connected`, `npcs` and `errors`. Its events are
+  `model:changed`, `tx:rejected`, `disconnected` and the world's events.
+- `CracktroCity.createServer(data, game, { rate })` is the same server
+  without a worker. An invalid `game` throws `INVALID_ARGUMENT`. It runs in Node: call `transact`, `step` and `flush`
+  directly, or `start()` its loop and `serve(endpoint)` it.
+  `CracktroCity.connect(endpoint, options)` connects a client to any endpoint:
+  a `MessagePort`, a `Worker` or `{ post, listen }`.
+
+### Through the live room
+
+With a [live room](room.md), the presenter window can serve phones and other
+participants over the room's own connections, through the
+[pipe](room.md#pipe), with no extra server or port:
+
+```js
+// presenter window (engine/room.js, then engine/city.js)
+const server = CracktroCity.spawn({ data, game });
+await server.ready;
+const hosted = CracktroCity.hostRoom(server);   // { close() }
+
+// participant (Node or a custom page), after POST /api/join returned { id, token }
+const client = CracktroCity.connect(CracktroCity.roomEndpoint({ url: joinOrigin, token }), { id });
+```
+
+- `hostRoom(server, { room, channel, onError })` takes a `spawn()` handle or
+  a `createServer()` server. `room` defaults to `window.CracktroRoom` and
+  `channel` to `city`. Each participant gets its own connection, bound to its
+  room participant id: its client id must be that id, and any other fails with
+  `PERMISSION_DENIED`. When the participant leaves the channel, its calls end
+  and the id is free again. A new `Watch` from the same participant (a
+  reconnect) replaces its previous one, because one participant is one
+  replica.
+- `roomEndpoint({ url, token, channel, fetch })` is the participant side. It
+  opens `/api/events?pipe=city`, sends frames to `/api/send` in ordered
+  batches, and fails the client with `UNAVAILABLE` when the stream, the send
+  or the host goes away.
+- The built-in phone page does not load `city.js`; `roomEndpoint` is for
+  custom clients and tests.
+- `spawn().serve(endpoint, { clientId })` and
+  `createServer().serve(endpoint, { clientId })` are the building blocks:
+  they serve any `{ post, listen }` endpoint bound to an authenticated id.
+
+The wire protocol is the `cracktro.city.v1.City` gRPC service in
+`engine/city.proto`: unary `Transact` and server-streaming `Watch`. Messages
+carry plain objects shaped like the proto messages over `postMessage`, and
+errors use gRPC status codes (`CracktroCity.Code`). Another transport, such as
+gRPC-Web, can carry the same service. Clients never run scripts; NPC state
+comes only from the server.
 
 ## Theme
 
@@ -337,19 +508,27 @@ CommonJS with relative `require`s only:
 | `model.js`, `refs.js` | Data validation, summary and GitHub references |
 | `map.js` | Map grids, legend, pins and terrain |
 | `layout.js` | Lots, blocks, roads and routing |
-| `world.js`, `scripts.js` | Game loop, events, systems and NPC scripts |
+| `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts, built-in games and the game-file registry (`registerGame`) |
 | `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
+| `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
+| `net/store.js` | Row keys, ops and merge patch shared by server and client |
+| `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
+| `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
 | `view.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), slide wrapper and public API |
 
 ## Examples and tests
 
 - `city/examples/`: a simulated repository (`#repo-city`) and a six-step pull
   request reviewed by Mona, Ducky and the Copilot code reviewer
-  (`#pr-review`). Serve it with
+  (`#pr-review`). `game.js` is the example [game file](#game-files). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from
   `skills/cracktro`.
-- `node --test city/city.test.mjs city/engine.test.mjs` runs the data layer,
-  maps, world loop, scripts and bundle freshness in Node.
+- `node --test city/city.test.mjs city/engine.test.mjs city/net.test.mjs`
+  runs the data layer, maps, world loop, scripts, server and client
+  replication, the room bridge, and bundle freshness in Node.
+- `node --test room/room.browser.test.mjs` serves participants from a Web
+  Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback, and the GitHub link and `O` key.
+  fallback, the GitHub link and `O` key, a server in a Web Worker driving a
+  viewer through a client, and a game file running in that worker.

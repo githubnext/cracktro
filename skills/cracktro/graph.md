@@ -22,9 +22,10 @@ The pieces:
 - **MSAGL is always vendored.** Ship `engine/msagl.js` beside `graph.js`. Never load MSAGL, or any other graph
   library, from a CDN or a package manager at runtime. The scaffold copies the vendored files into a deck whose sources reference
   `CracktroGraph` or `graph.js` (or with `--with graph`).
-- **Layout never runs on the page.** `CracktroGraph.layout()` starts a dedicated worker (`new Worker(…, { name:
-  "cracktro-graph" })`) that imports `msagl.js` and `graph.js`. There is no main-thread fallback. For a host that
-  cannot start that worker, such as a deck opened from `file://`, precompute the layout.
+- **Layout never runs on the page.** `CracktroGraph.layout()` starts a dedicated worker from `graph.js` itself
+  (`new Worker(<graph.js URL>, { name: "cracktro-graph" })`), which imports `msagl.js` from beside it. No worker is
+  built from a Blob or inline source, so a deck can serve `worker-src 'self'`. There is no main-thread fallback. For
+  a host that cannot start that worker, such as a deck opened from `file://`, precompute the layout.
 - **Precompute every graph whose data is known when the deck is built.** A precomputed layout appears instantly:
   the slide fetches one small file and draws it, with no worker, no `msagl.js` download and no layout wait. A live
   layout costs from a fraction of a second for small graphs to minutes for bundled massive ones, and it can differ
@@ -528,7 +529,7 @@ caption(text), play(stop, opts), camera(), visible(), describe(), resize(), relo
   with the same fuzzy matcher as the deck's slide search, `CracktroDeck.fuzzy`: every space-separated term must
   appear as letters in order inside a window of at most 1.5× its length, and tighter windows, word starts and
   earlier hits rank higher; ties go to shorter labels. Typing is debounced by 80 ms (`SEARCH_DEBOUNCE`) and ranked
-  in a small Blob Web Worker named `cracktro-graph-search` that loads no scripts, so a 2,400-node graph never
+  in a dedicated Web Worker named `cracktro-graph-search` (`graph.js` itself, with its own copy of the matcher), so a 2,400-node graph never
   blocks the page; without Workers it ranks on the page. The list shows the best 8 matches (`SEARCH_LIST`) with the
   matched letters in bold, and the count below says how many match. The listed nodes light up and are framed as
   the results update, with no selection needed, and the active option (Up/Down or the pointer) is also marked
