@@ -409,6 +409,27 @@
         };
       },
     });
+    // Repo picker: starts empty by default, reopens saved cities from IndexedDB, or follows a public repository
+    // anonymously and read only through api.github.com.
+    CracktroDeck.slide({
+      id: "repo-picker",
+      build() {
+        const city = CracktroCity.slide({ id: "repo-picker", embed: true, picker: { repos: ["githubnext/cracktro"] }, data: FEATURES, title: "Pick a repository" });
+        const el = h("section", { class: "slide city-demo" },
+          h("header", { class: "city-top" },
+            h("div", {},
+              h("p", { class: "city-eyebrow" }, "Repo picker"),
+              h("h1", {}, "Start empty, or open a repository."),
+              h("p", {}, "An empty synthetic city is the default. Saved cities reopen from IndexedDB; a public repository is followed anonymously and read only."))),
+          h("main", { class: "city-map" }, city.el),
+          h("footer", { class: "city-source" }, "Every city is saved in one IndexedDB database for this deployment."));
+        return {
+          id: "repo-picker", group: "city", el,
+          enter() { city.enter(); window.demoViewer = city.viewer; },
+          leave() { city.leave(); },
+        };
+      },
+    });
     status.remove();
     window.citySim = { tick, snapshot };
     // Deck sound puts the sound button in the toolbar (and M); the city's music and cues follow it.

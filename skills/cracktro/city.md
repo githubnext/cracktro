@@ -575,9 +575,10 @@ call `attach(world)` and then `active(true)`.
 
 ## API
 
-- `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading, live })`
-  returns `{ el, viewer, player, backdrop, playing, live, enter, leave, destroy }`. `live`
-  is `true` or a `CracktroCity.live()` client (see [For real mode](#for-real-mode)). `data` is an object, or a
+- `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading, live, picker })`
+  returns `{ el, viewer, player, backdrop, playing, live, repo, enter, leave, destroy, pick, save }`. `live`
+  is `true` or a `CracktroCity.live()` client (see [For real mode](#for-real-mode)). `picker` starts on
+  the [repo picker](#repo-picker) instead. `data` is an object, or a
   function that is read again on every `enter`. `embed: true` returns a `div`
   to place inside your own slide. Without it, `slide` returns a full `section`.
 - `backdrop: true` runs the city full window, behind the slide's own content,
@@ -652,14 +653,19 @@ call `attach(world)` and then `active(true)`.
   `model:changed`.
 - `CracktroCity.slide` accepts `game`, `map`, `sound` and `world` as well and passes
   them to the viewer. Give it exactly one of `data`, `world` or `playlist` (a
-  [history playlist](#history-playlists), replayed with `replay` options).
+  [history playlist](#history-playlists), replayed with `replay` options), or
+  `picker` with `data` at most.
 - `CracktroCity.play(viewer, playlist, options)` replays a
   [history playlist](#history-playlists) and returns a player;
   `CracktroCity.definePlaylist` validates one.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
   `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`, `linkOf`,
   `defineWorkflow`, `toMarkdown`, `defineActions`, `toYaml`, `toState`, `defineEconomy`, `sampleRun`,
-  `defineSound`, `composeBar` and `cueEvents`.
+  `defineSound`, `composeBar`, `cueEvents`, `lotsOf`, `emptyCity`, `parseRepo` and `fromRest`.
+  `createWorld(state, game, { lots })` places buildings on the lots `lotsOf(world.plan)` returned
+  (`{ id: { bx, bz, slot } }`) while those lots fit.
+  `CracktroCity.publicRepo`, `openSaved`, `dbName` and `listSaved` belong to the
+  [repo picker](#repo-picker).
   `CracktroCity.economy` holds the cost and value models and the defaults.
   `CracktroCity.games` lists the defined game ids, `registerGame` adds one
   from a [game file](#game-files), and
@@ -1252,6 +1258,66 @@ reader for the YAML workflow files use, not a general YAML parser: anything
 it doesn't understand is kept as written. `engine/city/live-table.js` holds
 the drafts and adapts the two table profiles.
 
+## Repo picker
+
+`CracktroCity.slide({ id, picker: true })` starts on a repo picker instead of a
+city. It offers:
+
+- **Start empty**, the default and focused choice: a synthetic repository
+  (`synthetic/empty`) with only the town hall, Mona and Ducky. File issues and
+  build on lots to grow it.
+- **Open `<name>`**, when the slide also has `data`: that synthetic repository.
+- **Public GitHub repository**: an `owner/name` (or a github.com URL), read
+  anonymously and read only from the GitHub REST API, with no token and no
+  cookies. Suggested repositories show as buttons.
+- **Saved**: every city this browser has saved, with `×` to forget one.
+
+Every city is saved in one IndexedDB database per published deployment,
+`cracktro-city:<deployment>` (`CracktroCity.dbName()`), in its store `city`
+with keys `<repo>#<key>`. IndexedDB is already separate per origin, so the
+deployment is the path of a GitHub Pages project site (`/<repo>/` on
+`<owner>.github.io`, which every project site of that owner shares) and the
+whole origin (`/`) anywhere else. `picker.database` names another database.
+A synthetic city saves its repository state and building lots under `state`
+about every 1.5 seconds while it changes, when the slide is left and when the
+page is hidden, and reopens where it was left. It does not save the AI
+Credits economy. A public repository saves only its lots, plus its last
+snapshot from GitHub under `github`, so it reopens at once and asks GitHub
+again only when that snapshot is older than the poll interval. Without IndexedDB, nothing is saved.
+
+A public repository is followed like [`--city-read`](#for-real-mode): the
+live chip says `public · read only`, and every write is refused. It shows the
+newest 50 issues, 40 pull requests and 12 workflow runs. Agentic workflows
+come from `.lock.yml` workflows. Logins never show: maintainers become Mona,
+everyone else Ducky, Copilot the `copilot` engine, and bots have no author.
+The REST API does not list checks, reviews or sizes, so merged pull requests
+show passing checks and an approved review. Anonymous calls share GitHub's
+limit of 60 requests an hour per address and one poll makes five, so it
+polls every 10 minutes by default (at least every minute). When the limit is
+used up, the picker says when it resets. A repository that does not exist or
+is private shows "Could not open" on the picker.
+
+**Switch repository**, at the start of the camera toolbar, saves the city and
+goes back to the picker.
+
+Options, as `picker: { empty, repos, database, indexedDB, fetch, interval }`:
+`empty` names the empty repository (default `synthetic/empty`), `repos` the
+suggested public repositories, `interval` the poll interval in ms,
+`database` the IndexedDB database (default `CracktroCity.dbName()`), and
+`indexedDB` and `fetch` replace the browser's for tests. Give it `data` at
+most, not `world`, `playlist` or `live`.
+
+- `slide.repo` is the open choice (`{ kind: "synthetic" | "github", repo }`)
+  or `null` while the picker shows. `slide.pick({ kind, repo, sample })` opens
+  a choice as if picked (`sample: true` starts a synthetic city from `data`),
+  and `slide.save()` writes the open city now.
+- `CracktroCity.publicRepo(name, { fetch, store, interval })` returns the
+  read-only client, `CracktroCity.openSaved(repo, { database })` a
+  repository's saved store in the deployment's database (`get`, `put`,
+  `delete`, `clear`, `close`), and `CracktroCity.listSaved({ database })` the
+  repository names saved there.
+- `?debug=cracktro:city:github` logs the GitHub client.
+
 ## History playlists
 
 A playlist replays a repository's history in the city: issues open and close,
@@ -1397,6 +1463,7 @@ CommonJS with relative `require`s only:
 | `view.js`, `editor.js`, `actions-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), the crafting table (the agent profile and the Actions profile), slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
 | `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, workflow files, writes and the per-tab confirmation) |
+| `picker.js`, `github.js`, `saved.js` | The repo picker: the start screen, empty city and autosave; the anonymous read-only GitHub REST client and its mapping to city data; the deployment's IndexedDB store of saved cities |
 | `source.js`, `live-table.js` | For real mode: reading real workflow files into crafting table blocks and writing changed blocks back, keeping the rest as written; the drafts and live table profiles |
 
 ## Examples and tests
@@ -1404,7 +1471,8 @@ CommonJS with relative `require`s only:
 - `city/examples/`: a simulated repository (`#repo-city`, which opens in full
   screen; `Escape` returns to the slide) and a six-step pull
   request reviewed by Mona, Ducky and the Copilot code reviewer
-  (`#pr-review`). `#history` replays `history.json`, a
+  (`#pr-review`). `#repo-picker` starts on the [repo picker](#repo-picker).
+  `#history` replays `history.json`, a
   [history playlist](#history-playlists) mined from this repository with
   `--source github`. `game.js` is the example [game file](#game-files). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from

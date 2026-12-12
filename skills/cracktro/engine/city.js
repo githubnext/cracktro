@@ -1494,12 +1494,248 @@ function withLoading(file, fn) {
 module.exports = { BUILT_IN, DEFAULT_GAME, gameOf, gameIds, callerFile, add, withLoading };
 };
 
+defs["./github.js"] = function (module, exports, require) {
+// A public GitHub repository read anonymously from the REST API (no token, no cookies): the "public repository"
+// choice of the city's repo picker (see city.md, Repo picker). publicRepo() returns a read-only client with the same
+// shape as a for-real client (see real.js), so the viewer follows it like --city-read. Anonymous REST calls share a
+// limit of 60 requests an hour per address and one poll makes five, so it polls rarely and keeps the last snapshot in
+// the repository's saved state (see saved.js) to reopen without asking GitHub again. ?debug=cracktro:city:github logs it.
+"use strict";
+
+const API = "https://api.github.com";
+const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4 });
+const CACHE = "github";
+const root = globalThis;
+let logger = null;
+const log = (...args) => {
+  if (!logger) { const make = root.CracktroDebug; if (typeof make !== "function") return; logger = make("cracktro:city:github"); }
+  logger(...args);
+};
+
+const clip = (s, n) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t; };
+const pad = n => String(n).padStart(2, "0");
+const stamp = iso => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const byTime = (a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
+
+/** "owner/name" from "owner/name", a github.com repository URL or "github.com/owner/name"; throws otherwise. */
+function parseRepo(text) {
+  let s = String(text ?? "").trim().replace(/\.git$/i, "").replace(/\/+$/, "");
+  const m = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)/i.exec(s);
+  if (m) s = `${m[1]}/${m[2].replace(/\.git$/i, "")}`;
+  if (!REPO.test(s)) throw new Error(`"${clip(text, 60)}" is not a GitHub repository: use owner/name`);
+  return s;
+}
+
+const COPILOT = /copilot/i, BOT = /\[bot\]$|^(dependabot|renovate|github-actions)\b/i;
+const MAINTAINER = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+/** A login as a mascot: copilot for Copilot, "" for other bots, mona for maintainers (by author association), else ducky. */
+const mascot = (login, association = "") => {
+  const l = String(login || "");
+  if (!l) return "";
+  if (COPILOT.test(l)) return "copilot";
+  if (BOT.test(l)) return "";
+  return MAINTAINER.has(String(association).toUpperCase()) ? "mona" : "ducky";
+};
+const runState = r => {
+  const status = String(r?.status || "").toLowerCase(), conclusion = String(r?.conclusion || "").toLowerCase();
+  if (status === "in_progress") return "running";
+  if (status !== "completed") return "queued";
+  if (["success", "neutral", "skipped"].includes(conclusion)) return "success";
+  return conclusion === "cancelled" ? "cancelled" : "failure";
+};
+const isAgentic = path => /\.lock\.ya?ml$/i.test(String(path || ""));
+// Closing keywords in a pull request body: GitHub's list, for this repository's issues only.
+const CLOSES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi;
+
+/**
+ * Turns one anonymous REST poll ({ repo, issues, pulls, runs, workflows }, as api.github.com returns them) into city
+ * data (see city.md, Data). Logins never reach the data: Copilot is the copilot engine, maintainers (owner, member or
+ * collaborator) are Mona and everyone else is Ducky. The REST lists carry no pull request sizes, checks or reviews, so
+ * open pull requests show pending reviews and no checks; merged ones show green checks and an approval.
+ */
+function fromRest(raw, { limits = LIMITS } = {}) {
+  const repo = raw?.repo?.full_name || "";
+  if (!repo) throw new Error("GitHub sent no repository");
+  const base = raw.repo.html_url || `https://github.com/${repo}`, host = new URL(base).origin, branch = raw.repo.default_branch || "main";
+  const issues = (raw.issues || []).filter(i => !i.pull_request).slice(0, limits.issues), pulls = (raw.pulls || []).slice(0, limits.pulls);
+  const issueIds = new Set(issues.map(i => `issue-${i.number}`));
+  const pullOfBranch = new Map(pulls.filter(p => p.state === "open").map(p => [p.head?.ref, `pull-${p.number}`]));
+  const timeline = [], seen = { mona: [], ducky: [], copilot: [] };
+  const visit = (id, person, time) => seen[person]?.push({ id, time });
+
+  const cityIssues = issues.map(i => {
+    const id = `issue-${i.number}`, state = i.state === "closed" ? "closed" : "open";
+    const who = (i.assignees || []).map(a => mascot(a.login, a.login === raw.repo.owner?.login ? "OWNER" : "")).filter(Boolean);
+    const assignee = ["copilot", "mona", "ducky"].find(m => who.includes(m)) || "";
+    const labels = (i.labels || []).map(l => clip(l?.name ?? l, 40)).filter(Boolean).slice(0, 8);
+    timeline.push({ time: i.updated_at || i.created_at, text: `Issue #${i.number} ${state === "closed" ? "closed" : i.updated_at === i.created_at ? "opened" : "updated"}: ${clip(i.title, 100)}` });
+    if (state === "open") visit(id, assignee || mascot(i.user?.login, i.author_association) || "ducky", i.updated_at);
+    return { id, number: i.number, title: clip(i.title, 120) || `Issue #${i.number}`, state, labels, ...(assignee ? { assignee } : {}), url: i.html_url };
+  });
+  const cityPulls = pulls.map(p => {
+    const id = `pull-${p.number}`;
+    const state = p.merged_at ? "merged" : p.state === "closed" ? "closed" : p.draft ? "draft" : "open";
+    const author = mascot(p.user?.login, p.author_association);
+    let closes = "";
+    for (const m of String(p.body || "").matchAll(CLOSES)) if (issueIds.has(`issue-${m[1]}`)) { closes = `issue-${m[1]}`; break; }
+    timeline.push({ time: p.merged_at || p.updated_at, text: `#${p.number} ${state === "open" ? "updated" : state}: ${clip(p.title, 100)}` });
+    if (state === "open" || state === "draft") visit(id, author || "ducky", p.updated_at);
+    return { id, number: p.number, title: clip(p.title, 120) || `#${p.number}`, state,
+      ...(state === "merged" ? { checks: "success", review: "approved" } : state === "open" ? { review: "pending" } : {}),
+      ...(author ? { author } : {}), ...(closes ? { closes } : {}), url: p.html_url };
+  });
+
+  // Each workflow's newest run (the API lists newest first): active gh-aw workflows (.lock.yml) are agent factories
+  // and the others Actions runs; the default branch's newest runs set the town hall's status.
+  const latest = new Map();
+  for (const r of raw.runs || []) if (!latest.has(r.workflow_id)) latest.set(r.workflow_id, r);
+  const agentic = (raw.workflows || []).filter(w => isAgentic(w.path) && w.state === "active").slice(0, limits.agents);
+  const agentIds = new Set(agentic.map(w => w.id));
+  const cityAgents = agentic.map(w => {
+    const r = latest.get(w.id), s = r ? runState(r) : "";
+    return { id: `agent-${w.id}`, name: clip(w.name, 80) || `agent-${w.id}`, engine: "copilot",
+      status: s === "running" || s === "queued" ? "running" : s === "success" ? "success" : s === "failure" ? "failure" : "idle",
+      url: r?.html_url || w.html_url || `${base}/actions` };
+  });
+  const cityRuns = [...latest.values()].filter(r => !agentIds.has(r.workflow_id)).slice(0, limits.runs).map(r => {
+    const status = runState(r), target = r.head_branch === branch ? "branch" : pullOfBranch.get(r.head_branch) || "";
+    timeline.push({ time: r.updated_at || r.created_at, text: `${clip(r.name, 60)}${r.head_branch && r.head_branch !== branch ? ` on ${clip(r.head_branch, 40)}` : ""}: ${status}` });
+    return { id: `run-${r.id}`, number: r.id, name: clip(r.name, 80) || `run-${r.id}`, status, ...(target ? { for: target } : {}), url: r.html_url };
+  });
+  const onBranch = [...latest.values()].filter(r => r.head_branch === branch && !agentIds.has(r.workflow_id)).map(runState);
+  const hall = onBranch.some(s => s === "running" || s === "queued") ? "running" : onBranch.includes("failure") ? "failure" : onBranch.length ? "success" : "pending";
+
+  const recent = list => list.sort(byTime).slice(-limits.visits).reverse().map(v => v.id);
+  const people = [
+    { id: "mona", avatar: "mona", label: "Maintainers", visits: recent(seen.mona) },
+    { id: "ducky", avatar: "ducky", label: "Contributors", visits: recent(seen.ducky) },
+    ...(seen.copilot.length ? [{ id: "copilot", avatar: "copilot", label: "Copilot coding agent", visits: recent(seen.copilot) }] : []),
+  ];
+  const events = timeline.filter(e => e.time).sort(byTime).slice(-limits.events).map(e => ({ time: stamp(e.time), text: clip(e.text, 140) }));
+  return { name: repo, host, branch: { name: branch, status: hall, url: `${base}/tree/${encodeURIComponent(branch)}` },
+    issues: cityIssues, pulls: cityPulls, runs: cityRuns, agents: cityAgents, people, events };
+}
+
+/**
+ * Follows a public repository read only, anonymously. options: { fetch, store (a saved.js store: the last snapshot is
+ * read from and written to its "github" key), interval (ms between polls, at least 60000, default 600000), timer,
+ * now, api (default https://api.github.com) }. The client has the for-real client's shape (see real.js) in read mode:
+ * { mode: "read", anonymous: true, repo, url, data, updated, error, version, ready, labels, on, start, stop, refresh,
+ * act (always rejects), confirmed, confirm }. A cached snapshot younger than interval opens without a request.
+ */
+function publicRepo(name, options = {}) {
+  const repo = parseRepo(name);
+  const get = options.fetch ?? (typeof root.fetch === "function" ? root.fetch.bind(root) : null);
+  if (!get) throw new Error("publicRepo needs fetch");
+  const timer = options.timer ?? root, now = options.now ?? Date.now, api = options.api ?? API, store = options.store ?? null;
+  const interval = Math.max(60000, Number(options.interval) || 600000);
+  const listeners = new Set();
+  let state = { version: -1, updated: "", fetched: 0, error: "", data: null }, attempted = 0, handle = 0, running = false, pending = null, cached = null;
+
+  const emit = () => { for (const fn of [...listeners]) { try { fn(client); } catch (e) { root.console?.error?.(e); } } };
+  const call = async (path, optional = false) => {
+    log("GET %s", path);
+    const res = await get(`${api}/repos/${repo}${path}`, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
+      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+    if (res.ok) return res.json();
+    const left = res.headers?.get?.("x-ratelimit-remaining"), reset = Number(res.headers?.get?.("x-ratelimit-reset"));
+    if ((res.status === 403 || res.status === 429) && left === "0") {
+      const at = reset ? new Date(reset * 1000) : null;
+      throw new Error(`GitHub's anonymous rate limit is used up${at ? `; it resets at ${pad(at.getHours())}:${pad(at.getMinutes())}` : ""}`);
+    }
+    if (res.status === 404 && !path) throw new Error(`${repo} was not found: only public repositories open without signing in`);
+    if (optional && (res.status === 404 || res.status === 403)) return null;
+    let message = "";
+    try { message = (await res.json())?.message || ""; } catch {}
+    throw new Error(`GitHub said ${res.status}${message ? `: ${clip(message, 120)}` : ""}`);
+  };
+  const apply = (data, fetched, error = "") => {
+    state = { version: state.version + 1, updated: new Date(fetched).toISOString(), fetched, error, data };
+    emit();
+  };
+  const load = async () => {
+    if (!store) return null;
+    cached ||= store.get(CACHE).then(v => (v && v.repo === repo && v.data && Number.isFinite(v.fetched) ? v : null), () => null);
+    return cached;
+  };
+  async function poll() {
+    const meta = await call("");
+    const [issues, pulls, workflows, runs] = await Promise.all([
+      call("/issues?state=all&sort=updated&direction=desc&per_page=100"),
+      call("/pulls?state=all&sort=updated&direction=desc&per_page=40"),
+      call("/actions/workflows?per_page=100", true),
+      call("/actions/runs?per_page=50", true),
+    ]);
+    return fromRest({ repo: meta, issues, pulls, workflows: workflows?.workflows || [], runs: runs?.workflow_runs || [] });
+  }
+  function refresh(force = true) {
+    return (pending ||= (async () => {
+      const saved = state.data ? null : await load();
+      if (saved && !state.data) {
+        log("opened the saved snapshot of %s from %s", repo, new Date(saved.fetched).toISOString());
+        apply(saved.data, saved.fetched);
+      }
+      if (!force && state.data && now() - state.fetched < interval) return;
+      attempted = now();
+      try {
+        const data = await poll(), fetched = now();
+        log("polled %s: %d issues, %d pull requests", repo, data.issues.length, data.pulls.length);
+        apply(data, fetched);
+        await store?.put(CACHE, { repo, fetched, data }).catch(e => log("could not save the snapshot: %s", e?.message));
+      } catch (e) {
+        log("poll failed: %s", e?.message);
+        state = { ...state, error: e?.message || String(e) }; emit();
+      }
+    })().then(() => client).finally(() => { pending = null; }));
+  }
+  const schedule = () => {
+    timer.clearTimeout(handle);
+    if (!running) return;
+    const wait = Math.max(1000, Math.max(state.fetched, attempted) + interval - now());
+    handle = timer.setTimeout(() => refresh().finally(schedule), wait);
+  };
+  let resolveReady;
+  const ready = new Promise(resolve => { resolveReady = resolve; });
+  const on = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+  const off = on(() => { off(); resolveReady(client); });
+
+  const client = {
+    get mode() { return "read"; },
+    anonymous: true,
+    room: false,
+    get repo() { return repo; },
+    get url() { return `https://github.com/${repo}`; },
+    get data() { return state.data; },
+    get updated() { return state.updated; },
+    get error() { return state.error; },
+    labels: [],
+    get version() { return state.version; },
+    get interval() { return interval; },
+    ready, on,
+    start() { if (running) return client; running = true; refresh(false).finally(schedule); return client; },
+    stop() { running = false; timer.clearTimeout(handle); handle = 0; return client; },
+    refresh: () => refresh(true),
+    confirmed: false,
+    confirm() { return client; },
+    async act() { throw new Error(`${repo} is read only: the city opened it anonymously.`); },
+  };
+  return client;
+}
+
+module.exports = { publicRepo, fromRest, parseRepo, API, LIMITS: LIMITS };
+};
+
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
 // defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineActions, toYaml, defineEconomy, sampleRun, defineSound, composeBar,
 // cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
 // and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
-// run in Node; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
+// run in Node; publicRepo() follows a public repository anonymously and read only, openSaved() and listSaved() keep
+// picked cities in IndexedDB; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
 "use strict";
 
@@ -1512,7 +1748,7 @@ const { QUALITY } = require("./quality.js");
 const { layout, route } = require("./layout.js");
 const { defineMap, mapInput } = require("./map.js");
 const { parseRef, resolveRef, linkOf } = require("./refs.js");
-const { createWorld, defineGame, registerGame } = require("./world.js");
+const { createWorld, defineGame, registerGame, lotsOf } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { gameIds } = require("./games.js");
 const { view } = require("./view.js");
@@ -1525,6 +1761,9 @@ const { connect } = require("./net/client.js");
 const net = require("./net/worker.js");
 const { hostRoom, roomEndpoint } = require("./net/room.js");
 const { live } = require("./real.js");
+const { publicRepo, fromRest, parseRepo } = require("./github.js");
+const { openSaved, listSaved, dbName } = require("./saved.js");
+const { emptyCity } = require("./picker.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
@@ -1535,7 +1774,7 @@ const api = {
   defineSound, composeBar, cueEvents, createSound, sound: Object.freeze({ scales: Object.keys(SCALES), voices: VOICES, defaults: defineSound() }),
   definePlaylist, play, playlist: Object.freeze({ format: PLAYLIST }),
   defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
-  live,
+  live, publicRepo, fromRest, parseRepo, openSaved, dbName, listSaved, emptyCity, lotsOf,
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   quality: QUALITY,
@@ -3656,6 +3895,123 @@ const OCTICONS = {
 module.exports = { OCTICONS };
 };
 
+defs["./picker.js"] = function (module, exports, require) {
+// The repo picker: the start screen of a city slide with picker set (see slide.js and city.md, Repo picker). It offers
+// an empty synthetic repository (the default), the slide's own synthetic data, and any public GitHub repository read
+// anonymously (github.js), and lists the cities this browser saved (saved.js). A synthetic city's state and every
+// city's lot positions are saved in the deployment's IndexedDB database as the player changes them.
+"use strict";
+
+const { toState } = require("./workflow.js");
+const { lotsOf } = require("./world.js");
+const { parseRepo } = require("./github.js");
+
+const EMPTY = "synthetic/empty";
+const FORMAT = "cracktro-city-save/1";
+const root = globalThis;
+
+/** An empty synthetic repository: no issues, pull requests or runs, just the town hall, Mona and Ducky. */
+const emptyCity = (name = EMPTY) => ({
+  name, host: false, branch: { name: "main", status: "pending" },
+  people: [{ id: "mona", avatar: "mona", label: "Maintainer" }, { id: "ducky", avatar: "ducky", label: "Contributor" }],
+  events: [{ text: "An empty synthetic repository: file an issue or build on a lot to start (synthetic)" }],
+});
+
+/** A synthetic city's save: its repository state (toState) and lot positions. */
+const saveOf = world => ({ format: FORMAT, version: world.version, saved: new Date().toISOString(), data: toState(world.model), lots: lotsOf(world.plan) });
+/** A saved state, or null when it is missing or from another format. */
+const loadOf = value => (value && value.format === FORMAT && value.data && typeof value.data === "object" ? value : null);
+
+/**
+ * Saves a world into store under "state" whenever its version changes (checked every interval ms, default 1500), and
+ * on flush(). lotsOnly keeps just the lot positions (a public repository's state comes from GitHub). Returns
+ * { flush(), stop() }; flush() resolves once the save is written.
+ */
+function autosave(world, store, { timer = root, interval = 1500, lotsOnly = false } = {}) {
+  let last = world.version, writing = Promise.resolve(), handle = 0;
+  const write = () => {
+    if (world.version === last) return writing;
+    last = world.version;
+    const value = lotsOnly ? { format: FORMAT, version: last, saved: new Date().toISOString(), lots: lotsOf(world.plan) } : saveOf(world);
+    writing = writing.then(() => store.put("state", value)).catch(e => root.console?.warn?.(`CracktroCity: could not save ${store.repo || store.name}: ${e?.message || e}`));
+    return writing;
+  };
+  const tick = () => { write(); handle = timer.setTimeout(tick, interval); };
+  handle = timer.setTimeout(tick, interval);
+  return { flush: write, stop() { timer.clearTimeout(handle); handle = 0; } };
+}
+
+const CSS = `
+.ccity-picker{--_cp-bg:var(--city-bg,var(--ui-bg,#0d1117));--_cp-fg:var(--city-fg,var(--ui-hi,#f0f6fc));--_cp-muted:var(--ui-fg,#9198a1);--_cp-line:var(--city-line,var(--ui-line,#3d444d));--_cp-accent:var(--city-accent,var(--ui-accent,#3fb950));position:absolute;inset:0;z-index:3;display:grid;place-items:center;overflow:auto;padding:16px;background:var(--_cp-bg);color:var(--_cp-fg);font:14px var(--sans,system-ui,sans-serif);box-sizing:border-box}
+.ccity-picker *{box-sizing:border-box}.ccity-picker-box{width:min(560px,100%);display:grid;gap:14px}
+.ccity-picker h2{margin:0;font-size:24px;letter-spacing:-.5px}.ccity-picker p{margin:0;color:var(--_cp-muted);line-height:1.45}
+.ccity-picker button,.ccity-picker input{font:inherit;color:inherit;background:color-mix(in srgb,var(--_cp-bg) 82%,var(--_cp-fg) 4%);border:1px solid var(--_cp-line);border-radius:12px;padding:8px 12px;min-height:36px}
+.ccity-picker button{cursor:pointer;font-weight:600}.ccity-picker button:hover{background:color-mix(in srgb,var(--_cp-accent) 14%,var(--_cp-bg))}
+.ccity-picker :focus-visible{outline:2px solid var(--_cp-accent);outline-offset:1px}
+.ccity-choice{display:grid;gap:4px;width:100%;text-align:left}.ccity-choice small{font-weight:400;color:var(--_cp-muted)}.ccity-choice-main{border-color:var(--_cp-accent)!important}
+.ccity-pick-gh{display:grid;gap:8px;padding:12px;border:1px solid var(--_cp-line);border-radius:12px}.ccity-pick-gh form{display:flex;gap:8px}.ccity-pick-gh input{flex:1;min-width:0}
+.ccity-pick-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ccity-pick-row button{min-height:30px;padding:4px 10px;font-size:12px}
+.ccity-pick-error{color:var(--city-error,#f85149)!important}.ccity-pick-label{font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase}
+`;
+
+/**
+ * Builds the picker into a fresh element. choices: { empty, sample (a repository name or null), repos (suggested public
+ * repositories), saved (a promise of saved repository names), error }. onPick({ kind: "synthetic" | "github", repo,
+ * sample }) runs on a choice; onForget(repo) deletes a saved city and resolves once it is gone.
+ */
+function renderPicker(doc, h, choices, onPick, onForget) {
+  if (!doc.getElementById("cracktro-city-picker-css")) doc.head.appendChild(h("style", { id: "cracktro-city-picker-css", textContent: CSS }));
+  const empty = choices.empty || EMPTY;
+  const error = h("p", { class: "ccity-pick-error", role: "alert", hidden: !choices.error }, choices.error || "");
+  const startEmpty = h("button", { type: "button", class: "ccity-choice ccity-choice-main", "data-pick": "empty" },
+    h("span", {}, "Start empty"), h("small", {}, `A synthetic repository (${empty}) with nothing in it yet. Saved in this browser.`));
+  startEmpty.addEventListener("click", () => onPick({ kind: "synthetic", repo: empty }));
+  const sample = choices.sample ? h("button", { type: "button", class: "ccity-choice", "data-pick": "sample" },
+    h("span", {}, `Open ${choices.sample}`), h("small", {}, "This slide's synthetic repository. Your changes are saved in this browser.")) : null;
+  sample?.addEventListener("click", () => onPick({ kind: "synthetic", repo: choices.sample, sample: true }));
+
+  const input = h("input", { type: "text", name: "repo", placeholder: "owner/name", "aria-label": "Public GitHub repository (owner/name)", autocomplete: "off", spellcheck: false });
+  const form = h("form", {}, input, h("button", { type: "submit" }, "Open"));
+  const openRepo = text => {
+    try { onPick({ kind: "github", repo: parseRepo(text) }); } catch (e) { error.textContent = e.message; error.hidden = false; input.focus(); }
+  };
+  form.addEventListener("submit", e => { e.preventDefault(); openRepo(input.value); });
+  const suggestions = (choices.repos || []).map(r => {
+    const b = h("button", { type: "button", "data-repo": r }, r);
+    b.addEventListener("click", () => openRepo(r));
+    return b;
+  });
+  const gh = h("div", { class: "ccity-pick-gh" },
+    h("span", {}, h("b", {}, "Public GitHub repository"), " ", h("small", { class: "ccity-pick-label" }, "read only")),
+    h("p", {}, "Read anonymously from the GitHub API, without signing in: nothing is written to GitHub."),
+    form, ...(suggestions.length ? [h("div", { class: "ccity-pick-row" }, ...suggestions)] : []));
+
+  const savedRow = h("div", { class: "ccity-pick-row", hidden: true });
+  Promise.resolve(choices.saved).then(names => {
+    const list = (names || []).filter(Boolean);
+    if (!list.length) return;
+    savedRow.replaceChildren(h("span", { class: "ccity-pick-label" }, "Saved"), ...list.flatMap(repo => {
+      const synthetic = repo === empty || repo === choices.sample || repo.startsWith("synthetic/");
+      const open = h("button", { type: "button", "data-saved": repo, title: `Open the city saved for ${repo}` }, repo);
+      open.addEventListener("click", () => (synthetic ? onPick({ kind: "synthetic", repo, sample: repo === choices.sample }) : openRepo(repo)));
+      const forget = h("button", { type: "button", "data-forget": repo, title: `Forget the city saved for ${repo}`, "aria-label": `Forget ${repo}` }, "\u00D7");
+      forget.addEventListener("click", () => Promise.resolve(onForget(repo)).then(() => { open.remove(); forget.remove(); if (!savedRow.querySelector("[data-saved]")) savedRow.hidden = true; }));
+      return [open, forget];
+    }));
+    savedRow.hidden = false;
+  }, () => {});
+
+  const el = h("div", { class: "ccity-picker", role: "dialog", "aria-label": "Pick a repository" },
+    h("div", { class: "ccity-picker-box" },
+      h("h2", {}, "Pick a repository"),
+      h("p", {}, "Grow a city from an empty synthetic repository, or walk through a public repository on GitHub."),
+      error, startEmpty, ...(sample ? [sample] : []), gh, savedRow));
+  return { el, focus: () => startEmpty.focus({ preventScroll: true }) };
+}
+
+module.exports = { renderPicker, autosave, emptyCity, saveOf, loadOf, EMPTY, FORMAT };
+};
+
 defs["./playlist.js"] = function (module, exports, require) {
 // History playlists: a repository's past as a start state and timed frames of row ops (net/store.js), replayed into a
 // city viewer or a server. city/history.mjs mines one from Git or GitHub; definePlaylist validates it by replaying
@@ -5089,6 +5445,103 @@ const LIGHT = { ok: "#1a7f37", open: "#1a7f37", done: "#8250df", run: "#9a6700",
 module.exports = { CSS, DARK, LIGHT, mix, hex };
 };
 
+defs["./saved.js"] = function (module, exports, require) {
+// Saved cities for the city's repo picker (see city.md, Repo picker): one IndexedDB database per published deployment,
+// named "cracktro-city:<deployment>", holding every repository's city in one object store of JSON values keyed
+// "<repo>#<key>". The picker keeps a synthetic city's state under "state" and a public repository's last snapshot
+// under "github". IndexedDB is already per origin, so the deployment is the path a Pages project site lives under
+// ("/<repo>/" on <owner>.github.io) and the whole origin ("/") elsewhere. openSaved() resolves null when the browser has
+// no IndexedDB (private windows, Node), so callers fall back to an unsaved city.
+"use strict";
+
+const PREFIX = "cracktro-city", STORE = "city", VERSION = 1;
+const root = globalThis;
+
+/** The deployment a page belongs to: "/<repo>/" for a project site on <owner>.github.io, else the whole origin "/". */
+const deploymentOf = (location = root.location) => {
+  const site = /\.github\.io$/i.test(String(location?.hostname || "")) && String(location?.pathname || "/").match(/^\/([^/]+)\//);
+  return site ? `/${site[1]}/` : "/";
+};
+
+/** The IndexedDB database name for this deployment: options.database, or "cracktro-city:<deployment>". */
+const dbName = (options = {}) => (options.database ? String(options.database) : `${PREFIX}:${deploymentOf(options.location)}`);
+
+const repoName = repo => {
+  const name = String(repo ?? "").trim();
+  if (!name || name.length > 200 || name.includes("#")) throw new Error("a saved city needs a repository name");
+  return name;
+};
+
+const done = request => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error || new Error("IndexedDB request failed"));
+});
+
+/** Opens the deployment's database: resolves { name, run(mode, act), close() }, or null without IndexedDB. */
+async function connect(options) {
+  const factory = options.indexedDB ?? root.indexedDB;
+  if (!factory || typeof factory.open !== "function") return null;
+  const name = dbName(options);
+  let db;
+  try {
+    const request = factory.open(name, VERSION);
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE); };
+    db = await done(request);
+  } catch {
+    return null;
+  }
+  const run = (mode, act) => {
+    const tx = db.transaction(STORE, mode);
+    const committed = mode === "readonly" ? null : new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction failed"));
+    });
+    const result = done(act(tx.objectStore(STORE)));
+    return committed ? Promise.all([result, committed]).then(([value]) => value) : result;
+  };
+  return { name, run, close: () => db.close() };
+}
+
+const keysOf = db => db.run("readonly", s => s.getAllKeys()).then(keys => keys.filter(k => typeof k === "string" && k.includes("#")));
+
+/**
+ * Opens a repository's saved city in the deployment's database: resolves { name, repo, get(key), put(key, value),
+ * delete(key), clear(), close() } (all async; values are cloned as JSON), or null without IndexedDB.
+ * options: { indexedDB (replaces the browser's factory), database (replaces the deployment's database name), location }.
+ */
+async function openSaved(repo, options = {}) {
+  const name = repoName(repo), db = await connect(options);
+  if (!db) return null;
+  const key = k => `${name}#${k}`;
+  return {
+    name: db.name, repo: name,
+    get: k => db.run("readonly", s => s.get(key(k))).then(v => (v === undefined ? null : v)),
+    put: (k, value) => db.run("readwrite", s => s.put(JSON.parse(JSON.stringify(value)), key(k))).then(() => undefined),
+    delete: k => db.run("readwrite", s => s.delete(key(k))).then(() => undefined),
+    async clear() {
+      const mine = (await keysOf(db)).filter(k => k.startsWith(key("")));
+      if (mine.length) await db.run("readwrite", s => mine.map(k => s.delete(k)).pop());
+    },
+    close: () => db.close(),
+  };
+}
+
+/** The repositories saved in this deployment's database, by name; [] without IndexedDB. options as openSaved's. */
+async function listSaved(options = {}) {
+  const db = await connect(options);
+  if (!db) return [];
+  try {
+    return [...new Set((await keysOf(db)).map(k => k.slice(0, k.lastIndexOf("#"))))].filter(Boolean).sort();
+  } catch {
+    return [];
+  } finally {
+    db.close();
+  }
+}
+
+module.exports = { openSaved, listSaved, dbName, deploymentOf };
+};
+
 defs["./scripts.js"] = function (module, exports, require) {
 // Built-in NPC scripts. A script is a generator coroutine run(npc, api) or a hooks object { init, update, on, run };
 // see city.md "Game files" for the api and the yield protocol. Every game can use them; a game file adds its own.
@@ -5239,13 +5692,20 @@ const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
 const { live: connectLive } = require("./real.js");
+const { publicRepo } = require("./github.js");
+const { openSaved, listSaved } = require("./saved.js");
+const { renderPicker, autosave, emptyCity, loadOf } = require("./picker.js");
 
 function slide(options) {
   // live: true follows the real repository when the deck was opened from the URL serve.mjs printed for --city-read or
   // --city-write, and falls back to data, world or playlist otherwise; a for-real client (CracktroCity.live()) needs none.
-  const liveClient = options?.live === true ? connectLive() : options?.live || null;
+  // picker: true or { empty, repos, database, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
+  // then the optional sample repository it offers.
+  const picker = options?.picker ? (options.picker === true ? {} : options.picker) : null;
+  if (picker && (typeof picker !== "object" || options.world != null || options.playlist != null || options.live)) fail("slide picker takes data at most: not world, playlist or live");
+  let liveClient = picker ? null : options?.live === true ? connectLive() : options?.live || null;
   const sources = [options?.data, options?.world, options?.playlist].filter(v => v != null).length;
-  if (!options?.id || sources > 1 || (!sources && !(options.live && typeof options.live === "object"))) fail("slide requires id and one of data, world or playlist (or a live client)");
+  if (!options?.id || sources > 1 || (!sources && !picker && !(options.live && typeof options.live === "object"))) fail("slide requires id and one of data, world or playlist (or a live client or picker)");
   if (options.playlist != null && typeof options.playlist !== "string" && typeof options.playlist !== "object") fail("slide playlist must be a playlist or the URL of a playlist JSON file");
   const { h } = ui();
   const el = h(options.embed ? "div" : "section", { class: options.embed ? "ccity-embed" : "slide ccity-slide", style: "position:relative;width:100%;height:100%;" });
@@ -5295,9 +5755,9 @@ function slide(options) {
     playing = true; conceal();
   };
   for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, play, { capture: true, passive: true });
-  const mount = (data, client) => {
+  const mount = (data, client, lots) => {
     viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
-      onEditor: open => { crafting(open); options.onEditor?.(open); } });
+      lots, onEditor: open => { crafting(open); options.onEditor?.(open); } });
     if (options.screen) viewer.fullscreen(true);
   };
   // playlist: a history playlist (playlist.js), or the URL of its JSON file fetched on the first enter, replayed while
@@ -5319,18 +5779,76 @@ function slide(options) {
       });
   };
   // Live: mounts once the serve process has loaded the repository, showing why while it cannot.
-  const goLive = () => {
-    if (liveClient.data) return mount(null, liveClient);
+  const goLive = (lots, onFail) => {
+    if (liveClient.data) { mount(null, liveClient, lots); if (picked) afterPick(); return; }
     note ||= el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, "Loading the repository from GitHub\u2026"));
     waiting ||= liveClient.on(() => {
-      if (liveClient.error && !liveClient.data) note.textContent = `GitHub unavailable: ${liveClient.error}`;
+      if (liveClient.error && !liveClient.data) {
+        if (onFail) { const error = liveClient.error; waiting(); waiting = null; note.remove(); note = null; return onFail(error); }
+        note.textContent = `GitHub unavailable: ${liveClient.error}`;
+      }
       if (!liveClient.data || viewer || destroyed) return;
       waiting(); waiting = null; note.remove(); note = null;
-      mount(null, liveClient);
+      mount(null, liveClient, lots);
+      if (picked) afterPick();
       if (!active) viewer.cancel();
     });
     liveClient.start();
   };
+  // The repo picker: a choice opens the repository's saved city in the deployment's database (saved.js), mounts it,
+  // autosaves it, and adds a "Switch repository" button that goes back to the picker.
+  let shown = null, picked = null, store = null, saver = null, switcher = null, turn = 0;
+  const savedIn = picker && { indexedDB: picker.indexedDB, database: picker.database };
+  const unload = () => saver?.flush();
+  const win = el.ownerDocument.defaultView;
+  const showPicker = error => {
+    const doc = el.ownerDocument, sample = typeof options.data === "function" ? options.data() : options.data;
+    shown = renderPicker(doc, h, { empty: picker.empty, sample: sample?.name || null, repos: picker.repos, error,
+      saved: listSaved(savedIn) }, choose, forget);
+    el.appendChild(shown.el);
+    if (active) shown.focus();
+  };
+  const forget = async repo => {
+    const db = await openSaved(repo, savedIn);
+    await db?.clear(); db?.close();
+  };
+  const afterPick = () => {
+    switcher = h("button", { type: "button", class: "ccity-switch", title: `Showing ${picked.repo}. Go back to the repo picker` }, "Switch repository");
+    switcher.addEventListener("click", () => { unpick(); showPicker(); });
+    const bar = viewer.el.querySelector(".ccity-bar");
+    if (bar) bar.prepend(switcher); else el.appendChild(switcher);
+    if (store) saver = autosave(viewer.world, store, { timer: win, lotsOnly: picked.kind === "github" });
+    win?.addEventListener("pagehide", unload);
+  };
+  const unpick = () => {
+    turn++;
+    win?.removeEventListener("pagehide", unload);
+    saver?.stop(); saver?.flush(); saver = null;
+    const db = store; store = null;
+    Promise.resolve().then(() => db?.close());
+    waiting?.(); waiting = null; note?.remove(); note = null;
+    liveClient?.stop(); liveClient = null;
+    viewer?.destroy(); viewer = null; picked = null;
+    switcher?.remove(); switcher = null;
+    active && (playing = editing = false, conceal());
+  };
+  async function choose(choice) {
+    const mine = ++turn;
+    shown?.el.remove(); shown = null;
+    const db = await openSaved(choice.repo, savedIn);
+    const saved = await db?.get("state").catch(() => null) ?? null;
+    if (mine !== turn || destroyed) { db?.close(); return; }
+    store = db; picked = choice;
+    const state = loadOf(saved), lots = saved?.lots && typeof saved.lots === "object" ? saved.lots : undefined;
+    if (choice.kind === "github") {
+      liveClient = publicRepo(choice.repo, { store: db, fetch: picker.fetch, interval: picker.interval });
+      return goLive(lots, error => { const repo = choice.repo; unpick(); showPicker(`Could not open ${repo}: ${error}`); });
+    }
+    const sample = choice.sample ? (typeof options.data === "function" ? options.data() : options.data) : null;
+    mount(state?.data ?? sample ?? emptyCity(choice.repo), null, state ? lots : undefined);
+    afterPick();
+    if (!active) viewer.cancel();
+  }
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
@@ -5341,6 +5859,12 @@ function slide(options) {
     get playing() { return playing; },
     /** The for-real client the slide follows, or null when it shows data, a world or a playlist. */
     get live() { return liveClient; },
+    /** With picker: the open choice { kind: "synthetic" | "github", repo }, or null while the picker shows. */
+    get repo() { return picked ? { kind: picked.kind, repo: picked.repo } : null; },
+    /** With picker: opens a choice as if picked ({ kind, repo }); resolves once it is mounted or loading. */
+    pick(choice) { if (!picker) fail("pick needs a slide with picker"); unpick(); shown?.el.remove(); shown = null; return choose(choice); },
+    /** With picker: writes the open city's save now. */
+    save() { return saver?.flush() ?? Promise.resolve(); },
     enter() {
       active = true;
       const moved = toBackdrop();
@@ -5348,12 +5872,13 @@ function slide(options) {
         viewer.resume(); if (moved) viewer.fit();
         if (options.screen) viewer.fullscreen(true);
         if (player && options.replay?.autoplay !== false) player.play();
-      } else if (liveClient) goLive();
+      } else if (picker) { if (!shown && !picked) showPicker(); else shown?.focus(); }
+      else if (liveClient) goLive();
       else if (options.playlist != null) load();
       else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 
@@ -6275,7 +6800,7 @@ function view(container, input, options = {}) {
   // options.live: a for-real client (see real.js) whose repository state the city follows; writes go to GitHub.
   const live = options.live ?? null;
   if (live && (options.world != null || typeof live.act !== "function" || typeof live.on !== "function" || !live.data)) fail("options.live must be a connected for-real client with data (await client.ready) and no options.world");
-  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), live ? { live: true } : undefined);
+  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), { live: !!live, lots: options.lots });
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
@@ -7814,8 +8339,8 @@ function view(container, input, options = {}) {
     const at = live.updated ? new Date(live.updated) : null;
     const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
     const canWrite = live.mode === "write";
-    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
-    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : live.anonymous ? "public \u00B7 read only" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${live.anonymous ? " anonymously, read only" : ""}${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
     liveChip.classList.toggle("ccity-live-error", !!live.error);
   }
   let liveVersion = live?.version;
@@ -8661,12 +9186,14 @@ const messageOf = err => String(err?.message || err).slice(0, 200);
  * Creates a simulation world for a repository state. step() advances one fixed tick; advance(seconds) feeds real
  * time through an accumulator and returns the interpolation alpha for rendering between the last two ticks.
  * options.live makes a live world for a real repository (see real.js): people still walk, but nothing is simulated
- * and the simulation's write actions throw (see createRunner).
+ * and the simulation's write actions throw (see createRunner). options.lots restores saved lot positions (see lotsOf):
+ * { [id]: { bx, bz, slot } }; a lot that is taken, pinned or terrain is ignored and the building is zoned as usual.
  */
 function createWorld(state, gameInput, options = {}) {
   const game = defineGame(gameInput ?? {});
   let model = state?.byId ? state : normalize(state);
-  let plan = layout(model, null, game.map || undefined);
+  const saved = isObject(options.lots) ? new Map(Object.entries(options.lots).filter(([, l]) => isObject(l))) : undefined;
+  let plan = layout(model, null, game.map || undefined, saved);
   const rng = random(game.seed ?? model.name);
   const listeners = new Map(), npcs = new Map(), runtime = new Map(), errors = [], broken = new Set();
   let queue = [], acc = 0, time = 0, frame = 0, alpha = 0, version = 0;
@@ -8984,7 +9511,14 @@ function createWorld(state, gameInput, options = {}) {
   return world;
 }
 
-module.exports = { createWorld, defineGame, registerGame, compileGame };
+/** A plan's building lots as { [id]: { bx, bz, slot } } for createWorld's options.lots (the hall and floors have none). */
+function lotsOf(plan) {
+  const out = {};
+  for (const [id, lot] of plan?.lots || []) if (lot.slot >= 0 && Number.isInteger(lot.bx) && Number.isInteger(lot.bz)) out[id] = { bx: lot.bx, bz: lot.bz, slot: lot.slot };
+  return out;
+}
+
+module.exports = { createWorld, defineGame, registerGame, compileGame, lotsOf };
 };
 
 return load("./index.js");

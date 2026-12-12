@@ -128,12 +128,14 @@ const messageOf = err => String(err?.message || err).slice(0, 200);
  * Creates a simulation world for a repository state. step() advances one fixed tick; advance(seconds) feeds real
  * time through an accumulator and returns the interpolation alpha for rendering between the last two ticks.
  * options.live makes a live world for a real repository (see real.js): people still walk, but nothing is simulated
- * and the simulation's write actions throw (see createRunner).
+ * and the simulation's write actions throw (see createRunner). options.lots restores saved lot positions (see lotsOf):
+ * { [id]: { bx, bz, slot } }; a lot that is taken, pinned or terrain is ignored and the building is zoned as usual.
  */
 function createWorld(state, gameInput, options = {}) {
   const game = defineGame(gameInput ?? {});
   let model = state?.byId ? state : normalize(state);
-  let plan = layout(model, null, game.map || undefined);
+  const saved = isObject(options.lots) ? new Map(Object.entries(options.lots).filter(([, l]) => isObject(l))) : undefined;
+  let plan = layout(model, null, game.map || undefined, saved);
   const rng = random(game.seed ?? model.name);
   const listeners = new Map(), npcs = new Map(), runtime = new Map(), errors = [], broken = new Set();
   let queue = [], acc = 0, time = 0, frame = 0, alpha = 0, version = 0;
@@ -451,4 +453,11 @@ function createWorld(state, gameInput, options = {}) {
   return world;
 }
 
-module.exports = { createWorld, defineGame, registerGame, compileGame };
+/** A plan's building lots as { [id]: { bx, bz, slot } } for createWorld's options.lots (the hall and floors have none). */
+function lotsOf(plan) {
+  const out = {};
+  for (const [id, lot] of plan?.lots || []) if (lot.slot >= 0 && Number.isInteger(lot.bx) && Number.isInteger(lot.bz)) out[id] = { bx: lot.bx, bz: lot.bz, slot: lot.slot };
+  return out;
+}
+
+module.exports = { createWorld, defineGame, registerGame, compileGame, lotsOf };
