@@ -1,7 +1,7 @@
 # Live room
 
-Audience members join from their phones and take part in yes/no votes and timed
-quizzes while the presenter's deck reads the room live. Everything runs in
+Audience members join from their phones and take part in yes/no votes, timed
+quizzes and [City simulations](city.md#through-the-live-room) while the presenter's deck reads the room live. Everything runs in
 Node.js from `serve.mjs`, with no dependencies and no external service.
 
 ## Run it
@@ -185,6 +185,11 @@ link.close();
 - **Participant side.** A phone or custom client opens
   `GET /api/events?pipe=<channels>` and receives `event: pipe` messages
   `{ ch, data: [frames] }`, or `{ ch, closed: true }` when the owner goes away.
+  The built-in phone subscribes to `city-play`; on this reserved channel
+  `{ ch, open: true }` announces an active City slide, including to late joiners.
+  **Play City** creates a temporary actor for that participant ID. The
+  presenter uses the room roster for its GitHub photo or anonymous mascot,
+  not an identity or avatar supplied by a game command.
   It sends with `POST /api/send` and `{ ch, data: [frames] }` (1-64 strings,
   at most 16 KiB), which needs its own stream on that channel and an owner.
   The owner receives `{ ch, from, data }`, then `{ ch, from, closed: true }`
@@ -243,8 +248,10 @@ link.close();
   checks as the rest of the presenter API.
 - **Participants.** Each participant gets a random token, and the server
   stores only its SHA-256 digest. Usernames must match GitHub's login syntax
-  (1-39 letters, digits or single inner hyphens; a leading `@` is dropped), so
-  no other text from phones reaches the deck. Avatar URLs are built by the
+  (1-39 letters, digits or single inner hyphens; a leading `@` is dropped).
+  Pipe owners must validate participant data separately. City shows comments
+  and steering messages as plain text; set `players: false` on a City slide
+  to turn off participant control. Avatar URLs are built by the
   server from the validated login, never taken from phones. Duplicate
   usernames are refused, except the anonymous `mona` and `ducky`.
 - **GitHub.** Phones contact `api.github.com` and

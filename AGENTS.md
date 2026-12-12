@@ -5,6 +5,9 @@ For this repository, Cracktro itself means the skill implementation in
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) for the source map, test commands,
   debugging loop, and layout-dependent test caveats.
+- Before opening a draft pull request, always fetch and merge the latest
+  `origin/main` into the working branch. Resolve all conflicts, run the
+  relevant tests, and push the merged branch before creating the draft.
 - Find the smallest relevant `*.test.mjs` and run it with `node --test`; use
   `node --test` from the repository root for the broader suite.
 - Do not install dependencies just to run the built-in Node tests. The

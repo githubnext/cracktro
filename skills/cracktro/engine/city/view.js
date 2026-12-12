@@ -618,8 +618,9 @@ function view(container, input, options = {}) {
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
       if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
       else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
-      npcAt.set(n.id, { x, z });
+      const y = (n.seated ? 0.24 : 0.3) + hop;
+      if (!n.person.photo) addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, y, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      npcAt.set(n.id, { x, y, z });
     }
   }
   function addSprite(b, cell, x, y, z, s, t0) {
@@ -707,6 +708,29 @@ function view(container, input, options = {}) {
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
+  // Room photos are transient and don't occupy slots in the fixed building and mascot atlas.
+  const portraits = new WeakMap();
+  function portrait(ctx, n, p, color) {
+    let img = portraits.get(n);
+    if (!img) {
+      img = h("img", { alt: "", decoding: "async", referrerpolicy: "no-referrer" });
+      img.crossOrigin = "anonymous";
+      img.onload = schedule;
+      img.src = n.person.photo;
+      portraits.set(n, img);
+    }
+    const r = Math.max(11, camera.k * 0.26);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke(); ctx.clip();
+    if (img.naturalWidth) ctx.drawImage(img, p.x - r, p.y - r, 2 * r, 2 * r);
+    else {
+      ctx.fillStyle = hex(theme.bg); ctx.fill();
+      ctx.fillStyle = color; ctx.font = `bold ${r}px ${theme.sans}`;
+      ctx.fillText(n.person.label.slice(1, 2).toUpperCase(), p.x, p.y);
+    }
+    ctx.restore();
+  }
   function drawLabels(b, still) {
     const ctx = labels.getContext("2d");
     bars = [];
@@ -780,8 +804,10 @@ function view(container, input, options = {}) {
     }
     // Speech bubbles from NPC scripts (api.say), above the walker.
     for (const n of world.npcs) {
-      const at = n.speech && npcAt.get(n.id);
-      if (at) { const p = project(b, at.x, 0.5, at.z); tag(short(n.speech.text, 40), p.x, p.y - 34, fg); }
+      const at = npcAt.get(n.id);
+      if (!at) continue;
+      if (n.person.photo) portrait(ctx, n, project(b, at.x, at.y, at.z), hex(T.accent));
+      if (n.speech) { const p = project(b, at.x, 0.5, at.z); tag(short(n.speech.text, 40), p.x, p.y - 34, fg); }
     }
     for (const id of [hovered, selected]) {
       const e = id && model.byId.get(id);
@@ -814,7 +840,11 @@ function view(container, input, options = {}) {
   }
   function pick(x, y) {
     const b = basis();
-    for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
+    for (const [id, at] of npcAt) {
+      if (!model.byId.has(id)) continue;
+      const p = project(b, at.x, 0.3, at.z);
+      if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id;
+    }
     let best = null, depth = Infinity;
     for (const e of model.entities) {
       if (e.kind === "hall") continue;
