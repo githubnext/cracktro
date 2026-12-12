@@ -14,26 +14,30 @@ const LABELS = {
 const MAX_LABELS = 8, MAX_TITLE = 160;
 
 /**
- * Validates a new issue: { title, labels, assignee, about }. about is an id or GitHub reference of the building it is
- * about (resolved against model). Returns { title, labels, assignee, about } with about as an entity id or "".
+ * Validates a new or edited issue: { title, labels, assignee, about }. about is an id or GitHub reference of the
+ * building it is about (resolved against model). where prefixes errors. Returns { title, labels, assignee, about } with
+ * about as an entity id or "".
  */
-function defineIssue(input, model) {
-  if (!isObject(input)) fail("fileIssue: the issue must be an object");
-  const title = text(input.title, "fileIssue: title", MAX_TITLE);
-  if (!title) fail("fileIssue: title is required");
-  if (input.labels != null && !Array.isArray(input.labels)) fail("fileIssue: labels must be an array");
-  const labels = [...new Set((input.labels || []).map((l, i) => text(l, `fileIssue: labels[${i}]`, 40)).filter(Boolean))];
-  if (labels.length > MAX_LABELS) fail(`fileIssue: at most ${MAX_LABELS} labels`);
+function defineIssue(input, model, where = "fileIssue") {
+  if (!isObject(input)) fail(`${where}: the issue must be an object`);
+  const title = text(input.title, `${where}: title`, MAX_TITLE);
+  if (!title) fail(`${where}: title is required`);
+  if (input.labels != null && !Array.isArray(input.labels)) fail(`${where}: labels must be an array`);
+  const labels = [...new Set((input.labels || []).map((l, i) => text(l, `${where}: labels[${i}]`, 40)).filter(Boolean))];
+  if (labels.length > MAX_LABELS) fail(`${where}: at most ${MAX_LABELS} labels`);
   const assignee = input.assignee == null || input.assignee === "" ? "" : String(input.assignee);
-  if (assignee && ![...AVATARS, ...ENGINES].includes(assignee)) fail(`fileIssue: assignee is ${JSON.stringify(assignee)}; expected one of ${[...AVATARS, ...ENGINES].join(", ")}`);
+  if (assignee && ![...AVATARS, ...ENGINES].includes(assignee)) fail(`${where}: assignee is ${JSON.stringify(assignee)}; expected one of ${[...AVATARS, ...ENGINES].join(", ")}`);
   let about = "";
   if (input.about != null && input.about !== "") {
     const e = resolveRef(model, input.about);
-    if (!e || e.kind === "person") fail(`fileIssue: about references unknown building ${input.about}`);
+    if (!e || e.kind === "person") fail(`${where}: about references unknown building ${input.about}`);
     about = e.id;
   }
   return { title, labels, assignee, about };
 }
+
+/** The id of the building an issue is about (its first "about" flow), or "". */
+const aboutOf = (model, id) => model.flows.find(f => f.from === id && f.label === "about" && model.byId.get(f.to)?.kind !== "person")?.to || "";
 
 /**
  * What the issue tool prefills when it points at an entity (or null for open ground): { title, labels, assignee,
@@ -66,4 +70,4 @@ function newIssueUrl(model, issue) {
   return `${model.url}/issues/new?${q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}`;
 }
 
-module.exports = { LABELS, MAX_TITLE, defineIssue, suggestIssue, newIssueUrl };
+module.exports = { LABELS, MAX_TITLE, defineIssue, aboutOf, suggestIssue, newIssueUrl };

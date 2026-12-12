@@ -26,6 +26,25 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### The city's ♪ sound button is gone; city sound follows the deck's sound
+
+**What broke and who is affected:** `CracktroCity.view` and
+`CracktroCity.slide` no longer add a ♪ button (`button.ccity-sound`) to the
+city toolbar. In a deck with sound, city sound now follows the deck's own
+sound button and `M`, so the deck's choice (not `cracktro-city-sound` in
+`localStorage`) decides whether the city plays. `M` on the map and
+`viewer.setSound(on)` turn the deck's sound on or off too. Decks or tests that
+query, style or click `.ccity-sound` are affected: search a consuming
+repository for `ccity-sound`.
+
+**How to migrate:** remove references to `.ccity-sound`. To turn sound on from
+script, call `viewer.setSound(true)` or the new `CracktroDeck.deck().sound(true)`
+from a user gesture; `CracktroDeck.deck().soundState()` reports `{ available,
+on }` and the window event `cracktro:sound` (`detail.on`) announces changes.
+
+**How to verify:** open the city slide: its toolbar shows no ♪ button, and the
+deck's sound button starts and stops the city's music.
+
 ### City PRs are architectural constructions in dependency order
 
 **What broke and who is affected:** City PRs now use a seeded library of four

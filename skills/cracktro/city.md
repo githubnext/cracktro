@@ -177,6 +177,10 @@ The world adds:
   target, stalled, broken, today, maxAic, maxDailyAic }`).
 - `fileIssue({ title, labels, assignee, about }, by, { lot })`: files a new open issue
   (on `lot` when given) and returns its id (see [Filing issues](#filing-issues)).
+- `editIssue(id, { title, labels, assignee, about, state }, by)`: edits an
+  issue in place (keys left out keep their value; `state` is `open` or
+  `closed`; a new `about` replaces its `about` flow) and returns the changed
+  keys, `[]` when nothing changed.
 - `economy()`: the [AI Credits economy](#ai-credits-economy) snapshot, or
   `null` when the game turns it off.
 - Developer actions on [floors](#features-and-floors). Each throws on an
@@ -198,8 +202,9 @@ The world adds:
   agent's `for`) as a new floor, with health drawn from the agent's engine.
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
-  (with the run's `aic` and `failed`), `workflow:changed` and `issue:filed`
-  (`{ id, about, assignee, labels, by }`), the coding agent events
+  (with the run's `aic` and `failed`), `workflow:changed`, `issue:filed`
+  (`{ id, about, assignee, labels, by }`), `issue:edited` (`{ id, changed,
+  title, labels, assignee, about, state, by }`), the coding agent events
   `agent:assigned` (`{ id, issue, engine }`) and `agent:left` (`{ id }`), and the economy
   events `economy:day`, `economy:month`, `economy:charged`, `economy:stalled`,
   `economy:broken` and `economy:value`.
@@ -343,11 +348,20 @@ connected client replica has no `fileIssue`, so its build menu has no issue.
 A lot that is taken by the time it is built is ignored, and the building goes
 to its district as usual.
 
+Click an issue's plot (or press `Enter` on it, or pick it in the building list)
+to reopen the permit as **Edit issue**, prefilled with its title, labels,
+assignee and state. Change them, mark it **Open** or **Closed**, and press
+**Save issue**. **Open on GitHub** links the issue itself when it has a URL.
+`world.editIssue(id, patch, by)` does the same from code, with the same rules,
+for any issue. Edits to a filed issue survive later updates; an update that
+mentions an issue replaces its edits. A replica has no `editIssue`, so
+clicking a plot there only selects it.
+
 ### Coding agents
 
 Assigning an open issue to an engine (`copilot`, `claude`, `codex`, `pi` or
 `agy`) summons that engine's coding agent. The issue can be filed with the
-assignee, or a data update can assign it. Issues that are already assigned in
+assignee, edited to assign it, or a data update can assign it. Issues that are already assigned in
 the data the world starts from summon no one.
 
 The coding agent is a person the simulation adds, such as
@@ -375,9 +389,12 @@ The city has a declarative sound system, `engine/city/sound.js`. It plays an
 endless background tune and short cues for world events and viewer
 interactions. Every note is synthesized with WebAudio oscillators, filters and
 noise: there are no samples or recordings, and the default score is original,
-so a deck ships no proprietary audio. The ♪ toolbar button or `M` turns it on.
-It starts muted, because browsers only allow audio after a gesture, and the
-choice persists in `localStorage` (`cracktro-city-sound`). It never plays in
+so a deck ships no proprietary audio. The city has no sound button of its own:
+it follows the deck's sound, which the deck's sound button or `M` turns on
+(`M` also works while the map has focus). It starts muted, because browsers
+only allow audio after a gesture. Outside a deck with sound (an embed, or a
+deck without sound), `M` on the map turns it on and the choice persists in
+`localStorage` (`cracktro-city-sound`). It never plays in
 the deck's private presenter window. It is silent while the viewer is parked
 (`cancel()`), and pausing the simulation holds the music while interaction cues
 still play.
@@ -407,9 +424,8 @@ The **cues** map event types to notes. They cover:
 Cues about a building pan towards where it stands on screen. A game's own
 events, such as `game:goal`, can have cues too.
 
-Pass `sound` to `view` or `slide`. `false` turns sound off and removes the
-button. An object is merged over the defaults: `music` keys, layers and cues
-merge by key, and a layer or cue set to `false` is removed. Specs are data
+Pass `sound` to `view` or `slide`. `false` turns city sound off. An object is
+merged over the defaults: `music` keys, layers and cues merge by key, and a layer or cue set to `false` is removed. Specs are data
 only. Functions, unknown keys, voices and scales are rejected.
 
 ```js
@@ -447,7 +463,8 @@ CracktroCity.slide({ id: "city", data, sound: {
 
 `viewer.sound` is the player: `muted`, `playing`, `mood`, `mute(on)`,
 `toggle()`, `ui(kind, detail)`, `cue(type, detail)` and `setMood({ intensity,
-tense })`. `viewer.setSound(on)` turns sound on or off; call it from a user
+tense })`. `viewer.setSound(on)` turns sound on or off, and in a deck with
+sound turns the deck's sound on or off too; call it from a user
 gesture. `CracktroCity.defineSound`, `composeBar(music, bar, mood)` and
 `cueEvents(spec, type, detail)` are pure and run in Node, and
 `CracktroCity.sound` lists the scales, voices and validated defaults.
@@ -497,6 +514,9 @@ call `attach(world)` and then `active(true)`.
   - `newIssue(ref)` opens the [issue permit](#filing-issues) about `ref` (omit
     it for a general issue). `closeIssue()` closes the build menu and the
     permit, and `filingIssue()` reports whether the permit is open.
+    `editIssue(ref)` opens the permit to edit an issue (`false` for other
+    buildings or a replica) and `editingIssue()` returns the issue being
+    edited or `null`.
   - `lotAt(x, y)` returns the free lot under a canvas point (`{ bx, bz, slot,
     x, z, kinds, district }`, where `district` is the block's district kind or
     `null` on open ground) or `null`; `buildMenu(lot)` opens the build menu on it
@@ -510,6 +530,7 @@ call `attach(world)` and then `active(true)`.
   `editor: false` (no crafting table), `onWorkflow(agent, spec)`,
   `onEditor(open)` (the crafting table opened or closed),
   `issues: false` (no issue permit), `onIssue(issue)`,
+  `onIssueEdit(issue, changed)`,
   `sound` (a [sound spec](#sound), or `false`), `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not both. `viewer.world` is the running game world. Pass `world` (a connected
   client, see [Server and clients](#server-and-clients)) with `data: null`
   instead of `game` or `map` to draw a replica; the viewer redraws on every
@@ -536,10 +557,10 @@ Keyboard, once the map has focus:
 | `O` | Open the selection on GitHub |
 | `P` | Pause |
 | `F` | Full screen (the ⛶ toolbar button) |
-| `M` | Sound on or off (the ♪ toolbar button) |
+| `M` | Sound on or off (the deck's sound, in a deck with sound) |
 | `I` | File an issue about the selection |
 | `B` | Open the build menu on the free lot nearest the view's centre |
-| `Enter` | Focus the selection; on an agent factory, open its crafting table |
+| `Enter` | Focus the selection; on an agent factory, open its crafting table; on an issue, edit it |
 | `Escape` | Close the build menu or the permit, else drop the held block, else close the crafting table, else leave full screen |
 
 The building list gives keyboard and screen-reader access to every lot. Without
@@ -940,7 +961,7 @@ CommonJS with relative `require`s only:
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
 | `view.js`, `editor.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), crafting-table workflow editor, slide wrapper and public API |
-| `issues.js`, `issue-form.js` | Filing issues: validation, target suggestions and the GitHub new issue link; the permit form |
+| `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
 
 ## Examples and tests
 
@@ -958,5 +979,5 @@ CommonJS with relative `require`s only:
   Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback, the GitHub link and `O` key, the sound toggle, a server in a Web Worker driving a
-  viewer through a client, and a game file running in that worker.
+  fallback, the GitHub link and `O` key, the `M` sound key and following the
+  deck's sound, a server in a Web Worker driving a viewer through a client, and a game file running in that worker.

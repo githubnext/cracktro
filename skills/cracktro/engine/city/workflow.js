@@ -2,11 +2,11 @@
 // (THEN). This module validates workflow specs, exports them as gh-aw markdown and simulates them inside a world.
 "use strict";
 
-const { fail, isObject, hash } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
+const { fail, isObject, hash, oneOf } = require("./util.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
-const { defineIssue } = require("./issues.js");
+const { defineIssue, aboutOf } = require("./issues.js");
 
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
@@ -528,7 +528,34 @@ function createRunner(host) {
     host.emit("issue:filed", { id, about: issue.about, assignee: issue.assignee, labels: issue.labels, by });
     return id;
   }
-  return { tick, set, add, dispatch, status, file, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
+  /**
+   * Edits an issue: patch { title, labels, assignee, about, state } (see issues.js; state is open or closed, and keys
+   * left out keep their value). A new about replaces the issue's about flow. Returns the changed keys ([] when nothing
+   * changed); throws on an unknown issue or invalid input.
+   */
+  function editIssue(ref, patch, by = "") {
+    const issue = host.model.byId.get(String(ref));
+    if (issue?.kind !== "issue") fail(`editIssue: unknown issue ${ref}`);
+    if (!isObject(patch)) fail("editIssue: the patch must be an object");
+    const was = { title: issue.label, labels: issue.labels, assignee: issue.assignee || "", about: aboutOf(host.model, issue.id), state: issue.state };
+    const next = { ...defineIssue({ ...was, ...patch }, host.model, "editIssue"), state: patch.state == null ? was.state : oneOf(patch.state, STATES.issue, "editIssue: state") };
+    if (next.about === issue.id) fail("editIssue: an issue cannot be about itself");
+    const changed = Object.keys(next).filter(k => JSON.stringify(next[k]) !== JSON.stringify(was[k]));
+    if (!changed.length) return [];
+    edit(state => {
+      const o = state.issues.find(x => x.id === issue.id);
+      Object.assign(o, { title: next.title, state: next.state, labels: next.labels });
+      if (next.assignee) o.assignee = next.assignee; else delete o.assignee;
+      if (changed.includes("about")) {
+        state.flows = state.flows.filter(f => !(f.from === issue.id && f.label === "about"));
+        if (next.about && state.flows.length < MAX_FLOWS) state.flows.push({ from: issue.id, to: next.about, label: "about", active: true });
+      }
+      say(state, `${by ? `${by} ${changed.includes("state") ? (next.state === "closed" ? "closed" : "reopened") : "edited"}` : "Edited"}: ${next.title}`);
+    });
+    host.emit("issue:edited", { id: issue.id, changed, ...next, by });
+    return changed;
+  }
+  return { tick, set, add, dispatch, status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };

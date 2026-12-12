@@ -225,23 +225,41 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.equal(linked.pull.text, "#13 \u2197");
     assert.deepEqual(linked.opened, [["https://github.com/octo-org/linked/pull/13", "_blank", "noopener,noreferrer"]]);
 
-    // Sound starts muted; the toolbar toggle and M play the synthesized score and cues through real WebAudio.
+    // Sound starts muted; with no deck sound, M plays the synthesized score and cues through real WebAudio. There is no
+    // city sound button: in a deck the deck's own sound toggle drives it (see the deck test below).
     const sound = await evaluate(`(() => {
       localStorage.removeItem("cracktro-city-sound");
       const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
       const v = CracktroCity.view(div, { name: "octo-org/sound", issues: [{ id: "i1" }] }, { renderer: "none" });
-      const button = v.el.querySelector("button.ccity-sound"), out = { muted: v.sound.muted, pressed: [button.getAttribute("aria-pressed")] };
-      button.click();
+      const canvas = v.el.querySelector(".ccity-gl"), out = { muted: v.sound.muted, button: [...v.el.querySelectorAll(".ccity-bar button")].some(b => b.textContent.includes("\u266A")) };
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
       Object.assign(out, { playing: v.sound.playing, cue: v.sound.ui("select", { id: "i1" }), stored: localStorage.getItem("cracktro-city-sound") });
-      out.pressed.push(button.getAttribute("aria-pressed"));
-      v.el.querySelector(".ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
-      out.pressed.push(button.getAttribute("aria-pressed")); out.after = v.sound.playing;
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
+      out.after = v.sound.playing;
       const quiet = CracktroCity.view(div, { name: "octo-org/quiet" }, { renderer: "none", sound: false });
-      out.off = !quiet.el.querySelector("button.ccity-sound") && quiet.sound === null;
-      quiet.destroy(); v.destroy(); div.remove(); localStorage.removeItem("cracktro-city-sound");
+      out.off = quiet.sound === null;
+      quiet.destroy(); v.destroy();
+      // In a deck with sound the city follows the deck's toggle, and M or setSound toggles the deck's sound.
+      const real = CracktroDeck.deck, state = { on: true }, calls = [];
+      CracktroDeck.deck = () => ({ soundState: () => ({ available: true, on: state.on }), sound(value = !state.on) {
+        calls.push(value);
+        if (value !== state.on) { state.on = value; dispatchEvent(new CustomEvent("cracktro:sound", { detail: { on: value } })); }
+        return state.on;
+      } });
+      try {
+        const d = CracktroCity.view(div, { name: "octo-org/deck" }, { renderer: "none" });
+        out.deck = [d.sound.muted];
+        state.on = false; dispatchEvent(new CustomEvent("cracktro:sound", { detail: { on: false } })); out.deck.push(d.sound.muted);
+        d.el.querySelector(".ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true })); out.deck.push(d.sound.muted, state.on);
+        out.deck.push(d.setSound(false), state.on, d.sound.muted);
+        out.calls = calls; out.deckStored = localStorage.getItem("cracktro-city-sound");
+        d.destroy();
+      } finally { CracktroDeck.deck = real; }
+      div.remove(); localStorage.removeItem("cracktro-city-sound");
       return out;
     })()`);
-    assert.deepEqual(sound, { muted: true, pressed: ["false", "true", "false"], playing: true, cue: true, stored: "on", after: false, off: true });
+    assert.deepEqual(sound, { muted: true, button: false, playing: true, cue: true, stored: "on", after: false, off: true,
+      deck: [false, true, false, true, false, false, true], calls: [true, false], deckStored: "off" });
 
     // A server in a Web Worker: one client's replica drives a viewer, another client's transaction reaches it.
     const networked = await evaluate(`(async () => {
@@ -353,6 +371,35 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     })()`);
     assert.ok(workflowLot, "a free lot in the agentic workflows district is on screen");
     assert.deepEqual(built, { keyed: true, escaped: true, opened: true, factory: true, placed: true });
+    // Clicking an issue's plot reopens the permit to edit it: prefilled, with a state, and saved in place.
+    const plot = await evaluate(`(() => {
+      const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
+      for (const e of demoViewer.model.entities.filter(e => e.kind === "issue" && e.state === "open")) {
+        const p = demoViewer.locate(e.id), at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
+        if (demoViewer.pick(p.x, p.y) === e.id && document.elementFromPoint(at.x, at.y) === canvas) return { at, id: e.id };
+      }
+      return null;
+    })()`);
+    assert.ok(plot, "an open issue's plot is on screen");
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...plot.at });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...plot.at, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...plot.at, button: "left", clickCount: 1 });
+    const edited = await evaluate(`(() => {
+      const permit = demoViewer.el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name"), id = ${JSON.stringify(plot.id)};
+      const issue = demoViewer.model.byId.get(id), chip = text => [...permit.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === text);
+      const out = { editing: demoViewer.editingIssue() === id, heading: permit.querySelector("h2").textContent, prefilled: title.value === issue.label,
+        open: chip("Open")?.getAttribute("aria-pressed"), save: permit.querySelector(".ccity-is-file").textContent };
+      title.value = "Renamed plot"; title.dispatchEvent(new Event("input"));
+      chip("Closed").click();
+      permit.querySelector(".ccity-is-file").click();
+      const now = demoViewer.model.byId.get(id);
+      Object.assign(out, { closed: permit.hidden, label: now.label, state: now.state });
+      out.api = demoViewer.editIssue(id) && demoViewer.editingIssue() === id && chip("Closed").getAttribute("aria-pressed") === "true";
+      demoViewer.closeIssue();
+      out.notRun = demoViewer.editIssue(demoViewer.model.entities.find(e => e.kind === "run").id);
+      return out;
+    })()`);
+    assert.deepEqual(edited, { editing: true, heading: "Edit issue", prefilled: true, open: "true", save: "Save issue", closed: true, label: "Renamed plot", state: "closed", api: true, notRun: false });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

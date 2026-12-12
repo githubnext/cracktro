@@ -83,7 +83,7 @@ CracktroDeck.create({
   kit(services){window.connectorKit=services;window.drawn=aw.pickEngine()("codex");return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
-  sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
+  sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle(){return this.muted=!this.muted},ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
   captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:undefined,
   themes:{light:{light:true}},bands:new URLSearchParams(location.search).has("band")?{dark:{title:"Agents behind a remarkably careful boundary",subtitle:"Design every workflow as if the agent is already compromised, then prove the walls hold",id:"dark-band",kicker:"Threat model",question:"What can a compromised agent still reach?",icon:"pr"},light:["Light","Tuple form"]}:undefined,tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
@@ -1638,6 +1638,25 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.spaceDown, false, "Space opens on keyup, like a native button");
       assert.deepEqual(result.spaceUp, { open: true, state: result.before });
       assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on", "off", "on", "off"]);
+    });
+    await t.test("controller.sound sets the deck's sound, reports it and announces cracktro:sound", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const result = await p.evaluate(() => {
+        const deck = CracktroDeck.deck(), events = [], snd = () => document.querySelector(".cr-snd")?.getAttribute("aria-pressed");
+        addEventListener("cracktro:sound", e => events.push(e.detail.on));
+        const before = deck.soundState();
+        const on = deck.sound(true), again = deck.sound(true), state = deck.soundState(), pressed = snd();
+        const off = deck.sound(false), flip = deck.sound();
+        deck.sound(false);
+        return { before, on, again, state, pressed, off, flip, after: deck.soundState(), events, errors: window.errors };
+      });
+      assert.deepEqual(result.errors, []);
+      assert.deepEqual(result.before, { available: true, on: false });
+      assert.deepEqual({ on: result.on, again: result.again, off: result.off, flip: result.flip }, { on: true, again: true, off: false, flip: true });
+      assert.deepEqual(result.state, { available: true, on: true });
+      assert.equal(result.pressed, "true", "the deck sound button shows the new state");
+      assert.deepEqual(result.after, { available: true, on: false });
+      assert.deepEqual(result.events, [true, false, true, false], "only real changes are announced");
     });
     await t.test("math evidence uses equation cards and scrolls beneath the header", async () => {
       const p = await page("?motion=0", 360, 480);
