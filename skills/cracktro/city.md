@@ -62,22 +62,26 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
   name: "octo-org/repo",
   host: "https://github.com",             // optional GitHub Enterprise host, or false for no links
   branch: { name: "main", status: "success" | "failure" | "running" | "pending" },
-  issues: [{ id, number, repo, title, state: "open" | "closed", assignee, labels, url }],
+  issues: [{ id, number, repo, title, state: "open" | "closed", assignee, labels, url, commentMemory }],
   features: [{ id, title, url }],         // platforms for stacking PR constructions
   pulls: [{ id, number, repo, title, state: "draft" | "open" | "merged" | "closed", size, // lines changed: construction scale
             checks: "success" | "failure" | "running" | "pending",
-            review: "approved" | "changes" | "pending", author, closes, url,
+            review: "approved" | "changes" | "pending", author, closes, url, commentMemory,
             feature,                      // optional feature id: stack in pulls[] dependency order
             health }],                    // optional floor quality, 0 to 100
   runs: [{ id, number, repo, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for, url,
            workflow: { on, jobs, runsOn, permissions } }], // optional, see "Actions crafting table"
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
+             memory,                      // optional stored memory entries, 0 to 8
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
   queues: [{ id, name, agent, items: [{ id, title, target }] }], // see "Work queues"
   dependencies: [{ id, name, version, latest, ecosystem,   // power towers, see "Dependencies and power lines"
                    severity: "low" | "moderate" | "high" | "critical", number, repo, url, // Dependabot alert
                    state: "healthy" | "outdated" | "alert" }], // optional, derived when left out
+  memories: [{ id,                        // a repo-memory branch such as "memory/default": a data center
+               files: [{ path, content }], // up to 16 files, content up to 4,000 characters each
+               number, repo, url }],      // optional; see "Repo memory data centers"
   people: [{ id, avatar: "mona" | "ducky" | engine, label, visits: [entityId, …],
             script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
@@ -256,7 +260,7 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 | Field | Values |
 | --- | --- |
 | `on` (one trigger) | `issues`, `pull_request`, `issue_comment`, `schedule`, `workflow_dispatch`, `push`, `pull_request_review`, `workflow_run`, `slash_command`, `discussion`, `discussion_comment`, `release` |
-| `tools` | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory`, `repo-memory`, `playwright`, `agentic-workflows` |
+| `tools` | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory`, `comment-memory`, `repo-memory`, `playwright`, `agentic-workflows` |
 | `outputs` (safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue`, `update-issue`, `remove-labels`, `assign-to-agent`, `add-reviewer`, `create-pull-request-review-comment`, `push-to-pull-request-branch`, `close-pull-request`, `create-discussion`, `create-code-scanning-alert`, `upload-asset`, `missing-tool`, `noop`, `enqueue` ([City only](#work-queues)) |
 | `prompt` | The markdown body, up to 2,000 characters |
 | `maxAic` | gh-aw `max-ai-credits`: the AI Credits one run may spend (default: the game's) |
@@ -268,6 +272,7 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 | `stopAfter` | gh-aw `on: stop-after:`, a delta such as `+30d` or `+1d12h` |
 | `timeoutMinutes` | gh-aw `timeout-minutes:`, 1 to 360 |
 | `imports` | gh-aw `imports:`, up to 8 workflow paths such as `shared/mcp/tavily.md` |
+| `memoryBranch` | gh-aw `tools: repo-memory: branch-name:`, such as `memory/triage`; `""` is `memory/default` |
 
 The factory's 3D model shows the workflow. The intake on its side carries the
 trigger's Octicon, one roof unit stands for each tool, and one loading dock
@@ -286,6 +291,53 @@ triggers can fire and adoption timing begins. If a destination disappears
 or an external update takes a new building's id, `workflow:cancelled`
 reports the dropped delivery. All three events include the cargo fields
 and `carrier` (the NPC id).
+
+A workflow with cache or repo memory gets a memory addon on the front of its
+factory. `cache-memory` is a storage tank at the front corner, filled with
+liquid up to its level, and `repo-memory` is an archive of commit slabs, one
+per entry, beside a git-branch rail with a node per commit. The empty part of
+the archive is staked out as a wireframe. The agent's `memory` (0 to 8,
+default 0) is how many entries the memory holds. Every successful run of a
+workflow with either tool stores one more entry, up to 8. While it runs, the
+tank glows and the archive's next slab pulses in. The tooltip and details show
+the count.
+
+`comment-memory` sends a note to the target PR's tile (its feature building
+for a stacked PR). If the run isn't targeting a PR, the courier follows the
+PR it created, or goes to the target issue when there is no new PR. Without
+either destination there is no comment delivery. The details pane shows
+the managed comment (`commentMemory`, up to 4,000 characters) after drop-off.
+It is not a new `issue_comment` trigger.
+
+Both comment and repo memory travel as NPC cargo. `workflow:memory-dispatched`
+marks departure; `workflow:memory` marks a successful write on arrival.
+Both include `agent`, `carrier`, `output`, `target` and `item`. Repo memory
+also includes `branch` on arrival. `cache-memory` stays at the factory.
+
+#### Repo memory data centers
+
+Each repo-memory branch is a data center tile in the Agents district: a low
+server hall whose front shows two rows of rack bays, one lit per file, with
+rooftop chillers and a branch rail carrying a commit node per file. Its id is
+the branch name. A branch appears when `memories[]` lists it or when an agent's
+workflow uses `repo-memory`; agents without a `memoryBranch` share
+`memory/default`. Branch names must be namespaced (`prefix/name`), and
+`memory/adaptive-routing/` is reserved, as in gh-aw.
+
+A data center is `empty`, `stored` (it holds files) or `writing` (a workflow
+using it is running: its LEDs blink and the next bay pulses in). Every
+successful run of a repo-memory workflow commits a note: a line in
+`<agent id>.md` on its branch, oldest lines dropped past 4,000 characters.
+An NPC in the agent's engine likeness carries the memory unit from the
+factory to the data center. Only on arrival is the line appended to the
+latest file contents and the center highlighted (unless motion is reduced).
+Clicking a data center, or pressing Enter on it, opens its content pane: the
+branch, the workflows writing to it and each file's text, shown as written.
+`toState` stores only data centers that `memories[]` declared or that hold
+files; the others re-derive from their agents. `toMarkdown` exports a
+`memoryBranch` as `branch-name:`, and a real workflow's `branch-name:` reads
+back into `memoryBranch` but stays as written in the crafting table.
+`summarize` counts `memories`.
 
 The world simulates the workflows; the semantics are kept simple for now:
 
@@ -341,7 +393,8 @@ The world adds:
   agent's `for`) as a new floor, with health drawn from the agent's engine.
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
-  (with the run's `aic` and `failed`), `workflow:changed`, `issue:filed`
+  (with the run's `aic` and `failed`), `workflow:memory-dispatched`,
+  `workflow:memory`, `workflow:changed`, `issue:filed`
   (`{ id, about, assignee, labels, by }`), `issue:edited` (`{ id, changed,
   title, labels, assignee, about, state, by }`), the coding agent events
   `agent:assigned` (`{ id, issue, engine }`) and `agent:left` (`{ id }`), and the economy
@@ -720,7 +773,7 @@ call `attach(world)` and then `active(true)`.
     opened.
   - `pickVital(key)` opens the picker for a vital sign (`"issues"`, `"pulls"`,
     `"merged"`, `"features"`, `"blocked"`, `"running"`, `"failing"`,
-    `"agents"`, `"queues"`, `"dependencies"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
+    `"agents"`, `"queues"`, `"dependencies"`, `"memories"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
     lists nothing). `closeVital()` closes it and `pickingVital()` returns the
     open key or `null`.
   - `glowing()` returns the id of the item whose locator glow is playing
@@ -1115,7 +1168,7 @@ in Quake and Source:
   `avatar` and `label` instead.
 
 Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
-`runs/<id>`, `agents/<id>`, `queues/<id>`, `dependencies/<id>`, `people/<id>` or `flows/<from>><to>`):
+`runs/<id>`, `agents/<id>`, `queues/<id>`, `dependencies/<id>`, `memories/<branch>`, `people/<id>` or `flows/<from>><to>`):
 
 | Op | Effect |
 | --- | --- |

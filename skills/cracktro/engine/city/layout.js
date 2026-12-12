@@ -40,7 +40,7 @@ function layout(model, previous, map, wanted) {
     let block = null;
     for (const ref of refs) {
       const e = resolveRef(model, ref);
-      if (!e || !(KINDS.includes(e.kind) || e.kind === "feature") || floorOf(e) || pinnedIds.has(e.id) || (block && block.kind !== zoneOf(e.kind))) continue;
+      if (!e || !(KINDS.includes(e.kind) || e.kind === "feature" || e.kind === "memory") || floorOf(e) || pinnedIds.has(e.id) || (block && block.kind !== zoneOf(e.kind))) continue;
       if (!block) { block = { kind: zoneOf(e.kind), bx, bz, slots: [null, null, null, null], pinned: true }; blocks.set(key, block); }
       const slot = block.slots.indexOf(null);
       block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
@@ -185,6 +185,7 @@ function heightOf(e) {
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "dependency") return 1.05;
+  if (e.kind === "memory") return 0.55;
   if (e.kind === "queue") return 0.14 + 0.23 * Math.min(e.count, 6);
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
   if (e.stack) return e.stack.top;

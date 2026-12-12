@@ -56,7 +56,7 @@ test("normalize validates the state and keeps the town hall reserved", () => {
 
 test("summarize counts what the HUD shows", () => {
   assert.deepEqual(C.summarize(C.normalize(state())), {
-    openIssues: 2, closedIssues: 1, openPulls: 1, drafts: 1, merged: 1, running: 1, failing: 1, queued: 1, activeAgents: 1, agents: 2, people: 2, blocked: 1, features: 0, dependencies: 0, outdated: 0, alerts: 0,
+    openIssues: 2, closedIssues: 1, openPulls: 1, drafts: 1, merged: 1, running: 1, failing: 1, queued: 1, activeAgents: 1, agents: 2, people: 2, blocked: 1, features: 0, dependencies: 0, outdated: 0, alerts: 0, memories: 0,
   });
 });
 

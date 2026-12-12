@@ -3,10 +3,10 @@
 
 const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
-const { defineWorkflow } = require("./workflow.js");
+const { defineWorkflow, MEMORY_BRANCH_NAME } = require("./workflow.js");
 const { defineActions } = require("./actions.js");
 const { constructionHeight } = require("./architecture.js");
-const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
+const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS, MAX_MEMORY, MEMORY_BRANCH, MAX_MEMORY_FILES, MAX_MEMORY_FILE } = require("./catalog.js");
 
 // Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
 const LOBBY = 0.1;
@@ -120,10 +120,15 @@ function normalize(input) {
     const id = idOf(o, `features[${i}]`), where = `feature ${id}`;
     add({ id, kind: "feature", label: text(o.title, `${where} title`) || id, state: "planned", url: link(o.url, `${where} url`), number: 0, repo: "" });
   });
+  const commentMemory = (o, where) => {
+    if (o.commentMemory == null) return {};
+    if (typeof o.commentMemory !== "string") fail(`${where} commentMemory must be text`);
+    return { commentMemory: o.commentMemory.replace(/\r\n?/g, "\n").slice(-MAX_MEMORY_FILE) };
+  };
   list("issues").forEach((o, i) => {
     const id = idOf(o, `issues[${i}]`), where = `issue ${id}`;
     const labels = o.labels == null ? [] : Array.isArray(o.labels) ? o.labels.slice(0, 8).map((l, j) => text(l, `${where} labels[${j}]`, 40)) : fail(`${where}: labels must be an array`);
-    add({ id, kind: "issue", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.issue, `${where} state`), labels,
+    add({ id, kind: "issue", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.issue, `${where} state`), labels, ...commentMemory(o, where),
       assignee: o.assignee == null ? "" : oneOf(o.assignee, [...AVATARS, ...ENGINES], `${where} assignee`), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("pulls").forEach((o, i) => {
@@ -132,7 +137,7 @@ function normalize(input) {
     if (!Number.isFinite(size) || size < 0) fail(`${where}: size must be a non-negative number of changed lines`);
     const health = o.health == null ? null : Number(o.health);
     if (health != null && !(health >= 0 && health <= 100)) fail(`${where}: health must be a number from 0 to 100`);
-    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size, health: health == null ? null : Math.round(health),
+    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size, health: health == null ? null : Math.round(health), ...commentMemory(o, where),
       checks: o.checks == null ? "" : oneOf(o.checks, CHECKS, `${where} checks`), review: o.review == null ? "" : oneOf(o.review, REVIEWS, `${where} review`),
       author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), feature: o.feature == null ? "" : String(o.feature), url: link(o.url, `${where} url`), ...github(o, where) });
   });
@@ -145,9 +150,11 @@ function normalize(input) {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
     // A workflow's engine: field picks the agent's engine.
     const workflow = defineWorkflow(o.workflow, `${where} workflow`);
+    const memory = o.memory == null ? 0 : Number(o.memory);
+    if (!Number.isInteger(memory) || memory < 0 || memory > MAX_MEMORY) fail(`${where}: memory must be an integer from 0 to ${MAX_MEMORY}`);
     add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
-      workflow, ...(o.lab === true ? { lab: true } : {}), ...github(o, where) });
+      workflow, memory, ...(o.lab === true ? { lab: true } : {}), ...github(o, where) });
   });
   list("dependencies").forEach((o, i) => {
     const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;
@@ -159,6 +166,34 @@ function normalize(input) {
     add({ id, kind: "dependency", label: text(o.name, `${where} name`) || id, state, ecosystem: text(o.ecosystem, `${where} ecosystem`, 40),
       version, latest, severity, url: link(o.url, `${where} url`), ...gh });
   });
+  // Repo memory: one data center per branch, declared in memories[] (with its files) or implied by an agent whose
+  // workflow uses repo-memory. Its id is the branch; agents lists the factories that write to it.
+  const centers = new Map();
+  list("memories").forEach((o, i) => {
+    const branch = idOf(o, `memories[${i}]`), where = `memory ${branch}`;
+    if (!MEMORY_BRANCH_NAME.test(branch)) fail(`${where}: branch must be a namespaced branch such as memory/default`);
+    const raw = o.files == null ? [] : Array.isArray(o.files) ? o.files : fail(`${where}: files must be an array`);
+    if (raw.length > MAX_MEMORY_FILES) fail(`${where}: more than ${MAX_MEMORY_FILES} files`);
+    const files = raw.map((f, j) => {
+      if (!f || typeof f !== "object") fail(`${where} files[${j}] must be an object`);
+      const path = text(f.path, `${where} files[${j}] path`, 120);
+      if (!path) fail(`${where} files[${j}] needs a path`);
+      if (f.content != null && typeof f.content !== "string") fail(`${where} files[${j}] content must be text`);
+      return { path, content: (f.content ?? "").replace(/\r\n?/g, "\n").slice(0, MAX_MEMORY_FILE) };
+    });
+    const center = { id: branch, kind: "memory", label: branch, branch, files, agents: [], declared: true, state: "empty", url: link(o.url, `${where} url`), ...github(o, where) };
+    add(center); centers.set(branch, center);
+  });
+  for (const e of [...entities]) {
+    if (e.kind !== "agent" || !e.workflow.tools.includes("repo-memory")) continue;
+    const branch = e.workflow.memoryBranch || MEMORY_BRANCH;
+    if (!centers.has(branch)) {
+      const center = { id: branch, kind: "memory", label: branch, branch, files: [], agents: [], declared: false, state: "empty", url: "", number: 0, repo: "" };
+      add(center); centers.set(branch, center);
+    }
+    centers.get(branch).agents.push(e.id);
+  }
+  for (const c of centers.values()) c.state = c.agents.some(id => byId.get(id).state === "running") ? "writing" : c.files.length ? "stored" : "empty";
   list("queues").forEach((o, i) => {
     const id = idOf(o, `queues[${i}]`), where = `queue ${id}`, seen = new Set();
     if (o.items != null && !Array.isArray(o.items)) fail(`${where} items must be an array`);
@@ -229,13 +264,14 @@ function normalize(input) {
 
 /** Counts for the HUD and the screen-reader summary. */
 function summarize(model) {
-  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, dependencies: 0, outdated: 0, alerts: 0, people: model.people.length };
+  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, dependencies: 0, outdated: 0, alerts: 0, memories: 0, people: model.people.length };
   for (const e of model.entities) {
     if (e.kind === "issue") s[e.state === "open" ? "openIssues" : "closedIssues"]++;
     else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; if (e.stack?.blocked) s.blocked++; }
     else if (e.kind === "feature") s.features++;
     else if (e.kind === "run") { if (e.state === "running") s.running++; else if (e.state === "failure") s.failing++; else if (e.state === "queued") s.queued++; }
     else if (e.kind === "agent") { s.agents++; if (e.state === "running") s.activeAgents++; }
+    else if (e.kind === "memory") s.memories++;
     else if (e.kind === "dependency") { s.dependencies++; if (e.state === "outdated") s.outdated++; else if (e.state === "alert") s.alerts++; }
   }
   return s;

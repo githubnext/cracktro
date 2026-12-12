@@ -294,7 +294,7 @@ test("scripts address buildings by GitHub reference", () => {
 
 test("workflows validate their trigger, tools and safe outputs and export gh-aw markdown", () => {
   assert.deepEqual({ ...C.defineWorkflow() }, { on: "workflow_dispatch", tools: [], outputs: ["add-comment"], prompt: "", maxAic: null, maxDailyAic: null,
-    engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [] });
+    engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [], memoryBranch: "" });
   const wf = C.defineWorkflow({ on: "issues", tools: ["github", "github"], outputs: ["add-labels", "add-comment"], prompt: "  Triage it.  " });
   assert.deepEqual(wf.tools, ["github"]);
   assert.equal(wf.prompt, "Triage it.");
@@ -502,6 +502,92 @@ test("agentic workflows run on their trigger and their safe outputs edit the cit
   assert.deepEqual(seen.filter(([n]) => n === "workflow:triggered").map(([, id, t]) => `${id}:${t}`).slice(0, 2), ["triage:issues", "closer:issue_comment"]);
   assert.ok(seen.some(([n, id, o]) => n === "workflow:output" && id === "triage" && o === "add-labels"));
   assert.ok(m.events.some(e => /Triage/.test(e.text)), "runs reach the advisor ticker");
+});
+
+test("agentic workflow memory grows with successful runs that use a memory tool", () => {
+  assert.throws(() => C.normalize({ name: "o/r", agents: [{ id: "a", engine: "copilot", memory: 9 }] }), /agent a: memory must be an integer from 0 to 8/);
+  const world = C.createWorld(state({ agents: [
+    { id: "keeper", name: "Keeper", engine: "copilot", memory: 7, workflow: { on: "workflow_dispatch", tools: ["cache-memory", "repo-memory"], outputs: ["noop"] } },
+    { id: "plain", name: "Plain", engine: "copilot", workflow: { on: "workflow_dispatch", tools: ["github"], outputs: ["noop"] } },
+  ] }), { seed: 3, economy: false });
+  for (const id of ["keeper", "plain"]) world.dispatch(id);
+  run(world, 10);
+  assert.equal(world.model.byId.get("keeper").memory, 8, "a successful run stored one more entry");
+  assert.equal(world.model.byId.get("plain").memory, 0, "a workflow without a memory tool keeps none");
+  world.dispatch("keeper");
+  run(world, 10);
+  assert.equal(world.model.byId.get("keeper").memory, 8, "memory is capped");
+  assert.equal(C.toState(world.model).agents.find(a => a.id === "keeper").memory, 8, "memory round-trips through toState");
+});
+
+test("comment and repo memory travel to the PR floor and branch independently", () => {
+  const world = C.createWorld({ features: [{ id: "f" }], pulls: [{ id: "p", feature: "f" }],
+    agents: [{ id: "a", engine: "pi", workflow: { tools: ["comment-memory", "repo-memory"], outputs: ["noop"] } }] }, { economy: false });
+  const arrived = [];
+  world.on("workflow:memory", e => arrived.push(e.target));
+  world.dispatch("a", "p");
+  run(world, 5);
+  const notes = world.snapshot().npcs.map(n => n.carrying);
+  assert.deepEqual(notes.map(n => [n.output, n.target]), [["repo-memory", "memory/default"], ["comment-memory", "p"]]);
+  assert.equal(world.model.byId.get("p").commentMemory, undefined);
+  assert.deepEqual(world.model.byId.get("memory/default").files, []);
+  assert.deepEqual(arrived, []);
+  const state = C.toState(world.model);
+  state.pulls[0].commentMemory = "Prior note\n";
+  world.update(state);
+  run(world, 2);
+  assert.deepEqual(arrived, ["memory/default", "p"]);
+  assert.equal(C.toState(world.model).pulls[0].commentMemory, `Prior note\n${notes[1].item.line}\n`);
+  assert.equal(world.model.byId.get("f").commentMemory, undefined);
+  assert.equal(world.model.byId.get("memory/default").files.length, 1);
+  assert.deepEqual(world.errors, []);
+});
+
+test("comment memory follows a newly created PR and cancels if its reserved id is taken", () => {
+  for (const replace of [false, true]) {
+    const world = C.createWorld({ agents: [{ id: "a", engine: "pi", workflow: { tools: ["comment-memory"], outputs: ["create-pull-request"] } }] }, { economy: false });
+    world.dispatch("a");
+    run(world, 4);
+    const [pr, note] = world.npcs;
+    assert.equal(note.target, pr.target);
+    const id = pr.target;
+    if (replace) world.update({ pulls: [{ id, title: "External" }] });
+    run(world, 2);
+    assert.equal(world.model.byId.get(id).commentMemory, replace ? undefined : `${note.carrying.item.line}\n`);
+    assert.deepEqual(world.npcs, []);
+    assert.deepEqual(world.errors, []);
+  }
+});
+
+test("each repo-memory branch is a data center that successful runs commit notes to", () => {
+  for (const branch of ["main", "memory/adaptive-routing/x", "memory/../x"]) assert.throws(() => C.normalize({ name: "o/r", memories: [{ id: branch }] }), /branch must be a namespaced branch/);
+  assert.throws(() => C.normalize({ name: "o/r", agents: [{ id: "a", engine: "copilot", workflow: { tools: ["repo-memory"], memoryBranch: "notes" } }] }), /memoryBranch must be a namespaced branch/);
+  const world = C.createWorld(state({
+    agents: [
+      { id: "triage", name: "Triage", engine: "copilot", workflow: { on: "workflow_dispatch", tools: ["repo-memory"], memoryBranch: "memory/triage", outputs: ["noop"] } },
+      { id: "docs", name: "Docs", engine: "claude", workflow: { on: "workflow_dispatch", tools: ["repo-memory"], outputs: ["noop"] } },
+      { id: "cache", name: "Cache", engine: "copilot", workflow: { on: "workflow_dispatch", tools: ["cache-memory"], outputs: ["noop"] } },
+    ],
+    memories: [{ id: "memory/triage", files: [{ path: "seen.md", content: "# Seen\r\n- i1\r\n" }] }],
+  }), { seed: 3, economy: false });
+  const centers = () => world.model.entities.filter(e => e.kind === "memory");
+  assert.deepEqual(centers().map(e => [e.id, e.state, e.agents, e.files.length]), [["memory/triage", "stored", ["triage"], 1], ["memory/default", "empty", ["docs"], 0]], "one per branch, cache-memory has none");
+  assert.equal(world.model.byId.get("memory/triage").files[0].content, "# Seen\n- i1\n");
+  assert.equal(world.model.byId.get("memory/default").url, "https://github.com/octo-org/engine/tree/memory/default");
+  assert.ok(world.plan.lots.has("memory/default"), "data centers get a lot");
+  assert.deepEqual(C.toState(world.model).memories.map(m => m.id), ["memory/triage"], "a data center only agents imply is not stored");
+  const carried = [];
+  world.on("workflow:memory", ({ agent, branch }) => carried.push({ agent, branch }));
+  world.dispatch("docs");
+  run(world, 1);
+  assert.equal(world.model.byId.get("memory/default").state, "writing");
+  run(world, 10);
+  assert.deepEqual(carried, [{ agent: "docs", branch: "memory/default" }], "an NPC carries the memory unit to the branch");
+  const notes = world.model.byId.get("memory/default");
+  assert.deepEqual([notes.state, notes.files.map(f => f.path)], ["stored", ["docs.md"]]);
+  assert.match(notes.files[0].content, /^# Docs\n- repository: no safe outputs\n$/);
+  assert.equal(C.normalize(C.toState(world.model)).byId.get("memory/default").files[0].content, notes.files[0].content, "notes round-trip");
+  assert.match(C.toMarkdown(world.model.byId.get("triage")), /tools:\n  repo-memory:\n    branch-name: memory\/triage\n/);
 });
 
 test("the AI Credits cost model matches the gh-aw run distribution", () => {

@@ -4,7 +4,7 @@
 "use strict";
 
 const { fail, text, isObject, random } = require("./util.js");
-const { HALL, AVATARS, MAX_ENTITIES } = require("./catalog.js");
+const { HALL, AVATARS, MAX_ENTITIES, MEMORY_TOOLS } = require("./catalog.js");
 const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf, roadAt } = require("./layout.js");
@@ -329,18 +329,26 @@ function createWorld(state, gameInput, options = {}) {
     n.x = n.px = from.x; n.z = n.pz = from.z;
     n.lot = null; n.walking = true; n.target = target;
     n.carrying = Object.freeze({ agent: agent.id, output, target, ...(item && { item: Object.freeze(item) }) });
-    r.delivery = { deliver, kind: to.kind, building: reserved.get(target), to };
+    const memory = MEMORY_TOOLS.includes(output);
+    r.delivery = { deliver, kind: to.kind, building: memory ? null : reserved.get(target), memory, to };
     r.speed = length / 1.6;
     r.walk = { path, length, d: 0, target, job: {}, start: time + index * 0.25 };
-    emit("workflow:output", { ...n.carrying, carrier: id });
+    emit(memory ? "workflow:memory-dispatched" : "workflow:output", { ...n.carrying, carrier: id });
   }
   function finishDelivery(n, r, cancelled = false) {
     const { target } = n.carrying;
-    const { deliver, building } = r.delivery;
+    const { deliver, building, memory } = r.delivery;
     if (building) reserved.delete(target);
     r.delivery = null;
     const done = !cancelled && deliver(building);
-    emit(done ? "workflow:delivered" : "workflow:cancelled", { ...n.carrying, carrier: n.id });
+    if (building && !done) {
+      // A comment addressed to this new PR must never land on a replacement with the same id.
+      for (const other of npcs.values()) {
+        if (other.carrying?.output === "comment-memory" && other.target === target) finishDelivery(other, runtime.get(other.id), true);
+      }
+    }
+    const event = !done ? "workflow:cancelled" : memory ? "workflow:memory" : "workflow:delivered";
+    emit(event, { ...n.carrying, carrier: n.id, ...(n.carrying.output === "repo-memory" && { branch: target }) });
     despawn(n.id);
   }
 
@@ -418,7 +426,9 @@ function createWorld(state, gameInput, options = {}) {
     for (const [id, r] of runtime) {
       if (!r.delivery) continue;
       const n = npcs.get(id), dest = next.byId.get(n.carrying.target);
-      if (next.byId.has(id) || (r.delivery.building ? dest || next.entities.length >= MAX_ENTITIES : dest?.kind !== r.delivery.kind)) finishDelivery(n, r, true);
+      const { building, kind } = r.delivery;
+      const invalid = building ? dest || next.entities.length >= MAX_ENTITIES : (dest || reserved.get(n.target))?.kind !== kind;
+      if (next.byId.has(id) || invalid) finishDelivery(n, r, true);
     }
     model = next;
     const pending = [...reserved.values()].map(e => e.feature && next.byId.get(e.feature)?.kind !== "feature" ? { ...e, feature: "" } : e);

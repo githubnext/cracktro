@@ -37,6 +37,10 @@ has been updated.
 `world.on("workflow:delivered", e => ...)`. Use `workflow:output` for
 departure and match `e.carrier` on `workflow:delivered` or
 `workflow:cancelled` to clear pending UI. Live GitHub views are unchanged.
+Repo-memory files also change on arrival. Use `workflow:memory-dispatched`
+for departure and `workflow:memory` for the write. Filter the latter by
+`e.output === "repo-memory"` if the handler requires a branch, since
+comment memory lands on a PR or issue instead.
 
 **How to verify:** dispatch a `create-issue` workflow. The courier carries
 the issue id before `world.model.byId` contains it; the issue is present

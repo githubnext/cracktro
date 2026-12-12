@@ -437,21 +437,21 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const box = document.createElement("div");
       box.style.cssText = "position:fixed;inset:0;width:640px;height:480px";
       document.body.append(box);
-      const v = CracktroCity.view(box, { agents: [{ id: "a", engine: "pi", workflow: { outputs: ["enqueue"] } }],
-        queues: [{ id: "q" }] }, { game: { economy: false } });
+      const v = CracktroCity.view(box, { agents: [{ id: "a", engine: "pi", workflow: { tools: ["comment-memory"], outputs: ["enqueue"] } }],
+        pulls: [{ id: "pr" }], queues: [{ id: "q", agent: "a" }] }, { game: { economy: false } });
       v.fit(); await frames2();
-      v.world.dispatch("a", "q");
-      for (let i = 0; i < 78; i++) v.world.step();
+      v.world.dispatch("a", "pr");
+      for (let i = 0; i < 114; i++) v.world.step();
       await frames2();
       const first = v.snapshot(), waiting = v.world.model.byId.get("q").count;
       for (let i = 0; i < 18; i++) v.world.step();
       const moved = first !== v.snapshot();
       for (let i = 0; i < 30; i++) v.world.step();
-      const delivered = v.world.model.byId.get("q").count;
+      const delivered = v.world.model.byId.get("q").count, note = v.world.model.byId.get("pr").commentMemory;
       v.destroy(); box.remove();
-      return { waiting, moved, delivered, errors: window.errors };
+      return { waiting, moved, delivered, note: !!note, errors: window.errors };
     })()`);
-    assert.deepEqual(shipment, { waiting: 0, moved: true, delivered: 1, errors: [] });
+    assert.deepEqual(shipment, { waiting: 0, moved: true, delivered: 1, note: true, errors: [] });
 
     const queue = await evaluate(`(() => {
       const v = demoViewer, el = v.el, pool = () => v.model.byId.get("triage-pool");
@@ -491,7 +491,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       ed.querySelector('[data-act="close"]').click();
       return out;
     })()`);
-    assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory"], holding: true, cursor: true });
+    assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory", "repo-memory"], holding: true, cursor: true });
 
     // The Actions crafting table: clicking an Actions run crafts its jobs, each job's steps and needs, and its result slot dispatches it.
     const actions = await evaluate(`(() => {
