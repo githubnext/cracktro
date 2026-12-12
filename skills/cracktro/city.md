@@ -532,6 +532,11 @@ call `attach(world)` and then `active(true)`.
     `null` on open ground) or `null`; `buildMenu(lot)` opens the build menu on it
     (default: the free lot nearest the view's centre) and returns whether it
     opened.
+  - `pickVital(key)` opens the picker for a vital sign (`"issues"`, `"pulls"`,
+    `"merged"`, `"features"`, `"blocked"`, `"running"`, `"failing"`,
+    `"agents"` or `"people"`) and returns whether it opened (`false` when it
+    lists nothing). `closeVital()` closes it and `pickingVital()` returns the
+    open key or `null`.
 
   - `sound` (the [sound](#sound) player, or `null`) and `setSound(on)`.
 
@@ -575,10 +580,18 @@ Keyboard, once the map has focus:
 | `I` | File an issue about the selection |
 | `B` | Open the build menu on the free lot nearest the view's centre |
 | `Enter` | Focus the selection; on an agent factory, open its crafting table; on an issue, edit it |
-| `Escape` | Close the build menu or the permit, else drop the held block, else close the crafting table, else leave full screen |
+| `Escape` | Close a vital sign's picker, the build menu or the permit, else drop the held block, else close the crafting table, else leave full screen |
 
 The building list gives keyboard and screen-reader access to every lot. Without
 WebGL the city falls back to the HUD and that list.
+
+The vital signs that count buildings or people (open issues, PRs, merged,
+features, blocked PRs, builds running, failing, agents and people) are
+buttons while they count something. Clicking one opens a picker that lists
+those items, with a filter when there are more than eight. Choosing one
+selects it and centres the view on its tile. In the picker, the arrow keys
+move between the filter and the items, `Enter` in the filter chooses the first
+match, and `Escape` closes it and returns focus to the vital sign.
 
 ## Engine
 

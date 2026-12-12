@@ -3991,6 +3991,10 @@ const CSS = `
 .ccity-build{position:absolute;z-index:5;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_cc-panel);backdrop-filter:blur(16px);box-shadow:0 10px 40px #0004}.ccity-build[hidden]{display:none}
 .ccity-build-head{margin:2px 4px 4px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity .ccity-build .ccity-build-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:34px;padding:6px 10px}.ccity .ccity-build .ccity-build-item:hover,.ccity .ccity-build .ccity-build-item:focus-visible{border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
+.ccity-chip-item{display:contents}.ccity .ccity-stats button.ccity-chip{min-height:0;min-width:0;padding:5px 9px;border-radius:999px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.06em;color:var(--_cc-muted)}.ccity .ccity-stats button.ccity-chip[aria-expanded=true]{border-color:var(--_cc-accent)}
+.ccity-pick{width:min(340px,calc(100% - 20px));overflow:hidden}.ccity-pick-items{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto}
+.ccity-pick .ccity-build-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ccity-pick .ccity-build-item small{font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity-pick-filter{flex:none;font:13px var(--sans,system-ui,sans-serif);color:inherit;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px;padding:5px 8px;min-height:30px}.ccity-pick-filter[hidden]{display:none}.ccity-pick-empty{margin:4px;font-size:12px;color:var(--_cc-muted)}
 .ccity-crafting .ccity-hud,.ccity-crafting .ccity-foot{visibility:hidden}.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
 .ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}
@@ -4786,7 +4790,7 @@ function view(container, input, options = {}) {
   // Clicking an issue's plot reopens the permit to edit it.
   const filing = options.issues !== false && typeof world.fileIssue === "function";
   const editingIssues = filing && typeof world.editIssue === "function";
-  let hoverLot = null, menuLot = null, menuReturn = null;
+  let hoverLot = null, menuLot = null, menuReturn = null, pickKey = null;
   const permit = filing ? createIssueForm({
     h, octicon, world, links: options.links,
     onOpen: () => sound?.ui("editor"),
@@ -4804,7 +4808,12 @@ function view(container, input, options = {}) {
   }) : null;
   const buildHead = h("p", { class: "ccity-build-head" });
   const buildMenu = h("div", { class: "ccity-build", role: "menu", "aria-label": "Build on this empty lot", hidden: true }, buildHead);
-  const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu,
+  // Clicking a vital sign (open issues, PRs, ...) opens a picker of those buildings; choosing one centres the view on it.
+  const pickHead = h("p", { class: "ccity-build-head", id: `cracktro-city-pick-${tooltipId}` });
+  const pickFilter = h("input", { type: "search", class: "ccity-pick-filter", placeholder: "Filter", "aria-label": "Filter the list", autocomplete: "off" });
+  const pickItems = h("div", { class: "ccity-pick-items" });
+  const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
+  const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
@@ -5402,7 +5411,37 @@ function view(container, input, options = {}) {
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     return s;
   }
-  const chip = (icon, color, value, text, title) => h("span", { class: "ccity-chip", role: "listitem", ...(title ? { title } : {}) }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
+  // Vital signs that list buildings: clicking one opens a picker of them (openPick).
+  const VITALS = {
+    issues: { heading: "Open issues", items: () => model.entities.filter(e => e.kind === "issue" && e.state === "open") },
+    pulls: { heading: "Open pull requests", items: () => model.entities.filter(e => e.kind === "pull" && (e.state === "open" || e.state === "draft")) },
+    merged: { heading: "Merged pull requests", items: () => model.entities.filter(e => e.kind === "pull" && e.state === "merged") },
+    features: { heading: "Features", items: () => model.entities.filter(e => e.kind === "feature") },
+    blocked: { heading: "Blocked pull requests", items: () => model.entities.filter(e => e.kind === "pull" && e.stack?.blocked) },
+    running: { heading: "Builds running", items: () => model.entities.filter(e => e.kind === "run" && e.state === "running") },
+    failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
+    agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
+    people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
+  };
+  // Chips are keyed and only redrawn when their content changes: economy ticks refresh the stats often, and replacing a
+  // vital sign's button between press and release would swallow the click.
+  const chips = new Map();
+  const chip = (icon, color, value, text, title, pick, key = pick || icon) => {
+    const live = !!pick && VITALS[pick].items().length > 0;
+    let c = chips.get(key);
+    if (!c || c.live !== live) {
+      const el = live ? h("button", { type: "button", class: "ccity-chip", "data-pick": pick, "aria-haspopup": "dialog" }) : h("span", { class: "ccity-chip", role: "listitem" });
+      if (live) el.addEventListener("click", () => { if (pickKey === pick) closePick(); else openPick(pick); });
+      c = { live, el, item: live ? h("span", { class: "ccity-chip-item", role: "listitem" }, el) : el, sig: null };
+      chips.set(key, c);
+    }
+    const sig = `${typeof icon === "string" ? icon : key}|${color}|${value}|${text}|${theme?.info}|${theme?.ok}`;
+    if (c.sig !== sig) { c.sig = sig; c.el.replaceChildren(typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text); }
+    const hint = live ? `${title ? `${title}. ` : ""}Choose one to centre the view on it` : title;
+    if (hint) c.el.title = hint; else c.el.removeAttribute("title");
+    if (live) c.el.setAttribute("aria-expanded", String(pickKey === pick));
+    return c.item;
+  };
   // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
   function economyChips(T) {
     const e = world.economy?.();
@@ -5416,17 +5455,21 @@ function view(container, input, options = {}) {
     ];
   }
   function refreshStats(T = theme || readTheme(), s = summarize(model)) {
-    stats.replaceChildren(
-      chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
-      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
-      chip("git-merge", hex(T.done), s.merged, "merged"),
-      ...(s.features ? [chip("stack", hex(T.info), s.features, "features")] : []),
-      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "blocked PRs", "Open pull requests awaiting approval or earlier constructions to merge")] : []),
-      chip("sync", hex(T.run), s.running, "builds running"),
-      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
-      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
-      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"),
-      ...economyChips(T));
+    const focused = stats.contains(doc.activeElement) ? doc.activeElement.dataset.pick : null;
+    const items = [
+      chip("issue-opened", hex(T.open), s.openIssues, "open issues", "", "issues"),
+      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`, "", "pulls"),
+      chip("git-merge", hex(T.done), s.merged, "merged", "", "merged"),
+      ...(s.features ? [chip("stack", hex(T.info), s.features, "features", "", "features")] : []),
+      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "blocked PRs", "Open pull requests awaiting approval or earlier constructions to merge", "blocked")] : []),
+      chip("sync", hex(T.run), s.running, "builds running", "", "running"),
+      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`, "", "failing"),
+      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
+      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
+      ...economyChips(T)];
+    if (items.length === stats.children.length && items.every((el, i) => el === stats.children[i])) return;
+    stats.replaceChildren(...items);
+    if (focused) stats.querySelector(`[data-pick="${focused}"]`)?.focus({ preventScroll: true });
   }
   function refreshHud() {
     const T = theme || readTheme(), s = summarize(model), hall = model.branch;
@@ -5434,6 +5477,7 @@ function view(container, input, options = {}) {
       h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
         `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
     refreshStats(T, s);
+    if (pickKey && !renderPick()) closePick(false);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], `Zoned plot: issue, open or closed${editingIssues ? " (click to edit)" : ""}`),
@@ -5645,7 +5689,7 @@ function view(container, input, options = {}) {
   function openBuild(lot, point) {
     const kinds = lot ? kindsHere(lot) : [];
     if (!kinds.length) return false;
-    editor?.close(); permit?.close(false);
+    editor?.close(); permit?.close(false); closePick(false);
     if (buildMenu.hidden) menuReturn = doc.activeElement;
     menuLot = lot;
     const about = selected && model.byId.get(selected);
@@ -5692,8 +5736,70 @@ function view(container, input, options = {}) {
     return true;
   }
   on(doc, "pointerdown", e => { if (!buildMenu.hidden && !buildMenu.contains(e.target)) closeBuild(false); }, true);
+  // ----- vital sign pickers -----
+  const pickChip = () => pickKey && stats.querySelector(`[data-pick="${pickKey}"]`);
+  const pickText = e => e.kind === "person" ? `${who(e.avatar)} (${e.label})` : `${e.ref ? `${e.ref} ` : ""}${e.label}`;
+  function pickIcon(e) {
+    const T = theme || readTheme();
+    if (e.kind === "person") return AVATAR_FILES[e.avatar] ? face(e.avatar) : octicon("agent", hex(T.agent));
+    const [name, tone] = SIGNS[signOf(e)] || SIGNS[`${e.kind}:${e.state}`] || [];
+    return OCTICONS[name] ? octicon(name, hex(T[tone] || T.idle)) : swatch(hex(T.idle));
+  }
+  function renderPick() {
+    const items = VITALS[pickKey].items(), q = pickFilter.value.trim().toLowerCase();
+    const focused = pickItems.contains(doc.activeElement) ? doc.activeElement.dataset.id : null;
+    pickFilter.hidden = items.length <= 8;
+    const shown = q && !pickFilter.hidden ? items.filter(e => `${pickText(e)} ${describe(e)}`.toLowerCase().includes(q)) : items;
+    pickItems.replaceChildren(...shown.map(e => {
+      const b = h("button", { type: "button", class: "ccity-build-item", "data-id": e.id, "aria-pressed": String(e.id === selected), title: describe(e) },
+        pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.state)]));
+      b.addEventListener("click", () => choosePick(e.id));
+      return b;
+    }), ...(shown.length ? [] : [h("p", { class: "ccity-pick-empty" }, "No matches")]));
+    if (focused) [...pickItems.querySelectorAll("button")].find(b => b.dataset.id === focused)?.focus({ preventScroll: true });
+    return items.length;
+  }
+  /** Opens the picker for a vital sign (a VITALS key) under its chip; returns whether it opened (false with nothing to list). */
+  function openPick(key) {
+    if (!VITALS[key]) fail(`pickVital: unknown vital sign ${JSON.stringify(key)}; expected one of ${Object.keys(VITALS).join(", ")}`);
+    if (!VITALS[key].items().length) return false;
+    closeBuild(false); permit?.close(false); hideTooltip();
+    if (pickKey !== key) pickFilter.value = "";
+    pickKey = key;
+    pickHead.textContent = VITALS[key].heading;
+    renderPick();
+    pickMenu.hidden = false;
+    for (const b of stats.querySelectorAll("[data-pick]")) b.setAttribute("aria-expanded", String(b.dataset.pick === key));
+    const anchor = pickChip(), rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const r = anchor ? anchor.getBoundingClientRect() : { left: rect.left + 10, bottom: rect.top + 50 };
+    const x = (r.left - rect.left) * sx, y = (r.bottom - rect.top) * sy + 6;
+    pickMenu.style.maxHeight = `${Math.max(120, map.clientHeight - y - 10)}px`;
+    pickMenu.style.left = `${clamp(x, 10, Math.max(10, map.clientWidth - pickMenu.offsetWidth - 10))}px`;
+    pickMenu.style.top = `${clamp(y, 10, Math.max(10, map.clientHeight - pickMenu.offsetHeight - 10))}px`;
+    (pickFilter.hidden ? pickItems.querySelector("button") : pickFilter)?.focus({ preventScroll: true });
+    sound?.ui("select", { id: "" });
+    schedule(); return true;
+  }
+  function closePick(restore = true) {
+    if (pickMenu.hidden) return;
+    const chipEl = pickChip();
+    pickMenu.hidden = true; pickKey = null;
+    for (const b of stats.querySelectorAll("[data-pick]")) b.setAttribute("aria-expanded", "false");
+    if (restore) chipEl?.focus({ preventScroll: true });
+    schedule();
+  }
+  // Selects a listed building or person and centres the view on it.
+  function choosePick(id) {
+    closePick(false);
+    const e = select(id, true);
+    canvas.focus({ preventScroll: true });
+    return e;
+  }
+  on(pickFilter, "input", () => renderPick());
+  on(doc, "pointerdown", e => { if (!pickMenu.hidden && !pickMenu.contains(e.target) && !e.target.closest?.("[data-pick]")) closePick(false); }, true);
   // Opens an entity's editor: the crafting table for an agent factory, the permit for an issue. Returns whether one opened.
   function edit(e) {
+    if (e?.kind === "agent" && editor || e?.kind === "issue" && editingIssues) closePick(false);
     if (e?.kind === "agent" && editor) { permit?.close(false); return editor.open(e.id); }
     if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
     return false;
@@ -5701,7 +5807,7 @@ function view(container, input, options = {}) {
   // Opens the permit about an entity or person id (null: a general issue) in the issues district.
   function fileAbout(id) {
     if (!permit) return false;
-    closeBuild(false);
+    closeBuild(false); closePick(false);
     const target = id == null ? null : resolveRef(model, id) || model.people.find(p => p.id === id) || null;
     if (target && target.kind !== "person") select(target.id);
     editor?.close();
@@ -5773,6 +5879,18 @@ function view(container, input, options = {}) {
       else if (e.key === "Tab") closeBuild(false);
       return;
     }
+    if (!pickMenu.hidden && pickMenu.contains(e.target)) {
+      // The vital sign picker: arrows move between the filter and its items, Escape closes it, Enter in the filter
+      // chooses the first match and Tab stays in the dialog.
+      const all = [pickFilter, ...pickItems.querySelectorAll("button")].filter(el => !el.hidden), i = all.indexOf(doc.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); closePick(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if ((e.key === "Home" || e.key === "End") && e.target !== pickFilter) { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Enter" && e.target === pickFilter) { e.preventDefault(); const first = pickItems.querySelector("button"); if (first) choosePick(first.dataset.id); }
+      else if (e.key === "Tab") { e.preventDefault(); all[((i + (e.shiftKey ? -1 : 1)) % all.length + all.length) % all.length].focus(); }
+      return;
+    }
     if (permit?.isOpen && permit.el.contains(e.target)) {
       // Inside the permit, keys type into the form; Escape cancels and Tab stays in the dialog.
       if (e.key === "Escape") { e.preventDefault(); permit.close(); }
@@ -5784,7 +5902,7 @@ function view(container, input, options = {}) {
       }
       return;
     }
-    if (e.key === "Escape") { e.preventDefault(); if (!buildMenu.hidden) closeBuild(); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (e.key === "Escape") { e.preventDefault(); if (!pickMenu.hidden) closePick(); else if (!buildMenu.hidden) closeBuild(); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -5909,6 +6027,15 @@ function view(container, input, options = {}) {
     lotAt: (x, y) => freeLot(x, y),
     /** Opens the build menu on a free lot (default: the one nearest the centre of the view); returns whether it opened. */
     buildMenu: lot => openBuild(lot === undefined ? nearestLot() : lot && lotAt(plan, lot.x, lot.z)),
+    /**
+     * Opens the picker for a vital sign ("issues", "pulls", "merged", "features", "blocked", "running", "failing",
+     * "agents" or "people"); choosing an item selects it and centres the view on it. Returns false when it lists nothing.
+     */
+    pickVital: key => openPick(key),
+    /** Closes the vital sign picker. */
+    closeVital: () => closePick(false),
+    /** The vital sign whose picker is open, or null. */
+    pickingVital: () => pickKey,
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
     /** The id of the agent whose workflow editor is open, or null. */
