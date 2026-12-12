@@ -4491,6 +4491,9 @@ const CSS = `
 .ccity-wf-fields{display:flex;flex-wrap:wrap;gap:10px 16px}.ccity-wf-field{display:inline-flex;flex-direction:column;gap:4px}.ccity-wf-field input,.ccity-wf-field select{width:10em}.ccity-wf-field small,.ccity-wf-hint{color:var(--_cc-muted);font-size:11px;margin:0}.ccity-wf-search{width:100%}
 .ccity-wf-recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
 .ccity .ccity-wf .ccity-wf-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;padding:8px;text-align:left;background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);cursor:pointer}.ccity-wf-card>.ccity-wf-item{--_wf-s:40px;grid-row:span 2}.ccity-wf-card-text{display:flex;flex-direction:column}.ccity-wf-card-ings{display:flex;gap:2px}.ccity-wf-card-ings .ccity-wf-item{--_wf-s:24px}
+.ccity-wf-jobs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ccity .ccity-wf .ccity-wf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;color:var(--_cc-muted);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);font:600 11px var(--mono,ui-monospace,monospace);cursor:pointer}.ccity-wf-chip .ccity-wf-item{--_wf-s:24px}
+.ccity .ccity-wf .ccity-wf-chip[aria-pressed=true]{color:var(--_cc-fg);outline:2px solid var(--_cc-accent);outline-offset:-2px}
 .ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}
 .ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
@@ -5235,6 +5238,7 @@ const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { architectureOf } = require("./architecture.js");
 const { createEditor } = require("./editor.js");
+const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
 const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
@@ -5289,17 +5293,36 @@ function view(container, input, options = {}) {
     for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
     return svg;
   };
-  // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs).
+  // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
+  // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
   const editing = options.editor !== false && typeof world.setWorkflow === "function";
-  const editor = editing ? createEditor({
+  const table = profile => createEditor({
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
-    onChange: e => { sync(); if (e) options.onWorkflow?.(e, e.workflow); },
+    onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
-  }) : null;
+  }, profile);
+  const agentTable = editing ? table() : null;
+  const actionsTable = editing && typeof world.setActions === "function" ? table(ACTIONS) : null;
+  const tables = [agentTable, actionsTable].filter(Boolean);
+  // One facade over the crafting tables: at most one is open, and open() picks the table for the entity's kind.
+  const editor = tables.length ? {
+    els: tables.map(t => t.el),
+    get el() { return (tables.find(t => t.id) || tables[0]).el; },
+    get id() { return tables.find(t => t.id)?.id ?? null; },
+    open(id) {
+      const t = tables.find(x => x.kind === world.model.byId.get(String(id))?.kind);
+      if (!t) return false;
+      for (const other of tables) if (other !== t) other.close();
+      return t.open(id);
+    },
+    cancel: () => tables.some(t => t.cancel()),
+    close() { for (const t of tables) t.close(); },
+    refresh() { for (const t of tables) t.refresh(); },
+  } : null;
   // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
   // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
   // Clicking an issue's plot reopens the permit to edit it.
@@ -5330,7 +5353,7 @@ function view(container, input, options = {}) {
   const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
   const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []));
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -6001,7 +6024,7 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? " (click to craft and dispatch its workflow)" : ""}`),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
@@ -6066,6 +6089,9 @@ function view(container, input, options = {}) {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
+    if (e.kind === "run" && e.workflow) {
+      fields.push(["Jobs", e.workflow.jobs.map(j => j.id).join(", ")], ["On", e.workflow.on.join(", ")]);
     }
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
@@ -6175,7 +6201,7 @@ function view(container, input, options = {}) {
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   // ----- building on empty lots -----
-  const kindsHere = lot => lot.kinds.filter(k => (k === "issue" ? !!permit : !!editor));
+  const kindsHere = lot => lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable));
   /** The free lot under the screen point that something can be built on, or null. */
   function freeLot(x, y) {
     if (!permit && !editor) return null;
@@ -6243,7 +6269,7 @@ function view(container, input, options = {}) {
     const about = selected && model.byId.get(selected);
     closeBuild(false);
     if (kind === "issue") { if (!permit) return false; editor?.close(); return permit.open(about && about.kind !== "hall" ? about : null, lot); }
-    if (kind !== "agent" || !editor) return false;
+    if (kind !== "agent" || !agentTable) return false;
     let id;
     try { id = world.addWorkflow({}, { lot }); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); canvas.focus({ preventScroll: true }); return false; }
     sync(); select(id, true); editor.open(id); sound?.ui("build", { id });
@@ -6312,10 +6338,12 @@ function view(container, input, options = {}) {
   }
   on(pickFilter, "input", () => renderPick());
   on(doc, "pointerdown", e => { if (!pickMenu.hidden && !pickMenu.contains(e.target) && !e.target.closest?.("[data-pick]")) closePick(false); }, true);
-  // Opens an entity's editor: the crafting table for an agent factory, the permit for an issue. Returns whether one opened.
+  // Opens an entity's editor: the crafting table for an agent factory or an Actions run, the permit for an issue. Returns
+  // whether one opened.
   function edit(e) {
-    if (e?.kind === "agent" && editor || e?.kind === "issue" && editingIssues) closePick(false);
-    if (e?.kind === "agent" && editor) { permit?.close(false); return editor.open(e.id); }
+    const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable;
+    if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
+    if (crafted) { permit?.close(false); return editor.open(e.id); }
     if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
     return false;
   }
@@ -6525,7 +6553,9 @@ function view(container, input, options = {}) {
     /** Turns city sound on or off (from a user gesture, so browsers allow audio), and the deck's sound in a deck with sound; returns whether it is on. */
     setSound: value => toggleSound(!!value),
     /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
-    editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
+    editWorkflow: id => { const e = resolveRef(model, id); return !!(e?.kind === "agent" && editor?.open(e.id)); },
+    /** Opens the GitHub Actions crafting table for an Actions run; returns false for other buildings or without the table. */
+    editActions: id => { const e = resolveRef(model, id); return !!(e?.kind === "run" && actionsTable && editor.open(e.id)); },
     closeEditor: () => editor?.close(),
     /**
      * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue). Returns
@@ -6533,7 +6563,7 @@ function view(container, input, options = {}) {
      */
     newIssue: ref => fileAbout(ref ?? null),
     /** Opens the issue permit to edit an issue (an id or GitHub reference); returns false for other buildings or replicas. */
-    editIssue: ref => edit(resolveRef(model, ref)),
+    editIssue: ref => { const e = resolveRef(model, ref); return e?.kind === "issue" && edit(e); },
     /** The id of the issue the permit is editing, or null. */
     editingIssue: () => permit?.editing ?? null,
     /** Closes the build menu and the issue permit. */
@@ -6553,7 +6583,7 @@ function view(container, input, options = {}) {
     pickingVital: () => pickKey,
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
-    /** The id of the agent whose workflow editor is open, or null. */
+    /** The id of the agent or Actions run whose crafting table is open, or null. */
     editing: () => editor?.id ?? null,
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
     open: () => openSelected(),

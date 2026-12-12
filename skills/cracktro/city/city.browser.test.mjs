@@ -359,6 +359,37 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     })()`);
     assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory"], holding: true, cursor: true });
 
+    // The Actions crafting table: clicking an Actions run crafts its jobs, each job's steps and needs, and its result slot dispatches it.
+    const actions = await evaluate(`(() => {
+      const run = demoViewer.model.entities.find(e => e.kind === "run" && !["queued", "running"].includes(e.state));
+      const out = { opened: demoViewer.editActions(run.id), notAgent: demoViewer.editWorkflow(run.id) };
+      const ed = demoViewer.el.querySelector('.ccity-wf[data-table="run"]'), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
+      const click = t => t.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      const grid = () => [...panel().querySelectorAll(".ccity-wf-grid button")].map(b => b.dataset.block).filter(Boolean);
+      const wf = () => demoViewer.model.byId.get(run.id).workflow;
+      Object.assign(out, { visible: !ed.hidden, editing: demoViewer.editing() === run.id, jobs: grid() });
+      click(ed.querySelector('[data-tab="steps"]'));
+      out.picker = [...panel().querySelectorAll(".ccity-wf-chip")].map(b => b.dataset.job);
+      click(panel().querySelector('.ccity-wf-chip[data-job="test"]'));
+      click(panel().querySelector('[data-inv="step:lint"]'));
+      click(panel().querySelector(".ccity-wf-grid .ccity-wf-empty"));
+      out.steps = wf().jobs.find(j => j.id === "test").steps;
+      click(ed.querySelector('[data-tab="needs"]'));
+      out.needInv = [...panel().querySelectorAll("[data-inv]")].map(b => b.dataset.inv);
+      click(ed.querySelector('[data-tab="yaml"]'));
+      out.yaml = /- name: Lint\\n\\s+run: npm run lint/.test(panel().querySelector(".ccity-wf-md").textContent);
+      click(ed.querySelector('[data-tab="jobs"]'));
+      click(panel().querySelector('[data-act="run"]'));
+      out.dispatched = demoViewer.world.runStatus(run.id).queued;
+      out.status = ed.querySelector(".ccity-wf-status").textContent;
+      ed.querySelector('[data-act="close"]').click();
+      out.closed = ed.hidden && demoViewer.editing() === null;
+      return out;
+    })()`);
+    assert.deepEqual(actions, { opened: true, notAgent: false, visible: true, editing: true, jobs: ["job:build", "job:test"], picker: ["build", "test"],
+      steps: ["checkout", "setup-node", "install", "test", "lint"], needInv: ["need:build"], yaml: true, dispatched: true, status: actions.status, closed: true });
+    assert.match(actions.status, /Dispatched|Queued/);
+
     // Building on empty lots (the demo has no host, so no GitHub link): with a run selected, hovering a free issues lot
     // highlights it, clicking it opens the build menu, Issue opens the permit about the run, and filing stakes the plot on that lot.
     await evaluate(`demoViewer.select(demoViewer.model.entities.find(e => e.kind === "run").id)`);

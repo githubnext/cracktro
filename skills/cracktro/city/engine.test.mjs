@@ -270,6 +270,59 @@ test("workflows validate their trigger, tools and safe outputs and export gh-aw 
   assert.deepEqual(C.normalize(C.toState(model)).byId.get("triage").workflow, wf);
 });
 
+test("Actions workflows validate jobs, steps and needs and export GitHub Actions YAML", () => {
+  const def = C.defineActions();
+  assert.deepEqual(def.on, ["push", "pull_request", "workflow_dispatch"]);
+  assert.deepEqual(def.jobs.map(j => [j.id, j.needs]), [["build", []], ["test", ["build"]]]);
+  assert.ok(Object.isFrozen(def));
+  const wf = C.defineActions({ on: ["push", "schedule"], jobs: [{ id: "build" }, { id: "test", needs: ["build"] }], permissions: ["contents:read", "contents:write"], cron: "0 6 * * *", concurrency: "ci", cancelInProgress: true });
+  assert.deepEqual(wf.permissions, ["contents:write"], "a write scope drops the same scope's read");
+  assert.deepEqual(wf.jobs[1].steps, ["checkout", "setup-node", "install", "test"], "a new job gets its default steps");
+  assert.throws(() => C.defineActions({ jobs: [{ id: "build", needs: ["test"] }, { id: "test", needs: ["build"] }] }), /cycle/);
+  assert.throws(() => C.defineActions({ jobs: [{ id: "build", needs: ["build"] }] }), /build/);
+  assert.throws(() => C.defineActions({ jobs: [{ id: "build", steps: ["rm-rf"] }] }), /rm-rf/);
+  assert.throws(() => C.defineActions({ on: ["fork"] }), /fork/);
+  assert.throws(() => C.defineActions({ cron: "daily" }), /cron/);
+  const model = C.normalize(state({ runs: [{ id: "r1", status: "success", workflow: wf }] }));
+  const yaml = C.toYaml(model.byId.get("r1"), "main");
+  assert.match(yaml, /on:\n  push:\n    branches: \[main\]\n  schedule:\n    - cron: "0 6 \* \* \*"\n/);
+  assert.match(yaml, /permissions:\n  contents: write\n/);
+  assert.match(yaml, /concurrency:\n  group: "ci"\n  cancel-in-progress: true\n/);
+  assert.match(yaml, /  test:\n    needs: \[build\]\n    runs-on: ubuntu-latest\n/);
+  assert.match(yaml, /- uses: actions\/checkout@v4\n/);
+  assert.deepEqual(C.normalize(C.toState(model)).byId.get("r1").workflow, wf, "toState round-trips a crafted workflow");
+  assert.equal(C.toState(C.normalize(state())).runs[0].workflow, undefined, "the default workflow stays out of the state");
+});
+
+test("Actions runs dispatch through workflow_dispatch, run their jobs in needs order and survive data updates", () => {
+  const world = C.createWorld(state({ runs: [{ id: "r1", status: "success" }] }), { seed: 2 });
+  const seen = [];
+  for (const type of ["actions:dispatched", "actions:started", "actions:completed"]) world.on(type, e => seen.push([type, e.id, e.conclusion || ""]));
+  assert.equal(world.dispatchRun("r1"), true);
+  assert.equal(world.runStatus("r1").queued, true);
+  assert.equal(world.dispatchRun("r1"), false);
+  assert.equal(world.runStatus("r1").reason, "busy");
+  run(world, 1.5);
+  const mid = world.runStatus("r1");
+  assert.equal(mid.running, true);
+  assert.equal(world.model.byId.get("r1").state, "running");
+  assert.equal(mid.jobs[1].state, "queued", "test waits for build");
+  run(world, 20);
+  const done = world.runStatus("r1");
+  assert.ok(!done.running && !done.queued);
+  assert.ok(["success", "failure"].includes(world.model.byId.get("r1").state));
+  assert.deepEqual(seen.map(s => s[0]), ["actions:dispatched", "actions:started", "actions:completed"]);
+  assert.equal(seen[2][2], world.model.byId.get("r1").state);
+  // Without workflow_dispatch the run cannot be dispatched.
+  world.setActions("r1", { on: ["push"], jobs: [{ id: "lint" }] });
+  assert.equal(world.dispatchRun("r1"), false);
+  assert.equal(world.runStatus("r1").reason, "trigger");
+  // A crafted workflow survives data updates that do not carry one.
+  world.update(state({ runs: [{ id: "r1", status: "success" }] }));
+  assert.deepEqual(world.model.byId.get("r1").workflow.jobs.map(j => j.id), ["lint"]);
+  assert.throws(() => world.setActions("r1", { jobs: [{ id: "build", needs: ["build"] }] }), /build/);
+});
+
 test("workflows cover the gh-aw frontmatter: engine, reaction, stop-after, permissions, network, imports and timeouts", () => {
   const wf = C.defineWorkflow({ on: "slash_command", engine: "claude", reaction: "eyes", stopAfter: "+30d", timeoutMinutes: 15,
     permissions: ["issues", "contents"], network: ["defaults", "python"], imports: ["shared/mcp/tavily.md", "githubnext/agentics/shared/a.md@v1"],
