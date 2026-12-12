@@ -217,7 +217,7 @@
             h("div", {},
               h("p", { class: "city-eyebrow" }, "Illustrative / synthetic repository"),
               h("h1", {}, "Your repo is a city."),
-              h("p", {}, "Issues are houses, pull requests are towers, Actions are factories and agentic workflows are agent factories you can click to craft. Mona and Ducky walk the roads.")),
+              h("p", {}, "Issues are zoned plots, pull requests are constructions, Actions are factories and agentic workflows are agent factories you can click to craft. Click an empty lot to build. Mona and Ducky walk the roads.")),
             h("div", { class: "city-controls" }, themePicker, stepButton)),
           h("main", { class: "city-map" }, city.el),
           h("footer", { class: "city-source" }, "SYNTHETIC state from a seeded simulation; no real repository, people or runs are shown."));

@@ -69,6 +69,7 @@ const DEFAULT_SOUND = {
     "ui:editor": { voice: "bell", notes: [0, 4], octave: 1, every: 0.06, dur: 0.4, vol: 0.18 },
     "ui:dispatch": { voice: "pluck", notes: [0, 4, 7], octave: 1, every: 0.05, dur: 0.12, vol: 0.24 },
     "ui:build": { voice: "bell", notes: [0, 2, 4, 7], octave: 1, every: 0.08, dur: 0.6, vol: 0.24 },
+    "ui:issue": { voice: "pluck", notes: [7, 4, 0, 4], octave: 1, every: 0.07, dur: 0.3, vol: 0.24 },
     "ui:sound": { voice: "bell", notes: [0, 4, 7], octave: 1, every: 0.05, dur: 0.5, vol: 0.22 },
   },
 };

@@ -6,7 +6,7 @@ const { fail, clamp, hash } = require("./util.js");
 const { ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } = require("./catalog.js");
 const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
-const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf } = require("./layout.js");
+const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
 const { resolveRef } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
@@ -15,6 +15,7 @@ const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { architectureOf } = require("./architecture.js");
 const { createEditor } = require("./editor.js");
+const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
 const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 
@@ -76,9 +77,25 @@ function view(container, input, options = {}) {
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
   }) : null;
-  const map = h("div", { class: "ccity-map" }, canvas, labels,
+  // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
+  // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
+  const filing = options.issues !== false && typeof world.fileIssue === "function";
+  let hoverLot = null, menuLot = null, menuReturn = null;
+  const permit = filing ? createIssueForm({
+    h, octicon, world, links: options.links,
+    onOpen: () => sound?.ui("editor"),
+    onFile: (id, issue) => {
+      sync(); select(id, true); sound?.ui("issue", { id });
+      announceText(`Filed ${issue.label}: a new zoned plot in the issues district.`);
+      options.onIssue?.(issue);
+    },
+    onClose: () => schedule(),
+  }) : null;
+  const buildHead = h("p", { class: "ccity-build-head" });
+  const buildMenu = h("div", { class: "ccity-build", role: "menu", "aria-label": "Build on this empty lot", hidden: true }, buildHead);
+  const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []));
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -427,6 +444,16 @@ function view(container, input, options = {}) {
       flat(dynSolid, lot.x - r, lot.z - r, lot.x - r + w, lot.z + r, y, col, ALWAYS);
       flat(dynSolid, lot.x + r - w, lot.z - r, lot.x + r, lot.z + r, y, col, ALWAYS);
     }
+    for (const [lot, strength] of [[hoverLot, 0.45], [menuLot, 0.8]]) {
+      if (!lot) continue;
+      const r = 0.48, w = 0.05, y = 0.03, glow = still ? 1 : 0.75 + 0.25 * Math.sin(time * 5);
+      flat(dynAlpha, lot.x - r, lot.z - r, lot.x + r, lot.z + r, 0.02, c(T.accent, 0.3 * strength * glow, 1), ALWAYS);
+      const col = c(T.accent, strength, 1);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x - r + w, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x + r - w, lot.z - r, lot.x + r, lot.z + r, y, col, ALWAYS);
+    }
     for (const r of routes) {
       if (!r.flow.active) continue;
       const count = Math.max(1, Math.round(r.length / 4));
@@ -678,7 +705,7 @@ function view(container, input, options = {}) {
     refreshStats(T, s);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
-      row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
+      row([["issue-opened", T.open], ["issue-closed", T.done]], "Zoned plot: issue, open or closed"),
       row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Feature: architectural constructions stacked on supporting platforms in dependency order"),
       row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: a basic structure or famous landmark (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
@@ -686,6 +713,7 @@ function view(container, input, options = {}) {
       row([[null, T.fail]], "Health: a shoddy floor's walls redden, its windows go dark and it cracks"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
+      ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
     const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
@@ -826,6 +854,7 @@ function view(container, input, options = {}) {
       const id = pick(p.x, p.y);
       if (e.pointerType !== "touch") showTooltip(id, { x: e.clientX, y: e.clientY });
       if (hovered !== id) { hovered = id; schedule(); }
+      hoverOn(id ? null : freeLot(p.x, p.y));
       return;
     }
     pointers.set(e.pointerId, p);
@@ -840,11 +869,12 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
     if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (hit?.kind === "agent") { hideTooltip(); editor?.open(hit.id); } else editor?.close(); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
-  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } });
+  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } hoverOn(null); });
   on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
   on(canvas, "wheel", e => { e.preventDefault(); const p = position(e); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0025), p.x, p.y); }, { passive: false });
   const button = (text, hint, action) => { const b = h("button", { type: "button", title: hint, "aria-label": hint }, text); on(b, "click", action); bar.appendChild(b); return b; };
@@ -854,12 +884,93 @@ function view(container, input, options = {}) {
   button("+", "Zoom in (+)", () => zoom(1.4));
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
-  if (editor) button("+ Workflow", "Build a new agentic workflow", () => {
+  // ----- building on empty lots -----
+  const kindsHere = lot => lot.kinds.filter(k => (k === "issue" ? !!permit : !!editor));
+  /** The free lot under the screen point that something can be built on, or null. */
+  function freeLot(x, y) {
+    if (!permit && !editor) return null;
+    const g = ground(basis(), x, y), lot = lotAt(plan, g.x, g.z);
+    return lot && kindsHere(lot).length ? lot : null;
+  }
+  const sameLot = (a, b) => a === b || (!!a && !!b && a.bx === b.bx && a.bz === b.bz && a.slot === b.slot);
+  function hoverOn(lot) {
+    canvas.classList.toggle("ccity-lot", !!lot);
+    if (sameLot(lot, hoverLot)) return;
+    hoverLot = lot; schedule();
+  }
+  /** The free lot nearest the centre of the view, for keyboard building. */
+  function nearestLot() {
+    let best = null;
+    const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+    for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) for (let slot = 0; slot < 4; slot++) {
+      const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5, d = Math.hypot(x - camera.x, z - camera.z);
+      if (best && d >= best.d) continue;
+      const lot = lotAt(plan, x, z);
+      if (lot && kindsHere(lot).length) best = { d, lot };
+    }
+    return best?.lot || null;
+  }
+  const DISTRICTS = { issue: "issues district", agent: "agentic workflows district" };
+  /** Opens the build menu on a free lot (from lotAt) at a client point (default: over the lot); returns whether it opened. */
+  function openBuild(lot, point) {
+    const kinds = lot ? kindsHere(lot) : [];
+    if (!kinds.length) return false;
+    editor?.close(); permit?.close(false);
+    if (buildMenu.hidden) menuReturn = doc.activeElement;
+    menuLot = lot;
+    const about = selected && model.byId.get(selected);
+    const items = kinds.map(kind => {
+      const text = kind === "issue" ? (about && about.kind !== "hall" ? `Issue about ${about.label}` : "Issue") : "Agentic workflow";
+      const hint = kind === "issue" ? "Stake out a zoned plot and file an issue" : "Build an agent factory and open its crafting table";
+      const b = h("button", { type: "button", role: "menuitem", class: "ccity-build-item", "data-kind": kind, title: hint },
+        octicon(kind === "issue" ? "issue-opened" : "workflow", "currentColor"), h("span", {}, text));
+      on(b, "click", () => build(kind));
+      return b;
+    });
+    const zone = kinds.length === 1 ? DISTRICTS[kinds[0]] : "";
+    buildHead.textContent = zone ? `Empty lot \u00B7 ${zone}` : "Empty lot";
+    buildMenu.replaceChildren(buildHead, ...items);
+    buildMenu.hidden = false;
+    let at = point;
+    if (!at) { const p = project(basis(), lot.x, 0, lot.z), r = canvas.getBoundingClientRect(); at = { x: r.left + p.x * (r.width / (width || 1)), y: r.top + p.y * (r.height / (height || 1)) }; }
+    const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const x = (at.x - rect.left) * sx, y = (at.y - rect.top) * sy;
+    buildMenu.style.left = `${clamp(x + 12, 10, Math.max(10, map.clientWidth - buildMenu.offsetWidth - 10))}px`;
+    buildMenu.style.top = `${clamp(y + 12, 10, Math.max(10, map.clientHeight - buildMenu.offsetHeight - 10))}px`;
+    items[0].focus({ preventScroll: true });
+    sound?.ui("select", { id: "" });
+    schedule(); return true;
+  }
+  function closeBuild(restore = true) {
+    if (buildMenu.hidden) return;
+    buildMenu.hidden = true; menuLot = null;
+    if (restore && menuReturn?.isConnected) menuReturn.focus({ preventScroll: true });
+    menuReturn = null; schedule();
+  }
+  // Builds kind ("issue" or "agent") on the menu's lot: an issue opens the permit, a workflow is built at once.
+  function build(kind) {
+    const lot = menuLot;
+    if (!lot) return false;
+    const about = selected && model.byId.get(selected);
+    closeBuild(false);
+    if (kind === "issue") { if (!permit) return false; editor?.close(); return permit.open(about && about.kind !== "hall" ? about : null, lot); }
+    if (kind !== "agent" || !editor) return false;
     let id;
-    try { id = world.addWorkflow({}, {}); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); return; }
+    try { id = world.addWorkflow({}, { lot }); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); canvas.focus({ preventScroll: true }); return false; }
     sync(); select(id, true); editor.open(id); sound?.ui("build", { id });
     options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
-  });
+    return true;
+  }
+  on(doc, "pointerdown", e => { if (!buildMenu.hidden && !buildMenu.contains(e.target)) closeBuild(false); }, true);
+  // Opens the permit about an entity or person id (null: a general issue) in the issues district.
+  function fileAbout(id) {
+    if (!permit) return false;
+    closeBuild(false);
+    const target = id == null ? null : resolveRef(model, id) || model.people.find(p => p.id === id) || null;
+    if (target && target.kind !== "person") select(target.id);
+    editor?.close();
+    return permit.open(target);
+  }
   const soundButton = sound ? button("\u266A", "", () => toggleSound()) : null;
   function toggleSound(value = sound?.muted) {
     if (!sound) return false;
@@ -915,7 +1026,28 @@ function view(container, input, options = {}) {
       }
       return;
     }
-    if (e.key === "Escape") { e.preventDefault(); if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (!buildMenu.hidden && buildMenu.contains(e.target)) {
+      // The build menu: arrows move between its items, Escape closes it and Tab leaves it.
+      const all = [...buildMenu.querySelectorAll("button")], i = all.indexOf(doc.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); closeBuild(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Tab") closeBuild(false);
+      return;
+    }
+    if (permit?.isOpen && permit.el.contains(e.target)) {
+      // Inside the permit, keys type into the form; Escape cancels and Tab stays in the dialog.
+      if (e.key === "Escape") { e.preventDefault(); permit.close(); }
+      else if (e.key === "Tab") {
+        const all = [...permit.el.querySelectorAll("a[href],button,input")].filter(el => el.offsetParent !== null && !el.hidden);
+        const first = all[0], last = all[all.length - 1];
+        if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (e.key === "Escape") { e.preventDefault(); if (!buildMenu.hidden) closeBuild(); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -936,6 +1068,8 @@ function view(container, input, options = {}) {
     else if (e.key.toLowerCase() === "m" && sound) toggleSound();
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
+    else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
+    else if (e.key.toLowerCase() === "b" && (permit || editor)) handled = openBuild(nearestLot());
     else if (e.key === "Enter" && selected) { focus(selected); if (model.byId.get(selected)?.kind === "agent") editor?.open(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
@@ -998,7 +1132,10 @@ function view(container, input, options = {}) {
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;
     if (hovered && !model.byId.has(hovered)) hovered = null;
-    rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); schedule();
+    // A lot something was just built on is no longer free.
+    if (hoverLot && !lotAt(plan, hoverLot.x, hoverLot.z)) hoverOn(null);
+    if (menuLot && !lotAt(plan, menuLot.x, menuLot.z)) closeBuild(false);
+    rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); permit?.refresh(); schedule();
     return api;
   }
   const unsync = world.on("model:changed", sync);
@@ -1020,6 +1157,19 @@ function view(container, input, options = {}) {
     /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
     editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
     closeEditor: () => editor?.close(),
+    /**
+     * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue). Returns
+     * false when filing is unavailable.
+     */
+    newIssue: ref => fileAbout(ref ?? null),
+    /** Closes the build menu and the issue permit. */
+    closeIssue: () => { closeBuild(false); permit?.close(); },
+    /** The free lot under a canvas point ({ bx, bz, slot, x, z, kinds }), or null: what a click there would build on. */
+    lotAt: (x, y) => freeLot(x, y),
+    /** Opens the build menu on a free lot (default: the one nearest the centre of the view); returns whether it opened. */
+    buildMenu: lot => openBuild(lot === undefined ? nearestLot() : lot && lotAt(plan, lot.x, lot.z)),
+    /** Whether the issue permit is open. */
+    filingIssue: () => !!permit?.isOpen,
     /** The id of the agent whose workflow editor is open, or null. */
     editing: () => editor?.id ?? null,
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
@@ -1045,7 +1195,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      editor?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); permit?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },

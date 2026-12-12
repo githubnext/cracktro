@@ -25,7 +25,7 @@ const zoneOf = kind => ZONE_OF[kind] || kind;
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
 const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
 const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "routing anchor", issue: "house", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", person: "walker" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", person: "walker" };
 const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {

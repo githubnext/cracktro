@@ -362,11 +362,13 @@ function createWorld(state, gameInput) {
 
   // ----- data updates -----
   const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
+  // Lots the player chose for buildings the next update adds (see layout's wanted).
+  const wanted = new Map();
   function update(next) {
     next = workflows.withOverrides(next?.byId ? next : normalize(workflows.carry(next)));
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
-    model = next; plan = layout(next, plan); version++;
+    model = next; plan = layout(next, plan, undefined, wanted); wanted.clear(); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);
       if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
@@ -414,11 +416,13 @@ function createWorld(state, gameInput) {
     merge: (id, by) => workflows.merge(id, by),
     markReady: (id, by) => workflows.markReady(id, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
+    fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
   const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy,
+    want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`) });
   for (const p of model.people) spawn(p);
   return world;

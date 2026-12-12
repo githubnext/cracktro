@@ -1,7 +1,9 @@
 # Repository city
 
 `engine/city.js` (`CracktroCity`) draws one repository's state as an isometric
-WebGL "sim city": issues are houses, pull requests are distinctive architectural
+WebGL "sim city": issues are zoned plots (planned work, nothing built yet: the
+issue Octicon laid out on the ground, with survey stakes while open and cones
+and a site trailer once assigned), pull requests are distinctive architectural
 constructions, Actions runs are factories, and agentic workflows are agent factories.
 The default branch is metadata, not a building.
 Mona (maintainer) and Ducky (contributor) walk between the lots they work on.
@@ -168,11 +170,13 @@ The world simulates the workflows; the semantics are kept simple for now:
 
 The world adds:
 
-- `setWorkflow(id, spec)`, `addWorkflow(spec, { name, engine })` (returns the
-  new id; throws when the budget cannot pay the build cost),
+- `setWorkflow(id, spec)`, `addWorkflow(spec, { name, engine, lot })` (returns the
+  new id; `lot` is a free lot from `lotAt` to build on; throws when the budget cannot pay the build cost),
   `dispatch(id, target)` (queues a manual run; `false` when the queue is full
   or the city is broken) and `workflowStatus(id)` (`{ running, queued, until,
   target, stalled, broken, today, maxAic, maxDailyAic }`).
+- `fileIssue({ title, labels, assignee, about }, by, { lot })`: files a new open issue
+  (on `lot` when given) and returns its id (see [Filing issues](#filing-issues)).
 - `economy()`: the [AI Credits economy](#ai-credits-economy) snapshot, or
   `null` when the game turns it off.
 - Developer actions on [floors](#features-and-floors). Each throws on an
@@ -190,7 +194,8 @@ The world adds:
   agent's `for`) as a new floor, with health drawn from the agent's engine.
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
-  (with the run's `aic` and `failed`) and `workflow:changed`, and the economy
+  (with the run's `aic` and `failed`), `workflow:changed` and `issue:filed`
+  (`{ id, about, assignee, labels, by }`), and the economy
   events `economy:day`, `economy:month`, `economy:charged`, `economy:stalled`,
   `economy:broken` and `economy:value`.
 
@@ -223,7 +228,7 @@ out of budget.
 - **Broken.** When the monthly budget runs out, every agent factory fails and
   stays broken until the next month: queued runs are dropped, triggers and
   dispatches are refused, and a run that outspends the budget fails. Building
-  a factory with `addWorkflow` (or **+ Workflow**) costs 10 AIC.
+  a factory with `addWorkflow` (or on an empty lot) costs 10 AIC.
 - **Value.** Following gh-aw operational value, only delivered effects that
   people adopt count. Value acts as the game's coins and score:
 
@@ -252,7 +257,7 @@ the day and the Value, and connected clients mirror the server's economy as
 ### Crafting table
 
 Clicking an agent factory (or pressing `Enter` on it in the building list, or
-the toolbar's **+ Workflow** button) opens its crafting table: a centered
+building a new one on an [empty lot](#filing-issues)) opens its crafting table: a centered
 dialog with one tab per part of the gh-aw workflow, in the manner of
 Minecraft's crafting table.
 
@@ -298,6 +303,41 @@ has no crafting table. It uses the viewer's theme tokens. New blocks join the
 catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
 `engine/city/editor.js`.
 
+### Filing issues
+
+Players build the way a city builder places a zone:
+
+1. Hover an empty lot: it lights up and the cursor becomes a pointer. Lots in
+   the issues district take issues, lots in the agentic workflows district take
+   agent factories, and open ground takes either. Streets, the town hall,
+   terrain, pinned blocks and pull request or Actions blocks are not
+   buildable.
+2. Click it (or press `B` for the free lot nearest the view's centre). A build
+   menu offers **Issue** (**Issue about <name>** when a building is selected)
+   and **Agentic workflow**. Arrow keys move through it and `Escape` closes it.
+   An agentic workflow is built on the lot and its crafting table opens.
+3. For an issue, fill in the permit. It is prefilled from the selection: for
+   example, a failing run suggests `Fix failing run: <name>` with the `bug`
+   label, and a feature suggests `<name>: next step` with `enhancement`. Pick
+   label stickers (the GitHub default labels) and an assignee (Nobody, Mona,
+   Ducky, Copilot, or the agent factory's engine), then press **File issue**
+   or `Enter`. `I` opens the permit about the selection directly, placed in
+   the issues district.
+
+A zoned plot is staked out on the chosen lot, selected, with an `about` flow to its
+building, and every agent factory `on: issues` fires. When the repository has
+a host and `links` is not `false`, the permit also offers **Open on GitHub**,
+GitHub's new issue page prefilled with the same title, labels and a
+`Related to` line, so the player can file the issue for real.
+
+`world.fileIssue(issue, by, { lot })` does the same from code. The title is required
+(at most 160 characters), there are at most 8 labels, the assignee is a mascot
+(`mona`, `ducky`) or an engine id, and `about` is a building id or GitHub
+reference. Filed issues survive later `update(data)` calls that omit them. A
+connected client replica has no `fileIssue`, so its build menu has no issue.
+A lot that is taken or outside the building's district by the time it is built
+is ignored, and the building goes to its district as usual.
+
 ## Sound
 
 The city has a declarative sound system, `engine/city/sound.js`. It plays an
@@ -331,7 +371,7 @@ The **cues** map event types to notes. They cover:
 - People: `npc:arrived`, `npc:said` and `comment:added`.
 - Interactions: `ui:select`, `ui:rotate`, `ui:zoom`, `ui:fit`, `ui:pause`,
   `ui:fullscreen`, `ui:editor`, `ui:dispatch` (the crafting table's run slot),
-  `ui:build` (**+ Workflow**) and `ui:sound`.
+  `ui:build` (an agent factory built), `ui:issue` (an issue filed) and `ui:sound`.
 
 Cues about a building pan towards where it stands on screen. A game's own
 events, such as `game:goal`, can have cues too.
@@ -418,6 +458,13 @@ call `attach(world)` and then `active(true)`.
   - `camera()`, `stats()`, `snapshot()`, `cancel()`, `resume()`, `destroy()`.
   - `editWorkflow(ref)`, `closeEditor()` and `editing()` (the open agent id or
     `null`).
+  - `newIssue(ref)` opens the [issue permit](#filing-issues) about `ref` (omit
+    it for a general issue). `closeIssue()` closes the build menu and the
+    permit, and `filingIssue()` reports whether the permit is open.
+  - `lotAt(x, y)` returns the free lot under a canvas point (`{ bx, bz, slot,
+    x, z, kinds }`) or `null`; `buildMenu(lot)` opens the build menu on it
+    (default: the free lot nearest the view's centre) and returns whether it
+    opened.
 
   - `sound` (the [sound](#sound) player, or `null`) and `setSound(on)`.
 
@@ -425,6 +472,7 @@ call `attach(world)` and then `active(true)`.
   `renderer: "none"`, `select`, `focus`, `screen`, `inset`, `onSelect`, `links`,
   `editor: false` (no crafting table), `onWorkflow(agent, spec)`,
   `onEditor(open)` (the crafting table opened or closed),
+  `issues: false` (no issue permit), `onIssue(issue)`,
   `sound` (a [sound spec](#sound), or `false`), `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not both. `viewer.world` is the running game world. Pass `world` (a connected
   client, see [Server and clients](#server-and-clients)) with `data: null`
   instead of `game` or `map` to draw a replica; the viewer redraws on every
@@ -452,8 +500,10 @@ Keyboard, once the map has focus:
 | `P` | Pause |
 | `F` | Full screen (the ⛶ toolbar button) |
 | `M` | Sound on or off (the ♪ toolbar button) |
+| `I` | File an issue about the selection |
+| `B` | Open the build menu on the free lot nearest the view's centre |
 | `Enter` | Focus the selection; on an agent factory, open its crafting table |
-| `Escape` | Drop the held block, else close the crafting table, else leave full screen |
+| `Escape` | Close the build menu or the permit, else drop the held block, else close the crafting table, else leave full screen |
 
 The building list gives keyboard and screen-reader access to every lot. Without
 WebGL the city falls back to the HUD and that list.
@@ -843,6 +893,7 @@ CommonJS with relative `require`s only:
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
 | `view.js`, `editor.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), crafting-table workflow editor, slide wrapper and public API |
+| `issues.js`, `issue-form.js` | Filing issues: validation, target suggestions and the GitHub new issue link; the permit form |
 
 ## Examples and tests
 

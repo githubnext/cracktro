@@ -19,10 +19,12 @@ const lotOf = (e, bx, bz, slot) => ({ id: e.id, kind: e.kind, bx, bz, slot, x: P
 /**
  * Assigns every building a lot. Pass the previous layout to keep surviving buildings where they were, and a map
  * definition (see defineMap) to pre-zone districts, pin GitHub items to blocks and reserve terrain; the previous
- * layout's map is the default. Pinned items always take their block, which no other building may use.
+ * layout's map is the default. Pinned items always take their block, which no other building may use. wanted maps
+ * the ids of new buildings to the free lot ({ bx, bz, slot }) the player chose for them (see lotAt); a lot that is
+ * taken or outside the building's district is ignored and the building goes to its district as usual.
  * Returns { lots, blocks, bounds, terrain, map }.
  */
-function layout(model, previous, map) {
+function layout(model, previous, map, wanted) {
   if (!model?.byId) model = normalize(model);
   map = map == null ? previous?.map || DEFAULT_MAP : defineMap(map);
   const { zoned, terrain, zones } = map;
@@ -44,10 +46,11 @@ function layout(model, previous, map) {
       block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
     }
   }
-  const pending = { issue: [], pull: [], run: [], agent: [] };
+  const pending = { issue: [], pull: [], run: [], agent: [] }, hinted = [];
   for (const e of model.entities) {
     if (e.kind === "hall" || pinnedIds.has(e.id) || floorOf(e)) continue;
-    const old = previous?.lots?.get(e.id), zone = zoneOf(e.kind);
+    const old = previous?.lots?.get(e.id), zone = zoneOf(e.kind), hint = !old && wanted?.get(e.id);
+    if (hint && Number.isInteger(hint.bx) && Number.isInteger(hint.bz) && [0, 1, 2, 3].includes(hint.slot)) { hinted.push([e, hint]); continue; }
     if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz)) && !map.pinned.has(keyOf(old.bx, old.bz))) {
       const key = keyOf(old.bx, old.bz);
       if (!blocks.has(key)) blocks.set(key, { kind: zone, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
@@ -60,6 +63,14 @@ function layout(model, previous, map) {
   }
   // Keep the previous zoning so new buildings move into their district's empty lots before it sprawls.
   if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
+  // New buildings take the free lot the player chose, once every surviving building and district is back in place.
+  for (const [e, { bx, bz, slot }] of hinted) {
+    const key = keyOf(bx, bz), zone = zoneOf(e.kind);
+    if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key)) blocks.set(key, { kind: zone, bx, bz, slots: [null, null, null, null] });
+    const block = blocks.get(key);
+    if (block && block.kind === zone && !block.pinned && block.slots[slot] == null) { block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); }
+    else pending[zone].push(e);
+  }
   const cost = (bx, bz, kind) => Math.hypot(bx, bz) - 0.5 * (bx * zones[kind][0] + bz * zones[kind][1]) / Math.hypot(zones[kind][0], zones[kind][1]);
   const total = Object.values(pending).reduce((n, list) => n + Math.ceil(list.length / 4), 0) + blocks.size + terrain.size;
   const e0 = map.extent;
@@ -99,6 +110,29 @@ function layout(model, previous, map) {
   // A ring of parkland around the built-up area (and the map).
   const r = map.ring;
   return { lots, blocks, bounds: { minBx: minBx - r, maxBx: maxBx + r, minBz: minBz - r, maxBz: maxBz + r }, terrain, map };
+}
+
+// Building kinds a player may raise on an empty lot, in menu order.
+const BUILDABLE = ["issue", "agent"];
+/**
+ * The free lot of plan under the world point (x, z), or null: { bx, bz, slot, x, z, kinds } where kinds lists the
+ * buildable kinds the lot takes (its block's district, or any buildable kind on open parkland). The town hall,
+ * terrain, pinned blocks and the streets are never free lots.
+ */
+function lotAt(plan, x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const bx = Math.round(x / PITCH), bz = Math.round(z / PITCH), dx = x - PITCH * bx, dz = z - PITCH * bz;
+  if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return null;
+  const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+  if (bx < minBx || bx > maxBx || bz < minBz || bz > maxBz) return null;
+  const key = keyOf(bx, bz);
+  if (plan.terrain.has(key) || plan.map?.pinned?.has(key)) return null;
+  const block = plan.blocks.get(key), slot = (dx < 0 ? 0 : 1) + (dz < 0 ? 0 : 2);
+  if (block && (block.pinned || block.slots[slot] != null)) return null;
+  const zone = block?.kind || plan.map?.zoned?.get(key);
+  const kinds = BUILDABLE.filter(k => !zone || zoneOf(k) === zone);
+  if (!kinds.length) return null;
+  return { bx, bz, slot, x: PITCH * bx + (slot % 2) - 0.5, z: PITCH * bz + (slot >> 1) - 0.5, kinds };
 }
 
 const doorOf = (lot, toward) => lot.kind === "hall"
@@ -148,7 +182,7 @@ function sample(path, d) {
 // Height of a building's roof (a floor's ceiling), for picking, labels and the camera fit.
 function heightOf(e) {
   if (e.kind === "hall") return 0;
-  if (e.kind === "issue") return 0.62;
+  if (e.kind === "issue") return 0.2;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
@@ -164,4 +198,4 @@ function spansOf(e) {
 }
 const baseOf = e => (e.kind === "pull" && e.stack?.feature && e.stack.floor >= 0 ? e.stack.base : 0);
 
-module.exports = { PITCH, roadAt, keyOf, layout, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, heightOf, baseOf, spansOf };
+module.exports = { PITCH, roadAt, keyOf, layout, lotAt, BUILDABLE, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, heightOf, baseOf, spansOf };

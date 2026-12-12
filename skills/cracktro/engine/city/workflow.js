@@ -3,9 +3,10 @@
 "use strict";
 
 const { fail, isObject, hash } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
+const { defineIssue } = require("./issues.js");
 
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
@@ -352,6 +353,7 @@ function createRunner(host) {
       state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
       overrides.set(id, workflow);
       own(id, "agent", state);
+      host.want?.(id, options.lot);
     });
     host.emit("workflow:changed", { id });
     return id;
@@ -431,7 +433,28 @@ function createRunner(host) {
     if (id) host.emit("pull:built", { id, feature: feature.id, producer, by });
     return id;
   }
-  return { tick, set, add, dispatch, status, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, SHODDY };
+  // ----- people file issues -----
+  /**
+   * Files a new open issue (see issues.js): a zoned plot is staked out in the issues district, linked to the building it is about
+   * by a flow, and every agent factory on: issues fires. options.lot ({ bx, bz, slot }, see lotAt) stakes it on that
+   * free lot instead. Returns its id; throws on invalid input or a full city.
+   */
+  function file(input, by = "", options = {}) {
+    const issue = defineIssue(input, host.model);
+    let id = "";
+    edit(state => {
+      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`fileIssue: more than ${MAX_ENTITIES} buildings`);
+      id = uid(state, "issue");
+      state.issues.push({ id, title: issue.title, state: "open", labels: issue.labels, ...(issue.assignee ? { assignee: issue.assignee } : {}) });
+      if (issue.about && state.flows.length < MAX_FLOWS) state.flows.push({ from: id, to: issue.about, label: "about", active: true });
+      own(id, "issue", state);
+      host.want?.(id, options?.lot);
+      say(state, `${by ? `${by} filed` : "New issue"}: ${issue.title}`);
+    });
+    host.emit("issue:filed", { id, about: issue.about, assignee: issue.assignee, labels: issue.labels, by });
+    return id;
+  }
+  return { tick, set, add, dispatch, status, file, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };

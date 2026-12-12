@@ -7,7 +7,7 @@ const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { LOBBY } = require("../model.js");
 const { architecture } = require("./architecture.js");
-const { box, flat, quad, gable, pyramid, edges } = require("./mesh.js");
+const { box, flat, quad, gable, pyramid, edges, ring, bar } = require("./mesh.js");
 const { mix } = require("./style.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
@@ -65,21 +65,31 @@ const ALWAYS = -1000;
 
 // (ctx, entity, lot, bornAt): ctx is { T: theme, solid, lines, c: colour(rgb, alpha, glow), stateColor }.
 const STRUCTURES = {
+  // An issue is a zoned plot: planned work, nothing built yet. Seen from above, the plot is its Octicon laid out on the
+  // ground (issue-opened: a ring around a dot; issue-closed: a ring around a check mark). Survey stakes mark an open
+  // plot's corners; once assigned, cones and a site trailer show someone is on it.
   issue(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const open = e.state === "open", wall = open ? T.building : mix(T.building, T.bg, 0.35);
-    box(g, x - 0.32, 0, z - 0.28, x + 0.32, 0.36, z + 0.28, c(wall), t0);
-    gable(g, x - 0.36, z - 0.32, x + 0.36, z + 0.32, 0.36, 0.62, c(open ? T.roof : mix(T.roof, T.bg, 0.4)), t0);
-    const win = open ? c(T.run, 1, 1) : c(mix(wall, T.bg, 0.5));
-    for (const sx of [-0.16, 0.12]) {
-      box(g, x + sx, 0.12, z + 0.281, x + sx + 0.08, 0.24, z + 0.29, win, t0);
-      box(g, x + sx, 0.12, z - 0.29, x + sx + 0.08, 0.24, z - 0.281, win, t0);
+    const { T, solid: g, c } = ctx, x = lot.x, z = lot.z, open = e.state === "open";
+    const mark = open ? T.open : T.done;
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.02, z + 0.42, c(open ? mix(T.road, T.fg, 0.05) : mix(T.park, T.done, 0.12)), t0);
+    ring(g, x, z, 0.27, 0.35, 0.02, 0.05, c(mark, 1, open ? 0.45 : 0.2), t0);
+    if (open) ring(g, x, z, 0, 0.08, 0.02, 0.05, c(mark, 1, 0.45), t0);
+    else {
+      // The check mark, drawn in screen terms (u right, v down) for the default view, where right is (+x, -z).
+      const at = (u, v) => [x + (u + v) * Math.SQRT1_2, z + (v - u) * Math.SQRT1_2];
+      for (const [p, q] of [[[-0.15, -0.01], [-0.05, 0.09]], [[-0.07, 0.09], [0.16, -0.12]]]) bar(g, ...at(...p), ...at(...q), 0.065, 0.02, 0.05, c(mark, 1, 0.2), t0);
     }
-    for (const sz of [-0.14, 0.06]) {
-      box(g, x + 0.321, 0.12, z + sz, x + 0.33, 0.24, z + sz + 0.08, win, t0);
-      box(g, x - 0.33, 0.12, z + sz, x - 0.321, 0.24, z + sz + 0.08, win, t0);
+    if (!open) return;
+    const stake = c(mix(T.fg, T.bg, 0.25)), flag = c(mark, 1, 0.6);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const px = x + sx * 0.38, pz = z + sz * 0.38;
+      box(g, px - 0.012, 0.02, pz - 0.012, px + 0.012, 0.2, pz + 0.012, stake, t0);
+      box(g, px - 0.012, 0.15, pz - 0.006, px + 0.07 * -sx, 0.2, pz + 0.006, flag, t0);
     }
-    box(g, x - 0.05, 0, z + 0.28, x + 0.05, 0.16, z + 0.3, c(mix(T.roof, T.bg, 0.3)), t0);
+    if (!e.assignee) return;
+    const cone = c(T.warn, 1, 0.3);
+    for (const [cx, cz] of [[0.36, 0], [0, 0.36], [-0.36, 0]]) pyramid(g, x + cx, z + cz, 0.03, 0.02, 0.11, cone, t0);
+    box(g, x + 0.12, 0.02, z - 0.4, x + 0.36, 0.14, z - 0.28, c(mix(T.building, T.fg, 0.15)), t0, c(T.roof));
   },
   // A feature is a building: a lobby on its lot, its pull requests stacked on it as floors, a roof on top.
   feature(ctx, e, lot, t0) {

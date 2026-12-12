@@ -482,3 +482,74 @@ test("workflow edits survive data updates, and new workflows can be added and di
   assert.ok(world.model.byId.has(id), "factories added in the editor survive data updates");
   assert.ok(world.model.entities.some(e => e.kind === "issue" && e.labels.includes("agentic-workflow")), "workflow-created issues survive data updates");
 });
+
+test("people file issues: a zoned plot about a building, kept across updates, that triggers on: issues factories", () => {
+  const data = state({ host: "https://github.com", runs: [{ id: "r1", name: "CI", status: "failure", url: "https://github.com/octo-org/engine/actions/runs/7" }],
+    agents: [{ id: "a", name: "Triage", engine: "copilot", workflow: { on: "issues", outputs: ["add-comment"] } }] });
+  const world = C.createWorld(data, { seed: 1, economy: false }), filed = [];
+  world.on("issue:filed", e => filed.push(e));
+  const id = world.fileIssue({ title: " Fix  CI ", labels: ["bug", "bug"], assignee: "mona", about: "r1" }, "Ducky");
+  const issue = world.model.byId.get(id);
+  assert.deepEqual([issue.kind, issue.label, issue.state, issue.labels, issue.assignee], ["issue", "Fix CI", "open", ["bug"], "mona"]);
+  assert.ok(world.model.flows.some(f => f.from === id && f.to === "r1" && f.label === "about"), "a flow links the issue to its building");
+  run(world, 0.1);
+  assert.deepEqual(filed.map(e => [e.id, e.about, e.by]), [[id, "r1", "Ducky"]]);
+  assert.equal(world.workflowStatus("a").running, true, "the new issue fires on: issues");
+  world.update(data);
+  assert.ok(world.model.byId.has(id), "filed issues survive data updates");
+  assert.throws(() => world.fileIssue({ title: "  " }), /title is required/);
+  assert.throws(() => world.fileIssue({ title: "x", assignee: "octocat" }), /assignee/);
+  assert.throws(() => world.fileIssue({ title: "x", about: "nope" }), /unknown building/);
+});
+
+test("players build on free lots: lotAt finds them by district, and new issues and factories take the chosen lot", () => {
+  const L = require("../engine/city/layout.js");
+  const world = C.createWorld(state(), { seed: 1, economy: false }), plan = world.plan;
+  const issues = [...plan.blocks.values()].find(b => b.kind === "issue");
+  const slot = issues.slots.indexOf(null), x = L.PITCH * issues.bx + (slot % 2) - 0.5, z = L.PITCH * issues.bz + (slot >> 1) - 0.5;
+  assert.ok(slot >= 0, "the issues district has a free lot");
+  const free = L.lotAt(plan, x + 0.3, z - 0.3);
+  assert.deepEqual(free, { bx: issues.bx, bz: issues.bz, slot, x, z, kinds: ["issue"] });
+  const taken = plan.lots.get("i1");
+  assert.equal(L.lotAt(plan, taken.x, taken.z), null, "a built lot is not free");
+  assert.equal(L.lotAt(plan, 0, 0), null, "nor is the town hall block");
+  assert.equal(L.lotAt(plan, L.roadAt(issues.bx), z), null, "nor a street");
+  const b = plan.bounds, open = [];
+  for (let bz = b.minBz; bz <= b.maxBz; bz++) for (let bx = b.minBx; bx <= b.maxBx; bx++) if (!plan.blocks.has(L.keyOf(bx, bz)) && !plan.terrain.has(L.keyOf(bx, bz)) && !plan.map.zoned.has(L.keyOf(bx, bz))) open.push([bx, bz]);
+  const park = L.lotAt(plan, L.PITCH * open[0][0] + 0.5, L.PITCH * open[0][1] + 0.5);
+  assert.deepEqual(park.kinds, ["issue", "agent"], "open parkland takes either");
+  const id = world.fileIssue({ title: "Here" }, "You", { lot: free });
+  assert.deepEqual([world.plan.lots.get(id).bx, world.plan.lots.get(id).bz, world.plan.lots.get(id).slot], [free.bx, free.bz, free.slot]);
+  const agent = world.addWorkflow({}, { lot: park });
+  assert.deepEqual([world.plan.lots.get(agent).bx, world.plan.lots.get(agent).bz, world.plan.lots.get(agent).slot], [park.bx, park.bz, park.slot]);
+  const wrong = world.fileIssue({ title: "Not here" }, "You", { lot: L.lotAt(world.plan, L.PITCH * park.bx + 0.5 - (park.slot % 2), L.PITCH * park.bz + 0.5 - (park.slot >> 1)) });
+  assert.notEqual(world.plan.lots.get(wrong).bz * 100 + world.plan.lots.get(wrong).bx, park.bz * 100 + park.bx, "a lot outside the issue's district is ignored");
+  world.update(state());
+  assert.deepEqual([world.plan.lots.get(id).bx, world.plan.lots.get(id).slot], [free.bx, free.slot], "the chosen lot is kept across updates");
+});
+
+test("an issue is a low zoned plot: its Octicon on the ground, stakes while open, cones and a trailer once assigned", () => {
+  const { STRUCTURES } = require("../engine/city/render/buildings.js"), { buffer, STRIDE } = require("../engine/city/render/mesh.js");
+  const rgb = [0.5, 0.5, 0.5], T = Object.fromEntries(["road", "fg", "bg", "park", "building", "roof", "open", "done", "warn"].map(k => [k, rgb]));
+  const draw = e => {
+    const g = buffer(); STRUCTURES.issue({ T, solid: g, c: (col, a = 1, glow = 0) => [...col, a, glow] }, e, { x: 0, z: 0 }, 0);
+    const v = g.view(), ys = []; for (let i = 1; i < v.length; i += STRIDE) ys.push(v[i]);
+    return { count: g.count, top: Math.max(...ys) };
+  };
+  const open = draw({ state: "open", assignee: null }), assigned = draw({ state: "open", assignee: "copilot" }), closed = draw({ state: "closed", assignee: "copilot" });
+  for (const d of [open, assigned, closed]) assert.ok(d.top <= 0.2 + 1e-6, `no house: the plot stays low (${d.top})`);
+  assert.ok(assigned.count > open.count && open.count > closed.count, "cones and a trailer once assigned; a closed plot drops its stakes");
+});
+
+test("the issue tool prefills a permit from its target and links GitHub's new issue page", () => {
+  const I = require("../engine/city/issues.js");
+  const model = C.normalize(state({ host: "https://github.com", runs: [{ id: "r1", name: "CI", status: "failure", url: "https://github.com/octo-org/engine/actions/runs/7" }],
+    agents: [{ id: "a", name: "Docs", engine: "claude" }] }));
+  assert.deepEqual(I.suggestIssue(model.byId.get("r1")), { title: "Fix failing run: CI", labels: ["bug"], assignee: "", about: "r1" });
+  assert.equal(I.suggestIssue(model.byId.get("a")).assignee, "claude", "pointing at an agent factory assigns its engine");
+  assert.equal(I.suggestIssue(model.people.find(p => p.avatar === "ducky")).assignee, "ducky", "pointing at a person assigns them");
+  assert.deepEqual(I.suggestIssue(null), { title: "", labels: [], assignee: "", about: "" });
+  assert.equal(I.newIssueUrl(model, { title: "Fix CI & more", labels: ["bug", "good first issue"], about: "r1" }),
+    "https://github.com/octo-org/engine/issues/new?title=Fix%20CI%20%26%20more&labels=bug%2Cgood%20first%20issue&body=Related%20to%20https%3A%2F%2Fgithub.com%2Focto-org%2Fengine%2Factions%2Fruns%2F7");
+  assert.equal(I.newIssueUrl(C.normalize(state({ host: false })), { title: "x" }), "", "no link without a repository host");
+});
