@@ -232,6 +232,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         d.learning.complete("light", "passed");
         const afterCompletion = d.learning.state();
         d.learning.demonstrate("basics");
+        d.setView("stage");
         return { before, afterCompletion, ready: d.learning.activities("safety") };
       });
       assert.deepEqual(result.before.map(a => a.ready), [false, false]);
