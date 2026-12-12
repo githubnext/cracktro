@@ -67,6 +67,8 @@ and open the deck with `serve.mjs --room`: the quiz slide shows Start in the
 presenter window's toolbar, and a phone that joins sees the question after
 Start.
 
+## v0.4.0
+
 ### City maps reserve `d` for the dependency district
 
 **What broke and who is affected:** the city now draws `dependencies` as

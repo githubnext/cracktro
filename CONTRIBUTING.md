@@ -33,7 +33,8 @@ the fast suite. The fast runner executes `*.browser.test.mjs` and
 `bench.test.mjs` files one at a time, after the parallel tests, so other test
 processes do not compete with Chrome or skew benchmark timings.
 
-The CI workflow runs the fast suite on pull requests and pushes to `main`; the
+The CI workflow runs the fast suite on pull requests and pushes to `main`.
+Pushes to `main` also run the [City TLA+ models](#city-protocol-models). The
 separate Performance workflow runs the performance suite only on pushes to
 `main`. The release workflow runs the fast suite. To run one test file directly:
 
@@ -91,6 +92,39 @@ same check locally, run `sh .github/scripts/dom-lint/check.sh`. If npm cannot
 install the linter, the check warns and skips linting. Once installed, lint
 violations and rule test failures still fail the check. The skill and its
 built-in Node tests do not depend on the linter.
+
+## City protocol models
+
+With Java 17+ and the `tla2tools.jar` release pinned in
+[CI](.github/workflows/ci.yml), set `TLA_JAR` to its absolute path. From the
+repository root, run:
+
+```sh
+node --test skills/cracktro/city/net.test.mjs
+(
+  set -e
+  cd skills/cracktro/city/spec
+  for model in CityReplication CityRoom; do
+    java -Xmx2g -cp "$TLA_JAR" tlc2.TLC -workers 1 -cleanup "$model"
+  done
+)
+```
+
+- [CityReplication](skills/cracktro/city/spec/CityReplication.tla) starts after
+  two full Watches. Each client predicts up to two conditional puts or deletes,
+  one outstanding at a time. TLC checks confirmed rows against revision history
+  across delayed deltas, tombstone collection and ack-only responses. Eventual
+  convergence assumes processing and ordered delivery keep making progress
+  (credit eventually returns). The finite workload may terminate.
+- [CityRoom](skills/cracktro/city/spec/CityRoom.tla) checks bound Watch and
+  Transact effects for two participants and sequence numbers 1 and 2, including
+  omitted or mismatched IDs, duplicate requests, reserved events and invalid
+  batches. The room supplies a trusted sender; the model covers one connection
+  lifetime, not authentication, reconnects or transport failures.
+
+These are bounded protocol checks, not verification of the JavaScript. Keep
+the models and `net.test.mjs` aligned with `engine/city/net/`. For a TLC
+counterexample, reproduce the reported action sequence in that test suite.
 
 ## Find the right layer
 
