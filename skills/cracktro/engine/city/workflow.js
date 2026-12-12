@@ -585,4 +585,4 @@ function createRunner(host) {
   return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };

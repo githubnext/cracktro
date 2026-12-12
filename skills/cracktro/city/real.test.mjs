@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { test } from "node:test";
 import { format } from "node:util";
-import { CITY_PREFIX, TRIGGER_TTL, checksOf, checkWrite, cityTriggers, createRealCity, labelsIn, planAction, toCityData, traced, triggersOf } from "./real.mjs";
+import { CITY_PREFIX, COMPILE_PREFIX, LIMITS, ghAwCompiler, TRIGGER_TTL, checksOf, checkWrite, cityTriggers, createRealCity, labelsIn, planAction, toCityData, traced, triggersOf } from "./real.mjs";
 
 const require = createRequire(import.meta.url);
 const C = require("../engine/city.js");
@@ -35,7 +39,9 @@ const fixture = () => ({
   ],
   labels: [{ name: "bug", color: "D73A4A" }, { name: "docs", color: "nothex" }, { name: "" }],
   yaml: { 10: "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\njobs: {}\n" },
+  files: { ".github/workflows/triage.md": "---\non: issues\nsafe-outputs:\n  add-labels:\n---\n\n# Triage\n" },
 });
+const BLOB = "b".repeat(40), HEAD = "c".repeat(40);
 
 // A gh stand-in that answers the reads from the fixture and records every write.
 function fakeGh(raw = fixture()) {
@@ -43,14 +49,21 @@ function fakeGh(raw = fixture()) {
   const run = async args => {
     calls.push(args);
     const [a, b] = args;
-    if (a === "api") return `${raw.login}\n`;
+    if (a === "api" && /\/contents\//.test(b)) {
+      const path = b.split("/contents/")[1].split("?")[0];
+      return JSON.stringify(path in raw.files ? { type: "file", sha: BLOB, content: Buffer.from(raw.files[path]).toString("base64") } : {});
+    }
+    if (a === "api" && /\/git\/ref\/heads\//.test(b)) return JSON.stringify({ object: { sha: HEAD } });
+    if (a === "api" && !b.startsWith("--method=")) return `${raw.login}\n`;
+    if (a === "api") return "{}";
+    if (a === "pr" && b === "create") return "https://github.com/octo/city/pull/8\n";
     if (a === "repo") return JSON.stringify(raw.repo);
     if (b === "list") return JSON.stringify({ issue: raw.issues, pr: raw.pulls, run: raw.runs, workflow: raw.workflows, label: raw.labels }[a]);
     if (a === "workflow" && b === "view") return raw.yaml[args[2]] ?? "";
     if (a === "issue" && b === "create") return "https://github.com/octo/city/issues/7\n";
     return "";
   };
-  return { run, calls, writes: () => calls.filter(c => !(c[0] === "api" || c[0] === "repo" || c[1] === "list" || c[1] === "view")) };
+  return { run, calls, writes: () => calls.filter(c => !((c[0] === "api" && !c[1].startsWith("--method=")) || c[0] === "repo" || c[1] === "list" || c[1] === "view")) };
 }
 
 test("toCityData maps GitHub state to valid city data that links every building to github.com", () => {
@@ -63,7 +76,8 @@ test("toCityData maps GitHub state to valid city data that links every building 
     [["pull-4", "open", "success", "ducky", "issue-1"], ["pull-5", "draft", "", "mona", ""], ["pull-6", "merged", "success", "mona", ""]]);
   assert.deepEqual(data.runs.map(r => [r.id, r.status]), [["run-100", "running"]]);
   assert.deepEqual(data.agents.map(a => [a.id, a.status]), [["agent-11", "success"]]);
-  assert.deepEqual(dispatch.get("agent-11"), { workflow: 11, name: "Triage" });
+  assert.deepEqual(dispatch.get("agent-11"), { workflow: 11, name: "Triage", source: ".github/workflows/triage.md" });
+  assert.equal(dispatch.get("run-100").source, ".github/workflows/ci.yml");
   for (const e of [...data.issues, ...data.pulls, ...data.runs, ...data.agents]) assert.match(e.url, /^https:\/\/github\.com\/octo\/city\//);
   assert.equal(data.branch.url, "https://github.com/octo/city/tree/main");
   assert.ok(!JSON.stringify(data).includes("octocat") && !JSON.stringify(data).includes("someone"), "logins never reach the data");
@@ -248,12 +262,17 @@ test("handle needs the token, same-origin JSON writes and serves state", async (
     assert.equal((await post({ "content-type": "application/json", origin: "https://evil.example" })).status, 403);
     assert.equal((await post({ "content-type": "application/json", "sec-fetch-site": "cross-site" })).status, 403);
     assert.equal((await post({ "content-type": "application/json" }, "{")).status, 400);
-    assert.equal((await post({ "content-type": "application/json" }, "x".repeat(20000))).status, 413);
+    assert.equal((await post({ "content-type": "application/json" }, "x".repeat(LIMITS.bytes + 1))).status, 413);
     const merged = await post({ "content-type": "application/json" }, JSON.stringify({ type: "pull.merge", id: "pull-4" }));
     assert.equal(merged.status, 200);
     assert.equal((await merged.json()).changed, true);
     assert.equal((await fetch(`${base}state`, { method: "DELETE", headers: auth })).status, 405);
     assert.equal((await fetch(`${base}other`, { headers: auth })).status, 404);
+    const file = await fetch(`${base}workflow?id=agent-11`, { headers: auth });
+    assert.equal(file.status, 200);
+    assert.equal((await file.json()).path, ".github/workflows/triage.md");
+    assert.equal((await fetch(`${base}workflow?id=issue-1`, { headers: auth })).status, 404);
+    assert.equal((await fetch(`${base}workflow?id=agent-11`)).status, 401);
   } finally {
     city.close();
     await close();
@@ -285,7 +304,7 @@ test("the browser client reads the token from the fragment and acts only in writ
   // A writing server, but a room runs in this window: the client reads only and never posts.
   let room = true;
   state.mode = "write";
-  const writer = live({ token, fetch: async (url, init = {}) => { requests.push([url, init]); return { ok: true, status: 200, json: async () => (init.method === "POST" ? { ok: true, id: "pull-4", changed: true, state } : state) }; }, timer: { setTimeout: () => 0, clearTimeout() {} }, room: () => room });
+  const writer = live({ token, fetch: async (url, init = {}) => { requests.push([url, init]); return { ok: true, status: 200, json: async () => (init.method === "POST" ? { ok: true, id: "pull-4", changed: true, compiled: ".github/workflows/triage.lock.yml", state } : state) }; }, timer: { setTimeout: () => 0, clearTimeout() {} }, room: () => room });
   await writer.refresh();
   assert.equal(writer.mode, "read");
   assert.equal(writer.room, true);
@@ -293,8 +312,12 @@ test("the browser client reads the token from the fragment and acts only in writ
   assert.equal(requests.filter(([, init]) => init.method === "POST").length, 0, "no write leaves while a room runs");
   room = false;
   assert.equal(writer.mode, "write");
-  assert.equal((await writer.act({ type: "pull.merge", id: "pull-4" })).changed, true);
+  assert.deepEqual(await writer.act({ type: "pull.merge", id: "pull-4" }), { id: "pull-4", url: "", changed: true, compiled: ".github/workflows/triage.lock.yml" });
   assert.equal(requests.filter(([, init]) => init.method === "POST").length, 1);
+  const reader = live({ token, timer: { setTimeout: () => 0, clearTimeout() {} }, fetch: async url => { requests.push([url, {}]); return { ok: true, status: 200, json: async () => ({ id: "agent-11", path: ".github/workflows/triage.md", content: "on: issues\n" }) }; } });
+  assert.equal((await reader.source("agent-11")).path, ".github/workflows/triage.md");
+  assert.match(requests.at(-1)[0], /\/\.cracktro\/city\/api\/workflow\?id=agent-11$/);
+  await assert.rejects(reader.source(""), /needs an agent factory/);
 });
 
 test("a live world walks people but simulates nothing and refuses simulated writes", () => {
@@ -315,4 +338,132 @@ test("a live world reports real run status and refuses simulated Actions changes
   assert.throws(() => world.dispatchRun("run-100"), /dispatchRun: a live city/);
   assert.throws(() => world.setActions("run-100", { on: ["push"] }), /setActions: a live city/);
   assert.equal(world.runStatus("issue-1"), null);
+});
+
+test("workflow.edit reads a workflow file, then proposes the edited file on a city/ branch as a pull request", async () => {
+  // A gh aw compile stand-in that leaves its output where ghAwCompiler would.
+  const compiles = [], dirs = [];
+  const compile = async (path, text) => {
+    compiles.push([path, text]);
+    const dir = await mkdtemp(COMPILE_PREFIX), file = join(dir, "lock.b64");
+    dirs.push(dir);
+    await writeFile(file, Buffer.from("name: Triage\n").toString("base64"));
+    return { lock: "name: Triage\n", file, dispose: () => rm(dir, { recursive: true, force: true }) };
+  };
+  const gh = fakeGh(), city = createRealCity({ mode: "write", repo: REPO, run: gh.run, compile, now: () => 1e12 });
+  const file = await city.source("agent-11");
+  assert.deepEqual(file, { id: "agent-11", kind: "agent", path: ".github/workflows/triage.md", sha: BLOB, head: HEAD, branch: "main", content: fixture().files[".github/workflows/triage.md"] });
+  await assert.rejects(city.source("issue-1"), e => e.status === 404);
+  await assert.rejects(city.source("run-100"), e => e.status === 502, "a file GitHub does not return");
+  const content = `${file.content}Label it.\n`, branch = `city/triage-${(1e12).toString(36)}`;
+  const out = await city.act({ type: "workflow.edit", id: "agent-11", sha: file.sha, head: file.head, content });
+  assert.equal(out.id, "pull-8");
+  assert.equal(out.compiled, ".github/workflows/triage.lock.yml");
+  assert.deepEqual(compiles, [[".github/workflows/triage.md", content]], "the edited file is what gets compiled");
+  assert.ok(gh.calls.some(c => c[1] === `repos/octo/city/contents/.github/workflows/triage.lock.yml?ref=${HEAD}`), "reads the lock file's sha at the edit's head");
+  assert.equal(existsSync(dirs[0]), false, "the compile folder is removed");
+  const [ref, put, lockPut, pr] = gh.writes();
+  assert.deepEqual(ref, ["api", "--method=POST", "repos/octo/city/git/refs", `--raw-field=ref=refs/heads/${branch}`, `--raw-field=sha=${HEAD}`]);
+  assert.deepEqual(put, ["api", "--method=PUT", "repos/octo/city/contents/.github/workflows/triage.md", "--raw-field=message=Edit triage.md in the city",
+    `--raw-field=content=${Buffer.from(content).toString("base64")}`, `--raw-field=sha=${BLOB}`, `--raw-field=branch=${branch}`]);
+  assert.deepEqual(lockPut, ["api", "--method=PUT", "repos/octo/city/contents/.github/workflows/triage.lock.yml", "--raw-field=message=Compile triage.md in the city",
+    `--field=content=@${join(dirs[0], "lock.b64")}`, `--raw-field=branch=${branch}`], "a new lock file is created without a sha");
+  assert.deepEqual(pr.slice(0, 6), ["pr", "create", "--repo=octo/city", "--base=main", `--head=${branch}`, "--title=Edit the Triage workflow"]);
+  assert.match(pr[6], /ran `gh aw compile` and committed the updated `triage\.lock\.yml`/);
+
+  // A workflow that does not compile on the server (imports, or no gh aw) is still proposed, and the pull request says why.
+  const failing = fakeGh(), broken = createRealCity({ mode: "write", repo: REPO, run: failing.run, now: () => 1e12,
+    compile: async () => { throw new Error("imports: shared/tools.md not found"); } });
+  const unbuilt = await broken.act({ type: "workflow.edit", id: "agent-11", sha: BLOB, head: HEAD, content });
+  assert.equal(unbuilt.compiled, undefined);
+  const steps = failing.writes();
+  assert.deepEqual(steps.map(c => c.slice(0, 2)), [["api", "--method=POST"], ["api", "--method=PUT"], ["pr", "create"]]);
+  assert.match(steps[2][6], /run `gh aw compile` on this branch[\s\S]*could not compile it: imports: shared\/tools\.md not found/);
+
+  const plan = action => planAction(action, { repo: REPO, snapshot: snapshotOf(fixture()) });
+  const edit = { type: "workflow.edit", id: "run-100", sha: BLOB, head: HEAD, content: "on: push\n" };
+  assert.equal(plan(edit)[1][2], "repos/octo/city/contents/.github/workflows/ci.yml");
+  for (const [action, status, message] of [
+    [{ ...edit, id: "issue-1" }, 404, /can be edited/],
+    [{ ...edit, sha: "main" }, 400, /sha must be/],
+    [{ ...edit, content: "" }, 400, /content must be/],
+    [{ ...edit, content: "x".repeat(LIMITS.source + 1) }, 400, /content must be/],
+  ]) assert.throws(() => plan(action), e => e.status === status && message.test(e.message), JSON.stringify(action).slice(0, 80));
+  const dynamic = { ...fixture(), workflows: [{ id: 10, name: "CI", path: "dynamic/copilot", state: "active" }] };
+  assert.equal(toCityData(dynamic).dispatch.get("run-100").source, undefined, "only files in .github/workflows");
+});
+
+test("ghAwCompiler compiles an edit in place in the checkout, then puts the checkout back as it was", { skip: process.platform === "win32" && "needs a POSIX shell" }, async () => {
+  const base = await mkdtemp(join(tmpdir(), "cracktro-city-test-")), root = join(base, "checkout"), wf = join(root, ".github", "workflows");
+  try {
+    await mkdir(join(root, "docs"), { recursive: true });
+    await mkdir(join(root, ".github", "aw"), { recursive: true });
+    await mkdir(wf, { recursive: true });
+    const checkout = { ".github/workflows/triage.md": "---\non: issues\n---\n# Local edit\n", ".github/workflows/triage.lock.yml": "old lock\n",
+      ".github/aw/actions-lock.json": "{}\n", ".gitattributes": "* text=auto\n", "docs/guide.md": "# Guide\n" };
+    for (const [name, text] of Object.entries(checkout)) await writeFile(join(root, name), text);
+    // A gh stand-in for `gh aw compile <id>`: it needs the referenced file from the repository, and writes what gh aw writes.
+    const gh = join(base, "gh");
+    await writeFile(gh, [
+      "#!/bin/sh",
+      '[ "$1 $2" = "aw compile" ] || exit 2',
+      'test -f docs/guide.md || { echo "error: file not found: docs/guide.md" >&2; exit 1; }',
+      '{ pwd; cat ".github/workflows/$3.md"; } > ".github/workflows/$3.lock.yml"',
+      'mkdir -p .github/aw && echo changed > .github/aw/actions-lock.json && echo "*.lock.yml linguist-generated" >> .gitattributes',
+      ""].join("\n"));
+    await chmod(gh, 0o755);
+    const edited = "---\non: issues\n---\n# New\n\n{{#runtime-import docs/guide.md}}\n";
+    const out = await ghAwCompiler({ gh, root })(".github/workflows/triage.md", edited);
+    try {
+      const [cwd, ...rest] = out.lock.split("\n");
+      assert.equal(await realpath(cwd), await realpath(root), "compiles in the checkout");
+      assert.equal(rest.join("\n"), edited, "the edited file is what compiles");
+      assert.equal(Buffer.from(await readFile(out.file, "utf8"), "base64").toString(), out.lock);
+      assert.ok(!out.file.startsWith(root), "the upload lives outside the checkout");
+    } finally { await out.dispose(); }
+    assert.equal(existsSync(join(out.file, "..")), false, "the upload folder is removed");
+    for (const [name, text] of Object.entries(checkout)) assert.equal(await readFile(join(root, name), "utf8"), text, `${name} is as it was`);
+
+    // Files the checkout did not have are removed again, and a failed compile restores too.
+    await rm(join(wf, "triage.lock.yml"));
+    await rm(join(root, ".gitattributes"));
+    await rm(join(root, ".github", "aw"), { recursive: true });
+    await (await ghAwCompiler({ gh, root })(".github/workflows/triage.md", edited)).dispose();
+    assert.deepEqual([existsSync(join(wf, "triage.lock.yml")), existsSync(join(root, ".github", "aw")), existsSync(join(root, ".gitattributes"))], [false, false, false]);
+    await rm(join(root, "docs", "guide.md"));
+    await assert.rejects(ghAwCompiler({ gh, root })(".github/workflows/triage.md", edited), e => e.status === 502 && /docs\/guide\.md/.test(e.message));
+    assert.equal(await readFile(join(wf, "triage.md"), "utf8"), checkout[".github/workflows/triage.md"], "a failed compile restores the workflow");
+    await assert.rejects(ghAwCompiler({ gh })(".github/workflows/triage.md", edited), e => e.status === 502, "without a checkout, references do not resolve");
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
+});
+
+test("checkWrite lets gh api write only one workflow file on a new city/ branch", () => {
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    const snapshot = { data: {}, issues: new Map(), pulls: new Map() }, ok = { mode: "write", room: false, repo: REPO, snapshot };
+    const steps = planAction({ type: "workflow.edit", id: "agent-11", sha: BLOB, head: HEAD, content: "on: issues\n" }, { repo: REPO, snapshot: snapshotOf(fixture()), now: () => 1 });
+    checkWrite({ ...ok, steps });
+    const [ref, put, pr] = steps, lockPut = ["api", "--method=PUT", "repos/octo/city/contents/.github/workflows/triage.lock.yml", "--raw-field=message=m",
+      `--field=content=@${COMPILE_PREFIX}abc123/lock.b64`, `--raw-field=branch=${put[6].slice(19)}`];
+    checkWrite({ ...ok, steps: [lockPut] });
+    for (const [bad, message] of [
+      [[["api", "--method=DELETE", ...ref.slice(2)]], /POST or PUT/],
+      [[["api", "--method=POST", "repos/evil/repo/git/refs", ...ref.slice(3)]], /not a city write/],
+      [[["api", "--method=PUT", "repos/octo/city/contents/README.md", ...put.slice(3)]], /not a city write/],
+      [[["api", "--method=POST", ref[2], "--raw-field=ref=refs/heads/main", ref[4]]], /city\/ branch/],
+      [[[...put, "--raw-field=committer=x"]], /fields/],
+      [[[...put.slice(0, 4), "--raw-field=content=not base64!", ...put.slice(5)]], /base64/],
+      [[["pr", "create", `--repo=${REPO}`, "--head=main", "--title=x"]], /city\/ branch/],
+      [[ref, put, lockPut, pr, pr], /four/],
+      [[[...lockPut.slice(0, 4), "--field=content=@/etc/passwd", lockPut[5]]], /compiled lock file/],
+      [[[...lockPut.slice(0, 4), `--field=content=@${COMPILE_PREFIX}../x/lock.b64`, lockPut[5]]], /compiled lock file/],
+      [[["api", "--method=PUT", put[2], ...lockPut.slice(3)]], /only to a \.lock\.yml/],
+      [[[...lockPut.slice(0, 4), "--field=message=@/etc/passwd", lockPut[5]]], /fields/],
+    ]) assert.throws(() => checkWrite({ ...ok, steps: bad }), e => e.invariant && message.test(e.message), JSON.stringify(bad).slice(0, 80));
+  } finally {
+    console.error = quiet;
+  }
 });

@@ -479,7 +479,7 @@ function createActions(host) {
 
 module.exports = {
   ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS, JOB_STEPS, STEP_YAML,
-  defineActions, toYaml, createActions, DEFAULT_ACTIONS: DEFAULT,
+  defineActions, toYaml, createActions, DEFAULT_ACTIONS: DEFAULT, ACTION_TRIGGER_YAML: TRIGGER_YAML, DEFAULT_CRON,
 };
 };
 
@@ -988,7 +988,9 @@ const AGENT = {
  * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
  *   onClose(), readOnly, link(entity) => url }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
  *   actions-table.js). A readOnly table shows the workflow without changing or running it: no inventory, recipes or search,
- *   locked settings and an inert result slot; link(entity) points its "Read only" note at the real workflow.
+ *   locked settings and an inert result slot; link(entity) points its "Read only" note at the real workflow. A profile
+ *   that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as written, and
+ *   save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
  * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env, profile = AGENT) {
@@ -1049,17 +1051,20 @@ function createEditor(env, profile = AGENT) {
   const found = h("div", { class: "ccity-wf-row", role: "group", "aria-label": "Search results: click to add or remove, drag into a grid" });
   const markdown = h("pre", { class: "ccity-wf-md" });
   const copy = h("button", { type: "button", "data-act": "copy", title: profile.exporter.title, "aria-label": profile.exporter.title }, octicon("copy", "currentColor"), profile.exporter.copy);
+  const kept = h("p", { class: "ccity-wf-hint ccity-wf-kept", hidden: true });
+  const saveButton = profile.save ? h("button", { type: "button", class: "ccity-wf-save", "data-act": "save", "data-key": "save", title: profile.save.title }, octicon("git-pull-request", "currentColor"), profile.save.label) : null;
+  let saving = false;
 
   const panels = Object.fromEntries(SHOWN.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
     ...(st.groups ? gridPanel(st)
       : st.id === "settings" ? custom.settings
       : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, profile.recipe.hint), recipeList]
       : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
-      : [h("div", { class: "ccity-wf-foot" }, copy), markdown]))]));
+      : [h("div", { class: "ccity-wf-foot" }, copy), kept, markdown]))]));
   const el = h("div", { class: `ccity-wf${readOnly ? " ccity-wf-readonly" : ""}`, role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind,
     ...(readOnly ? { "data-readonly": "true" } : {}), hidden: true },
     h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), closeButton),
-    tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status), tip, cursor);
+    tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status, ...(saveButton ? [saveButton] : [])), tip, cursor);
 
   const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
   const station = sid => SHOWN.find(st => st.id === sid);
@@ -1166,6 +1171,18 @@ function createEditor(env, profile = AGENT) {
     note = why;
     render(); env.onDispatch?.(ok);
   }
+  // Propose: sends the changed file to GitHub (the profile asks first and opens a pull request).
+  function save() {
+    const e = entity();
+    if (!e || saving || !profile.save) return;
+    const patch = custom.flush?.(profile.spec(e), el.ownerDocument);
+    if (patch && !edit(patch)) return;
+    if (!profile.save.dirty(e)) return;
+    saving = true; note = "Proposing your changes on GitHub\u2026"; render();
+    Promise.resolve().then(() => profile.save.run(e))
+      .then(line => { note = line || ""; }, err => { note = `GitHub said no: ${err?.message || err}`; })
+      .finally(() => { saving = false; render(); });
+  }
   function select(next, focus) {
     if (!station(next)) return;
     if (held && held.from != null) held = null;
@@ -1258,7 +1275,13 @@ function createEditor(env, profile = AGENT) {
       found.replaceChildren(...(hits.length ? hits.map(key => slotButton(key, { "data-inv": key, "data-block": key, "data-key": `find:${key}`, "aria-pressed": String(crafted.has(key)),
         "aria-label": `${label(key)}: ${crafted.has(key) ? "remove" : "add"}` })) : [h("p", { class: "ccity-wf-hint" }, "No block matches")]));
     }
-    if (st.export) markdown.textContent = profile.exporter.text(e, env.branch?.() || "main");
+    if (st.export) {
+      markdown.textContent = profile.exporter.text(e, env.branch?.() || "main");
+      const parts = profile.exporter.kept?.(e) || [];
+      kept.hidden = !parts.length;
+      kept.textContent = parts.length ? `Kept as written, not as blocks: ${parts.join(" \u00B7 ")}` : "";
+    }
+    if (saveButton) saveButton.disabled = saving || !profile.save.dirty(e);
     status.textContent = note || profile.statusText(e, s, readOnly);
     cursor.hidden = !held;
     cursor.replaceChildren(...(held ? [icon(held.key)] : []));
@@ -1275,6 +1298,7 @@ function createEditor(env, profile = AGENT) {
     if (t.dataset.act === "close") return api.close();
     if (t.dataset.act === "run") return run();
     if (t.dataset.act === "copy") return copyMarkdown();
+    if (t.dataset.act === "save") return save();
     if (t.dataset.tab) return select(t.dataset.tab);
     if (t.dataset.recipe) return applyRecipe(Number(t.dataset.recipe));
     if (t.dataset.job) { job = t.dataset.job; if (held && held.from != null) held = null; note = ""; return render(); }
@@ -1958,6 +1982,82 @@ function spansOf(e) {
 const baseOf = e => (e.kind === "pull" && e.stack?.feature && e.stack.floor >= 0 ? e.stack.base : 0);
 
 module.exports = { PITCH, roadAt, keyOf, layout, lotAt, BUILDABLE, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, heightOf, baseOf, spansOf };
+};
+
+defs["./live-table.js"] = function (module, exports, require) {
+// The crafting tables in for real mode with --city-write (see city.md, Editing real workflows): instead of a
+// simulated workflow, a table edits a draft of the real workflow file behind an agent factory (its gh-aw .md source)
+// or an Actions run (its .yml). source.js reads the file into blocks and keeps what blocks cannot encode; the draft
+// writes the changed blocks back, and Propose sends the new text to GitHub as a pull request (see real.mjs,
+// workflow.edit). Stations that the file's blocks cannot fill (an Actions workflow's jobs, steps, needs and runner,
+// the recipe book) are left out.
+"use strict";
+
+const { parseSource, checkSource, renderSource } = require("./source.js");
+
+// The stations each table keeps when it edits a real file.
+const LIVE_STATIONS = { agent: ["craft", "engine", "network", "permissions", "settings", "search", "md"], run: ["triggers", "permissions", "search", "yaml"] };
+
+/**
+ * Drafts of real workflow files, by building id. load(id, file, ctx) parses a file read with live.source(id) (ctx:
+ * { name, branch } for new triggers); a changed draft of the same file and version survives a reload, even under a new
+ * building id (an Actions run's id changes with every run). spec(id), set(id, spec) (validates, throws on a locked
+ * part), text(id) (the file with the changes), dirty(id), kept(id), get(id) ({ path, sha, head, branch, kind }) and
+ * saved(id) (the changes went to GitHub: the draft starts over from them).
+ */
+function createDrafts() {
+  const byId = new Map(), byPath = new Map();
+  const draft = id => { const d = byId.get(id); if (!d) throw new Error(`no workflow file is loaded for ${id}`); return d; };
+  const text = d => renderSource(d.parsed, d.spec, d.ctx);
+  const api = {
+    has: id => byId.has(id),
+    load(id, file, ctx = {}) {
+      const old = byPath.get(file.path);
+      if (old && old.file.sha === file.sha && text(old) !== old.parsed.text) { byId.set(id, old); return old; }
+      const parsed = parseSource(file.content, file.kind);
+      const d = { file, parsed, spec: parsed.spec, ctx };
+      byId.set(id, d); byPath.set(file.path, d);
+      return d;
+    },
+    get: id => { const { path, sha, head, branch, kind } = draft(id).file; return { path, sha, head, branch, kind }; },
+    spec: id => draft(id).spec,
+    set(id, spec) { const d = draft(id); d.spec = checkSource(d.parsed, spec); return d.spec; },
+    text: id => text(draft(id)),
+    dirty: id => byId.has(id) && api.text(id) !== draft(id).parsed.text,
+    kept: id => draft(id).parsed.kept,
+    saved(id) { const d = draft(id); d.parsed = parseSource(text(d), d.file.kind); d.spec = d.parsed.spec; },
+  };
+  return api;
+}
+
+/**
+ * A crafting table profile (AGENT from editor.js or ACTIONS from actions-table.js) that edits drafts instead of the
+ * world. ctx: { run(entity) (Run workflow on GitHub), save(entity) => promise of a status line (Propose) }.
+ */
+function liveProfile(base, drafts, ctx) {
+  const keep = LIVE_STATIONS[base.kind];
+  const stations = base.stations.filter(st => keep.includes(st.id));
+  const prefixes = new Set(stations.flatMap(st => st.groups || []));
+  return {
+    ...base,
+    stations,
+    groups: Object.fromEntries(Object.entries(base.groups).filter(([prefix]) => prefixes.has(prefix))),
+    recipes: [],
+    home: stations[0].id,
+    spec: e => drafts.spec(e.id),
+    set: (world, id, spec) => drafts.set(id, spec),
+    // Credit budgets belong to the simulation, so the Settings anvil hides them.
+    status: (world, id) => ({ ...base.status(world, id), maxAic: null, maxDailyAic: null }),
+    counts: (spec, s, job) => (base.kind === "run" ? { triggers: spec.on.length, permissions: spec.permissions.length } : base.counts(spec, s, job)),
+    result: (e, s, line) => { const r = base.result(e, s, line); return base.kind === "agent" && !r.running ? { ...r, title: "Run it on GitHub, as the default branch has it" } : r; },
+    dispatch(world, e) { ctx.run(e); return { ok: true, note: "" }; },
+    statusText: (e, s) => (drafts.dirty(e.id) ? `Changed ${drafts.get(e.id).path}: Propose opens a pull request with it` : `${drafts.get(e.id).path} as on GitHub \u00B7 ${base.statusText(e, s)}`),
+    exporter: { text: e => drafts.text(e.id), copy: "Copy file", title: "Copy the workflow file with your changes", what: "workflow file", kept: e => drafts.kept(e.id) },
+    save: { label: "Propose", title: "Open a pull request on GitHub with your changes to the workflow file", dirty: e => drafts.dirty(e.id), run: e => ctx.save(e) },
+  };
+}
+
+module.exports = { createDrafts, liveProfile, LIVE_STATIONS };
 };
 
 defs["./map.js"] = function (module, exports, require) {
@@ -3691,7 +3791,7 @@ defs["./real.js"] = function (module, exports, require) {
 const PREFIX = "/.cracktro/city/api/";
 const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 const KEY = "cracktro.city.real", OK = "cracktro.city.real.ok";
-const ACTIONS = ["issue.create", "issue.edit", "workflow.dispatch", "pull.merge"];
+const ACTIONS = ["issue.create", "issue.edit", "workflow.dispatch", "workflow.edit", "pull.merge"];
 const root = globalThis;
 // Logs through debug.js once the runtime loaded it (see debug.md); until then, and without ?debug, logging is a no-op.
 let logger = null;
@@ -3735,8 +3835,10 @@ let token = root.document && root.location ? readToken() : null;
  * interval (ms between polls, default 5000), timer (setTimeout and clearTimeout), base (default: this page's origin) }.
  * Returns null without a token. The client: { mode ("read" or "write"), repo, url, data, updated, error, version,
  * ready (a promise of the client once the first state or error arrived), labels, on(fn) (fn(client) on every new state; returns an unsubscribe), start(), stop(),
- * refresh(), act(action), confirmed, confirm() }. act() posts a write action ({ type: issue.create, issue.edit,
- * workflow.dispatch or pull.merge, ... }) and resolves { id, url, changed } once the city shows the result; it
+ * refresh(), source(id), act(action), confirmed, confirm() }. source(id) reads the workflow file behind an agent factory
+ * or an Actions run ({ id, kind, path, sha, head, branch, content }) for the crafting tables. act() posts a write action
+ * ({ type: issue.create, issue.edit, workflow.dispatch, workflow.edit or pull.merge, ... }) and resolves { id, url,
+ * changed } once the city shows the result (workflow.edit: the id of the pull request it opened); it
  * rejects in read mode and while a room runs (options.room, default: CracktroRoom says one runs in this window; mode
  * then reads "read"). confirmed says whether the player already accepted, in this tab, that writes change GitHub.
  */
@@ -3805,6 +3907,13 @@ function live(options = {}) {
     start() { if (running) return client; log("start polling every %d ms", interval); running = true; refresh().finally(schedule); return client; },
     stop() { if (running) log("stop polling"); running = false; timer.clearTimeout(handle); handle = 0; return client; },
     refresh,
+    /** The workflow file behind an agent factory or an Actions run, read from the default branch. */
+    async source(id) {
+      if (typeof id !== "string" || !id) throw new Error("source needs an agent factory or Actions run id");
+      const out = await call(`workflow?id=${encodeURIComponent(id)}`);
+      if (!out || typeof out.content !== "string" || typeof out.path !== "string") throw new Error("the server sent no workflow file");
+      return out;
+    },
     /** Whether the player accepted, in this tab, that write actions change the real repository. */
     get confirmed() { return accepted; },
     confirm() { log("the player confirmed writes for this tab"); accepted = true; try { storage()?.setItem(OK, "1"); } catch {} return client; },
@@ -3823,7 +3932,7 @@ function live(options = {}) {
       invariant(out && out.ok === true, "the server answered a write without ok");
       apply(out.state);
       log("%s %s: id %s url %s", what, out.changed ? "changed GitHub" : "changed nothing", out.id || "-", out.url || "-");
-      return { id: out.id || "", url: out.url || "", changed: !!out.changed };
+      return { id: out.id || "", url: out.url || "", changed: !!out.changed, ...(typeof out.compiled === "string" && out.compiled ? { compiled: out.compiled } : {}) };
     },
   };
   return client;
@@ -4692,7 +4801,7 @@ const CSS = `
 .ccity-wf-jobs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .ccity .ccity-wf .ccity-wf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;color:var(--_cc-muted);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);font:600 11px var(--mono,ui-monospace,monospace);cursor:pointer}.ccity-wf-chip .ccity-wf-item{--_wf-s:24px}
 .ccity .ccity-wf .ccity-wf-chip[aria-pressed=true]{color:var(--_cc-fg);outline:2px solid var(--_cc-accent);outline-offset:-2px}
-.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}
+.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}.ccity-wf-foot .ccity-wf-save{margin-left:auto;font-weight:600}.ccity-wf-save:disabled{opacity:.55;cursor:default}.ccity-wf-kept{margin:6px 0}
 .ccity-wf-lock{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 0;color:var(--_cc-muted);font-size:11px}.ccity-wf-lock .ccity-oct{margin:0;width:12px;height:12px}.ccity-wf-source{color:var(--_cc-accent);font-weight:600}.ccity-wf-source[hidden]{display:none}
 .ccity .ccity-wf-readonly .ccity-wf-slot{cursor:default}.ccity .ccity-wf-readonly .ccity-wf-slot:hover{background:var(--_wf-slot)}.ccity-wf-readonly input:read-only,.ccity-wf-readonly textarea:read-only,.ccity-wf-readonly select:disabled,.ccity-wf-readonly input:disabled{opacity:.75;cursor:default}
 .ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
@@ -5421,6 +5530,415 @@ function createSound(spec, options = {}) {
 module.exports = { SCALES, VOICES, LAYERS, DEFAULT_SOUND, STORAGE_KEY, defineSound, composeBar, cueEvents, moodOf, pitch, createSound };
 };
 
+defs["./source.js"] = function (module, exports, require) {
+// Round-trip editing of real workflow files for the crafting tables in for real mode (see city.md, Editing real
+// workflows). parseSource() reads a gh-aw workflow (.md: YAML frontmatter and a markdown body) or a GitHub Actions
+// workflow (.yml) into the blocks a crafting table shows, and remembers every part blocks cannot encode: other
+// top-level keys, extra triggers, tool and output settings, domains, write scopes, shorthands such as read-all.
+// renderSource() writes the edited blocks back into the original text. Only the top-level sections whose blocks
+// changed are rewritten; inside them every entry that is not a block, and every block that stays, keeps its original
+// lines (comments, quoting and nested settings included). Everything else stays byte for byte. This is a small
+// line-based reader for the YAML that workflow files use, not a general YAML parser: anything it does not understand
+// is kept as written, and a section it cannot read at all is locked so its blocks cannot be changed.
+"use strict";
+
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
+const { ACTION_TRIGGERS, ACTION_PERMISSIONS, ACTION_TRIGGER_YAML, DEFAULT_CRON, DEFAULT_ACTIONS } = require("./actions.js");
+const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT } = require("./workflow.js");
+
+const MAX_SOURCE = 64 * 1024;
+const KINDS = ["agent", "run"];
+const KEY = /^(\s*)("([^"]*)"|'([^']*)'|[A-Za-z0-9_$][\w$./-]*)[ \t]*:(?=[ \t]|$)(.*)$/;
+const ITEM = /^(\s*)-(?:[ \t]+(.*)|[ \t]*)$/;
+const indentOf = line => /^ */.exec(line)[0].length;
+const blank = line => /^\s*(#.*)?$/.test(line);
+const keyOf = m => m[3] ?? m[4] ?? m[2];
+const clip = (s, n = 40) => { const t = String(s).replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t; };
+const error = message => new Error(message);
+
+/** A plain or quoted YAML scalar without its trailing comment; null for block scalars, flows, anchors and tags. */
+function scalar(raw) {
+  const v = String(raw ?? "").trim();
+  if (!v) return "";
+  if (v[0] === "\"") {
+    const m = /^"((?:[^"\\]|\\.)*)"\s*(#.*)?$/.exec(v);
+    if (!m) return null;
+    try { return JSON.parse(`"${m[1]}"`); } catch { return null; }
+  }
+  if (v[0] === "'") { const m = /^'((?:[^']|'')*)'\s*(#.*)?$/.exec(v); return m ? m[1].replace(/''/g, "'") : null; }
+  if (/^[|>[{&*!%@`]/.test(v)) return null;
+  return v.replace(/\s+#.*$/, "");
+}
+/** A one-line flow sequence such as [push, pull_request] as its items; null otherwise. */
+function flow(raw) {
+  const v = String(raw ?? "").trim().replace(/\s+#.*$/, ""), m = /^\[(.*)\]$/.exec(v);
+  if (!m || /[[\]{}]/.test(m[1])) return null;
+  const items = m[1].split(",").map(x => x.trim()).filter(Boolean).map(scalar);
+  return items.includes(null) ? null : items;
+}
+const plain = value => (/^[A-Za-z0-9_][\w./@+-]*$/.test(value) && !/^(true|false|null|yes|no|on|off|~)$/i.test(value) ? value : JSON.stringify(value));
+const same = (a, b) => JSON.stringify(Array.isArray(a) ? [...a].sort() : a ?? null) === JSON.stringify(Array.isArray(b) ? [...b].sort() : b ?? null);
+
+/** Splits YAML lines into top-level sections: [{ key, lines }], the first one (key null) holding leading comments. */
+function split(lines) {
+  const out = [{ key: null, lines: [] }];
+  for (const line of lines) {
+    const m = !/^\s/.test(line) && KEY.exec(line);
+    if (m) out.push({ key: keyOf(m), lines: [line] });
+    else out[out.length - 1].lines.push(line);
+  }
+  return out;
+}
+/**
+ * A section's structure: its header (the key text and the inline value after the colon), then its entries at the
+ * smallest indent, each with all its lines. Lines before the first entry are its lead; trailing blank and comment
+ * lines its trail. bad: an entry line that is neither a key nor a list item.
+ */
+function shape(sec) {
+  const m = KEY.exec(sec.lines[0]), rest = sec.lines.slice(1);
+  let end = rest.length;
+  while (end > 0 && blank(rest[end - 1])) end--;
+  const body = rest.slice(0, end), content = body.filter(l => !blank(l));
+  const ind = content.length ? Math.min(...content.map(indentOf)) : null;
+  const lead = [], items = [];
+  let bad = false;
+  for (const line of body) {
+    if (!blank(line) && indentOf(line) === ind) {
+      const li = ITEM.exec(line), km = !li && KEY.exec(line);
+      if (li) items.push({ list: true, value: li[2] ?? "", lines: [line] });
+      else if (km) items.push({ key: keyOf(km), value: km[5], lines: [line] });
+      else { bad = true; items.push({ lines: [line] }); }
+    } else if (items.length) items[items.length - 1].lines.push(line);
+    else lead.push(line);
+  }
+  const inline = m[5].trim().replace(/^#.*$/, "");
+  return { name: m[2], head: sec.lines[0], inline, ind: ind == null ? null : " ".repeat(ind), lead, items, trail: rest.slice(end), bad };
+}
+// An entry is one line when it has no nested lines other than blanks and comments.
+const single = item => item.lines.slice(1).every(blank);
+// Template lines nest by two spaces; they follow the file's own indent.
+const nest = (lines, ind) => lines.map(l => { const m = /^( *)(.*)$/.exec(l); return ind + ind.repeat(m[1].length / 2) + m[2]; });
+const header = (s, name) => (s && !s.inline ? s.head : `${s?.name ?? name}:`);
+
+// ----- reading -----------------------------------------------------------------------------------------------------
+
+/** Block ids in a map section (each entry that classify() names), the other entries kept, or locked when unreadable. */
+function mapIds(sec, label, classify) {
+  if (!sec) return { value: [], kept: [] };
+  const s = shape(sec);
+  if (s.inline && s.inline !== "{}") return { value: [], kept: [], locked: `${label}: ${clip(s.inline)}` };
+  if (s.bad || s.items.some(i => i.list)) return { value: [], kept: [], locked: `${label}: is not a map` };
+  const value = [], kept = [];
+  for (const it of s.items) {
+    const id = classify(it);
+    if (id != null && !value.includes(id)) value.push(id); else kept.push(`${label}: ${it.key}`);
+  }
+  return { value, kept };
+}
+/** The scalars of a list section or entry, from a flow sequence or block items; null when it is something else. */
+function listOf(inline, items) {
+  if (inline) return flow(inline);
+  const out = [];
+  for (const it of items) {
+    if (!it.list || !single(it)) return null;
+    const v = scalar(it.value);
+    if (v == null || v === "") return null;
+    out.push(v);
+  }
+  return out;
+}
+// The nested list of one map entry (such as network: allowed:): its flow value, or its block items.
+function entryList(item) {
+  const inline = String(item.value || "").trim().replace(/^#.*$/, "");
+  if (inline) return flow(inline);
+  return listOf("", shape({ lines: [`${item.key}:`, ...item.lines.slice(1)] }).items);
+}
+
+function readAgentOn(sec) {
+  const base = { on: { value: "workflow_dispatch" }, reaction: { value: null }, stopAfter: { value: null }, kept: [] };
+  if (!sec) return base;
+  const s = shape(sec);
+  let items;
+  if (s.items.length) {
+    if (s.bad || s.items.some(i => i.list)) return { ...base, on: { value: "workflow_dispatch", locked: "on: is not a map" } };
+    items = s.items;
+  } else {
+    const names = s.inline ? flow(s.inline) ?? [scalar(s.inline)] : [];
+    if (names.includes(null)) return { ...base, on: { value: "workflow_dispatch", locked: `on: ${clip(s.inline)}` } };
+    items = names.map(key => ({ key, value: "", lines: [] }));
+  }
+  const out = { ...base, kept: [] };
+  let primary = null;
+  for (const it of items) {
+    if (Object.hasOwn(TRIGGERS, it.key) && primary == null) { primary = it.key; continue; }
+    const v = single(it) ? scalar(it.value) : null;
+    if (it.key === "reaction" && out.reaction.value == null && !out.reaction.locked) out.reaction = v != null && Object.hasOwn(REACTIONS, v) ? { value: v } : { value: null, locked: `on: reaction: ${clip(it.value)}` };
+    else if (it.key === "stop-after" && !out.stopAfter.value && !out.stopAfter.locked) out.stopAfter = v != null && STOP_AFTER.test(v) ? { value: v } : { value: null, locked: `on: stop-after: ${clip(it.value)}` };
+    else out.kept.push(`on: ${it.key}`);
+  }
+  out.on = primary ? { value: primary } : { value: "workflow_dispatch", locked: "on: has no trigger the table knows" };
+  if (out.reaction.locked) out.kept.push(out.reaction.locked);
+  if (out.stopAfter.locked) out.kept.push(out.stopAfter.locked);
+  return out;
+}
+function readEngine(sec) {
+  if (!sec) return { value: null, kept: [] };
+  const s = shape(sec);
+  if (!s.items.length) {
+    const v = scalar(s.inline);
+    return ENGINES.includes(v) ? { value: v, kept: [] } : { value: null, kept: [], locked: `engine: ${clip(s.inline)}` };
+  }
+  const id = s.items.find(i => i.key === "id"), v = id && single(id) ? scalar(id.value) : null;
+  if (s.bad || !ENGINES.includes(v)) return { value: null, kept: [], locked: "engine: has no engine id the table knows" };
+  return { value: v, kept: s.items.filter(i => i !== id).map(i => `engine: ${i.key}`) };
+}
+function readNetwork(sec) {
+  if (!sec) return { value: [], kept: [] };
+  const s = shape(sec);
+  if (!s.items.length) {
+    const v = scalar(s.inline);
+    if (s.inline === "{}") return { value: [], kept: [] };
+    return v && Object.hasOwn(NETWORK, v) ? { value: [v], kept: [] } : { value: [], kept: [], locked: `network: ${clip(s.inline)}` };
+  }
+  if (s.bad || s.items.some(i => i.list)) return { value: [], kept: [], locked: "network: is not a map" };
+  const value = [], kept = [];
+  for (const it of s.items) {
+    if (it.key !== "allowed") { kept.push(`network: ${it.key}`); continue; }
+    const list = entryList(it);
+    if (!list) return { value: [], kept: [], locked: "network: allowed: is not a list" };
+    for (const x of list) if (Object.hasOwn(NETWORK, x) && !value.includes(x)) value.push(x); else kept.push(`network: allowed: ${x}`);
+  }
+  return { value, kept };
+}
+function readScalar(sec, label, check) {
+  if (!sec) return { value: null, kept: [] };
+  const s = shape(sec), v = s.items.length ? null : scalar(s.inline), value = v == null ? undefined : check(v);
+  return value === undefined ? { value: null, kept: [], locked: `${label}: ${clip(s.inline || "is not a value")}` } : { value, kept: [] };
+}
+function readImports(sec) {
+  if (!sec) return { value: [], kept: [] };
+  const s = shape(sec), list = listOf(s.inline, s.items);
+  return list && list.every(p => IMPORT.test(p)) ? { value: list, kept: [] } : { value: [], kept: [], locked: "imports: is not a list of workflow paths" };
+}
+function readActionsOn(sec) {
+  if (!sec) return { value: [], kept: [], locked: "on: is missing" };
+  const s = shape(sec);
+  let keys;
+  if (s.items.length) {
+    if (s.bad || s.items.some(i => i.list)) return { value: [], kept: [], locked: "on: is not a map" };
+    keys = s.items.map(i => i.key);
+  } else {
+    keys = flow(s.inline) ?? [scalar(s.inline)];
+    if (keys.includes(null) || keys.includes("")) return { value: [], kept: [], locked: `on: ${clip(s.inline)}` };
+  }
+  const value = [], kept = [];
+  for (const k of keys) if (Object.hasOwn(ACTION_TRIGGERS, k) && !value.includes(k)) value.push(k); else kept.push(`on: ${k}`);
+  return { value, kept };
+}
+
+// Which entries of each section are blocks.
+const CLASSIFY = {
+  tools: it => (Object.hasOwn(TOOLS, it.key) ? it.key : null),
+  outputs: it => (Object.hasOwn(OUTPUTS, it.key) ? it.key : null),
+  agentPerm: it => (Object.hasOwn(PERMISSIONS, it.key) && single(it) && scalar(it.value) === "read" ? it.key : null),
+  actionsPerm: it => { const id = `${it.key}:${single(it) ? scalar(it.value) : ""}`; return Object.hasOwn(ACTION_PERMISSIONS, id) ? id : null; },
+};
+// The top-level sections each table reads, and the spec fields each one holds.
+const OWNED = {
+  agent: { on: ["on", "reaction", "stopAfter"], engine: ["engine"], network: ["network"], permissions: ["permissions"], tools: ["tools"], "safe-outputs": ["outputs"],
+    "timeout-minutes": ["timeoutMinutes"], timeout_minutes: ["timeoutMinutes"], imports: ["imports"] },
+  run: { on: ["on"], permissions: ["permissions"] },
+};
+
+/**
+ * Reads a workflow file. kind is "agent" (a gh-aw .md workflow) or "run" (a GitHub Actions .yml workflow). Returns
+ * { kind, text, spec, kept, locked, doc }: spec has the blocks and values a crafting table edits (the agent table's
+ * workflow spec, with the whole markdown body as its prompt, or the Actions table's on and permissions), kept lists
+ * what stays as written (such as "jobs:" or "tools: serena") and locked maps each spec field that cannot be changed to
+ * the reason.
+ */
+function parseSource(text, kind) {
+  if (!KINDS.includes(kind)) throw error(`kind must be ${KINDS.join(" or ")}`);
+  if (typeof text !== "string") throw error("the file must be text");
+  if (text.length > MAX_SOURCE) throw error(`the file is larger than ${MAX_SOURCE / 1024} KB`);
+  const lines = text.split(/\r?\n/), eol = /\r\n/.test(text) ? "\r\n" : "\n";
+  let fm = lines, body = null, open = null, close = null;
+  if (kind === "agent") {
+    const end = lines[0].trim() === "---" ? lines.findIndex((l, i) => i > 0 && l.trim() === "---") : -1;
+    if (end > 0) { open = lines[0]; close = lines[end]; fm = lines.slice(1, end); body = lines.slice(end + 1).join("\n"); }
+    else { fm = []; body = lines.join("\n"); }
+  }
+  const secs = split(fm), find = key => secs.find(s => s.key === key);
+  const fields = {}, kept = [];
+  const take = (name, r) => { fields[name] = r; kept.push(...(r.kept || [])); if (r.locked) kept.push(r.locked); };
+  if (kind === "agent") {
+    const on = readAgentOn(find("on"));
+    fields.on = on.on; fields.reaction = on.reaction; fields.stopAfter = on.stopAfter;
+    kept.push(...on.kept);
+    if (on.on.locked) kept.push(on.on.locked);
+    take("engine", readEngine(find("engine")));
+    take("network", readNetwork(find("network")));
+    take("permissions", mapIds(find("permissions"), "permissions", CLASSIFY.agentPerm));
+    take("tools", mapIds(find("tools"), "tools", CLASSIFY.tools));
+    take("outputs", mapIds(find("safe-outputs"), "safe-outputs", CLASSIFY.outputs));
+    const timeoutKey = find("timeout-minutes") ? "timeout-minutes" : "timeout_minutes";
+    take("timeoutMinutes", readScalar(find(timeoutKey), timeoutKey, v => (/^\d+$/.test(v) && +v >= 1 && +v <= 360 ? +v : undefined)));
+    take("imports", readImports(find("imports")));
+    fields.maxAic = { value: null, locked: "max-ai-credits is a simulation budget" };
+    fields.maxDailyAic = { value: null, locked: "max-daily-ai-credits is a simulation budget" };
+    fields.prompt = { value: body };
+  } else {
+    take("on", readActionsOn(find("on")));
+    take("permissions", mapIds(find("permissions"), "permissions", CLASSIFY.actionsPerm));
+  }
+  kept.unshift(...secs.filter(s => s.key != null && !OWNED[kind][s.key]).map(s => `${s.key}:`));
+  const spec = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.value]));
+  const locked = Object.fromEntries(Object.entries(fields).filter(([, f]) => f.locked).map(([k, f]) => [k, f.locked]));
+  const keptTriggers = kind === "run" ? kept.filter(k => k.startsWith("on: ")).length : 0;
+  return { kind, text, spec: kind === "run" ? { ...DEFAULT_ACTIONS, jobs: [], ...spec } : spec, kept: [...new Set(kept)], locked,
+    doc: { secs, body, open, close, eol, keptTriggers, timeoutKey: secs.some(s => s.key === "timeout_minutes") && !secs.some(s => s.key === "timeout-minutes") ? "timeout_minutes" : "timeout-minutes" } };
+}
+
+// ----- validating and writing --------------------------------------------------------------------------------------
+
+/** Validates an edited spec against the parsed file and returns it normalized; throws when a locked field changed. */
+function checkSource(parsed, spec) {
+  const base = parsed.spec;
+  for (const [field, reason] of Object.entries(parsed.locked)) {
+    if (!same(spec[field], base[field])) throw error(`${reason}: kept as written, so this table cannot change it. Edit the file on GitHub instead`);
+  }
+  if (parsed.kind === "agent") {
+    if (typeof spec.prompt !== "string") throw error("the prompt must be text");
+    if (spec.prompt.length > MAX_SOURCE) throw error(`the prompt is larger than ${MAX_SOURCE / 1024} KB`);
+    const wf = defineWorkflow({ ...spec, prompt: "", maxAic: null, maxDailyAic: null, stopAfter: spec.stopAfter ?? "" });
+    return { ...wf, stopAfter: wf.stopAfter || null, prompt: spec.prompt.replace(/\r\n?/g, "\n"), maxAic: base.maxAic, maxDailyAic: base.maxDailyAic };
+  }
+  const list = (value, catalog, where) => {
+    if (!Array.isArray(value)) throw error(`${where} must be a list`);
+    for (const id of value) if (!Object.hasOwn(catalog, id)) throw error(`${where} has ${JSON.stringify(id)}; expected one of ${Object.keys(catalog).join(", ")}`);
+    return [...new Set(value)];
+  };
+  const on = list(spec.on, ACTION_TRIGGERS, "on");
+  if (!on.length && !parsed.doc.keptTriggers) throw error("on needs at least one trigger");
+  const perms = list(spec.permissions, ACTION_PERMISSIONS, "permissions");
+  // A write scope includes its read, as GitHub reads it.
+  const permissions = perms.filter(p => !(p.endsWith(":read") && perms.includes(p.replace(/:read$/, ":write"))));
+  return { ...base, on, permissions };
+}
+
+/** Rewrites one map section's block entries: blocks that stay and other entries keep their lines, new blocks follow. */
+function writeMap(sec, ids, classify, make) {
+  const s = sec ? shape(sec) : null, ind = s?.ind || "  ", out = [], seen = new Set();
+  let others = 0;
+  for (const it of s?.items || []) {
+    const id = classify(it);
+    if (id != null && !seen.has(id)) { seen.add(id); if (ids.includes(id)) out.push(...it.lines); continue; }
+    out.push(...it.lines); others++;
+  }
+  for (const id of ids) if (!seen.has(id)) out.push(...nest(make(id), ind));
+  return { s, out, empty: !out.length, others };
+}
+const assemble = (s, name, out) => [header(s, name), ...(s?.lead || []), ...out, ...(s?.trail || [])];
+
+function writeAgentOn(sec, next, base, ctx) {
+  const s = sec ? shape(sec) : null, ind = s?.ind || "  ";
+  const fill = t => nest(TRIGGER_YAML[t].map(l => l.replace("{branch}", ctx.branch || "main").replace("{command}", command(ctx.name || "agent"))), ind);
+  let items = s?.items.length ? s.items.map(i => ({ key: i.key, lines: i.lines }))
+    : (s?.inline ? flow(s.inline) ?? [scalar(s.inline)] : []).map(key => ({ key, lines: [`${ind}${key}:`] }));
+  if (next.on !== base.on || !s) {
+    const primary = items.findIndex(i => Object.hasOwn(TRIGGERS, i.key)), other = items.findIndex((i, j) => j !== primary && i.key === next.on);
+    if (other >= 0) items = items.filter((_, j) => j !== primary);
+    else if (primary >= 0) items[primary] = { key: next.on, lines: fill(next.on) };
+    else items.unshift({ key: next.on, lines: fill(next.on) });
+  }
+  for (const [field, key] of [["reaction", "reaction"], ["stopAfter", "stop-after"]]) {
+    if (next[field] === base[field]) continue;
+    const at = items.findIndex(i => i.key === key), line = { key, lines: [`${ind}${key}: ${JSON.stringify(next[field])}`] };
+    if (!next[field]) { if (at >= 0) items.splice(at, 1); } else if (at >= 0) items[at] = line; else items.push(line);
+  }
+  return assemble(s, "on", items.flatMap(i => i.lines));
+}
+function writeEngine(sec, value) {
+  if (value == null) return null;
+  const s = sec ? shape(sec) : null;
+  if (!s?.items.length) return [`${s?.name ?? "engine"}: ${value}`, ...(s?.trail || [])];
+  return assemble(s, "engine", s.items.flatMap(i => (i.key === "id" ? [`${s.ind}id: ${value}`] : i.lines)));
+}
+function writeNetwork(sec, ids) {
+  const s = sec ? shape(sec) : null, ind = s?.ind || "  ";
+  const allowedItem = s?.items.find(i => i.key === "allowed");
+  const was = allowedItem ? entryList(allowedItem) : s && !s.items.length && s.inline !== "{}" ? [scalar(s.inline)] : [];
+  const allowed = [...was.filter(x => !Object.hasOwn(NETWORK, x) || ids.includes(x)), ...ids.filter(x => !was.includes(x))];
+  const others = (s?.items || []).filter(i => i.key !== "allowed");
+  if (!allowed.length && !others.length) return [`${s?.name ?? "network"}: {}`, ...(s?.trail || [])];
+  const list = allowed.length ? [`${ind}allowed:`, ...allowed.map(x => `${ind}${ind}- ${plain(x)}`)] : [];
+  const items = allowedItem ? s.items.flatMap(i => (i === allowedItem ? list : i.lines)) : [...list, ...others.flatMap(i => i.lines)];
+  return assemble(s, "network", items);
+}
+// Actions triggers that need settings (a cron, the workflows to follow): adding one turns a one-line on: into a map.
+const CONFIGURED = ["schedule", "workflow_run"];
+
+/** The new lines of one owned top-level section (null to remove it), given the next and the parsed spec. */
+function writeSection(kind, key, sec, next, base, ctx) {
+  if (kind === "run") {
+    if (key === "permissions") { const r = writeMap(sec, next.permissions, CLASSIFY.actionsPerm, id => [id.replace(":", ": ")]); return r.empty ? null : assemble(r.s, "permissions", r.out); }
+    const s = sec ? shape(sec) : null, fill = t => ACTION_TRIGGER_YAML[t].map(l => l.replace("{branch}", ctx.branch || "main").replace("{cron}", DEFAULT_CRON));
+    if (s && !s.items.length) {
+      const was = flow(s.inline) ?? [scalar(s.inline)];
+      const names = [...was.filter(x => !Object.hasOwn(ACTION_TRIGGERS, x) || next.on.includes(x)), ...next.on.filter(x => !was.includes(x))];
+      if (!names.some(n => CONFIGURED.includes(n) && !was.includes(n))) return [`${s.name}: ${names.length === 1 ? plain(names[0]) : `[${names.map(plain).join(", ")}]`}`, ...s.trail];
+      return [`${s.name}:`, ...names.flatMap(n => (was.includes(n) ? [`  ${n}:`] : nest(fill(n), "  "))), ...s.trail];
+    }
+    const r = writeMap(sec, next.on, it => (Object.hasOwn(ACTION_TRIGGERS, it.key) ? it.key : null), fill);
+    return assemble(r.s, "on", r.out);
+  }
+  switch (key) {
+    case "on": return writeAgentOn(sec, next, base, ctx);
+    case "engine": return writeEngine(sec, next.engine);
+    case "network": return writeNetwork(sec, next.network);
+    case "permissions": { const r = writeMap(sec, next.permissions, CLASSIFY.agentPerm, id => [`${id}: read`]); return r.empty ? null : assemble(r.s, "permissions", r.out); }
+    case "tools": { const r = writeMap(sec, next.tools, CLASSIFY.tools, id => [`${id}:`]); return r.empty ? null : assemble(r.s, "tools", r.out); }
+    case "safe-outputs": { const r = writeMap(sec, next.outputs, CLASSIFY.outputs, id => [`${id}:`]); return r.empty ? null : assemble(r.s, "safe-outputs", r.out); }
+    case "timeout-minutes": case "timeout_minutes": {
+      const s = sec ? shape(sec) : null;
+      return next.timeoutMinutes == null ? null : [`${s?.name ?? key}: ${next.timeoutMinutes}`, ...(s?.trail || [])];
+    }
+    case "imports": {
+      const s = sec ? shape(sec) : null, ind = s?.ind ?? "  ";
+      return next.imports.length ? [`${s?.name ?? "imports"}:`, ...next.imports.map(p => `${ind}- ${plain(p)}`), ...(s?.trail || [])] : null;
+    }
+    default: return null;
+  }
+}
+
+/**
+ * Writes an edited spec back into the parsed file and returns the new text: unchanged sections stay byte for byte.
+ * ctx: { branch (the default branch, for new push triggers), name (the workflow's name, for a new slash command) }.
+ */
+function renderSource(parsed, spec, ctx = {}) {
+  const next = checkSource(parsed, spec), base = parsed.spec, { kind, doc } = parsed;
+  const changed = Object.keys(next).filter(k => !same(next[k], base[k]));
+  if (!changed.length) return parsed.text;
+  const secs = doc.secs.map(s => ({ ...s }));
+  // timeout-minutes has two spellings: write the one the file uses.
+  const groups = Object.entries(OWNED[kind]).filter(([key, fields]) => fields.some(f => changed.includes(f)) && !(key.startsWith("timeout") && key !== doc.timeoutKey));
+  for (const [key] of groups) {
+    const at = secs.findIndex(s => s.key === key), lines = writeSection(kind, key, at >= 0 ? secs[at] : null, next, base, ctx);
+    if (at >= 0) { if (lines) secs[at] = { key, lines }; else secs.splice(at, 1); continue; }
+    if (!lines) continue;
+    const jobs = kind === "run" ? secs.findIndex(s => s.key === "jobs") : -1;
+    secs.splice(jobs >= 0 ? jobs : secs.length, 0, { key, lines });
+  }
+  const yaml = secs.flatMap(s => s.lines);
+  if (kind === "run") return yaml.join(doc.eol);
+  const body = (changed.includes("prompt") ? next.prompt : doc.body).replace(/\n/g, doc.eol);
+  if (doc.open == null && yaml.every(blank)) return body;
+  return `${[doc.open ?? "---", ...yaml, doc.close ?? "---"].join(doc.eol)}${doc.eol}${body}`;
+}
+
+module.exports = { parseSource, checkSource, renderSource, MAX_SOURCE };
+};
+
 defs["./util.js"] = function (module, exports, require) {
 // Shared helpers for the city engine: validation errors, text coercion, hashing and the seeded random source.
 "use strict";
@@ -5479,7 +5997,8 @@ const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { architectureOf } = require("./architecture.js");
-const { createEditor } = require("./editor.js");
+const { createEditor, AGENT } = require("./editor.js");
+const { createDrafts, liveProfile } = require("./live-table.js");
 const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
@@ -5544,40 +6063,60 @@ function view(container, input, options = {}) {
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
   // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
-  // A live city opens both read only: its workflows change on GitHub (Run workflow dispatches them there), so the tables
-  // show the city's view of each workflow and link to the real one.
+  // A live city edits the real workflow files when it can write (see live-table.js): the tables change drafts, and
+  // Propose opens a pull request with them. A read-only live city opens both read only: its workflows change on GitHub,
+  // so the tables show the city's view of each workflow and link to the real one.
+  const writing = live?.mode === "write";
+  const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
   const editing = options.editor !== false && typeof world.setWorkflow === "function";
+  const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
   const table = profile => createEditor({
-    h, world, octicon, readOnly: !!live, link: e => (links && e?.url) || "", tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    h, world, octicon, readOnly: !!live && !drafts, link: e => (links && e?.url) || "", tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
-    onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
+    // A draft edit leaves the world as it is, so only the table itself shows it.
+    onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
-  }, profile);
-  const agentTable = editing ? table() : null;
-  const actionsTable = editing && typeof world.setActions === "function" ? table(ACTIONS) : null;
+  }, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
+  const agentTable = editing ? table(AGENT) : null;
+  const actionsTable = editing && (drafts || typeof world.setActions === "function") ? table(ACTIONS) : null;
   const tables = [agentTable, actionsTable].filter(Boolean);
+  // A live table opens once its workflow file arrived from GitHub; a draft with changes opens at once.
+  let loading = null;
+  function loadDraft(id, t) {
+    const e = world.model.byId.get(id);
+    loading = id;
+    announceText(`Reading ${e?.label || id} from GitHub\u2026`);
+    live.source(id).then(file => {
+      if (loading !== id) return;
+      loading = null;
+      drafts.load(id, file, { name: e?.label, branch: model.branch.label });
+      if (world.model.byId.get(id)) t.open(id);
+    }).catch(err => { if (loading === id) loading = null; announceText(`GitHub said no: ${err?.message || err}`); });
+    return true;
+  }
   // One facade over the crafting tables: at most one is open, and open() picks the table for the entity's kind.
   const editor = tables.length ? {
     els: tables.map(t => t.el),
     get el() { return (tables.find(t => t.id) || tables[0]).el; },
     get id() { return tables.find(t => t.id)?.id ?? null; },
     open(id) {
-      const t = tables.find(x => x.kind === world.model.byId.get(String(id))?.kind);
+      id = String(id);
+      const t = tables.find(x => x.kind === world.model.byId.get(id)?.kind);
       if (!t) return false;
       for (const other of tables) if (other !== t) other.close();
+      if (drafts && !drafts.dirty(id)) return loadDraft(id, t);
       return t.open(id);
     },
     cancel: () => tables.some(t => t.cancel()),
-    close() { for (const t of tables) t.close(); },
+    close() { loading = null; for (const t of tables) t.close(); },
     refresh() { for (const t of tables) t.refresh(); },
   } : null;
   // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
   // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
   // Clicking an issue's plot reopens the permit to edit it.
-  const writing = live?.mode === "write";
   const filing = options.issues !== false && (live ? writing : typeof world.fileIssue === "function");
   const editingIssues = filing && (writing || typeof world.editIssue === "function");
   let hoverLot = null, menuLot = null, menuReturn = null, pickKey = null;
@@ -6327,8 +6866,8 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
-      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
       ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
@@ -6709,11 +7248,27 @@ function view(container, input, options = {}) {
     const r = await writeLive(`merge pull request ${e.ref} (${short(e.label, 60)})`, { type: "pull.merge", id: e.id });
     return r && `Merged ${e.ref} on GitHub.`;
   }) : null;
-  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", async e => {
+  async function dispatchLive(e) {
     const r = await writeLive(`run the ${short(e.label, 60)} workflow`, { type: "workflow.dispatch", id: e.id });
     if (r) sound?.ui("dispatch", { ok: true });
     return r && `Started ${e.label} on GitHub; its run shows up within a poll or two.`;
-  }) : null;
+  }
+  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", dispatchLive) : null;
+  // The crafting table's result slot runs the workflow on GitHub, as the default branch has it.
+  function runLive(e) {
+    dispatchLive(e).then(r => { if (r) announceText(r); }, err => { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); });
+  }
+  // Propose: commits the draft to a new city/ branch and opens a pull request; the draft then starts over from it.
+  async function proposeLive(e) {
+    const d = drafts.get(e.id);
+    const r = await writeLive(`open a pull request that changes ${d.path}`, { type: "workflow.edit", id: e.id, sha: d.sha, head: d.head, content: drafts.text(e.id) });
+    if (!r) return "";
+    drafts.saved(e.id);
+    sound?.ui("dispatch", { ok: true });
+    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}${r.compiled ? ` and its compiled ${r.compiled.split("/").pop()}` : ""}.`;
+    announceText(line);
+    return line;
+  }
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -6899,7 +7454,7 @@ function view(container, input, options = {}) {
     const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
     const canWrite = live.mode === "write";
     liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
-    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow and the permit act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
     liveChip.classList.toggle("ccity-live-error", !!live.error);
   }
   let liveVersion = live?.version;
@@ -7593,7 +8148,7 @@ function createRunner(host) {
   return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
 };
 
 defs["./world.js"] = function (module, exports, require) {
