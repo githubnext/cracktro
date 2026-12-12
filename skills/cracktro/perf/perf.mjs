@@ -9,7 +9,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
@@ -65,10 +65,17 @@ const MIME = {
 
 export function serve(root) {
   const server = createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    let p;
+    try {
+      p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    } catch {
+      return res.writeHead(400).end();
+    }
     if (p.endsWith("/")) p += "index.html";
     const file = normalize(join(root, p));
-    if (!file.startsWith(root) || !existsSync(file)) return res.writeHead(404).end();
+    // A bare startsWith(root) would also accept a sibling such as `<root>-secret`; %2f survives URL normalization.
+    const rel = relative(root, file);
+    if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`) || !existsSync(file)) return res.writeHead(404).end();
     try {
       res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
     } catch {
