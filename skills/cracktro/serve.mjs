@@ -264,6 +264,10 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     server.close();
     throw error;
   }
+  server.on("upgrade", (req, socket, head) => {
+    if (!hosts.has((req.headers.host || "").toLowerCase())) return socket.destroy();
+    live.room.upgrade(req, socket, head, true, [`http://${req.headers.host}`]);
+  });
   const close = server.close.bind(server);
   server.close = callback => {
     live.server.close();

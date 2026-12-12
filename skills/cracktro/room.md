@@ -337,6 +337,29 @@ named channels and never reads them, so any protocol can ride on it. The
 [city engine](city.md#server-and-clients) uses it to serve participants from
 the presenter window.
 
+The presenter, phone page and City clients prefer **WebSocket** (`ws:` on
+HTTP, `wss:` on HTTPS). Join and leave still use HTTP. If a socket cannot be
+established, the clients try **server-sent events (SSE)**, then **HTTP long
+polling** if the event stream is unavailable or buffered. Both HTTP modes
+use the existing POST endpoints for writes. Each connection negotiates
+independently, so a phone behind a restrictive proxy can play with a
+presenter on WebSocket. A rejected token or channel claim is an error, not
+a reason to switch transports. In-flight writes are not replayed on disconnect.
+
+For custom clients, the HTTP API below remains available:
+
+- Upgrade the same `events?pipe=…` URL to use WebSocket. Send the bearer
+  token alone as the first text message, never in the URL. The server sends
+  complete SSE blocks as text messages. Send writes as
+  `<numeric id> <operation>\n<JSON body>` (`command` or `pipe` for presenters,
+  `input` or `send` for participants). Replies are JSON `{ id, status, result }`,
+  with `retry` in seconds when throttled; id `0` reports subscription errors.
+- For long polling, send `X-Room-Poll: new` with the authenticated events
+  GET, then repeat the GET with the returned `X-Room-Poll` header value.
+  Read each response as a batch of SSE blocks. Only one poll may be pending
+  per subscription. Send `X-Room-Close: 1` with that header to release it;
+  an abandoned subscription expires 15 seconds after its last response.
+
 ```js
 const link = CracktroRoom.pipe("city", {
   message(from, frame) {},   // a participant sent a frame; from is its participant id
@@ -390,7 +413,7 @@ link.close();
   `--room-cert`/`--room-key` key pair, which `serve.mjs` loads once at
   startup and passes to the room as PEM contents.
 - **Presenter token.** It is a 256-bit random bearer token and travels only in
-  the URL fragment and the `Authorization` header. Comparisons are
+  the URL fragment, the `Authorization` header or the first WebSocket message. Comparisons are
   constant-time. Presenter requests also need a same-origin `Origin` and a
   loopback `Host`.
 - **Join key (QR code).** It is a 128-bit random key carried in the QR
@@ -444,7 +467,8 @@ link.close();
   - Request bodies, header counts, stream counts, activity configs and the
     activity registry are capped. Each participant's answers are rate
     limited.
-  - Unknown `Host` headers get 421; cross-origin POSTs are rejected.
+  - Unknown HTTP `Host` headers get 421; cross-origin POSTs are rejected.
+    WebSocket upgrades also check the listener's allowed hosts and origins.
 - **Activities.** The server owns timers, submissions and scores. Phones
   never get the correct answer, the distribution or other phones' answers
   before the reveal, and an answer after the deadline, during a pause, for
