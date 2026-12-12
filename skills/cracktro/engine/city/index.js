@@ -1,19 +1,27 @@
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL.
+// defineGame, createWorld) and the networked server and client (createServer, connect, worker) run in Node;
+// view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers.
 "use strict";
 
 const { HALL, ENGINES, AVATARS } = require("./catalog.js");
 const { normalize, summarize } = require("./model.js");
 const { layout, route } = require("./layout.js");
-const { defineMap } = require("./map.js");
+const { defineMap, mapInput } = require("./map.js");
 const { parseRef, resolveRef } = require("./refs.js");
 const { createWorld, defineGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { view } = require("./view.js");
 const { slide } = require("./slide.js");
+const { Code, CityError, portEndpoint } = require("./net/rpc.js");
+const { createServer, SERVICE, METHODS } = require("./net/server.js");
+const { connect } = require("./net/client.js");
+const net = require("./net/worker.js");
 
-module.exports = {
+const api = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, defineGame, createWorld, parseRef, resolveRef,
+  defineMap, mapInput, defineGame, createWorld, parseRef, resolveRef,
+  createServer, connect, spawn: net.spawn, worker: (makeGame, scope) => net.worker(makeGame, scope, api),
+  Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
 };
+module.exports = api;

@@ -27,7 +27,10 @@ let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
-  const world = createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
+  if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
+  const world = options.world ?? createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
@@ -843,8 +846,13 @@ function view(container, input, options = {}) {
   resize(); Object.assign(camera, fitCamera()); pause(paused);
 
   function update(state) {
-    const before = model.byId;
     world.update(state);
+    return sync();
+  }
+  // Redraws after the world's model changed: on update(), or when a client replica merges server state.
+  function sync() {
+    if (world.model === model || destroyed) return api;
+    const before = model.byId;
     model = world.model; plan = world.plan;
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
@@ -857,6 +865,7 @@ function view(container, input, options = {}) {
     rebuildRoutes(); staticDirty = true; refreshHud(); schedule();
     return api;
   }
+  const unsync = world.on("model:changed", sync);
   const api = {
     el: host,
     get model() { return model; },
@@ -888,7 +897,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
+      fullscreen(false); destroyed = true; unsync(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },

@@ -74,24 +74,32 @@ module.exports = {
 
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL.
+// defineGame, createWorld) and the networked server and client (createServer, connect, worker) run in Node;
+// view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers.
 "use strict";
 
 const { HALL, ENGINES, AVATARS } = require("./catalog.js");
 const { normalize, summarize } = require("./model.js");
 const { layout, route } = require("./layout.js");
-const { defineMap } = require("./map.js");
+const { defineMap, mapInput } = require("./map.js");
 const { parseRef, resolveRef } = require("./refs.js");
 const { createWorld, defineGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
 const { view } = require("./view.js");
 const { slide } = require("./slide.js");
+const { Code, CityError, portEndpoint } = require("./net/rpc.js");
+const { createServer, SERVICE, METHODS } = require("./net/server.js");
+const { connect } = require("./net/client.js");
+const net = require("./net/worker.js");
 
-module.exports = {
+const api = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, defineGame, createWorld, parseRef, resolveRef,
+  defineMap, mapInput, defineGame, createWorld, parseRef, resolveRef,
+  createServer, connect, spawn: net.spawn, worker: (makeGame, scope) => net.worker(makeGame, scope, api),
+  Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
 };
+module.exports = api;
 };
 
 defs["./layout.js"] = function (module, exports, require) {
@@ -351,7 +359,27 @@ function defineMap(input = {}) {
 
 const DEFAULT_MAP = defineMap({});
 
-module.exports = { defineMap, DEFAULT_MAP, TERRAIN, LEGEND };
+/** The JSON input that defineMap() turns back into an equivalent map: how servers ship their map to clients. */
+function mapInput(map) {
+  map = defineMap(map);
+  const out = { zones: { ...map.zones }, districts: { ...map.districts }, ring: map.ring };
+  if (!map.extent) return out;
+  const char = Object.fromEntries(Object.entries(LEGEND).map(([ch, tile]) => [tile, ch]));
+  const pins = {}, grid = [];
+  for (let bz = map.extent.minBz; bz <= map.extent.maxBz; bz++) {
+    let row = "";
+    for (let bx = map.extent.minBx; bx <= map.extent.maxBx; bx++) {
+      const key = keyOf(bx, bz), refs = map.pinned.get(key);
+      if (bx === 0 && bz === 0) row += "H";
+      else if (refs) { const ch = String.fromCodePoint(0x100 + Object.keys(pins).length); pins[ch] = refs.slice(); row += ch; }
+      else row += char[map.zoned.get(key) || map.terrain.get(key) || "open"];
+    }
+    grid.push(row);
+  }
+  return { ...out, grid, pins };
+}
+
+module.exports = { defineMap, mapInput, DEFAULT_MAP, TERRAIN, LEGEND };
 };
 
 defs["./model.js"] = function (module, exports, require) {
@@ -494,6 +522,822 @@ function summarize(model) {
 
 
 module.exports = { normalize, summarize };
+};
+
+defs["./net/client.js"] = function (module, exports, require) {
+// A client replica of a city server: an eventually consistent copy of the server's rows with client-side
+// prediction and server reconciliation (as in Quake and Source multiplayer). Local transactions apply at once on
+// top of the last confirmed state; each delta from the server replaces the confirmed rows, drops the transactions it
+// acknowledges and replays the rest, so the visible state always converges on the server's (the server wins).
+// NPCs are simulated only on the server and drawn with snapshot interpolation a little in the past.
+// The replica has the world interface view() draws (model, plan, npcs, npc, advance, update, on, emit, snapshot).
+"use strict";
+
+const { isObject } = require("../util.js");
+const { normalize } = require("../model.js");
+const { layout } = require("../layout.js");
+const { defineMap } = require("../map.js");
+const { resolveRef } = require("../refs.js");
+const { Code, CityError, portEndpoint, channel } = require("./rpc.js");
+const { SERVICE } = require("./server.js");
+const { dataOf, applyOps, diffOps, clone } = require("./store.js");
+
+const KIND = { issues: "issue", pulls: "pull", runs: "run", agents: "agent" };
+const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
+const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+/**
+ * Connects to a city server over an endpoint (a MessagePort, a Worker or { post, listen }). options: id (client id),
+ * delay (interpolation delay in seconds, default two snapshot intervals), clock (milliseconds, for tests).
+ * Await client.ready before reading client.model or passing the client to view(el, null, { world: client }).
+ */
+function connect(endpoint, options = {}) {
+  endpoint = portEndpoint(endpoint);
+  const id = options.id ?? `c${Math.random().toString(36).slice(2, 12)}`, clock = options.clock ?? now;
+  const ch = channel(endpoint), rows = new Map(), npcs = new Map(), listeners = new Map(), errors = [];
+  let pending = [], seq = 0, revision = 0, ack = 0, time = 0, frame = 0, interval = 0.05, map = null, closed = null;
+  let visible = new Map(), model = null, plan = null, recvAt = null, lastTime = 0, readyDone = false;
+  let resolveReady, rejectReady;
+  const ready = new Promise((res, rej) => { resolveReady = res; rejectReady = rej; });
+  ready.catch(() => {});
+
+  function notify(type, event) {
+    for (const key of [type, "*"]) for (const fn of [...(listeners.get(key) || [])]) {
+      try { fn(event); } catch (err) { record({ event: type, message: String(err?.message || err) }); }
+    }
+  }
+  function record(entry) { errors.push(Object.freeze({ ...entry, time })); if (errors.length > MAX_ERRORS) errors.shift(); }
+  const reader = view => key => (view.has(key) || rows.has(key) ? { value: view.get(key) ?? null, rev: rows.get(key)?.rev ?? 0 } : undefined);
+  // One transaction on a copy of view; throws (and leaves view alone) when it does not apply or validate.
+  function tryApply(view, ops) {
+    const { writes } = applyOps(reader(view), ops), next = new Map(view);
+    for (const [key, value] of writes) { if (value === null) next.delete(key); else next.set(key, value); }
+    return { next, model: normalize(dataOf(next)) };
+  }
+
+  // Visible state = confirmed rows + the pending transactions that still apply on top of them.
+  function rebuild() {
+    let view = new Map(), next = null;
+    for (const [key, row] of rows) view.set(key, row.value);
+    for (const p of pending) { try { ({ next: view, model: next } = tryApply(view, p.ops)); } catch { /* the server will reject it */ } }
+    model = pending.length && next ? next : normalize(dataOf(view));
+    visible = view;
+    // Confirmed buildings stand on the server's lots; predicted ones keep the lot they were given until confirmed.
+    const lots = new Map(plan?.lots);
+    for (const [key, row] of rows) if (row.lot) { const at = key.indexOf("/"), [bx, bz, slot] = row.lot; lots.set(key.slice(at + 1), { kind: KIND[key.slice(0, at)], bx, bz, slot }); }
+    plan = layout(model, { lots, blocks: plan?.blocks }, map);
+    for (const n of npcs.values()) { const p = model.byId.get(n.id); if (p?.kind === "person") n.person = p; }
+    notify("model:changed", { type: "model:changed", revision, pending: pending.length });
+  }
+
+  function onDelta(d) {
+    if (!isObject(d)) throw new CityError(Code.INTERNAL, "CracktroCity: invalid delta from server");
+    let dirty = false;
+    if (d.full) {
+      rows.clear(); npcs.clear(); plan = null; dirty = true;
+      map = d.map ? defineMap(d.map) : null;
+      if (d.interval > 0) interval = d.interval;
+    }
+    for (const r of d.rows || []) {
+      const old = rows.get(r.key);
+      // A row deleted and created again moves to the end of the document, as it did on the server.
+      if (old && old.ord !== r.ord) rows.delete(r.key);
+      rows.set(r.key, { ord: r.ord, rev: r.rev, value: r.value, lot: r.lot || null });
+      dirty = true;
+    }
+    for (const key of d.removed || []) if (rows.delete(key)) dirty = true;
+    revision = d.revision;
+    if (d.ack > ack) {
+      ack = d.ack;
+      const before = pending.length;
+      pending = pending.filter(p => p.seq > ack);
+      if (pending.length !== before) dirty = true;
+    }
+    if (dirty) rebuild();
+    const prev = lastTime;
+    for (const rec of d.npcs || []) {
+      let n = npcs.get(rec.id);
+      if (!n) {
+        n = { id: rec.id, person: model.byId.get(rec.id) || { id: rec.id, kind: "person", avatar: "mona", label: rec.id }, samples: [], memory: {} };
+        npcs.set(rec.id, n);
+      }
+      const last = n.samples[n.samples.length - 1];
+      // Unchanged NPCs are not resent: hold the last position until the previous snapshot before moving on.
+      if (last && last.t < prev) n.samples.push({ t: prev, x: last.x, z: last.z });
+      n.samples.push({ t: d.time, x: rec.x, z: rec.z });
+      if (n.samples.length > MAX_SAMPLES) n.samples.splice(0, n.samples.length - MAX_SAMPLES);
+      if (!last) { n.x = n.px = rec.x; n.z = n.pz = rec.z; }
+      Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, target: rec.target,
+        error: rec.error, speech: rec.speech ? { text: rec.speech } : null });
+    }
+    for (const gone of d.gone || []) npcs.delete(gone);
+    time = lastTime = d.time; frame = d.frame; recvAt = clock();
+    if (!readyDone) { readyDone = true; resolveReady(client); }
+    if (d.dropped) record({ message: `${d.dropped} server events dropped` });
+    for (const e of d.events || []) notify(e.type, Object.freeze(e));
+  }
+
+  const watching = ch.call(`/${SERVICE}/Watch`, { clientId: id }, { onMessage: onDelta });
+  watching.then(() => fail(new CityError(Code.UNAVAILABLE, "CracktroCity: the server ended the stream")), fail);
+  function fail(err) {
+    if (closed) return;
+    closed = err;
+    record({ message: err.message, status: err.status });
+    if (!readyDone) rejectReady(err);
+    notify("disconnected", { type: "disconnected", status: err.status, message: err.message });
+  }
+  const notReady = () => new CityError(Code.UNAVAILABLE, closed ? closed.message : "CracktroCity: not connected yet; await client.ready");
+
+  function interpolate(n, t) {
+    const s = n.samples;
+    if (!s.length) return;
+    let i = 0;
+    while (i < s.length - 1 && s[i + 1].t <= t) i++;
+    const a = s[i], b = s[i + 1];
+    if (!b || t <= a.t) { n.x = a.x; n.z = a.z; }
+    else { const k = (t - a.t) / (b.t - a.t || 1); n.x = a.x + (b.x - a.x) * k; n.z = a.z + (b.z - a.z) * k; }
+    if (i > 1) s.splice(0, i - 1);
+    n.px = n.x; n.pz = n.z;
+  }
+
+  /** Predicts ops locally and sends them; resolves { seq, revision } once committed, rejects when the server refuses. */
+  function transact(ops) {
+    if (closed || !model) return Promise.reject(notReady());
+    try { tryApply(visible, ops); } catch (err) { return Promise.reject(err); }
+    const s = ++seq;
+    pending.push({ seq: s, ops: clone(ops) });
+    rebuild();
+    return ch.call(`/${SERVICE}/Transact`, { clientId: id, seq: s, ops }).catch(err => {
+      // Rejected (or never delivered): stop predicting it, so the visible state falls back to the server's.
+      const before = pending.length;
+      pending = pending.filter(p => p.seq !== s);
+      if (pending.length !== before && model) rebuild();
+      record({ seq: s, status: err.status, message: err.message });
+      notify("tx:rejected", { type: "tx:rejected", seq: s, status: err.status, message: err.message });
+      throw err;
+    });
+  }
+
+  const client = {
+    id, ready,
+    get model() { return model; },
+    get plan() { return plan; },
+    get time() { return time; },
+    get frame() { return frame; },
+    get alpha() { return 0; },
+    get revision() { return revision; },
+    get pending() { return pending.length; },
+    get connected() { return readyDone && !closed; },
+    get npcs() { return [...npcs.values()]; },
+    get errors() { return errors.slice(); },
+    npc: npcId => npcs.get(String(npcId)) || null,
+    resolve: ref => (ref == null || !model ? null : resolveRef(model, ref)),
+    /** The visible repository state (confirmed plus predicted) as plain data. */
+    data: () => clone(dataOf(visible)),
+    transact,
+    /** Sends the difference between the visible state and data as one transaction; throws when data is invalid. */
+    update(data) {
+      if (closed || !model) throw notReady();
+      if (data?.byId) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: a client updates from repository data, not a normalized model");
+      // diffOps validates data, and data is the whole next state, so the ops always apply to the visible state.
+      const ops = diffOps(visible, data);
+      if (ops.length) transact(ops).catch(() => {});
+      return client;
+    },
+    /** Queues a world event on the server (scripts see it with detail.client set to this client's id). */
+    emit(type, detail = {}) { transact([{ op: "emit", type, detail }]).catch(() => {}); },
+    on(type, fn) {
+      if (typeof type !== "string" || !type || typeof fn !== "function") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: on(type, fn) needs an event type and a function");
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+      return () => listeners.get(type)?.delete(fn);
+    },
+    /** Moves NPCs to their interpolated positions for the current render time; returns the interpolation alpha. */
+    advance() {
+      if (recvAt === null) return 0;
+      const t = time + Math.min(MAX_EXTRAPOLATE, (clock() - recvAt) / 1000) - (options.delay ?? 2 * interval);
+      for (const n of npcs.values()) interpolate(n, t);
+      return 0;
+    },
+    snapshot: () => ({ time, frame, revision, pending: pending.length, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z,
+      lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+    close() {
+      if (closed && closed.code === Code.CANCELLED) return;
+      watching.cancel?.();
+      fail(new CityError(Code.CANCELLED, "CracktroCity: client closed"));
+      ch.close(closed); endpoint.close?.();
+    },
+  };
+  return client;
+}
+
+module.exports = { connect };
+};
+
+defs["./net/rpc.js"] = function (module, exports, require) {
+// gRPC-style RPC over MessagePort-like endpoints, with the same JSON text frames as engine/sim.js:
+//   call   { m: "/pkg.Service/Method", t: timeoutMs, p }  request (HEADERS + DATA)        client -> server
+//   msg    { p }                    one streamed response message                        server -> client
+//   end    { p?, s: status }        unary response (p) or stream trailer (grpc-status)   server -> client
+//   cancel {}                       client cancels call id (RST_STREAM)                  client -> server
+//   ack    { n }                    stream credit (WINDOW_UPDATE)                        client -> server
+//   fatal  { s }                    the server failed; every call fails with s           server -> client
+// Unary calls and server streams only; payloads are plain JSON validated by the handlers (see engine/city.proto).
+"use strict";
+
+const Code = Object.freeze({ OK: 0, CANCELLED: 1, UNKNOWN: 2, INVALID_ARGUMENT: 3, DEADLINE_EXCEEDED: 4, NOT_FOUND: 5,
+  FAILED_PRECONDITION: 9, ABORTED: 10, UNIMPLEMENTED: 12, INTERNAL: 13, UNAVAILABLE: 14 });
+const NAMES = Object.fromEntries(Object.entries(Code).map(([k, v]) => [v, k]));
+
+/** An RPC failure with a gRPC status code (err.code is the number, err.status its name). */
+class CityError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "CityError"; this.code = code; this.status = NAMES[code] || "UNKNOWN";
+  }
+}
+// Validation errors from normalize() and the op checks are the caller's fault: INVALID_ARGUMENT.
+const toStatus = e => ({ code: e instanceof CityError ? e.code : Code.INVALID_ARGUMENT, message: String(e?.message || e).slice(0, 500) });
+const fromStatus = s => new CityError(Number.isInteger(s?.code) ? s.code : Code.UNKNOWN, String(s?.message || "RPC failed"));
+const OK = Object.freeze({ code: Code.OK, message: "" });
+
+const frame = env => JSON.stringify({ cs: 1, ...env });
+const parseFrame = d => {
+  if (typeof d !== "string" || !d.startsWith('{"cs":1')) return null;
+  try { const m = JSON.parse(d); return m && m.cs === 1 && typeof m.k === "string" ? m : null; } catch { return null; }
+};
+
+/** Adapts a Worker, MessagePort or worker global to { post(frame, transfer), listen(fn) -> unlisten, close() }. */
+function portEndpoint(port) {
+  if (typeof port?.post === "function" && typeof port.listen === "function") return port;
+  if (typeof port?.postMessage !== "function" || typeof port.addEventListener !== "function") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: endpoint must be a MessagePort, a Worker or { post, listen }");
+  return {
+    post: (m, transfer) => port.postMessage(m, transfer || []),
+    listen(fn) {
+      const h = e => fn(e.data, e);
+      port.addEventListener("message", h);
+      port.start?.();
+      return () => port.removeEventListener("message", h);
+    },
+    close: () => port.close?.(),
+  };
+}
+
+/**
+ * Serves methods on an endpoint. methods maps "/pkg.Service/Method" to { stream?, handler(request, ctx) }; unary
+ * handlers return the response, stream handlers call ctx.stream.send(msg) (false once the call is gone) and may set
+ * ctx.stream.onAck(n) to learn about returned credit. ctx.onCancel(fn) runs when the call ends without a clean finish.
+ */
+function serve(endpoint, methods) {
+  endpoint = portEndpoint(endpoint);
+  const calls = new Map();
+  const post = msg => endpoint.post(frame(msg));
+  // Ends a call: trailers (and a unary payload) go to the client unless it cancelled; cleanups run on failure.
+  const end = (id, status, payload, notify = true) => {
+    const call = calls.get(id);
+    if (!call) return;
+    calls.delete(id); clearTimeout(call.timer);
+    if (status.code !== Code.OK) for (const fn of call.cancel) { try { fn(status); } catch { /* keep cleaning up */ } }
+    if (notify) post(payload === undefined ? { k: "end", id, s: status } : { k: "end", id, s: status, p: payload });
+  };
+  const unlisten = endpoint.listen(raw => {
+    const msg = parseFrame(raw);
+    if (!msg) return;
+    const { id } = msg;
+    if (msg.k === "cancel") return end(id, { code: Code.CANCELLED, message: "call cancelled by client" }, undefined, false);
+    if (msg.k === "ack") { const s = calls.get(id)?.stream; if (s?.onAck) s.onAck(Math.max(1, msg.n | 0)); return; }
+    if (msg.k !== "call" || typeof id !== "number" || calls.has(id)) return;
+    const call = { cancel: [], timer: 0, stream: null };
+    calls.set(id, call);
+    if (msg.t > 0) call.timer = setTimeout(() => end(id, { code: Code.DEADLINE_EXCEEDED, message: `deadline of ${msg.t}ms exceeded` }), msg.t);
+    const m = Object.prototype.hasOwnProperty.call(methods, msg.m) ? methods[msg.m] : null;
+    if (!m) return end(id, { code: Code.UNIMPLEMENTED, message: `unknown method ${msg.m}` });
+    const ctx = { id, onCancel: fn => call.cancel.push(fn) };
+    if (m.stream) {
+      call.stream = ctx.stream = {
+        send(value) { if (!calls.has(id)) return false; post({ k: "msg", id, p: value }); return true; },
+        end(status = OK) { end(id, status); },
+        onAck: null,
+      };
+    }
+    let out;
+    try { out = m.handler(msg.p ?? {}, ctx); } catch (e) { return end(id, toStatus(e)); }
+    Promise.resolve(out).then(v => { if (!m.stream) end(id, OK, v ?? {}); }, e => end(id, toStatus(e)));
+  });
+  return {
+    calls,
+    close() { unlisten(); for (const id of [...calls.keys()]) end(id, { code: Code.UNAVAILABLE, message: "server closed" }); },
+  };
+}
+
+/**
+ * Client half: call(path, request, { timeout, onMessage }) returns a promise of the unary response (or of a stream's
+ * clean end) with a cancel() method. close() fails every pending call with UNAVAILABLE.
+ */
+function channel(endpoint) {
+  endpoint = portEndpoint(endpoint);
+  let serial = 0, closed = null;
+  const pending = new Map();
+  const drop = id => { const c = pending.get(id); if (!c) return null; pending.delete(id); clearTimeout(c.timer); return c; };
+  const unlisten = endpoint.listen(raw => {
+    const msg = parseFrame(raw);
+    if (!msg) return;
+    if (msg.k === "fatal") { api.close(fromStatus(msg.s)); return; }
+    const call = pending.get(msg.id);
+    if (!call) return;
+    if (msg.k === "msg" && call.onMessage) {
+      try { call.onMessage(msg.p); } catch (e) { drop(msg.id); endpoint.post(frame({ k: "cancel", id: msg.id })); call.reject(e); return; }
+      // Credit returns from a later task so a busy stream cannot starve timers and input (as in engine/sim.js).
+      setTimeout(() => { if (pending.has(msg.id) && !closed) endpoint.post(frame({ k: "ack", id: msg.id, n: 1 })); }, 0);
+    } else if (msg.k === "end") {
+      drop(msg.id);
+      if (msg.s?.code !== Code.OK) call.reject(fromStatus(msg.s));
+      else call.resolve(msg.p);
+    }
+  });
+  function call(path, request, opts = {}) {
+    if (closed) return Promise.reject(closed);
+    const id = ++serial, timeout = opts.timeout > 0 ? opts.timeout : 0;
+    let entry;
+    const promise = new Promise((resolve, reject) => { entry = { resolve, reject, onMessage: opts.onMessage, timer: 0 }; });
+    pending.set(id, entry);
+    const abort = e => { if (drop(id)) { if (!closed) endpoint.post(frame({ k: "cancel", id })); entry.reject(e); } };
+    if (timeout) entry.timer = setTimeout(() => abort(new CityError(Code.DEADLINE_EXCEEDED, `${path}: deadline of ${timeout}ms exceeded`)), timeout);
+    endpoint.post(frame({ k: "call", id, m: path, t: timeout, p: request }));
+    promise.cancel = () => abort(new CityError(Code.CANCELLED, `${path}: cancelled`));
+    return promise;
+  }
+  const api = {
+    call,
+    pending,
+    get closed() { return closed; },
+    close(e = new CityError(Code.UNAVAILABLE, "channel closed")) {
+      if (closed) return;
+      for (const id of [...pending.keys()]) { const c = drop(id); endpoint.post(frame({ k: "cancel", id })); c.reject(e); }
+      closed = e;
+      unlisten();
+    },
+  };
+  return api;
+}
+
+module.exports = { Code, CityError, toStatus, fromStatus, frame, parseFrame, portEndpoint, serve, channel };
+};
+
+defs["./net/server.js"] = function (module, exports, require) {
+// The authoritative city server. It owns the world (scripts, NPCs, layout) and the replicated rows, applies client
+// transactions in arrival order, and streams deltas to watchers: the classic authoritative-server model (Quake,
+// Source) with a revisioned row store. Every committed row carries the global revision that last changed it, and
+// removed rows leave a tombstone, so a watcher's delta is just the rows newer than the revision it was last sent.
+// Deltas coalesce for slow clients (credit-based flow control) instead of queueing, and the server always wins:
+// a transaction that no longer applies to the current state is rejected whole, and clients roll it back.
+"use strict";
+
+const { createWorld, defineGame } = require("../world.js");
+const { mapInput } = require("../map.js");
+const { Code, CityError, serve: rpcServe } = require("./rpc.js");
+const { COLLECTION, rowsOf, dataOf, applyOps, overlay, same, clone } = require("./store.js");
+
+const SERVICE = "cracktro.city.v1.City";
+const METHODS = Object.freeze(["Transact", "Watch"]);
+const WINDOW = 4, MAX_EVENTS = 256, MAX_EVENT_CHARS = 4096, MAX_CLIENT = 64;
+const LOT_KINDS = ["issue", "pull", "run", "agent"];
+const round = v => Math.round(v * 1000) / 1000;
+const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+function clientIdOf(value) {
+  if (typeof value !== "string" || !value || value.length > MAX_CLIENT) throw new CityError(Code.INVALID_ARGUMENT, `CracktroCity: clientId must be 1 to ${MAX_CLIENT} characters`);
+  return value;
+}
+
+/**
+ * Creates the authoritative server for a repository state and a game (see defineGame). options.rate is the
+ * snapshot rate in Hz for start() (default 20). The server is pure and runs in Node: call transact(), step() and
+ * flush() directly, or start() its fixed-timestep loop and serve(endpoint) it to clients (in a Web Worker).
+ */
+function createServer(data, gameInput, options = {}) {
+  const game = defineGame(gameInput ?? {});
+  const rate = options.rate ?? 20;
+  if (typeof rate !== "number" || !(rate >= 1 && rate <= 120)) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: rate must be from 1 to 120 snapshots per second");
+  const interval = 1 / rate, map = game.map ? mapInput(game.map) : null;
+  const rows = new Map(), tombstones = new Map(), clients = new Map(), watchers = new Set(), events = [];
+  let revision = 1, ord = 0, evSeq = 0, timer = 0, soon = 0, paused = false;
+  for (const [key, value] of rowsOf(data)) rows.set(key, { ord: ++ord, rev: revision, value, lot: null });
+  const entries = function* () { for (const [key, row] of rows) yield [key, row.value]; };
+  const world = createWorld(dataOf(entries()), game);
+
+  // Lots are authoritative too: clients lay out confirmed buildings exactly where the server put them.
+  function syncLots() {
+    for (const e of world.model.entities) {
+      if (!LOT_KINDS.includes(e.kind)) continue;
+      const row = rows.get(`${COLLECTION[e.kind]}/${e.id}`), l = world.plan.lots.get(e.id);
+      const lot = l ? [l.bx, l.bz, l.slot] : null;
+      if (row && !same(row.lot, lot)) { row.lot = lot; row.rev = revision; }
+    }
+  }
+  syncLots();
+  world.on("*", event => {
+    let json;
+    try { json = JSON.stringify(event); } catch { return; }
+    if (!json || json.length > MAX_EVENT_CHARS) return;
+    events.push({ seq: ++evSeq, event: JSON.parse(json) });
+    if (events.length > MAX_EVENTS) events.shift();
+  });
+
+  const client = id => { if (!clients.has(id)) clients.set(id, { ack: 0 }); return clients.get(id); };
+  const later = () => { if (timer && !soon) soon = setTimeout(() => { soon = 0; flush(); }, 0); };
+
+  /** Applies one client transaction atomically. Returns { seq, revision }; throws a CityError when it is rejected. */
+  function transact(request = {}) {
+    const id = clientIdOf(request.clientId), seq = request.seq;
+    if (!Number.isSafeInteger(seq) || seq < 1) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: seq must be a positive integer");
+    const c = client(id);
+    if (seq <= c.ack) return { seq, revision, duplicate: true };
+    // Acknowledged whether it commits or not: the ack tells the client to stop predicting this transaction.
+    c.ack = seq; later();
+    const { writes, emits } = applyOps(key => rows.get(key), request.ops);
+    for (const [key, value] of [...writes]) if (value === null ? !rows.has(key) : same(rows.get(key)?.value, value)) writes.delete(key);
+    if (writes.size) {
+      // world.update validates the whole next state (normalize, script names) before it changes anything.
+      world.update(dataOf(overlay(entries(), writes)));
+      revision++;
+      for (const [key, value] of writes) {
+        const row = rows.get(key);
+        if (value === null) { rows.delete(key); tombstones.set(key, revision); }
+        else if (row) { row.value = value; row.rev = revision; }
+        else { rows.set(key, { ord: ++ord, rev: revision, value, lot: null }); tombstones.delete(key); }
+      }
+      syncLots();
+    }
+    for (const e of emits) world.emit(e.type, { ...e.detail, client: id });
+    return { seq, revision };
+  }
+
+  function npcRecords() {
+    return world.npcs.map(n => {
+      const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
+        error: n.error, script: n.script, lot: n.lot, target: n.target };
+      return [n.id, JSON.stringify(rec), rec];
+    });
+  }
+  function delta(w, npcs) {
+    const full = w.sent === 0, out = { revision, ack: clients.get(w.client)?.ack ?? 0, time: world.time, frame: world.frame };
+    let changed = full || out.ack !== w.ack;
+    if (full) Object.assign(out, { full: true, map, step: game.step, interval });
+    if (full || revision > w.sent) {
+      const list = [], removed = [];
+      for (const [key, r] of rows) if (full || r.rev > w.sent) list.push({ key, ord: r.ord, rev: r.rev, value: r.value, lot: r.lot });
+      if (!full) for (const [key, rev] of tombstones) if (rev > w.sent) removed.push(key);
+      if (list.length) out.rows = list;
+      if (removed.length) out.removed = removed;
+      changed = changed || list.length > 0 || removed.length > 0;
+    }
+    const moved = [], gone = [], seen = new Set();
+    for (const [id, json, rec] of npcs) { seen.add(id); if (w.npcs.get(id) !== json) { w.npcs.set(id, json); moved.push(rec); } }
+    for (const id of [...w.npcs.keys()]) if (!seen.has(id)) { w.npcs.delete(id); gone.push(id); }
+    if (moved.length) out.npcs = moved;
+    if (gone.length) out.gone = gone;
+    if (evSeq > w.ev) {
+      const first = events.length ? events[0].seq : evSeq + 1;
+      out.events = events.filter(e => e.seq > w.ev).map(e => e.event);
+      if (first > w.ev + 1) out.dropped = first - w.ev - 1;
+      w.ev = evSeq;
+    }
+    w.sent = revision; w.ack = out.ack;
+    return changed || moved.length || gone.length || out.events ? out : null;
+  }
+  /** Sends every watcher with credit what changed since its last delta. */
+  function flush() {
+    if (!watchers.size) { tombstones.clear(); return; }
+    const npcs = npcRecords();
+    let oldest = revision;
+    for (const w of watchers) {
+      if (w.credit > 0) { const d = delta(w, npcs); if (d) { w.credit--; w.send(d); } }
+      if (w.sent) oldest = Math.min(oldest, w.sent);
+    }
+    for (const [key, rev] of tombstones) if (rev <= oldest) tombstones.delete(key);
+  }
+  /** Registers a watcher: send(delta) receives a full state first, then deltas; returns its handle. */
+  function watch(request = {}, send) {
+    const w = { client: clientIdOf(request.clientId), credit: WINDOW, sent: 0, ack: -1, ev: evSeq, npcs: new Map(), send };
+    client(w.client); watchers.add(w);
+    const d = delta(w, npcRecords());
+    w.credit--; send(d);
+    return {
+      ack(n = 1) { w.credit = Math.min(WINDOW, w.credit + n); },
+      close() { watchers.delete(w); if (![...watchers].some(o => o.client === w.client)) clients.delete(w.client); },
+    };
+  }
+
+  const servers = new Set();
+  const server = {
+    get world() { return world; },
+    get model() { return world.model; },
+    get revision() { return revision; },
+    get game() { return game; },
+    get interval() { return interval; },
+    get watchers() { return watchers.size; },
+    /** The authoritative repository state as plain data. */
+    data: () => clone(dataOf(entries())),
+    transact, watch, flush,
+    step() { if (!paused) world.step(); return server; },
+    advance: seconds => (paused ? world.alpha : world.advance(seconds)),
+    pause(value = true) { paused = !!value; return server; },
+    /** Runs the fixed-timestep loop on timers and flushes deltas at options.rate (as a Web Worker server does). */
+    start() {
+      if (timer) return server;
+      let last = now(), next = 0;
+      timer = setInterval(() => {
+        const t = now();
+        server.advance((t - last) / 1000); last = t;
+        if (t >= next) { next = t + interval * 1000; flush(); }
+      }, game.step * 1000);
+      return server;
+    },
+    stop() { clearInterval(timer); clearTimeout(soon); timer = soon = 0; return server; },
+    /** Serves the City gRPC service (Transact, Watch) on one client endpoint; returns { close() }. */
+    serve(endpoint) {
+      const rpc = rpcServe(endpoint, {
+        [`/${SERVICE}/Transact`]: { handler: request => transact(request) },
+        [`/${SERVICE}/Watch`]: {
+          stream: true,
+          handler(request, ctx) {
+            const handle = watch(request, d => ctx.stream.send(d));
+            ctx.stream.onAck = n => handle.ack(n);
+            ctx.onCancel(() => handle.close());
+            return new Promise(() => {});
+          },
+        },
+      });
+      servers.add(rpc);
+      return { close() { servers.delete(rpc); rpc.close(); } };
+    },
+    close() { server.stop(); for (const s of servers) s.close(); servers.clear(); watchers.clear(); },
+  };
+  return server;
+}
+
+module.exports = { createServer, SERVICE, METHODS };
+};
+
+defs["./net/store.js"] = function (module, exports, require) {
+// The replicated document: a repository state stored as keyed rows, and the transaction ops both the server (to
+// commit) and clients (to predict) apply. A row is one issue, pull request, run, agent, person or flow, plus three
+// singletons: "repo" ({ name, host }), "branch" and "events". Keys are "issues/<id>", "pulls/<id>", "runs/<id>",
+// "agents/<id>", "people/<id>" and "flows/<from>><to>". Ops:
+//   { op: "put", key, value, rev? }     create or replace a row
+//   { op: "merge", key, value, rev? }   JSON Merge Patch (RFC 7386) an existing row; null removes a field
+//   { op: "delete", key, rev? }         remove a row (idempotent)
+//   { op: "emit", type, detail? }       queue a world event on the server once the transaction commits
+// rev is an optional compare-and-set precondition on the row's committed revision (0: the row must not exist).
+"use strict";
+
+const { fail, isObject } = require("../util.js");
+const { normalize } = require("../model.js");
+const { Code, CityError } = require("./rpc.js");
+
+const COLLECTIONS = ["issues", "pulls", "runs", "agents", "people", "flows"];
+const SINGLETONS = ["repo", "branch", "events"];
+const COLLECTION = { issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" };
+const MAX_OPS = 4096, MAX_ID = 120;
+const KEY = /^(issues|pulls|runs|agents|people|flows)\/(.+)$/s;
+
+const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const reject = (code, message) => { throw new CityError(code, `CracktroCity: ${message}`); };
+const idText = (id, where) => {
+  const s = String(id ?? "").trim().slice(0, MAX_ID);
+  return s || fail(`${where} needs an id`);
+};
+
+/** Row key of an item in a collection: "issues/42" or "flows/a>b". */
+function keyOf(collection, item) {
+  if (collection === "flows") return `flows/${String(item.from ?? "").trim()}>${String(item.to ?? "").trim()}`;
+  return `${collection}/${idText(item.id, collection)}`;
+}
+
+function parseKey(key) {
+  if (typeof key !== "string") reject(Code.INVALID_ARGUMENT, "op key must be a string");
+  if (SINGLETONS.includes(key)) return { singleton: key };
+  const m = KEY.exec(key);
+  if (!m) reject(Code.INVALID_ARGUMENT, `op key ${JSON.stringify(key.slice(0, 80))} must be repo, branch, events or <collection>/<id>`);
+  const [, collection, id] = m;
+  if (collection === "flows") {
+    const at = id.indexOf(">"), from = id.slice(0, at).trim(), to = id.slice(at + 1).trim();
+    if (at < 1 || !from || !to || `${from}>${to}` !== id) reject(Code.INVALID_ARGUMENT, `flow key ${JSON.stringify(key.slice(0, 80))} must be flows/<from>><to>`);
+    return { collection, from, to };
+  }
+  if (id !== id.trim() || id.length > MAX_ID) reject(Code.INVALID_ARGUMENT, `key ${JSON.stringify(key.slice(0, 80))} needs a trimmed id of at most ${MAX_ID} characters`);
+  return { collection, id };
+}
+
+/** Splits a repository state into rows: a Map of key -> JSON value in document order. Validates it first. */
+function rowsOf(data) {
+  normalize(data);
+  const rows = new Map();
+  rows.set("repo", clone({ name: data.name, host: data.host }));
+  rows.set("branch", clone(data.branch ?? {}));
+  rows.set("events", clone(data.events ?? []));
+  for (const c of COLLECTIONS) for (const item of data[c] || []) rows.set(keyOf(c, item), clone(item));
+  return rows;
+}
+
+/** Joins rows (an iterable of [key, value] in document order) back into a repository state. */
+function dataOf(entries) {
+  const data = { issues: [], pulls: [], runs: [], agents: [], people: [], flows: [] };
+  for (const [key, value] of entries) {
+    if (key === "repo") { if (value.name !== undefined) data.name = value.name; if (value.host !== undefined) data.host = value.host; }
+    else if (key === "branch") data.branch = value;
+    else if (key === "events") data.events = value;
+    else data[key.slice(0, key.indexOf("/"))].push(value);
+  }
+  return data;
+}
+
+// RFC 7386: objects merge recursively, null deletes a member, anything else (arrays included) replaces.
+function mergePatch(target, patch) {
+  if (!isObject(patch)) return clone(patch);
+  const out = isObject(target) ? { ...target } : {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) delete out[k];
+    else out[k] = mergePatch(out[k], v);
+  }
+  return out;
+}
+
+function shape(where, value) {
+  if (where.singleton === "events") return Array.isArray(value) ? value : reject(Code.INVALID_ARGUMENT, "events must be an array");
+  if (!isObject(value)) reject(Code.INVALID_ARGUMENT, `${where.singleton || where.collection} value must be an object`);
+  if (where.singleton === "repo") return { name: value.name, host: value.host };
+  if (where.singleton) return value;
+  return where.collection === "flows" ? { ...value, from: where.from, to: where.to } : { ...value, id: where.id };
+}
+
+/**
+ * Applies a transaction's ops to a read view. get(key) returns { value, rev } or undefined. Returns
+ * { writes: Map key -> value (null deletes), emits } without mutating anything; throws a CityError (all or nothing).
+ */
+function applyOps(get, ops) {
+  if (!Array.isArray(ops)) reject(Code.INVALID_ARGUMENT, "ops must be an array");
+  if (ops.length > MAX_OPS) reject(Code.INVALID_ARGUMENT, `a transaction holds at most ${MAX_OPS} ops`);
+  const writes = new Map(), emits = [];
+  const read = key => (writes.has(key) ? writes.get(key) : get(key)?.value ?? null);
+  ops.forEach((op, i) => {
+    if (!isObject(op)) reject(Code.INVALID_ARGUMENT, `ops[${i}] must be an object`);
+    if (op.op === "emit") {
+      if (typeof op.type !== "string" || !op.type || op.type.length > 60) reject(Code.INVALID_ARGUMENT, `ops[${i}] emit needs a type of 1 to 60 characters`);
+      if (op.detail != null && !isObject(op.detail)) reject(Code.INVALID_ARGUMENT, `ops[${i}] emit detail must be an object`);
+      emits.push({ type: op.type, detail: clone(op.detail ?? {}) });
+      return;
+    }
+    const where = parseKey(op.key);
+    if (op.rev != null) {
+      if (!Number.isSafeInteger(op.rev) || op.rev < 0) reject(Code.INVALID_ARGUMENT, `ops[${i}] rev must be a non-negative integer`);
+      const rev = get(op.key)?.rev ?? 0;
+      if (rev !== op.rev) reject(Code.ABORTED, `${op.key} is at revision ${rev}, not ${op.rev}`);
+    }
+    if (op.op === "put") writes.set(op.key, shape(where, clone(op.value)));
+    else if (op.op === "merge") {
+      const current = read(op.key);
+      if (current == null) reject(Code.ABORTED, `merge ${op.key}: no such row`);
+      if (where.singleton === "events" || !isObject(op.value)) reject(Code.INVALID_ARGUMENT, `ops[${i}] merge needs an object patch on an object row`);
+      writes.set(op.key, shape(where, mergePatch(current, op.value)));
+    } else if (op.op === "delete") {
+      if (where.singleton) reject(Code.INVALID_ARGUMENT, `${op.key} cannot be deleted; put a new value instead`);
+      writes.set(op.key, null);
+    } else reject(Code.INVALID_ARGUMENT, `ops[${i}].op must be put, merge, delete or emit`);
+  });
+  return { writes, emits };
+}
+
+/** The rows view after writes, in document order: kept rows in place, new rows appended. */
+function overlay(entries, writes) {
+  const out = [], seen = new Set();
+  for (const [key, value] of entries) {
+    seen.add(key);
+    if (!writes.has(key)) out.push([key, value]);
+    else if (writes.get(key) !== null) out.push([key, writes.get(key)]);
+  }
+  for (const [key, value] of writes) if (value !== null && !seen.has(key)) out.push([key, value]);
+  return out;
+}
+
+/** The ops that turn rows (Map key -> value) into a new repository state: puts for changes, deletes for removals. */
+function diffOps(rows, data) {
+  const next = rowsOf(data), ops = [];
+  for (const [key, value] of next) if (!rows.has(key) || !same(rows.get(key), value)) ops.push({ op: "put", key, value });
+  for (const key of rows.keys()) if (!next.has(key) && !SINGLETONS.includes(key)) ops.push({ op: "delete", key });
+  return ops;
+}
+
+module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, dataOf, applyOps, overlay, diffOps, mergePatch, same, clone };
+};
+
+defs["./net/worker.js"] = function (module, exports, require) {
+// Runs a city server in a Web Worker. The page calls spawn() to start a worker and connect() clients to it; the
+// worker calls worker() to host the server. Control frames on the Worker itself (same JSON envelope as rpc.js):
+//   init  { data, rate }   start the server                     page -> worker
+//   port  {}               serve one client on the transferred MessagePort   page -> worker
+//   close {}               stop the server and close the worker  page -> worker
+//   ready {}               the server is running                worker -> page
+//   fatal { s }            the server failed to start           worker -> page (and on every later client port)
+"use strict";
+
+const { Code, CityError, toStatus, fromStatus, frame, parseFrame, portEndpoint } = require("./rpc.js");
+const { createServer } = require("./server.js");
+const { connect } = require("./client.js");
+
+const root = globalThis;
+// Resolved while the bundle evaluates: the worker loads this same file with importScripts.
+const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
+
+/**
+ * Starts a city server in a Web Worker. options: data (repository state), game (a function City => game definition;
+ * its source is copied into the worker, so it must not use outer variables), rate (snapshot Hz), city (URL of
+ * engine/city.js; defaults to the script that loaded it). Returns { ready, connect(options), terminate() }.
+ */
+function spawn(options = {}) {
+  if (typeof root.Worker !== "function" || typeof root.Blob !== "function" || typeof root.MessageChannel !== "function") throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs a browser with Web Workers");
+  if (options.game != null && typeof options.game !== "function") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: spawn() takes game as a function City => definition, so it can be copied into the worker");
+  const base = root.document?.baseURI ?? root.location?.href;
+  const city = options.city ? new URL(options.city, base).href : SELF_URL;
+  if (!city) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: pass options.city, the URL of engine/city.js");
+  const source = `importScripts(${JSON.stringify(city)});\nCracktroCity.worker(${options.game ? `(${options.game})` : "null"});\n`;
+  const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+  const w = new Worker(url), host = portEndpoint(w);
+  URL.revokeObjectURL(url);
+  let failed = null, settle;
+  const ready = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+  ready.catch(() => {});
+  const unlisten = host.listen(raw => {
+    const m = parseFrame(raw);
+    if (m?.k === "ready") settle.resolve(handle);
+    else if (m?.k === "fatal") { failed = fromStatus(m.s); settle.reject(failed); }
+  });
+  w.addEventListener("error", e => {
+    failed = new CityError(Code.INTERNAL, `CracktroCity: worker failed: ${e.message || "could not load engine/city.js"}`);
+    settle.reject(failed);
+  });
+  host.post(frame({ k: "init", p: { data: options.data, rate: options.rate } }));
+  const clients = new Set();
+  const handle = {
+    ready,
+    worker: w,
+    /** Connects a new client replica over its own MessageChannel; await client.ready before using it. */
+    connect(clientOptions) {
+      const { port1, port2 } = new root.MessageChannel();
+      host.post(frame({ k: "port" }), [port2]);
+      const client = connect(port1, clientOptions);
+      clients.add(client);
+      return client;
+    },
+    terminate() {
+      for (const c of clients) c.close();
+      clients.clear(); unlisten();
+      host.post(frame({ k: "close" }));
+      w.terminate();
+    },
+  };
+  return handle;
+}
+
+/**
+ * The worker side: hosts one server for the page that spawned it. makeGame(City) returns the game definition;
+ * scope is the worker global (or any MessagePort-like object, for tests); City is the CracktroCity API.
+ */
+function worker(makeGame, scope = root, City = null) {
+  const host = portEndpoint(scope), queued = [];
+  let server = null, fatal = null;
+  const refuse = port => { port.postMessage(frame({ k: "fatal", s: fatal })); port.close?.(); };
+  const unlisten = host.listen((raw, event) => {
+    const m = parseFrame(raw);
+    if (!m) return;
+    if (m.k === "init" && !server && !fatal) {
+      try {
+        const game = typeof makeGame === "function" ? makeGame(City) : makeGame;
+        server = createServer(m.p?.data, game, { rate: m.p?.rate ?? undefined }).start();
+        host.post(frame({ k: "ready" }));
+      } catch (err) {
+        fatal = toStatus(err);
+        host.post(frame({ k: "fatal", s: fatal }));
+      }
+      for (const port of queued.splice(0)) (server ? server.serve(port) : refuse(port));
+    } else if (m.k === "port") {
+      const port = event?.ports?.[0];
+      if (!port) return;
+      if (server) server.serve(port);
+      else if (fatal) refuse(port);
+      else queued.push(port);
+    } else if (m.k === "close") {
+      server?.close(); unlisten();
+      for (const port of queued.splice(0)) port.close?.();
+      scope.close?.();
+    }
+  });
+  return { get server() { return server; } };
+}
+
+module.exports = { spawn, worker };
 };
 
 defs["./octicons.js"] = function (module, exports, require) {
@@ -980,7 +1824,7 @@ const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
 
 function slide(options) {
-  if (!options?.id || options.data == null) fail("slide requires id and data");
+  if (!options?.id || (options.data == null) === (options.world == null)) fail("slide requires id and either data or world");
   const { h } = ui();
   const el = h(options.embed ? "div" : "section", { class: options.embed ? "ccity-embed" : "slide ccity-slide", style: "position:relative;width:100%;height:100%;" });
   let viewer = null;
@@ -989,7 +1833,7 @@ function slide(options) {
     get viewer() { return viewer; },
     enter() {
       if (viewer) viewer.resume();
-      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data, { ...options, screen: false, label: options.title });
+      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title });
       if (options.screen) viewer.fullscreen(true);
     },
     leave() { viewer?.fullscreen(false); viewer?.cancel(); },
@@ -1071,7 +1915,10 @@ let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
-  const world = createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
+  if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
+  const world = options.world ?? createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
@@ -1887,8 +2734,13 @@ function view(container, input, options = {}) {
   resize(); Object.assign(camera, fitCamera()); pause(paused);
 
   function update(state) {
-    const before = model.byId;
     world.update(state);
+    return sync();
+  }
+  // Redraws after the world's model changed: on update(), or when a client replica merges server state.
+  function sync() {
+    if (world.model === model || destroyed) return api;
+    const before = model.byId;
     model = world.model; plan = world.plan;
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
@@ -1901,6 +2753,7 @@ function view(container, input, options = {}) {
     rebuildRoutes(); staticDirty = true; refreshHud(); schedule();
     return api;
   }
+  const unsync = world.on("model:changed", sync);
   const api = {
     el: host,
     get model() { return model; },
@@ -1932,7 +2785,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
+      fullscreen(false); destroyed = true; unsync(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },
