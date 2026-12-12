@@ -3980,13 +3980,15 @@ function slide(options) {
     for (const [n, pe] of held) n.style.pointerEvents = pe;
     layer = mark = null; held = [];
   };
-  // While the crafting table is open everything but the city hides: the whole stage behind a backdrop city, or the
-  // rest of the slide around an embedded one. Visibility keeps the layout, so closing restores it unmoved.
-  let hidden = [];
-  const crafting = open => {
+  // Once the audience plays (the first pointer, wheel or key on the city) and while the crafting table is open,
+  // everything but the city hides: the whole stage behind a backdrop city, or the rest of the slide around an embedded
+  // one. The deck's dock lives outside the stage, so its bottom toolbar stays. Visibility keeps the layout, so leaving
+  // the slide restores it unmoved.
+  let hidden = [], active = false, playing = false, editing = false;
+  const conceal = () => {
     for (const [n, v] of hidden) n.style.visibility = v;
     hidden = [];
-    if (!open) return;
+    if (!playing && !editing) return;
     let nodes = [];
     if (layer) nodes = [layer.nextElementSibling].filter(n => n?.classList.contains("stage"));
     else for (let n = el, top = el.closest(".slide"); n && n !== top && top?.contains(n); n = n.parentElement)
@@ -3994,19 +3996,28 @@ function slide(options) {
     hidden = nodes.map(n => [n, n.style.visibility]);
     for (const [n] of hidden) n.style.visibility = "hidden";
   };
+  const crafting = open => { editing = !!open; conceal(); };
+  const IDLE_KEYS = new Set(["Tab", "Shift", "Control", "Alt", "Meta"]);
+  const play = e => {
+    if (playing || !active || (e.type === "keydown" && (IDLE_KEYS.has(e.key) || e.ctrlKey || e.metaKey || e.altKey))) return;
+    playing = true; conceal();
+  };
+  for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, play, { capture: true, passive: true });
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
     get backdrop() { return !!layer; },
+    get playing() { return playing; },
     enter() {
+      active = true;
       const moved = toBackdrop();
       if (viewer) { viewer.resume(); if (moved) viewer.fit(); }
       else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title,
         onEditor: open => { crafting(open); options.onEditor?.(open); } });
       if (options.screen) viewer.fullscreen(true);
     },
-    leave() { viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); crafting(false); fromBackdrop(); },
-    destroy() { viewer?.destroy(); viewer = null; crafting(false); fromBackdrop(); },
+    leave() { viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { viewer?.destroy(); viewer = null; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 

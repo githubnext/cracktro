@@ -116,17 +116,49 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       on.craft = { opened, stage: getComputedStyle(stage).visibility, hud: hud() };
       s.viewer.closeEditor();
       on.closed = { stage: getComputedStyle(stage).visibility, hud: hud() };
+      // The first key, pointer or wheel on the city hides the slide's content for the rest of the visit; Tab does not.
+      const canvas = s.el.querySelector("canvas.ccity-gl");
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+      on.tab = { playing: s.playing, stage: getComputedStyle(stage).visibility };
+      s.el.querySelector(".ccity-bar").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      on.played = { playing: s.playing, stage: getComputedStyle(stage).visibility, bar: getComputedStyle(s.el.querySelector(".ccity-bar")).visibility };
+      s.viewer.editWorkflow("aw-docs"); s.viewer.closeEditor();
+      on.still = getComputedStyle(stage).visibility;
       s.viewer.editWorkflow("aw-docs");
       s.leave();
       const off = { inSlide: box.contains(s.el), layers: document.querySelectorAll(".ccity-screen").length, pe: [stage.style.pointerEvents, section.style.pointerEvents],
-        stage: stage.style.visibility, editing: s.viewer.editing() };
+        stage: stage.style.visibility, editing: s.viewer.editing(), playing: s.playing };
+      s.enter(); off.again = getComputedStyle(stage).visibility;
+      s.el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 10 }));
+      off.wheel = getComputedStyle(stage).visibility;
+      s.leave();
       s.destroy(); stage.remove();
       return { on, off };
     })()`);
     assert.deepEqual(backdrop, {
       on: { layer: "ccity-screen", before: true, inSlide: false, w: true, h: true, pe: ["none", "none"], full: "none",
-        craft: { opened: true, stage: "hidden", hud: "hidden" }, closed: { stage: "visible", hud: "visible" } },
-      off: { inSlide: true, layers: 0, pe: ["", ""], stage: "", editing: null },
+        craft: { opened: true, stage: "hidden", hud: "hidden" }, closed: { stage: "visible", hud: "visible" },
+        tab: { playing: false, stage: "visible" }, played: { playing: true, stage: "hidden", bar: "visible" }, still: "hidden" },
+      off: { inSlide: true, layers: 0, pe: ["", ""], stage: "", editing: null, playing: false, again: "visible", wheel: "hidden" },
+    });
+
+    // An embedded city hides the rest of its slide on the first interaction, and the deck's dock outside the slide stays.
+    const embedded = await evaluate(`(() => {
+      const section = document.createElement("section"), header = document.createElement("h2"), box = document.createElement("div"), dock = document.createElement("nav");
+      section.className = "slide"; box.style.cssText = "width:400px;height:300px"; header.textContent = "City";
+      section.append(header, box); document.body.append(section, dock);
+      const s = CracktroCity.slide({ id: "em", data: citySim.snapshot(), embed: true, renderer: "none" });
+      box.append(s.el); s.enter();
+      const seen = () => [header.style.visibility || "visible", dock.style.visibility || "visible", s.el.style.visibility || "visible"];
+      const before = seen();
+      s.el.querySelector("canvas.ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
+      const after = seen();
+      s.leave(); const left = seen();
+      s.destroy(); section.remove(); dock.remove();
+      return { before, after, left };
+    })()`);
+    assert.deepEqual(embedded, {
+      before: ["visible", "visible", "visible"], after: ["hidden", "visible", "visible"], left: ["visible", "visible", "visible"],
     });
 
     const fallback = await evaluate(`(() => {

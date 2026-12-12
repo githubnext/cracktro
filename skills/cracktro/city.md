@@ -426,7 +426,7 @@ call `attach(world)` and then `active(true)`.
 ## API
 
 - `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading })`
-  returns `{ el, viewer, backdrop, enter, leave, destroy }`. `data` is an object, or a
+  returns `{ el, viewer, backdrop, playing, enter, leave, destroy }`. `data` is an object, or a
   function that is read again on every `enter`. `embed: true` returns a `div`
   to place inside your own slide. Without it, `slide` returns a full `section`.
 - `backdrop: true` runs the city full window, behind the slide's own content,
@@ -440,10 +440,15 @@ call `attach(world)` and then `active(true)`.
   puts the viewer back, so overviews, print and thumbnails keep the in-slide
   copy. Outside a deck stage it does nothing, and `slide.backdrop` reports
   whether the city is in the layer. The starter's `#feature-city` slide uses it.
+- From the first interaction with the city (a pointer press, wheel or key on
+  it; Tab and modifier keys do not count), the slide hides its regular content:
+  the deck's stage behind a backdrop city, or the rest of the slide around an
+  embedded one. The city and the deck's bottom toolbar stay. Leaving the slide
+  restores the content, and `slide.playing` reports whether it is hidden.
 - While the crafting table is open, only the city and the table show: the
-  viewer hides its HUD, and the slide hides the deck's stage behind a backdrop
-  city, or the rest of the slide around an embedded one. Closing the table, or
-  leaving the slide, which closes it, restores them.
+  viewer hides its HUD, and the slide hides its content as above. Closing the
+  table brings back the HUD, and the content unless the city has been played;
+  leaving the slide, which closes it, restores both.
 - `inset: { top, bottom }`, or a function of the canvas's client rect that
   returns it, is the screen bands (CSS px) that your slide content covers.
   `fit()` frames the city between them; full screen ignores them.
