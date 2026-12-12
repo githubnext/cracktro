@@ -3,12 +3,14 @@
 
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
+const { definePlaylist, play: replayHistory } = require("./playlist.js");
 
 function slide(options) {
-  if (!options?.id || (options.data == null) === (options.world == null)) fail("slide requires id and either data or world");
+  if (!options?.id || [options.data, options.world, options.playlist].filter(v => v != null).length !== 1) fail("slide requires id and one of data, world or playlist");
+  if (options.playlist != null && typeof options.playlist !== "string" && typeof options.playlist !== "object") fail("slide playlist must be a playlist or the URL of a playlist JSON file");
   const { h } = ui();
   const el = h(options.embed ? "div" : "section", { class: options.embed ? "ccity-embed" : "slide ccity-slide", style: "position:relative;width:100%;height:100%;" });
-  let viewer = null;
+  let viewer = null, player = null, loading = null, failed = null, destroyed = false;
   // backdrop: while the slide is active the city moves to a fixed, window-sized layer just before the deck's stage
   // (above its animated background), so it fills the window behind the slide's own content. The stage and slide let
   // pointer events through to it, and leaving puts it back, so overviews, print and thumbnails keep the in-slide copy.
@@ -54,21 +56,49 @@ function slide(options) {
     playing = true; conceal();
   };
   for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, play, { capture: true, passive: true });
+  const mount = data => {
+    viewer = view(el, data, { ...options, playlist: undefined, replay: undefined, screen: false, label: options.title,
+      onEditor: open => { crafting(open); options.onEditor?.(open); } });
+    if (options.screen) viewer.fullscreen(true);
+  };
+  // playlist: a history playlist (playlist.js), or the URL of its JSON file fetched on the first enter, replayed while
+  // the slide is active. options.replay passes play() options (interval, loop, autoplay, onFrame).
+  const replay = list => {
+    mount(list.state(options.replay?.position ?? 0));
+    player = replayHistory(viewer, list, { ...options.replay, autoplay: false });
+    if (options.replay?.autoplay !== false) player.play();
+  };
+  const load = () => {
+    if (typeof options.playlist !== "string") return replay(definePlaylist(options.playlist));
+    loading ||= fetch(new URL(options.playlist, el.ownerDocument.baseURI).href)
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error(`${options.playlist}: HTTP ${res.status}`))))
+      .then(definePlaylist)
+      .then(list => { if (!viewer && !destroyed) { replay(list); if (!active) { player.pause(); viewer.cancel(); } } })
+      .catch(e => {
+        failed = e;
+        el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, `City history unavailable: ${e.message}`));
+      });
+  };
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
+    get player() { return player; },
+    get loading() { return loading; },
+    get error() { return failed; },
     get backdrop() { return !!layer; },
     get playing() { return playing; },
     enter() {
       active = true;
       const moved = toBackdrop();
-      if (viewer) { viewer.resume(); if (moved) viewer.fit(); }
-      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title,
-        onEditor: open => { crafting(open); options.onEditor?.(open); } });
-      if (options.screen) viewer.fullscreen(true);
+      if (viewer) {
+        viewer.resume(); if (moved) viewer.fit();
+        if (options.screen) viewer.fullscreen(true);
+        if (player && options.replay?.autoplay !== false) player.play();
+      } else if (options.playlist != null) load();
+      else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { viewer?.destroy(); viewer = null; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 
