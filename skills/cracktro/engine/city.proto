@@ -12,7 +12,8 @@ service City {
   // missing row or a rev precondition does not hold, INVALID_ARGUMENT when the ops or resulting state are invalid.
   rpc Transact(TransactRequest) returns (TransactResponse);
   // A full Delta first, then a Delta whenever rows, NPCs, events or this client's ack change. Credit-based flow
-  // control: the server sends at most 4 unacknowledged deltas and coalesces the rest into the next one.
+  // control: the server sends at most 4 unacknowledged deltas and coalesces the rest into the next one. Fails with
+  // ALREADY_EXISTS while another client with the same client_id is watching.
   rpc Watch(WatchRequest) returns (stream Delta);
 }
 
