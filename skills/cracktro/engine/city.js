@@ -920,6 +920,9 @@ const CSS = `
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
+.ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
+.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
+.ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}
 @media(max-width:640px){.ccity-head{max-width:100%}.ccity-bar{max-width:100%}.ccity-hud{flex-direction:column}.ccity-legend{display:none}}
 @media(prefers-reduced-motion:reduce){.ccity *{transition:none!important}}
@@ -984,16 +987,40 @@ function slide(options) {
   const { h } = ui();
   const el = h(options.embed ? "div" : "section", { class: options.embed ? "ccity-embed" : "slide ccity-slide", style: "position:relative;width:100%;height:100%;" });
   let viewer = null;
+  // backdrop: while the slide is active the city moves to a fixed, window-sized layer just before the deck's stage
+  // (above its animated background), so it fills the window behind the slide's own content. The stage and slide let
+  // pointer events through to it, and leaving puts it back, so overviews, print and thumbnails keep the in-slide copy.
+  let layer = null, mark = null, held = [];
+  const toBackdrop = () => {
+    const stage = options.backdrop && !layer ? el.closest(".stage") : null;
+    if (!stage) return false;
+    layer = h("div", { class: `ccity-screen${stage.classList.contains("cracktro-stage-only") ? " cracktro-stage-only" : ""}`, "data-city": options.id });
+    mark = h("div", { "aria-hidden": "true", "data-cracktro-city-screen": "", style: el.style.cssText });
+    el.before(mark);
+    layer.appendChild(el);
+    stage.before(layer);
+    held = [stage, mark.closest(".slide")].filter(Boolean).map(n => [n, n.style.pointerEvents]);
+    for (const [n] of held) n.style.pointerEvents = "none";
+    return true;
+  };
+  const fromBackdrop = () => {
+    if (!layer) return;
+    mark.replaceWith(el); layer.remove();
+    for (const [n, pe] of held) n.style.pointerEvents = pe;
+    layer = mark = null; held = [];
+  };
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
+    get backdrop() { return !!layer; },
     enter() {
-      if (viewer) viewer.resume();
+      const moved = toBackdrop();
+      if (viewer) { viewer.resume(); if (moved) viewer.fit(); }
       else viewer = view(el, typeof options.data === "function" ? options.data() : options.data, { ...options, screen: false, label: options.title });
       if (options.screen) viewer.fullscreen(true);
     },
-    leave() { viewer?.fullscreen(false); viewer?.cancel(); },
-    destroy() { viewer?.destroy(); viewer = null; },
+    leave() { viewer?.fullscreen(false); viewer?.cancel(); fromBackdrop(); },
+    destroy() { viewer?.destroy(); viewer = null; fromBackdrop(); },
   };
 }
 
@@ -1271,6 +1298,14 @@ function view(container, input, options = {}) {
     const { minBx, maxBx, minBz, maxBz } = plan.bounds;
     return { x0: PITCH * minBx - 1.5, x1: PITCH * maxBx + 1.5, z0: PITCH * minBz - 1.5, z1: PITCH * maxBz + 1.5 };
   }
+  function insets() {
+    if (overlay) return { top: 0, bottom: 0 };
+    const raw = typeof options.inset === "function" ? options.inset(canvas.getBoundingClientRect()) : options.inset;
+    const px = v => Math.max(0, Number(v) || 0), out = { top: px(raw?.top), bottom: px(raw?.bottom) };
+    // Never let the bands leave less than a third of the view.
+    const spare = Math.max(0, out.top + out.bottom - height * 2 / 3);
+    return spare ? { top: out.top * (1 - spare / (out.top + out.bottom)), bottom: out.bottom * (1 - spare / (out.top + out.bottom)) } : out;
+  }
   function fitCamera(yaw = camera.yaw) {
     // Frame the built-up lots (plus a street of margin), not the parkland around them.
     let e = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
@@ -1282,8 +1317,10 @@ function view(container, input, options = {}) {
     for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, 2.5]) {
       const p = project(b, x, y, z); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
-    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (height * 0.78) / (y1 - y0 || 1)), 6, 160);
-    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - height * 0.03);
+    // inset: screen bands (CSS px) that the slide's own content covers, such as a title over a backdrop city.
+    const { top, bottom } = insets(), room = Math.max(1, height - top - bottom);
+    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (room * 0.78) / (y1 - y0 || 1)), 6, 160);
+    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - room * 0.03 + height / 2 - (top + room / 2));
     const target = { x: g.x, z: g.z, k, yaw };
     Object.assign(camera, saved);
     return target;
@@ -1791,7 +1828,8 @@ function view(container, input, options = {}) {
   button("+", "Zoom in (+)", () => zoom(1.4));
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
-  const fullButton = button("Full screen", "Toggle full screen (F)", () => fullscreen(!overlay));
+  const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
+  fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -1817,7 +1855,8 @@ function view(container, input, options = {}) {
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null;
     }
-    fullButton.textContent = overlay ? "Exit full screen" : "Full screen";
+    const hint = overlay ? "Exit full screen (F or Escape)" : "Full screen (F)";
+    fullButton.title = hint; fullButton.setAttribute("aria-label", hint);
     fullButton.setAttribute("aria-pressed", String(!!overlay)); resize(); return !!overlay;
   }
   on(host, "keydown", e => {
