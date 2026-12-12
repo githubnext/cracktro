@@ -323,7 +323,7 @@ or CracktroCity.slide({ playlist }). Run it from the root of a full clone.
   --source git|github   git: first-parent merges (default, offline); github: issues and pull requests via gh
                         (github also adds your Copilot agent tasks on the repository, from gh agent-task list, when signed in)
   --repo owner/name     GitHub repository for links and --source github (default: resolved from the checkout)
-  --host URL            GitHub host for links (default https://github.com); --no-links turns links off
+  --host URL            GitHub host for links (default https://$GH_HOST or https://github.com); --no-links turns links off
   --dir PATH            Git checkout to read (default: the current directory)
   --rev REF             Git revision for --source git (default HEAD)
   --limit N             Commits, or pull requests and issues each, to read (default 500)
@@ -367,8 +367,9 @@ export function main(argv = process.argv.slice(2), { log = s => process.stderr.w
   const read = values.source === "github"
     ? readGitHub({ repo, limit, maintainers })
     : readGit({ dir, rev: values.rev, limit, maintainers, commits: values.commits });
+  const host = values.host ?? (process.env.GH_HOST ? `https://${process.env.GH_HOST}` : undefined);
   const playlist = compile(read.events, {
-    repo, name: repo || basename(dir), host: values["no-links"] ? false : values.host, branch: read.branch,
+    repo, name: repo || basename(dir), host: values["no-links"] ? false : host, branch: read.branch,
     since: values.since, until: values.until, bucket: values.bucket, frames: int("frames", 1, MAX_FRAMES), keep: int("keep", 1, 1000),
     source: { kind: values.source, ...(read.sha ? { rev: read.sha } : {}), limit, ...(values.since ? { since: values.since } : {}), ...(values.until ? { until: values.until } : {}) },
   });

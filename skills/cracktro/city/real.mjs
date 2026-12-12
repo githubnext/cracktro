@@ -246,12 +246,12 @@ const workflowUrl = (base, path) => `${base}/actions/workflows/${encodeURICompon
 
 /**
  * Turns one poll of gh results ({ repo: { nameWithOwner, url, defaultBranchRef }, login, issues, pulls, runs, workflows,
- * triggers: { [workflow id]: trigger names or null } }) into city data (see city.md, Data). Every building links to its github.com page. Logins never reach the data: you
+ * triggers: { [workflow id]: trigger names or null } }) into city data (see city.md, Data). Every building links to its GitHub page. Logins never reach the data: you
  * (the gh user) are Mona, Copilot is the copilot engine and everyone else is Ducky. Also returns the lookup tables
  * writes need: issue and pull request numbers, and which workflow each run or agent factory dispatches.
  */
-export function toCityData(raw, { limits = LIMITS } = {}) {
-  const repo = raw.repo?.nameWithOwner || "", base = raw.repo?.url || `https://github.com/${repo}`;
+export function toCityData(raw, { limits = LIMITS, host: web = "https://github.com" } = {}) {
+  const repo = raw.repo?.nameWithOwner || "", base = raw.repo?.url || `${web}/${repo}`;
   const host = new URL(base).origin, branch = raw.repo?.defaultBranchRef?.name || "main", me = raw.login || "";
   const issues = (raw.issues || []).slice(0, limits.issues), pulls = (raw.pulls || []).slice(0, limits.pulls);
   const issueIds = new Set(issues.map(i => `issue-${i.number}`));
@@ -492,7 +492,8 @@ export function checkWrite({ mode, room, repo, snapshot, steps }) {
  * poll(), source(id), act(action), start(), close(), handle(req, res) }. Polling pauses while no client asked for state in the
  * last few intervals.
  */
-export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), compile = ghAwCompiler(), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
+export function createRealCity({ mode = "read", repo, env = process.env, host = `https://${env.GH_HOST || "github.com"}`,
+  run: runGh = ghRunner({ env }), compile = ghAwCompiler({ env }), interval = 30000, room = () => false, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
   if (!MODES.includes(mode)) throw new Error(`city mode must be ${MODES.join(" or ")}`);
   if (typeof repo !== "string" || !REPO.test(repo)) throw new Error("--city-repo must look like owner/name");
   if (!(Number.isFinite(interval) && interval >= 1000)) throw new Error("city poll interval must be at least 1000 ms");
@@ -543,7 +544,7 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), c
     if (inflight) debug.poll("poll already running; joining it");
     const t0 = now();
     return (inflight ||= (debug.poll("poll %s", repo), fetchAll()).then(raw => {
-      const out = toCityData(raw), text = JSON.stringify([out.data, labelsIn(raw.labels)]);
+      const out = toCityData(raw, { host }), text = JSON.stringify([out.data, labelsIn(raw.labels)]);
       if (text !== body) { body = text; version++; }
       const me = (login || "").toLowerCase();
       snapshot = { data: out.data, dispatch: out.dispatch, branch: out.branch, labels: labelsIn(raw.labels),
@@ -576,7 +577,7 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), c
     debug.act("read %s for %s: %d bytes, blob %s, head %s", target.source, id, content.length, file.sha.slice(0, 7), head.object.sha.slice(0, 7));
     return { id, kind: id.startsWith("agent-") ? "agent" : "run", path: target.source, sha: file.sha, head: head.object.sha, branch, content };
   }
-  const state = () => ({ mode, repo, url: snapshot?.data ? `${snapshot.data.host}/${repo}` : `https://github.com/${repo}`, version, updated, interval, error,
+  const state = () => ({ mode, repo, url: `${snapshot?.data.host || host}/${repo}`, version, updated, interval, error,
     labels: snapshot?.labels ?? [], data: snapshot?.data ?? null });
   // Writes run one at a time, each followed by a fresh poll so the city shows the result at once.
   const roomRunning = () => { const on = room(); invariant(typeof on === "boolean", "room() must say true or false"); return on; };

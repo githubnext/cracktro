@@ -1188,7 +1188,13 @@ node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
 - `--city-read` follows the repository read only. `--city-write` implies
   read. The repository is the current checkout's GitHub repository (see
   `refresh/repo.mjs`), or `--city-repo owner/name`. `gh` must be installed and
-  signed in, and writes run as that account.
+  signed in, and writes run as that account. For GitHub Enterprise, sign in
+  with `gh auth login --hostname git.example.org` and export `GH_HOST=git.example.org`
+  before running the preview or history miner. At startup the preview server
+  reads `GH_HOST`, falling back to `GITHUB_SERVER_URL` (for example
+  `https://git.example.org` in Actions), for both `gh` and the deck's City
+  picker. Restart the server to change hosts. History's `--host URL` overrides
+  links only.
 - `--city-interval <seconds>` (5 to 3600, default 30) sets how often the server
   polls: issues and pull requests (the newest 50 and 40), Actions runs, workflows
   and labels. It also reads the triggers (`on:`) of each shown Actions run's
@@ -1223,7 +1229,7 @@ The mapping follows the [data](#data) model, and logins never reach the page:
   workflows (gh-aw `.lock.yml` files) are agent factories. The default branch's
   newest runs set the town hall.
 - Every issue, pull request, run, agent factory and the branch link to their
-  real github.com page (`O`, or the toolbar's GitHub link). The live chip in
+  real GitHub page (`O`, or the toolbar's GitHub link). The live chip in
   the title shows the mode and the local time of the last poll.
 - Nothing is simulated: workflows never fire and assigned issues summon no
   coding agent. Building on lots is off. People still walk.
@@ -1371,7 +1377,7 @@ city. It offers:
   (`synthetic/empty`) with only the town hall, Mona and Ducky. File issues and
   build on lots to grow it.
 - **Open `<name>`**, when the slide also has `data`: that synthetic repository.
-- **Public GitHub repository**: an `owner/name` (or a github.com URL), read
+- **Public GitHub repository**: an `owner/name` (or a URL on the configured host), read
   anonymously and read only from the GitHub REST API, with no token and no
   cookies. Suggested repositories show as buttons.
 - **Saved**: every city this browser has saved, with `×` to forget one.
@@ -1404,7 +1410,16 @@ is private shows "Could not open" on the picker.
 **Switch repository**, at the start of the camera toolbar, saves the city and
 goes back to the picker.
 
-Options, as `picker: { empty, repos, database, indexedDB, fetch, interval }`:
+For GitHub Enterprise Server, use `picker: { host: "https://git.example.org" }`.
+City reads `/api/v3` on that host. For Enterprise Cloud with data residency,
+`host: "https://octo.ghe.com"` selects `https://api.octo.ghe.com`. The default
+is the preview server's detected host or GitHub.com. An explicit `host` wins.
+Set `api` to override the REST base URL, including any path prefix.
+The picker accepts URLs only for the selected host and separates its default
+database by deployment and endpoint. Anonymous access and cross-origin reads
+must be allowed; for private repositories use [for real mode](#for-real-mode).
+
+Options, as `picker: { empty, repos, host, api, database, indexedDB, fetch, interval }`:
 `empty` names the empty repository (default `synthetic/empty`), `repos` the
 suggested public repositories, `interval` the poll interval in ms,
 `database` the IndexedDB database (default `CracktroCity.dbName()`), and
@@ -1415,7 +1430,7 @@ most, not `world`, `playlist` or `live`.
   or `null` while the picker shows. `slide.pick({ kind, repo, sample })` opens
   a choice as if picked (`sample: true` starts a synthetic city from `data`),
   and `slide.save()` writes the open city now.
-- `CracktroCity.publicRepo(name, { fetch, store, interval })` returns the
+- `CracktroCity.publicRepo(name, { host, api, fetch, store, interval })` returns the
   read-only client, `CracktroCity.openSaved(repo, { database })` a
   repository's saved store in the deployment's database (`get`, `put`,
   `delete`, `clear`, `close`), and `CracktroCity.listSaved({ database })` the

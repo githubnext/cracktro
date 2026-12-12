@@ -66,6 +66,15 @@ function fakeGh(raw = fixture()) {
   return { run, calls, writes: () => calls.filter(c => !((c[0] === "api" && !c[1].startsWith("--method=")) || c[0] === "repo" || c[1] === "list" || c[1] === "view")) };
 }
 
+test("live links use GH_HOST before polling and when gh omits the repository URL", async () => {
+  const raw = fixture();
+  delete raw.repo.url;
+  const city = createRealCity({ repo: REPO, run: fakeGh(raw).run, env: { GH_HOST: "git.example.org" } });
+  assert.equal(city.state().url, `https://git.example.org/${REPO}`);
+  await city.poll();
+  assert.equal(city.state().data.branch.url, `https://git.example.org/${REPO}/tree/main`);
+});
+
 test("toCityData maps GitHub state to valid city data that links every building to github.com", () => {
   const { data, dispatch, branch } = toCityData(fixture());
   const model = C.normalize(data);
