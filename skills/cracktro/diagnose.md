@@ -30,6 +30,7 @@ $D explain my-slide@1.1 'text=Moving badge'
 $D diff my-slide@1.0 my-slide@1          # appeared / disappeared / moved / broke
 $D describe my-slide                     # per sub-step text changes and step announcements
 $D shoot my-slide@1+300 --out /tmp/s.png # pixels at exactly that position
+$D city town@1 screenshot --out /tmp/town.png # city map and labels only
 ```
 
 Point the CLI at a preview URL from `serve.mjs` (SKILL.md, Preview loop). It
@@ -89,6 +90,7 @@ small. The full DOM and full computed styles are never dumped.
 | `describe [slide...]` | Per slide: each step's announcement, per sub-step `shown`/`hidden` text, and `undescribed-change` findings. |
 | `shoot <address>` | Writes a PNG of `.stage` at that position. |
 | `city [address] [query] [ref] [key=value...]` | Read a [repository city](city.md#debugging)'s game state. Without a query: one summary per city on the slide (game, seed, time, entity and NPC counts, script errors, vital signs, selection, camera). With a query (`state`, `npcs`, `npc`, `entities`, `entity`, `events`, `errors`, `economy`), its result, filtered by `kind=`, `state=`, `script=`, `type=`, `match=` and `city=`. Exits `1` when a city reports script errors. |
+| `city <address> screenshot [city=<id>]` | Save the map and labels as a PNG (`--out`, default `<address>.png`). Returns `file`, `city`, `time` and `frame` instead of the browser query's PNG `dataUrl`. |
 
 Options: `--filter <regex>`, `--limit <n>` (default 40), `--all`,
 `--samples <n>` (extra samples between boundaries, default 1; `--limit` also caps `city` query items), `--errors`,

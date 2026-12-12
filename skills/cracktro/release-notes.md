@@ -26,6 +26,47 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Room polls become activities: live quizzes, votes and a leaderboard
+
+**What broke and who is affected:** the live room's poll API is gone. Decks or
+integrations that send `CracktroRoom.command({ op: "poll", poll })` or
+`{ op: "open" | "close" | "clear", id }`, read `CracktroRoom.state().poll`, or
+post to the participant endpoint `/api/vote` stop working: the server answers
+400 for the old ops and 404 for `/api/vote`. Search a consuming repository for
+`op: "poll"`, `"open"`, `"close"`, `"clear"`, `.poll` and `/api/vote`. Decks that
+only show the presence pill and join dialog are unaffected.
+
+**How to migrate:** prefer the slides in `engine/quiz.js` (`room.md`, "Live
+quizzes"), which register and drive their activity for you. Add `quiz.js` after
+`room.js` (rerun `scaffold.mjs`, which adds it when a deck uses
+`CracktroQuiz`):
+
+```js
+// before
+CracktroRoom.command({ op: "poll", poll: { id: "q1", question, kind: "choice", choices, correct: 2, seconds: 20 } });
+CracktroRoom.command({ op: "open", id: "q1" });
+// after: a slide
+CracktroQuiz.slide({ id: "q1", question, answers: choices, correct: 2, seconds: 20 });
+// or by hand
+CracktroRoom.activity({ type: "quiz", id: "q1", question, answers: choices, correct: 2, seconds: 20 });
+CracktroRoom.act("q1", "start");
+```
+
+`kind: "yesno"` becomes `{ type: "vote", answers: ["Yes", "No"] }` (or a quiz
+with two answers). `open` becomes `start`, `close` becomes `lock` (or `reveal`),
+and `clear` becomes `{ op: "activity", activity: null }`. Read
+`state().activity` instead of `state().poll`; `correct` and `counts` are there,
+and `actions` lists the commands valid now. Phones post
+`/api/input { activity, round, choice }`. Timed questions now run their last 5
+displayed seconds at half speed (a 20 s question closes 25 s after Start); pass
+`slow: false` for the old steady timer. Quiz scores are now
+`round(500 + 500 × shownLeft / seconds)` per correct answer.
+
+**How to verify:** run `node --test skills/cracktro/room/activity.test.mjs`
+and open the deck with `serve.mjs --room`: the quiz slide shows Start in the
+presenter window's toolbar, and a phone that joins sees the question after
+Start.
+
 ### City Ctrl-click opens item details
 
 Ctrl-click on a City map item on Windows or Linux (Command-click on macOS) now opens an in-game

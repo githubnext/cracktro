@@ -6409,6 +6409,7 @@
       readingPaused = 0,
       readingNeedsEnter = false,
       pdfBusy = false, // a PDF export is stepping through slides (see share): the background snaps, peers stay put
+      restoring = false, // a capture or recording is putting the presenter's slide back: cracktro:slide is live again
       /** @type {{ stop: boolean, wake?: () => void } | null} */
       vidRun = null, // a video recording is playing the slides (see share): peers stay put
       /** @type {{ file: File, url: string } | null} */
@@ -6563,7 +6564,8 @@
       if (voiceOn) voiceEnter();
       kioskArm();
       syncShow(n);
-      window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "" } }));
+      // exporting: a PDF, capture or video is stepping through slides, which listeners such as the live room ignore
+      window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "", total: slides.length, exporting: !restoring && Boolean(pdfBusy || capBusy || vidRun) } }));
       if (cur === n) trackSlideProgress(n);
     }
     function trackSlideProgress(n) {
@@ -9523,7 +9525,12 @@
         pdfStill = false;
         if (pdfBusy) {
           pdfBusy = false;
-          if (back >= 0) show(back, true);
+          restoring = true;
+          try {
+            if (back >= 0) show(back, true);
+          } finally {
+            restoring = false;
+          }
         }
         if (loud) applySound(true);
         capBusy = false;
@@ -9921,7 +9928,12 @@
         if (moved) {
           ret = keepRet;
           if (view !== keepView) setView(keepView, true);
-          if (back >= 0) show(back, true);
+          restoring = true;
+          try {
+            if (back >= 0) show(back, true);
+          } finally {
+            restoring = false;
+          }
         }
         if (vidRun === run) vidRun = null;
         shrVidBtn.disabled = false;
@@ -11145,7 +11157,7 @@
       }));
       modelContext.waitForToolsUntil?.(register(tools));
       // Repository city game tools (engine/city.js, often loaded on demand by a city slide): read-only game state.
-      /** @returns {{ diagnostics(): unknown, query(city: string | null, query: Record<string, unknown>): unknown }} */
+      /** @returns {{ queries: readonly string[], diagnostics(): unknown, query(city: string | null, query: Record<string, unknown>): unknown }} */
       const city = () => {
         const C = /** @type {any} */ (window).CracktroCity;
         if (typeof C?.query !== "function") throw new Error("This Cracktro deck has not loaded a repository city.");
@@ -11165,9 +11177,9 @@
           },
           {
             name: "cracktro_city_query",
-            description: "Read a live repository city game's state for debugging: state, npcs, npc (ref = person id), entities (filter by kind and state), entity (ref = id or GitHub reference such as #12), events (recent world events, newest first; filter by type), errors (script and system errors) or economy. Never changes the game.",
+            description: "Read a live repository city game's state for debugging: state, npcs, npc (ref = person id), entities (filter by kind and state), entity (ref = id or GitHub reference such as #12), events (recent world events, newest first; filter by type), errors (script and system errors), economy or screenshot (map and labels as a PNG dataUrl). Never changes the game.",
             inputSchema: schema({
-              what: { type: "string", enum: ["state", "npcs", "npc", "entities", "entity", "events", "errors", "economy"] },
+              what: { type: "string", enum: city().queries },
               city: { type: "string", description: "A city id from cracktro_city_state (its slide id). Omit when one city is live." },
               ref: { type: "string", description: "npc and entity only: a person or building id, or a GitHub reference." },
               kind: { type: "string", description: "entities only: issue, pull, run, agent, feature, dependency or hall." },

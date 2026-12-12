@@ -611,7 +611,7 @@ defs["./debug.js"] = function (module, exports, require) {
 const { summarize } = require("./model.js");
 
 const MAX_EVENTS = 200, MAX_LIMIT = 500, DEFAULT_LIMIT = 50, MAX_DEPTH = 4, MAX_TEXT = 200;
-const QUERIES = Object.freeze(["state", "npcs", "npc", "entities", "entity", "events", "errors", "economy"]);
+const QUERIES = Object.freeze(["state", "npcs", "npc", "entities", "entity", "events", "errors", "economy", "screenshot"]);
 const NPC_STATES = Object.freeze({ walking: n => n.walking, seated: n => !!n.seated, idle: n => !n.walking && !n.error, error: n => !!n.error });
 const cities = new Map();
 let serial = 0;
@@ -735,6 +735,11 @@ function query(id, q = {}) {
   const entry = cityOf(id), { world } = entry, model = world.model, limit = limitOf(q.limit);
   const page = list => ({ total: list.length, ...(list.length > limit && { more: list.length - limit }), items: list.slice(0, limit) });
   switch (what) {
+    case "screenshot": {
+      const dataUrl = entry.snapshot?.();
+      if (!dataUrl?.startsWith("data:image/png;base64,")) bad(`screenshot unavailable for city ${entry.id}`);
+      return { city: entry.id, time: r3(world.time), frame: world.frame, dataUrl };
+    }
     case "state":
       return { ...summary(entry), flows: model?.flows.length ?? 0, recentEvents: entry.events.length, economy: plain(world.economy?.() ?? null) };
     case "npcs":
@@ -8108,6 +8113,14 @@ function view(container, input, options = {}) {
     }
     if (!paused && active && !still) { const dt = Math.min(0.1, now - (lastTick || now)); simTime += dt; world.advance(dt); }
     lastTick = now;
+    draw(now, still);
+    tickTicker(now, still);
+    if (world.version !== seenVersion) sync();
+    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
+    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
+  }
+  // Snapshots redraw the WebGL buffer without advancing the world or scheduling another frame.
+  function draw(now, still) {
     if (!theme) theme = readTheme();
     if (staticDirty) { buildStatic(); if (gl) uploadStatic(); else staticDirty = false; }
     buildDynamic(simTime, still);
@@ -8143,10 +8156,6 @@ function view(container, input, options = {}) {
       triangles = (staticSolid.count + staticAlpha.count + dynSolid.count + dynAlpha.count + spriteCount) / 3;
     }
     drawLabels(b, still);
-    tickTicker(now, still);
-    if (world.version !== seenVersion) sync();
-    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
-    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
   // Room photos are transient and don't occupy slots in the fixed building and mascot atlas.
@@ -9172,7 +9181,7 @@ function view(container, input, options = {}) {
     stats: () => ({ entities: model.entities.length, people: model.people.length, flows: model.flows.length, blocks: plan.blocks.size, triangles: Math.round(triangles), renderer: gl ? "webgl" : "none" }),
     /** Renders now and returns a PNG data URL of the map, labels included. */
     snapshot() {
-      render();
+      if (!destroyed) draw(clock(), reducedMotion());
       const out = doc.createElement("canvas"); out.width = canvas.width; out.height = canvas.height;
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
@@ -9193,7 +9202,8 @@ function view(container, input, options = {}) {
   // CracktroCity.diagnostics() and query() (debug.js) read this viewer's game state; destroy() drops it. Tracked
   // last, so a viewer whose options throw never registers.
   const debugId = track({ id: options.id, slide: options.id ?? null, el: host, world, live: () => !!live,
-    active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera });
+    active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera,
+    snapshot: api.snapshot });
   schedule();
   return api;
 }

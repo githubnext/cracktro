@@ -1,7 +1,9 @@
 # Live room
 
-Audience members join from their phones and take part in yes/no votes, timed
-quizzes and [City simulations](city.md#through-the-live-room) while the presenter's deck reads the room live. Everything runs in
+Audience members join from their phones, follow the slides and take part in
+live quizzes, unscored votes, a cumulative leaderboard and
+[City simulations](city.md#through-the-live-room) while the presenter's deck
+reads the room live. Everything runs in
 Node.js from `serve.mjs`, with no dependencies and no external service.
 
 ## Run it
@@ -133,6 +135,7 @@ current slide while the dialog is open.
 | `on(fn)` | Calls `fn(state, status)` now and on every update; returns an unsubscribe function |
 | `command(body)` | Sends a presenter command and resolves to the new state |
 | `openJoin()`, `closeJoin()`, `joinOpen()` | Open, close or query the join dialog |
+| `activity(config)`, `act(id, action, round)` | Register an activity and make it current; run an operator command on it (see [Activities](#activities)) |
 | `pipe(channel, handlers)` | Own a pipe channel in this window; returns `{ send(to, frame), close() }` (see [Pipe](#pipe)) |
 
 The presenter view has this shape:
@@ -141,17 +144,189 @@ The presenter view has this shape:
 { version, max, count,
   join: { url, base, key, code, paused, qr: { size, path } },
   participants: [{ id, login, avatar, anonymous, score }],   // avatar: https://avatars.githubusercontent.com/<login>?s=96, null when anonymous
-  poll }                      // the current poll with its live counts, or null
+  slide,                      // { index, total, id, title } the audience window last showed, or null
+  leaders,                    // the top 10 cumulative scores: [{ id, login, avatar, anonymous, score, rank }]
+  activity }                  // the current activity (see Activities), or null
 ```
 
 Commands are idempotent, so both windows can send the same one:
 
 | `op` | Fields | Effect |
 |---|---|---|
-| `poll` | `poll: { id, question, kind, choices, correct, seconds, lock }` | Make this poll current (registering it once). `kind` is `yesno` or `choice` (2-6 choices); `correct` is a choice index for quizzes; `seconds` (1-3600) sets a timer |
-| `open` / `close` / `clear` | `id` | Open voting, close it, or stop showing the poll; ignored unless `id` is the current poll |
+| `activity` | `activity`, `id`, `action`, `round` | Register `activity` (a config with `type` and `id`) and make it current; then run `action` on activity `id` if it is current and `round` (when given) matches. Either part may come alone; `activity: null` clears the current activity. See [Activities](#activities) |
+| `slide` | `index`, `total`, `id`, `title` | The slide the audience window shows; engine/room.js sends it, and phones follow it |
 | `rotate` | | Issue a new join key and code, and resume typed codes if they were paused |
 | `kick` | `participant` | Remove a participant and issue a new join key and code, so the removed phone can't join again |
+
+## Live quizzes
+
+`engine/quiz.js` (`CracktroQuiz`, needs `room.js`) turns a question into a
+slide. Load it after `room.js`; `scaffold.mjs` adds both when a deck uses
+`CracktroQuiz`. The demo deck `room/examples/quiz/` has three quizzes, a vote
+and a leaderboard:
+
+```sh
+node <skill-dir>/serve.mjs --dir <skill-dir>/room/examples/quiz --serve <skill-dir> --port 0 --room
+```
+
+```js
+const Q = window.CracktroQuiz;
+Q.slide({ id: "q-infra", question: "What does the live room need besides Node.js?",
+  answers: ["A database", "Redis", "Nothing else", "Docker"], correct: 2, seconds: 20 });
+Q.vote({ id: "v-next", question: "Which agent will you try next?", answers: ["Claude Code", "Copilot", "Codex", "Pi"] });
+Q.leaderboard({ id: "leaders", title: "Leaderboard" });
+CracktroDeck.create({ sound: Q.synth({}, { volume: 0.8 }) });   // the quiz soundtrack; optional
+```
+
+| Option | Default | Notes |
+|---|---|---|
+| `id`, `question`, `answers` | | Slide and activity id; 1-280 characters; 2-4 answers for a quiz, 2-6 for a vote (strings or `{ text, name, color, shape, icon }`) |
+| `correct` | | Quiz only: the index of the right answer. Phones never see it before the reveal |
+| `seconds` | 20 (quiz), none (vote) | 5-600, or `null` for no timer |
+| `slow` | `{ seconds: 5, factor: 2 }` | The dramatic final seconds; `false` for a steady countdown |
+| `timer` | `"bar"` | `"bar"` (horizontal bar and big number), `"ring"`, `"digits"`, or `false` to hide it |
+| `identities` | Claude, Copilot, Codex, Pi | An array of `{ name, color, shape, icon }` in answer order, or `"letters"` for A-D |
+| `music` | `true` | `true` uses `sound.quiz` from `CracktroQuiz.synth` (else the built-in techno bed), `"techno"` forces the bed, `false` is silent |
+| `kicker`, `notes`, `group` | | The small label above the question; speaker notes; tour group |
+| `change` | `true` | Vote only: `false` makes a vote final like a quiz answer |
+
+**Answer identities.** Each answer has a name, an accent colour, a
+silhouette (`triangle`, `diamond`, `circle`, `square`, `star`, `hexagon`) and
+its text, so no answer depends on colour alone; screen readers read "Claude:
+Nothing else". The defaults are Claude (orange triangle), Copilot (purple
+diamond), Codex (white circle) and Pi (electric-green square); votes with five
+or six answers add a yellow star and a blue hexagon. They draw no logos: per
+[brand.md](brand.md), bundle official artwork only after checking its usage
+terms, then pass it as an `icon` file in the deck. Colours must be `#rrggbb`.
+
+**Running it.** In the projected window → drives the question: Start, then
+Reveal, then the next slide. The presenter window (press P) shows the
+[operator toolbar](#operator-toolbar) with every command, and a question
+always waits for Start. Without a room (Pages, PDF, a second viewer) the
+slide runs a local countdown and reveal with no scoring; ← resets it. While
+the room is reconnecting, → moves on instead of sending a command. The
+reading view lists the question, the answers, the correct answer and the
+scoring rule, and a PDF shows the revealed answer.
+
+**Music.** `CracktroQuiz.synth(def, { volume })` is `CracktroDeck.synth` plus
+`sound.quiz`, an original procedural Cracktro theme with seamless loops for
+the lobby, the question (tempo and layers rise with the countdown), the final
+seconds (a snare roll and the break timer's ticks), a pause, the reveal
+stinger and a celebration over the leaderboard. Every transition lands on the
+next sixteenth. It plays only in the audience window, never in the presenter
+window or on phones; it follows the deck's mute (M) and starts after the first
+key or click, as browsers require. Set the level with `sound.quiz.volume(v)`.
+Reduced motion stops the countdown pulse, the reveal animation and confetti.
+
+## Activities
+
+An activity is shared state the room server owns: a live quiz, an unscored
+vote or the leaderboard. The server keeps the timer, takes submissions, closes
+answers at the deadline and scores; deck windows and phones only render the
+state they receive and send inputs. Decks build them with
+`CracktroQuiz.slide`, `CracktroQuiz.vote` and `CracktroQuiz.leaderboard`
+(`engine/quiz.js`, see [Live quizzes](#live-quizzes)); the deck side
+sends commands with `CracktroRoom.activity(config)` and
+`CracktroRoom.act(id, action, round)`.
+
+### Lifecycle
+
+Quizzes and votes run `ready → open ⇄ paused → locked → revealed`, and a quiz
+can then show the `leaderboard`. A question waits in `ready` for an explicit
+**Start**. The leaderboard activity runs `ready → revealed`.
+
+| Command | Valid in | Effect |
+|---|---|---|
+| `start` | `ready` | Open answers and start the timer |
+| `pause` / `resume` | `open` / `paused` | Stop and restart the timer; no answers while paused |
+| `lock` | `open`, `paused` | Close answers and award points (quiz) |
+| `reveal` | `open`, `paused`, `locked` | Lock if needed, then show the correct answer and the distribution |
+| `leaderboard` | `revealed` (quiz) | Show the cumulative top 10 on phones |
+| `reset` | any but `ready` | Back to `ready`: drop every submission and take back the points this question awarded |
+
+Commands are idempotent. A command that does not fit the phase is a no-op, so
+two deck windows and double clicks are safe. A command for an activity that is
+not current, or with an older `round`, is ignored: every reset increments the
+`round`, so a command or answer sent before a reset can never land after it.
+Re-registering the same `id` keeps its state; a new config replaces it only
+while it is `ready`. The registry keeps the 200 most recent activities.
+
+An activity can name its slide (`slide`); phones then see it only while the
+audience window shows that slide, so a late reporter never leaks the next
+question. The server tracks the slide through the `slide` command, which the
+audience window sends on each `cracktro:slide` (not the presenter window, an
+embed or an export). Phones show "Slide n of N" and the slide title, and a
+late joiner or a reconnecting phone gets the current slide, activity, timer
+and its own answer in its first snapshot.
+
+### Timer
+
+A timed quiz sends its parameters once (`{ seconds, slow, factor, elapsed,
+running }`), never ticks: each screen counts down from the elapsed time in the
+snapshot it received. The dramatic final seconds are part of the shared
+function `shownLeft` (`room/activity.mjs`, copied verbatim into the phone
+page and `engine/quiz.js`): the last `slow` displayed seconds (default 5) each
+take `factor` real seconds (default 2). The server's deadline is the stretched
+real length, `(seconds - slow) + slow × factor`, so a 20-second question shows
+20 → 5 in 15 s, then 5 → 0 in 10 s, and closes 25 s after **Start** on the
+server clock, exactly when every screen reaches 0. `slow: false` disables the
+slowdown. Pausing stops the clock everywhere.
+
+### Scoring
+
+A correct quiz answer scores `round(500 + 500 × shownLeft / seconds)`: 500
+for being right plus up to 500 for speed, using the displayed time left when
+the answer reached the server. An untimed quiz gives 1000. Wrong or missing
+answers score 0. Points are awarded when answers lock, remembered per
+question and taken back by `reset`, so scores never double. The leaderboard
+ranks cumulative scores; ties share a rank. Votes never score.
+
+A quiz answer is final; a vote may change until it locks (`change: false`
+makes it final too). Sending the same answer again is a no-op.
+
+### What phones get
+
+Every update computes one shared projection for all phones (the question,
+answers, phase, timer, answered count) plus a small per-phone part (your
+answer, your points, your rank). Before the reveal it holds neither the
+correct answer nor the distribution, nor any slide ids. The presenter view
+holds everything, including `correct`, live `counts` and `actions`, the
+commands valid right now. Phones answer with `POST /api/input { activity,
+round, choice }`; only that phone's own view refreshes until the next shared
+change, which keeps a 500-phone burst of answers from fanning out 500 × 500
+updates. The answered count reaches phones at the next shared change and the
+presenter at once.
+
+### Operator toolbar
+
+The presenter window (the kiosk's private presenter view) shows a compact
+toolbar for the current activity with its status (`quiz open · 12/40
+answered`) and a button for each command the activity type declares; buttons
+the phase does not allow are disabled, and **Reset** needs a second click. The
+toolbar never shows on the projected audience window, in embeds, recordings,
+the reading view, print, or on phones, and the server checks the presenter
+token on every command anyway.
+
+### Adding an activity type
+
+Add an object to `ACTIVITIES` in `room/activity.mjs`, with its phone view in
+`room/phone/page.mjs`:
+
+```js
+{ type, commands,          // id, and every operator command (the toolbar shows these)
+  create(config),          // validate the deck's config; return the initial state (throw ActivityError)
+  actions(state),          // the commands valid now
+  command(state, action, ctx), input(state, who, data, ctx),   // true when the state changed
+  view(state, ctx),        // presenter projection (may be privileged)
+  shared(state, ctx),      // every phone's projection: never privileged
+  you(state, who, ctx),    // one phone's small private part
+  deadline(state, ctx), expire(state, ctx), reset(state, ctx) }
+```
+
+`ctx` is `{ now, participants, award(pid, points), leaders(), rank(pid) }`.
+Inputs are data only: an activity never runs code from a deck or a phone.
+Activities that need free-form messages, such as a multiplayer game, use the
+[Pipe](#pipe) instead and keep their rules in the deck's own files.
 
 ## Pipe
 
@@ -177,7 +352,7 @@ For custom clients, the HTTP API below remains available:
   token alone as the first text message, never in the URL. The server sends
   complete SSE blocks as text messages. Send writes as
   `<numeric id> <operation>\n<JSON body>` (`command` or `pipe` for presenters,
-  `vote` or `send` for participants). Replies are JSON `{ id, status, result }`,
+  `input` or `send` for participants). Replies are JSON `{ id, status, result }`,
   with `retry` in seconds when throttled; id `0` reports subscription errors.
 - For long polling, send `X-Room-Poll: new` with the authenticated events
   GET, then repeat the GET with the returned `X-Room-Poll` header value.
@@ -229,7 +404,7 @@ link.close();
 
 - **Two listeners.** The deck and the presenter API stay on the loopback
   preview server (`127.0.0.1`). Phones reach only the participant listener,
-  which serves the phone page and `/api/join`, `/api/vote`, `/api/leave` and
+  which serves the phone page and `/api/join`, `/api/input`, `/api/leave` and
   `/api/events`, never deck files.
 - **No file access.** The room server (`room/server.mjs` and its imports)
   never reads or writes files. The phone page is built into
@@ -289,10 +464,15 @@ link.close();
   - Behind `--room-url`, a tunnel reaches the server from loopback for every
     phone. Requests on the tunnel host from loopback therefore skip the
     per-address limit, and only the room-wide limit applies.
-  - Request bodies, header counts, stream counts and the poll history are
-    capped.
+  - Request bodies, header counts, stream counts, activity configs and the
+    activity registry are capped. Each participant's answers are rate
+    limited.
   - Unknown HTTP `Host` headers get 421; cross-origin POSTs are rejected.
     WebSocket upgrades also check the listener's allowed hosts and origins.
+- **Activities.** The server owns timers, submissions and scores. Phones
+  never get the correct answer, the distribution or other phones' answers
+  before the reveal, and an answer after the deadline, during a pause, for
+  an older round or for another activity is refused.
 - **Pipe.** The room only relays frames and never parses them. The owner sees
   each frame with the sender's authenticated participant id, so the receiving
   code must treat frames as untrusted participant input and act on that id,
@@ -307,9 +487,18 @@ link.close();
 ## Tests
 
 ```sh
-node --test skills/cracktro/room/room.test.mjs skills/cracktro/serve.test.mjs
-node --test skills/cracktro/room/room.browser.test.mjs   # needs Chrome or Chromium (CHROME_PATH)
+node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/activity.test.mjs skills/cracktro/serve.test.mjs
+node --test skills/cracktro/room/room.browser.test.mjs skills/cracktro/room/quiz.browser.test.mjs   # needs Chrome or Chromium (CHROME_PATH)
 ```
+
+`activity.test.mjs` drives the room on a fake clock over HTTP: the lifecycle
+and operator authorization, slide sync, the timer's stretched deadline,
+scoring and answer locking, reset and repeated commands, late joins and
+reconnection, what participants can see, and 500 participants answering at
+once. `quiz.browser.test.mjs` runs the quiz demo deck (`room/examples/quiz/`):
+the toolbar only in the presenter window, a phone at a mobile viewport with
+labelled answer buttons and no horizontal scrolling, the reveal on every
+screen, and, without a room, the local countdown, the reading view and print.
 
 The browser test serves `room/examples/` with `--room` and checks:
 

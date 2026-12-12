@@ -667,6 +667,14 @@ function view(container, input, options = {}) {
     }
     if (!paused && active && !still) { const dt = Math.min(0.1, now - (lastTick || now)); simTime += dt; world.advance(dt); }
     lastTick = now;
+    draw(now, still);
+    tickTicker(now, still);
+    if (world.version !== seenVersion) sync();
+    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
+    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
+  }
+  // Snapshots redraw the WebGL buffer without advancing the world or scheduling another frame.
+  function draw(now, still) {
     if (!theme) theme = readTheme();
     if (staticDirty) { buildStatic(); if (gl) uploadStatic(); else staticDirty = false; }
     buildDynamic(simTime, still);
@@ -702,10 +710,6 @@ function view(container, input, options = {}) {
       triangles = (staticSolid.count + staticAlpha.count + dynSolid.count + dynAlpha.count + spriteCount) / 3;
     }
     drawLabels(b, still);
-    tickTicker(now, still);
-    if (world.version !== seenVersion) sync();
-    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
-    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
   // Room photos are transient and don't occupy slots in the fixed building and mascot atlas.
@@ -1731,7 +1735,7 @@ function view(container, input, options = {}) {
     stats: () => ({ entities: model.entities.length, people: model.people.length, flows: model.flows.length, blocks: plan.blocks.size, triangles: Math.round(triangles), renderer: gl ? "webgl" : "none" }),
     /** Renders now and returns a PNG data URL of the map, labels included. */
     snapshot() {
-      render();
+      if (!destroyed) draw(clock(), reducedMotion());
       const out = doc.createElement("canvas"); out.width = canvas.width; out.height = canvas.height;
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
@@ -1752,7 +1756,8 @@ function view(container, input, options = {}) {
   // CracktroCity.diagnostics() and query() (debug.js) read this viewer's game state; destroy() drops it. Tracked
   // last, so a viewer whose options throw never registers.
   const debugId = track({ id: options.id, slide: options.id ?? null, el: host, world, live: () => !!live,
-    active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera });
+    active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera,
+    snapshot: api.snapshot });
   schedule();
   return api;
 }

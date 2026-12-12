@@ -201,7 +201,7 @@ test("the room server and everything it imports never touch the file system", as
       else assert.match(spec, /^node:(crypto|http|https|os)$/, `${url.pathname} imports ${spec}`);
     }
   }
-  assert.ok(seen.size >= 3, "server.mjs, qr.mjs and phone/page.mjs are checked");
+  assert.ok(seen.size >= 4, "server.mjs, activity.mjs, qr.mjs and phone/page.mjs are checked");
 
   const live = await startRoom({ host: "127.0.0.1", port: 0 });
   try {
@@ -211,7 +211,9 @@ test("the room server and everything it imports never touch the file system", as
     assert.match(await page.text(), /<script src="\/phone\.js"><\/script>/);
     const script = await (await fetch(`${base}/phone.js`)).text();
     assert.doesNotThrow(() => new Function(script), "the phone script parses");
-    assert.match(script, /^"use strict";\n\(function phone\(\)/);
+    // the shared countdown helper (room/activity.mjs) is inlined as source before the page's own function
+    assert.match(script, /^"use strict";\nconst shownLeft = function shownLeft\(/);
+    assert.match(script, /\n\(function phone\(\) \{/);
     assert.equal((await fetch(`${base}/phone.css`)).status, 200);
     assert.equal((await fetch(`${base}/server.mjs`)).status, 404);
   } finally {
@@ -328,11 +330,11 @@ for (const mode of ["WebSocket", "SSE", "long poll"]) {
       assert.deepEqual(await pipe(client), { ch: "city", data: [text] });
       if (mode === "WebSocket") {
         assert.equal((await phone.post("command", '{"op":"rotate"}')).status, 403);
-        const poll = { id: "test", question: "Ready?", choices: ["yes", "no"] };
-        assert.equal((await host.post("command", JSON.stringify({ op: "poll", poll }))).status, 200);
-        assert.equal((await host.post("command", JSON.stringify({ op: "open", id: poll.id }))).status, 200);
-        const vote = await phone.post("vote", JSON.stringify({ poll: poll.id, choice: 0 }));
-        assert.equal((await vote.json()).you.vote, 0);
+        const activity = { type: "vote", id: "test", question: "Ready?", answers: ["yes", "no"] };
+        assert.equal((await host.post("command", JSON.stringify({ op: "activity", activity }))).status, 200);
+        assert.equal((await host.post("command", JSON.stringify({ op: "activity", action: "start", id: activity.id }))).status, 200);
+        const vote = await phone.post("input", JSON.stringify({ activity: activity.id, choice: 0 }));
+        assert.equal((await vote.json()).you.answer, 0);
         assert.deepEqual(requests, [], "no HTTP stream or POST on a healthy socket");
       } else assert.equal(requests.filter(r => r === "POST").length, 2);
     } finally {
