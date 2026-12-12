@@ -29,6 +29,27 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     await evaluate(`demoViewer.pause(true); window.frames2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       Promise.all([...demoViewer.el.querySelectorAll("img.ccity-face")].map(i => i.decode().catch(() => {}))).then(frames2)`);
 
+    const budget = await evaluate(`(() => {
+      const box = document.createElement("div"); document.body.append(box);
+      let notify;
+      const live = { mode: "read", repo: "octo/live", data: { name: "octo/live" }, version: 1, labels: [],
+        act: async () => ({}), on(fn) { notify = fn; return () => {}; }, start() {}, stop() {} };
+      const v = CracktroCity.view(box, null, { live, renderer: "none", sound: false });
+      live.rateLimits = { rest: { remaining: 80, limit: 100, reset: 100 }, graphql: { remaining: 5, limit: 500, reset: 100, low: true } };
+      notify();
+      const out = { stats: v.el.querySelector(".ccity-stats").textContent, alert: v.el.querySelector(".ccity-budget").textContent,
+        points: v.world.rateLimits.graphql.remaining };
+      live.rateLimits.graphql = { remaining: 500, limit: 500, reset: 200, low: false };
+      notify();
+      out.recovered = v.el.querySelector(".ccity-budget").textContent;
+      v.destroy(); box.remove();
+      return out;
+    })()`);
+    assert.match(budget.stats, /80\/100REST.*5\/500GraphQL/);
+    assert.equal(budget.points, 5);
+    assert.match(budget.alert, /GraphQL low: polling slowed/);
+    assert.equal(budget.recovered, "");
+
     const initial = await evaluate(`({ stats: demoViewer.stats(), errors: window.errors,
       octicons: demoViewer.el.querySelectorAll(".ccity-stats svg.ccity-oct path").length,
       faces: [...demoViewer.el.querySelectorAll(".ccity-stats img.ccity-face")].filter(i => i.naturalWidth > 0).length })`);
