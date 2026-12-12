@@ -148,8 +148,11 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     // content, and the stage lets pointer events through; leaving puts it back in the slide.
     const backdrop = await evaluate(`(() => {
       const stage = document.createElement("div"), section = document.createElement("section"), box = document.createElement("div");
-      stage.className = "stage"; section.className = "slide"; box.style.cssText = "width:400px;height:300px";
-      section.append(box); stage.append(section); document.body.append(stage);
+      stage.className = "stage"; section.className = "slide active"; box.style.cssText = "width:400px;height:300px";
+      const title = document.createElement("h2"), button = document.createElement("button");
+      title.textContent = "Your repo is a city"; button.textContent = "Next";
+      section.append(title, box); stage.append(section); document.body.append(stage, button);
+      const visible = node => node.checkVisibility({ visibilityProperty: true });
       const s = CracktroCity.slide({ id: "bd", data: citySim.snapshot(), embed: true, backdrop: true, renderer: "none" });
       box.append(s.el); s.enter();
       const layer = s.el.parentElement, r = s.el.getBoundingClientRect();
@@ -159,7 +162,9 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const hud = () => getComputedStyle(s.el.querySelector(".ccity-hud")).visibility;
       const opened = s.viewer.editWorkflow("aw-docs");
       on.craft = { opened, stage: getComputedStyle(stage).visibility, hud: hud() };
+      on.title = [visible(title)];
       s.viewer.closeEditor();
+      on.title.push(visible(title));
       on.closed = { stage: getComputedStyle(stage).visibility, hud: hud() };
       // The first key, pointer or wheel on the city hides the slide's content for the rest of the visit; Tab does not.
       const canvas = s.el.querySelector("canvas.ccity-gl");
@@ -167,22 +172,26 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       on.tab = { playing: s.playing, stage: getComputedStyle(stage).visibility };
       s.el.querySelector(".ccity-bar").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       on.played = { playing: s.playing, stage: getComputedStyle(stage).visibility, bar: getComputedStyle(s.el.querySelector(".ccity-bar")).visibility };
+      on.title.push(visible(title));
+      button.focus(); on.toolbar = visible(button) && document.activeElement === button;
       s.viewer.editWorkflow("aw-docs"); s.viewer.closeEditor();
       on.still = getComputedStyle(stage).visibility;
       s.viewer.editWorkflow("aw-docs");
       s.leave();
+      on.title.push(visible(title));
       const off = { inSlide: box.contains(s.el), layers: document.querySelectorAll(".ccity-screen").length, pe: [stage.style.pointerEvents, section.style.pointerEvents],
         stage: stage.style.visibility, editing: s.viewer.editing(), playing: s.playing };
       s.enter(); off.again = getComputedStyle(stage).visibility;
       s.el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 10 }));
       off.wheel = getComputedStyle(stage).visibility;
       s.leave();
-      s.destroy(); stage.remove();
+      s.destroy(); stage.remove(); button.remove();
       return { on, off };
     })()`);
     assert.deepEqual(backdrop, {
       on: { layer: "ccity-screen", before: true, inSlide: false, w: true, h: true, pe: ["none", "none"], full: "none",
         craft: { opened: true, stage: "hidden", hud: "hidden" }, closed: { stage: "visible", hud: "visible" },
+        title: [false, true, false, true], toolbar: true,
         tab: { playing: false, stage: "visible" }, played: { playing: true, stage: "hidden", bar: "visible" }, still: "hidden" },
       off: { inSlide: true, layers: 0, pe: ["", ""], stage: "", editing: null, playing: false, again: "visible", wheel: "hidden" },
     });
@@ -190,11 +199,12 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     // An embedded city hides the rest of its slide on the first interaction, and the deck's dock outside the slide stays.
     const embedded = await evaluate(`(() => {
       const section = document.createElement("section"), header = document.createElement("h2"), box = document.createElement("div"), dock = document.createElement("nav");
-      section.className = "slide"; box.style.cssText = "width:400px;height:300px"; header.textContent = "City";
+      section.className = "slide active"; box.style.cssText = "width:400px;height:300px"; header.textContent = "City";
+      header.style.visibility = "visible";
       section.append(header, box); document.body.append(section, dock);
       const s = CracktroCity.slide({ id: "em", data: citySim.snapshot(), embed: true, renderer: "none" });
       box.append(s.el); s.enter();
-      const seen = () => [header.style.visibility || "visible", dock.style.visibility || "visible", s.el.style.visibility || "visible"];
+      const seen = () => [header, dock, s.el].map(node => getComputedStyle(node).visibility);
       const before = seen();
       s.el.querySelector("canvas.ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
       const after = seen();

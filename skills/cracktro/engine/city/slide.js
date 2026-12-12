@@ -59,15 +59,18 @@ function slide(options) {
   }
   function stopPlayers() { players?.close(); players = null; }
   const conceal = () => {
-    for (const [n, v] of hidden) n.style.visibility = v;
+    for (const n of hidden) n.classList.remove("ccity-concealed");
     hidden = [];
     if (!playing && !editing) return;
-    let nodes = [];
-    if (layer) nodes = [layer.nextElementSibling].filter(n => n?.classList.contains("stage"));
+    // Active slides and revealed steps explicitly set visibility: visible, overriding a hidden ancestor.
+    const doc = el.ownerDocument;
+    if (!doc.getElementById("cracktro-city-slide-css")) doc.head.appendChild(h("style", {
+      id: "cracktro-city-slide-css", textContent: ".ccity-concealed, .ccity-concealed * { visibility: hidden !important; }",
+    }));
+    if (layer) hidden = [layer.nextElementSibling].filter(n => n?.classList.contains("stage"));
     else for (let n = el, top = el.closest(".slide"); n && n !== top && top?.contains(n); n = n.parentElement)
-      nodes.push(...[...n.parentElement.children].filter(c => c !== n));
-    hidden = nodes.map(n => [n, n.style.visibility]);
-    for (const [n] of hidden) n.style.visibility = "hidden";
+      hidden.push(...[...n.parentElement.children].filter(c => c !== n));
+    for (const n of hidden) n.classList.add("ccity-concealed");
   };
   const crafting = open => { editing = !!open; conceal(); };
   const IDLE_KEYS = new Set(["Tab", "Shift", "Control", "Alt", "Meta"]);

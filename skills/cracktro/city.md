@@ -740,7 +740,8 @@ call `attach(world)` and then `active(true)`.
 - From the first interaction with the city (a pointer press, wheel or key on
   it; Tab and modifier keys do not count), the slide hides its regular content:
   the deck's stage behind a backdrop city, or the rest of the slide around an
-  embedded one. The city and the deck's bottom toolbar stay. Leaving the slide
+  embedded one. This includes titles and revealed steps that explicitly set
+  `visibility: visible`. The city and the deck's bottom toolbar stay. Leaving the slide
   restores the content, and `slide.playing` reports whether it is hidden.
 - While the crafting table is open, only the city and the table show: the
   viewer hides its HUD, and the slide hides its content as above. Closing the
