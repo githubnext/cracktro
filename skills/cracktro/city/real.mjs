@@ -512,6 +512,33 @@ export function createRealCity({ mode = "read", tasks = false, repo, env = proce
   const json = async args => JSON.parse(await run(args));
   let snapshot = null, version = 0, body = "", error = "", updated = "", timer = null, inflight = null, seen = now(), queue = Promise.resolve(), login = null;
   const triggerCache = new Map();
+  let rateLimits = null, throttleUntil = 0;
+
+  // gh's list commands hide response headers. One uncharged request covers both budgets.
+  async function checkLimits() {
+    const at = now();
+    let resources;
+    try {
+      ({ resources } = await json(["api", "rate_limit"]));
+    } catch (e) { debug.poll("rate limits unavailable: %s", e.message); }
+    const limits = {};
+    for (const [key, resource] of [["rest", "core"], ["graphql", "graphql"]]) {
+      const { limit, remaining, reset } = resources?.[resource] ?? {};
+      if (Number.isSafeInteger(limit) && limit > 0 && Number.isSafeInteger(remaining) && remaining >= 0 &&
+          Number.isSafeInteger(reset) && reset * 1000 > at) {
+        limits[key] = { limit, remaining, reset, low: remaining <= limit * 0.1 };
+      } else if (rateLimits?.[key]?.reset * 1000 > at) limits[key] = rateLimits[key];
+    }
+    const buckets = Object.values(limits);
+    rateLimits = buckets.length ? limits : null;
+    throttleUntil = 0;
+    for (const bucket of buckets) {
+      if (!bucket.low) continue;
+      const reset = bucket.reset * 1000;
+      throttleUntil = Math.max(throttleUntil, bucket.remaining ? Math.min(reset, at + interval * 4) : reset);
+    }
+    if (buckets.some(b => !b.remaining)) throw new Error("GitHub API budget exhausted; polling paused until reset");
+  }
 
   // The triggers of the workflows behind the city's Actions runs, each read once per TRIGGER_TTL. A workflow gh cannot
   // read keeps unknown triggers (the city's default, which can dispatch) until its next read; GitHub has the last word.
@@ -535,6 +562,7 @@ export function createRealCity({ mode = "read", tasks = false, repo, env = proce
   }
 
   async function fetchAll() {
+    await checkLimits();
     const R = `--repo=${repo}`;
     login ??= (await run(["api", "user", "--jq", ".login"])).trim();
     const [info, issues, pulls, runs, workflows, labels] = await Promise.all([
@@ -555,14 +583,18 @@ export function createRealCity({ mode = "read", tasks = false, repo, env = proce
   function poll() {
     if (!labs) return fetchSnapshot();
     if (!scheduled) {
-      scheduled = queue.then(fetchSnapshot).finally(() => { scheduled = null; });
+      scheduled = queue.then(() => fetchSnapshot()).finally(() => { scheduled = null; });
       queue = scheduled;
     }
     return scheduled;
   }
-  function fetchSnapshot() {
+  function fetchSnapshot(afterWrite = false) {
     if (inflight) debug.poll("poll already running; joining it");
     const t0 = now();
+    if (!inflight && t0 < throttleUntil && (!afterWrite || Object.values(rateLimits).some(b => !b.remaining))) {
+      debug.poll("low API budget; skipping poll until %s", new Date(throttleUntil).toISOString());
+      return Promise.resolve();
+    }
     return (inflight ||= (debug.poll("poll %s", repo), fetchAll()).then(raw => {
       const out = toCityData(raw, { host }), text = JSON.stringify([out.data, labelsIn(raw.labels)]);
       if (text !== body) { body = text; version++; }
@@ -604,7 +636,7 @@ export function createRealCity({ mode = "read", tasks = false, repo, env = proce
     if (JSON.stringify(next.tasks) !== JSON.stringify(projected?.tasks)) version++;
     projected = next;
   }
-  const state = () => ({ mode, repo, url: `${snapshot?.data.host || host}/${repo}`, version, updated, interval, error,
+  const state = () => ({ mode, repo, url: `${snapshot?.data.host || host}/${repo}`, version, updated, interval, error, rateLimits,
     labels: snapshot?.labels ?? [], data: snapshot?.data ?? null, ...projected });
   function task(action) {
     const job = queue.then(async () => {
@@ -612,7 +644,7 @@ export function createRealCity({ mode = "read", tasks = false, repo, env = proce
       if (!snapshot) throw fail(503, "Wait for City to load the repository");
       const result = await labs.act(action);
       projectTasks();
-      if (result.number) await fetchSnapshot();
+      if (result.number) await fetchSnapshot(true);
       return { ...result, state: state() };
     });
     queue = job.catch(e => debug.act("cloud task failed: %s", e.message));
@@ -647,7 +679,7 @@ export function createRealCity({ mode = "read", tasks = false, repo, env = proce
           out = await run(args);
         }
       } finally { await lock?.dispose?.(); }
-      await poll();
+      await fetchSnapshot(true);
       const url = /https:\/\/\S+/.exec(out)?.[0] || "";
       const created = /\/issues\/(\d+)/.exec(url)?.[1];
       const opened = /\/pull\/(\d+)/.exec(url)?.[1];

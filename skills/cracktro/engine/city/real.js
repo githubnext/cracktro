@@ -57,7 +57,7 @@ let token = root.document && root.location ? readToken() : null;
 /**
  * Connects to the serve process's for-real city. options: { token (default: the page's #city= token), fetch,
  * interval (ms between polls, default 5000), timer (setTimeout and clearTimeout), base (default: this page's origin) }.
- * Returns null without a token. The client: { mode ("read" or "write"), repo, url, data, updated, error, version,
+ * Returns null without a token. The client: { mode ("read" or "write"), repo, url, data, updated, error, version, rateLimits,
  * ready (a promise of the client once the first state or error arrived), labels, on(fn) (fn(client) on every new state; returns an unsubscribe), start(), stop(),
  * refresh(), source(id), act(action), confirmed, confirm() }. source(id) reads the workflow file behind an agent factory
  * or an Actions run ({ id, kind, path, sha, head, branch, content }) for the crafting tables. act() posts a write action
@@ -97,7 +97,8 @@ function live(options = {}) {
   const apply = next => {
     if (!next || typeof next !== "object") return;
     if (next.tasks && next.version < state.version) return;
-    const changed = next.version !== state.version || next.error !== state.error || next.updated !== state.updated;
+    const changed = next.version !== state.version || next.error !== state.error || next.updated !== state.updated ||
+      JSON.stringify(next.rateLimits) !== JSON.stringify(state.rateLimits);
     if (next.mode !== state.mode) log("server mode %s for %s", next.mode, next.repo);
     if (next.version !== state.version) log("version %d -> %d (updated %s)", state.version, next.version, next.updated);
     if (next.error && next.error !== state.error) log("GitHub error: %s", next.error);
@@ -121,6 +122,7 @@ function live(options = {}) {
     get repo() { return state.repo; },
     get url() { return state.url; },
     get data() { return state.data; },
+    get rateLimits() { return state.rateLimits ?? null; },
     get tasks() { return state.tasks; },
     get lots() { return state.lots; },
     async task(action) {

@@ -1392,6 +1392,15 @@ node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
   workflow file with `gh workflow view <id> --yaml`, at most once every 10
   minutes per workflow. It polls only while a browser asked for state in the last four
   intervals. The browser asks the server every 5 seconds.
+- Before each repository poll, `gh api rate_limit` checks REST (core requests)
+  and GraphQL (points). The live HUD shows remaining/limit for each available
+  budget, with its reset time on hover. At 10% or less in either, the HUD
+  warns and the server waits four intervals or until reset, whichever
+  comes first. At zero, even post-write refreshes pause until reset; the last
+  snapshot stays visible. The state API, live client and `viewer.world` expose
+  `rateLimits` with `rest` and `graphql` entries (`remaining`, `limit`, `reset`
+  in Unix seconds, `low`). Missing readings retain the last sample until its
+  reset; with neither available, `rateLimits` is `null`.
 - `serve.mjs` prints a `city:` URL. It is the preview URL with
   `#city=<token>`, like the room's presenter URL, so do not share it. Open it
   once. `engine/city/real.js` moves the token to the tab's `sessionStorage` and
