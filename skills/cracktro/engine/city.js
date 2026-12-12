@@ -8622,12 +8622,13 @@ function view(container, input, options = {}) {
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },
   };
-  // CracktroCity.diagnostics() and query() (debug.js) read this viewer's game state; destroy() drops it.
-  const debugId = track({ id: options.id, slide: options.id ?? null, el: host, world, live: () => !!live,
-    active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera });
   if (options.select != null) select(options.select);
   if (options.focus != null) focus(options.focus);
   if (options.screen) fullscreen(true);
+  // CracktroCity.diagnostics() and query() (debug.js) read this viewer's game state; destroy() drops it. Tracked
+  // last, so a viewer whose options throw never registers.
+  const debugId = track({ id: options.id, slide: options.id ?? null, el: host, world, live: () => !!live,
+    active: () => active, paused: () => paused, selected: () => selected, editing: () => editor?.id ?? null, camera: api.camera });
   schedule();
   return api;
 }
