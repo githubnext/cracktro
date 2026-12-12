@@ -6,9 +6,10 @@ import { ENGINE, optionalModules } from "../scaffold.mjs";
 const C = createRequire(import.meta.url)("../engine/city.js");
 const require = createRequire(import.meta.url);
 const { ARCHITECTURES, architectureOf } = require("../engine/city/architecture.js");
-const { STRUCTURES, EFFECTS } = require("../engine/city/render/buildings.js");
+const { STRUCTURES, EFFECTS, feederRoute } = require("../engine/city/render/buildings.js");
 const { buffer, STRIDE } = require("../engine/city/render/mesh.js");
 const { signOf } = require("../engine/city/render/atlas.js");
+const { heightOf } = require("../engine/city/layout.js");
 
 const state = (extra = {}) => ({
   name: "octo-org/hello-city",
@@ -54,7 +55,7 @@ test("normalize validates the state and keeps the town hall reserved", () => {
 
 test("summarize counts what the HUD shows", () => {
   assert.deepEqual(C.summarize(C.normalize(state())), {
-    openIssues: 2, closedIssues: 1, openPulls: 1, drafts: 1, merged: 1, running: 1, failing: 1, queued: 1, activeAgents: 1, agents: 2, people: 2, blocked: 1, features: 0,
+    openIssues: 2, closedIssues: 1, openPulls: 1, drafts: 1, merged: 1, running: 1, failing: 1, queued: 1, activeAgents: 1, agents: 2, people: 2, blocked: 1, features: 0, dependencies: 0, outdated: 0, alerts: 0,
   });
 });
 
@@ -158,6 +159,91 @@ test("the PR architecture library gives every identity a stable, bounded constru
   assert.equal(signatures.size, ids.length, "individual proportions and orientations distinguish PRs");
   assert.equal(STRUCTURES.hall, undefined, "the default branch has no building mesh");
   assert.equal(EFFECTS.hall, undefined, "the default branch has no flag or building effects");
+});
+
+const deps = () => C.normalize({
+  name: "octo-org/power",
+  dependencies: [
+    { id: "react", version: "18.2.0", latest: "18.2.0", ecosystem: "npm" },
+    { id: "lodash", version: "4.17.20", latest: "4.17.21", ecosystem: "npm" },
+    { id: "requests", version: "2.25.0", ecosystem: "pip" },
+    { id: "axios", version: "0.21.0", severity: "critical", number: 12, ecosystem: "npm" },
+    { id: "minimist", version: "1.2.5", severity: "low", ecosystem: "npm" },
+    { id: "pinned", version: "1.0.0", latest: "2.0.0", state: "healthy" },
+    { id: "cobra", ecosystem: "go" }, { id: "viper", ecosystem: "go" },
+  ],
+});
+
+test("dependencies are power towers: outdated ones break down, Dependabot alerts spark, lines string each ecosystem", () => {
+  const m = deps(), dep = id => m.byId.get(id);
+  assert.deepEqual(["react", "lodash", "requests", "axios", "minimist", "pinned"].map(id => dep(id).state), ["healthy", "outdated", "healthy", "alert", "alert", "healthy"]);
+  assert.deepEqual(["react", "lodash", "axios", "minimist"].map(id => dep(id).line), [{ prev: "", next: "lodash" }, { prev: "react", next: "axios" }, { prev: "lodash", next: "minimist" }, { prev: "axios", next: "" }]);
+  assert.deepEqual([dep("requests").line, dep("pinned").line], [{ prev: "", next: "" }, { prev: "", next: "" }], "a lone tower of its ecosystem has no lines");
+  const s = C.summarize(m);
+  assert.deepEqual([s.dependencies, s.outdated, s.alerts], [8, 1, 2]);
+  assert.equal(dep("axios").url, "https://github.com/octo-org/power/security/dependabot/12");
+  assert.equal(dep("axios").ref, "alert 12");
+  assert.equal(C.resolveRef(m, "https://github.com/octo-org/power/security/dependabot/12")?.id, "axios");
+  assert.throws(() => C.normalize({ dependencies: [{ id: "x", severity: "urgent" }] }), /dependency x severity/);
+  assert.throws(() => C.normalize({ dependencies: [{ id: "x", state: "broken" }] }), /dependency x state/);
+  const back = C.normalize(C.toState(m));
+  assert.deepEqual(back.entities.filter(e => e.kind === "dependency").map(e => [e.id, e.state, e.version, e.latest, e.severity, e.line.next]),
+    m.entities.filter(e => e.kind === "dependency").map(e => [e.id, e.state, e.version, e.latest, e.severity, e.line.next]));
+  const p = C.layout(m);
+  for (const e of m.entities.filter(e => e.kind === "dependency")) {
+    const lot = p.lots.get(e.id);
+    assert.equal(p.blocks.get(`${lot.bx},${lot.bz}`).kind, "dependency");
+    assert.ok(lot.z > 0, `${e.id} stands in the dependency district south of the hall`);
+  }
+});
+
+test("power towers fit their lot, sag when outdated and throw more sparks the more severe their alert", () => {
+  const m = deps(), p = C.layout(m), T = new Proxy({}, { get: () => [0.4, 0.5, 0.6] });
+  const draw = (id, time = 1.3, still = false, lotOf = k => p.lots.get(k)) => {
+    const e = m.byId.get(id), lot = lotOf(id), solid = buffer(), lines = buffer(), alpha = buffer();
+    const ctx = { T, solid, lines, alpha, c: (rgb, a = 1, glow = 0) => [...rgb, a, glow], lotOf, entityOf: k => m.byId.get(k), time, still, pulse: 1 };
+    STRUCTURES.dependency(ctx, e, lot, -1000);
+    const tower = solid.view().slice(), wires = lines.view().slice();
+    solid.reset();
+    EFFECTS.dependency(ctx, e, lot, -1000);
+    return { e, lot, tower, wires, fx: solid.count, glow: alpha.count };
+  };
+  for (const id of ["react", "lodash", "requests", "axios"]) {
+    const { e, lot, tower, wires } = draw(id);
+    assert.ok(tower.every(Number.isFinite) && wires.every(Number.isFinite), `${id}: finite mesh`);
+    for (let i = 0; i < tower.length; i += STRIDE) {
+      assert.ok(Math.abs(tower[i] - lot.x) <= 0.65 && Math.abs(tower[i + 2] - lot.z) <= 0.65, `${id}: fits its lot`);
+      assert.ok(tower[i + 1] >= 0 && tower[i + 1] <= heightOf(e) + 1e-6, `${id}: fits its picking span`);
+    }
+  }
+  // Each tower strings five wires (four conductors and the earth wire) to the next tower of its ecosystem.
+  // Spans of equal length: the tower at the origin, its neighbours two lots east.
+  const lowest = id => { const w = draw(id, 0, true, k => (k === id ? { x: 0, z: 0 } : { x: 2, z: 0 })).wires; let y = Infinity; for (let i = 0; i < w.length; i += STRIDE) if (Math.abs(w[i] - 1) < 0.25) y = Math.min(y, w[i + 1]); return y; };
+  assert.ok(draw("react").wires.length > draw("requests").wires.length, "a span runs to the next tower");
+  assert.ok(lowest("cobra") > lowest("react") + 0.1, "lines sag once an outdated tower breaks down");
+  const healthy = draw("react"), critical = draw("axios"), low = draw("minimist");
+  assert.equal(healthy.glow, 0, "a healthy tower throws no sparks");
+  assert.ok(critical.glow > low.glow && low.glow > healthy.glow, "sparks scale with the alert's severity");
+  assert.ok(draw("axios", 0, true).fx > healthy.fx, "reduced motion still shows the sparks");
+});
+
+test("each ecosystem's first tower takes a feeder line on roadside poles from outside the map", () => {
+  const m = deps(), p = C.layout(m), T = new Proxy({}, { get: () => [0.4, 0.5, 0.6] }), { minBx, maxBx, minBz, maxBz } = p.bounds;
+  const edge = { x0: 3 * minBx - 1.5, x1: 3 * maxBx + 1.5, z0: 3 * minBz - 1.5, z1: 3 * maxBz + 1.5 };
+  const draw = (id, withEdge) => {
+    const lines = buffer(), solid = buffer(), lotOf = k => p.lots.get(k);
+    STRUCTURES.dependency({ T, solid, lines, c: (rgb, a = 1, glow = 0) => [...rgb, a, glow], lotOf, entityOf: k => m.byId.get(k), ...(withEdge && { edge }) }, m.byId.get(id), lotOf(id), -1000);
+    return lines.view().slice();
+  };
+  const outside = w => { for (let i = 0; i < w.length; i += STRIDE) if (w[i] < edge.x0 - 1 || w[i] > edge.x1 + 1 || w[i + 2] < edge.z0 - 1 || w[i + 2] > edge.z1 + 1) return true; return false; };
+  const towers = m.entities.filter(e => e.kind === "dependency"), heads = towers.filter(e => !e.line.prev);
+  assert.ok(heads.length >= 1);
+  for (const e of heads) {
+    assert.ok(outside(draw(e.id, true)), `${e.id}: its feeder leaves the map`);
+    for (const pole of feederRoute(p.lots.get(e.id), edge).poles)
+      for (const lot of p.lots.values()) assert.ok(Math.abs(pole.x - lot.x) > 0.5 || Math.abs(pole.z - lot.z) > 0.5, `${e.id}: a feeder pole stands clear of ${lot.id}`);
+  }
+  for (const e of towers.filter(e => e.line.prev)) assert.deepEqual(draw(e.id, true), draw(e.id, false), `${e.id}: only the first tower takes a feeder`);
 });
 
 const plan = n => C.layout(C.normalize({

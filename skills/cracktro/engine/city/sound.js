@@ -54,7 +54,10 @@ const DEFAULT_SOUND = {
       { when: { kind: "run", state: "failure" }, voice: "bass", notes: [1, 0], octave: 0, every: 0.12, dur: 0.3, vol: 0.35, gap: 0.3, pan: true },
       { when: { kind: "run", state: "success" }, voice: "pluck", notes: [4, 7], octave: 1, every: 0.06, dur: 0.15, vol: 0.2, gap: 0.2, pan: true },
       { when: { kind: "issue", state: "closed" }, voice: "pluck", notes: [7, 4], octave: 1, every: 0.06, dur: 0.15, vol: 0.18, gap: 0.2, pan: true },
+      // A Dependabot alert crackles like sparks off a power line.
+      { when: { kind: "dependency", state: "alert" }, voice: "hat", notes: [0, 0, 0, 0], every: 0.04, dur: 0.03, vol: 0.2, gap: 0.3, pan: true },
     ],
+    "dependency:upgraded": { voice: "bell", notes: [0, 4, 7], octave: 1, every: 0.06, dur: 0.4, vol: 0.2, gap: 0.2, pan: true },
     "npc:arrived": { voice: "hat", notes: [0], dur: 0.03, vol: 0.08, gap: 0.25, pan: true },
     "npc:said": { voice: "blip", notes: [4, 5], octave: 2, every: 0.05, dur: 0.05, vol: 0.12, gap: 0.4, pan: true },
     "comment:added": { voice: "blip", notes: [2, 4], octave: 2, every: 0.05, dur: 0.06, vol: 0.15, gap: 0.2, pan: true },

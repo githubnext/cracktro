@@ -6,27 +6,32 @@ const STATES = {
   pull: ["draft", "open", "merged", "closed"],
   run: ["queued", "running", "success", "failure", "cancelled"],
   agent: ["idle", "running", "success", "failure"],
+  // A dependency's power tower: healthy, outdated (a newer version exists, the tower breaks down) or a Dependabot alert (sparks).
+  dependency: ["healthy", "outdated", "alert"],
   // Derived from a feature's floors (its pull requests), never set in data.
   feature: ["planned", "building", "blocked", "shipped"],
 };
 const CHECKS = ["success", "failure", "running", "pending"];
 const REVIEWS = ["approved", "changes", "pending"];
 const BRANCH_STATES = ["success", "failure", "running", "pending"];
+// Dependabot alert severities, mildest first: a worse alert throws more sparks and leans its tower further.
+const SEVERITIES = ["low", "moderate", "high", "critical"];
 const ENGINES = ["codex", "claude", "copilot", "pi", "agy"];
 const ENGINE_NAMES = { copilot: "Copilot", claude: "Claude", codex: "Codex", pi: "Pi", agy: "Antigravity" };
 const AVATARS = ["mona", "ducky"];
 const AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
 // The town hall's reserved id: flows and runs reference the default branch as "branch".
 const HALL = "branch";
-const KINDS = ["issue", "pull", "run", "agent"];
+const KINDS = ["issue", "pull", "run", "agent", "dependency"];
 // Building kinds that take a lot in another kind's district: a feature building stands with the pull requests.
 const ZONE_OF = { feature: "pull" };
 const zoneOf = kind => ZONE_OF[kind] || kind;
-// Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
-const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
-const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", person: "walker" };
-const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
+// Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents; the dependencies'
+// power line runs straight south between runs and agents. Maps may override.
+const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1], dependency: [0, 1] };
+const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", person: "Person" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", person: "walker" };
+const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents", dependency: "Dependencies" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
   "issue:open": ["issue-opened", "open"], "issue:closed": ["issue-closed", "done"],
@@ -39,6 +44,7 @@ const SIGNS = {
   "run:queued": ["clock", "idle"], "run:running": ["sync", "run"], "run:success": ["check-circle", "ok"],
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
+  "dependency:healthy": ["package", "ok"], "dependency:outdated": ["hourglass", "warn"], "dependency:alert": ["zap", "fail"],
 };
 // Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
 // Triggers and outputs the city has no building for still export to gh-aw; they run from the crafting table.
@@ -85,6 +91,6 @@ for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
 
 module.exports = {
-  STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
+  STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
   KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
 };
