@@ -6,13 +6,18 @@
 // preview URL's #city= fragment as a bearer token; writes must also come from the same origin.
 //   GET  state   -> { mode, repo, url, version, updated, interval, error, labels, data }
 //   POST action  -> { ok, id, url, state } (write mode only): issue.create, issue.edit, workflow.dispatch, pull.merge
+// Each Actions run carries its real workflow's triggers (on:, read with gh workflow view --yaml and cached), so the city
+// offers Run workflow only for workflows GitHub can run by hand.
 // Only gh runs, with fixed subcommands and validated --flag=value arguments, never a shell. Writes are single player:
 // every write re-checks its invariants (write mode, no room, a loaded snapshot, a known gh command on this repository)
 // right before gh runs. DEBUG=cracktro:city:* logs every gh command, poll, write and API request (never the token).
 import { execFile } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createRequire } from "node:module";
 import createDebug from "../debug.mjs";
 import { mascot } from "./history.mjs";
+
+const { ACTION_TRIGGERS } = createRequire(import.meta.url)("../engine/city/actions.js");
 
 const debug = { gh: createDebug("cracktro:city:gh"), poll: createDebug("cracktro:city:poll"), act: createDebug("cracktro:city:act"), http: createDebug("cracktro:city:http") };
 
@@ -23,6 +28,8 @@ export const ISSUE_FIELDS = "number,title,state,assignees,labels,url,updatedAt,c
 export const PULL_FIELDS = "number,title,state,isDraft,additions,deletions,statusCheckRollup,reviewDecision,author,url,closingIssuesReferences,headRefName,updatedAt,mergedAt";
 export const RUN_FIELDS = "databaseId,workflowName,workflowDatabaseId,status,conclusion,headBranch,event,url,createdAt,updatedAt";
 export const WORKFLOW_FIELDS = "id,name,path,state";
+/** How long a workflow's triggers stay cached before gh workflow view reads them again. */
+export const TRIGGER_TTL = 10 * 60 * 1000;
 const MERGE_METHODS = ["squash", "merge", "rebase"];
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
@@ -108,11 +115,77 @@ const who = (logins, me) => {
 };
 /** The repository's labels for the permit: [{ name, color: "#rrggbb" }], at most 100. */
 export const labelsIn = list => (Array.isArray(list) ? list : []).slice(0, 100).map(l => ({ name: clip(l?.name, LIMITS.label), color: /^[0-9a-f]{6}$/i.test(l?.color || "") ? `#${l.color.toLowerCase()}` : "" })).filter(l => l.name);
+
+/**
+ * The trigger names of a GitHub Actions workflow file's top-level on: key, lowercased, or null without one. Reads the
+ * forms GitHub accepts: on: push, on: [push, pull_request], a block list of - names, and a block or flow mapping
+ * whose keys are the events (their filters are ignored). "on" and YAML 1.1's true key both count.
+ */
+export function triggersOf(yaml) {
+  const lines = String(yaml ?? "").split(/\r?\n/).map(l => l.replace(/(^|\s)#.*$/, "").replace(/\s+$/, ""));
+  const KEY = /^(?:on|"on"|'on'|true)\s*:(?:\s+(.*))?$/;
+  const at = lines.findIndex(l => KEY.test(l));
+  if (at < 0) return null;
+  const unquote = t => t.trim().replace(/^(["'])(.*)\1$/, "$2");
+  // Splits a flow collection's inside at its top-level commas, taking each mapping entry's key.
+  const flow = text => {
+    const out = [];
+    let depth = 0, part = "";
+    for (const c of `${text},`) {
+      if (c === "," && !depth) { out.push(part); part = ""; continue; }
+      if (c === "[" || c === "{") depth++;
+      if (c === "]" || c === "}") depth--;
+      part += c;
+    }
+    return out.map(p => unquote(p.split(":")[0]));
+  };
+  const rest = (KEY.exec(lines[at])[1] || "").trim();
+  let names;
+  if (/^\[.*\]$|^\{.*\}$/.test(rest)) names = flow(rest.slice(1, -1));
+  else if (rest) names = [unquote(rest)];
+  else {
+    names = [];
+    let indent = -1;
+    for (const l of lines.slice(at + 1)) {
+      if (!l.trim()) continue;
+      const n = l.length - l.trimStart().length;
+      if (!n) break;
+      if (indent < 0) indent = n;
+      if (n !== indent) continue;
+      const t = l.trim();
+      names.push(unquote(t.startsWith("-") ? t.slice(1) : t.split(":")[0]));
+    }
+  }
+  return [...new Set(names.map(n => n.toLowerCase()).filter(n => /^[a-z_]+$/.test(n)))];
+}
+// GitHub events the city's Actions catalog has no name for, as the nearest catalog trigger; any other event is shown
+// as workflow_call, "something else runs it".
+const TRIGGER_ALIASES = { pull_request_target: "pull_request", pull_request_review: "pull_request", pull_request_review_comment: "pull_request",
+  issue_comment: "issues", discussion: "issues", discussion_comment: "issues", label: "issues", milestone: "issues",
+  check_run: "workflow_run", check_suite: "workflow_run", status: "workflow_run", deployment_status: "workflow_run",
+  create: "push", delete: "push", deployment: "push", registry_package: "release" };
+/** Real trigger names as the city's Actions triggers (see actions.js), workflow_dispatch kept exactly; null when unknown or none. */
+export function cityTriggers(names) {
+  if (!Array.isArray(names) || !names.length) return null;
+  return [...new Set(names.map(n => (Object.hasOwn(ACTION_TRIGGERS, n) ? n : TRIGGER_ALIASES[n] || "workflow_call")))];
+}
+/**
+ * Splits one poll's workflows into agent factories (active gh-aw .lock.yml workflows) and the Actions runs the city
+ * shows: each other workflow's newest run (gh lists newest first), at most limits.runs.
+ */
+export function shownRuns(raw, limits = LIMITS) {
+  const latest = new Map();
+  for (const r of raw.runs || []) if (!latest.has(r.workflowDatabaseId)) latest.set(r.workflowDatabaseId, r);
+  const agentic = (raw.workflows || []).filter(w => isAgentic(w.path) && w.state === "active").slice(0, limits.agents);
+  const agentIds = new Set(agentic.map(w => w.id));
+  const runs = [...latest.values()].filter(r => !agentIds.has(r.workflowDatabaseId)).slice(0, limits.runs);
+  return { latest, agentic, agentIds, runs };
+}
 const workflowUrl = (base, path) => `${base}/actions/workflows/${encodeURIComponent(String(path).split("/").pop())}`;
 
 /**
- * Turns one poll of gh results ({ repo: { nameWithOwner, url, defaultBranchRef }, login, issues, pulls, runs, workflows })
- * into city data (see city.md, Data). Every building links to its github.com page. Logins never reach the data: you
+ * Turns one poll of gh results ({ repo: { nameWithOwner, url, defaultBranchRef }, login, issues, pulls, runs, workflows,
+ * triggers: { [workflow id]: trigger names or null } }) into city data (see city.md, Data). Every building links to its github.com page. Logins never reach the data: you
  * (the gh user) are Mona, Copilot is the copilot engine and everyone else is Ducky. Also returns the lookup tables
  * writes need: issue and pull request numbers, and which workflow each run or agent factory dispatches.
  */
@@ -120,7 +193,6 @@ export function toCityData(raw, { limits = LIMITS } = {}) {
   const repo = raw.repo?.nameWithOwner || "", base = raw.repo?.url || `https://github.com/${repo}`;
   const host = new URL(base).origin, branch = raw.repo?.defaultBranchRef?.name || "main", me = raw.login || "";
   const issues = (raw.issues || []).slice(0, limits.issues), pulls = (raw.pulls || []).slice(0, limits.pulls);
-  const runs = raw.runs || [], workflows = raw.workflows || [];
   const issueIds = new Set(issues.map(i => `issue-${i.number}`));
   const pullOfBranch = new Map(pulls.filter(p => p.state === "OPEN").map(p => [p.headRefName, `pull-${p.number}`]));
   const dispatch = new Map(), timeline = [], mine = [], theirs = [], copilot = [];
@@ -149,22 +221,21 @@ export function toCityData(raw, { limits = LIMITS } = {}) {
 
   // Each workflow's newest run (gh lists newest first): agentic workflows (gh-aw .lock.yml) are agent factories and
   // the others Actions runs; the default branch's newest runs set the town hall's status.
-  const latest = new Map();
-  for (const r of runs) if (!latest.has(r.workflowDatabaseId)) latest.set(r.workflowDatabaseId, r);
-  const agentic = workflows.filter(w => isAgentic(w.path) && w.state === "active").slice(0, limits.agents);
-  const agentIds = new Set(agentic.map(w => w.id));
+  const { latest, agentic, agentIds, runs: shown } = shownRuns(raw, limits);
   const cityAgents = agentic.map(w => {
     const id = `agent-${w.id}`, r = latest.get(w.id), s = r ? runState(r) : "";
     dispatch.set(id, { workflow: w.id, name: w.name });
     return { id, name: clip(w.name, 80) || id, engine: "copilot", status: s === "running" || s === "queued" ? "running" : s === "success" ? "success" : s === "failure" ? "failure" : "idle",
       url: r?.url || workflowUrl(base, w.path) };
   });
-  const cityRuns = [...latest.values()].filter(r => !agentIds.has(r.workflowDatabaseId)).slice(0, limits.runs).map(r => {
+  // A run whose workflow's triggers are known carries them, so the city knows whether Run workflow can dispatch it.
+  const cityRuns = shown.map(r => {
     const id = `run-${r.databaseId}`, status = runState(r);
     const target = r.headBranch === branch ? "branch" : pullOfBranch.get(r.headBranch) || "";
-    dispatch.set(id, { workflow: r.workflowDatabaseId, name: r.workflowName });
+    const on = cityTriggers(raw.triggers?.[r.workflowDatabaseId]);
+    dispatch.set(id, { workflow: r.workflowDatabaseId, name: r.workflowName, ...(on ? { dispatchable: on.includes("workflow_dispatch") } : {}) });
     timeline.push({ time: r.updatedAt || r.createdAt, text: `${clip(r.workflowName, 60)} on ${clip(r.headBranch, 40)}: ${status}` });
-    return { id, number: r.databaseId, name: clip(r.workflowName, 80) || id, status, ...(target ? { for: target } : {}), url: r.url };
+    return { id, number: r.databaseId, name: clip(r.workflowName, 80) || id, status, ...(target ? { for: target } : {}), ...(on ? { workflow: { on } } : {}), url: r.url };
   });
   const onBranch = [...latest.values()].filter(r => r.headBranch === branch && !agentIds.has(r.workflowDatabaseId)).map(runState);
   const hall = onBranch.some(s => s === "running" || s === "queued") ? "running" : onBranch.includes("failure") ? "failure" : onBranch.length ? "success" : "pending";
@@ -252,6 +323,7 @@ export function planAction(action, { repo, snapshot }) {
     case "workflow.dispatch": {
       const target = typeof action.id === "string" && snapshot.dispatch.get(action.id);
       if (!target) throw fail(404, "only the city's agent factories and Actions runs can dispatch their workflow");
+      if (target.dispatchable === false) throw fail(409, `${clip(target.name, 60) || "this workflow"} has no workflow_dispatch trigger, so GitHub cannot run it by hand`);
       return [["workflow", "run", String(target.workflow), R, `--ref=${snapshot.branch}`]];
     }
     case "pull.merge": {
@@ -309,6 +381,28 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
   debug.poll("city %s in %s mode, polling every %d ms", repo, mode, interval);
   const json = async args => JSON.parse(await run(args));
   let snapshot = null, version = 0, body = "", error = "", updated = "", timer = null, inflight = null, seen = now(), queue = Promise.resolve(), login = null;
+  const triggerCache = new Map();
+
+  // The triggers of the workflows behind the city's Actions runs, each read once per TRIGGER_TTL. A workflow gh cannot
+  // read keeps unknown triggers (the city's default, which can dispatch) until its next read; GitHub has the last word.
+  async function triggersFor(ids) {
+    const out = {}, t0 = now();
+    let read = 0;
+    await Promise.all(ids.filter(id => Number.isSafeInteger(id) && id > 0).map(async id => {
+      const hit = triggerCache.get(id);
+      if (hit && now() - hit.at < TRIGGER_TTL) { out[id] = hit.names; return; }
+      read++;
+      let names = null;
+      try {
+        names = triggersOf(await run(["workflow", "view", String(id), `--repo=${repo}`, "--yaml"]));
+        debug.poll("workflow %d triggers: %s", id, names?.join(", ") || "none found");
+      } catch (e) { debug.poll("workflow %d: triggers unknown: %s", id, e.message); }
+      triggerCache.set(id, { at: now(), names });
+      out[id] = names;
+    }));
+    debug.poll("triggers of %d workflow(s): %d read in %d ms, %d cached", ids.length, read, now() - t0, ids.length - read);
+    return out;
+  }
 
   async function fetchAll() {
     const R = `--repo=${repo}`;
@@ -321,7 +415,8 @@ export function createRealCity({ mode = "read", repo, run: runGh = ghRunner(), i
       json(["workflow", "list", R, "--all", "--limit=100", `--json=${WORKFLOW_FIELDS}`]),
       json(["label", "list", R, "--limit=100", "--json=name,color"]),
     ]);
-    return { repo: info, login, issues, pulls, runs, workflows, labels };
+    const triggers = await triggersFor(shownRuns({ runs, workflows }).runs.map(r => r.workflowDatabaseId));
+    return { repo: info, login, issues, pulls, runs, workflows, labels, triggers };
   }
   function poll() {
     if (inflight) debug.poll("poll already running; joining it");

@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { format } from "node:util";
-import { CITY_PREFIX, checksOf, checkWrite, createRealCity, labelsIn, planAction, toCityData, traced } from "./real.mjs";
+import { CITY_PREFIX, TRIGGER_TTL, checksOf, checkWrite, cityTriggers, createRealCity, labelsIn, planAction, toCityData, traced, triggersOf } from "./real.mjs";
 
 const require = createRequire(import.meta.url);
 const C = require("../engine/city.js");
@@ -34,6 +34,7 @@ const fixture = () => ({
     { id: 11, name: "Triage", path: ".github/workflows/triage.lock.yml", state: "active" },
   ],
   labels: [{ name: "bug", color: "D73A4A" }, { name: "docs", color: "nothex" }, { name: "" }],
+  yaml: { 10: "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\njobs: {}\n" },
 });
 
 // A gh stand-in that answers the reads from the fixture and records every write.
@@ -45,10 +46,11 @@ function fakeGh(raw = fixture()) {
     if (a === "api") return `${raw.login}\n`;
     if (a === "repo") return JSON.stringify(raw.repo);
     if (b === "list") return JSON.stringify({ issue: raw.issues, pr: raw.pulls, run: raw.runs, workflow: raw.workflows, label: raw.labels }[a]);
+    if (a === "workflow" && b === "view") return raw.yaml[args[2]] ?? "";
     if (a === "issue" && b === "create") return "https://github.com/octo/city/issues/7\n";
     return "";
   };
-  return { run, calls, writes: () => calls.filter(c => !(c[0] === "api" || c[0] === "repo" || c[1] === "list")) };
+  return { run, calls, writes: () => calls.filter(c => !(c[0] === "api" || c[0] === "repo" || c[1] === "list" || c[1] === "view")) };
 }
 
 test("toCityData maps GitHub state to valid city data that links every building to github.com", () => {
@@ -66,6 +68,51 @@ test("toCityData maps GitHub state to valid city data that links every building 
   assert.equal(data.branch.url, "https://github.com/octo/city/tree/main");
   assert.ok(!JSON.stringify(data).includes("octocat") && !JSON.stringify(data).includes("someone"), "logins never reach the data");
   assert.equal(model.byId.get("pull-4").closes, "issue-1");
+});
+
+test("triggersOf reads a workflow's on: triggers in every YAML form, and cityTriggers maps them to the city's", () => {
+  assert.deepEqual(triggersOf("name: CI\non: push\n"), ["push"]);
+  assert.deepEqual(triggersOf("on: [push, 'workflow_dispatch'] # manual too\n"), ["push", "workflow_dispatch"]);
+  assert.deepEqual(triggersOf('"on": {push: {branches: [a, b]}, schedule: [{cron: "0 0 * * *"}]}'), ["push", "schedule"]);
+  assert.deepEqual(triggersOf("true:\n  - Push\n  # - issues\n  - pull_request_target\njobs:\n  build:\n"), ["push", "pull_request_target"]);
+  assert.deepEqual(triggersOf("on:\n  workflow_dispatch:\n    inputs:\n      tag:\n        required: true\n\n  schedule:\n    - cron: '0 0 * * *'\npermissions: {}\n"), ["workflow_dispatch", "schedule"]);
+  assert.equal(triggersOf("jobs:\n  on: push\n"), null, "only a top-level on: counts");
+  assert.equal(triggersOf(""), null);
+  assert.deepEqual(cityTriggers(["push", "workflow_dispatch"]), ["push", "workflow_dispatch"]);
+  assert.deepEqual(cityTriggers(["pull_request_target", "issue_comment", "gollum", "watch"]), ["pull_request", "issues", "workflow_call"]);
+  assert.equal(cityTriggers(null), null);
+  assert.equal(cityTriggers([]), null);
+});
+
+test("Actions runs carry their real triggers, and Run workflow plans only for workflow_dispatch", () => {
+  const raw = { ...fixture(), triggers: { 10: ["push", "pull_request_target"] } };
+  const { data, dispatch } = toCityData(raw);
+  assert.deepEqual(data.runs[0].workflow, { on: ["push", "pull_request"] });
+  assert.equal(dispatch.get("run-100").dispatchable, false);
+  assert.deepEqual(C.normalize(data).byId.get("run-100").workflow.on, ["push", "pull_request"]);
+  assert.throws(() => planAction({ type: "workflow.dispatch", id: "run-100" }, { repo: REPO, snapshot: snapshotOf(raw) }),
+    e => e.status === 409 && /CI has no workflow_dispatch trigger/.test(e.message));
+  const manual = { ...fixture(), triggers: { 10: ["workflow_dispatch"] } };
+  assert.deepEqual(planAction({ type: "workflow.dispatch", id: "run-100" }, { repo: REPO, snapshot: snapshotOf(manual) }), [["workflow", "run", "10", "--repo=octo/city", "--ref=main"]]);
+  assert.equal(toCityData({ ...fixture(), triggers: { 10: null } }).data.runs[0].workflow, undefined, "unknown triggers keep the default");
+});
+
+test("the poller reads each shown run's workflow triggers with gh and caches them", async () => {
+  let t = 0;
+  const gh = fakeGh(), city = createRealCity({ mode: "read", repo: REPO, run: gh.run, now: () => t });
+  const views = () => gh.calls.filter(c => c[0] === "workflow" && c[1] === "view");
+  await city.poll();
+  assert.deepEqual(views(), [["workflow", "view", "10", "--repo=octo/city", "--yaml"]], "agent factories' workflows are not read");
+  assert.deepEqual(city.state().data.runs[0].workflow.on, ["push", "pull_request"]);
+  t += TRIGGER_TTL - 1; await city.poll();
+  assert.equal(views().length, 1, "cached");
+  t += 1; await city.poll();
+  assert.equal(views().length, 2, "read again after TTL");
+  const failing = fakeGh(), run = async args => { if (args[0] === "workflow" && args[1] === "view") throw new Error("HTTP 404"); return failing.run(args); };
+  const blind = createRealCity({ mode: "read", repo: REPO, run });
+  await blind.poll();
+  assert.equal(blind.state().error, "", "a workflow gh cannot read does not fail the poll");
+  assert.equal(blind.state().data.runs[0].workflow, undefined);
 });
 
 test("checksOf and labelsIn summarize GitHub values safely", () => {
@@ -257,4 +304,15 @@ test("a live world walks people but simulates nothing and refuses simulated writ
   for (let i = 0; i < 200; i++) world.step();
   assert.equal(world.model.people.length, people, "assigning Copilot summons no coding agent");
   assert.throws(() => world.fileIssue({ title: "x" }), /live city/);
+});
+
+test("a live world reports real run status and refuses simulated Actions changes", () => {
+  const status = triggers => C.createWorld(toCityData({ ...fixture(), triggers: { 10: triggers } }).data, { seed: 1 }, { live: true }).runStatus("run-100");
+  assert.deepEqual(status(["push"]), { state: "running", running: true, queued: false, dispatchable: false, reason: "trigger", until: null, failed: null, jobs: [] });
+  assert.deepEqual(status(["workflow_dispatch"]), { state: "running", running: true, queued: false, dispatchable: true, reason: "", until: null, failed: null, jobs: [] },
+    "GitHub queues a dispatch behind a running run");
+  const world = C.createWorld(toCityData(fixture()).data, { seed: 1 }, { live: true });
+  assert.throws(() => world.dispatchRun("run-100"), /dispatchRun: a live city/);
+  assert.throws(() => world.setActions("run-100", { on: ["push"] }), /setActions: a live city/);
+  assert.equal(world.runStatus("issue-1"), null);
 });

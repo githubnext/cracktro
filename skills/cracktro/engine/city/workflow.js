@@ -571,8 +571,14 @@ function createRunner(host) {
   if (live) {
     const real = name => () => fail(`${name}: a live city changes on GitHub, not in the simulation`);
     const no = () => false, none = () => "";
-    // Nothing is ever dispatched here, so the status is the real run's: its state, and its real triggers decide dispatchable.
-    const runStatus = id => { const s = actions.status(id); return s && { ...s, until: null, failed: null, jobs: [] }; };
+    // Nothing is ever dispatched here, so the status is the real run's: its GitHub state, and only its real triggers decide
+    // whether it can be dispatched (GitHub queues a dispatch behind a running one).
+    const runStatus = id => {
+      const s = actions.status(id);
+      if (!s) return null;
+      const reason = s.reason === "trigger" ? "trigger" : "";
+      return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
+    };
     return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
       file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
   }

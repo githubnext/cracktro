@@ -5463,6 +5463,8 @@ function ui() {
 
 // In a live city you are Mona: the permit assigns you (@me), Copilot or nobody; Ducky stands for everyone else.
 const LIVE_ASSIGNEES = [["", "Nobody"], ["mona", "You (Mona)"], ["copilot", "Copilot"]];
+// Why Run workflow is off for an Actions run, by runStatus() reason.
+const RUN_BLOCKED = { trigger: "This workflow has no workflow_dispatch trigger, so GitHub cannot run it by hand" };
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
@@ -6354,8 +6356,9 @@ function view(container, input, options = {}) {
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
     }
+    // A live run's jobs are GitHub's, not the simulation's, so it shows only its real workflow's triggers.
     if (e.kind === "run" && e.workflow) {
-      fields.push(["Jobs", e.workflow.jobs.map(j => j.id).join(", ")], ["On", e.workflow.on.join(", ")]);
+      fields.push(...(live ? [] : [["Jobs", e.workflow.jobs.map(j => j.id).join(", ")]]), ["On", e.workflow.on.join(", ")]);
     }
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
@@ -6378,7 +6381,14 @@ function view(container, input, options = {}) {
   function refreshLink() {
     const e = selected && model.byId.get(selected);
     if (mergeButton) { mergeButton.hidden = e?.kind !== "pull" || e.state !== "open"; if (!mergeButton.hidden) mergeButton.textContent = `Merge ${e.ref}`; }
-    if (runButton) runButton.hidden = e?.kind !== "agent" && e?.kind !== "run";
+    if (runButton) {
+      runButton.hidden = e?.kind !== "agent" && e?.kind !== "run";
+      // An Actions run dispatches only when its real workflow has the workflow_dispatch trigger.
+      const why = e?.kind === "run" ? RUN_BLOCKED[world.runStatus?.(e.id)?.reason] : "";
+      runButton.disabled = !!why;
+      const hint = why || "Run the selected workflow on GitHub";
+      runButton.title = hint; runButton.setAttribute("aria-label", hint);
+    }
     const t = linkTarget();
     ghLink.hidden = !t;
     if (!t) { ghLink.removeAttribute("href"); return; }
@@ -7523,8 +7533,14 @@ function createRunner(host) {
   if (live) {
     const real = name => () => fail(`${name}: a live city changes on GitHub, not in the simulation`);
     const no = () => false, none = () => "";
-    // Nothing is ever dispatched here, so the status is the real run's: its state, and its real triggers decide dispatchable.
-    const runStatus = id => { const s = actions.status(id); return s && { ...s, until: null, failed: null, jobs: [] }; };
+    // Nothing is ever dispatched here, so the status is the real run's: its GitHub state, and only its real triggers decide
+    // whether it can be dispatched (GitHub queues a dispatch behind a running one).
+    const runStatus = id => {
+      const s = actions.status(id);
+      if (!s) return null;
+      const reason = s.reason === "trigger" ? "trigger" : "";
+      return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
+    };
     return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
       file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
   }

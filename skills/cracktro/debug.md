@@ -48,7 +48,7 @@ building strings, and wrap costly values in a function or `log.enabled`.
 | `cracktro:serve` | `serve.mjs` | Preview layout or `--dir` resolution, validated root and deck index, bound port and allowed hosts, each request's served file, redirect, or rejection status and reason |
 | `cracktro:perf` | `perf/perf.mjs` | Chrome lookup and launch/exit/close, CDP command timeouts, deck layout or `--root` bypass, preview server port, deck startup polling, slide count and measurement settings, slow slide navigation, per-revisit tour state and each budget violation |
 | `cracktro:city:gh` | `city/real.mjs` | For real mode: the `gh` runner and each `gh` command, numbered, with its arguments (issue bodies only as a length), pid, stderr, duration, output size or failure status |
-| `cracktro:city:poll` | `city/real.mjs` | For real mode: start and stop, each poll's duration and counts, idle skips and poll failures |
+| `cracktro:city:poll` | `city/real.mjs` | For real mode: start and stop, each poll's duration and counts, workflow trigger reads (cached or unreadable), idle skips and poll failures |
 | `cracktro:city:act` | `city/real.mjs` | For real mode: each write queued, planned, done or refused, and every failed invariant |
 | `cracktro:city:http` | `city/real.mjs` | For real mode: each city API request's method, path, status and duration |
 | `cracktro:city:real` | `engine/city/real.js` | For real mode in the browser: token pickup (never the token), each API call's status and duration, applied snapshots, writes and the confirmation |

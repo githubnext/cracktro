@@ -1011,7 +1011,9 @@ node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
   signed in, and writes run as that account.
 - `--city-interval <seconds>` (5 to 3600, default 30) sets how often the server
   polls: issues and pull requests (the newest 50 and 40), Actions runs, workflows
-  and labels. It polls only while a browser asked for state in the last four
+  and labels. It also reads the triggers (`on:`) of each shown Actions run's
+  workflow file with `gh workflow view <id> --yaml`, at most once every 10
+  minutes per workflow. It polls only while a browser asked for state in the last four
   intervals. The browser asks the server every 5 seconds.
 - `serve.mjs` prints a `city:` URL. It is the preview URL with
   `#city=<token>`, like the room's presenter URL, so do not share it. Open it
@@ -1032,15 +1034,26 @@ The mapping follows the [data](#data) model, and logins never reach the page:
   Everyone else is Ducky ("Contributors").
 - Issues and pull requests keep their numbers, states, labels and assignees.
   Pull requests also keep their checks, review decision and the issue they
-  close. Each workflow's newest run is an Actions factory. Active agentic
+  close. Each workflow's newest run is an Actions factory, and its workflow's
+  real triggers become the run's `workflow.on` (see
+  [Actions crafting table](#actions-crafting-table)). Events the catalog has no
+  name for map to the nearest one, for example `pull_request_target` to
+  `pull_request` and `issue_comment` to `issues`, and any other event to
+  `workflow_call`. A workflow `gh` can't read keeps the default triggers. Active agentic
   workflows (gh-aw `.lock.yml` files) are agent factories. The default branch's
   newest runs set the town hall.
 - Every issue, pull request, run, agent factory and the branch link to their
   real github.com page (`O`, or the toolbar's GitHub link). The live chip in
   the title shows the mode and the local time of the last poll.
 - Nothing is simulated: workflows never fire and assigned issues summon no
-  coding agent. Building on lots and the crafting table are off. People still
-  walk.
+  coding agent. Building on lots and both crafting tables (agentic workflows and
+  Actions) are off. People still walk.
+- The world's Actions operators follow GitHub. `runStatus(id)` reports the real
+  run's state. It is `dispatchable` exactly when the real workflow has the
+  `workflow_dispatch` trigger (`reason: "trigger"` otherwise), because GitHub
+  queues a dispatch behind a running run. It has no simulated `jobs`, `until`
+  or `failed`. `dispatchRun` and `setActions` throw: those changes happen on
+  GitHub and arrive with the next poll.
 
 With `--city-write`, and only then:
 
@@ -1052,7 +1065,9 @@ With `--city-write`, and only then:
 - A selected open, ready pull request shows **Merge #N**, which squash-merges
   it.
 - A selected Actions run or agent factory shows **Run workflow**, which
-  dispatches its workflow on the default branch.
+  dispatches its workflow on the default branch. For an Actions run whose
+  workflow has no `workflow_dispatch` trigger the button is disabled and says
+  why, and the server answers 409 instead of running `gh workflow run`.
 
 The first write in a browser tab asks first: an **It's for real!** dialog
 names the action and the repository. **Cancel** is focused, and Escape cancels.
