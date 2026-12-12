@@ -40,6 +40,7 @@ const CSS = `
 .ccity-details-bar [role=status]{margin-left:auto;font-size:12px}
 .ccity-details button{display:inline-grid;place-items:center;vertical-align:middle;padding:0;border:0;border-radius:6px;background:transparent;color:var(--_cc-muted)}
 .ccity-details button .ccity-oct{margin:0;width:17px;height:17px}
+.ccity-details button.ccity-session{margin-top:16px;padding:6px 12px;color:inherit;border:1px solid var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
 .ccity-details h2{margin:8px 0 16px;font:600 22px/1.35 var(--sans,system-ui,sans-serif);letter-spacing:-.02em;color:inherit}
 .ccity-details h2 a{text-decoration:none}.ccity-details h2 a:hover{text-decoration:underline}
 .ccity-details p{white-space:pre-wrap;margin:0 0 18px}
