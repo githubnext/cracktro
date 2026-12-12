@@ -319,6 +319,15 @@ function createWorld(state, gameInput, options = {}) {
   // A reserved building occupies its lot but is not a repository row until its courier arrives.
   const reserved = new Map();
   let courier = 0;
+  // GitHub has already accepted the task. Keep its authoritative lot through
+  // polls, but let the presenter reveal the lab only when the courier arrives.
+  function deliverSession(source, target) {
+    const from = model.byId.get(source);
+    if (!options.live || !["issue", "pull"].includes(from?.kind) || !model.byId.get(target)?.lab) return false;
+    ship({ id: source, engine: "copilot", label: "Copilot" }, { output: "session", target }, 0, () => true);
+    version++;
+    return true;
+  }
   function ship(agent, result, index, deliver) {
     const { target, output, item } = result;
     let id;
@@ -350,6 +359,7 @@ function createWorld(state, gameInput, options = {}) {
     const event = !done ? "workflow:cancelled" : memory ? "workflow:memory" : "workflow:delivered";
     emit(event, { ...n.carrying, carrier: n.id, ...(n.carrying.output === "repo-memory" && { branch: target }) });
     despawn(n.id);
+    if (n.carrying.output === "session") version++;
   }
 
   // ----- the loop -----
@@ -519,7 +529,7 @@ function createWorld(state, gameInput, options = {}) {
     resolve,
     random: () => rng(),
     step() { step(); return world; },
-    advance, update, on, emit, createPlayer,
+    advance, update, on, emit, createPlayer, deliverSession,
     dispatch: (id, target) => workflows.dispatch(id, target),
     dispatchWork: (id, item, agent) => workflows.dispatchWork(id, item, agent),
     cancelWork: (id, item) => workflows.cancelWork(id, item),
