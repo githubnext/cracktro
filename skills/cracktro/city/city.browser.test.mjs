@@ -58,6 +58,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     const { at, hit } = await evaluate(`(() => {
       const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect();
       for (const e of demoViewer.model.entities) {
+        if (e.kind === "hall") continue;
         const p = demoViewer.locate(e.id), scale = r.width / canvas.clientWidth, at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
         if (document.elementFromPoint(at.x, at.y) === canvas) return { at, hit: demoViewer.pick(p.x, p.y) };
       }
@@ -109,14 +110,23 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const layer = s.el.parentElement, r = s.el.getBoundingClientRect();
       const on = { layer: layer.className, before: layer.nextElementSibling === stage, inSlide: box.contains(s.el), w: r.width === innerWidth, h: r.height === innerHeight,
         pe: [stage.style.pointerEvents, section.style.pointerEvents], full: getComputedStyle(s.el.querySelector(".ccity-full")).display };
+      // The open crafting table hides the slide's own content and the city HUD; closing it brings them back.
+      const hud = () => getComputedStyle(s.el.querySelector(".ccity-hud")).visibility;
+      const opened = s.viewer.editWorkflow("aw-docs");
+      on.craft = { opened, stage: getComputedStyle(stage).visibility, hud: hud() };
+      s.viewer.closeEditor();
+      on.closed = { stage: getComputedStyle(stage).visibility, hud: hud() };
+      s.viewer.editWorkflow("aw-docs");
       s.leave();
-      const off = { inSlide: box.contains(s.el), layers: document.querySelectorAll(".ccity-screen").length, pe: [stage.style.pointerEvents, section.style.pointerEvents] };
+      const off = { inSlide: box.contains(s.el), layers: document.querySelectorAll(".ccity-screen").length, pe: [stage.style.pointerEvents, section.style.pointerEvents],
+        stage: stage.style.visibility, editing: s.viewer.editing() };
       s.destroy(); stage.remove();
       return { on, off };
     })()`);
     assert.deepEqual(backdrop, {
-      on: { layer: "ccity-screen", before: true, inSlide: false, w: true, h: true, pe: ["none", "none"], full: "none" },
-      off: { inSlide: true, layers: 0, pe: ["", ""] },
+      on: { layer: "ccity-screen", before: true, inSlide: false, w: true, h: true, pe: ["none", "none"], full: "none",
+        craft: { opened: true, stage: "hidden", hud: "hidden" }, closed: { stage: "visible", hud: "visible" } },
+      off: { inSlide: true, layers: 0, pe: ["", ""], stage: "", editing: null },
     });
 
     const fallback = await evaluate(`(() => {
@@ -128,6 +138,41 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.equal(fallback.renderer, "none");
     assert.ok(fallback.buttons > 10, "building list stays navigable without WebGL");
     assert.equal(fallback.removed, true);
+
+    const architecture = await evaluate(`(async () => {
+      const div = document.createElement("div"); div.style.cssText = "width:800px;height:600px"; document.body.append(div);
+      const data = { features: [{ id: "f" }], pulls: [
+        { id: "base", feature: "f", state: "draft" },
+        { id: "upper", feature: "f", state: "open", review: "approved", checks: "success" },
+        ...Array.from({ length: 100 }, (_, i) => ({ id: "gallery-" + i, state: "merged", size: 80 }))
+      ] };
+      const v = CracktroCity.view(div, data);
+      await frames2();
+      const conflict = v.el.querySelector('[data-id="upper"]');
+      conflict.focus();
+      const out = { hallButton: !!v.el.querySelector('[data-id="branch"]'), conflict: conflict.textContent,
+        tooltip: v.el.querySelector(".ccity-tip").textContent,
+        descriptions: [...v.el.querySelectorAll(".ccity-sr button")].map(b => b.textContent).join(" "),
+        rendered: v.stats() };
+      v.destroy();
+      const empty = CracktroCity.view(div, { branch: { name: "main" } });
+      const at = empty.locate("branch");
+      out.plazaPick = empty.pick(at.x, at.y);
+      empty.el.querySelector("canvas.ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "]", bubbles: true }));
+      out.emptyButtons = empty.el.querySelectorAll(".ccity-sr button").length;
+      empty.destroy(); div.remove();
+      return out;
+    })()`);
+    assert.equal(architecture.hallButton, false, "the default branch is not a building in the navigation list");
+    assert.equal(architecture.plazaPick, null, "the invisible routing anchor cannot be picked as a building");
+    assert.equal(architecture.emptyButtons, 0);
+    assert.equal(architecture.rendered.renderer, "webgl");
+    assert.ok(architecture.rendered.triangles > 10000, "the full architectural gallery renders geometry");
+    assert.match(architecture.conflict, /merge conflict/);
+    assert.match(architecture.tooltip, /merge the constructions below first/);
+    for (const label of ["House", "Apartment", "High rise", "Empire State Building"]) {
+      assert.ok(architecture.descriptions.includes(label), `${label} is accessible in the building list`);
+    }
 
     const linked = await evaluate(`(() => {
       const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);

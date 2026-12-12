@@ -25,7 +25,7 @@ const zoneOf = kind => ZONE_OF[kind] || kind;
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
 const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
 const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "town hall", issue: "zoned plot", pull: "floor", feature: "building", run: "factory", agent: "agent factory", person: "walker" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", person: "walker" };
 const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
@@ -34,6 +34,7 @@ const SIGNS = {
   "pull:merged": ["git-merge", "done"], "pull:closed": ["git-pull-request-closed", "fail"],
   // An open pull request without an approving review blocks its building until a developer approves it.
   "pull:blocked": ["circle-slash", "warn"],
+  "pull:conflict": ["x-circle", "fail"],
   "feature:planned": ["stack", "idle"], "feature:building": ["tools", "run"], "feature:blocked": ["circle-slash", "warn"], "feature:shipped": ["package", "done"],
   "run:queued": ["clock", "idle"], "run:running": ["sync", "run"], "run:success": ["check-circle", "ok"],
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],

@@ -31,6 +31,20 @@ function slide(options) {
     for (const [n, pe] of held) n.style.pointerEvents = pe;
     layer = mark = null; held = [];
   };
+  // While the crafting table is open everything but the city hides: the whole stage behind a backdrop city, or the
+  // rest of the slide around an embedded one. Visibility keeps the layout, so closing restores it unmoved.
+  let hidden = [];
+  const crafting = open => {
+    for (const [n, v] of hidden) n.style.visibility = v;
+    hidden = [];
+    if (!open) return;
+    let nodes = [];
+    if (layer) nodes = [layer.nextElementSibling].filter(n => n?.classList.contains("stage"));
+    else for (let n = el, top = el.closest(".slide"); n && n !== top && top?.contains(n); n = n.parentElement)
+      nodes.push(...[...n.parentElement.children].filter(c => c !== n));
+    hidden = nodes.map(n => [n, n.style.visibility]);
+    for (const [n] of hidden) n.style.visibility = "hidden";
+  };
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
@@ -38,11 +52,12 @@ function slide(options) {
     enter() {
       const moved = toBackdrop();
       if (viewer) { viewer.resume(); if (moved) viewer.fit(); }
-      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title });
+      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title,
+        onEditor: open => { crafting(open); options.onEditor?.(open); } });
       if (options.screen) viewer.fullscreen(true);
     },
-    leave() { viewer?.fullscreen(false); viewer?.cancel(); fromBackdrop(); },
-    destroy() { viewer?.destroy(); viewer = null; fromBackdrop(); },
+    leave() { viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); crafting(false); fromBackdrop(); },
+    destroy() { viewer?.destroy(); viewer = null; crafting(false); fromBackdrop(); },
   };
 }
 

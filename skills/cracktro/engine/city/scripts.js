@@ -59,12 +59,12 @@ const reviewer = {
 
 // A developer keeps the features' buildings rising. In order of urgency: approve a blocked floor (reworking it first
 // when its health is below SHODDY), merge a floor that is ready, mark a draft ready for review, and now and then
-// start a new draft floor on a feature. Otherwise rest at the town hall.
+// start a new draft floor on a feature. Otherwise rest at the central plaza.
 const floors = (api, test) => api.find(e => e.kind === "pull" && test(e));
 function* developer(npc, api) {
   api.place(HALL);
   for (;;) {
-    const blocked = floors(api, e => e.stack?.blocked && e.checks !== "failure");
+    const blocked = floors(api, e => e.stack?.blocked && e.review !== "approved" && e.checks !== "failure");
     const ready = floors(api, e => e.stack?.ready);
     const drafts = floors(api, e => e.state === "draft");
     const features = api.find({ kind: "feature" });
@@ -77,7 +77,7 @@ function* developer(npc, api) {
     yield api.walkTo(job.pr.id);
     const e = api.get(job.pr.id);
     if (!e) continue;
-    if (job.act === "review" && e.stack?.blocked) {
+    if (job.act === "review" && e.stack?.blocked && e.review !== "approved") {
       if (e.health != null && e.health < SHODDY) {
         api.say("Needs work"); api.requestChanges(e.id);
         yield 1.5;

@@ -1,10 +1,11 @@
 // Lot layout and street routing. One cell is one world unit. Blocks of 2 x 2 lots repeat every 3 cells, so one-cell
-// roads run between them and every lot touches a road. The town hall fills block (0, 0) and sits at the world origin.
+// roads run between them and every lot touches a road. The branch routing anchor is the empty central plaza.
 "use strict";
 
 const { fail } = require("./util.js");
 const { HALL, KINDS, zoneOf } = require("./catalog.js");
-const { normalize, towerHeight, LOBBY } = require("./model.js");
+const { normalize, LOBBY } = require("./model.js");
+const { constructionHeight } = require("./architecture.js");
 const { defineMap, DEFAULT_MAP } = require("./map.js");
 const { resolveRef } = require("./refs.js");
 
@@ -173,13 +174,13 @@ function sample(path, d) {
 
 // Height of a building's roof (a floor's ceiling), for picking, labels and the camera fit.
 function heightOf(e) {
-  if (e.kind === "hall") return 1.25;
+  if (e.kind === "hall") return 0;
   if (e.kind === "issue") return 0.2;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
   if (e.stack) return e.stack.top;
-  return e.state === "closed" ? 0.25 : towerHeight(e.size);
+  return e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e);
 }
 // Height of a building's (or a floor's) bottom: a feature's floors stack on each other.
 // Vertical ranges a pointer can pick an entity in: a feature by its lobby and roof (its floors fill the middle).
@@ -190,4 +191,4 @@ function spansOf(e) {
 }
 const baseOf = e => (e.kind === "pull" && e.stack?.feature && e.stack.floor >= 0 ? e.stack.base : 0);
 
-module.exports = { PITCH, roadAt, keyOf, layout, lotAt, BUILDABLE, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, towerHeight, heightOf, baseOf, spansOf };
+module.exports = { PITCH, roadAt, keyOf, layout, lotAt, BUILDABLE, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, heightOf, baseOf, spansOf };

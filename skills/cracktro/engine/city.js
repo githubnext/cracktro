@@ -1,6 +1,6 @@
 /* Cracktro repository city: an isometric WebGL "sim city" of one repository's live state, driven by a small game
- * engine. Issues are zoned plots, pull requests are towers, Actions runs are factories, agentic workflows are agent factories and the
- * default branch is the town hall. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
+ * engine. Issues are zoned plots, pull requests are distinctive stackable constructions, Actions runs are factories and
+ * agentic workflows are agent factories. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
  * the flows of a human/agent process glide along the streets as packets. Pure data and simulation functions
  * (normalize, layout, route, defineMap, defineGame, createWorld) run in Node; view() and slide() need
  * engine/runtime.js and a browser with WebGL. No libraries, no network.
@@ -30,6 +30,25 @@ function load(id) {
   return module.exports;
 }
 
+defs["./architecture.js"] = function (module, exports, require) {
+"use strict";
+
+const { hash } = require("./util.js");
+
+const ARCHITECTURES = [
+  { id: "house", label: "House", group: "basic", height: 0.65 },
+  { id: "apartment", label: "Apartment", group: "basic", height: 0.85 },
+  { id: "high-rise", label: "High rise", group: "basic", height: 1.3 },
+  { id: "empire-state-building", label: "Empire State Building", group: "landmark", height: 1.45 },
+];
+
+// Identity, not state or array position, chooses the design: reviews and merges never replace a building.
+const architectureOf = e => ARCHITECTURES[Math.floor(hash(e.id) * 4294967296) % ARCHITECTURES.length];
+const constructionHeight = e => architectureOf(e).height + Math.min(0.35, Math.log2(1 + e.size / 60) * 0.08);
+
+module.exports = { ARCHITECTURES, architectureOf, constructionHeight };
+};
+
 defs["./catalog.js"] = function (module, exports, require) {
 // The repository-city vocabulary: entity kinds and their states, mascots, agent engines, zones and limits.
 "use strict";
@@ -58,7 +77,7 @@ const zoneOf = kind => ZONE_OF[kind] || kind;
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
 const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
 const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "town hall", issue: "zoned plot", pull: "floor", feature: "building", run: "factory", agent: "agent factory", person: "walker" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", person: "walker" };
 const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
@@ -67,6 +86,7 @@ const SIGNS = {
   "pull:merged": ["git-merge", "done"], "pull:closed": ["git-pull-request-closed", "fail"],
   // An open pull request without an approving review blocks its building until a developer approves it.
   "pull:blocked": ["circle-slash", "warn"],
+  "pull:conflict": ["x-circle", "fail"],
   "feature:planned": ["stack", "idle"], "feature:building": ["tools", "run"], "feature:blocked": ["circle-slash", "warn"], "feature:shipped": ["package", "done"],
   "run:queued": ["clock", "idle"], "run:running": ["sync", "run"], "run:success": ["check-circle", "ok"],
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
@@ -959,9 +979,10 @@ module.exports = api;
 };
 
 defs["./issue-form.js"] = function (module, exports, require) {
-// The issue permit: the form the city's issue tool opens after the player points at what an issue is about. It is
-// prefilled from that target (see suggestIssue), takes a title, label stickers and an assignee, files the issue in the
-// world (a zoned plot is staked out in the issues district) and offers the same issue as a prefilled GitHub "new issue" link.
+// The issue permit: the form the city opens when the player builds an issue on an empty lot (or presses I). It is
+// prefilled from what the issue is about (see suggestIssue), takes a title, label stickers and an assignee, files the
+// issue in the world (a zoned plot is staked out on the chosen lot, or in the issues district) and offers the same
+// issue as a prefilled GitHub "new issue" link.
 "use strict";
 
 const { ENGINE_NAMES } = require("./catalog.js");
@@ -972,12 +993,12 @@ let forms = 0;
 
 /**
  * Creates the permit form. env: { h, octicon, world, links (false hides the GitHub link), onFile(id, issue),
- * onOpen(), onClose() }. Returns { el, open(target), close(), refresh(), isOpen }.
+ * onOpen(), onClose() }. Returns { el, open(target, lot), close(), refresh(), isOpen }.
  */
 function createIssueForm(env) {
   const { h, octicon, world } = env;
   const n = ++forms;
-  let draft = suggestIssue(null), returnFocus = null, error = "";
+  let draft = suggestIssue(null), lot = null, returnFocus = null, error = "";
   const heading = h("h2", { id: `ccity-is-title-${n}` }, "File an issue");
   const about = h("p", { class: "ccity-is-about" });
   const close = h("button", { type: "button", class: "ccity-wf-x", title: "Cancel (Escape)", "aria-label": "Cancel the issue (Escape)" }, octicon("x", "currentColor"));
@@ -1006,7 +1027,8 @@ function createIssueForm(env) {
   };
   function render(focusText) {
     const model = world.model, target = draft.about ? model.byId.get(draft.about) : null;
-    about.textContent = target ? `About: ${target.label}${target.ref ? ` (${target.ref})` : ""}` : "A new zoned plot in the issues district";
+    const where = lot ? "on the lot you picked" : "in the issues district";
+    about.textContent = target ? `About: ${target.label}${target.ref ? ` (${target.ref})` : ""}, ${where}` : `A new zoned plot ${where}`;
     const labels = [...new Set([...Object.keys(LABELS), ...draft.labels])];
     stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), LABELS[l] || "", () => {
       draft.labels = draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l];
@@ -1027,7 +1049,7 @@ function createIssueForm(env) {
     e.preventDefault();
     const issue = { title: title.value, labels: draft.labels, assignee: draft.assignee, about: draft.about };
     let id;
-    try { id = world.fileIssue(issue, "You"); } catch (err) {
+    try { id = world.fileIssue(issue, "You", lot ? { lot } : undefined); } catch (err) {
       error = String(err.message).replace(/^CracktroCity: (fileIssue: )?/, "");
       error = error.charAt(0).toUpperCase() + error.slice(1);
       render(); title.focus(); return;
@@ -1040,10 +1062,10 @@ function createIssueForm(env) {
   const api = {
     el,
     get isOpen() { return !el.hidden; },
-    /** Opens the permit prefilled for target (an entity, a person or null for open ground). */
-    open(target) {
+    /** Opens the permit prefilled for target (an entity, a person or null), to stake the plot on lot (see lotAt) or null. */
+    open(target, at = null) {
       if (el.hidden) returnFocus = el.ownerDocument.activeElement;
-      draft = suggestIssue(target || null);
+      draft = suggestIssue(target || null); lot = at;
       draft.labels = [...draft.labels];
       title.value = draft.title; error = ""; el.hidden = false;
       render(); env.onOpen?.(target || null);
@@ -1143,12 +1165,13 @@ module.exports = { LABELS, MAX_TITLE, defineIssue, suggestIssue, newIssueUrl };
 
 defs["./layout.js"] = function (module, exports, require) {
 // Lot layout and street routing. One cell is one world unit. Blocks of 2 x 2 lots repeat every 3 cells, so one-cell
-// roads run between them and every lot touches a road. The town hall fills block (0, 0) and sits at the world origin.
+// roads run between them and every lot touches a road. The branch routing anchor is the empty central plaza.
 "use strict";
 
 const { fail } = require("./util.js");
 const { HALL, KINDS, zoneOf } = require("./catalog.js");
-const { normalize, towerHeight, LOBBY } = require("./model.js");
+const { normalize, LOBBY } = require("./model.js");
+const { constructionHeight } = require("./architecture.js");
 const { defineMap, DEFAULT_MAP } = require("./map.js");
 const { resolveRef } = require("./refs.js");
 
@@ -1162,10 +1185,12 @@ const lotOf = (e, bx, bz, slot) => ({ id: e.id, kind: e.kind, bx, bz, slot, x: P
 /**
  * Assigns every building a lot. Pass the previous layout to keep surviving buildings where they were, and a map
  * definition (see defineMap) to pre-zone districts, pin GitHub items to blocks and reserve terrain; the previous
- * layout's map is the default. Pinned items always take their block, which no other building may use.
+ * layout's map is the default. Pinned items always take their block, which no other building may use. wanted maps
+ * the ids of new buildings to the free lot ({ bx, bz, slot }) the player chose for them (see lotAt); a lot that is
+ * taken or outside the building's district is ignored and the building goes to its district as usual.
  * Returns { lots, blocks, bounds, terrain, map }.
  */
-function layout(model, previous, map) {
+function layout(model, previous, map, wanted) {
   if (!model?.byId) model = normalize(model);
   map = map == null ? previous?.map || DEFAULT_MAP : defineMap(map);
   const { zoned, terrain, zones } = map;
@@ -1190,7 +1215,9 @@ function layout(model, previous, map) {
   const pending = { issue: [], pull: [], run: [], agent: [] };
   for (const e of model.entities) {
     if (e.kind === "hall" || pinnedIds.has(e.id) || floorOf(e)) continue;
-    const old = previous?.lots?.get(e.id), zone = zoneOf(e.kind);
+    const hint = !previous?.lots?.has(e.id) && wanted?.get(e.id), zone = zoneOf(e.kind);
+    const old = hint && Number.isInteger(hint.bx) && Number.isInteger(hint.bz) && [0, 1, 2, 3].includes(hint.slot)
+      ? { kind: e.kind, bx: hint.bx, bz: hint.bz, slot: hint.slot } : previous?.lots?.get(e.id);
     if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz)) && !map.pinned.has(keyOf(old.bx, old.bz))) {
       const key = keyOf(old.bx, old.bz);
       if (!blocks.has(key)) blocks.set(key, { kind: zone, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
@@ -1244,6 +1271,29 @@ function layout(model, previous, map) {
   return { lots, blocks, bounds: { minBx: minBx - r, maxBx: maxBx + r, minBz: minBz - r, maxBz: maxBz + r }, terrain, map };
 }
 
+// Building kinds a player may raise on an empty lot, in menu order.
+const BUILDABLE = ["issue", "agent"];
+/**
+ * The free lot of plan under the world point (x, z), or null: { bx, bz, slot, x, z, kinds } where kinds lists the
+ * buildable kinds the lot takes (its block's district, or any buildable kind on open parkland). The town hall,
+ * terrain, pinned blocks and the streets are never free lots.
+ */
+function lotAt(plan, x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const bx = Math.round(x / PITCH), bz = Math.round(z / PITCH), dx = x - PITCH * bx, dz = z - PITCH * bz;
+  if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return null;
+  const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+  if (bx < minBx || bx > maxBx || bz < minBz || bz > maxBz) return null;
+  const key = keyOf(bx, bz);
+  if (plan.terrain.has(key) || plan.map?.pinned?.has(key)) return null;
+  const block = plan.blocks.get(key), slot = (dx < 0 ? 0 : 1) + (dz < 0 ? 0 : 2);
+  if (block && (block.pinned || block.slots[slot] != null)) return null;
+  const zone = block?.kind || plan.map?.zoned?.get(key);
+  const kinds = BUILDABLE.filter(k => !zone || zoneOf(k) === zone);
+  if (!kinds.length) return null;
+  return { bx, bz, slot, x: PITCH * bx + (slot % 2) - 0.5, z: PITCH * bz + (slot >> 1) - 0.5, kinds };
+}
+
 const doorOf = (lot, toward) => lot.kind === "hall"
   ? { x: toward.x >= 0 ? 1.5 : -1.5, z: 0 }
   : { x: roadAt(lot.bx + (lot.slot % 2)), z: lot.z };
@@ -1290,13 +1340,13 @@ function sample(path, d) {
 
 // Height of a building's roof (a floor's ceiling), for picking, labels and the camera fit.
 function heightOf(e) {
-  if (e.kind === "hall") return 1.25;
+  if (e.kind === "hall") return 0;
   if (e.kind === "issue") return 0.2;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
   if (e.stack) return e.stack.top;
-  return e.state === "closed" ? 0.25 : towerHeight(e.size);
+  return e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e);
 }
 // Height of a building's (or a floor's) bottom: a feature's floors stack on each other.
 // Vertical ranges a pointer can pick an entity in: a feature by its lobby and roof (its floors fill the middle).
@@ -1307,7 +1357,7 @@ function spansOf(e) {
 }
 const baseOf = e => (e.kind === "pull" && e.stack?.feature && e.stack.floor >= 0 ? e.stack.base : 0);
 
-module.exports = { PITCH, roadAt, keyOf, layout, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, towerHeight, heightOf, baseOf, spansOf };
+module.exports = { PITCH, roadAt, keyOf, layout, lotAt, BUILDABLE, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, heightOf, baseOf, spansOf };
 };
 
 defs["./map.js"] = function (module, exports, require) {
@@ -1441,53 +1491,52 @@ defs["./model.js"] = function (module, exports, require) {
 const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
+const { constructionHeight } = require("./architecture.js");
 const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
 // Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
 const LOBBY = 0.1;
-// Height of a one-floor building: a pull request without a feature stands as a tower scaled by its changed lines.
-const towerHeight = size => 0.9 + Math.min(3.2, Math.log2(1 + size / 25) * 0.55);
-const floorHeight = size => 0.24 + Math.min(0.2, Math.log2(1 + size / 60) * 0.07);
 // A pull request may merge once it is approved and its checks are not failing or still going.
 const green = pull => pull.checks === "" || pull.checks === "success";
 
 /**
  * Stacks every feature's pull requests into floors and marks what blocks each building. Merged pull requests are
- * the occupied floors at the bottom, open ones are under construction above them and drafts are bare beams on top;
+ * occupied constructions, open ones are under construction and drafts are bare beams;
  * closed ones broke out of the building and lie beside it. An open pull request without an approving review is
  * blocked: its floor waits for a developer, and no floor above it can merge first. A pull request without a feature
- * is its own one-floor building (the classic tower). Sets pull.stack and feature.stack and each feature's state.
+ * is its own building. Source order is dependency order, never sorted by state.
+ * Sets pull.stack and feature.stack and each feature's state.
  */
 function stack(entities, byId) {
   const floors = new Map();
   for (const e of entities) if (e.kind === "feature") floors.set(e.id, []);
   for (const e of entities) if (e.kind === "pull" && e.feature) floors.get(e.feature).push(e);
-  const rank = { merged: 0, open: 1, draft: 2, closed: 3 };
   for (const e of entities) {
     if (e.kind !== "pull" || e.feature) continue;
     const blocked = e.state === "open" && e.review !== "approved";
-    e.stack = { feature: "", floor: e.state === "closed" ? -1 : 0, base: 0.05, top: e.state === "closed" ? 0.25 : towerHeight(e.size), blocked,
+    e.stack = { feature: "", floor: e.state === "closed" ? -1 : 0, base: 0.05, top: e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e), blocked, conflict: false,
       ready: e.state === "open" && !blocked && green(e), last: true };
   }
   for (const [id, pulls] of floors) {
-    const feature = byId.get(id), sorted = pulls.slice().sort((a, b) => rank[a.state] - rank[b.state]);
+    const feature = byId.get(id);
     let y = LOBBY, floor = 0, below = true, broke = 0;
     const count = { merged: 0, open: 0, draft: 0, closed: 0, blocked: 0 };
-    for (const p of sorted) {
+    for (const p of pulls) {
       count[p.state]++;
-      if (p.state === "closed") { p.stack = { feature: id, floor: -1, base: 0, top: 0.2, blocked: false, ready: false, debris: broke++, last: false }; continue; }
-      const h = floorHeight(p.size), blocked = p.state === "open" && p.review !== "approved";
+      if (p.state === "closed") { p.stack = { feature: id, floor: -1, base: 0, top: 0.2, blocked: false, conflict: false, ready: false, debris: broke++, last: false }; continue; }
+      const h = constructionHeight(p) + 0.08, conflict = !below && p.state !== "merged";
+      const blocked = p.state === "open" && (p.review !== "approved" || conflict);
       if (blocked) count.blocked++;
-      p.stack = { feature: id, floor: floor++, base: y, top: y + h, blocked, ready: p.state === "open" && !blocked && green(p) && below, last: false };
+      p.stack = { feature: id, floor: floor++, base: y, top: y + h, blocked, conflict, ready: p.state === "open" && !blocked && green(p), last: false };
       if (p.state !== "merged") below = false;
       y += h;
     }
-    const roof = sorted.filter(p => p.state !== "closed").pop();
+    const roof = pulls.filter(p => p.state !== "closed").pop();
     if (roof) roof.stack.last = true;
     // A building's health is the mean health of its occupied (merged) floors that report one.
-    const rated = sorted.filter(p => p.state === "merged" && p.health != null);
+    const rated = pulls.filter(p => p.state === "merged" && p.health != null);
     const health = rated.length ? Math.round(rated.reduce((n, p) => n + p.health, 0) / rated.length) : null;
-    feature.stack = { floors: sorted.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
+    feature.stack = { floors: pulls.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
     feature.state = count.blocked ? "blocked" : count.open + count.draft ? "building" : count.merged ? "shipped" : "planned";
   }
 }
@@ -1635,7 +1684,7 @@ function summarize(model) {
 }
 
 
-module.exports = { normalize, summarize, floorHeight, towerHeight, LOBBY };
+module.exports = { normalize, summarize, LOBBY };
 };
 
 defs["./net/client.js"] = function (module, exports, require) {
@@ -2971,12 +3020,344 @@ function refOf(e, repo) {
 module.exports = { REPO, parseRef, resolveRef, urlOf, refOf };
 };
 
+defs["./render/architecture.js"] = function (module, exports, require) {
+"use strict";
+
+const { architectureOf } = require("../architecture.js");
+const { hash } = require("../util.js");
+const { box, gable, pyramid, quad, tri } = require("./mesh.js");
+const { mix } = require("./style.js");
+
+function frustum(sink, x, z, r0, r1, y0, y1, col, t0, segments = 16, cap = true) {
+  const center = [x, (y0 + y1) / 2, z];
+  for (let i = 0; i < segments; i++) {
+    const a = i * Math.PI * 2 / segments, b = (i + 1) * Math.PI * 2 / segments;
+    const point = (r, y, angle) => [x + r * Math.cos(angle), y, z + r * Math.sin(angle)];
+    if (r0) tri(sink, point(r0, y0, a), point(r0, y0, b), point(r1, y1, b), col, t0, center);
+    if (r1) tri(sink, point(r0, y0, a), point(r1, y1, b), point(r1, y1, a), col, t0, center);
+    if (cap && r1) tri(sink, [x, y1, z], point(r1, y1, a), point(r1, y1, b), col, t0);
+  }
+}
+
+function dome(sink, x, z, r, y0, y1, col, t0) {
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI / 2, b = (i + 1) / 5 * Math.PI / 2;
+    frustum(sink, x, z, r * Math.cos(a), r * Math.cos(b), y0 + (y1 - y0) * Math.sin(a), y0 + (y1 - y0) * Math.sin(b), col, t0);
+  }
+}
+
+function sphere(sink, x, y, z, radius, col, t0) {
+  const bands = 6;
+  for (let i = 0; i < bands; i++) {
+    const a = i * Math.PI / bands, b = (i + 1) * Math.PI / bands;
+    frustum(sink, x, z, i ? radius * Math.sin(a) : 0, i < bands - 1 ? radius * Math.sin(b) : 0,
+      y - radius * Math.cos(a), y - radius * Math.cos(b), col, t0, 10, false);
+  }
+}
+
+function foldedGlass(sink, slices, wall, roof, glass, t0) {
+  const corners = ([y, x, z, w, d]) => [[x - w, y, z - d], [x + w, y, z - d], [x + w, y, z + d], [x - w, y, z + d]];
+  const pane = mix(wall, glass, 0.38), grid = mix(roof, glass, 0.28);
+  const ring = slices.map(corners);
+  for (let j = 1; j < ring.length; j++) for (let i = 0; i < 4; i++) {
+    const k = (i + 1) % 4, a = ring[j - 1][i], b = ring[j - 1][k], c = ring[j][k], d = ring[j][i];
+    const center = slices[j], outward = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0]][i];
+    quad(sink, a, b, c, d, pane, t0, [center[1], center[0], center[2]]);
+    const point = (u, v) => a.map((n, axis) => (1 - v) * (n + (b[axis] - n) * u)
+      + v * (d[axis] + (c[axis] - d[axis]) * u) + outward[axis] * 0.0015);
+    const slope = (c[1] - a[1]) * 1.4;
+    for (const flip of [false, true]) for (let offset = -1; offset <= 1; offset += 0.16) {
+      const v0 = Math.max(0, -offset / slope), v1 = Math.min(1, (1 - offset) / slope);
+      if (v0 >= v1) continue;
+      const u = (v, width) => {
+        const x = Math.max(0, Math.min(1, offset + slope * v + width));
+        return flip ? 1 - x : x;
+      };
+      quad(sink, point(u(v0, -0.006), v0), point(u(v0, 0.006), v0), point(u(v1, 0.006), v1), point(u(v1, -0.006), v1),
+        grid, t0, [center[1], center[0], center[2]]);
+    }
+  }
+  quad(sink, ...ring.at(-1), roof, t0);
+}
+
+function beam(sink, x0, z0, x1, z1, y0, y1, r, col, t0) {
+  const a = [[x0 - r, y0, z0 - r], [x0 + r, y0, z0 - r], [x0 + r, y0, z0 + r], [x0 - r, y0, z0 + r]];
+  const b = [[x1 - r, y1, z1 - r], [x1 + r, y1, z1 - r], [x1 + r, y1, z1 + r], [x1 - r, y1, z1 + r]];
+  const center = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+  for (let i = 0; i < 4; i++) quad(sink, a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i], col, t0, center);
+}
+
+// Local coordinates fit a unit-height lot. The same complete silhouettes fit standalone sites or stack platforms.
+const PREFABS = {
+  house(b, g, p, wall, roof, glass) {
+    b(-0.3, 0, -0.26, 0.3, 0.58, 0.26, wall);
+    g(-0.35, -0.31, 0.35, 0.31, 0.58, 0.94, roof);
+    b(0.17, 0.62, -0.13, 0.24, 1, -0.05, wall);
+    for (const x of [-0.21, 0.12]) b(x, 0.22, 0.261, x + 0.09, 0.42, 0.27, glass);
+    b(-0.05, 0, 0.261, 0.05, 0.34, 0.275, roof);
+    b(-0.32, 0.07, 0.27, 0.32, 0.11, 0.36, roof);
+  },
+  "high-rise"(b, g, p, wall, roof, glass) {
+    for (let i = 0; i < 3; i++) {
+      const r = 0.34 - i * 0.065, y = i * 0.3;
+      b(-r, y, -r, r, y + 0.3, r, wall);
+      b(-r - 0.015, y + 0.28, -r - 0.015, r + 0.015, y + 0.3, r + 0.015, roof);
+      for (const h of [0.07, 0.18]) {
+        b(-r + 0.04, y + h, r, r - 0.04, y + h + 0.04, r + 0.008, glass);
+        b(r, y + h, -r + 0.04, r + 0.008, y + h + 0.04, r - 0.04, glass);
+        b(-r + 0.04, y + h, -r - 0.008, r - 0.04, y + h + 0.04, -r, glass);
+        b(-r - 0.008, y + h, -r + 0.04, -r, y + h + 0.04, r - 0.04, glass);
+      }
+    }
+    b(-0.018, 0.9, -0.018, 0.018, 1, 0.018, roof);
+  },
+  "empire-state-building"(b, g, p, wall, roof, glass) {
+    b(-0.35, 0, -0.34, 0.35, 0.2, 0.34, wall);
+    for (const y of [0.05, 0.13]) for (const x of [-0.27, -0.16, -0.05, 0.06, 0.17, 0.28]) {
+      b(x, y, 0.341, x + 0.045, y + 0.04, 0.35, glass);
+      b(x, y, -0.35, x + 0.045, y + 0.04, -0.341, glass);
+    }
+    for (const [r, y, h] of [[0.29, 0.2, 0.24], [0.22, 0.44, 0.18], [0.15, 0.62, 0.14], [0.095, 0.76, 0.12]]) {
+      b(-r, y, -r, r, y + h, r, wall);
+      b(-r - 0.02, y + h - 0.025, -r - 0.02, r + 0.02, y + h, r + 0.02, roof);
+      for (const face of [-1, 1]) for (let i = -1; i <= 1; i++) {
+        const x = i * r * 0.48;
+        b(x - 0.025, y + 0.06, face * (r + 0.006), x + 0.025, y + h - 0.05, face * (r + 0.014), glass);
+        b(face * (r + 0.006), y + 0.06, x - 0.025, face * (r + 0.014), y + h - 0.05, x + 0.025, glass);
+      }
+    }
+    b(-0.055, 0.88, -0.055, 0.055, 0.94, 0.055, roof);
+    b(-0.018, 0.94, -0.018, 0.018, 0.98, 0.018, roof);
+    b(-0.008, 0.98, -0.008, 0.008, 1, 0.008, roof);
+  },
+  stadium(b, g, p, wall, roof, glass) {
+    b(-0.27, 0, -0.19, 0.27, 0.08, 0.19, glass);
+    for (let i = 0; i < 3; i++) {
+      const x = 0.28 + i * 0.045, z = 0.2 + i * 0.045, y = 0.12 + i * 0.16;
+      b(-x, 0, -z - 0.04, x, y, -z, wall);
+      b(-x, 0, z, x, y, z + 0.04, wall);
+      b(-x - 0.04, 0, -z, -x, y, z, roof);
+      b(x, 0, -z, x + 0.04, y, z, roof);
+    }
+    for (const x of [-0.34, 0.34]) for (const z of [-0.26, 0.26]) {
+      b(x - 0.012, 0.44, z - 0.012, x + 0.012, 0.91, z + 0.012, roof);
+      b(x - 0.055, 0.91, z - 0.025, x + 0.055, 1, z + 0.025, glass);
+    }
+  },
+  warehouse(b, g, p, wall, roof, glass) {
+    b(-0.36, 0, -0.3, 0.36, 0.68, 0.3, wall);
+    for (let i = 0; i < 3; i++) g(-0.36, -0.3 + i * 0.2, 0.36, -0.1 + i * 0.2, 0.68, 1, roof);
+    for (const x of [-0.26, 0.02]) {
+      b(x, 0.02, 0.301, x + 0.23, 0.48, 0.31, glass);
+      b(x - 0.02, 0.02, 0.31, x + 0.25, 0.08, 0.38, roof);
+    }
+  },
+  apartment(b, g, p, wall, roof, glass) {
+    b(-0.34, 0, -0.27, 0.34, 0.92, 0.27, wall);
+    b(-0.36, 0.92, -0.29, 0.36, 1, 0.29, roof);
+    for (const y of [0.12, 0.38, 0.64]) for (const x of [-0.25, 0, 0.25]) {
+      for (const z of [-0.28, 0.28]) {
+        b(x - 0.055, y, z - 0.005, x + 0.055, y + 0.16, z + 0.005, glass);
+        b(x - 0.08, y - 0.02, z - 0.055, x + 0.08, y + 0.02, z + 0.055, roof);
+      }
+    }
+  },
+  eiffel(b, g, p, wall, roof, glass, s) {
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      s.beam(x * 0.34, z * 0.34, x * 0.15, z * 0.15, 0, 0.4, 0.034, wall);
+      s.beam(x * 0.15, z * 0.15, x * 0.055, z * 0.055, 0.4, 0.74, 0.025, wall);
+    }
+    for (const [r, y] of [[0.22, 0.35], [0.14, 0.57], [0.075, 0.76]]) b(-r, y, -r, r, y + 0.035, r, roof);
+    for (const z of [-1, 1]) {
+      s.beam(-0.28, z * 0.28, 0.15, z * 0.15, 0.12, 0.4, 0.012, roof);
+      s.beam(0.28, z * 0.28, -0.15, z * 0.15, 0.12, 0.4, 0.012, roof);
+    }
+    p(0, 0, 0.07, 0.74, 0.94, wall);
+    b(-0.012, 0.92, -0.012, 0.012, 1, 0.012, roof);
+  },
+  "big-ben"(b, g, p, wall, roof, glass) {
+    b(-0.29, 0, -0.29, 0.29, 0.12, 0.29, roof);
+    b(-0.18, 0.12, -0.18, 0.18, 0.7, 0.18, wall);
+    b(-0.23, 0.66, -0.23, 0.23, 0.84, 0.23, roof);
+    for (const z of [-0.241, 0.231]) {
+      b(-0.1, 0.68, z, 0.1, 0.82, z + 0.01, glass);
+      b(-0.008, 0.735, z - 0.002, 0.008, 0.8, z + 0.012, roof);
+      b(-0.008, 0.735, z - 0.002, 0.065, 0.75, z + 0.012, roof);
+    }
+    p(0, 0, 0.26, 0.84, 1, roof);
+  },
+  "taj-mahal"(b, g, p, wall, roof, glass, s) {
+    b(-0.39, 0, -0.39, 0.39, 0.07, 0.39, roof);
+    b(-0.24, 0.07, -0.22, 0.24, 0.5, 0.22, wall);
+    s.dome(0, 0, 0.23, 0.5, 0.9, roof);
+    b(-0.009, 0.88, -0.009, 0.009, 1, 0.009, roof);
+    b(-0.065, 0.08, 0.221, 0.065, 0.36, 0.23, glass);
+    for (const x of [-0.33, 0.33]) for (const z of [-0.33, 0.33]) {
+      s.round(x, z, 0.035, 0.027, 0.07, 0.64, wall, 8);
+      s.dome(x, z, 0.05, 0.64, 0.73, roof);
+    }
+  },
+  colosseum(b, g, p, wall, roof, glass, s) {
+    for (let tier = 0; tier < 3; tier++) {
+      const y = tier * 0.31, r = 0.35 - tier * 0.012;
+      s.ring(r, r - 0.065, y + 0.22, y + 0.28, roof);
+      for (let i = 0; i < 20; i++) {
+        const a = i * Math.PI / 10, x = Math.cos(a) * r, z = Math.sin(a) * r;
+        b(x - 0.022, y, z - 0.022, x + 0.022, y + 0.24, z + 0.022, wall);
+      }
+    }
+    // A hollow arena, not a capped cylinder.
+    b(-0.21, 0, -0.21, 0.21, 0.025, 0.21, glass);
+  },
+  "opera-house"(b, g, p, wall, roof, glass, s) {
+    b(-0.39, 0, -0.32, 0.39, 0.14, 0.32, wall);
+    b(-0.35, 0.14, -0.28, 0.35, 0.27, 0.28, glass);
+    for (const z of [-0.16, 0.14]) for (let i = 0; i < 3; i++) {
+      const x = -0.26 + i * 0.23, peak = 0.7 + (1 - i) * 0.14;
+      s.sail([x - 0.1, 0.27, z - 0.13], [x + 0.16, 0.27, z - 0.13], [x + 0.08, peak, z],
+        [x - 0.1, 0.27, z + 0.13], [x + 0.16, 0.27, z + 0.13], roof);
+    }
+  },
+  giza(b, g, p, wall, roof) {
+    b(-0.39, 0, -0.39, 0.39, 0.06, 0.39, wall);
+    p(0, 0, 0.38, 0.06, 1, roof);
+    for (let i = 1; i < 7; i++) {
+      const y = i * 0.12, r = 0.38 * (1 - (y - 0.06) / 0.94);
+      b(-r, y, -r, r, y + 0.012, r, wall);
+    }
+  },
+  pisa(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 7; i++) {
+      const y = i * 0.125, x = y * 0.16, r = i === 6 ? 0.13 : 0.19;
+      s.round(x, 0, r + 0.025, r + 0.025, y, y + 0.025, roof);
+      s.round(x, 0, r * 0.75, r * 0.75, y + 0.025, y + 0.125, glass);
+      for (let j = 0; j < 12; j++) {
+        const a = j * Math.PI / 6, dx = x + r * Math.cos(a), z = r * Math.sin(a);
+        b(dx - 0.012, y + 0.025, z - 0.012, dx + 0.012, y + 0.125, z + 0.012, wall);
+      }
+    }
+    s.round(0.14, 0, 0.15, 0.15, 0.875, 1, roof);
+  },
+  brandenburg(b, g, p, wall, roof) {
+    for (let i = 0; i < 6; i++) for (const z of [-0.16, 0.16]) {
+      const x = -0.32 + i * 0.128;
+      b(x - 0.03, 0, z - 0.03, x + 0.03, 0.65, z + 0.03, wall);
+    }
+    b(-0.39, 0.65, -0.24, 0.39, 0.82, 0.24, wall);
+    b(-0.4, 0.82, -0.25, 0.4, 0.86, 0.25, roof);
+    b(-0.12, 0.86, -0.08, 0.12, 0.91, 0.08, roof);
+    for (const x of [-0.09, -0.03, 0.03, 0.09]) b(x - 0.02, 0.91, -0.04, x + 0.02, 1, 0.04, roof);
+  },
+  "space-needle"(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      s.beam(Math.cos(a) * 0.2, Math.sin(a) * 0.2, Math.cos(a) * 0.055, Math.sin(a) * 0.055, 0, 0.68, 0.02, wall);
+    }
+    s.round(0, 0, 0.09, 0.32, 0.65, 0.72, roof);
+    s.round(0, 0, 0.32, 0.28, 0.72, 0.79, glass);
+    s.round(0, 0, 0.33, 0.06, 0.79, 0.9, roof);
+    b(-0.01, 0.9, -0.01, 0.01, 1, 0.01, roof);
+  },
+  "burj-khalifa"(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 7; i++) {
+      const r = 0.28 - i * 0.035, y = i * 0.12;
+      for (let wing = 0; wing < 3; wing++) {
+        const a = wing * Math.PI * 2 / 3, x = Math.cos(a) * r * 0.5, z = Math.sin(a) * r * 0.5;
+        s.round(x, z, r * 0.65, r * 0.65, y, y + 0.12, wall, 8);
+        s.round(x, z, r * 0.67, r * 0.67, y + 0.08, y + 0.095, glass, 8);
+      }
+    }
+    p(0, 0, 0.035, 0.84, 0.95, roof);
+    b(-0.009, 0.94, -0.009, 0.009, 1, 0.009, roof);
+  },
+  atomium(b, g, p, wall, roof, glass, s) {
+    const corners = Array.from({ length: 8 }, (_, i) => {
+      const [x, y, z] = [1, 2, 4].map(bit => i & bit ? 1 : -1);
+      return [(x - y) * 0.128, 0.56 + (x + y + z) * 0.117, (x + y - 2 * z) * 0.073];
+    });
+    const hub = [0, 0.56, 0], radius = 0.089;
+    s.round(0, 0, 0.15, 0.12, 0, 0.07, roof, 10);
+    s.round(0, 0, 0.065, 0.045, 0.07, 0.18, wall, 10);
+    const link = ([ax, ay, az], [bx, by, bz]) => s.beam(ax, az, bx, bz, ay, by, 0.018, wall);
+    // The cube's twelve edges and eight spokes surround the center atom.
+    corners.forEach((corner, i) => {
+      for (const bit of [1, 2, 4]) if (!(i & bit)) link(corner, corners[i | bit]);
+      link(corner, hub);
+      s.sphere(...corner, radius, roof);
+    });
+    s.sphere(...hub, radius, glass);
+  },
+  "seattle-central-library"(b, g, p, wall, roof, glass, s) {
+    b(-0.36, 0, -0.3, 0.36, 0.08, 0.3, wall);
+    // Height, plan center, half width and half depth at each crease of the glass shell.
+    s.foldedGlass([
+      [0.08, -0.04, 0.02, 0.27, 0.23],
+      [0.31, 0.055, 0.02, 0.29, 0.245],
+      [0.52, -0.04, 0, 0.345, 0.3],
+      [0.73, 0.035, -0.035, 0.355, 0.3],
+      [1, -0.07, -0.07, 0.255, 0.205],
+    ], wall, roof, glass);
+  },
+};
+
+function architecture(ctx, e, lot, y0, y1, t0) {
+  const { T, c } = ctx, seed = hash(`${e.id}:finish`), scale = 0.88 + seed * 0.1, height = y1 - y0;
+  const turn = Math.floor(hash(`${e.id}:orientation`) * 4), sin = [0, 1, 0, -1][turn], cos = [1, 0, -1, 0][turn];
+  const wall = mix(e.health == null || e.health >= 75 ? T.building : mix(T.building, T.fail, (75 - e.health) / 125), T.info, seed * 0.24);
+  const roof = mix(T.roof, T.accent, seed * 0.4), lit = e.state === "merged" && (e.health == null || e.health >= 50);
+  const cols = [c(wall), c(lit ? mix(roof, T.done, 0.3) : roof), c(lit ? mix(T.done, T.fg, 0.4) : mix(wall, T.bg, 0.55), 1, lit ? 0.8 : 0)];
+  const triangle = [];
+  const sink = {
+    v(x, y, z, nx, ny, nz, col, born) {
+      const normal = [nx / scale, ny / height, nz / scale], length = Math.hypot(...normal) || 1;
+      const args = [lot.x + (x * cos - z * sin) * scale, y0 + y * height, lot.z + (x * sin + z * cos) * scale,
+        (normal[0] * cos - normal[2] * sin) / length, normal[1] / length, (normal[0] * sin + normal[2] * cos) / length, col, born];
+      if (e.state !== "draft") { ctx.solid.v(...args); return; }
+      triangle.push(args);
+      if (triangle.length === 3) {
+        for (let i = 0; i < 3; i++) { ctx.lines.v(...triangle[i]); ctx.lines.v(...triangle[(i + 1) % 3]); }
+        triangle.length = 0;
+      }
+    },
+  };
+  PREFABS[architectureOf(e).id](
+    (...args) => box(sink, ...args, t0),
+    (...args) => gable(sink, ...args, t0),
+    (...args) => pyramid(sink, ...args, t0),
+    ...(e.state === "draft" ? cols.map(() => c(mix(T.line, T.fg, 0.4))) : cols),
+    {
+      round: (x, z, r0, r1, a, b, col, n) => frustum(sink, x, z, r0, r1, a, b, col, t0, n),
+      ring(outer, inner, y0, y1, col) {
+        frustum(sink, 0, 0, outer, outer, y0, y1, col, t0, 20, false);
+        for (let i = 0; i < 20; i++) {
+          const a = i * Math.PI / 10, b = (i + 1) * Math.PI / 10;
+          const point = (r, angle) => [r * Math.cos(angle), y1, r * Math.sin(angle)];
+          quad(sink, point(outer, a), point(outer, b), point(inner, b), point(inner, a), col, t0);
+        }
+      },
+      dome: (...args) => dome(sink, ...args, t0),
+      beam: (...args) => beam(sink, ...args, t0),
+      sphere: (...args) => sphere(sink, ...args, t0),
+      foldedGlass: (...args) => foldedGlass(sink, ...args, t0),
+      sail(a, b, peak, d, e, col) {
+        const center = [(a[0] + b[0]) / 2, a[1], (a[2] + d[2]) / 2];
+        tri(sink, a, b, peak, col, t0, center);
+        tri(sink, d, e, peak, col, t0, center);
+        tri(sink, a, d, peak, col, t0, center);
+        tri(sink, b, e, peak, col, t0, center);
+      },
+    });
+}
+
+module.exports = { architecture, PREFABS };
+};
+
 defs["./render/atlas.js"] = function (module, exports, require) {
 // WebGL shaders and the sprite atlas layout: mascots, agent engine discs and one Octicon sign per entity state.
 "use strict";
 
 const { ENGINES, SIGNS } = require("../catalog.js");
-const { heightOf, towerHeight } = require("../layout.js");
+const { heightOf } = require("../layout.js");
 
 const VERTEX = `
 attribute vec3 aPos;attribute vec3 aNor;attribute vec4 aCol;attribute float aGlow;attribute float aBorn;
@@ -3001,6 +3382,7 @@ const ATLAS_ROWS = Math.ceil(ATLAS_SLOTS.length / ATLAS_COLS);
 // that it blocks its building.
 function signOf(e) {
   if (e.kind === "hall") return null;
+  if (e.kind === "pull" && e.stack?.conflict) return "pull:conflict";
   if (e.kind === "pull" && e.stack?.feature && (e.state === "merged" || e.state === "closed")) return null;
   if (e.kind === "pull" && e.stack?.blocked) return "pull:blocked";
   return `${e.kind}:${e.state}`;
@@ -3016,8 +3398,7 @@ function signHeight(e) {
     if (!s.last) return (s.base + s.top) / 2;
     return s.top + (e.state === "merged" ? 0.3 : 0.78);
   }
-  if (e.kind === "pull" && e.state === "open") return towerHeight(e.size) + 0.78;
-  if (e.kind === "pull" && e.state === "draft") return towerHeight(e.size) + 0.3;
+  if (e.kind === "pull" && e.state === "open") return heightOf(e) + 0.78;
   return heightOf(e) + 0.3;
 }
 
@@ -3034,8 +3415,8 @@ defs["./render/buildings.js"] = function (module, exports, require) {
 const { hash } = require("../util.js");
 const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
-const { towerHeight } = require("../layout.js");
 const { LOBBY } = require("../model.js");
+const { architecture } = require("./architecture.js");
 const { box, flat, quad, gable, pyramid, edges, ring, bar } = require("./mesh.js");
 const { mix } = require("./style.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
@@ -3046,8 +3427,6 @@ const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 
 // Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
 // its walls crack. A floor without a reported health keeps the plain colours.
 const SHODDY_CRACKS = 50;
-const wallOf = (T, health) => health == null || health >= 75 ? T.building : mix(T.building, T.fail, (75 - health) / 75 * 0.6);
-const litOf = (health, i) => health == null || hash(`${i}`) * 100 < health + 10;
 function cracks(lines, e, x, z, r, y0, y1, col, t0) {
   const n = e.health < 25 ? 3 : e.health < 40 ? 2 : 1;
   for (let k = 0; k < n; k++) {
@@ -3060,44 +3439,35 @@ function cracks(lines, e, x, z, r, y0, y1, col, t0) {
     }
   }
 }
-// Window cells on the four faces of a storey from y0 to y1; lit cells are occupied, the rest dark.
-function windows(g, e, x, z, r, y0, y1, lit, dark, t0) {
-  const h = y1 - y0, wy0 = y0 + h * 0.3, wy1 = y0 + h * 0.72, n = 3, w = (2 * r - 0.1) / n;
-  for (let f = 0; f < 4; f++) for (let i = 0; i < n; i++) {
-    const a = -r + 0.05 + i * w + 0.02, b = a + w - 0.04, col = litOf(e.health, `${e.id}${f}${i}`) ? lit : dark;
-    if (f === 0) box(g, x + a, wy0, z + r, x + b, wy1, z + r + 0.008, col, t0);
-    if (f === 1) box(g, x + a, wy0, z - r - 0.008, x + b, wy1, z - r, col, t0);
-    if (f === 2) box(g, x + r, wy0, z + a, x + r + 0.008, wy1, z + b, col, t0);
-    if (f === 3) box(g, x - r - 0.008, wy0, z + a, x - r, wy1, z + b, col, t0);
-  }
-}
-// One floor of a feature's building: a pull request between stack.base and stack.top. Merged floors are occupied
-// (lit windows), open floors are walled but dark and wait for approval, drafts are bare beams and closed ones broke
-// out: rubble beside the building.
+// Each PR is a complete architectural construction; platforms and corner supports let different designs stack.
 function floor(ctx, e, lot, t0) {
   const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, s = e.stack, r = 0.38;
   if (s.floor < 0) {
-    const a = s.debris * 1.7 + hash(e.id) * 6, cx = x + Math.cos(a) * 0.47, cz = z + Math.sin(a) * 0.47;
+    const a = (s.debris ?? 0) * 1.7 + hash(e.id) * 6, cx = x + Math.cos(a) * 0.47, cz = z + Math.sin(a) * 0.47;
     for (let i = 0; i < 4; i++) {
       const u = hash(`${e.id}${i}`), v = hash(`${e.id}${i}v`), w = 0.05 + u * 0.06;
       box(g, cx - 0.08 + u * 0.12, 0, cz - 0.08 + v * 0.12, cx - 0.08 + u * 0.12 + w, 0.04 + v * 0.1, cz - 0.08 + v * 0.12 + w, c(mix(T.fail, T.bg, 0.45)), t0);
     }
     return;
   }
-  const y0 = s.base, y1 = s.top, wall = wallOf(T, e.health);
-  // The slab under every storey.
+  const y0 = s.base, y1 = s.top;
   box(g, x - r - 0.02, y0, z - r - 0.02, x + r + 0.02, y0 + 0.025, z + r + 0.02, c(mix(T.roof, T.bg, 0.15)), t0);
-  if (e.state === "draft") {
-    edges(lines, x - r, y0 + 0.025, z - r, x + r, y1, z + r, c(mix(T.line, T.fg, 0.35)), t0);
-    return;
+  architecture(ctx, e, lot, y0 + 0.03, y1 - 0.04, t0);
+  if (s.feature && !s.last) {
+    for (const dx of [-r, r]) for (const dz of [-r, r]) {
+      box(g, x + dx - 0.012, y0 + 0.025, z + dz - 0.012, x + dx + 0.012, y1 - 0.025, z + dz + 0.012, c(T.roof), t0);
+    }
+    box(g, x - 0.4, y1 - 0.025, z - 0.4, x + 0.4, y1, z + 0.4, c(T.roof), t0);
   }
-  const top = s.last ? c(e.state === "merged" ? mix(T.roof, T.done, 0.25) : T.roof) : c(wall);
-  box(g, x - r, y0 + 0.025, z - r, x + r, y1, z + r, c(wall), t0, top);
-  const dark = c(mix(wall, T.bg, 0.5));
-  windows(g, e, x, z, r, y0, y1, e.state === "merged" ? c(mix(T.run, T.fg, 0.35), 1, 0.9) : dark, dark, t0);
   if (e.health != null && e.health < SHODDY_CRACKS) cracks(lines, e, x, z, r, y0, y1, c(mix(T.fail, T.bg, 0.2)), t0);
-  // Barrier tape: an unapproved floor blocks the building until a developer approves it.
-  if (s.blocked) box(g, x - r - 0.012, y0 + 0.03, z - r - 0.012, x + r + 0.012, y0 + 0.07, z + r + 0.012, c(T.warn, 1, 0.6), t0);
+  if (s.blocked || s.conflict) box(g, x - r - 0.012, y0 + 0.03, z - r - 0.012, x + r + 0.012, y0 + 0.07, z + r + 0.012, c(s.conflict ? T.fail : T.warn, 1, 0.6), t0);
+  if (s.conflict) {
+    const col = c(T.fail, 1, 0.8);
+    for (const face of [-1, 1]) {
+      lines.v(x - r, y0 + 0.12, z + face * 0.415, 0, 0, face, col, t0); lines.v(x + r, y1 - 0.07, z + face * 0.415, 0, 0, face, col, t0);
+      lines.v(x + r, y0 + 0.12, z + face * 0.415, 0, 0, face, col, t0); lines.v(x - r, y1 - 0.07, z + face * 0.415, 0, 0, face, col, t0);
+    }
+  }
 }
 
 // Geometry born before the viewer started (or under reduced motion) skips the grow-in animation.
@@ -3105,18 +3475,6 @@ const ALWAYS = -1000;
 
 // (ctx, entity, lot, bornAt): ctx is { T: theme, solid, lines, c: colour(rgb, alpha, glow), stateColor }.
 const STRUCTURES = {
-  hall(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const status = stateColor(e);
-    box(g, x - 0.95, 0, z - 0.95, x + 0.95, 0.06, z + 0.95, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.7, 0.06, z - 0.5, x + 0.7, 0.18, z + 0.5, c(T.roof), t0);
-    for (let i = 0; i < 6; i++) { const px = x - 0.6 + i * 0.24; box(g, px - 0.05, 0.18, z + 0.32, px + 0.05, 0.72, z + 0.42, c(mix(T.building, T.fg, 0.25)), t0); }
-    box(g, x - 0.62, 0.18, z - 0.42, x + 0.62, 0.72, z + 0.3, c(T.building), t0, c(T.roof));
-    gable(g, x - 0.72, z - 0.5, x + 0.72, z + 0.5, 0.72, 0.98, c(T.roof), t0);
-    box(g, x - 0.18, 0.72, z - 0.18, x + 0.18, 1.08, z + 0.18, c(T.building), t0, c(T.roof));
-    pyramid(g, x, z, 0.2, 1.08, 1.25, c(status, 1, 0.5), t0);
-    box(g, x + 0.8, 0.06, z + 0.8, x + 0.83, 1.15, z + 0.83, c(mix(T.fg, T.bg, 0.4)), t0);
-  },
   // An issue is a zoned plot: planned work, nothing built yet. Seen from above, the plot is its Octicon laid out on the
   // ground (issue-opened: a ring around a dot; issue-closed: a ring around a check mark). Survey stakes mark an open
   // plot's corners; once assigned, cones and a site trailer show someone is on it.
@@ -3156,37 +3514,7 @@ const STRUCTURES = {
     box(g, x - 0.4, top, z - 0.4, x + 0.4, top + 0.04, z + 0.4, c(stateColor(e), 1, e.state === "shipped" ? 0.4 : 0.1), t0);
   },
   pull(ctx, e, lot, t0) {
-    if (e.stack?.feature) return floor(ctx, e, lot, t0);
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const full = towerHeight(e.size), r = 0.36, wall = wallOf(T, e.health);
-    if (e.state === "closed") {
-      for (let i = 0; i < 5; i++) {
-        const a = hash(`${e.id}${i}`), b = hash(`${e.id}${i}b`), s = 0.08 + a * 0.08;
-        box(g, x - 0.3 + a * 0.5, 0, z - 0.3 + b * 0.5, x - 0.3 + a * 0.5 + s, 0.06 + b * 0.16, z - 0.3 + b * 0.5 + s, c(mix(T.idle, T.bg, 0.3)), t0);
-      }
-      return;
-    }
-    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.05, z + 0.42, c(mix(T.road, T.fg, 0.06)), t0);
-    if (e.state === "draft") {
-      box(g, x - r, 0.05, z - r, x + r, 0.22, z + r, c(wall), t0);
-      edges(lines, x - r, 0.22, z - r, x + r, full, z + r, c(mix(T.line, T.fg, 0.35)), t0);
-      return;
-    }
-    const built = e.state === "open" ? Math.max(0.5, full * 0.62) : full;
-    const roof = e.state === "merged" ? c(T.done, 1, 0.25) : c(T.roof);
-    box(g, x - r, 0.05, z - r, x + r, built, z + r, c(wall), t0, roof);
-    // Window bands: lit on merged towers, dim on construction sites.
-    const band = e.state === "merged" ? c(mix(T.done, T.fg, 0.4), 1, 0.85) : c(mix(wall, T.bg, 0.45));
-    for (let y = 0.22; y < built - 0.12; y += 0.22) {
-      box(g, x - r + 0.05, y, z + r, x + r - 0.05, y + 0.07, z + r + 0.008, band, t0);
-      box(g, x - r + 0.05, y, z - r - 0.008, x + r - 0.05, y + 0.07, z - r, band, t0);
-      box(g, x + r, y, z - r + 0.05, x + r + 0.008, y + 0.07, z + r - 0.05, band, t0);
-      box(g, x - r - 0.008, y, z - r + 0.05, x - r, y + 0.07, z + r - 0.05, band, t0);
-    }
-    if (e.state === "open") {
-      edges(lines, x - r, built, z - r, x + r, full, z + r, c(mix(T.line, T.fg, 0.35)), t0);
-      box(g, x + r - 0.06, built, z + r - 0.06, x + r, full + 0.45, z + r, c(T.run), t0);
-    }
+    floor(ctx, e, lot, t0);
   },
   run(ctx, e, lot, t0) {
     const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
@@ -3261,18 +3589,12 @@ function crane(ctx, x, z, full, top, seed, t0, mast = false) {
 
 // (ctx, entity, lot, bornAt), every frame: ctx adds { alpha, sprite(cell, x, y, z, size, bornAt), basis, time, still, pulse }.
 const EFFECTS = {
-  hall(ctx, e, lot, t0) {
-    const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
-    const wave = still ? 0 : Math.sin(time * 3) * 0.03;
-    quad(solid, [x + 0.83, 1.15, z + 0.815], [x + 0.83 + 0.34, 1.12 + wave, z + 0.815], [x + 0.83 + 0.34, 0.94 + wave, z + 0.815], [x + 0.83, 0.97, z + 0.815], c(stateColor(e), 1, 0.8), t0);
-    if (e.state === "running") flat(alpha, x - 1.1, z - 1.1, x + 1.1, z + 1.1, 0.03, c(T.run, 0.12 * pulse, 1), ALWAYS);
-  },
   pull(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
     if (e.state === "closed") return;
     if (e.stack?.feature) {
       const s = e.stack, r = 0.39;
-      if (s.blocked) box(alpha, x - r - 0.03, s.base, z - r - 0.03, x + r + 0.03, s.top, z + r + 0.03, c(T.warn, 0.12 + 0.12 * pulse, 1), t0);
+      if (s.blocked || s.conflict) box(alpha, x - r - 0.03, s.base, z - r - 0.03, x + r + 0.03, s.top, z + r + 0.03, c(s.conflict ? T.fail : T.warn, 0.12 + 0.12 * pulse, 1), t0);
       if (e.checks === "failure" || e.checks === "running") {
         const y = (s.base + s.top) / 2, glow = e.checks === "running" ? pulse : 0.8;
         box(solid, x + r, y - 0.03, z + r, x + r + 0.05, y + 0.03, z + r + 0.05, c(stateColor(e), 1, glow), t0);
@@ -3280,13 +3602,13 @@ const EFFECTS = {
       if (s.last && e.state !== "merged") crane(ctx, x, z, s.top, s.top, seed, t0, true);
       return;
     }
-    const top = e.state === "draft" ? towerHeight(e.size) : e.state === "open" ? Math.max(0.5, towerHeight(e.size) * 0.62) : towerHeight(e.size);
+    const top = e.stack.top;
     if (e.checks) {
       const glow = e.checks === "running" ? pulse : 0.8;
       box(solid, x - 0.06, top, z - 0.06, x + 0.06, top + 0.12, z + 0.06, c(stateColor(e), 1, glow), t0);
       if (e.checks === "failure" || e.checks === "running") box(alpha, x - 0.12, top - 0.02, z - 0.12, x + 0.12, top + 0.18, z + 0.12, c(stateColor(e), 0.22 * glow, 1), t0);
     }
-    if (e.state === "open") crane(ctx, x, z, towerHeight(e.size), top, seed, t0);
+    if (e.state === "open") crane(ctx, x, z, top, top, seed, t0, true);
   },
   run(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
@@ -3486,7 +3808,6 @@ const CSS = `
 .ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
-.ccity-gl.ccity-stake,.ccity-gl.ccity-stake.ccity-drag{cursor:crosshair}
 .ccity-is{width:min(440px,calc(100% - 20px))}.ccity-is-about{margin:2px 0 0;color:var(--_cc-muted);overflow-wrap:anywhere}
 .ccity-is-form{display:flex;flex-direction:column;gap:6px}.ccity-is-form label,.ccity-is-form h3{margin:4px 0 0;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity-is-name{font:14px var(--sans,system-ui,sans-serif);color:inherit;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px;padding:7px 9px;min-height:36px}.ccity-is-name:focus{outline:2px solid var(--_cc-accent);outline-offset:1px}
@@ -3494,7 +3815,11 @@ const CSS = `
 .ccity-is-dot{width:9px;height:9px;border-radius:50%;flex:none}.ccity-is-status{margin:0;min-height:1.2em;color:var(--city-fail,#f85149)}
 .ccity-is-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}.ccity-is-gh{display:inline-flex;align-items:center;gap:6px;margin-right:auto;color:var(--_cc-fg)}.ccity-is-gh[hidden]{display:none}
 .ccity .ccity-is .ccity-is-file{display:inline-flex;align-items:center;gap:6px;border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
-.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
+.ccity-gl.ccity-lot{cursor:pointer}
+.ccity-build{position:absolute;z-index:5;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_cc-panel);backdrop-filter:blur(16px);box-shadow:0 10px 40px #0004}.ccity-build[hidden]{display:none}
+.ccity-build-head{margin:2px 4px 4px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity .ccity-build .ccity-build-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:34px;padding:6px 10px}.ccity .ccity-build .ccity-build-item:hover,.ccity .ccity-build .ccity-build-item:focus-visible{border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
+.ccity-crafting .ccity-hud,.ccity-crafting .ccity-foot{visibility:hidden}.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
 .ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}
 @media(max-width:640px){.ccity-head{max-width:100%}.ccity-bar{max-width:100%}.ccity-hud{flex-direction:column}.ccity-legend{display:none}}
@@ -3573,12 +3898,12 @@ const reviewer = {
 
 // A developer keeps the features' buildings rising. In order of urgency: approve a blocked floor (reworking it first
 // when its health is below SHODDY), merge a floor that is ready, mark a draft ready for review, and now and then
-// start a new draft floor on a feature. Otherwise rest at the town hall.
+// start a new draft floor on a feature. Otherwise rest at the central plaza.
 const floors = (api, test) => api.find(e => e.kind === "pull" && test(e));
 function* developer(npc, api) {
   api.place(HALL);
   for (;;) {
-    const blocked = floors(api, e => e.stack?.blocked && e.checks !== "failure");
+    const blocked = floors(api, e => e.stack?.blocked && e.review !== "approved" && e.checks !== "failure");
     const ready = floors(api, e => e.stack?.ready);
     const drafts = floors(api, e => e.state === "draft");
     const features = api.find({ kind: "feature" });
@@ -3591,7 +3916,7 @@ function* developer(npc, api) {
     yield api.walkTo(job.pr.id);
     const e = api.get(job.pr.id);
     if (!e) continue;
-    if (job.act === "review" && e.stack?.blocked) {
+    if (job.act === "review" && e.stack?.blocked && e.review !== "approved") {
       if (e.health != null && e.health < SHODDY) {
         api.say("Needs work"); api.requestChanges(e.id);
         yield 1.5;
@@ -3648,6 +3973,20 @@ function slide(options) {
     for (const [n, pe] of held) n.style.pointerEvents = pe;
     layer = mark = null; held = [];
   };
+  // While the crafting table is open everything but the city hides: the whole stage behind a backdrop city, or the
+  // rest of the slide around an embedded one. Visibility keeps the layout, so closing restores it unmoved.
+  let hidden = [];
+  const crafting = open => {
+    for (const [n, v] of hidden) n.style.visibility = v;
+    hidden = [];
+    if (!open) return;
+    let nodes = [];
+    if (layer) nodes = [layer.nextElementSibling].filter(n => n?.classList.contains("stage"));
+    else for (let n = el, top = el.closest(".slide"); n && n !== top && top?.contains(n); n = n.parentElement)
+      nodes.push(...[...n.parentElement.children].filter(c => c !== n));
+    hidden = nodes.map(n => [n, n.style.visibility]);
+    for (const [n] of hidden) n.style.visibility = "hidden";
+  };
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
@@ -3655,11 +3994,12 @@ function slide(options) {
     enter() {
       const moved = toBackdrop();
       if (viewer) { viewer.resume(); if (moved) viewer.fit(); }
-      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title });
+      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title,
+        onEditor: open => { crafting(open); options.onEditor?.(open); } });
       if (options.screen) viewer.fullscreen(true);
     },
-    leave() { viewer?.fullscreen(false); viewer?.cancel(); fromBackdrop(); },
-    destroy() { viewer?.destroy(); viewer = null; fromBackdrop(); },
+    leave() { viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); crafting(false); fromBackdrop(); },
+    destroy() { viewer?.destroy(); viewer = null; crafting(false); fromBackdrop(); },
   };
 }
 
@@ -4100,13 +4440,14 @@ const { fail, clamp, hash } = require("./util.js");
 const { ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } = require("./catalog.js");
 const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
-const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf } = require("./layout.js");
+const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
 const { resolveRef } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
+const { architectureOf } = require("./architecture.js");
 const { createEditor } = require("./editor.js");
 const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
@@ -4165,13 +4506,15 @@ function view(container, input, options = {}) {
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     onChange: e => { sync(); if (e) options.onWorkflow?.(e, e.workflow); },
-    onOpen: () => sound?.ui("editor"),
+    // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
+    onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
-    onClose: () => schedule(),
+    onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
   }) : null;
-  // The issue tool: arm it (+ Issue or I), point at what the issue is about, fill in the permit and a plot is zoned.
+  // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
+  // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
   const filing = options.issues !== false && typeof world.fileIssue === "function";
-  let staking = false;
+  let hoverLot = null, menuLot = null, menuReturn = null;
   const permit = filing ? createIssueForm({
     h, octicon, world, links: options.links,
     onOpen: () => sound?.ui("editor"),
@@ -4182,7 +4525,9 @@ function view(container, input, options = {}) {
     },
     onClose: () => schedule(),
   }) : null;
-  const map = h("div", { class: "ccity-map" }, canvas, labels,
+  const buildHead = h("p", { class: "ccity-build-head" });
+  const buildMenu = h("div", { class: "ccity-build", role: "menu", "aria-label": "Build on this empty lot", hidden: true }, buildHead);
+  const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
@@ -4392,7 +4737,8 @@ function view(container, input, options = {}) {
     const saved = { ...camera };
     Object.assign(camera, { yaw, x: 0, z: 0, k: 1 });
     const b = basis(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, 2.5]) {
+    const roof = model.entities.reduce((top, item) => Math.max(top, heightOf(item) + 0.9), 2.5);
+    for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, roof]) {
       const p = project(b, x, y, z); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
     // inset: screen bands (CSS px) that the slide's own content covers, such as a title over a backdrop city.
@@ -4466,7 +4812,7 @@ function view(container, input, options = {}) {
     const ground = { water: c(mix(T.info, T.ground, 0.6)), plaza: c(mix(T.road, T.fg, 0.12)) };
     for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) {
       const block = plan.blocks.get(keyOf(bx, bz)), terrain = plan.terrain.get(keyOf(bx, bz));
-      if (block?.kind === "hall") continue;
+      if (block?.kind === "hall") { flat(staticSolid, -1, -1, 1, 1, 0.003, ground.plaza, ALWAYS); continue; }
       if (ground[terrain]) { flat(staticSolid, PITCH * bx - 1, PITCH * bz - 1, PITCH * bx + 1, PITCH * bz + 1, 0.003, ground[terrain], ALWAYS); continue; }
       for (let slot = 0; slot < 4; slot++) {
         if (block?.slots[slot]) continue;
@@ -4482,11 +4828,12 @@ function view(container, input, options = {}) {
     }
     const still = reducedMotion();
     for (const entity of model.entities) {
+      if (entity.kind === "hall") continue;
       const lot = plan.lots.get(entity.id), t0 = still ? ALWAYS : (born.get(entity.id) ?? ALWAYS);
       addBuilding(entity, lot, t0, c);
       // A feature casts its whole building's shadow; its floors cast none of their own.
       if (entity.kind === "pull" && entity.stack?.feature) continue;
-      const hgt = heightOf(entity), r = entity.kind === "hall" ? 0.9 : 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
+      const hgt = heightOf(entity), r = 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
       const x0 = lot.x - r, x1 = lot.x + r, z0 = lot.z - r, z1 = lot.z + r, sh = c([0, 0, 0], T.light ? 0.12 : 0.28), y = 0.008;
       const hexagon = [[x0, z0], [x1, z0], [x1 + sx, z0 + sz], [x1 + sx, z1 + sz], [x0 + sx, z1 + sz], [x0, z1]];
       for (let i = 1; i < 5; i++) tri(staticAlpha, [hexagon[0][0], y, hexagon[0][1]], [hexagon[i][0], y, hexagon[i][1]], [hexagon[i + 1][0], y, hexagon[i + 1][1]], sh, ALWAYS);
@@ -4510,6 +4857,7 @@ function view(container, input, options = {}) {
     const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(time * 4);
     const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse };
     for (const e of model.entities) {
+      if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id), t0 = still ? ALWAYS : (born.get(e.id) ?? ALWAYS), x = lot.x, z = lot.z, seed = hash(e.id);
       const sign = signOf(e);
       if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + signShift(e), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
@@ -4522,8 +4870,18 @@ function view(container, input, options = {}) {
       }
     }
     for (const [id, strength] of [[hovered, 0.35], [selected, 1]]) {
-      if (!id || !plan.lots.has(id)) continue;
-      const lot = plan.lots.get(id), r = (id === HALL ? 1.05 : 0.5) + (id === selected && !still ? 0.03 * Math.sin(time * 5) : 0), w = 0.05, y = 0.025;
+      if (!id || id === HALL || !plan.lots.has(id)) continue;
+      const lot = plan.lots.get(id), r = 0.5 + (id === selected && !still ? 0.03 * Math.sin(time * 5) : 0), w = 0.05, y = 0.025;
+      const col = c(T.accent, strength, 1);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x - r + w, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x + r - w, lot.z - r, lot.x + r, lot.z + r, y, col, ALWAYS);
+    }
+    for (const [lot, strength] of [[hoverLot, 0.45], [menuLot, 0.8]]) {
+      if (!lot) continue;
+      const r = 0.48, w = 0.05, y = 0.03, glow = still ? 1 : 0.75 + 0.25 * Math.sin(time * 5);
+      flat(dynAlpha, lot.x - r, lot.z - r, lot.x + r, lot.z + r, 0.02, c(T.accent, 0.3 * strength * glow, 1), ALWAYS);
       const col = c(T.accent, strength, 1);
       flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, y, col, ALWAYS);
       flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, y, col, ALWAYS);
@@ -4666,9 +5024,9 @@ function view(container, input, options = {}) {
       }
     };
     for (const e of model.entities) {
+      if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id);
-      if (e.kind === "hall") { const top = project(b, lot.x, heightOf(e) + 0.25, lot.z); tag(`${e.label}  ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[e.state]}`, top.x, top.y - 6, hex(stateColor(e)), true, "git-branch"); }
-      else if (failing(e) && e.state !== "failure") {
+      if (failing(e) && e.state !== "failure") {
         // Failing checks on a PR add a "!" beside its sign, so colour is never the only cue (failed runs already show x-circle).
         const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x + signShift(e), signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
         ctx.beginPath(); ctx.arc(x, top.y - r * 0.6, r, 0, Math.PI * 2); ctx.fillStyle = hex(T.fail); ctx.fill();
@@ -4712,7 +5070,8 @@ function view(container, input, options = {}) {
     for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
     let best = null, depth = Infinity;
     for (const e of model.entities) {
-      const lot = plan.lots.get(e.id), r = e.kind === "hall" ? 0.95 : 0.42, spans = spansOf(e);
+      if (e.kind === "hall") continue;
+      const lot = plan.lots.get(e.id), r = 0.42, spans = spansOf(e);
       if (e.kind === "agent") spans[0][1] += 0.35;
       // A feature's floors share its lot: each is picked by its own storey.
       const hit = spans.find(([y0, y1]) => {
@@ -4738,7 +5097,9 @@ function view(container, input, options = {}) {
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
     let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
-    if (e.kind === "pull" && e.stack?.blocked) s += ", awaiting approval";
+    if (e.kind === "pull") s += `, ${architectureOf(e).label}`;
+    if (e.kind === "pull" && e.stack?.conflict) s += ", merge conflict: merge the constructions below first";
+    else if (e.kind === "pull" && e.stack?.blocked) s += ", awaiting approval";
     if (e.kind === "pull" && e.health != null) s += `, health ${e.health}`;
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
@@ -4763,7 +5124,7 @@ function view(container, input, options = {}) {
       chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
       chip("git-merge", hex(T.done), s.merged, "merged"),
       ...(s.features ? [chip("stack", hex(T.info), s.features, "features")] : []),
-      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "awaiting approval", "Open pull requests no developer approved yet: each blocks its building")] : []),
+      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "blocked PRs", "Open pull requests awaiting approval or earlier constructions to merge")] : []),
       chip("sync", hex(T.run), s.running, "builds running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
@@ -4779,23 +5140,23 @@ function view(container, input, options = {}) {
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], "Zoned plot: issue, open or closed"),
-      row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Building: feature, its pull requests stacked as floors"),
-      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Floor: pull request (beams = draft, walls and crane = open, lit windows = merged, rubble = closed); a pull request without a feature is a one-floor tower"),
+      row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Feature: architectural constructions stacked on supporting platforms in dependency order"),
+      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: a basic structure or famous landmark (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
+      row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.fail]], "Health: a shoddy floor's walls redden, its windows go dark and it cracks"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
-      row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
-      ...(permit ? [row([["issue-opened", T.open]], "+ Issue (I): click what an issue is about (a building, a person to assign, or open ground) to file it")] : []),
+      ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["hall", "Town hall"], ["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
+    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => { if (staking) { stakeIssue(e.id); return; } select(e.id, true); if (e.kind === "agent") editor?.open(e.id); });
+        b.addEventListener("click", () => { select(e.id, true); if (e.kind === "agent") editor?.open(e.id); });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -4822,7 +5183,7 @@ function view(container, input, options = {}) {
     if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
     tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
     const fields = [];
-    if (e.kind === "person") { fields.push(["Mascot", e.avatar === "mona" ? "Mona" : "Ducky"]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Town hall"]); }
+    if (e.kind === "person") { fields.push(["Mascot", e.avatar === "mona" ? "Mona" : "Ducky"]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
     const npc = e.kind === "person" && world.npc(e.id);
     if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
@@ -4832,7 +5193,8 @@ function view(container, input, options = {}) {
       if (e.review) fields.push(["Review", e.review]);
       if (e.health != null) fields.push(["Health", `${e.health}/100`]);
       if (e.stack?.feature) fields.push(["Feature", `${model.byId.get(e.stack.feature).label}${e.stack.floor >= 0 ? `, floor ${e.stack.floor + 1}` : ", broke out"}`]);
-      if (e.stack?.blocked) fields.push(["Blocked", "awaiting a developer's approval"]);
+      if (e.stack?.conflict) fields.push(["Merge conflict", "merge the constructions below first"]);
+      else if (e.stack?.blocked) fields.push(["Blocked", "awaiting a developer's approval"]);
       else if (e.stack?.ready) fields.push(["Ready", "approved, can merge"]);
       fields.push(["Size", `${e.size.toLocaleString()} lines`]);
       if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
@@ -4841,7 +5203,7 @@ function view(container, input, options = {}) {
     if (e.kind === "feature") {
       const st = e.stack;
       fields.push(["Floors", `${st.merged} occupied, ${st.open} open, ${st.draft} draft${st.closed ? `, ${st.closed} broke out` : ""}`]);
-      if (st.blocked) fields.push(["Blocked", `${st.blocked} floor${st.blocked === 1 ? "" : "s"} awaiting approval`]);
+      if (st.blocked) fields.push(["Blocked", `${st.blocked} PR${st.blocked === 1 ? "" : "s"} awaiting approval or earlier merges`]);
       if (st.health != null) fields.push(["Health", `${st.health}/100`]);
     }
     if (e.kind === "agent") {
@@ -4853,7 +5215,7 @@ function view(container, input, options = {}) {
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
     if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
-    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" && !e.stack?.feature ? "tower" : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
+    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
       h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
@@ -4902,7 +5264,8 @@ function view(container, input, options = {}) {
     moveTo({ x: at.x, z: at.z, k: Math.max(camera.k, 60) });
   }
   function step(delta) {
-    const order = [...model.entities.map(e => e.id), ...model.people.map(p => p.id)];
+    const order = [...model.entities.filter(e => e.kind !== "hall").map(e => e.id), ...model.people.map(p => p.id)];
+    if (!order.length) return;
     const i = selected ? order.indexOf(selected) : -1;
     select(order[((i + delta) % order.length + order.length) % order.length], true);
   }
@@ -4925,6 +5288,7 @@ function view(container, input, options = {}) {
       const id = pick(p.x, p.y);
       if (e.pointerType !== "touch") showTooltip(id, { x: e.clientX, y: e.clientY });
       if (hovered !== id) { hovered = id; schedule(); }
+      hoverOn(id ? null : freeLot(p.x, p.y));
       return;
     }
     pointers.set(e.pointerId, p);
@@ -4939,12 +5303,12 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    if (activate && !moved && staking) { const p = position(e); hideTooltip(); stakeIssue(pick(p.x, p.y)); return; }
+    if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
     if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (hit?.kind === "agent") { hideTooltip(); editor?.open(hit.id); } else editor?.close(); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
-  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } });
+  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } hoverOn(null); });
   on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
   on(canvas, "wheel", e => { e.preventDefault(); const p = position(e); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0025), p.x, p.y); }, { passive: false });
   const button = (text, hint, action) => { const b = h("button", { type: "button", title: hint, "aria-label": hint }, text); on(b, "click", action); bar.appendChild(b); return b; };
@@ -4954,29 +5318,88 @@ function view(container, input, options = {}) {
   button("+", "Zoom in (+)", () => zoom(1.4));
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
-  if (editor) button("+ Workflow", "Build a new agentic workflow", () => {
+  // ----- building on empty lots -----
+  const kindsHere = lot => lot.kinds.filter(k => (k === "issue" ? !!permit : !!editor));
+  /** The free lot under the screen point that something can be built on, or null. */
+  function freeLot(x, y) {
+    if (!permit && !editor) return null;
+    const g = ground(basis(), x, y), lot = lotAt(plan, g.x, g.z);
+    return lot && kindsHere(lot).length ? lot : null;
+  }
+  const sameLot = (a, b) => a === b || (!!a && !!b && a.bx === b.bx && a.bz === b.bz && a.slot === b.slot);
+  function hoverOn(lot) {
+    canvas.classList.toggle("ccity-lot", !!lot);
+    if (sameLot(lot, hoverLot)) return;
+    hoverLot = lot; schedule();
+  }
+  /** The free lot nearest the centre of the view, for keyboard building. */
+  function nearestLot() {
+    let best = null;
+    const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+    for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) for (let slot = 0; slot < 4; slot++) {
+      const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5, d = Math.hypot(x - camera.x, z - camera.z);
+      if (best && d >= best.d) continue;
+      const lot = lotAt(plan, x, z);
+      if (lot && kindsHere(lot).length) best = { d, lot };
+    }
+    return best?.lot || null;
+  }
+  const DISTRICTS = { issue: "issues district", agent: "agentic workflows district" };
+  /** Opens the build menu on a free lot (from lotAt) at a client point (default: over the lot); returns whether it opened. */
+  function openBuild(lot, point) {
+    const kinds = lot ? kindsHere(lot) : [];
+    if (!kinds.length) return false;
+    editor?.close(); permit?.close(false);
+    if (buildMenu.hidden) menuReturn = doc.activeElement;
+    menuLot = lot;
+    const about = selected && model.byId.get(selected);
+    const items = kinds.map(kind => {
+      const text = kind === "issue" ? (about && about.kind !== "hall" ? `Issue about ${about.label}` : "Issue") : "Agentic workflow";
+      const hint = kind === "issue" ? "Stake out a zoned plot and file an issue" : "Build an agent factory and open its crafting table";
+      const b = h("button", { type: "button", role: "menuitem", class: "ccity-build-item", "data-kind": kind, title: hint },
+        octicon(kind === "issue" ? "issue-opened" : "workflow", "currentColor"), h("span", {}, text));
+      on(b, "click", () => build(kind));
+      return b;
+    });
+    const zone = kinds.length === 1 ? DISTRICTS[kinds[0]] : "";
+    buildHead.textContent = zone ? `Empty lot \u00B7 ${zone}` : "Empty lot";
+    buildMenu.replaceChildren(buildHead, ...items);
+    buildMenu.hidden = false;
+    let at = point;
+    if (!at) { const p = project(basis(), lot.x, 0, lot.z), r = canvas.getBoundingClientRect(); at = { x: r.left + p.x * (r.width / (width || 1)), y: r.top + p.y * (r.height / (height || 1)) }; }
+    const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const x = (at.x - rect.left) * sx, y = (at.y - rect.top) * sy;
+    buildMenu.style.left = `${clamp(x + 12, 10, Math.max(10, map.clientWidth - buildMenu.offsetWidth - 10))}px`;
+    buildMenu.style.top = `${clamp(y + 12, 10, Math.max(10, map.clientHeight - buildMenu.offsetHeight - 10))}px`;
+    items[0].focus({ preventScroll: true });
+    sound?.ui("select", { id: "" });
+    schedule(); return true;
+  }
+  function closeBuild(restore = true) {
+    if (buildMenu.hidden) return;
+    buildMenu.hidden = true; menuLot = null;
+    if (restore && menuReturn?.isConnected) menuReturn.focus({ preventScroll: true });
+    menuReturn = null; schedule();
+  }
+  // Builds kind ("issue" or "agent") on the menu's lot: an issue opens the permit, a workflow is built at once.
+  function build(kind) {
+    const lot = menuLot;
+    if (!lot) return false;
+    const about = selected && model.byId.get(selected);
+    closeBuild(false);
+    if (kind === "issue") { if (!permit) return false; editor?.close(); return permit.open(about && about.kind !== "hall" ? about : null, lot); }
+    if (kind !== "agent" || !editor) return false;
     let id;
-    try { id = world.addWorkflow({}, {}); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); return; }
+    try { id = world.addWorkflow({}, { lot }); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); canvas.focus({ preventScroll: true }); return false; }
     sync(); select(id, true); editor.open(id); sound?.ui("build", { id });
     options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
-  });
-  const issueButton = permit ? button("+ Issue", "File a new issue: then click what it is about (I)", () => stake(!staking)) : null;
-  issueButton?.setAttribute("aria-pressed", "false");
-  /** Arms (or disarms) the issue tool: the next click on the map, or Enter, picks what the new issue is about. */
-  function stake(value = true) {
-    if (!permit) return false;
-    staking = !!value;
-    if (staking) { editor?.close(); permit.close(); }
-    canvas.classList.toggle("ccity-stake", staking);
-    issueButton.setAttribute("aria-pressed", String(staking));
-    if (staking) announceText("Issue tool: click the building or person the issue is about, or open ground for a general issue. Enter uses the selection; Escape cancels.");
-    else announceText("");
-    schedule(); return staking;
+    return true;
   }
-  // Opens the permit for an entity or person id (null: open ground), disarming the tool.
-  function stakeIssue(id) {
+  on(doc, "pointerdown", e => { if (!buildMenu.hidden && !buildMenu.contains(e.target)) closeBuild(false); }, true);
+  // Opens the permit about an entity or person id (null: a general issue) in the issues district.
+  function fileAbout(id) {
     if (!permit) return false;
-    if (staking) stake(false);
+    closeBuild(false);
     const target = id == null ? null : resolveRef(model, id) || model.people.find(p => p.id === id) || null;
     if (target && target.kind !== "person") select(target.id);
     editor?.close();
@@ -5037,6 +5460,16 @@ function view(container, input, options = {}) {
       }
       return;
     }
+    if (!buildMenu.hidden && buildMenu.contains(e.target)) {
+      // The build menu: arrows move between its items, Escape closes it and Tab leaves it.
+      const all = [...buildMenu.querySelectorAll("button")], i = all.indexOf(doc.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); closeBuild(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Tab") closeBuild(false);
+      return;
+    }
     if (permit?.isOpen && permit.el.contains(e.target)) {
       // Inside the permit, keys type into the form; Escape cancels and Tab stays in the dialog.
       if (e.key === "Escape") { e.preventDefault(); permit.close(); }
@@ -5048,7 +5481,7 @@ function view(container, input, options = {}) {
       }
       return;
     }
-    if (e.key === "Escape") { e.preventDefault(); if (staking) stake(false); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (e.key === "Escape") { e.preventDefault(); if (!buildMenu.hidden) closeBuild(); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -5069,8 +5502,8 @@ function view(container, input, options = {}) {
     else if (e.key.toLowerCase() === "m" && sound) toggleSound();
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
-    else if (e.key === "Enter" && staking) stakeIssue(selected);
-    else if (e.key.toLowerCase() === "i" && permit) stake(!staking);
+    else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
+    else if (e.key.toLowerCase() === "b" && (permit || editor)) handled = openBuild(nearestLot());
     else if (e.key === "Enter" && selected) { focus(selected); if (model.byId.get(selected)?.kind === "agent") editor?.open(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
@@ -5133,6 +5566,9 @@ function view(container, input, options = {}) {
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;
     if (hovered && !model.byId.has(hovered)) hovered = null;
+    // A lot something was just built on is no longer free.
+    if (hoverLot && !lotAt(plan, hoverLot.x, hoverLot.z)) hoverOn(null);
+    if (menuLot && !lotAt(plan, menuLot.x, menuLot.z)) closeBuild(false);
     rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); permit?.refresh(); schedule();
     return api;
   }
@@ -5156,12 +5592,16 @@ function view(container, input, options = {}) {
     editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
     closeEditor: () => editor?.close(),
     /**
-     * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue), or with
-     * armed true arms the issue tool so the next click picks the subject. Returns false when filing is unavailable.
+     * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue). Returns
+     * false when filing is unavailable.
      */
-    newIssue: (ref, armed = false) => (armed ? stake(true) : stakeIssue(ref ?? null)),
-    /** Disarms the issue tool and closes the permit. */
-    closeIssue: () => { stake(false); permit?.close(); },
+    newIssue: ref => fileAbout(ref ?? null),
+    /** Closes the build menu and the issue permit. */
+    closeIssue: () => { closeBuild(false); permit?.close(); },
+    /** The free lot under a canvas point ({ bx, bz, slot, x, z, kinds }), or null: what a click there would build on. */
+    lotAt: (x, y) => freeLot(x, y),
+    /** Opens the build menu on a free lot (default: the one nearest the centre of the view); returns whether it opened. */
+    buildMenu: lot => openBuild(lot === undefined ? nearestLot() : lot && lotAt(plan, lot.x, lot.z)),
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
     /** The id of the agent whose workflow editor is open, or null. */
@@ -5560,6 +6000,7 @@ function createRunner(host) {
       state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
       overrides.set(id, workflow);
       own(id, "agent", state);
+      host.want?.(id, options.lot);
     });
     host.emit("workflow:changed", { id });
     return id;
@@ -5642,9 +6083,10 @@ function createRunner(host) {
   // ----- people file issues -----
   /**
    * Files a new open issue (see issues.js): a zoned plot is staked out in the issues district, linked to the building it is about
-   * by a flow, and every agent factory on: issues fires. Returns its id; throws on invalid input or a full city.
+   * by a flow, and every agent factory on: issues fires. options.lot ({ bx, bz, slot }, see lotAt) stakes it on that
+   * free lot instead. Returns its id; throws on invalid input or a full city.
    */
-  function file(input, by = "") {
+  function file(input, by = "", options = {}) {
     const issue = defineIssue(input, host.model);
     let id = "";
     edit(state => {
@@ -5653,6 +6095,7 @@ function createRunner(host) {
       state.issues.push({ id, title: issue.title, state: "open", labels: issue.labels, ...(issue.assignee ? { assignee: issue.assignee } : {}) });
       if (issue.about && state.flows.length < MAX_FLOWS) state.flows.push({ from: id, to: issue.about, label: "about", active: true });
       own(id, "issue", state);
+      host.want?.(id, options?.lot);
       say(state, `${by ? `${by} filed` : "New issue"}: ${issue.title}`);
     });
     host.emit("issue:filed", { id, about: issue.about, assignee: issue.assignee, labels: issue.labels, by });
@@ -6029,11 +6472,13 @@ function createWorld(state, gameInput) {
 
   // ----- data updates -----
   const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
+  // Lots the player chose for buildings the next update adds (see layout's wanted).
+  const wanted = new Map();
   function update(next) {
     next = workflows.withOverrides(next?.byId ? next : normalize(workflows.carry(next)));
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
-    model = next; plan = layout(next, plan); version++;
+    model = next; plan = layout(next, plan, undefined, wanted); wanted.clear(); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);
       if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
@@ -6081,12 +6526,13 @@ function createWorld(state, gameInput) {
     merge: (id, by) => workflows.merge(id, by),
     markReady: (id, by) => workflows.markReady(id, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
-    fileIssue: (issue, by) => workflows.file(issue, by),
+    fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
   const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy,
+    want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`) });
   for (const p of model.people) spawn(p);
   return world;
