@@ -88,9 +88,10 @@ small. The full DOM and full computed styles are never dumped.
 | `scan [slide...]` | Per slide: `positions` visited, error/warning counts and deduplicated `findings`, each with `firstSeen`, `transient`, `cause`, `source` and `hint`. |
 | `describe [slide...]` | Per slide: each step's announcement, per sub-step `shown`/`hidden` text, and `undescribed-change` findings. |
 | `shoot <address>` | Writes a PNG of `.stage` at that position. |
+| `city [address] [query] [ref] [key=value...]` | Read a [repository city](city.md#debugging)'s game state. Without a query: one summary per city on the slide (game, seed, time, entity and NPC counts, script errors, vital signs, selection, camera). With a query (`state`, `npcs`, `npc`, `entities`, `entity`, `events`, `errors`, `economy`), its result, filtered by `kind=`, `state=`, `script=`, `type=`, `match=` and `city=`. Exits `1` when a city reports script errors. |
 
 Options: `--filter <regex>`, `--limit <n>` (default 40), `--all`,
-`--samples <n>` (extra samples between boundaries, default 1), `--errors`,
+`--samples <n>` (extra samples between boundaries, default 1; `--limit` also caps `city` query items), `--errors`,
 `--strict`, `--axe <axe.min.js>`, `--out <file>`, `--pretty` and
 `--timeout <ms>`.
 
@@ -104,7 +105,13 @@ and runs it at settled positions.
 
 In the browser, `await CracktroDeck.deck().diagnose()` loads the library and
 returns the same API: `list`, `timeline`, `seek`, `snapshot`, `inspect`,
-`explain`, `diff`, `scan`, `describe`, `position` and `release`. Call
+`explain`, `diff`, `scan`, `describe`, `city`, `position` and `release`.
+`city(target, query)` seeks `target` (a slide address, or a live city id),
+waits up to 5 s for its city to mount and returns `{ address, cities }`, or
+`{ address, ...result }` with a query object such as
+`{ what: "entity", ref: "#42" }`. Without a target it reads every live city,
+and returns a `hint` when the city engine is not loaded. Snapshots of a slide
+with a city also carry `cities`, the same summaries. Call
 `release()` to resume normal playback. The result also carries plain data, so
 a tool that JSON-serializes it (and drops the methods) still sees `version`,
 `instrumented`, `methods` and `hint`. `instrumented` is `false` unless the

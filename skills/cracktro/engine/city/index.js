@@ -3,7 +3,7 @@
 // cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
 // and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
 // run in Node; publicRepo() follows a public repository anonymously and read only, openSaved() and listSaved() keep
-// picked cities in IndexedDB; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
+// picked cities in IndexedDB; diagnostics() and query() read the live viewers' game state for debugging; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
 "use strict";
 
@@ -32,6 +32,7 @@ const { live } = require("./real.js");
 const { publicRepo, fromRest, parseRepo } = require("./github.js");
 const { openSaved, listSaved, dbName } = require("./saved.js");
 const { emptyCity } = require("./picker.js");
+const { query, diagnostics, QUERIES } = require("./debug.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
@@ -46,6 +47,7 @@ const api = {
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   quality: QUALITY,
+  diagnostics, query, queries: QUERIES,
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
   get games() { return gameIds(); },
 };

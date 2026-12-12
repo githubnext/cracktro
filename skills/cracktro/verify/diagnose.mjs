@@ -26,12 +26,16 @@ Commands:
   describe [slide...]           time-aware accessibility: per sub-step text changes, each step's live
                                 announcement, and changes with no textual equivalent
   shoot <address>               PNG screenshot at exactly that diagnostic position (--out)
+  city [address] [query] [key=value...]
+                                repository city game state: every live city, the cities on a slide at an
+                                address, or a read-only query (state, npcs, npc <id>, entities, entity <ref>,
+                                events, errors, economy) filtered by kind=, state=, script=, type=, match=, city=
 
 <element> is an id from snapshot output, a CSS selector, or text=<visible words>.
 
 Options:
   --filter <regex>   keep elements/findings whose id, text, kind or rule match
-  --limit <n>        maximum elements in snapshot (default 40)
+  --limit <n>        maximum elements in snapshot and items in a city query (default 40)
   --all              snapshot every element, not only salient ones
   --samples <n>      extra samples between animation boundaries for scan/describe (default 1)
   --errors           scan/describe: report errors only
@@ -46,7 +50,7 @@ Exit: 0 clean, 1 errors found (or warnings with --strict), 2 usage or browser fa
 Uses an existing Playwright install and CHROME_PATH like shoot.mjs; no dependency is installed.
 `;
 
-const COMMANDS = { list: [0, 0], timeline: [1, 1], snapshot: [1, 1], inspect: [2, 2], explain: [2, 2], diff: [2, 2], scan: [0, Infinity], describe: [0, Infinity], shoot: [1, 1] };
+const COMMANDS = { list: [0, 0], timeline: [1, 1], snapshot: [1, 1], inspect: [2, 2], explain: [2, 2], diff: [2, 2], scan: [0, Infinity], describe: [0, Infinity], shoot: [1, 1], city: [0, Infinity] };
 
 export function parseCLI(args) {
   const { values, positionals } = parseArgs({
@@ -68,11 +72,29 @@ export function parseCLI(args) {
   const limit = Number(values.limit), samples = Number(values.samples), timeout = Number(values.timeout);
   if (!Number.isSafeInteger(limit) || limit <= 0 || !Number.isSafeInteger(samples) || samples < 0 || !Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--limit and --timeout must be positive integers and --samples a non-negative integer.");
   if (values.filter) new RegExp(values.filter, "i");
+  if (command === "city") cityQuery(rest, limit);
   url.searchParams.set("diagnose", "");
   return {
     url: url.href.replace(/diagnose=(?=&|#|$)/, "diagnose"), command, args: rest, filter: values.filter, limit, all: !!values.all, samples,
     errorsOnly: !!values.errors, strict: !!values.strict, axe: values.axe && resolve(values.axe), out: values.out && resolve(values.out), pretty: !!values.pretty, timeout,
   };
+}
+
+const CITY_KEYS = ["kind", "state", "script", "type", "match", "city", "ref"];
+/** city [address] [what] [ref] [key=value...] -> { target, query }: a CracktroCity.query() object, or null for a summary. */
+export function cityQuery(args, limit) {
+  const [target = null, what, ...rest] = args;
+  if (what == null) return { target, query: null };
+  if (what.includes("=")) throw new Error(`city: name the query (state, npcs, npc, entities, entity, events, errors, economy) before ${what}.`);
+  const query = { what, limit };
+  for (const arg of rest) {
+    const eq = arg.indexOf("=");
+    if (eq < 0) { if (query.ref != null) throw new Error(`city: unexpected argument "${arg}".`); query.ref = arg; continue; }
+    const key = arg.slice(0, eq);
+    if (!CITY_KEYS.includes(key)) throw new Error(`city: unknown filter ${key}= (expected ${CITY_KEYS.join(", ")}).`);
+    query[key] = arg.slice(eq + 1);
+  }
+  return { target, query };
 }
 
 /** JSON without null/undefined members: compact output for agents. */
@@ -144,6 +166,12 @@ export async function run(o, { chromium } = {}) {
           slides.push(r);
         }
         output = slides.length === 1 ? slides[0] : { errors: bad, warnings: warn, slides: slides.map(s => (o.command === "scan" ? s : { ...s, ...(!s.findings.length && { timeline: undefined }) })) };
+        break;
+      }
+      case "city": {
+        const { target, query } = cityQuery(o.args, o.limit);
+        output = await call("city", target, query);
+        bad = (output.cities ?? []).reduce((n, c) => n + (c.errors || 0), 0);
         break;
       }
       case "shoot": {

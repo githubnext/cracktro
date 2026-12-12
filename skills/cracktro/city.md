@@ -706,6 +706,42 @@ selects it and centres the view on its tile. In the picker, the arrow keys
 move between the filter and the items, `Enter` in the filter chooses the first
 match, and `Escape` closes it and returns focus to the vital sign.
 
+### Debugging
+
+Every mounted viewer registers its world for read-only inspection. Both calls
+return plain JSON-safe data and never change the game; filters are data, not
+code.
+
+- `CracktroCity.diagnostics({ slide, within })` returns
+  `{ version, cities, queries }`. Each city summary has `id`, `slide`, `repo`,
+  `game`, `seed`, `replica`, `live`, `time`, `frame`, `version`, `active`,
+  `paused`, `selected`, `editing`, `entities`, `npcs`, `errors` (NPCs whose
+  script threw), `vitals` and `camera`. `slide` or `within` (an element) keeps
+  only the cities of one slide.
+- `CracktroCity.query(cityId, query)` answers one question. `cityId` may be
+  omitted when only one city is live. `query` is a name or
+  `{ what, ref, kind, state, script, type, match, limit }`:
+
+  | `what` | Result |
+  |---|---|
+  | `state` | The city summary. |
+  | `npcs` | NPCs with script, position, lot, target, seat, speech and error. `state` is `walking`, `seated`, `idle` or `error`. |
+  | `npc` | One NPC by `ref` (id or person reference), with visited lots and script memory. |
+  | `entities` | Buildings and people, by `kind` and `state`, with their lot. |
+  | `entity` | One entity by id or `#number`: its fields, lot, NPCs there, flows, a feature's floors, an agent's workflow status and a run's status. |
+  | `events` | The last 200 world events, newest first. `type` matches exactly, or as a prefix when it ends in `:` (`npc:`). |
+  | `errors` | NPC script errors with script and message. |
+  | `economy` | The AI Credits ledger, when the game has one. |
+
+  `match` is a case-insensitive substring, and `limit` caps items (default 50,
+  maximum 500); lists report `total` and `more`.
+
+The same data is reachable through `verify/diagnose.mjs city` and
+`deck.diagnose().city()` (see `diagnose.md`), and the WebMCP tools
+`cracktro_city_state` and `cracktro_city_query` (see `mechanics.md`). The city
+engine loads lazily, so the tools appear once a city slide first loads it,
+signalled by the `cracktro:city-ready` window event.
+
 ## Engine
 
 The city is a small simulation engine with a renderer on top. Its design
