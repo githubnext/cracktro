@@ -23,14 +23,30 @@ void main(){vec4 t=texture2D(uTex,vUV);if(t.a<0.06)discard;gl_FragColor=vec4(t.r
 // Atlas cells, 8 per row: Mona, Ducky, the five engine discs, then one Octicon sign per entry in SIGNS.
 const ATLAS_CELL = 128, ATLAS_COLS = 8, ATLAS_SLOTS = ["mona", "ducky", ...ENGINES, ...Object.keys(SIGNS)];
 const ATLAS_ROWS = Math.ceil(ATLAS_SLOTS.length / ATLAS_COLS);
-const signOf = e => e.kind === "hall" ? null : `${e.kind}:${e.state}`;
-// Height of the sign floating over a building: above the roof, crane or smoke stack.
+// A feature's occupied (merged) and broken-out (closed) floors carry no sign; an unapproved open pull request shows
+// that it blocks its building.
+function signOf(e) {
+  if (e.kind === "hall") return null;
+  if (e.kind === "pull" && e.stack?.feature && (e.state === "merged" || e.state === "closed")) return null;
+  if (e.kind === "pull" && e.stack?.blocked) return "pull:blocked";
+  return `${e.kind}:${e.state}`;
+}
+// Height of the sign floating over a building: above the roof, crane or smoke stack. A floor's sign hangs beside it
+// at mid-storey (signShift), except on the top floor, which carries the crane.
 function signHeight(e) {
   if (e.kind === "agent") return 1.32;
   if (e.kind === "run") return 0.86;
+  if (e.kind === "pull" && e.stack?.feature) {
+    const s = e.stack;
+    if (s.floor < 0) return 0.35;
+    if (!s.last) return (s.base + s.top) / 2;
+    return s.top + (e.state === "merged" ? 0.3 : 0.78);
+  }
   if (e.kind === "pull" && e.state === "open") return towerHeight(e.size) + 0.78;
   if (e.kind === "pull" && e.state === "draft") return towerHeight(e.size) + 0.3;
   return heightOf(e) + 0.3;
 }
 
-module.exports = { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight };
+const signShift = e => e.kind === "run" ? -0.08 : e.kind === "pull" && e.stack?.feature && !e.stack.last ? 0.6 : 0;
+
+module.exports = { signShift, VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight };

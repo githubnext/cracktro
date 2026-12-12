@@ -4,6 +4,7 @@
 "use strict";
 
 const { HALL } = require("./catalog.js");
+const { SHODDY } = require("./quality.js");
 
 const stopsOf = npc => [HALL, ...npc.person.visits.filter(v => v !== HALL)];
 
@@ -32,7 +33,7 @@ function* wander(npc, api) {
 // Stand at the first visited lot (or the town hall).
 const idle = { init(npc, api) { api.place(npc.person.visits[0] || HALL); } };
 
-// Review open pull requests: walk to one, give a verdict from its checks, head back to the branch, repeat.
+// Review open pull requests: walk to one, approve it unless its checks are red, head back to the branch, repeat.
 const reviewer = {
   *run(npc, api) {
     api.place("branch");
@@ -40,6 +41,8 @@ const reviewer = {
       const pr = api.pick(api.find({ kind: "pull", state: "open" }));
       if (pr) {
         yield api.walkTo(pr.id);
+        const now = api.get(pr.id);
+        if (now?.state === "open" && now.checks !== "failure" && now.review !== "approved") api.approve(now.id);
         api.say(pr.checks === "failure" ? "Checks are red" : "LGTM");
         yield 1.5;
       }
@@ -54,10 +57,44 @@ const reviewer = {
   },
 };
 
+// A developer keeps the features' buildings rising. In order of urgency: approve a blocked floor (reworking it first
+// when its health is below SHODDY), merge a floor that is ready, mark a draft ready for review, and now and then
+// start a new draft floor on a feature. Otherwise rest at the town hall.
+const floors = (api, test) => api.find(e => e.kind === "pull" && test(e));
+function* developer(npc, api) {
+  api.place(HALL);
+  for (;;) {
+    const blocked = floors(api, e => e.stack?.blocked && e.checks !== "failure");
+    const ready = floors(api, e => e.stack?.ready);
+    const drafts = floors(api, e => e.state === "draft");
+    const features = api.find({ kind: "feature" });
+    let job = null;
+    if (blocked.length) job = { pr: api.pick(blocked), act: "review" };
+    else if (ready.length) job = { pr: api.pick(ready), act: "merge" };
+    else if (drafts.length && api.chance(0.6)) job = { pr: api.pick(drafts), act: "ready" };
+    else if (features.length && api.chance(0.35)) job = { pr: api.pick(features), act: "build" };
+    if (!job) { yield api.walkTo(HALL); yield 1 + api.random(); continue; }
+    yield api.walkTo(job.pr.id);
+    const e = api.get(job.pr.id);
+    if (!e) continue;
+    if (job.act === "review" && e.stack?.blocked) {
+      if (e.health != null && e.health < SHODDY) {
+        api.say("Needs work"); api.requestChanges(e.id);
+        yield 1.5;
+        api.repair(e.id);
+      }
+      if (api.get(e.id)?.health == null || api.get(e.id).health >= SHODDY) { api.approve(e.id); api.say("Approved"); }
+    } else if (job.act === "merge" && e.stack?.ready) { api.merge(e.id); api.say("Merged!"); }
+    else if (job.act === "ready" && e.state === "draft") { api.markReady(e.id); api.say("Ready for review"); }
+    else if (job.act === "build" && e.kind === "feature") { if (api.build(e.id)) api.say("New floor"); }
+    yield 1 + api.random();
+  }
+}
+
 // Patrol, and greet whoever sends a "wave" event (a client's emit carries its client id).
 const greeter = {
   run: patrol,
   on: { wave(npc, e, api) { api.say(`hi ${String(e.client ?? "there").slice(0, 40)}`); } },
 };
 
-module.exports = { patrol, wander, idle, reviewer, greeter };
+module.exports = { patrol, wander, idle, reviewer, greeter, developer };

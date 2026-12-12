@@ -314,6 +314,43 @@
         };
       },
     });
+    // Features as buildings: each pull request is a floor. Mona and Ducky play the built-in build game as developers:
+    // they rework shoddy floors, approve blocked ones, merge, mark drafts ready and start new floors. SYNTHETIC.
+    const FEATURES = {
+      name: "octo-org/feature-floors",
+      host: false,
+      features: [{ id: "feat-search", title: "Search" }, { id: "feat-dark", title: "Dark mode" }, { id: "feat-export", title: "Export" }],
+      pulls: [
+        { id: "pull-50", title: "Search index", state: "merged", review: "approved", checks: "success", author: "mona", feature: "feat-search", health: 92 },
+        { id: "pull-51", title: "Search filters", state: "merged", review: "approved", checks: "success", author: "ducky", feature: "feat-search", health: 74 },
+        { id: "pull-52", title: "Search ranking", state: "open", checks: "success", author: "copilot", feature: "feat-search", health: 38 },
+        { id: "pull-53", title: "Search history", state: "draft", author: "ducky", feature: "feat-search", health: 70 },
+        { id: "pull-60", title: "Dark palette", state: "merged", review: "approved", checks: "success", author: "claude", feature: "feat-dark", health: 81 },
+        { id: "pull-61", title: "Dark mode toggle", state: "closed", author: "pi", feature: "feat-dark", health: 22 },
+        { id: "pull-62", title: "Dark mode images", state: "open", checks: "success", author: "codex", feature: "feat-dark", health: 77 },
+      ],
+      people: [{ id: "mona", avatar: "mona", label: "Maintainer" }, { id: "ducky", avatar: "ducky", label: "Contributor" }],
+      events: [{ text: "Copilot opened a shoddy Search ranking floor (synthetic)" }],
+    };
+    CracktroDeck.slide({
+      id: "feature-floors",
+      build() {
+        const city = CracktroCity.slide({ id: "feature-floors", embed: true, data: FEATURES, title: "octo-org/feature-floors", game: { game: "build", seed: "floors" } });
+        const el = h("section", { class: "slide city-demo" },
+          h("header", { class: "city-top" },
+            h("div", {},
+              h("p", { class: "city-eyebrow" }, "Illustrative / synthetic features"),
+              h("h1", {}, "Features rise floor by floor."),
+              h("p", {}, "Each pull request is a floor: drafts are wireframes, merged floors are lit, closed ones fall away. Unapproved floors block their building until Mona or Ducky approves; cracked floors have low health and get reworked first."))),
+          h("main", { class: "city-map" }, city.el),
+          h("footer", { class: "city-source" }, "SYNTHETIC: no real repository, people or pull requests are shown."));
+        return {
+          id: "feature-floors", group: "city", el,
+          enter() { city.enter(); window.demoViewer = city.viewer; },
+          leave() { city.leave(); },
+        };
+      },
+    });
     status.remove();
     window.citySim = { tick, snapshot };
     window.demoDeck = CracktroDeck.create({ css: "", skins, skin: "night", loader: false });

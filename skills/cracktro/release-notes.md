@@ -26,6 +26,48 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### City pull requests are floors that wait for a developer's approval
+
+**What broke and who is affected:** The city gains `features` (buildings) and
+`pulls[].feature`, which turns a pull request into a floor of that building,
+and `pulls[].health` (0 to 100). Behavior changed for existing data too:
+
+- An open pull request that is not approved is now blocked: it shows a blocked
+  sign and a barrier band, and `summarize` returns two new counts, `blocked`
+  and `features`.
+- Agent pull requests that maintainers adopt now merge, and earn their Value,
+  only after a developer approves them (`world.approve(id)`, or a person cast
+  as `reviewer` or `developer`). In the default `town` game nobody approves,
+  so they stay open and blocked.
+- The `reviewer` script now sets the review of the pull requests it visits,
+  which changes the data.
+- `CracktroCity.scripts` adds `developer`, and `CracktroCity.games` adds
+  `build`.
+
+This affects decks and tests that deep-compare `summarize` output or the script
+list, or that wait for agent pull requests to merge. Search for `summarize(`,
+`CracktroCity.scripts`, `"reviewer"` and `dispatch(`.
+
+**How to migrate:** Add `blocked` and `features` to expected `summarize`
+results. Where agent pull requests should still merge on their own, cast a
+developer:
+
+```js
+// Before
+CracktroCity.slide({ id: "city", data, game: { game: "town" } });
+// After
+CracktroCity.slide({ id: "city", data, game: { game: "town", cast: { mona: "developer" } } });
+```
+
+To show feature buildings, add `features: [{ id, title }]` and set `feature`
+on their pull requests; give finished ones `review: "approved"` so they do not
+look blocked. Tune floor quality with the game option `quality: { copilot: {
+mean, spread } }`.
+
+**How to verify:** `CracktroCity.summarize(CracktroCity.normalize({ pulls: [{
+id: "p", state: "open" }] })).blocked` is `1`, and with `review: "approved"`
+it is `0`.
+
 ### City agent factories spend AI Credits and can fail, stall or break
 
 **What broke and who is affected:** City games now run an AI Credits economy

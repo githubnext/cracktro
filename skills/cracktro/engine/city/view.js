@@ -6,12 +6,12 @@ const { fail, clamp, hash } = require("./util.js");
 const { ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } = require("./catalog.js");
 const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
-const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf } = require("./layout.js");
+const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf } = require("./layout.js");
 const { createWorld } = require("./world.js");
 const { resolveRef } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
-const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
+const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { createEditor } = require("./editor.js");
 const { createSound, defineSound } = require("./sound.js");
@@ -144,6 +144,7 @@ function view(container, input, options = {}) {
   const stateColor = (e) => {
     const s = e.kind === "pull" && e.checks && (e.state === "open" || e.state === "draft") ? e.checks : e.state;
     if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
+    if (e.kind === "feature") return { planned: theme.idle, building: theme.run, blocked: theme.warn, shipped: theme.done }[s];
     return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
   };
   const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
@@ -375,6 +376,8 @@ function view(container, input, options = {}) {
     for (const entity of model.entities) {
       const lot = plan.lots.get(entity.id), t0 = still ? ALWAYS : (born.get(entity.id) ?? ALWAYS);
       addBuilding(entity, lot, t0, c);
+      // A feature casts its whole building's shadow; its floors cast none of their own.
+      if (entity.kind === "pull" && entity.stack?.feature) continue;
       const hgt = heightOf(entity), r = entity.kind === "hall" ? 0.9 : 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
       const x0 = lot.x - r, x1 = lot.x + r, z0 = lot.z - r, z1 = lot.z + r, sh = c([0, 0, 0], T.light ? 0.12 : 0.28), y = 0.008;
       const hexagon = [[x0, z0], [x1, z0], [x1 + sx, z0 + sz], [x1 + sx, z1 + sz], [x0 + sx, z1 + sz], [x0, z1]];
@@ -401,7 +404,7 @@ function view(container, input, options = {}) {
     for (const e of model.entities) {
       const lot = plan.lots.get(e.id), t0 = still ? ALWAYS : (born.get(e.id) ?? ALWAYS), x = lot.x, z = lot.z, seed = hash(e.id);
       const sign = signOf(e);
-      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + (e.kind === "run" ? -0.08 : 0), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
+      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + signShift(e), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
       EFFECTS[e.kind]?.(fx, e, lot, t0);
       const f = flash.get(e.id);
       if (f && !still) {
@@ -559,7 +562,7 @@ function view(container, input, options = {}) {
       if (e.kind === "hall") { const top = project(b, lot.x, heightOf(e) + 0.25, lot.z); tag(`${e.label}  ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[e.state]}`, top.x, top.y - 6, hex(stateColor(e)), true, "git-branch"); }
       else if (failing(e) && e.state !== "failure") {
         // Failing checks on a PR add a "!" beside its sign, so colour is never the only cue (failed runs already show x-circle).
-        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x, signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
+        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x + signShift(e), signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
         ctx.beginPath(); ctx.arc(x, top.y - r * 0.6, r, 0, Math.PI * 2); ctx.fillStyle = hex(T.fail); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = bg; ctx.stroke();
         ctx.font = `800 ${Math.round(r * 1.5)}px ${T.sans}`; ctx.fillStyle = "#ffffff"; ctx.fillText("!", x, top.y - r * 0.6 + 0.5);
@@ -574,7 +577,7 @@ function view(container, input, options = {}) {
       const e = id && model.byId.get(id);
       if (!e || e.kind === "hall") continue;
       if (e.kind === "person") { const at = npcAt.get(e.id); if (at) { const p = project(b, at.x, 0.5, at.z); tag(e.label, p.x, p.y - 10, hex(T.accent)); } continue; }
-      const lot = plan.lots.get(id), top = project(b, lot.x, signHeight(e), lot.z);
+      const lot = plan.lots.get(id), top = project(b, lot.x + signShift(e), signHeight(e), lot.z);
       tag(short(e.label, 34), top.x, top.y - clamp(camera.k * 0.2, 9, 16) - 14, hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
     }
   }
@@ -601,11 +604,16 @@ function view(container, input, options = {}) {
     for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
     let best = null, depth = Infinity;
     for (const e of model.entities) {
-      const lot = plan.lots.get(e.id), r = e.kind === "hall" ? 0.95 : 0.42, top = heightOf(e) + (e.kind === "agent" ? 0.35 : 0);
-      const corners = [];
-      for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [0, top]) corners.push(project(b, cx, cy, cz));
-      if (!inside(hull(corners), x, y)) continue;
-      const d = project(b, lot.x, top / 2, lot.z).depth;
+      const lot = plan.lots.get(e.id), r = e.kind === "hall" ? 0.95 : 0.42, spans = spansOf(e);
+      if (e.kind === "agent") spans[0][1] += 0.35;
+      // A feature's floors share its lot: each is picked by its own storey.
+      const hit = spans.find(([y0, y1]) => {
+        const corners = [];
+        for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [y0, y1]) corners.push(project(b, cx, cy, cz));
+        return inside(hull(corners), x, y);
+      });
+      if (!hit) continue;
+      const d = project(b, lot.x, (hit[0] + hit[1]) / 2, lot.z).depth;
       if (d < depth) { depth = d; best = e.id; }
     }
     return best;
@@ -622,6 +630,9 @@ function view(container, input, options = {}) {
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
     let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
+    if (e.kind === "pull" && e.stack?.blocked) s += ", awaiting approval";
+    if (e.kind === "pull" && e.health != null) s += `, health ${e.health}`;
+    if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     return s;
   }
@@ -643,6 +654,8 @@ function view(container, input, options = {}) {
       chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
       chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
       chip("git-merge", hex(T.done), s.merged, "merged"),
+      ...(s.features ? [chip("stack", hex(T.info), s.features, "features")] : []),
+      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "awaiting approval", "Open pull requests no developer approved yet: each blocks its building")] : []),
       chip("sync", hex(T.run), s.running, "builds running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
@@ -658,13 +671,16 @@ function view(container, input, options = {}) {
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
-      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Tower: pull request (scaffold = draft, crane = open, purple roof = merged, rubble = closed)"),
+      row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Building: feature, its pull requests stacked as floors"),
+      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Floor: pull request (beams = draft, walls and crane = open, lit windows = merged, rubble = closed); a pull request without a feature is a one-floor tower"),
+      row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
+      row([[null, T.fail]], "Health: a shoddy floor's walls redden, its windows go dark and it cracks"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["hall", "Town hall"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
+    const groups = [["hall", "Town hall"], ["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
@@ -705,9 +721,19 @@ function view(container, input, options = {}) {
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);
+      if (e.health != null) fields.push(["Health", `${e.health}/100`]);
+      if (e.stack?.feature) fields.push(["Feature", `${model.byId.get(e.stack.feature).label}${e.stack.floor >= 0 ? `, floor ${e.stack.floor + 1}` : ", broke out"}`]);
+      if (e.stack?.blocked) fields.push(["Blocked", "awaiting a developer's approval"]);
+      else if (e.stack?.ready) fields.push(["Ready", "approved, can merge"]);
       fields.push(["Size", `${e.size.toLocaleString()} lines`]);
       if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
       if (e.closes) fields.push(["Closes", model.byId.get(e.closes).label]);
+    }
+    if (e.kind === "feature") {
+      const st = e.stack;
+      fields.push(["Floors", `${st.merged} occupied, ${st.open} open, ${st.draft} draft${st.closed ? `, ${st.closed} broke out` : ""}`]);
+      if (st.blocked) fields.push(["Blocked", `${st.blocked} floor${st.blocked === 1 ? "" : "s"} awaiting approval`]);
+      if (st.health != null) fields.push(["Health", `${st.health}/100`]);
     }
     if (e.kind === "agent") {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
@@ -718,7 +744,7 @@ function view(container, input, options = {}) {
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
     if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
-    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
+    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" && !e.stack?.feature ? "tower" : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
       h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
@@ -956,7 +982,7 @@ function view(container, input, options = {}) {
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
       const old = before.get(e.id);
-      if (old && (old.state !== e.state || old.checks !== e.checks)) flash.set(e.id, clock());
+      if (old && (old.state !== e.state || old.checks !== e.checks || old.review !== e.review)) flash.set(e.id, clock());
     }
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;

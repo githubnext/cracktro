@@ -13,12 +13,13 @@ const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
 const { createRunner } = require("./workflow.js");
 const { defineEconomy, createEconomy } = require("./economy.js");
+const { defineQuality } = require("./quality.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
 const games = new WeakSet();
-const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map", "economy"];
-const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map", "economy"];
+const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map", "economy", "quality"];
+const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map", "economy", "quality"];
 
 function scriptOf(name, value) {
   if (typeof value === "function") return Object.freeze({ name, run: value, on: Object.freeze({}) });
@@ -62,9 +63,10 @@ function compileGame(def = {}) {
   if (!Array.isArray(systems) || !systems.every(s => typeof s === "function")) fail("game.systems must be an array of functions (world, dt)");
   const map = def.map == null ? null : defineMap(def.map);
   const economy = defineEconomy(def.economy);
+  const quality = defineQuality(def.quality);
   // Read-only views: a game handed to a deck must not be a way to slip a script in after validation.
   const game = Object.freeze({
-    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, economy, systems: Object.freeze([...systems]),
+    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, economy, quality, systems: Object.freeze([...systems]),
     scripts: Object.freeze({ get: name => scripts.get(name), has: name => scripts.has(name), names: () => [...scripts.keys()] }),
     cast: Object.freeze({ get: id => cast.get(id), has: id => cast.has(id) }),
   });
@@ -95,9 +97,9 @@ function registerGame(id, definition) {
 
 /**
  * Validates a game: a game id (see CracktroCity.games: a built-in game or one registered by a game file), or data
- * options { game, seed, step, speed, cast, defaultScript, map, economy } where game is the id (default "town"), cast
+ * options { game, seed, step, speed, cast, defaultScript, map, economy, quality } where game is the id (default "town"), cast
  * maps person ids to script names, defaultScript names the script everyone else runs and economy sets the AI
- * Credits budget (see defineEconomy; false turns it off). Options are data only: scripts
+ * Credits budget (see defineEconomy; false turns it off) and quality retunes floor producers (see quality.js). Options are data only: scripts
  * and systems come from the engine or a game file, never from options. A person runs person.script, else
  * cast[person.id], else defaultScript. Returns a frozen game that createWorld() and view({ game }) accept.
  */
@@ -237,6 +239,13 @@ function createWorld(state, gameInput) {
         if (typeof test !== "function") fail("until: expects a function");
         return signal(() => !!test());
       },
+      // Developer actions on pull request floors (see workflow.js): the NPC's avatar is the producer of its work.
+      approve: ref => workflows.review(idOf(ref), "approved", n.person.label),
+      requestChanges: ref => workflows.review(idOf(ref), "changes", n.person.label),
+      repair: ref => workflows.repair(idOf(ref), n.person.avatar, n.person.label),
+      merge: ref => workflows.merge(idOf(ref), n.person.label),
+      markReady: ref => workflows.markReady(idOf(ref), n.person.label),
+      build: ref => workflows.build(idOf(ref), n.person.avatar, n.person.label),
       waitFor(type, filter) {
         if (typeof type !== "string" || !type) fail("waitFor: event type must be a non-empty string");
         const job = { event: undefined };
@@ -399,11 +408,18 @@ function createWorld(state, gameInput) {
     addWorkflow: (spec, options) => workflows.add(spec, options),
     workflowStatus: id => workflows.status(id),
     economy: () => workflows.economy(),
+    approve: (id, by) => workflows.review(id, "approved", by),
+    requestChanges: (id, by) => workflows.review(id, "changes", by),
+    repair: (id, producer = "mona", by) => workflows.repair(id, producer, by),
+    merge: (id, by) => workflows.merge(id, by),
+    markReady: (id, by) => workflows.markReady(id, by),
+    build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
-  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy });
+  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy,
+    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`) });
   for (const p of model.people) spawn(p);
   return world;
 }
