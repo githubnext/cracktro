@@ -125,7 +125,7 @@ test("games and people validate script names", () => {
   assert.throws(() => C.defineGame({ cast: { m: "nope" } }), /game.cast.m script "nope" is not defined/);
   const cast = C.createWorld(state(), { defaultScript: "idle", cast: { m: "wander" } });
   assert.deepEqual(cast.npcs.map(n => [n.id, n.script]), [["m", "wander"], ["d", "idle"]]);
-  assert.deepEqual(C.scripts, ["patrol", "wander", "idle", "reviewer", "greeter"]);
+  assert.deepEqual(C.scripts, ["patrol", "wander", "idle", "reviewer", "greeter", "developer"]);
 });
 
 test("games are picked by id; game options never carry game code", () => {
@@ -376,16 +376,61 @@ test("max-ai-credits fails a run, and an empty budget breaks every factory until
   assert.deepEqual(seen, ["economy:broken", "economy:month"]);
 });
 
+test("developers approve, rework and merge floors, and build new ones, in the build game", () => {
+  const data = {
+    name: "floors", features: [{ id: "f", title: "Search" }],
+    pulls: [{ id: "a", feature: "f", state: "merged", health: 80 }, { id: "b", feature: "f", state: "open", health: 20 }, { id: "c", feature: "f", state: "draft", health: 70 }],
+    people: [{ id: "m", avatar: "mona" }],
+  };
+  const world = C.createWorld(data, { game: "build", seed: 3 });
+  const reviewed = [];
+  world.on("pull:reviewed", e => reviewed.push(e.verdict));
+  world.on("pull:repaired", e => reviewed.push("repaired"));
+  run(world, 60);
+  const b = world.model.byId.get("b");
+  assert.equal(b.state, "merged", "Mona merged the floor once she approved it");
+  assert.ok(b.health >= 20);
+  assert.deepEqual(reviewed.slice(0, 3), ["changes", "repaired", "approved"], "a shoddy floor is reworked before it is approved");
+  assert.ok(world.model.byId.get("f").stack.floors.length > 3, "developers build new floors");
+  assert.ok(world.model.entities.filter(e => e.kind === "pull" && e.stack?.feature === "f").every(e => e.author !== "mona" || e.health != null));
+  assert.deepEqual(world.errors, []);
+});
+
+test("floor health is drawn per producer from a seeded quality distribution", () => {
+  const data = { name: "q", features: [{ id: "f", title: "F" }], agents: [{ id: "p", engine: "pi", for: "f", workflow: { outputs: ["create-pull-request"] } }] };
+  const healths = (game, n = 3) => {
+    const world = C.createWorld(data, { economy: false, ...game });
+    for (let i = 0; i < n; i++) world.build("f", "ducky");
+    world.dispatch("p");
+    run(world, 30);
+    return world.model.entities.filter(e => e.kind === "pull").map(e => [e.feature, e.author, e.health]);
+  };
+  const one = healths({ seed: 1 });
+  assert.deepEqual(healths({ seed: 1 }), one, "the same seed builds the same floors");
+  assert.ok(one.some(([feature, author]) => feature === "f" && author === "pi"), "an agent's pull request becomes a floor of the feature it works on");
+  assert.ok(one.every(([, , h]) => h >= 5 && h <= 100));
+  const sound = healths({ seed: 1, quality: { ducky: { mean: 100, spread: 0 }, pi: { mean: 100, spread: 0 } } });
+  assert.ok(sound.every(([, , h]) => h === 100), "the quality option retunes a producer");
+  assert.equal(C.quality.mona.mean > C.quality.pi.mean, true);
+  assert.throws(() => C.defineGame({ quality: { gpt: { mean: 50 } } }), /not a floor producer/);
+  assert.throws(() => C.defineGame({ quality: { mona: { mean: 120 } } }), /mean must be a number from 0 to 100/);
+});
+
 test("adopted agent outputs earn Value, building factories costs AIC and economy settings are validated", () => {
   const world = C.createWorld(state({ agents: [{ id: "p", name: "P", engine: "copilot", workflow: { outputs: ["add-labels", "create-pull-request"] } }] }), { seed: 1 });
   world.dispatch("p", "i1");
   run(world, 70);
-  const pr = world.model.entities.find(e => e.kind === "pull" && e.labels?.includes("agentic-workflow")) || world.model.entities.find(e => e.kind === "pull" && e.id !== "p1");
+  const find = w => w.model.entities.find(e => e.kind === "pull" && e.labels?.includes("agentic-workflow")) || w.model.entities.find(e => e.kind === "pull" && e.id !== "p1");
+  // An adopted pull request waits, blocking its building, until a developer approves it.
+  const approve = w => { const open = find(w); if (open.state === "open") { assert.ok(open.stack.blocked); w.approve(open.id, "Mona"); run(w, 70); } };
+  approve(world);
+  const pr = find(world);
   assert.ok(["merged", "closed"].includes(pr.state), "maintainers decide on the agent's pull request");
   assert.equal(world.economy().value, pr.state === "merged" ? 11 : 1);
   const again = C.createWorld(state({ agents: [{ id: "p", name: "P", engine: "copilot", workflow: { outputs: ["add-labels", "create-pull-request"] } }] }), { seed: 1 });
   again.dispatch("p", "i1");
   run(again, 70);
+  approve(again);
   assert.deepEqual(again.economy(), world.economy(), "the same seed spends and earns the same");
 
   const before = world.economy().wallet;

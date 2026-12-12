@@ -1,6 +1,6 @@
 // The replicated document: a repository state stored as keyed rows, and the transaction ops both the server (to
 // commit) and clients (to predict) apply. A row is one issue, pull request, run, agent, person or flow, plus three
-// singletons: "repo" ({ name, host }), "branch" and "events". Keys are "issues/<id>", "pulls/<id>", "runs/<id>",
+// singletons: "repo" ({ name, host }), "branch" and "events". Keys are "features/<id>", "issues/<id>", "pulls/<id>", "runs/<id>",
 // "agents/<id>", "people/<id>" and "flows/<from>><to>". Ops:
 //   { op: "put", key, value, rev? }     create or replace a row
 //   { op: "merge", key, value, rev? }   JSON Merge Patch (RFC 7386) an existing row; null removes a field
@@ -13,13 +13,13 @@ const { fail, isObject } = require("../util.js");
 const { normalize } = require("../model.js");
 const { Code, CityError } = require("./rpc.js");
 
-const COLLECTIONS = ["issues", "pulls", "runs", "agents", "people", "flows"];
+const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "people", "flows"];
 const SINGLETONS = ["repo", "branch", "events"];
-const COLLECTION = { issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" };
+const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" };
 const MAX_OPS = 4096, MAX_ID = 120;
 // Events each client raises itself; a world event with one of these names would reach other replicas as if local.
 const LOCAL_EVENTS = ["model:changed", "tx:rejected", "disconnected"];
-const KEY = /^(issues|pulls|runs|agents|people|flows)\/(.+)$/s;
+const KEY = /^(features|issues|pulls|runs|agents|people|flows)\/(.+)$/s;
 
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -63,7 +63,7 @@ function rowsOf(data) {
 
 /** Joins rows (an iterable of [key, value] in document order) back into a repository state. */
 function dataOf(entries) {
-  const data = { issues: [], pulls: [], runs: [], agents: [], people: [], flows: [] };
+  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], people: [], flows: [] };
   for (const [key, value] of entries) {
     if (key === "repo") { if (value.name !== undefined) data.name = value.name; if (value.host !== undefined) data.host = value.host; }
     else if (key === "branch") data.branch = value;

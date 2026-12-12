@@ -39,6 +39,8 @@ const STATES = {
   pull: ["draft", "open", "merged", "closed"],
   run: ["queued", "running", "success", "failure", "cancelled"],
   agent: ["idle", "running", "success", "failure"],
+  // Derived from a feature's floors (its pull requests), never set in data.
+  feature: ["planned", "building", "blocked", "shipped"],
 };
 const CHECKS = ["success", "failure", "running", "pending"];
 const REVIEWS = ["approved", "changes", "pending"];
@@ -50,16 +52,22 @@ const AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/d
 // The town hall's reserved id: flows and runs reference the default branch as "branch".
 const HALL = "branch";
 const KINDS = ["issue", "pull", "run", "agent"];
+// Building kinds that take a lot in another kind's district: a feature building stands with the pull requests.
+const ZONE_OF = { feature: "pull" };
+const zoneOf = kind => ZONE_OF[kind] || kind;
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
 const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
-const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "town hall", issue: "house", pull: "tower", run: "factory", agent: "agent factory", person: "walker" };
+const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", person: "Person" };
+const BUILDINGS = { hall: "town hall", issue: "house", pull: "floor", feature: "building", run: "factory", agent: "agent factory", person: "walker" };
 const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
   "issue:open": ["issue-opened", "open"], "issue:closed": ["issue-closed", "done"],
   "pull:open": ["git-pull-request", "open"], "pull:draft": ["git-pull-request-draft", "idle"],
   "pull:merged": ["git-merge", "done"], "pull:closed": ["git-pull-request-closed", "fail"],
+  // An open pull request without an approving review blocks its building until a developer approves it.
+  "pull:blocked": ["circle-slash", "warn"],
+  "feature:planned": ["stack", "idle"], "feature:building": ["tools", "run"], "feature:blocked": ["circle-slash", "warn"], "feature:shipped": ["package", "done"],
   "run:queued": ["clock", "idle"], "run:running": ["sync", "run"], "run:success": ["check-circle", "ok"],
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
@@ -109,7 +117,7 @@ for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
 
 module.exports = {
-  STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONES,
+  STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
   KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
 };
 };
@@ -299,12 +307,12 @@ function createEconomy(host, settings, rng) {
     if (!a) return;
     pending.push({ agent: agent.id, output, target, ...a, due: host.time + a.after });
   }
-  /** Returns the adoption decisions due now, crediting the Value of adopted ones. */
-  function due() {
+  /** Returns the adoption decisions due now, crediting the Value of adopted ones. ready(entry) false keeps one waiting. */
+  function due(ready = () => true) {
     if (!pending.length) return [];
     const now = host.time, out = [];
     for (let i = 0; i < pending.length;) {
-      if (pending[i].due > now + 1e-9) { i++; continue; }
+      if (pending[i].due > now + 1e-9 || !ready(pending[i])) { i++; continue; }
       const p = pending.splice(i, 1)[0];
       if (p.adopted) {
         value += p.value;
@@ -861,6 +869,8 @@ const BUILT_IN = Object.freeze({
   stroll: Object.freeze({ defaultScript: "wander" }),
   // Everyone patrols and says hi to the client that emits a "wave" event.
   greet: Object.freeze({ defaultScript: "greeter" }),
+  // Everyone is a developer: approves, merges and builds pull request floors on the features' buildings.
+  build: Object.freeze({ defaultScript: "developer" }),
 });
 const DEFAULT_GAME = "town";
 const registered = new Map();
@@ -916,6 +926,7 @@ const { HALL, ENGINES, AVATARS, TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.
 const { defineWorkflow, toMarkdown, toState } = require("./workflow.js");
 const { COST, VALUE, DEFAULTS, DAY, DAYS, defineEconomy, sampleRun } = require("./economy.js");
 const { normalize, summarize } = require("./model.js");
+const { QUALITY } = require("./quality.js");
 const { layout, route } = require("./layout.js");
 const { defineMap, mapInput } = require("./map.js");
 const { parseRef, resolveRef } = require("./refs.js");
@@ -939,6 +950,7 @@ const api = {
   defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
+  quality: QUALITY,
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
   get games() { return gameIds(); },
 };
@@ -954,14 +966,16 @@ defs["./layout.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail } = require("./util.js");
-const { HALL, KINDS } = require("./catalog.js");
-const { normalize } = require("./model.js");
+const { HALL, KINDS, zoneOf } = require("./catalog.js");
+const { normalize, towerHeight, LOBBY } = require("./model.js");
 const { defineMap, DEFAULT_MAP } = require("./map.js");
 const { resolveRef } = require("./refs.js");
 
 const PITCH = 3;
 const roadAt = k => PITCH * k - 1.5;
 const keyOf = (bx, bz) => `${bx},${bz}`;
+// A pull request that names a feature is a floor of that feature's building, not a building of its own.
+const floorOf = e => e.kind === "pull" && !!e.feature;
 const lotOf = (e, bx, bz, slot) => ({ id: e.id, kind: e.kind, bx, bz, slot, x: PITCH * bx + (slot % 2) - 0.5, z: PITCH * bz + (slot >> 1) - 0.5 });
 
 /**
@@ -986,25 +1000,25 @@ function layout(model, previous, map) {
     let block = null;
     for (const ref of refs) {
       const e = resolveRef(model, ref);
-      if (!e || !KINDS.includes(e.kind) || pinnedIds.has(e.id) || (block && block.kind !== e.kind)) continue;
-      if (!block) { block = { kind: e.kind, bx, bz, slots: [null, null, null, null], pinned: true }; blocks.set(key, block); }
+      if (!e || !(KINDS.includes(e.kind) || e.kind === "feature") || floorOf(e) || pinnedIds.has(e.id) || (block && block.kind !== zoneOf(e.kind))) continue;
+      if (!block) { block = { kind: zoneOf(e.kind), bx, bz, slots: [null, null, null, null], pinned: true }; blocks.set(key, block); }
       const slot = block.slots.indexOf(null);
       block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
     }
   }
   const pending = { issue: [], pull: [], run: [], agent: [] };
   for (const e of model.entities) {
-    if (e.kind === "hall" || pinnedIds.has(e.id)) continue;
-    const old = previous?.lots?.get(e.id);
+    if (e.kind === "hall" || pinnedIds.has(e.id) || floorOf(e)) continue;
+    const old = previous?.lots?.get(e.id), zone = zoneOf(e.kind);
     if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz)) && !map.pinned.has(keyOf(old.bx, old.bz))) {
       const key = keyOf(old.bx, old.bz);
-      if (!blocks.has(key)) blocks.set(key, { kind: e.kind, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
+      if (!blocks.has(key)) blocks.set(key, { kind: zone, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
       const block = blocks.get(key);
-      if (block.kind === e.kind && block.slots[old.slot] == null) {
+      if (block.kind === zone && block.slots[old.slot] == null) {
         block.slots[old.slot] = e.id; lots.set(e.id, lotOf(e, old.bx, old.bz, old.slot)); continue;
       }
     }
-    pending[e.kind].push(e);
+    pending[zone].push(e);
   }
   // Keep the previous zoning so new buildings move into their district's empty lots before it sprawls.
   if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
@@ -1037,6 +1051,8 @@ function layout(model, previous, map) {
   for (let left = KINDS.reduce((n, k) => n + pending[k].length, 0); left > 0;) {
     for (const kind of KINDS) if (cursor[kind] < pending[kind].length) { placeOne(kind, pending[kind][cursor[kind]++]); left--; }
   }
+  // A feature's pull requests are its floors: they stand on the feature's lot.
+  for (const e of model.entities) if (floorOf(e)) { const lot = lots.get(e.feature); lots.set(e.id, { ...lot, id: e.id, kind: e.kind }); }
   for (const [key, b] of blocks) if (b.slots.every(s => s == null)) blocks.delete(key);
   let minBx = 0, maxBx = 0, minBz = 0, maxBz = 0;
   const grow = (bx, bz) => { minBx = Math.min(minBx, bx); maxBx = Math.max(maxBx, bx); minBz = Math.min(minBz, bz); maxBz = Math.max(maxBz, bz); };
@@ -1091,17 +1107,26 @@ function sample(path, d) {
   return path[path.length - 1];
 }
 
-// Height of a building's roof, for picking, labels and the camera fit.
-const towerHeight = size => 0.9 + Math.min(3.2, Math.log2(1 + size / 25) * 0.55);
+// Height of a building's roof (a floor's ceiling), for picking, labels and the camera fit.
 function heightOf(e) {
   if (e.kind === "hall") return 1.25;
   if (e.kind === "issue") return 0.62;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
+  if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
+  if (e.stack) return e.stack.top;
   return e.state === "closed" ? 0.25 : towerHeight(e.size);
 }
+// Height of a building's (or a floor's) bottom: a feature's floors stack on each other.
+// Vertical ranges a pointer can pick an entity in: a feature by its lobby and roof (its floors fill the middle).
+function spansOf(e) {
+  if (e.kind === "feature" && e.stack?.floors.length) return [[0, LOBBY + 0.02], [e.stack.top, heightOf(e)]];
+  if (e.kind === "pull" && e.stack?.feature) return e.stack.floor < 0 ? [[0, 0.2]] : [[e.stack.base, e.stack.top]];
+  return [[0, heightOf(e)]];
+}
+const baseOf = e => (e.kind === "pull" && e.stack?.feature && e.stack.floor >= 0 ? e.stack.base : 0);
 
-module.exports = { PITCH, roadAt, keyOf, layout, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, towerHeight, heightOf };
+module.exports = { PITCH, roadAt, keyOf, layout, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, towerHeight, heightOf, baseOf, spansOf };
 };
 
 defs["./map.js"] = function (module, exports, require) {
@@ -1237,9 +1262,59 @@ const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
 const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
+// Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
+const LOBBY = 0.1;
+// Height of a one-floor building: a pull request without a feature stands as a tower scaled by its changed lines.
+const towerHeight = size => 0.9 + Math.min(3.2, Math.log2(1 + size / 25) * 0.55);
+const floorHeight = size => 0.24 + Math.min(0.2, Math.log2(1 + size / 60) * 0.07);
+// A pull request may merge once it is approved and its checks are not failing or still going.
+const green = pull => pull.checks === "" || pull.checks === "success";
+
+/**
+ * Stacks every feature's pull requests into floors and marks what blocks each building. Merged pull requests are
+ * the occupied floors at the bottom, open ones are under construction above them and drafts are bare beams on top;
+ * closed ones broke out of the building and lie beside it. An open pull request without an approving review is
+ * blocked: its floor waits for a developer, and no floor above it can merge first. A pull request without a feature
+ * is its own one-floor building (the classic tower). Sets pull.stack and feature.stack and each feature's state.
+ */
+function stack(entities, byId) {
+  const floors = new Map();
+  for (const e of entities) if (e.kind === "feature") floors.set(e.id, []);
+  for (const e of entities) if (e.kind === "pull" && e.feature) floors.get(e.feature).push(e);
+  const rank = { merged: 0, open: 1, draft: 2, closed: 3 };
+  for (const e of entities) {
+    if (e.kind !== "pull" || e.feature) continue;
+    const blocked = e.state === "open" && e.review !== "approved";
+    e.stack = { feature: "", floor: e.state === "closed" ? -1 : 0, base: 0.05, top: e.state === "closed" ? 0.25 : towerHeight(e.size), blocked,
+      ready: e.state === "open" && !blocked && green(e), last: true };
+  }
+  for (const [id, pulls] of floors) {
+    const feature = byId.get(id), sorted = pulls.slice().sort((a, b) => rank[a.state] - rank[b.state]);
+    let y = LOBBY, floor = 0, below = true, broke = 0;
+    const count = { merged: 0, open: 0, draft: 0, closed: 0, blocked: 0 };
+    for (const p of sorted) {
+      count[p.state]++;
+      if (p.state === "closed") { p.stack = { feature: id, floor: -1, base: 0, top: 0.2, blocked: false, ready: false, debris: broke++, last: false }; continue; }
+      const h = floorHeight(p.size), blocked = p.state === "open" && p.review !== "approved";
+      if (blocked) count.blocked++;
+      p.stack = { feature: id, floor: floor++, base: y, top: y + h, blocked, ready: p.state === "open" && !blocked && green(p) && below, last: false };
+      if (p.state !== "merged") below = false;
+      y += h;
+    }
+    const roof = sorted.filter(p => p.state !== "closed").pop();
+    if (roof) roof.stack.last = true;
+    // A building's health is the mean health of its occupied (merged) floors that report one.
+    const rated = sorted.filter(p => p.state === "merged" && p.health != null);
+    const health = rated.length ? Math.round(rated.reduce((n, p) => n + p.health, 0) / rated.length) : null;
+    feature.stack = { floors: sorted.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
+    feature.state = count.blocked ? "blocked" : count.open + count.draft ? "building" : count.merged ? "shipped" : "planned";
+  }
+}
+
 /**
  * Validates a repository state and returns { name, repo, host, url, branch, entities, people, flows, events, byId }.
- * Entities with a number link back to GitHub; closes, for, visits and flow ends accept ids or GitHub references.
+ * Entities with a number link back to GitHub; closes, for, feature, visits and flow ends accept ids or GitHub
+ * references. Features are buildings whose floors are the pull requests that name them (see stack()).
  */
 function normalize(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) fail("state must be an object");
@@ -1282,6 +1357,10 @@ function normalize(input) {
   const branch = input.branch ?? {};
   if (typeof branch !== "object") fail("branch must be an object");
   add({ id: HALL, kind: "hall", label: text(branch.name, "branch.name", 80) || "main", state: oneOf(branch.status ?? "pending", BRANCH_STATES, "branch.status"), url: link(branch.url, "branch.url"), number: 0, repo: "" });
+  list("features").forEach((o, i) => {
+    const id = idOf(o, `features[${i}]`), where = `feature ${id}`;
+    add({ id, kind: "feature", label: text(o.title, `${where} title`) || id, state: "planned", url: link(o.url, `${where} url`), number: 0, repo: "" });
+  });
   list("issues").forEach((o, i) => {
     const id = idOf(o, `issues[${i}]`), where = `issue ${id}`;
     const labels = o.labels == null ? [] : Array.isArray(o.labels) ? o.labels.slice(0, 8).map((l, j) => text(l, `${where} labels[${j}]`, 40)) : fail(`${where}: labels must be an array`);
@@ -1292,9 +1371,11 @@ function normalize(input) {
     const id = idOf(o, `pulls[${i}]`), where = `pull ${id}`;
     const size = o.size == null ? 0 : Number(o.size);
     if (!Number.isFinite(size) || size < 0) fail(`${where}: size must be a non-negative number of changed lines`);
-    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size,
+    const health = o.health == null ? null : Number(o.health);
+    if (health != null && !(health >= 0 && health <= 100)) fail(`${where}: health must be a number from 0 to 100`);
+    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size, health: health == null ? null : Math.round(health),
       checks: o.checks == null ? "" : oneOf(o.checks, CHECKS, `${where} checks`), review: o.review == null ? "" : oneOf(o.review, REVIEWS, `${where} review`),
-      author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), url: link(o.url, `${where} url`), ...github(o, where) });
+      author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), feature: o.feature == null ? "" : String(o.feature), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("runs").forEach((o, i) => {
     const id = idOf(o, `runs[${i}]`), where = `run ${id}`;
@@ -1333,11 +1414,12 @@ function normalize(input) {
     return target.id;
   };
   for (const e of entities) {
-    if (e.kind === "pull") e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`);
+    if (e.kind === "pull") { e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`); e.feature = ref(e.feature, ["feature"], `pull ${e.id} feature`); }
     if (e.kind === "run") e.for = ref(e.for, ["pull", "hall"], `run ${e.id} for`);
-    if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull"], `agent ${e.id} for`);
+    if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull", "feature"], `agent ${e.id} for`);
   }
-  for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS], `person ${p.id} visits`));
+  stack(entities, byId);
+  for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS, "feature"], `person ${p.id} visits`));
   list("flows").forEach((o, i) => {
     if (!o || typeof o !== "object") fail(`flows[${i}] must be an object`);
     if (flows.length >= MAX_FLOWS) fail(`more than ${MAX_FLOWS} flows`);
@@ -1360,10 +1442,11 @@ function normalize(input) {
 
 /** Counts for the HUD and the screen-reader summary. */
 function summarize(model) {
-  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, people: model.people.length };
+  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, people: model.people.length };
   for (const e of model.entities) {
     if (e.kind === "issue") s[e.state === "open" ? "openIssues" : "closedIssues"]++;
-    else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; }
+    else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; if (e.stack?.blocked) s.blocked++; }
+    else if (e.kind === "feature") s.features++;
     else if (e.kind === "run") { if (e.state === "running") s.running++; else if (e.state === "failure") s.failing++; else if (e.state === "queued") s.queued++; }
     else if (e.kind === "agent") { s.agents++; if (e.state === "running") s.activeAgents++; }
   }
@@ -1371,7 +1454,7 @@ function summarize(model) {
 }
 
 
-module.exports = { normalize, summarize };
+module.exports = { normalize, summarize, floorHeight, towerHeight, LOBBY };
 };
 
 defs["./net/client.js"] = function (module, exports, require) {
@@ -1392,7 +1475,7 @@ const { Code, CityError, portEndpoint, channel } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
 const { dataOf, applyOps, diffOps, clone } = require("./store.js");
 
-const KIND = { issues: "issue", pulls: "pull", runs: "run", agents: "agent" };
+const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent" };
 const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -1904,7 +1987,7 @@ const { COLLECTION, rowsOf, dataOf, applyOps, overlay, same, clone } = require("
 const SERVICE = "cracktro.city.v1.City";
 const METHODS = Object.freeze(["Transact", "Watch"]);
 const WINDOW = 4, MAX_EVENTS = 256, MAX_EVENT_CHARS = 4096, MAX_CLIENT = 64;
-const LOT_KINDS = ["issue", "pull", "run", "agent"];
+const LOT_KINDS = ["feature", "issue", "pull", "run", "agent"];
 const round = v => Math.round(v * 1000) / 1000;
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -2103,7 +2186,7 @@ module.exports = { createServer, SERVICE, METHODS };
 defs["./net/store.js"] = function (module, exports, require) {
 // The replicated document: a repository state stored as keyed rows, and the transaction ops both the server (to
 // commit) and clients (to predict) apply. A row is one issue, pull request, run, agent, person or flow, plus three
-// singletons: "repo" ({ name, host }), "branch" and "events". Keys are "issues/<id>", "pulls/<id>", "runs/<id>",
+// singletons: "repo" ({ name, host }), "branch" and "events". Keys are "features/<id>", "issues/<id>", "pulls/<id>", "runs/<id>",
 // "agents/<id>", "people/<id>" and "flows/<from>><to>". Ops:
 //   { op: "put", key, value, rev? }     create or replace a row
 //   { op: "merge", key, value, rev? }   JSON Merge Patch (RFC 7386) an existing row; null removes a field
@@ -2116,13 +2199,13 @@ const { fail, isObject } = require("../util.js");
 const { normalize } = require("../model.js");
 const { Code, CityError } = require("./rpc.js");
 
-const COLLECTIONS = ["issues", "pulls", "runs", "agents", "people", "flows"];
+const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "people", "flows"];
 const SINGLETONS = ["repo", "branch", "events"];
-const COLLECTION = { issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" };
+const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", person: "people" };
 const MAX_OPS = 4096, MAX_ID = 120;
 // Events each client raises itself; a world event with one of these names would reach other replicas as if local.
 const LOCAL_EVENTS = ["model:changed", "tx:rejected", "disconnected"];
-const KEY = /^(issues|pulls|runs|agents|people|flows)\/(.+)$/s;
+const KEY = /^(features|issues|pulls|runs|agents|people|flows)\/(.+)$/s;
 
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -2166,7 +2249,7 @@ function rowsOf(data) {
 
 /** Joins rows (an iterable of [key, value] in document order) back into a repository state. */
 function dataOf(entries) {
-  const data = { issues: [], pulls: [], runs: [], agents: [], people: [], flows: [] };
+  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], people: [], flows: [] };
   for (const [key, value] of entries) {
     if (key === "repo") { if (value.name !== undefined) data.name = value.name; if (value.host !== undefined) data.host = value.host; }
     else if (key === "branch") data.branch = value;
@@ -2595,6 +2678,56 @@ const OCTICONS = {
 module.exports = { OCTICONS };
 };
 
+defs["./quality.js"] = function (module, exports, require) {
+// Floor health: the quality of a pull request, 0 (crumbling) to 100 (sound). Every floor producer, an agent engine or a
+// developer mascot, draws the health of the floors it builds from its own distribution: a normal around its mean
+// with its spread, clamped to 5..100. Games may retune producers with the quality option (data only).
+"use strict";
+
+const { fail, isObject } = require("./util.js");
+const { ENGINES, AVATARS } = require("./catalog.js");
+
+const PRODUCERS = [...ENGINES, ...AVATARS];
+// Illustrative defaults, not measurements: steady producers have a small spread, experimental ones a wide one.
+const QUALITY = Object.freeze({
+  copilot: Object.freeze({ mean: 78, spread: 12 }),
+  claude: Object.freeze({ mean: 80, spread: 10 }),
+  codex: Object.freeze({ mean: 75, spread: 14 }),
+  pi: Object.freeze({ mean: 66, spread: 20 }),
+  agy: Object.freeze({ mean: 70, spread: 18 }),
+  mona: Object.freeze({ mean: 86, spread: 8 }),
+  ducky: Object.freeze({ mean: 72, spread: 16 }),
+});
+// Below this a floor is shoddy: developers ask for changes and rework it before they approve it.
+const SHODDY = 50;
+
+/** Validates game.quality: { [producer]: { mean, spread } } over the defaults. Returns a frozen table. */
+function defineQuality(input) {
+  if (input == null) return QUALITY;
+  if (!isObject(input)) fail("game.quality must be an object of producers");
+  const out = { ...QUALITY };
+  for (const [id, q] of Object.entries(input)) {
+    if (!PRODUCERS.includes(id)) fail(`game.quality.${id} is not a floor producer (${PRODUCERS.join(", ")})`);
+    if (!isObject(q)) fail(`game.quality.${id} must be { mean, spread }`);
+    const mean = q.mean ?? QUALITY[id].mean, spread = q.spread ?? QUALITY[id].spread;
+    if (typeof mean !== "number" || !(mean >= 0 && mean <= 100)) fail(`game.quality.${id}.mean must be a number from 0 to 100`);
+    if (typeof spread !== "number" || !(spread >= 0 && spread <= 50)) fail(`game.quality.${id}.spread must be a number from 0 to 50`);
+    out[id] = Object.freeze({ mean, spread });
+  }
+  return Object.freeze(out);
+}
+
+/** Samples the health of one floor built by producer, with rng() uniform in [0, 1). */
+function sampleHealth(table, producer, rng) {
+  const q = table[producer] || { mean: 70, spread: 15 };
+  // Box-Muller: one standard normal draw.
+  const u = Math.max(1e-9, rng()), v = rng(), n = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  return Math.round(Math.min(100, Math.max(5, q.mean + q.spread * n)));
+}
+
+module.exports = { PRODUCERS, QUALITY, SHODDY, defineQuality, sampleHealth };
+};
+
 defs["./refs.js"] = function (module, exports, require) {
 // GitHub references: link entities back to github.com (or GitHub Enterprise) and resolve "#12", "owner/repo#12" or a
 // GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls and runs.
@@ -2683,17 +2816,33 @@ void main(){vec4 t=texture2D(uTex,vUV);if(t.a<0.06)discard;gl_FragColor=vec4(t.r
 // Atlas cells, 8 per row: Mona, Ducky, the five engine discs, then one Octicon sign per entry in SIGNS.
 const ATLAS_CELL = 128, ATLAS_COLS = 8, ATLAS_SLOTS = ["mona", "ducky", ...ENGINES, ...Object.keys(SIGNS)];
 const ATLAS_ROWS = Math.ceil(ATLAS_SLOTS.length / ATLAS_COLS);
-const signOf = e => e.kind === "hall" ? null : `${e.kind}:${e.state}`;
-// Height of the sign floating over a building: above the roof, crane or smoke stack.
+// A feature's occupied (merged) and broken-out (closed) floors carry no sign; an unapproved open pull request shows
+// that it blocks its building.
+function signOf(e) {
+  if (e.kind === "hall") return null;
+  if (e.kind === "pull" && e.stack?.feature && (e.state === "merged" || e.state === "closed")) return null;
+  if (e.kind === "pull" && e.stack?.blocked) return "pull:blocked";
+  return `${e.kind}:${e.state}`;
+}
+// Height of the sign floating over a building: above the roof, crane or smoke stack. A floor's sign hangs beside it
+// at mid-storey (signShift), except on the top floor, which carries the crane.
 function signHeight(e) {
   if (e.kind === "agent") return 1.32;
   if (e.kind === "run") return 0.86;
+  if (e.kind === "pull" && e.stack?.feature) {
+    const s = e.stack;
+    if (s.floor < 0) return 0.35;
+    if (!s.last) return (s.base + s.top) / 2;
+    return s.top + (e.state === "merged" ? 0.3 : 0.78);
+  }
   if (e.kind === "pull" && e.state === "open") return towerHeight(e.size) + 0.78;
   if (e.kind === "pull" && e.state === "draft") return towerHeight(e.size) + 0.3;
   return heightOf(e) + 0.3;
 }
 
-module.exports = { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight };
+const signShift = e => e.kind === "run" ? -0.08 : e.kind === "pull" && e.stack?.feature && !e.stack.last ? 0.6 : 0;
+
+module.exports = { signShift, VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight };
 };
 
 defs["./render/buildings.js"] = function (module, exports, require) {
@@ -2705,12 +2854,70 @@ const { hash } = require("../util.js");
 const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { towerHeight } = require("../layout.js");
+const { LOBBY } = require("../model.js");
 const { box, flat, quad, gable, pyramid, edges } = require("./mesh.js");
 const { mix } = require("./style.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
 // Output docks share the east edge: dock i of n spans this z range.
 const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
+
+// Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
+// its walls crack. A floor without a reported health keeps the plain colours.
+const SHODDY_CRACKS = 50;
+const wallOf = (T, health) => health == null || health >= 75 ? T.building : mix(T.building, T.fail, (75 - health) / 75 * 0.6);
+const litOf = (health, i) => health == null || hash(`${i}`) * 100 < health + 10;
+function cracks(lines, e, x, z, r, y0, y1, col, t0) {
+  const n = e.health < 25 ? 3 : e.health < 40 ? 2 : 1;
+  for (let k = 0; k < n; k++) {
+    let u = x - r + 0.1 + hash(`${e.id}c${k}`) * (2 * r - 0.2), y = y1 - 0.01;
+    const face = k % 2 ? z - r - 0.011 : z + r + 0.011;
+    for (let i = 0; i < 3 && y > y0 + 0.02; i++) {
+      const nu = u + (hash(`${e.id}${k}${i}`) - 0.5) * 0.12, ny = Math.max(y0 + 0.02, y - (y1 - y0) * 0.3);
+      lines.v(u, y, face, 0, 1, 0, col, t0); lines.v(nu, ny, face, 0, 1, 0, col, t0);
+      u = nu; y = ny;
+    }
+  }
+}
+// Window cells on the four faces of a storey from y0 to y1; lit cells are occupied, the rest dark.
+function windows(g, e, x, z, r, y0, y1, lit, dark, t0) {
+  const h = y1 - y0, wy0 = y0 + h * 0.3, wy1 = y0 + h * 0.72, n = 3, w = (2 * r - 0.1) / n;
+  for (let f = 0; f < 4; f++) for (let i = 0; i < n; i++) {
+    const a = -r + 0.05 + i * w + 0.02, b = a + w - 0.04, col = litOf(e.health, `${e.id}${f}${i}`) ? lit : dark;
+    if (f === 0) box(g, x + a, wy0, z + r, x + b, wy1, z + r + 0.008, col, t0);
+    if (f === 1) box(g, x + a, wy0, z - r - 0.008, x + b, wy1, z - r, col, t0);
+    if (f === 2) box(g, x + r, wy0, z + a, x + r + 0.008, wy1, z + b, col, t0);
+    if (f === 3) box(g, x - r - 0.008, wy0, z + a, x - r, wy1, z + b, col, t0);
+  }
+}
+// One floor of a feature's building: a pull request between stack.base and stack.top. Merged floors are occupied
+// (lit windows), open floors are walled but dark and wait for approval, drafts are bare beams and closed ones broke
+// out: rubble beside the building.
+function floor(ctx, e, lot, t0) {
+  const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, s = e.stack, r = 0.38;
+  if (s.floor < 0) {
+    const a = s.debris * 1.7 + hash(e.id) * 6, cx = x + Math.cos(a) * 0.47, cz = z + Math.sin(a) * 0.47;
+    for (let i = 0; i < 4; i++) {
+      const u = hash(`${e.id}${i}`), v = hash(`${e.id}${i}v`), w = 0.05 + u * 0.06;
+      box(g, cx - 0.08 + u * 0.12, 0, cz - 0.08 + v * 0.12, cx - 0.08 + u * 0.12 + w, 0.04 + v * 0.1, cz - 0.08 + v * 0.12 + w, c(mix(T.fail, T.bg, 0.45)), t0);
+    }
+    return;
+  }
+  const y0 = s.base, y1 = s.top, wall = wallOf(T, e.health);
+  // The slab under every storey.
+  box(g, x - r - 0.02, y0, z - r - 0.02, x + r + 0.02, y0 + 0.025, z + r + 0.02, c(mix(T.roof, T.bg, 0.15)), t0);
+  if (e.state === "draft") {
+    edges(lines, x - r, y0 + 0.025, z - r, x + r, y1, z + r, c(mix(T.line, T.fg, 0.35)), t0);
+    return;
+  }
+  const top = s.last ? c(e.state === "merged" ? mix(T.roof, T.done, 0.25) : T.roof) : c(wall);
+  box(g, x - r, y0 + 0.025, z - r, x + r, y1, z + r, c(wall), t0, top);
+  const dark = c(mix(wall, T.bg, 0.5));
+  windows(g, e, x, z, r, y0, y1, e.state === "merged" ? c(mix(T.run, T.fg, 0.35), 1, 0.9) : dark, dark, t0);
+  if (e.health != null && e.health < SHODDY_CRACKS) cracks(lines, e, x, z, r, y0, y1, c(mix(T.fail, T.bg, 0.2)), t0);
+  // Barrier tape: an unapproved floor blocks the building until a developer approves it.
+  if (s.blocked) box(g, x - r - 0.012, y0 + 0.03, z - r - 0.012, x + r + 0.012, y0 + 0.07, z + r + 0.012, c(T.warn, 1, 0.6), t0);
+}
 
 // Geometry born before the viewer started (or under reduced motion) skips the grow-in animation.
 const ALWAYS = -1000;
@@ -2745,9 +2952,22 @@ const STRUCTURES = {
     }
     box(g, x - 0.05, 0, z + 0.28, x + 0.05, 0.16, z + 0.3, c(mix(T.roof, T.bg, 0.3)), t0);
   },
+  // A feature is a building: a lobby on its lot, its pull requests stacked on it as floors, a roof on top.
+  feature(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z, top = e.stack.top;
+    box(g, x - 0.44, 0, z - 0.44, x + 0.44, 0.04, z + 0.44, c(mix(T.road, T.fg, 0.06)), t0);
+    box(g, x - 0.41, 0.04, z - 0.41, x + 0.41, LOBBY, z + 0.41, c(mix(T.building, T.fg, 0.12)), t0);
+    if (!e.stack.floors.length) {
+      // Planned: staked out, no floor built yet.
+      edges(lines, x - 0.38, LOBBY, z - 0.38, x + 0.38, 0.3, z + 0.38, c(mix(T.line, T.bg, 0.2)), t0);
+      return;
+    }
+    box(g, x - 0.4, top, z - 0.4, x + 0.4, top + 0.04, z + 0.4, c(stateColor(e), 1, e.state === "shipped" ? 0.4 : 0.1), t0);
+  },
   pull(ctx, e, lot, t0) {
+    if (e.stack?.feature) return floor(ctx, e, lot, t0);
     const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const full = towerHeight(e.size), r = 0.36, wall = T.building;
+    const full = towerHeight(e.size), r = 0.36, wall = wallOf(T, e.health);
     if (e.state === "closed") {
       for (let i = 0; i < 5; i++) {
         const a = hash(`${e.id}${i}`), b = hash(`${e.id}${i}b`), s = 0.08 + a * 0.08;
@@ -2832,6 +3052,22 @@ const STRUCTURES = {
   },
 };
 
+// A tower crane on a corner mast above full; the jib swings while a pull request is under construction. Hooks hang
+// to top. mast draws the mast too (floors have no static mast).
+function crane(ctx, x, z, full, top, seed, t0, mast = false) {
+  const { T, solid, c, time, still } = ctx, mastX = x + 0.33, mastZ = z + 0.33, y = full + 0.45;
+  if (mast) box(solid, mastX - 0.03, full, mastZ - 0.03, mastX + 0.03, y, mastZ + 0.03, c(T.run), t0);
+  const a = (still ? 0 : time * 0.5) + seed * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), px = -dz * 0.025, pz = dx * 0.025;
+  const jib = [[mastX - dx * 0.25 + px, mastZ - dz * 0.25 + pz], [mastX + dx * 0.75 + px, mastZ + dz * 0.75 + pz], [mastX + dx * 0.75 - px, mastZ + dz * 0.75 - pz], [mastX - dx * 0.25 - px, mastZ - dz * 0.25 - pz]];
+  const crane = c(T.run, 1, 0.2), cc = [mastX, y + 0.03, mastZ];
+  quad(solid, ...jib.map(([u, w]) => [u, y + 0.06, w]), crane, t0, cc);
+  quad(solid, ...jib.map(([u, w]) => [u, y, w]), crane, t0, cc);
+  box(solid, mastX - dx * 0.25 - 0.05, y - 0.06, mastZ - dz * 0.25 - 0.05, mastX - dx * 0.25 + 0.05, y, mastZ - dz * 0.25 + 0.05, c(mix(T.roof, T.bg, 0.2)), t0);
+  const hookD = 0.35 + (still ? 0.2 : 0.2 * Math.sin(time * 0.9 + seed * 9)), hx = mastX + dx * hookD, hz = mastZ + dz * hookD;
+  box(solid, hx - 0.006, top + 0.25, hz - 0.006, hx + 0.006, y, hz + 0.006, c(mix(T.fg, T.bg, 0.4)), t0);
+  box(solid, hx - 0.045, top + 0.18, hz - 0.045, hx + 0.045, top + 0.26, hz + 0.045, c(T.building), t0);
+}
+
 // (ctx, entity, lot, bornAt), every frame: ctx adds { alpha, sprite(cell, x, y, z, size, bornAt), basis, time, still, pulse }.
 const EFFECTS = {
   hall(ctx, e, lot, t0) {
@@ -2843,25 +3079,23 @@ const EFFECTS = {
   pull(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
     if (e.state === "closed") return;
+    if (e.stack?.feature) {
+      const s = e.stack, r = 0.39;
+      if (s.blocked) box(alpha, x - r - 0.03, s.base, z - r - 0.03, x + r + 0.03, s.top, z + r + 0.03, c(T.warn, 0.12 + 0.12 * pulse, 1), t0);
+      if (e.checks === "failure" || e.checks === "running") {
+        const y = (s.base + s.top) / 2, glow = e.checks === "running" ? pulse : 0.8;
+        box(solid, x + r, y - 0.03, z + r, x + r + 0.05, y + 0.03, z + r + 0.05, c(stateColor(e), 1, glow), t0);
+      }
+      if (s.last && e.state !== "merged") crane(ctx, x, z, s.top, s.top, seed, t0, true);
+      return;
+    }
     const top = e.state === "draft" ? towerHeight(e.size) : e.state === "open" ? Math.max(0.5, towerHeight(e.size) * 0.62) : towerHeight(e.size);
     if (e.checks) {
       const glow = e.checks === "running" ? pulse : 0.8;
       box(solid, x - 0.06, top, z - 0.06, x + 0.06, top + 0.12, z + 0.06, c(stateColor(e), 1, glow), t0);
       if (e.checks === "failure" || e.checks === "running") box(alpha, x - 0.12, top - 0.02, z - 0.12, x + 0.12, top + 0.18, z + 0.12, c(stateColor(e), 0.22 * glow, 1), t0);
     }
-    if (e.state === "open") {
-      // A tower crane on the corner mast; the jib swings while the pull request is open.
-      const full = towerHeight(e.size), mastX = x + 0.33, mastZ = z + 0.33, y = full + 0.45;
-      const a = (still ? 0 : time * 0.5) + seed * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), px = -dz * 0.025, pz = dx * 0.025;
-      const jib = [[mastX - dx * 0.25 + px, mastZ - dz * 0.25 + pz], [mastX + dx * 0.75 + px, mastZ + dz * 0.75 + pz], [mastX + dx * 0.75 - px, mastZ + dz * 0.75 - pz], [mastX - dx * 0.25 - px, mastZ - dz * 0.25 - pz]];
-      const crane = c(T.run, 1, 0.2), cc = [mastX, y + 0.03, mastZ];
-      quad(solid, ...jib.map(([u, w]) => [u, y + 0.06, w]), crane, t0, cc);
-      quad(solid, ...jib.map(([u, w]) => [u, y, w]), crane, t0, cc);
-      box(solid, mastX - dx * 0.25 - 0.05, y - 0.06, mastZ - dz * 0.25 - 0.05, mastX - dx * 0.25 + 0.05, y, mastZ - dz * 0.25 + 0.05, c(mix(T.roof, T.bg, 0.2)), t0);
-      const hookD = 0.35 + (still ? 0.2 : 0.2 * Math.sin(time * 0.9 + seed * 9)), hx = mastX + dx * hookD, hz = mastZ + dz * hookD;
-      box(solid, hx - 0.006, top + 0.25, hz - 0.006, hx + 0.006, y, hz + 0.006, c(mix(T.fg, T.bg, 0.4)), t0);
-      box(solid, hx - 0.045, top + 0.18, hz - 0.045, hx + 0.045, top + 0.26, hz + 0.045, c(T.building), t0);
-    }
+    if (e.state === "open") crane(ctx, x, z, towerHeight(e.size), top, seed, t0);
   },
   run(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
@@ -3066,6 +3300,7 @@ defs["./scripts.js"] = function (module, exports, require) {
 "use strict";
 
 const { HALL } = require("./catalog.js");
+const { SHODDY } = require("./quality.js");
 
 const stopsOf = npc => [HALL, ...npc.person.visits.filter(v => v !== HALL)];
 
@@ -3094,7 +3329,7 @@ function* wander(npc, api) {
 // Stand at the first visited lot (or the town hall).
 const idle = { init(npc, api) { api.place(npc.person.visits[0] || HALL); } };
 
-// Review open pull requests: walk to one, give a verdict from its checks, head back to the branch, repeat.
+// Review open pull requests: walk to one, approve it unless its checks are red, head back to the branch, repeat.
 const reviewer = {
   *run(npc, api) {
     api.place("branch");
@@ -3102,6 +3337,8 @@ const reviewer = {
       const pr = api.pick(api.find({ kind: "pull", state: "open" }));
       if (pr) {
         yield api.walkTo(pr.id);
+        const now = api.get(pr.id);
+        if (now?.state === "open" && now.checks !== "failure" && now.review !== "approved") api.approve(now.id);
         api.say(pr.checks === "failure" ? "Checks are red" : "LGTM");
         yield 1.5;
       }
@@ -3116,13 +3353,47 @@ const reviewer = {
   },
 };
 
+// A developer keeps the features' buildings rising. In order of urgency: approve a blocked floor (reworking it first
+// when its health is below SHODDY), merge a floor that is ready, mark a draft ready for review, and now and then
+// start a new draft floor on a feature. Otherwise rest at the town hall.
+const floors = (api, test) => api.find(e => e.kind === "pull" && test(e));
+function* developer(npc, api) {
+  api.place(HALL);
+  for (;;) {
+    const blocked = floors(api, e => e.stack?.blocked && e.checks !== "failure");
+    const ready = floors(api, e => e.stack?.ready);
+    const drafts = floors(api, e => e.state === "draft");
+    const features = api.find({ kind: "feature" });
+    let job = null;
+    if (blocked.length) job = { pr: api.pick(blocked), act: "review" };
+    else if (ready.length) job = { pr: api.pick(ready), act: "merge" };
+    else if (drafts.length && api.chance(0.6)) job = { pr: api.pick(drafts), act: "ready" };
+    else if (features.length && api.chance(0.35)) job = { pr: api.pick(features), act: "build" };
+    if (!job) { yield api.walkTo(HALL); yield 1 + api.random(); continue; }
+    yield api.walkTo(job.pr.id);
+    const e = api.get(job.pr.id);
+    if (!e) continue;
+    if (job.act === "review" && e.stack?.blocked) {
+      if (e.health != null && e.health < SHODDY) {
+        api.say("Needs work"); api.requestChanges(e.id);
+        yield 1.5;
+        api.repair(e.id);
+      }
+      if (api.get(e.id)?.health == null || api.get(e.id).health >= SHODDY) { api.approve(e.id); api.say("Approved"); }
+    } else if (job.act === "merge" && e.stack?.ready) { api.merge(e.id); api.say("Merged!"); }
+    else if (job.act === "ready" && e.state === "draft") { api.markReady(e.id); api.say("Ready for review"); }
+    else if (job.act === "build" && e.kind === "feature") { if (api.build(e.id)) api.say("New floor"); }
+    yield 1 + api.random();
+  }
+}
+
 // Patrol, and greet whoever sends a "wave" event (a client's emit carries its client id).
 const greeter = {
   run: patrol,
   on: { wave(npc, e, api) { api.say(`hi ${String(e.client ?? "there").slice(0, 40)}`); } },
 };
 
-module.exports = { patrol, wander, idle, reviewer, greeter };
+module.exports = { patrol, wander, idle, reviewer, greeter, developer };
 };
 
 defs["./slide.js"] = function (module, exports, require) {
@@ -3610,12 +3881,12 @@ const { fail, clamp, hash } = require("./util.js");
 const { ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } = require("./catalog.js");
 const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
-const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf } = require("./layout.js");
+const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf } = require("./layout.js");
 const { createWorld } = require("./world.js");
 const { resolveRef } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
-const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
+const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { createEditor } = require("./editor.js");
 const { createSound, defineSound } = require("./sound.js");
@@ -3748,6 +4019,7 @@ function view(container, input, options = {}) {
   const stateColor = (e) => {
     const s = e.kind === "pull" && e.checks && (e.state === "open" || e.state === "draft") ? e.checks : e.state;
     if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
+    if (e.kind === "feature") return { planned: theme.idle, building: theme.run, blocked: theme.warn, shipped: theme.done }[s];
     return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
   };
   const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
@@ -3979,6 +4251,8 @@ function view(container, input, options = {}) {
     for (const entity of model.entities) {
       const lot = plan.lots.get(entity.id), t0 = still ? ALWAYS : (born.get(entity.id) ?? ALWAYS);
       addBuilding(entity, lot, t0, c);
+      // A feature casts its whole building's shadow; its floors cast none of their own.
+      if (entity.kind === "pull" && entity.stack?.feature) continue;
       const hgt = heightOf(entity), r = entity.kind === "hall" ? 0.9 : 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
       const x0 = lot.x - r, x1 = lot.x + r, z0 = lot.z - r, z1 = lot.z + r, sh = c([0, 0, 0], T.light ? 0.12 : 0.28), y = 0.008;
       const hexagon = [[x0, z0], [x1, z0], [x1 + sx, z0 + sz], [x1 + sx, z1 + sz], [x0 + sx, z1 + sz], [x0, z1]];
@@ -4005,7 +4279,7 @@ function view(container, input, options = {}) {
     for (const e of model.entities) {
       const lot = plan.lots.get(e.id), t0 = still ? ALWAYS : (born.get(e.id) ?? ALWAYS), x = lot.x, z = lot.z, seed = hash(e.id);
       const sign = signOf(e);
-      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + (e.kind === "run" ? -0.08 : 0), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
+      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + signShift(e), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
       EFFECTS[e.kind]?.(fx, e, lot, t0);
       const f = flash.get(e.id);
       if (f && !still) {
@@ -4163,7 +4437,7 @@ function view(container, input, options = {}) {
       if (e.kind === "hall") { const top = project(b, lot.x, heightOf(e) + 0.25, lot.z); tag(`${e.label}  ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[e.state]}`, top.x, top.y - 6, hex(stateColor(e)), true, "git-branch"); }
       else if (failing(e) && e.state !== "failure") {
         // Failing checks on a PR add a "!" beside its sign, so colour is never the only cue (failed runs already show x-circle).
-        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x, signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
+        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x + signShift(e), signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
         ctx.beginPath(); ctx.arc(x, top.y - r * 0.6, r, 0, Math.PI * 2); ctx.fillStyle = hex(T.fail); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = bg; ctx.stroke();
         ctx.font = `800 ${Math.round(r * 1.5)}px ${T.sans}`; ctx.fillStyle = "#ffffff"; ctx.fillText("!", x, top.y - r * 0.6 + 0.5);
@@ -4178,7 +4452,7 @@ function view(container, input, options = {}) {
       const e = id && model.byId.get(id);
       if (!e || e.kind === "hall") continue;
       if (e.kind === "person") { const at = npcAt.get(e.id); if (at) { const p = project(b, at.x, 0.5, at.z); tag(e.label, p.x, p.y - 10, hex(T.accent)); } continue; }
-      const lot = plan.lots.get(id), top = project(b, lot.x, signHeight(e), lot.z);
+      const lot = plan.lots.get(id), top = project(b, lot.x + signShift(e), signHeight(e), lot.z);
       tag(short(e.label, 34), top.x, top.y - clamp(camera.k * 0.2, 9, 16) - 14, hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
     }
   }
@@ -4205,11 +4479,16 @@ function view(container, input, options = {}) {
     for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
     let best = null, depth = Infinity;
     for (const e of model.entities) {
-      const lot = plan.lots.get(e.id), r = e.kind === "hall" ? 0.95 : 0.42, top = heightOf(e) + (e.kind === "agent" ? 0.35 : 0);
-      const corners = [];
-      for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [0, top]) corners.push(project(b, cx, cy, cz));
-      if (!inside(hull(corners), x, y)) continue;
-      const d = project(b, lot.x, top / 2, lot.z).depth;
+      const lot = plan.lots.get(e.id), r = e.kind === "hall" ? 0.95 : 0.42, spans = spansOf(e);
+      if (e.kind === "agent") spans[0][1] += 0.35;
+      // A feature's floors share its lot: each is picked by its own storey.
+      const hit = spans.find(([y0, y1]) => {
+        const corners = [];
+        for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [y0, y1]) corners.push(project(b, cx, cy, cz));
+        return inside(hull(corners), x, y);
+      });
+      if (!hit) continue;
+      const d = project(b, lot.x, (hit[0] + hit[1]) / 2, lot.z).depth;
       if (d < depth) { depth = d; best = e.id; }
     }
     return best;
@@ -4226,6 +4505,9 @@ function view(container, input, options = {}) {
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
     let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
+    if (e.kind === "pull" && e.stack?.blocked) s += ", awaiting approval";
+    if (e.kind === "pull" && e.health != null) s += `, health ${e.health}`;
+    if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     return s;
   }
@@ -4247,6 +4529,8 @@ function view(container, input, options = {}) {
       chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
       chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
       chip("git-merge", hex(T.done), s.merged, "merged"),
+      ...(s.features ? [chip("stack", hex(T.info), s.features, "features")] : []),
+      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "awaiting approval", "Open pull requests no developer approved yet: each blocks its building")] : []),
       chip("sync", hex(T.run), s.running, "builds running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
@@ -4262,13 +4546,16 @@ function view(container, input, options = {}) {
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
       row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
-      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Tower: pull request (scaffold = draft, crane = open, purple roof = merged, rubble = closed)"),
+      row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Building: feature, its pull requests stacked as floors"),
+      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Floor: pull request (beams = draft, walls and crane = open, lit windows = merged, rubble = closed); a pull request without a feature is a one-floor tower"),
+      row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
+      row([[null, T.fail]], "Health: a shoddy floor's walls redden, its windows go dark and it cracks"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["hall", "Town hall"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
+    const groups = [["hall", "Town hall"], ["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
@@ -4309,9 +4596,19 @@ function view(container, input, options = {}) {
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);
+      if (e.health != null) fields.push(["Health", `${e.health}/100`]);
+      if (e.stack?.feature) fields.push(["Feature", `${model.byId.get(e.stack.feature).label}${e.stack.floor >= 0 ? `, floor ${e.stack.floor + 1}` : ", broke out"}`]);
+      if (e.stack?.blocked) fields.push(["Blocked", "awaiting a developer's approval"]);
+      else if (e.stack?.ready) fields.push(["Ready", "approved, can merge"]);
       fields.push(["Size", `${e.size.toLocaleString()} lines`]);
       if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
       if (e.closes) fields.push(["Closes", model.byId.get(e.closes).label]);
+    }
+    if (e.kind === "feature") {
+      const st = e.stack;
+      fields.push(["Floors", `${st.merged} occupied, ${st.open} open, ${st.draft} draft${st.closed ? `, ${st.closed} broke out` : ""}`]);
+      if (st.blocked) fields.push(["Blocked", `${st.blocked} floor${st.blocked === 1 ? "" : "s"} awaiting approval`]);
+      if (st.health != null) fields.push(["Health", `${st.health}/100`]);
     }
     if (e.kind === "agent") {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
@@ -4322,7 +4619,7 @@ function view(container, input, options = {}) {
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
     if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
-    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
+    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" && !e.stack?.feature ? "tower" : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
       h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
@@ -4561,7 +4858,7 @@ function view(container, input, options = {}) {
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
       const old = before.get(e.id);
-      if (old && (old.state !== e.state || old.checks !== e.checks)) flash.set(e.id, clock());
+      if (old && (old.state !== e.state || old.checks !== e.checks || old.review !== e.review)) flash.set(e.id, clock());
     }
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;
@@ -4636,9 +4933,10 @@ defs["./workflow.js"] = function (module, exports, require) {
 const { fail, isObject, hash } = require("./util.js");
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
+const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 
-const LISTS = Object.freeze({ issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
-const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360;
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
+const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
   engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE });
@@ -4730,11 +5028,12 @@ function toMarkdown(agent, branch = "main") {
 function toState(model) {
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
   const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
-    issues: [], pulls: [], runs: [], agents: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+    features: [], issues: [], pulls: [], runs: [], agents: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
   for (const e of model.entities) {
     const base = pick(e, ["number", "repo", "url"]);
-    if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
-    else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes"]), ...base });
+    if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
+    else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
+    else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
     else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...base });
     else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
   }
@@ -4747,10 +5046,15 @@ function toState(model) {
  * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
  * Each run costs AI Credits from the economy (see economy.js): a factory over its daily cap stalls until the next
  * game day, a run over its per-run cap fails, and an empty monthly budget breaks every factory until the next month.
- * host: { model, time, update(state), emit(type, detail), on(type, fn), economy }.
+ * Floors (pull requests) a factory builds draw their health from its engine's quality distribution (see quality.js).
+ * An adopted pull request merges only once a developer approved it and every floor below it in its building merged:
+ * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
+ * build floors through review(), repair(), merge(), markReady() and build().
+ * host: { model, time, update(state), emit(type, detail), on(type, fn), economy, quality, random }.
  */
 function createRunner(host) {
   const economy = host.economy || createEconomy(host, null);
+  const quality = host.quality || QUALITY, rng = host.random || (() => 0.5);
   const runs = new Map(), overrides = new Map(), createdBy = new Map();
   // Buildings the simulation owns (workflow-created issues and pull requests, editor-added agents), kept by id
   // with their latest raw state so a data update that does not mention them carries them over.
@@ -4809,12 +5113,13 @@ function createRunner(host) {
       const raw = { ...o.raw };
       if (raw.closes && !ids.has(raw.closes)) delete raw.closes;
       if (raw.for && !ids.has(raw.for) && raw.for !== "branch") delete raw.for;
+      if (raw.feature && !ids.has(raw.feature)) delete raw.feature;
       out[LISTS[o.kind]] = [...(Array.isArray(out[LISTS[o.kind]]) ? out[LISTS[o.kind]] : []), raw];
     }
     return out;
   }
   const uid = (state, prefix) => {
-    const used = new Set([...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...state.people].map(o => o.id));
+    const used = new Set([...state.features, ...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...state.people].map(o => o.id));
     let id;
     do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
     return id;
@@ -4827,7 +5132,9 @@ function createRunner(host) {
     const pull = state.pulls.find(o => o.id === (target || a.for));
     const any = issue || pull;
     const results = [];
-    const total = () => state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    const total = () => state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
+    const feature = [target, a.for].map(id => state.features.find(f => f.id === id)?.id || state.pulls.find(o => o.id === id)?.feature).find(Boolean);
     for (const out of agent.workflow.outputs) {
       let to = "";
       if (out === "create-issue" && created < MAX_CREATED && total() < MAX_ENTITIES) {
@@ -4836,7 +5143,8 @@ function createRunner(host) {
         created++; createdBy.set(to, agent.id); own(to, "issue", state);
       } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-pr`);
-        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, ...(issue?.state === "open" ? { closes: issue.id } : {}) });
+        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
         created++; createdBy.set(to, agent.id); own(to, "pull", state);
       } else if (out === "add-comment" && any) {
         to = any.id;
@@ -4876,9 +5184,12 @@ function createRunner(host) {
       say(state, "Out of AI Credits: every agent factory is broken until next month");
     });
   }
-  // Adoption decisions that came due: a person merged or closed a workflow's pull request, or closed its issue.
+  // Adoption decisions that came due: a person merged or closed a workflow's pull request, or closed its issue. An
+  // adopted pull request that is not ready to merge (unapproved, checks not green, or a floor below it still open)
+  // stays pending, blocking its building, until a developer approves it.
+  const waiting = p => p.adopted && p.output === "create-pull-request" && (e => e?.kind === "pull" && e.state === "open" && !e.stack?.ready)(host.model.byId.get(p.target));
   function adopt() {
-    const due = economy.due().filter(p => p.output === "create-pull-request" || p.output === "create-issue");
+    const due = economy.due(p => !waiting(p)).filter(p => p.output === "create-pull-request" || p.output === "create-issue");
     if (!due.length) return;
     edit(state => {
       for (const p of due) {
@@ -4986,7 +5297,69 @@ function createRunner(host) {
       stalled: !!f?.stalled, broken: economy.broken, today: f?.today ?? 0, maxDailyAic: f?.maxDailyAic ?? null, maxAic: f?.maxAic ?? null };
   };
   const snapshot = () => economy.snapshot(agents());
-  return { tick, set, add, dispatch, status, withOverrides, carry, economy: snapshot };
+
+  // ----- developers -----
+  const pullOf = (id, where) => { const e = host.model.byId.get(String(id)); if (e?.kind !== "pull") fail(`${where}: unknown pull request ${id}`); return e; };
+  /** A developer reviews an open pull request: "approved" unblocks its floor, "changes" asks for rework. */
+  function review(id, verdict = "approved", by = "") {
+    const pull = pullOf(id, "review");
+    if (pull.state !== "open" || !["approved", "changes"].includes(verdict)) return false;
+    edit(state => {
+      const o = state.pulls.find(x => x.id === pull.id);
+      o.review = verdict;
+      say(state, `${by ? `${by} ` : ""}${verdict === "approved" ? "approved" : "requested changes on"} ${pull.label}`);
+    });
+    host.emit("pull:reviewed", { id: pull.id, verdict, by });
+    return true;
+  }
+  /** A developer reworks a shoddy floor: its health becomes the better of its own and a fresh draw from producer. */
+  function repair(id, producer, by = "") {
+    const pull = pullOf(id, "repair");
+    if (pull.state !== "open" && pull.state !== "draft") return false;
+    const health = Math.max(pull.health ?? 0, sampleHealth(quality, producer, rng));
+    edit(state => {
+      const o = state.pulls.find(x => x.id === pull.id);
+      o.health = health;
+      if (o.review === "changes") delete o.review;
+      say(state, `${by ? `${by} ` : ""}reworked ${pull.label} (health ${health})`);
+    });
+    host.emit("pull:repaired", { id: pull.id, health, by });
+    return true;
+  }
+  /** Merges a pull request that is ready: approved, checks green and every floor below it merged. */
+  function merge(id, by = "") {
+    const pull = pullOf(id, "merge");
+    if (!pull.stack?.ready) return false;
+    edit(state => { state.pulls.find(x => x.id === pull.id).state = "merged"; say(state, `${by ? `${by} ` : ""}merged ${pull.label}`); });
+    host.emit("pull:merged", { id: pull.id, by });
+    return true;
+  }
+  /** Marks a draft ready for review: the wireframe floor gets walls and waits for approval. */
+  function markReady(id, by = "") {
+    const pull = pullOf(id, "markReady");
+    if (pull.state !== "draft") return false;
+    edit(state => { state.pulls.find(x => x.id === pull.id).state = "open"; say(state, `${by ? `${by} ` : ""}marked ${pull.label} ready for review`); });
+    host.emit("pull:ready", { id: pull.id, by });
+    return true;
+  }
+  /** A developer (producer: mona or ducky) starts a new draft floor on a feature. Returns its id, or "". */
+  function build(featureId, producer, by = "") {
+    const feature = host.model.byId.get(String(featureId));
+    if (feature?.kind !== "feature") fail(`build: unknown feature ${featureId}`);
+    if (created >= MAX_CREATED || (feature.stack?.floors.length ?? 0) >= MAX_FLOORS) return "";
+    let id = "";
+    edit(state => {
+      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      id = uid(state, `${feature.id}-floor`);
+      state.pulls.push({ id, title: `${feature.label}: part ${serial}`, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
+        health: sampleHealth(quality, producer, rng), feature: feature.id });
+      created++; own(id, "pull", state);
+      say(state, `${by ? `${by} ` : ""}started a floor on ${feature.label}`);
+    });
+    if (id) host.emit("pull:built", { id, feature: feature.id, producer, by });
+    return id;
+  }
+  return { tick, set, add, dispatch, status, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
@@ -5008,12 +5381,13 @@ const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
 const { createRunner } = require("./workflow.js");
 const { defineEconomy, createEconomy } = require("./economy.js");
+const { defineQuality } = require("./quality.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
 const games = new WeakSet();
-const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map", "economy"];
-const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map", "economy"];
+const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map", "economy", "quality"];
+const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map", "economy", "quality"];
 
 function scriptOf(name, value) {
   if (typeof value === "function") return Object.freeze({ name, run: value, on: Object.freeze({}) });
@@ -5057,9 +5431,10 @@ function compileGame(def = {}) {
   if (!Array.isArray(systems) || !systems.every(s => typeof s === "function")) fail("game.systems must be an array of functions (world, dt)");
   const map = def.map == null ? null : defineMap(def.map);
   const economy = defineEconomy(def.economy);
+  const quality = defineQuality(def.quality);
   // Read-only views: a game handed to a deck must not be a way to slip a script in after validation.
   const game = Object.freeze({
-    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, economy, systems: Object.freeze([...systems]),
+    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, economy, quality, systems: Object.freeze([...systems]),
     scripts: Object.freeze({ get: name => scripts.get(name), has: name => scripts.has(name), names: () => [...scripts.keys()] }),
     cast: Object.freeze({ get: id => cast.get(id), has: id => cast.has(id) }),
   });
@@ -5090,9 +5465,9 @@ function registerGame(id, definition) {
 
 /**
  * Validates a game: a game id (see CracktroCity.games: a built-in game or one registered by a game file), or data
- * options { game, seed, step, speed, cast, defaultScript, map, economy } where game is the id (default "town"), cast
+ * options { game, seed, step, speed, cast, defaultScript, map, economy, quality } where game is the id (default "town"), cast
  * maps person ids to script names, defaultScript names the script everyone else runs and economy sets the AI
- * Credits budget (see defineEconomy; false turns it off). Options are data only: scripts
+ * Credits budget (see defineEconomy; false turns it off) and quality retunes floor producers (see quality.js). Options are data only: scripts
  * and systems come from the engine or a game file, never from options. A person runs person.script, else
  * cast[person.id], else defaultScript. Returns a frozen game that createWorld() and view({ game }) accept.
  */
@@ -5232,6 +5607,13 @@ function createWorld(state, gameInput) {
         if (typeof test !== "function") fail("until: expects a function");
         return signal(() => !!test());
       },
+      // Developer actions on pull request floors (see workflow.js): the NPC's avatar is the producer of its work.
+      approve: ref => workflows.review(idOf(ref), "approved", n.person.label),
+      requestChanges: ref => workflows.review(idOf(ref), "changes", n.person.label),
+      repair: ref => workflows.repair(idOf(ref), n.person.avatar, n.person.label),
+      merge: ref => workflows.merge(idOf(ref), n.person.label),
+      markReady: ref => workflows.markReady(idOf(ref), n.person.label),
+      build: ref => workflows.build(idOf(ref), n.person.avatar, n.person.label),
       waitFor(type, filter) {
         if (typeof type !== "string" || !type) fail("waitFor: event type must be a non-empty string");
         const job = { event: undefined };
@@ -5394,11 +5776,18 @@ function createWorld(state, gameInput) {
     addWorkflow: (spec, options) => workflows.add(spec, options),
     workflowStatus: id => workflows.status(id),
     economy: () => workflows.economy(),
+    approve: (id, by) => workflows.review(id, "approved", by),
+    requestChanges: (id, by) => workflows.review(id, "changes", by),
+    repair: (id, producer = "mona", by) => workflows.repair(id, producer, by),
+    merge: (id, by) => workflows.merge(id, by),
+    markReady: (id, by) => workflows.markReady(id, by),
+    build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
-  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy });
+  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy,
+    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`) });
   for (const p of model.people) spawn(p);
   return world;
 }

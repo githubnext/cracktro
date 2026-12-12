@@ -15,7 +15,7 @@ const { Code, CityError, portEndpoint, channel } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
 const { dataOf, applyOps, diffOps, clone } = require("./store.js");
 
-const KIND = { issues: "issue", pulls: "pull", runs: "run", agents: "agent" };
+const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent" };
 const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 

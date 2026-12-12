@@ -5,9 +5,10 @@
 const { fail, isObject, hash } = require("./util.js");
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
+const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 
-const LISTS = Object.freeze({ issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
-const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360;
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
+const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
   engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE });
@@ -99,11 +100,12 @@ function toMarkdown(agent, branch = "main") {
 function toState(model) {
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
   const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
-    issues: [], pulls: [], runs: [], agents: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+    features: [], issues: [], pulls: [], runs: [], agents: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
   for (const e of model.entities) {
     const base = pick(e, ["number", "repo", "url"]);
-    if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
-    else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes"]), ...base });
+    if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
+    else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
+    else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
     else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...base });
     else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
   }
@@ -116,10 +118,15 @@ function toState(model) {
  * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
  * Each run costs AI Credits from the economy (see economy.js): a factory over its daily cap stalls until the next
  * game day, a run over its per-run cap fails, and an empty monthly budget breaks every factory until the next month.
- * host: { model, time, update(state), emit(type, detail), on(type, fn), economy }.
+ * Floors (pull requests) a factory builds draw their health from its engine's quality distribution (see quality.js).
+ * An adopted pull request merges only once a developer approved it and every floor below it in its building merged:
+ * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
+ * build floors through review(), repair(), merge(), markReady() and build().
+ * host: { model, time, update(state), emit(type, detail), on(type, fn), economy, quality, random }.
  */
 function createRunner(host) {
   const economy = host.economy || createEconomy(host, null);
+  const quality = host.quality || QUALITY, rng = host.random || (() => 0.5);
   const runs = new Map(), overrides = new Map(), createdBy = new Map();
   // Buildings the simulation owns (workflow-created issues and pull requests, editor-added agents), kept by id
   // with their latest raw state so a data update that does not mention them carries them over.
@@ -178,12 +185,13 @@ function createRunner(host) {
       const raw = { ...o.raw };
       if (raw.closes && !ids.has(raw.closes)) delete raw.closes;
       if (raw.for && !ids.has(raw.for) && raw.for !== "branch") delete raw.for;
+      if (raw.feature && !ids.has(raw.feature)) delete raw.feature;
       out[LISTS[o.kind]] = [...(Array.isArray(out[LISTS[o.kind]]) ? out[LISTS[o.kind]] : []), raw];
     }
     return out;
   }
   const uid = (state, prefix) => {
-    const used = new Set([...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...state.people].map(o => o.id));
+    const used = new Set([...state.features, ...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...state.people].map(o => o.id));
     let id;
     do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
     return id;
@@ -196,7 +204,9 @@ function createRunner(host) {
     const pull = state.pulls.find(o => o.id === (target || a.for));
     const any = issue || pull;
     const results = [];
-    const total = () => state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    const total = () => state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
+    const feature = [target, a.for].map(id => state.features.find(f => f.id === id)?.id || state.pulls.find(o => o.id === id)?.feature).find(Boolean);
     for (const out of agent.workflow.outputs) {
       let to = "";
       if (out === "create-issue" && created < MAX_CREATED && total() < MAX_ENTITIES) {
@@ -205,7 +215,8 @@ function createRunner(host) {
         created++; createdBy.set(to, agent.id); own(to, "issue", state);
       } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-pr`);
-        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, ...(issue?.state === "open" ? { closes: issue.id } : {}) });
+        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
         created++; createdBy.set(to, agent.id); own(to, "pull", state);
       } else if (out === "add-comment" && any) {
         to = any.id;
@@ -245,9 +256,12 @@ function createRunner(host) {
       say(state, "Out of AI Credits: every agent factory is broken until next month");
     });
   }
-  // Adoption decisions that came due: a person merged or closed a workflow's pull request, or closed its issue.
+  // Adoption decisions that came due: a person merged or closed a workflow's pull request, or closed its issue. An
+  // adopted pull request that is not ready to merge (unapproved, checks not green, or a floor below it still open)
+  // stays pending, blocking its building, until a developer approves it.
+  const waiting = p => p.adopted && p.output === "create-pull-request" && (e => e?.kind === "pull" && e.state === "open" && !e.stack?.ready)(host.model.byId.get(p.target));
   function adopt() {
-    const due = economy.due().filter(p => p.output === "create-pull-request" || p.output === "create-issue");
+    const due = economy.due(p => !waiting(p)).filter(p => p.output === "create-pull-request" || p.output === "create-issue");
     if (!due.length) return;
     edit(state => {
       for (const p of due) {
@@ -355,7 +369,69 @@ function createRunner(host) {
       stalled: !!f?.stalled, broken: economy.broken, today: f?.today ?? 0, maxDailyAic: f?.maxDailyAic ?? null, maxAic: f?.maxAic ?? null };
   };
   const snapshot = () => economy.snapshot(agents());
-  return { tick, set, add, dispatch, status, withOverrides, carry, economy: snapshot };
+
+  // ----- developers -----
+  const pullOf = (id, where) => { const e = host.model.byId.get(String(id)); if (e?.kind !== "pull") fail(`${where}: unknown pull request ${id}`); return e; };
+  /** A developer reviews an open pull request: "approved" unblocks its floor, "changes" asks for rework. */
+  function review(id, verdict = "approved", by = "") {
+    const pull = pullOf(id, "review");
+    if (pull.state !== "open" || !["approved", "changes"].includes(verdict)) return false;
+    edit(state => {
+      const o = state.pulls.find(x => x.id === pull.id);
+      o.review = verdict;
+      say(state, `${by ? `${by} ` : ""}${verdict === "approved" ? "approved" : "requested changes on"} ${pull.label}`);
+    });
+    host.emit("pull:reviewed", { id: pull.id, verdict, by });
+    return true;
+  }
+  /** A developer reworks a shoddy floor: its health becomes the better of its own and a fresh draw from producer. */
+  function repair(id, producer, by = "") {
+    const pull = pullOf(id, "repair");
+    if (pull.state !== "open" && pull.state !== "draft") return false;
+    const health = Math.max(pull.health ?? 0, sampleHealth(quality, producer, rng));
+    edit(state => {
+      const o = state.pulls.find(x => x.id === pull.id);
+      o.health = health;
+      if (o.review === "changes") delete o.review;
+      say(state, `${by ? `${by} ` : ""}reworked ${pull.label} (health ${health})`);
+    });
+    host.emit("pull:repaired", { id: pull.id, health, by });
+    return true;
+  }
+  /** Merges a pull request that is ready: approved, checks green and every floor below it merged. */
+  function merge(id, by = "") {
+    const pull = pullOf(id, "merge");
+    if (!pull.stack?.ready) return false;
+    edit(state => { state.pulls.find(x => x.id === pull.id).state = "merged"; say(state, `${by ? `${by} ` : ""}merged ${pull.label}`); });
+    host.emit("pull:merged", { id: pull.id, by });
+    return true;
+  }
+  /** Marks a draft ready for review: the wireframe floor gets walls and waits for approval. */
+  function markReady(id, by = "") {
+    const pull = pullOf(id, "markReady");
+    if (pull.state !== "draft") return false;
+    edit(state => { state.pulls.find(x => x.id === pull.id).state = "open"; say(state, `${by ? `${by} ` : ""}marked ${pull.label} ready for review`); });
+    host.emit("pull:ready", { id: pull.id, by });
+    return true;
+  }
+  /** A developer (producer: mona or ducky) starts a new draft floor on a feature. Returns its id, or "". */
+  function build(featureId, producer, by = "") {
+    const feature = host.model.byId.get(String(featureId));
+    if (feature?.kind !== "feature") fail(`build: unknown feature ${featureId}`);
+    if (created >= MAX_CREATED || (feature.stack?.floors.length ?? 0) >= MAX_FLOORS) return "";
+    let id = "";
+    edit(state => {
+      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      id = uid(state, `${feature.id}-floor`);
+      state.pulls.push({ id, title: `${feature.label}: part ${serial}`, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
+        health: sampleHealth(quality, producer, rng), feature: feature.id });
+      created++; own(id, "pull", state);
+      say(state, `${by ? `${by} ` : ""}started a floor on ${feature.label}`);
+    });
+    if (id) host.emit("pull:built", { id, feature: feature.id, producer, by });
+    return id;
+  }
+  return { tick, set, add, dispatch, status, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };

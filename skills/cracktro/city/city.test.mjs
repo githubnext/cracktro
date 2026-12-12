@@ -49,8 +49,39 @@ test("normalize validates the state and keeps the town hall reserved", () => {
 
 test("summarize counts what the HUD shows", () => {
   assert.deepEqual(C.summarize(C.normalize(state())), {
-    openIssues: 2, closedIssues: 1, openPulls: 1, drafts: 1, merged: 1, running: 1, failing: 1, queued: 1, activeAgents: 1, agents: 2, people: 2,
+    openIssues: 2, closedIssues: 1, openPulls: 1, drafts: 1, merged: 1, running: 1, failing: 1, queued: 1, activeAgents: 1, agents: 2, people: 2, blocked: 1, features: 0,
   });
+});
+
+test("a feature is a building: merged floors at the bottom, then open, then drafts; closed ones break out", () => {
+  const m = C.normalize({
+    features: [{ id: "f", title: "Search" }, { id: "g", title: "Empty" }],
+    pulls: [
+      { id: "d", feature: "f", state: "draft", size: 10 }, { id: "o", feature: "f", state: "open", review: "approved", health: 64 },
+      { id: "m", feature: "f", state: "merged", health: 90 }, { id: "x", feature: "f", state: "closed" }, { id: "solo", state: "open" },
+    ],
+  });
+  const f = m.byId.get("f"), floor = id => m.byId.get(id).stack;
+  assert.deepEqual(f.stack.floors, ["m", "o", "d"]);
+  assert.deepEqual(["m", "o", "d"].map(id => floor(id).floor), [0, 1, 2]);
+  assert.equal(floor("m").top, floor("o").base, "floors stack on each other");
+  assert.equal(floor("x").floor, -1, "a closed pull request broke out");
+  assert.deepEqual([floor("d").last, floor("m").last], [true, false]);
+  assert.equal(floor("o").ready, true, "approved, green and every floor below merged");
+  assert.deepEqual([f.state, f.stack.health, m.byId.get("g").state], ["building", 90, "planned"]);
+  assert.equal(floor("solo").blocked, true, "an unapproved open pull request blocks its building");
+  assert.equal(m.byId.get("o").health, 64);
+  assert.throws(() => C.normalize({ pulls: [{ id: "p", health: 101 }] }), /health must be a number from 0 to 100/);
+  assert.throws(() => C.normalize({ pulls: [{ id: "p", feature: "nope" }] }), /nope/);
+
+  const blocked = C.normalize({ features: [{ id: "f" }], pulls: [{ id: "a", feature: "f", state: "open" }, { id: "b", feature: "f", state: "open", review: "approved" }] });
+  assert.equal(blocked.byId.get("f").state, "blocked");
+  assert.equal(blocked.byId.get("b").stack.ready, false, "a floor cannot merge before the blocked floor below it");
+  assert.deepEqual(C.summarize(blocked).blocked, 1);
+
+  const p = C.layout(m), lot = p.lots.get("f");
+  for (const id of ["m", "o", "d", "x"]) assert.deepEqual([p.lots.get(id).x, p.lots.get(id).z], [lot.x, lot.z], "floors stand on the feature's lot");
+  assert.notDeepEqual([p.lots.get("solo").x, p.lots.get("solo").z], [lot.x, lot.z]);
 });
 
 const plan = n => C.layout(C.normalize({
