@@ -1118,7 +1118,8 @@
       if (!query) return { address: at.address, cities: found };
       const id = query.city ?? found[0].id;
       if (!found.some(c => c.id === id)) throw new Error(`No city ${id} on slide ${at.slide}; cities: ${found.map(c => c.id).join(", ")}`);
-      return { address: at.address, ...C.query(id, query) };
+      // Seeking can load the city engine for the first time.
+      return { address: at.address, ...root.CracktroCity.query(id, query) };
     };
     const api = {
       version: 1,

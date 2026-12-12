@@ -289,6 +289,12 @@ test("diagnose city and the city WebMCP tools read a lazily loaded city game's s
   assert.match((await d("city")).hint, /no repository city/);
 
   // Seeking the city slide loads the engine, mounts the city and registers its read-only WebMCP tools.
+  const shot = await d("city", "town", { what: "screenshot" });
+  assert.equal(shot.city, "town");
+  assert.match(shot.dataUrl, /^data:image\/png;base64,iVBORw0KGgo/);
+  assert.ok(await js("webMcpTools.get('cracktro_city_query').inputSchema.properties.what.enum.includes('screenshot')"));
+  const live = await tool("cracktro_city_query", { what: "screenshot", city: "town" });
+  assert.match(live.dataUrl, /^data:image\/png;base64,iVBORw0KGgo/);
   const town = await d("city", "town");
   assert.match(town.address, /^town@0/);
   assert.deepEqual(town.cities.map(c => [c.id, c.slide, c.repo, c.game, c.npcs, c.entities]), [["town", "town", "octo-org/fixture-city", "fixture", 2, 3]]);
