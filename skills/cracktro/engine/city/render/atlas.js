@@ -2,7 +2,7 @@
 "use strict";
 
 const { ENGINES, SIGNS } = require("../catalog.js");
-const { heightOf, towerHeight } = require("../layout.js");
+const { heightOf } = require("../layout.js");
 
 const VERTEX = `
 attribute vec3 aPos;attribute vec3 aNor;attribute vec4 aCol;attribute float aGlow;attribute float aBorn;
@@ -27,6 +27,7 @@ const ATLAS_ROWS = Math.ceil(ATLAS_SLOTS.length / ATLAS_COLS);
 // that it blocks its building.
 function signOf(e) {
   if (e.kind === "hall") return null;
+  if (e.kind === "pull" && e.stack?.conflict) return "pull:conflict";
   if (e.kind === "pull" && e.stack?.feature && (e.state === "merged" || e.state === "closed")) return null;
   if (e.kind === "pull" && e.stack?.blocked) return "pull:blocked";
   return `${e.kind}:${e.state}`;
@@ -42,8 +43,7 @@ function signHeight(e) {
     if (!s.last) return (s.base + s.top) / 2;
     return s.top + (e.state === "merged" ? 0.3 : 0.78);
   }
-  if (e.kind === "pull" && e.state === "open") return towerHeight(e.size) + 0.78;
-  if (e.kind === "pull" && e.state === "draft") return towerHeight(e.size) + 0.3;
+  if (e.kind === "pull" && e.state === "open") return heightOf(e) + 0.78;
   return heightOf(e) + 0.3;
 }
 

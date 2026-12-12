@@ -5,8 +5,8 @@
 const { hash } = require("../util.js");
 const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
-const { towerHeight } = require("../layout.js");
 const { LOBBY } = require("../model.js");
+const { architecture } = require("./architecture.js");
 const { box, flat, quad, gable, pyramid, edges } = require("./mesh.js");
 const { mix } = require("./style.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
@@ -17,8 +17,6 @@ const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 
 // Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
 // its walls crack. A floor without a reported health keeps the plain colours.
 const SHODDY_CRACKS = 50;
-const wallOf = (T, health) => health == null || health >= 75 ? T.building : mix(T.building, T.fail, (75 - health) / 75 * 0.6);
-const litOf = (health, i) => health == null || hash(`${i}`) * 100 < health + 10;
 function cracks(lines, e, x, z, r, y0, y1, col, t0) {
   const n = e.health < 25 ? 3 : e.health < 40 ? 2 : 1;
   for (let k = 0; k < n; k++) {
@@ -31,44 +29,35 @@ function cracks(lines, e, x, z, r, y0, y1, col, t0) {
     }
   }
 }
-// Window cells on the four faces of a storey from y0 to y1; lit cells are occupied, the rest dark.
-function windows(g, e, x, z, r, y0, y1, lit, dark, t0) {
-  const h = y1 - y0, wy0 = y0 + h * 0.3, wy1 = y0 + h * 0.72, n = 3, w = (2 * r - 0.1) / n;
-  for (let f = 0; f < 4; f++) for (let i = 0; i < n; i++) {
-    const a = -r + 0.05 + i * w + 0.02, b = a + w - 0.04, col = litOf(e.health, `${e.id}${f}${i}`) ? lit : dark;
-    if (f === 0) box(g, x + a, wy0, z + r, x + b, wy1, z + r + 0.008, col, t0);
-    if (f === 1) box(g, x + a, wy0, z - r - 0.008, x + b, wy1, z - r, col, t0);
-    if (f === 2) box(g, x + r, wy0, z + a, x + r + 0.008, wy1, z + b, col, t0);
-    if (f === 3) box(g, x - r - 0.008, wy0, z + a, x - r, wy1, z + b, col, t0);
-  }
-}
-// One floor of a feature's building: a pull request between stack.base and stack.top. Merged floors are occupied
-// (lit windows), open floors are walled but dark and wait for approval, drafts are bare beams and closed ones broke
-// out: rubble beside the building.
+// Each PR is a complete architectural construction; platforms and corner supports let different designs stack.
 function floor(ctx, e, lot, t0) {
   const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, s = e.stack, r = 0.38;
   if (s.floor < 0) {
-    const a = s.debris * 1.7 + hash(e.id) * 6, cx = x + Math.cos(a) * 0.47, cz = z + Math.sin(a) * 0.47;
+    const a = (s.debris ?? 0) * 1.7 + hash(e.id) * 6, cx = x + Math.cos(a) * 0.47, cz = z + Math.sin(a) * 0.47;
     for (let i = 0; i < 4; i++) {
       const u = hash(`${e.id}${i}`), v = hash(`${e.id}${i}v`), w = 0.05 + u * 0.06;
       box(g, cx - 0.08 + u * 0.12, 0, cz - 0.08 + v * 0.12, cx - 0.08 + u * 0.12 + w, 0.04 + v * 0.1, cz - 0.08 + v * 0.12 + w, c(mix(T.fail, T.bg, 0.45)), t0);
     }
     return;
   }
-  const y0 = s.base, y1 = s.top, wall = wallOf(T, e.health);
-  // The slab under every storey.
+  const y0 = s.base, y1 = s.top;
   box(g, x - r - 0.02, y0, z - r - 0.02, x + r + 0.02, y0 + 0.025, z + r + 0.02, c(mix(T.roof, T.bg, 0.15)), t0);
-  if (e.state === "draft") {
-    edges(lines, x - r, y0 + 0.025, z - r, x + r, y1, z + r, c(mix(T.line, T.fg, 0.35)), t0);
-    return;
+  architecture(ctx, e, lot, y0 + 0.03, y1 - 0.04, t0);
+  if (s.feature && !s.last) {
+    for (const dx of [-r, r]) for (const dz of [-r, r]) {
+      box(g, x + dx - 0.012, y0 + 0.025, z + dz - 0.012, x + dx + 0.012, y1 - 0.025, z + dz + 0.012, c(T.roof), t0);
+    }
+    box(g, x - 0.4, y1 - 0.025, z - 0.4, x + 0.4, y1, z + 0.4, c(T.roof), t0);
   }
-  const top = s.last ? c(e.state === "merged" ? mix(T.roof, T.done, 0.25) : T.roof) : c(wall);
-  box(g, x - r, y0 + 0.025, z - r, x + r, y1, z + r, c(wall), t0, top);
-  const dark = c(mix(wall, T.bg, 0.5));
-  windows(g, e, x, z, r, y0, y1, e.state === "merged" ? c(mix(T.run, T.fg, 0.35), 1, 0.9) : dark, dark, t0);
   if (e.health != null && e.health < SHODDY_CRACKS) cracks(lines, e, x, z, r, y0, y1, c(mix(T.fail, T.bg, 0.2)), t0);
-  // Barrier tape: an unapproved floor blocks the building until a developer approves it.
-  if (s.blocked) box(g, x - r - 0.012, y0 + 0.03, z - r - 0.012, x + r + 0.012, y0 + 0.07, z + r + 0.012, c(T.warn, 1, 0.6), t0);
+  if (s.blocked || s.conflict) box(g, x - r - 0.012, y0 + 0.03, z - r - 0.012, x + r + 0.012, y0 + 0.07, z + r + 0.012, c(s.conflict ? T.fail : T.warn, 1, 0.6), t0);
+  if (s.conflict) {
+    const col = c(T.fail, 1, 0.8);
+    for (const face of [-1, 1]) {
+      lines.v(x - r, y0 + 0.12, z + face * 0.415, 0, 0, face, col, t0); lines.v(x + r, y1 - 0.07, z + face * 0.415, 0, 0, face, col, t0);
+      lines.v(x + r, y0 + 0.12, z + face * 0.415, 0, 0, face, col, t0); lines.v(x - r, y1 - 0.07, z + face * 0.415, 0, 0, face, col, t0);
+    }
+  }
 }
 
 // Geometry born before the viewer started (or under reduced motion) skips the grow-in animation.
@@ -76,18 +65,6 @@ const ALWAYS = -1000;
 
 // (ctx, entity, lot, bornAt): ctx is { T: theme, solid, lines, c: colour(rgb, alpha, glow), stateColor }.
 const STRUCTURES = {
-  hall(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const status = stateColor(e);
-    box(g, x - 0.95, 0, z - 0.95, x + 0.95, 0.06, z + 0.95, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.7, 0.06, z - 0.5, x + 0.7, 0.18, z + 0.5, c(T.roof), t0);
-    for (let i = 0; i < 6; i++) { const px = x - 0.6 + i * 0.24; box(g, px - 0.05, 0.18, z + 0.32, px + 0.05, 0.72, z + 0.42, c(mix(T.building, T.fg, 0.25)), t0); }
-    box(g, x - 0.62, 0.18, z - 0.42, x + 0.62, 0.72, z + 0.3, c(T.building), t0, c(T.roof));
-    gable(g, x - 0.72, z - 0.5, x + 0.72, z + 0.5, 0.72, 0.98, c(T.roof), t0);
-    box(g, x - 0.18, 0.72, z - 0.18, x + 0.18, 1.08, z + 0.18, c(T.building), t0, c(T.roof));
-    pyramid(g, x, z, 0.2, 1.08, 1.25, c(status, 1, 0.5), t0);
-    box(g, x + 0.8, 0.06, z + 0.8, x + 0.83, 1.15, z + 0.83, c(mix(T.fg, T.bg, 0.4)), t0);
-  },
   issue(ctx, e, lot, t0) {
     const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
     const open = e.state === "open", wall = open ? T.building : mix(T.building, T.bg, 0.35);
@@ -117,37 +94,7 @@ const STRUCTURES = {
     box(g, x - 0.4, top, z - 0.4, x + 0.4, top + 0.04, z + 0.4, c(stateColor(e), 1, e.state === "shipped" ? 0.4 : 0.1), t0);
   },
   pull(ctx, e, lot, t0) {
-    if (e.stack?.feature) return floor(ctx, e, lot, t0);
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const full = towerHeight(e.size), r = 0.36, wall = wallOf(T, e.health);
-    if (e.state === "closed") {
-      for (let i = 0; i < 5; i++) {
-        const a = hash(`${e.id}${i}`), b = hash(`${e.id}${i}b`), s = 0.08 + a * 0.08;
-        box(g, x - 0.3 + a * 0.5, 0, z - 0.3 + b * 0.5, x - 0.3 + a * 0.5 + s, 0.06 + b * 0.16, z - 0.3 + b * 0.5 + s, c(mix(T.idle, T.bg, 0.3)), t0);
-      }
-      return;
-    }
-    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.05, z + 0.42, c(mix(T.road, T.fg, 0.06)), t0);
-    if (e.state === "draft") {
-      box(g, x - r, 0.05, z - r, x + r, 0.22, z + r, c(wall), t0);
-      edges(lines, x - r, 0.22, z - r, x + r, full, z + r, c(mix(T.line, T.fg, 0.35)), t0);
-      return;
-    }
-    const built = e.state === "open" ? Math.max(0.5, full * 0.62) : full;
-    const roof = e.state === "merged" ? c(T.done, 1, 0.25) : c(T.roof);
-    box(g, x - r, 0.05, z - r, x + r, built, z + r, c(wall), t0, roof);
-    // Window bands: lit on merged towers, dim on construction sites.
-    const band = e.state === "merged" ? c(mix(T.done, T.fg, 0.4), 1, 0.85) : c(mix(wall, T.bg, 0.45));
-    for (let y = 0.22; y < built - 0.12; y += 0.22) {
-      box(g, x - r + 0.05, y, z + r, x + r - 0.05, y + 0.07, z + r + 0.008, band, t0);
-      box(g, x - r + 0.05, y, z - r - 0.008, x + r - 0.05, y + 0.07, z - r, band, t0);
-      box(g, x + r, y, z - r + 0.05, x + r + 0.008, y + 0.07, z + r - 0.05, band, t0);
-      box(g, x - r - 0.008, y, z - r + 0.05, x - r, y + 0.07, z + r - 0.05, band, t0);
-    }
-    if (e.state === "open") {
-      edges(lines, x - r, built, z - r, x + r, full, z + r, c(mix(T.line, T.fg, 0.35)), t0);
-      box(g, x + r - 0.06, built, z + r - 0.06, x + r, full + 0.45, z + r, c(T.run), t0);
-    }
+    floor(ctx, e, lot, t0);
   },
   run(ctx, e, lot, t0) {
     const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
@@ -222,18 +169,12 @@ function crane(ctx, x, z, full, top, seed, t0, mast = false) {
 
 // (ctx, entity, lot, bornAt), every frame: ctx adds { alpha, sprite(cell, x, y, z, size, bornAt), basis, time, still, pulse }.
 const EFFECTS = {
-  hall(ctx, e, lot, t0) {
-    const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
-    const wave = still ? 0 : Math.sin(time * 3) * 0.03;
-    quad(solid, [x + 0.83, 1.15, z + 0.815], [x + 0.83 + 0.34, 1.12 + wave, z + 0.815], [x + 0.83 + 0.34, 0.94 + wave, z + 0.815], [x + 0.83, 0.97, z + 0.815], c(stateColor(e), 1, 0.8), t0);
-    if (e.state === "running") flat(alpha, x - 1.1, z - 1.1, x + 1.1, z + 1.1, 0.03, c(T.run, 0.12 * pulse, 1), ALWAYS);
-  },
   pull(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
     if (e.state === "closed") return;
     if (e.stack?.feature) {
       const s = e.stack, r = 0.39;
-      if (s.blocked) box(alpha, x - r - 0.03, s.base, z - r - 0.03, x + r + 0.03, s.top, z + r + 0.03, c(T.warn, 0.12 + 0.12 * pulse, 1), t0);
+      if (s.blocked || s.conflict) box(alpha, x - r - 0.03, s.base, z - r - 0.03, x + r + 0.03, s.top, z + r + 0.03, c(s.conflict ? T.fail : T.warn, 0.12 + 0.12 * pulse, 1), t0);
       if (e.checks === "failure" || e.checks === "running") {
         const y = (s.base + s.top) / 2, glow = e.checks === "running" ? pulse : 0.8;
         box(solid, x + r, y - 0.03, z + r, x + r + 0.05, y + 0.03, z + r + 0.05, c(stateColor(e), 1, glow), t0);
@@ -241,13 +182,13 @@ const EFFECTS = {
       if (s.last && e.state !== "merged") crane(ctx, x, z, s.top, s.top, seed, t0, true);
       return;
     }
-    const top = e.state === "draft" ? towerHeight(e.size) : e.state === "open" ? Math.max(0.5, towerHeight(e.size) * 0.62) : towerHeight(e.size);
+    const top = e.stack.top;
     if (e.checks) {
       const glow = e.checks === "running" ? pulse : 0.8;
       box(solid, x - 0.06, top, z - 0.06, x + 0.06, top + 0.12, z + 0.06, c(stateColor(e), 1, glow), t0);
       if (e.checks === "failure" || e.checks === "running") box(alpha, x - 0.12, top - 0.02, z - 0.12, x + 0.12, top + 0.18, z + 0.12, c(stateColor(e), 0.22 * glow, 1), t0);
     }
-    if (e.state === "open") crane(ctx, x, z, towerHeight(e.size), top, seed, t0);
+    if (e.state === "open") crane(ctx, x, z, top, top, seed, t0, true);
   },
   run(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);

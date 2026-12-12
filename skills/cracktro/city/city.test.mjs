@@ -4,6 +4,11 @@ import { test } from "node:test";
 import { ENGINE, optionalModules } from "../scaffold.mjs";
 
 const C = createRequire(import.meta.url)("../engine/city.js");
+const require = createRequire(import.meta.url);
+const { ARCHITECTURES, architectureOf } = require("../engine/city/architecture.js");
+const { STRUCTURES, EFFECTS } = require("../engine/city/render/buildings.js");
+const { buffer, STRIDE } = require("../engine/city/render/mesh.js");
+const { signOf } = require("../engine/city/render/atlas.js");
 
 const state = (extra = {}) => ({
   name: "octo-org/hello-city",
@@ -53,12 +58,12 @@ test("summarize counts what the HUD shows", () => {
   });
 });
 
-test("a feature is a building: merged floors at the bottom, then open, then drafts; closed ones break out", () => {
+test("feature constructions keep dependency order, and closed PRs break out", () => {
   const m = C.normalize({
     features: [{ id: "f", title: "Search" }, { id: "g", title: "Empty" }],
     pulls: [
-      { id: "d", feature: "f", state: "draft", size: 10 }, { id: "o", feature: "f", state: "open", review: "approved", health: 64 },
-      { id: "m", feature: "f", state: "merged", health: 90 }, { id: "x", feature: "f", state: "closed" }, { id: "solo", state: "open" },
+      { id: "m", feature: "f", state: "merged", health: 90 }, { id: "o", feature: "f", state: "open", review: "approved", health: 64 },
+      { id: "d", feature: "f", state: "draft", size: 10 }, { id: "x", feature: "f", state: "closed" }, { id: "solo", state: "open" },
     ],
   });
   const f = m.byId.get("f"), floor = id => m.byId.get(id).stack;
@@ -77,11 +82,74 @@ test("a feature is a building: merged floors at the bottom, then open, then draf
   const blocked = C.normalize({ features: [{ id: "f" }], pulls: [{ id: "a", feature: "f", state: "open" }, { id: "b", feature: "f", state: "open", review: "approved" }] });
   assert.equal(blocked.byId.get("f").state, "blocked");
   assert.equal(blocked.byId.get("b").stack.ready, false, "a floor cannot merge before the blocked floor below it");
-  assert.deepEqual(C.summarize(blocked).blocked, 1);
+  assert.equal(blocked.byId.get("b").stack.conflict, true);
+  assert.equal(signOf(blocked.byId.get("b")), "pull:conflict");
+  assert.deepEqual(C.summarize(blocked).blocked, 2);
 
   const p = C.layout(m), lot = p.lots.get("f");
   for (const id of ["m", "o", "d", "x"]) assert.deepEqual([p.lots.get(id).x, p.lots.get(id).z], [lot.x, lot.z], "floors stand on the feature's lot");
   assert.notDeepEqual([p.lots.get("solo").x, p.lots.get("solo").z], [lot.x, lot.z]);
+});
+
+test("draft foundations cannot be bypassed and conflicts clear only after earlier PRs merge", () => {
+  const data = {
+    features: [{ id: "f" }],
+    pulls: [{ id: "base", feature: "f", state: "draft", checks: "success" },
+      { id: "discarded", feature: "f", state: "closed" },
+      { id: "upper", feature: "f", state: "open", review: "approved", checks: "success" }],
+  };
+  const world = C.createWorld(data, { economy: false, defaultScript: "idle" });
+  const before = world.model.byId.get("upper").stack;
+  assert.deepEqual(world.model.byId.get("f").stack.floors, ["base", "upper"]);
+  assert.equal(before.conflict, true);
+  assert.equal(world.merge("upper"), false, "green checks and approval do not bypass the foundation");
+  assert.equal(world.model.byId.get("upper").state, "open");
+  assert.equal(world.markReady("base"), true);
+  assert.equal(world.approve("base"), true);
+  assert.equal(world.merge("base"), true);
+  const after = world.model.byId.get("upper").stack;
+  assert.equal(after.conflict, false);
+  assert.equal(after.ready, true);
+  assert.equal(after.base, before.base, "merging does not move constructions");
+  assert.equal(world.merge("upper"), true);
+  assert.equal(world.model.byId.get("f").state, "shipped");
+  assert.deepEqual(C.normalize(C.toState(world.model)).byId.get("f").stack.floors, ["base", "upper"]);
+});
+
+test("the PR architecture library gives every identity a stable, bounded construction in each state", () => {
+  const T = Object.fromEntries(["building", "roof", "road", "bg", "fg", "info", "accent", "done", "fail", "warn", "line", "run"].map((k, i) => [k, [0.1 + i * 0.03, 0.3, 0.5]]));
+  const mesh = (id, state, feature = false) => {
+    const m = C.normalize({ features: feature ? [{ id: "f" }] : [], pulls: [
+      { id, state, size: 100, review: "approved", ...(feature ? { feature: "f" } : {}) },
+      ...(feature ? [{ id: "next", feature: "f", state: "draft" }] : []),
+    ] });
+    const e = m.byId.get(id), solid = buffer(), lines = buffer();
+    STRUCTURES.pull({ T, solid, lines, c: (rgb, a = 1, glow = 0) => [...rgb, a, glow] }, e, { x: 2, z: 3 }, -1000);
+    for (const data of [solid.view(), lines.view()]) {
+      assert.ok(data.every(Number.isFinite), `${id} ${state}: finite mesh`);
+      for (let i = 0; i < data.length; i += STRIDE) {
+        assert.ok(Math.abs(data[i] - 2) <= 0.65 && Math.abs(data[i + 2] - 3) <= 0.65, "fits its lot");
+        assert.ok(data[i + 1] >= 0 && data[i + 1] <= e.stack.top + 1e-6, "fits its picking span");
+      }
+    }
+    return { e, solid: solid.view(), lines: lines.view() };
+  };
+  const ids = Array.from({ length: 60 }, (_, i) => `pr-${i}`);
+  assert.deepEqual(new Set(ids.map(id => architectureOf({ id }).id)), new Set(ARCHITECTURES.map(a => a.id)));
+  const signatures = new Set();
+  for (const id of ids) {
+    const open = mesh(id, "open"), merged = mesh(id, "merged"), draft = mesh(id, "draft");
+    const positions = data => Array.from(data).filter((_, i) => i % STRIDE < 3);
+    assert.deepEqual(positions(open.solid), positions(merged.solid), "merging preserves the architecture");
+    assert.ok(draft.lines.length > open.lines.length, "drafts outline their distinctive architecture");
+    assert.deepEqual(mesh(id, "open").solid, open.solid, "deterministic geometry and finishes");
+    assert.equal(architectureOf(open.e), architectureOf(mesh(id, "open", true).e), "same design when stacked");
+    mesh(id, "closed");
+    signatures.add(JSON.stringify(positions(open.solid)));
+  }
+  assert.equal(signatures.size, ids.length, "individual proportions and orientations distinguish PRs");
+  assert.equal(STRUCTURES.hall, undefined, "the default branch has no building mesh");
+  assert.equal(EFFECTS.hall, undefined, "the default branch has no flag or building effects");
 });
 
 const plan = n => C.layout(C.normalize({

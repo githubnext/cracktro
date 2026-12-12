@@ -364,6 +364,21 @@ test("developers approve, rework and merge floors, and build new ones, in the bu
   assert.deepEqual(world.errors, []);
 });
 
+test("developers do not keep reviewing approved PRs with dependency conflicts", () => {
+  const world = C.createWorld({
+    features: [{ id: "f" }],
+    pulls: [{ id: "base", feature: "f", state: "draft" },
+      { id: "upper", feature: "f", state: "open", review: "approved", checks: "success" }],
+    people: [{ id: "m", avatar: "mona" }],
+  }, { game: "build", seed: 3, economy: false });
+  const reviewed = [];
+  world.on("pull:reviewed", e => reviewed.push(e.id));
+  run(world, 90);
+  assert.equal(world.model.byId.get("base").state, "merged");
+  assert.equal(world.model.byId.get("upper").state, "merged");
+  assert.ok(!reviewed.includes("upper"), "approval is not repeated while waiting for the foundation");
+});
+
 test("floor health is drawn per producer from a seeded quality distribution", () => {
   const data = { name: "q", features: [{ id: "f", title: "F" }], agents: [{ id: "p", engine: "pi", for: "f", workflow: { outputs: ["create-pull-request"] } }] };
   const healths = (game, n = 3) => {
