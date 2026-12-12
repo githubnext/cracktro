@@ -10,6 +10,7 @@ const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
 const { resolveRef } = require("./refs.js");
+const { createRunner } = require("./workflow.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
@@ -81,7 +82,7 @@ function createWorld(state, gameInput) {
   let plan = layout(model, null, game.map || undefined);
   const rng = random(game.seed ?? model.name);
   const listeners = new Map(), npcs = new Map(), runtime = new Map(), errors = [], broken = new Set();
-  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0;
+  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0, version = 0;
 
   const record = entry => { errors.push(Object.freeze({ ...entry, time })); if (errors.length > MAX_ERRORS) errors.shift(); };
   function emit(type, detail = {}) {
@@ -275,6 +276,7 @@ function createWorld(state, gameInput) {
     for (const n of npcs.values()) { n.px = n.x; n.pz = n.z; }
     const events = queue; queue = [];
     for (const event of events) dispatch(event);
+    try { workflows.tick(); } catch (err) { record({ system: "workflows", message: messageOf(err) }); }
     game.systems.forEach((system, i) => {
       if (broken.has(i)) return;
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
@@ -302,10 +304,10 @@ function createWorld(state, gameInput) {
   // ----- data updates -----
   const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
   function update(next) {
-    next = next?.byId ? next : normalize(next);
+    next = workflows.withOverrides(next?.byId ? next : normalize(workflows.carry(next)));
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
-    model = next; plan = layout(next, plan);
+    model = next; plan = layout(next, plan); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);
       if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
@@ -333,6 +335,7 @@ function createWorld(state, gameInput) {
     get game() { return game; },
     get time() { return time; },
     get frame() { return frame; },
+    get version() { return version; },
     get alpha() { return alpha; },
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
@@ -341,8 +344,13 @@ function createWorld(state, gameInput) {
     random: () => rng(),
     step() { step(); return world; },
     advance, update, on, emit,
+    dispatch: (id, target) => workflows.dispatch(id, target),
+    setWorkflow: (id, spec) => workflows.set(id, spec),
+    addWorkflow: (spec, options) => workflows.add(spec, options),
+    workflowStatus: id => workflows.status(id),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
+  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on });
   for (const p of model.people) spawn(p);
   return world;
 }

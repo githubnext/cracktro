@@ -13,6 +13,13 @@
   const TITLES = ["Flaky login test", "Dark mode contrast", "Docs: install on Windows", "Cache misses on CI", "Crash on empty config",
     "Add --json output", "Slow startup", "Typos in README", "Retry network calls", "Upgrade toolchain", "Bad error message", "Timezone bug",
     "Missing alt text", "Lint warnings", "Memory leak in watcher", "Support ARM runners"];
+  // What each agent factory is wired to: its intake shows the trigger and its docks the safe outputs. Click one to edit it.
+  const WORKFLOWS = {
+    "aw-triage": { on: "issues", outputs: ["add-labels", "add-comment"] },
+    "aw-ci-doctor": { on: "pull_request", tools: ["bash", "github"], outputs: ["add-comment"] },
+    "aw-docs": { on: "push", tools: ["edit", "cache-memory"], outputs: ["add-comment"] },
+    "aw-tests": { on: "workflow_dispatch", tools: ["bash", "edit"], outputs: ["create-pull-request"] },
+  };
   const sim = {
     clock: 9 * 60, next: 101, issues: [], pulls: [], runs: [], events: [],
     agents: [
@@ -149,7 +156,7 @@
       issues: sim.issues.map(i => ({ id: i.id, number: num(i.id), title: i.title, state: i.state, assignee: i.assignee || undefined, labels: ["synthetic"] })),
       pulls: sim.pulls.map(p => ({ id: p.id, number: num(p.id), title: p.title, state: p.state, size: p.size, checks: p.checks || undefined, review: p.review || undefined, author: p.author, closes: has(p.closes) })),
       runs: sim.runs.map(r => ({ id: r.id, number: num(r.id), name: r.name, status: r.status, for: has(r.for) })),
-      agents: sim.agents.map(a => ({ id: a.id, name: a.name, engine: a.engine, status: a.status, for: has(a.for) })),
+      agents: sim.agents.map(a => ({ id: a.id, name: a.name, engine: a.engine, status: a.status, for: has(a.for), workflow: WORKFLOWS[a.id] })),
       people: [
         { id: "mona", avatar: "mona", label: "Maintainer", visits: ["branch", ...hot] },
         { id: "ducky-1", avatar: "ducky", label: "Contributor", visits: filed.length ? filed : ["branch"] },
@@ -229,7 +236,7 @@
             h("div", {},
               h("p", { class: "city-eyebrow" }, "Illustrative / synthetic repository"),
               h("h1", {}, "Your repo is a city."),
-              h("p", {}, "Issues are houses, pull requests are towers, Actions are factories and agentic workflows are labs. Mona and Ducky walk the roads.")),
+              h("p", {}, "Issues are houses, pull requests are towers, Actions are factories and agentic workflows are agent factories you can click to craft. Mona and Ducky walk the roads.")),
             h("div", { class: "city-controls" }, themePicker, stepButton)),
           h("main", { class: "city-map" }, city.el),
           h("footer", { class: "city-source" }, "SYNTHETIC state from a seeded simulation; no real repository, people or runs are shown."));

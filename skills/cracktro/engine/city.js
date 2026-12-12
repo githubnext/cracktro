@@ -1,5 +1,5 @@
 /* Cracktro repository city: an isometric WebGL "sim city" of one repository's live state, driven by a small game
- * engine. Issues are houses, pull requests are towers, Actions runs are factories, agentic workflows are labs and the
+ * engine. Issues are houses, pull requests are towers, Actions runs are factories, agentic workflows are agent factories and the
  * default branch is the town hall. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
  * the flows of a human/agent process glide along the streets as packets. Pure data and simulation functions
  * (normalize, layout, route, defineMap, defineGame, createWorld) run in Node; view() and slide() need
@@ -53,7 +53,7 @@ const KINDS = ["issue", "pull", "run", "agent"];
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
 const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
 const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "town hall", issue: "house", pull: "tower", run: "factory", agent: "lab", person: "walker" };
+const BUILDINGS = { hall: "town hall", issue: "house", pull: "tower", run: "factory", agent: "agent factory", person: "walker" };
 const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
@@ -64,20 +64,221 @@ const SIGNS = {
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
 };
+// Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
+const TRIGGERS = {
+  issues: ["Issue opened", "issue-opened", "open"], pull_request: ["Pull request opened", "git-pull-request", "open"],
+  issue_comment: ["Comment added", "comment", "info"], schedule: ["Schedule", "clock", "run"],
+  workflow_dispatch: ["Manual run", "play", "agent"], push: ["Push to branch", "repo-push", "done"],
+};
+const TOOLS = {
+  github: ["GitHub", "workflow", "idle"], edit: ["Edit files", "pencil", "idle"], bash: ["Bash", "terminal", "idle"],
+  "web-fetch": ["Web fetch", "globe", "idle"], "web-search": ["Web search", "search", "idle"],
+  "cache-memory": ["Memory", "database", "info"],
+};
+const OUTPUTS = {
+  "create-issue": ["Create issue", "issue-opened", "open"], "add-comment": ["Add comment", "comment", "info"],
+  "create-pull-request": ["Create pull request", "git-pull-request", "open"], "add-labels": ["Add labels", "tag", "warn"],
+  "close-issue": ["Close issue", "issue-closed", "done"],
+};
+for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS]]) for (const [id, [, icon, tone]] of Object.entries(blocks)) SIGNS[`${prefix}:${id}`] = [icon, tone];
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
 
 module.exports = {
   STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONES,
-  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
 };
+};
+
+defs["./editor.js"] = function (module, exports, require) {
+// The agent factory editor, a crafting table in the GitHub / Cracktro style: Octicon blocks from an inventory go into
+// a shapeless 3x3 crafting grid (one trigger, tools, ingredients such as the prompt book, safe outputs) and craft
+// the agent factory in the result slot. Every change edits the world's workflow spec live.
+"use strict";
+
+const { TRIGGERS, TOOLS, OUTPUTS, ENGINE_NAMES } = require("./catalog.js");
+const { toMarkdown } = require("./workflow.js");
+
+const GRID = 9;
+// Ingredients that shape the agent's body rather than its tools; richer ones (RAG, skills...) join here later.
+const INGREDIENTS = { prompt: ["Prompt", "book", "done"] };
+const GROUPS = [
+  ["on", "Triggers", "WHEN", TRIGGERS, "zap"],
+  ["do", "Tools", "DO", TOOLS, "tools"],
+  ["in", "Ingredients", "WITH", INGREDIENTS, "stack"],
+  ["out", "Safe outputs", "THEN", OUTPUTS, "check-circle"],
+];
+const CATALOG = Object.fromEntries(GROUPS.map(([prefix, , , blocks]) => [prefix, blocks]));
+const KIND = { on: "trigger", do: "tool", in: "ingredient", out: "safe output" };
+const DRAG = "application/x-cracktro-block";
+let editors = 0;
+
+const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: CATALOG[prefix]?.[id] }; };
+
+/**
+ * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(agent), onClose() }.
+ * Returns { el, open(id), close(), refresh(), get id() }.
+ */
+function createEditor(env) {
+  const { h, octicon, tone, world } = env;
+  const n = ++editors;
+  let id = null, returnFocus = null, note = "", promptOpen = false;
+  const heading = h("h2", { id: `ccity-wf-title-${n}` });
+  const meta = h("p", { class: "ccity-wf-meta" });
+  const close = h("button", { type: "button", class: "ccity-wf-x", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
+  const grid = h("div", { class: "ccity-wf-grid", role: "group", "aria-label": "Crafting grid: click or drag a block out to remove it" });
+  const result = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-key": "result" });
+  const name = h("p", { class: "ccity-wf-name", "aria-hidden": "true" });
+  const recipe = h("p", { class: "ccity-wf-recipe", role: "status", "aria-live": "polite" });
+  const chest = h("div", { class: "ccity-wf-chest", role: "group", "aria-label": "Inventory: click or drag a block into the crafting grid" });
+  const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
+  const book = h("div", { class: "ccity-wf-book", hidden: true }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt"), prompt);
+  const copy = h("button", { type: "button", title: "Copy the gh-aw workflow markdown", "aria-label": "Copy the gh-aw workflow markdown" }, octicon("copy", "currentColor"), "Copy gh-aw");
+  const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
+  const markdown = h("pre", { class: "ccity-wf-md" });
+  const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, hidden: true },
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), close),
+    h("div", { class: "ccity-wf-table" },
+      h("h3", {}, octicon("workflow", "currentColor"), "Crafting"),
+      h("div", { class: "ccity-wf-craft" }, grid, h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), result),
+      name, recipe),
+    book,
+    h("div", { class: "ccity-wf-table ccity-wf-inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), chest),
+    h("div", { class: "ccity-wf-foot" }, copy, status),
+    h("details", { class: "ccity-wf-preview" }, h("summary", {}, "gh-aw markdown"), markdown));
+
+  const agent = () => (id && world.model.byId.get(id)?.kind === "agent" ? world.model.byId.get(id) : null);
+  // The shapeless recipe: the trigger first, then ingredients, tools and safe outputs, in the grid's reading order.
+  const items = wf => [`on:${wf.on}`, ...(promptOpen || wf.prompt ? ["in:prompt"] : []), ...wf.tools.map(t => `do:${t}`), ...wf.outputs.map(o => `out:${o}`)];
+  const label = key => { const { prefix, block } = blockOf(key); return block ? `${block[0]} (${KIND[prefix]})` : key; };
+
+  function edit(patch) {
+    const a = agent();
+    if (!a) return;
+    world.setWorkflow(a.id, { ...a.workflow, ...patch });
+    env.onChange?.(agent());
+  }
+  function place(key) {
+    const a = agent();
+    if (!a) return;
+    const wf = a.workflow, { prefix, id: block } = blockOf(key), has = items(wf).includes(key);
+    note = "";
+    if (prefix === "on") { if (!has) edit({ on: block }); else note = `${TRIGGERS[block][0]} is already the trigger`; render(); return; }
+    if (has) { remove(key); return; }
+    if (items(wf).length >= GRID) { note = "The crafting grid is full: take a block out first"; render(); return; }
+    if (prefix === "in") { promptOpen = true; render(); prompt.focus(); return; }
+    if (prefix === "do") edit({ tools: [...wf.tools, block] });
+    else edit({ outputs: [...wf.outputs, block] });
+  }
+  function remove(key) {
+    const a = agent();
+    if (!a) return;
+    const wf = a.workflow, { prefix, id: block } = blockOf(key);
+    note = "";
+    if (prefix === "on") { note = "Every recipe needs a trigger: pick another one from the inventory to swap it"; render(); return; }
+    if (prefix === "in") { promptOpen = false; if (wf.prompt) edit({ prompt: "" }); else render(); return; }
+    if (prefix === "do") edit({ tools: wf.tools.filter(t => t !== block) });
+    else edit({ outputs: wf.outputs.filter(o => o !== block) });
+  }
+
+  // A block is an Octicon on its tone.
+  const item = (oct, tint) => h("span", { class: "ccity-wf-item", style: `background:${tone(tint)}` }, octicon(oct, "#ffffff"));
+  function slot(key, where, attrs, onClick) {
+    const { block } = blockOf(key);
+    const b = h("button", { type: "button", class: "ccity-wf-slot", "data-key": `${where}:${key}`, title: label(key), draggable: "true", ...attrs }, item(block[1], block[2]));
+    b.addEventListener("click", onClick);
+    b.addEventListener("dragstart", e => { e.dataTransfer.setData(DRAG, `${where}|${key}`); e.dataTransfer.effectAllowed = "move"; });
+    for (const event of ["mouseenter", "focus"]) b.addEventListener(event, () => { name.textContent = label(key); });
+    for (const event of ["mouseleave", "blur"]) b.addEventListener(event, () => { name.textContent = ""; });
+    return b;
+  }
+  function dropZone(zone, where, fn) {
+    zone.addEventListener("dragover", e => { if (e.dataTransfer.types.includes(DRAG)) { e.preventDefault(); zone.classList.add("ccity-wf-over"); } });
+    zone.addEventListener("dragleave", () => zone.classList.remove("ccity-wf-over"));
+    zone.addEventListener("drop", e => {
+      zone.classList.remove("ccity-wf-over");
+      const [from, key] = (e.dataTransfer.getData(DRAG) || "").split(/\|(.*)/s);
+      if (!key || from === where) return;
+      e.preventDefault(); fn(key);
+    });
+  }
+  dropZone(grid, "grid", key => { if (!items(agent()?.workflow || { tools: [], outputs: [] }).includes(key)) place(key); });
+  dropZone(chest, "inv", key => remove(key));
+
+  function render() {
+    const a = agent();
+    if (!a) return;
+    const wf = a.workflow, doc = el.ownerDocument, focusKey = el.contains(doc.activeElement) ? doc.activeElement.dataset?.key : null;
+    heading.textContent = a.label;
+    meta.textContent = `Agent factory \u00B7 ${ENGINE_NAMES[a.engine]} \u00B7 ${a.state}`;
+    const placed = items(wf);
+    grid.replaceChildren(...Array.from({ length: GRID }, (_, i) => placed[i]
+      ? slot(placed[i], "grid", { "data-kind": blockOf(placed[i]).prefix, "aria-label": blockOf(placed[i]).prefix === "on" ? `Trigger ${blockOf(placed[i]).block[0]}` : `Remove ${label(placed[i])}` }, () => remove(placed[i]))
+      : h("span", { class: "ccity-wf-slot ccity-wf-empty", "aria-hidden": "true" })));
+    chest.replaceChildren(...GROUPS.flatMap(([prefix, title, verb, blocks, oct]) => [
+      h("h4", {}, octicon(oct, "currentColor"), `${title} \u00B7 ${verb}`),
+      h("div", { class: "ccity-wf-row" }, ...Object.keys(blocks).map(block => {
+        const key = `${prefix}:${block}`, on = placed.includes(key);
+        return slot(key, "inv", { "aria-pressed": String(on), "aria-label": label(key) }, () => place(key));
+      })),
+    ]));
+    const s = world.workflowStatus(a.id), names = (list, catalog) => list.map(k => catalog[k][0]).join(", ");
+    const sentence = `When ${TRIGGERS[wf.on][0]}${wf.prompt ? ", following the prompt" : ""}${wf.tools.length ? `, use ${names(wf.tools, TOOLS)}` : ""}, then ${names(wf.outputs, OUTPUTS) || "no safe outputs"}.`;
+    recipe.textContent = sentence;
+    result.replaceChildren(item("agent", "agent"), ...(s.queued ? [h("span", { class: "ccity-wf-count" }, String(s.queued))] : []));
+    result.classList.toggle("ccity-wf-running", s.running);
+    result.title = s.running ? "Running" : "Click to run the crafted workflow";
+    result.setAttribute("aria-label", `Crafted agent factory: ${sentence} ${s.running ? "Running." : "Run it now."}`);
+    book.hidden = !(promptOpen || wf.prompt);
+    if (doc.activeElement !== prompt) prompt.value = wf.prompt;
+    status.textContent = note || (s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle");
+    markdown.textContent = toMarkdown(a, env.branch?.() || "main");
+    if (focusKey) (el.querySelector(`[data-key="${focusKey}"]`) || (focusKey.startsWith("grid:") ? el.querySelector(`[data-key="inv:${focusKey.slice(5)}"]`) : null))?.focus();
+  }
+
+  close.addEventListener("click", () => api.close());
+  prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
+  result.addEventListener("click", () => { const a = agent(); if (a) { note = world.dispatch(a.id) ? "" : "The run queue is full"; render(); } });
+  copy.addEventListener("click", () => {
+    const text = markdown.textContent, nav = el.ownerDocument.defaultView?.navigator;
+    const done = ok => { note = ok ? "Copied the gh-aw markdown" : "Copy failed: open the gh-aw markdown below"; render(); note = ""; };
+    if (nav?.clipboard?.writeText) nav.clipboard.writeText(text).then(() => done(true), () => done(false));
+    else done(false);
+  });
+
+  const api = {
+    el,
+    get id() { return el.hidden ? null : id; },
+    open(next) {
+      const e = world.model.byId.get(String(next));
+      if (e?.kind !== "agent") return false;
+      if (el.hidden) returnFocus = el.ownerDocument.activeElement;
+      if (id !== e.id) promptOpen = false;
+      id = e.id; note = ""; el.hidden = false; render();
+      (grid.querySelector("button") || close).focus({ preventScroll: true });
+      return true;
+    },
+    close() {
+      if (el.hidden) return;
+      if (el.ownerDocument.activeElement === prompt && agent() && prompt.value !== agent().workflow.prompt) edit({ prompt: prompt.value });
+      el.hidden = true; id = null; promptOpen = false;
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = null; env.onClose?.();
+    },
+    refresh() { if (el.hidden) return; if (!agent()) api.close(); else render(); },
+  };
+  return api;
+}
+
+module.exports = { createEditor, INGREDIENTS };
 };
 
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL.
+// defineGame, createWorld, defineWorkflow, toMarkdown, toState) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL.
 "use strict";
 
-const { HALL, ENGINES, AVATARS } = require("./catalog.js");
+const { HALL, ENGINES, AVATARS, TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
+const { defineWorkflow, toMarkdown, toState } = require("./workflow.js");
 const { normalize, summarize } = require("./model.js");
 const { layout, route } = require("./layout.js");
 const { defineMap } = require("./map.js");
@@ -89,7 +290,8 @@ const { slide } = require("./slide.js");
 
 module.exports = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, defineGame, createWorld, parseRef, resolveRef,
+  defineMap, defineGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
+  triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
 };
 };
@@ -360,6 +562,7 @@ defs["./model.js"] = function (module, exports, require) {
 
 const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
+const { defineWorkflow } = require("./workflow.js");
 const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
 /**
@@ -429,7 +632,8 @@ function normalize(input) {
   list("agents").forEach((o, i) => {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
     add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: oneOf(o.engine, ENGINES, `${where} engine`),
-      state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), ...github(o, where) });
+      state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
+      workflow: defineWorkflow(o.workflow, `${where} workflow`), ...github(o, where) });
   });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
@@ -553,6 +757,70 @@ const OCTICONS = {
     "M22.5 13.919v-.278a5.097 5.097 0 0 0-4.961-5.086.858.858 0 0 1-.754-.497l-.149-.327A6.414 6.414 0 0 0 10.81 4a6.133 6.133 0 0 0-6.13 6.32l.019.628a.863.863 0 0 1-.67.869A3.263 3.263 0 0 0 1.5 14.996v.108A3.397 3.397 0 0 0 4.896 18.5h1.577a.75.75 0 0 1 0 1.5H4.896A4.896 4.896 0 0 1 0 15.104v-.108a4.761 4.761 0 0 1 3.185-4.493l-.004-.137A7.633 7.633 0 0 1 10.81 2.5a7.911 7.911 0 0 1 7.176 4.58C21.36 7.377 24 10.207 24 13.641v.278a.75.75 0 0 1-1.5 0Z",
     "m12.306 11.77 3.374 3.375a.749.749 0 0 1 0 1.061l-3.375 3.375-.057.051a.751.751 0 0 1-1.004-.051.751.751 0 0 1-.051-1.004l.051-.057 2.845-2.845-2.844-2.844a.75.75 0 1 1 1.061-1.061ZM22.5 19.8H18a.75.75 0 0 1 0-1.5h4.5a.75.75 0 0 1 0 1.5Z",
   ],
+  "comment": [
+    "M1.5 4.25c0-.966.784-1.75 1.75-1.75h17.5c.966 0 1.75.784 1.75 1.75v12.5a1.75 1.75 0 0 1-1.75 1.75h-9.69l-3.573 3.573A1.458 1.458 0 0 1 5 21.043V18.5H3.25a1.75 1.75 0 0 1-1.75-1.75ZM3.25 4a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h2.5a.75.75 0 0 1 .75.75v3.19l3.72-3.72a.749.749 0 0 1 .53-.22h10a.25.25 0 0 0 .25-.25V4.25a.25.25 0 0 0-.25-.25Z",
+  ],
+  "play": [
+    "M9.5 15.584V8.416a.5.5 0 0 1 .77-.42l5.576 3.583a.5.5 0 0 1 0 .842l-5.576 3.584a.5.5 0 0 1-.77-.42Z",
+    "M1 12C1 5.925 5.925 1 12 1s11 4.925 11 11-4.925 11-11 11S1 18.075 1 12Zm11-9.5A9.5 9.5 0 0 0 2.5 12a9.5 9.5 0 0 0 9.5 9.5 9.5 9.5 0 0 0 9.5-9.5A9.5 9.5 0 0 0 12 2.5Z",
+  ],
+  "tag": [
+    "M7.75 6.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z",
+    "M2.5 1h8.44a1.5 1.5 0 0 1 1.06.44l10.25 10.25a1.5 1.5 0 0 1 0 2.12l-8.44 8.44a1.5 1.5 0 0 1-2.12 0L1.44 12A1.497 1.497 0 0 1 1 10.94V2.5A1.5 1.5 0 0 1 2.5 1Zm0 1.5v8.44l10.25 10.25 8.44-8.44L10.94 2.5Z",
+  ],
+  "repo-push": [
+    "M5.75 0A2.75 2.75 0 0 0 3 2.75v16.5A2.75 2.75 0 0 0 5.75 22h10a.75.75 0 0 0 0-1.5h-10c-.69 0-1.25-.56-1.25-1.25V18A1.5 1.5 0 0 1 6 16.5h6.25a.75.75 0 0 0 0-1.5H6c-.546 0-1.059.146-1.5.401V2.75c0-.69.56-1.25 1.25-1.25H19.5v7a.75.75 0 0 0 1.5 0V.75a.75.75 0 0 0-.75-.75H5.75Z",
+    "m20 13.903 2.202 2.359a.75.75 0 0 0 1.096-1.024l-3.5-3.75a.75.75 0 0 0-1.096 0l-3.5 3.75a.75.75 0 1 0 1.096 1.024l2.202-2.36v9.348a.75.75 0 0 0 1.5 0v-9.347Z",
+  ],
+  "terminal": [
+    "M9.25 12a.75.75 0 0 1-.22.53l-2.75 2.75a.75.75 0 0 1-1.06-1.06L7.44 12 5.22 9.78a.75.75 0 1 1 1.06-1.06l2.75 2.75c.141.14.22.331.22.53Zm2 2a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5h-5Z",
+    "M0 4.75C0 3.784.784 3 1.75 3h20.5c.966 0 1.75.784 1.75 1.75v14.5A1.75 1.75 0 0 1 22.25 21H1.75A1.75 1.75 0 0 1 0 19.25Zm1.75-.25a.25.25 0 0 0-.25.25v14.5c0 .138.112.25.25.25h20.5a.25.25 0 0 0 .25-.25V4.75a.25.25 0 0 0-.25-.25Z",
+  ],
+  "pencil": [
+    "M17.263 2.177a1.75 1.75 0 0 1 2.474 0l2.586 2.586a1.75 1.75 0 0 1 0 2.474L19.53 10.03l-.012.013L8.69 20.378a1.753 1.753 0 0 1-.699.409l-5.523 1.68a.748.748 0 0 1-.747-.188.748.748 0 0 1-.188-.747l1.673-5.5a1.75 1.75 0 0 1 .466-.756L14.476 4.963ZM4.708 16.361a.26.26 0 0 0-.067.108l-1.264 4.154 4.177-1.271a.253.253 0 0 0 .1-.059l10.273-9.806-2.94-2.939-10.279 9.813ZM19 8.44l2.263-2.262a.25.25 0 0 0 0-.354l-2.586-2.586a.25.25 0 0 0-.354 0L16.061 5.5Z",
+  ],
+  "globe": [
+    "M12 1c6.075 0 11 4.925 11 11s-4.925 11-11 11S1 18.075 1 12 5.925 1 12 1Zm3.241 10.5v-.001c-.1-2.708-.992-4.904-1.89-6.452a13.919 13.919 0 0 0-1.304-1.88L12 3.11l-.047.059c-.354.425-.828 1.06-1.304 1.88-.898 1.547-1.79 3.743-1.89 6.451Zm-12.728 0h4.745c.1-3.037 1.1-5.49 2.093-7.204.39-.672.78-1.233 1.119-1.673C6.11 3.329 2.746 7 2.513 11.5Zm18.974 0C21.254 7 17.89 3.329 13.53 2.623c.339.44.729 1.001 1.119 1.673.993 1.714 1.993 4.167 2.093 7.204ZM8.787 13c.182 2.478 1.02 4.5 1.862 5.953.382.661.818 1.29 1.304 1.88l.047.057.047-.059c.354-.425.828-1.06 1.304-1.88.842-1.451 1.679-3.471 1.862-5.951Zm-1.504 0H2.552a9.505 9.505 0 0 0 7.918 8.377 15.773 15.773 0 0 1-1.119-1.673C8.413 18.085 7.47 15.807 7.283 13Zm9.434 0c-.186 2.807-1.13 5.085-2.068 6.704-.39.672-.78 1.233-1.118 1.673A9.506 9.506 0 0 0 21.447 13Z",
+  ],
+  "search": [
+    "M10.25 2a8.25 8.25 0 0 1 6.34 13.53l5.69 5.69a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215l-5.69-5.69A8.25 8.25 0 1 1 10.25 2ZM3.5 10.25a6.75 6.75 0 1 0 13.5 0 6.75 6.75 0 0 0-13.5 0Z",
+  ],
+  "tools": [
+    "M7.875 2.292a.114.114 0 0 0-.032.018A7.239 7.239 0 0 0 4.75 8.25a7.248 7.248 0 0 0 3.654 6.297c.57.327.982.955.941 1.682v.002l-.317 6.058a.75.75 0 1 1-1.498-.078l.317-6.062v-.004c.006-.09-.047-.215-.188-.296A8.749 8.749 0 0 1 3.25 8.25a8.738 8.738 0 0 1 3.732-7.169 1.547 1.547 0 0 1 1.709-.064c.484.292.809.835.809 1.46v4.714a.25.25 0 0 0 .119.213l2.25 1.385c.08.05.182.05.262 0l2.25-1.385a.25.25 0 0 0 .119-.213V2.478c0-.626.325-1.169.81-1.461a1.547 1.547 0 0 1 1.708.064 8.741 8.741 0 0 1 3.732 7.17 8.747 8.747 0 0 1-4.41 7.598c-.14.081-.193.206-.188.296v.004l.318 6.062a.75.75 0 1 1-1.498.078l-.317-6.058v-.002c-.041-.727.37-1.355.94-1.682A7.247 7.247 0 0 0 19.25 8.25a7.239 7.239 0 0 0-3.093-5.94.114.114 0 0 0-.032-.018l-.01-.001c-.003 0-.014 0-.031.01-.036.022-.084.079-.084.177V7.19c0 .608-.315 1.172-.833 1.49l-2.25 1.385a1.75 1.75 0 0 1-1.834 0l-2.25-1.384A1.752 1.752 0 0 1 8 7.192V2.477c0-.098-.048-.155-.084-.176a.068.068 0 0 0-.031-.011l-.01.001Z",
+  ],
+  "plus": [
+    "M11.75 4.5a.75.75 0 0 1 .75.75V11h5.75a.75.75 0 0 1 0 1.5H12.5v5.75a.75.75 0 0 1-1.5 0V12.5H5.25a.75.75 0 0 1 0-1.5H11V5.25a.75.75 0 0 1 .75-.75Z",
+  ],
+  "git-commit": [
+    "M16.944 11h4.306a.75.75 0 0 1 0 1.5h-4.306a5.001 5.001 0 0 1-9.888 0H2.75a.75.75 0 0 1 0-1.5h4.306a5.001 5.001 0 0 1 9.888 0Zm-1.444.75a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0Z",
+  ],
+  "database": [
+    "M12 1.25c2.487 0 4.773.402 6.466 1.079.844.337 1.577.758 2.112 1.264.536.507.922 1.151.922 1.907v12.987l-.026.013h.026c0 .756-.386 1.4-.922 1.907-.535.506-1.268.927-2.112 1.264-1.693.677-3.979 1.079-6.466 1.079s-4.774-.402-6.466-1.079c-.844-.337-1.577-.758-2.112-1.264C2.886 19.9 2.5 19.256 2.5 18.5h.026l-.026-.013V5.5c0-.756.386-1.4.922-1.907.535-.506 1.268-.927 2.112-1.264C7.226 1.652 9.513 1.25 12 1.25ZM4 14.371v4.116l-.013.013H4c0 .211.103.487.453.817.351.332.898.666 1.638.962 1.475.589 3.564.971 5.909.971 2.345 0 4.434-.381 5.909-.971.739-.296 1.288-.63 1.638-.962.349-.33.453-.607.453-.817h.013L20 18.487v-4.116a7.85 7.85 0 0 1-1.534.8c-1.693.677-3.979 1.079-6.466 1.079s-4.774-.402-6.466-1.079a7.843 7.843 0 0 1-1.534-.8ZM20 12V7.871a7.85 7.85 0 0 1-1.534.8C16.773 9.348 14.487 9.75 12 9.75s-4.774-.402-6.466-1.079A7.85 7.85 0 0 1 4 7.871V12c0 .21.104.487.453.817.35.332.899.666 1.638.961 1.475.59 3.564.972 5.909.972 2.345 0 4.434-.382 5.909-.972.74-.295 1.287-.629 1.638-.96.35-.33.453-.607.453-.818ZM4 5.5c0 .211.103.487.453.817.351.332.898.666 1.638.962 1.475.589 3.564.971 5.909.971 2.345 0 4.434-.381 5.909-.971.739-.296 1.288-.63 1.638-.962.349-.33.453-.607.453-.817 0-.211-.103-.487-.453-.817-.351-.332-.898-.666-1.638-.962-1.475-.589-3.564-.971-5.909-.971-2.345 0-4.434.381-5.909.971-.739.296-1.288.63-1.638.962C4.104 5.013 4 5.29 4 5.5Z",
+  ],
+  "book": [
+    "M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z",
+  ],
+  "x": [
+    "M5.72 5.72a.75.75 0 0 1 1.06 0L12 10.94l5.22-5.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L13.06 12l5.22 5.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L12 13.06l-5.22 5.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L10.94 12 5.72 6.78a.75.75 0 0 1 0-1.06Z",
+  ],
+  "arrow-right": [
+    "M13.22 19.03a.75.75 0 0 1 0-1.06L18.19 13H3.75a.75.75 0 0 1 0-1.5h14.44l-4.97-4.97a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z",
+  ],
+  "copy": [
+    "M7.024 3.75c0-.966.784-1.75 1.75-1.75H20.25c.966 0 1.75.784 1.75 1.75v11.498a1.75 1.75 0 0 1-1.75 1.75H8.774a1.75 1.75 0 0 1-1.75-1.75Zm1.75-.25a.25.25 0 0 0-.25.25v11.498c0 .139.112.25.25.25H20.25a.25.25 0 0 0 .25-.25V3.75a.25.25 0 0 0-.25-.25Z",
+    "M1.995 10.749a1.75 1.75 0 0 1 1.75-1.751H5.25a.75.75 0 1 1 0 1.5H3.745a.25.25 0 0 0-.25.25L3.5 20.25c0 .138.111.25.25.25h9.5a.25.25 0 0 0 .25-.25v-1.51a.75.75 0 1 1 1.5 0v1.51A1.75 1.75 0 0 1 13.25 22h-9.5A1.75 1.75 0 0 1 2 20.25l-.005-9.501Z",
+  ],
+  "package": [
+    "M12.876.64V.639l8.25 4.763c.541.313.875.89.875 1.515v9.525a1.75 1.75 0 0 1-.875 1.516l-8.25 4.762a1.748 1.748 0 0 1-1.75 0l-8.25-4.763a1.75 1.75 0 0 1-.875-1.515V6.917c0-.625.334-1.202.875-1.515L11.126.64a1.748 1.748 0 0 1 1.75 0Zm-1 1.298L4.251 6.34l7.75 4.474 7.75-4.474-7.625-4.402a.248.248 0 0 0-.25 0Zm.875 19.123 7.625-4.402a.25.25 0 0 0 .125-.216V7.639l-7.75 4.474ZM3.501 7.64v8.803c0 .09.048.172.125.216l7.625 4.402v-8.947Z",
+  ],
+  "zap": [
+    "M15.716 1.329a1.341 1.341 0 0 1 2.109 1.55L15.147 9h4.161c1.623 0 2.372 2.016 1.143 3.075L8.102 22.721a1.148 1.148 0 0 1-1.81-1.317L8.996 15H4.674c-1.619 0-2.37-2.008-1.148-3.07l12.19-10.6Zm.452 1.595L4.51 13.061a.25.25 0 0 0 .164.439h5.45a.749.749 0 0 1 .692 1.041l-2.559 6.066 11.215-9.668a.25.25 0 0 0-.164-.439H14a.75.75 0 0 1-.687-1.05Z",
+  ],
+  "stack": [
+    "M11.063 1.456a1.749 1.749 0 0 1 1.874 0l8.383 5.316a1.751 1.751 0 0 1 0 2.956l-8.383 5.316a1.749 1.749 0 0 1-1.874 0L2.68 9.728a1.751 1.751 0 0 1 0-2.956Zm1.071 1.267a.25.25 0 0 0-.268 0L3.483 8.039a.25.25 0 0 0 0 .422l8.383 5.316a.25.25 0 0 0 .268 0l8.383-5.316a.25.25 0 0 0 0-.422Z",
+    "M1.867 12.324a.75.75 0 0 1 1.035-.232l8.964 5.685a.25.25 0 0 0 .268 0l8.964-5.685a.75.75 0 0 1 .804 1.267l-8.965 5.685a1.749 1.749 0 0 1-1.874 0l-8.965-5.685a.75.75 0 0 1-.231-1.035Z",
+    "M1.867 16.324a.75.75 0 0 1 1.035-.232l8.964 5.685a.25.25 0 0 0 .268 0l8.964-5.685a.75.75 0 0 1 .804 1.267l-8.965 5.685a1.749 1.749 0 0 1-1.874 0l-8.965-5.685a.75.75 0 0 1-.231-1.035Z",
+  ]
 };
 
 module.exports = { OCTICONS };
@@ -665,11 +933,15 @@ defs["./render/buildings.js"] = function (module, exports, require) {
 "use strict";
 
 const { hash } = require("../util.js");
-const { ENGINES } = require("../catalog.js");
+const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
+const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { towerHeight } = require("../layout.js");
 const { box, flat, quad, gable, pyramid, edges } = require("./mesh.js");
 const { mix } = require("./style.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
+
+// Output docks share the east edge: dock i of n spans this z range.
+const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
 
 // Geometry born before the viewer started (or under reduced motion) skips the grow-in animation.
 const ALWAYS = -1000;
@@ -750,14 +1022,44 @@ const STRUCTURES = {
     const door = e.state === "running" ? c(T.run, 1, 1) : c(mix(wall, T.bg, 0.5));
     box(g, x - 0.2, 0, z + 0.34, x + 0.04, 0.2, z + 0.35, door, t0);
   },
+  // An agent factory shows its workflow: the trigger intake on the west side (WHEN), one rooftop unit per tool (DO)
+  // and one loading dock per safe output on the east side (THEN).
   agent(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building;
-    box(g, x - 0.38, 0, z - 0.38, x + 0.38, 0.12, z + 0.38, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.3, 0.12, z - 0.3, x + 0.3, 0.46, z + 0.3, c(wall), t0, c(T.roof));
-    box(g, x - 0.301, 0.3, z - 0.301, x + 0.301, 0.36, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
-    pyramid(g, x, z, 0.22, 0.46, 0.64, c(mix(T.agent, T.roof, 0.55)), t0);
-    box(g, x - 0.015, 0.64, z - 0.015, x + 0.015, 0.95, z + 0.015, c(mix(T.fg, T.bg, 0.3)), t0);
+    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z, wf = e.workflow || DEFAULT_WORKFLOW;
+    const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building, tone = TRIGGERS[wf.on][2];
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+    box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
+    box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
+    // Conveyor from the intake through the hall to the docks.
+    box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    const intake = c(mix(T[tone], wall, 0.35)), glow = c(T[tone], 1, 0.6);
+    if (wf.on === "schedule") {
+      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
+      box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
+      pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+    } else if (wf.on === "workflow_dispatch") {
+      box(g, x - 0.4, 0.06, z - 0.14, x - 0.24, 0.2, z + 0.14, intake, t0);
+      box(g, x - 0.36, 0.2, z - 0.08, x - 0.28, 0.27, z + 0.08, glow, t0);
+    } else if (wf.on === "issue_comment") {
+      box(g, x - 0.38, 0.06, z - 0.12, x - 0.24, 0.3, z + 0.12, intake, t0, c(T.roof));
+      box(g, x - 0.32, 0.3, z - 0.012, x - 0.3, 0.72, z + 0.012, c(mix(T.fg, T.bg, 0.3)), t0);
+      box(g, x - 0.35, 0.68, z - 0.04, x - 0.27, 0.75, z + 0.04, glow, t0);
+    } else {
+      // A hopper: issues, pull requests and pushes are loaded in from the street.
+      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.36, z + 0.1, intake, t0);
+      box(g, x - 0.42, 0.36, z - 0.16, x - 0.2, 0.46, z + 0.16, glow, t0);
+    }
+    wf.tools.forEach((tool, i) => {
+      const n = wf.tools.length, px = x - 0.16 + (n === 1 ? 0.16 : (0.32 * i) / (n - 1)), h = 0.1 + 0.04 * (i % 2);
+      box(g, px - 0.045, 0.42, z - 0.12, px + 0.045, 0.42 + h, z - 0.02, c(mix(T.roof, T.fg, 0.15)), t0, c(T.roof));
+      box(g, px - 0.012, 0.42 + h, z - 0.08, px + 0.012, 0.42 + h + 0.12, z - 0.056, c(mix(T.fg, T.bg, 0.35)), t0);
+    });
+    wf.outputs.forEach((out, i) => {
+      const [sz0, sz1] = dockSpan(i, wf.outputs.length, z);
+      box(g, x + 0.22, 0.06, sz0, x + 0.42, 0.14, sz1, c(mix(T.road, T.fg, 0.18)), t0);
+      box(g, x + 0.3, 0.14, (sz0 + sz1) / 2 - 0.04, x + 0.38, 0.22, (sz0 + sz1) / 2 + 0.04, c(mix(T[OUTPUTS[out][2]], wall, 0.25), 1, 0.3), t0);
+    });
+    box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
   },
 };
 
@@ -805,17 +1107,33 @@ const EFFECTS = {
   },
   agent(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
-    const a = (still ? 0.6 : time * 1.6) + seed * 6, dx = Math.cos(a) * 0.12, dz = Math.sin(a) * 0.12;
-    quad(solid, [x - dz * 0.5, 0.95, z + dx * 0.5], [x + dx - dz * 0.5, 1.05, z + dz + dx * 0.5], [x + dx + dz * 0.5, 1.05, z + dz - dx * 0.5], [x + dz * 0.5, 0.95, z - dx * 0.5], c(mix(T.fg, T.bg, 0.25)), t0, [x - dx, 1.0, z - dz]);
-    box(solid, x - 0.025, 0.95, z - 0.025, x + 0.025, 1.0, z + 0.025, c(stateColor(e), 1, 0.9), t0);
-    if (e.state === "running" && !still) {
+    const wf = e.workflow || DEFAULT_WORKFLOW, running = e.state === "running";
+    box(solid, x - 0.035, 0.95, z + 0.08, x + 0.035, 1.0, z + 0.15, c(stateColor(e), 1, 0.9), t0);
+    if (running && !still) {
+      // Work items ride the conveyor from the intake to the docks while the workflow runs.
+      for (let i = 0; i < 3; i++) {
+        const p = (time * 0.35 + i / 3 + seed) % 1, px = x - 0.36 + p * 0.72;
+        box(solid, px - 0.035, 0.09, z - 0.035, px + 0.035, 0.16, z + 0.035, c(T.agent, 1, 0.7), t0);
+      }
       const p = (time * 0.6 + seed) % 1, r = 0.35 + p * 0.5;
       for (const [x0, z0, x1, z1] of [[x - r, z - r, x + r, z - r + 0.04], [x - r, z + r - 0.04, x + r, z + r], [x - r, z - r, x - r + 0.04, z + r], [x + r - 0.04, z - r, x + r, z + r]]) flat(alpha, x0, z0, x1, z1, 0.03, c(T.agent, 0.5 * (1 - p), 1), ALWAYS);
     }
+    wf.tools.forEach((tool, i) => {
+      const n = wf.tools.length, px = x - 0.16 + (n === 1 ? 0.16 : (0.32 * i) / (n - 1)), h = 0.1 + 0.04 * (i % 2);
+      const on = running ? (still ? 1 : 0.4 + 0.6 * Math.max(0, Math.sin(time * 5 + i * 1.7))) : 0.15;
+      box(solid, px - 0.02, 0.54 + h, z - 0.088, px + 0.02, 0.58 + h, z - 0.048, c(running ? T.run : T.idle, 1, on), t0);
+    });
     const bob = still ? 0 : Math.sin(time * 2 + seed * 6) * 0.04;
     sprite(2 + ENGINES.indexOf(e.engine), x, 1.32 + bob, z, 0.2, t0);
-    // The engine mark carries the lab's identity; a small Octicon badge beside it carries its status.
+    // The engine mark carries the factory's identity; a small Octicon badge beside it carries its status.
     sprite(ATLAS_SLOTS.indexOf(signOf(e)), x + b.right[0] * 0.2, 1.2 + bob, z + b.right[2] * 0.2, 0.1, t0);
+    // WHEN and THEN badges: the trigger over its intake, each safe output over its dock.
+    const top = { schedule: 1.1, issue_comment: 0.9, workflow_dispatch: 0.42 }[wf.on] ?? 0.62;
+    sprite(ATLAS_SLOTS.indexOf(`on:${wf.on}`), x - 0.31, top, z, 0.11, t0);
+    wf.outputs.forEach((out, i) => {
+      const [sz0, sz1] = dockSpan(i, wf.outputs.length, z);
+      sprite(ATLAS_SLOTS.indexOf(`out:${out}`), x + 0.34, 0.36, (sz0 + sz1) / 2, 0.08, t0);
+    });
   },
 };
 
@@ -919,6 +1237,30 @@ const CSS = `
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity-wf{--_wf-slot:color-mix(in srgb,var(--_cc-fg) 6%,var(--_cc-bg));--_wf-well:color-mix(in srgb,var(--_cc-bg) 70%,#000);position:absolute;z-index:6;top:10px;right:10px;bottom:10px;width:min(440px,calc(100% - 20px));display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--_cc-line);border-radius:14px;background:var(--_cc-panel);backdrop-filter:blur(16px);color:var(--_cc-fg);box-shadow:0 10px 40px #0006;overflow:auto;font-size:12px}
+.ccity-wf[hidden],.ccity-wf-book[hidden]{display:none}.ccity-wf h2{margin:0;font-size:15px}.ccity-wf h3,.ccity-wf h4,.ccity-wf-book label{display:block;margin:0 0 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf h4{margin-top:8px;font-size:10px}
+.ccity-wf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ccity-wf-meta{margin:2px 0 0;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity .ccity-wf .ccity-wf-x{padding:4px 8px}
+.ccity-wf-table{padding:12px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}.ccity-wf-craft{display:flex;align-items:center;justify-content:center;gap:14px}
+.ccity-wf-grid{display:grid;grid-template-columns:repeat(3,44px);gap:4px}.ccity-wf-row{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:4px}
+.ccity .ccity-wf .ccity-wf-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:0;min-height:0;padding:0;background:var(--_wf-slot);border:1px solid var(--_cc-line);border-radius:8px;cursor:pointer}
+.ccity .ccity-wf .ccity-wf-empty{cursor:default;background:transparent;border-style:dashed;box-shadow:none}
+.ccity .ccity-wf .ccity-wf-slot[aria-pressed=true]{border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 16%,var(--_cc-bg))}.ccity .ccity-wf .ccity-wf-slot[aria-pressed=true]::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--_cc-accent)}
+.ccity-wf-grid .ccity-wf-slot[data-kind=on]::before{content:"";position:absolute;inset:-1px;border:1px solid var(--city-attention,#d29922);border-radius:8px;box-shadow:0 0 0 1px color-mix(in srgb,var(--city-attention,#d29922) 35%,transparent);pointer-events:none}
+.ccity-wf-item{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px}.ccity-wf-item svg{width:18px;height:18px}
+.ccity-wf-arrow{display:inline-flex;color:var(--_cc-muted)}.ccity-wf-arrow .ccity-oct{width:28px;height:28px;margin:0}
+.ccity-wf h3 .ccity-oct,.ccity-wf h4 .ccity-oct,.ccity-wf-book label .ccity-oct{margin-right:6px;vertical-align:-3px}.ccity .ccity-wf-foot button,.ccity .ccity-wf .ccity-wf-x{display:inline-flex;align-items:center;gap:6px}.ccity-wf-foot button .ccity-oct,.ccity-wf-x .ccity-oct{margin:0;width:16px;height:16px}
+.ccity .ccity-wf .ccity-wf-result{width:60px;height:60px;border-radius:12px;border-color:var(--_cc-accent)}.ccity-wf-result .ccity-wf-item{width:44px;height:44px;border-radius:10px}.ccity-wf-result .ccity-wf-item svg{width:26px;height:26px}
+.ccity-wf-count{position:absolute;right:-6px;bottom:-6px;min-width:18px;padding:0 5px;border-radius:999px;color:var(--_cc-bg);background:var(--_cc-accent);font:700 11px/18px var(--mono,ui-monospace,monospace)}
+.ccity-wf-running .ccity-wf-item{animation:ccity-wf-pulse 1.2s ease-in-out infinite}@keyframes ccity-wf-pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--_cc-accent) 35%,transparent)}}
+@media(prefers-reduced-motion:reduce){.ccity-wf-running .ccity-wf-item{animation:none;outline:2px solid var(--_cc-accent)}}
+.ccity-wf-name{min-height:1.6em;margin:10px auto 0;width:fit-content;max-width:100%;padding:2px 10px;border:1px solid var(--_cc-line);border-radius:999px;background:var(--_cc-bg);font:600 11px var(--mono,ui-monospace,monospace)}.ccity-wf-name:empty{visibility:hidden}
+.ccity-wf-recipe{margin:8px 0 0;line-height:1.45;text-align:center;color:var(--_cc-muted)}.ccity-wf-recipe b{color:var(--_cc-fg)}
+.ccity-wf-over{outline:2px dashed var(--_cc-accent);outline-offset:3px;border-radius:12px}
+.ccity-wf-book{padding:10px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}
+.ccity-wf-prompt{width:100%;resize:vertical;min-height:58px;padding:8px 10px;font:12px/1.45 var(--mono,ui-monospace,monospace);color:var(--_cc-fg);background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px}
+.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}
+.ccity-wf-preview summary{cursor:pointer;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf-md{margin:6px 0 0;padding:10px;max-height:220px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-well);border:1px solid var(--_cc-line);border-radius:8px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
 .ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
@@ -1084,6 +1426,8 @@ const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
+const { createEditor } = require("./editor.js");
+const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 
 const root = globalThis;
 // Resolved while the bundle evaluates, so mascot photos load relative to engine/city.js.
@@ -1115,9 +1459,25 @@ function view(container, input, options = {}) {
   const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
   const list = h("div", { class: "ccity-sr", role: "group", "aria-label": "Buildings" });
   const info = h("div", { class: "ccity-info", role: "status", "aria-live": "polite" });
+  const SVG = "http://www.w3.org/2000/svg";
+  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
+  const octicon = (name, color) => {
+    const svg = doc.createElementNS(SVG, "svg");
+    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
+    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
+    return svg;
+  };
+  // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs).
+  const editing = options.editor !== false;
+  const editor = editing ? createEditor({
+    h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    branch: () => model.branch.label,
+    onChange: e => { sync(model.byId); if (e) options.onWorkflow?.(e, e.workflow); },
+    onClose: () => schedule(),
+  }) : null;
   const map = h("div", { class: "ccity-map" }, canvas, labels,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list);
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -1133,7 +1493,17 @@ function view(container, input, options = {}) {
   let width = 1, height = 1, ratio = 1, theme = null, born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
   let yawStep = 0;
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
-  let motion = null, tickerIndex = 0, tickerAt = 0;
+  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
+  // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
+  world.on("workflow:output", ({ agent, output, target }) => {
+    const at = world.plan;
+    if (!target || reducedMotion() || !at.lots.has(agent) || !at.lots.has(target)) return;
+    try {
+      const path = route(at, agent, target), length = lengthOf(path);
+      if (length > 0) deliveries.push({ path, length, at: clock(), output });
+      if (deliveries.length > 24) deliveries.shift();
+    } catch { /* lots without a road between them skip the animation */ }
+  });
 
   // ----- theme -----
   const paint = doc.createElement("canvas"); paint.width = paint.height = 1;
@@ -1458,6 +1828,13 @@ function view(container, input, options = {}) {
         box(dynSolid, p.x - s, 0.03, p.z - s, p.x + s, 0.03 + s * 1.6, p.z + s, c(T.accent, 1, 0.9), ALWAYS);
       }
     }
+    const now = clock();
+    deliveries = deliveries.filter(d => now - d.at < 1.6);
+    for (const d of deliveries) {
+      const p = pointAt(d.path, d.length, d.length * clamp((now - d.at) / 1.6, 0, 0.999)), s = 0.09, [, , tone] = OUTPUTS[d.output] || [];
+      box(dynSolid, p.x - s, 0.04, p.z - s, p.x + s, 0.04 + s * 2, p.z + s, c(T[tone] || T.agent, 1, 1), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(`out:${d.output}`), p.x, 0.5, p.z, Math.max(0.2, 9 / camera.k), ALWAYS);
+    }
     // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
     npcAt.clear();
     const t = still ? 1 : world.alpha;
@@ -1550,7 +1927,8 @@ function view(container, input, options = {}) {
     }
     drawLabels(b);
     tickTicker(now, still);
-    const growing = !still && [...born.values()].some(t => now - t < 1.6);
+    if (world.version !== seenVersion) sync(model.byId);
+    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
@@ -1636,14 +2014,6 @@ function view(container, input, options = {}) {
 
   // ----- HUD -----
   const swatch = color => h("span", { class: "ccity-dot", style: `background:${color}` });
-  const SVG = "http://www.w3.org/2000/svg";
-  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
-  const octicon = (name, color) => {
-    const svg = doc.createElementNS(SVG, "svg");
-    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
-    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
-    return svg;
-  };
   // The mascot photo in a ring of its role colour (Mona maintainer blue, Ducky contributor green), as in the aw kit.
   const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
   const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
@@ -1675,7 +2045,7 @@ function view(container, input, options = {}) {
       row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
       row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Tower: pull request (scaffold = draft, crane = open, purple roof = merged, rubble = closed)"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
-      row([["agent", T.agent]], "Lab: agentic workflow, with its engine mark"),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
@@ -1685,7 +2055,7 @@ function view(container, input, options = {}) {
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => select(e.id, true));
+        b.addEventListener("click", () => { select(e.id, true); if (e.kind === "agent") editor?.open(e.id); });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -1724,7 +2094,11 @@ function view(container, input, options = {}) {
       if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
       if (e.closes) fields.push(["Closes", model.byId.get(e.closes).label]);
     }
-    if (e.kind === "agent") fields.push(["Engine", ENGINE_NAMES[e.engine]]);
+    if (e.kind === "agent") {
+      fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
+      if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
+      fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
@@ -1814,7 +2188,7 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    if (activate && !moved) { const p = position(e); select(pick(p.x, p.y)); }
+    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (hit?.kind === "agent") { hideTooltip(); editor?.open(hit.id); } else editor?.close(); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
@@ -1828,6 +2202,11 @@ function view(container, input, options = {}) {
   button("+", "Zoom in (+)", () => zoom(1.4));
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
+  if (editor) button("+ Workflow", "Build a new agentic workflow", () => {
+    const id = world.addWorkflow({}, {});
+    sync(model.byId); select(id, true); editor.open(id);
+    options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
+  });
   const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
   fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
   bar.appendChild(ghLink);
@@ -1861,7 +2240,18 @@ function view(container, input, options = {}) {
   }
   on(host, "keydown", e => {
     e.stopPropagation();
-    if (e.key === "Escape") { e.preventDefault(); if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (editor && editor.id && editor.el.contains(e.target)) {
+      // Inside the editor only Escape and Tab are handled, so typing a prompt never drives the camera.
+      if (e.key === "Escape") { e.preventDefault(); editor.close(); }
+      else if (e.key === "Tab") {
+        const all = [...editor.el.querySelectorAll("button,textarea,summary")].filter(el => el.offsetParent !== null);
+        const first = all[0], last = all[all.length - 1];
+        if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (e.key === "Escape") { e.preventDefault(); if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -1881,7 +2271,7 @@ function view(container, input, options = {}) {
     else if (e.key.toLowerCase() === "f") fullscreen(!overlay);
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
-    else if (e.key === "Enter" && selected) focus(selected);
+    else if (e.key === "Enter" && selected) { focus(selected); if (model.byId.get(selected)?.kind === "agent") editor?.open(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
@@ -1922,12 +2312,18 @@ function view(container, input, options = {}) {
       born.set(e.id, previous ? now : now + 0.15 + Math.min(1.4, Math.hypot(lot.x, lot.z) * 0.06));
     }
   }
-  seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
+  seenVersion = world.version; seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
   resize(); Object.assign(camera, fitCamera()); pause(paused);
 
   function update(state) {
     const before = model.byId;
     world.update(state);
+    return sync(before);
+  }
+  // Applies the world's current model: after update(), and whenever the simulation itself edits the city
+  // (workflow safe outputs create issues and pull requests, the editor changes a workflow).
+  function sync(before) {
+    seenVersion = world.version;
     model = world.model; plan = world.plan;
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
@@ -1937,7 +2333,7 @@ function view(container, input, options = {}) {
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;
     if (hovered && !model.byId.has(hovered)) hovered = null;
-    rebuildRoutes(); staticDirty = true; refreshHud(); schedule();
+    rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); schedule();
     return api;
   }
   const api = {
@@ -1948,6 +2344,11 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
+    editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
+    closeEditor: () => editor?.close(),
+    /** The id of the agent whose workflow editor is open, or null. */
+    editing: () => editor?.id ?? null,
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
     open: () => openSelected(),
     locate(id) {
@@ -1971,7 +2372,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },
@@ -1984,6 +2385,273 @@ function view(container, input, options = {}) {
 }
 
 module.exports = { view, ui };
+};
+
+defs["./workflow.js"] = function (module, exports, require) {
+// Agentic workflows: an agent factory runs a workflow of one trigger (WHEN), processing tools (DO) and safe outputs
+// (THEN). This module validates workflow specs, exports them as gh-aw markdown and simulates them inside a world.
+"use strict";
+
+const { fail, isObject, hash } = require("./util.js");
+const { TRIGGERS, TOOLS, OUTPUTS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
+
+const LISTS = Object.freeze({ issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
+const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20;
+const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: Object.freeze([]), outputs: Object.freeze(["add-comment"]), prompt: "" });
+
+const blocks = (value, catalog, where) => {
+  if (value == null) return [];
+  if (!Array.isArray(value)) fail(`${where} must be an array`);
+  const out = [];
+  for (const id of value) {
+    if (!Object.hasOwn(catalog, id)) fail(`${where} has ${JSON.stringify(id)}; expected one of ${Object.keys(catalog).join(", ")}`);
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+};
+
+/**
+ * Validates a workflow spec { on, tools, outputs, prompt } and returns it frozen. on is one trigger, tools and
+ * outputs are lists of catalog ids (duplicates dropped) and prompt is the markdown body. A missing spec is the
+ * default: a manual run that adds a comment.
+ */
+function defineWorkflow(input, where = "workflow") {
+  if (input == null) return DEFAULT;
+  if (!isObject(input)) fail(`${where} must be an object`);
+  const on = input.on ?? DEFAULT.on;
+  if (!Object.hasOwn(TRIGGERS, on)) fail(`${where}.on is ${JSON.stringify(on)}; expected one of ${Object.keys(TRIGGERS).join(", ")}`);
+  if (input.prompt != null && typeof input.prompt !== "string") fail(`${where}.prompt must be text`);
+  return Object.freeze({
+    on,
+    tools: Object.freeze(blocks(input.tools, TOOLS, `${where}.tools`)),
+    outputs: Object.freeze(blocks(input.outputs ?? DEFAULT.outputs, OUTPUTS, `${where}.outputs`)),
+    prompt: (input.prompt ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PROMPT),
+  });
+}
+
+const TRIGGER_YAML = {
+  issues: ["issues:", "  types: [opened]"], pull_request: ["pull_request:", "  types: [opened]"],
+  issue_comment: ["issue_comment:", "  types: [created]"], schedule: ["schedule: daily"],
+  workflow_dispatch: ["workflow_dispatch:"], push: ["push:", "  branches: [{branch}]"],
+};
+
+/** Exports an agent { label | name, engine, workflow } as a gh-aw workflow markdown file. */
+function toMarkdown(agent, branch = "main") {
+  if (!isObject(agent)) fail("toMarkdown: expects an agent");
+  const spec = defineWorkflow(agent.workflow);
+  const name = String(agent.label ?? agent.name ?? "Agentic workflow").replace(/\s+/g, " ").trim() || "Agentic workflow";
+  const engine = ENGINES.includes(agent.engine) ? agent.engine : "copilot";
+  const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch)}`), `engine: ${engine}`];
+  if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
+  if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
+  lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
+  return lines.join("\n");
+}
+
+/** Turns a normalized model back into a repository state that normalize() accepts: the world edits it this way. */
+function toState(model) {
+  const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
+  const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
+    issues: [], pulls: [], runs: [], agents: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+  for (const e of model.entities) {
+    const base = pick(e, ["number", "repo", "url"]);
+    if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
+    else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes"]), ...base });
+    else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+  }
+  for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
+  return out;
+}
+
+/**
+ * The workflow simulation inside a world. Triggers queue runs on agent factories; a run keeps the factory running
+ * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
+ * host: { model, time, update(state), emit(type, detail), on(type, fn) }.
+ */
+function createRunner(host) {
+  const runs = new Map(), overrides = new Map(), createdBy = new Map();
+  // Buildings the simulation owns (workflow-created issues and pull requests, editor-added agents), kept by id
+  // with their latest raw state so a data update that does not mention them carries them over.
+  const owned = new Map();
+  let created = 0, serial = 0, editing = false;
+  const agents = () => host.model.entities.filter(e => e.kind === "agent");
+  const slot = id => { if (!runs.has(id)) runs.set(id, { queue: [], run: null, next: null }); return runs.get(id); };
+
+  function trigger(agent, target, depth = 0, manual = false) {
+    const s = slot(agent.id);
+    if (s.queue.length >= MAX_QUEUE) return false;
+    s.queue.push({ target: target || "", depth, manual });
+    host.emit("workflow:triggered", { id: agent.id, trigger: manual ? "workflow_dispatch" : agent.workflow.on, target: target || "" });
+    return true;
+  }
+  const fire = (on, target, detail = {}) => {
+    for (const a of agents()) {
+      if (a.workflow.on !== on || createdBy.get(target) === a.id || detail.agent === a.id) continue;
+      trigger(a, target, detail.depth ?? 0);
+    }
+  };
+  host.on("entity:added", e => {
+    if (e.kind === "issue") fire("issues", e.id);
+    else if (e.kind === "pull") fire("pull_request", e.id);
+  });
+  host.on("entity:changed", e => { if (e.kind === "pull" && e.changed.includes("state") && host.model.byId.get(e.id)?.state === "merged") fire("push", e.id); });
+  host.on("comment:added", e => { if ((e.depth ?? 0) < MAX_DEPTH) fire("issue_comment", e.target, { agent: e.agent, depth: (e.depth ?? 0) + 1 }); });
+
+  // Edits a copy of the repository state, then pushes it through the world's update so viewers and events follow.
+  function edit(fn) {
+    const state = toState(host.model);
+    fn(state);
+    state.events = state.events.slice(-MAX_EVENTS);
+    for (const [id, o] of owned) {
+      const raw = state[LISTS[o.kind]].find(x => x.id === id);
+      if (raw) o.raw = JSON.parse(JSON.stringify(raw));
+    }
+    editing = true;
+    try { host.update(state); } finally { editing = false; }
+  }
+  const own = (id, kind, state) => owned.set(id, { kind, raw: JSON.parse(JSON.stringify(state[LISTS[kind]].find(x => x.id === id))) });
+  // Adds the simulation's own buildings back into raw state from a data update that left them out.
+  function carry(state) {
+    if (editing || !owned.size || !isObject(state)) return state;
+    const out = { ...state }, ids = new Set();
+    for (const key of Object.values(LISTS)) for (const o of Array.isArray(state[key]) ? state[key] : []) if (isObject(o)) ids.add(String(o.id));
+    const missing = [...owned].filter(([id]) => !ids.has(id));
+    if (!missing.length) return state;
+    for (const [id] of missing) ids.add(id);
+    for (const [, o] of missing) {
+      const raw = { ...o.raw };
+      if (raw.closes && !ids.has(raw.closes)) delete raw.closes;
+      if (raw.for && !ids.has(raw.for) && raw.for !== "branch") delete raw.for;
+      out[LISTS[o.kind]] = [...(Array.isArray(out[LISTS[o.kind]]) ? out[LISTS[o.kind]] : []), raw];
+    }
+    return out;
+  }
+  const uid = (state, prefix) => {
+    const used = new Set([...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...state.people].map(o => o.id));
+    let id;
+    do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
+    return id;
+  };
+  const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
+
+  function apply(state, agent, target, depth) {
+    const a = state.agents.find(o => o.id === agent.id);
+    const issue = state.issues.find(o => o.id === (target || a.for));
+    const any = issue || state.pulls.find(o => o.id === (target || a.for));
+    const results = [];
+    const total = () => state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    for (const out of agent.workflow.outputs) {
+      let to = "";
+      if (out === "create-issue" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        to = uid(state, `${agent.id}-issue`);
+        state.issues.push({ id: to, title: `${agent.label}: report`, state: "open", labels: ["agentic-workflow"] });
+        created++; createdBy.set(to, agent.id); own(to, "issue", state);
+      } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        to = uid(state, `${agent.id}-pr`);
+        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, ...(issue?.state === "open" ? { closes: issue.id } : {}) });
+        created++; createdBy.set(to, agent.id); own(to, "pull", state);
+      } else if (out === "add-comment" && any) {
+        to = any.id;
+        host.emit("comment:added", { agent: agent.id, target: to, depth });
+      } else if (out === "add-labels" && issue) {
+        if (!issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
+        to = issue.id;
+      } else if (out === "close-issue" && issue) {
+        issue.state = "closed"; to = issue.id;
+      }
+      if (!to) continue;
+      results.push({ output: out, target: to });
+      host.emit("workflow:output", { agent: agent.id, output: out, target: to });
+    }
+    say(state, `${agent.label}: ${results.length ? results.map(r => OUTPUTS[r.output][0].toLowerCase()).join(", ") : "finished with no output"}`);
+    return results;
+  }
+
+  function tick() {
+    const now = host.time;
+    for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") runs.delete(id);
+    for (const a of agents()) {
+      const s = slot(a.id);
+      if (a.workflow.on === "schedule") {
+        if (s.next == null) s.next = now + SCHEDULE_EVERY * (0.25 + hash(a.id) * 0.75);
+        if (now >= s.next) { s.next = now + SCHEDULE_EVERY; trigger(a, a.for); }
+      } else s.next = null;
+      if (s.run && now >= s.run.until) {
+        const run = s.run; s.run = null;
+        let results = [];
+        edit(state => {
+          const o = state.agents.find(x => x.id === a.id);
+          if (o) o.status = "success";
+          results = apply(state, a, run.target, run.depth);
+        });
+        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results });
+      } else if (!s.run && s.queue.length) {
+        const job = s.queue.shift(), target = host.model.byId.get(job.target);
+        s.run = { ...job, until: now + 2 + 1.2 * a.workflow.tools.length };
+        edit(state => {
+          const o = state.agents.find(x => x.id === a.id);
+          if (!o) return;
+          o.status = "running";
+          if (target && (target.kind === "issue" || target.kind === "pull")) o.for = target.id;
+          say(state, `${a.label}: started (${job.manual ? "manual run" : TRIGGERS[a.workflow.on][0].toLowerCase()})`);
+        });
+      }
+    }
+  }
+
+  // Specs set from the editor survive later data updates for the same agent id.
+  function withOverrides(model) {
+    if (!overrides.size) return model;
+    let touched = false;
+    const entities = model.entities.map(e => {
+      if (e.kind !== "agent" || !overrides.has(e.id)) return e;
+      touched = true;
+      return { ...e, workflow: overrides.get(e.id) };
+    });
+    if (!touched) return model;
+    return { ...model, entities, byId: new Map([...model.byId].map(([id, e]) => [id, entities.find(x => x.id === id) || e])) };
+  }
+  function set(id, spec) {
+    const agent = host.model.byId.get(String(id));
+    if (agent?.kind !== "agent") fail(`setWorkflow: unknown agent ${id}`);
+    const workflow = defineWorkflow(spec, `agent ${agent.id} workflow`);
+    overrides.set(agent.id, workflow);
+    runs.get(agent.id) && (runs.get(agent.id).next = null);
+    edit(() => {});
+    host.emit("workflow:changed", { id: agent.id });
+    return workflow;
+  }
+  function add(spec, options = {}) {
+    if (!isObject(options)) fail("addWorkflow: options must be an object");
+    const engine = options.engine ?? "copilot";
+    if (!ENGINES.includes(engine)) fail(`addWorkflow: engine is ${JSON.stringify(engine)}; expected one of ${ENGINES.join(", ")}`);
+    const workflow = defineWorkflow(spec);
+    let id = "";
+    edit(state => {
+      if (state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
+      id = uid(state, "workflow");
+      state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
+      overrides.set(id, workflow);
+      own(id, "agent", state);
+    });
+    host.emit("workflow:changed", { id });
+    return id;
+  }
+  function dispatch(id, target) {
+    const agent = host.model.byId.get(String(id));
+    if (agent?.kind !== "agent") fail(`dispatch: unknown agent ${id}`);
+    const t = target == null ? agent.for : host.model.byId.get(String(target))?.id ?? "";
+    return trigger(agent, t, 0, true);
+  }
+  const status = id => {
+    const s = runs.get(String(id));
+    return { running: !!s?.run, queued: s?.queue.length || 0, until: s?.run?.until ?? null, target: s?.run?.target ?? "" };
+  };
+  return { tick, set, add, dispatch, status, withOverrides, carry };
+}
+
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
 };
 
 defs["./world.js"] = function (module, exports, require) {
@@ -1999,6 +2667,7 @@ const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
 const { resolveRef } = require("./refs.js");
+const { createRunner } = require("./workflow.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
@@ -2070,7 +2739,7 @@ function createWorld(state, gameInput) {
   let plan = layout(model, null, game.map || undefined);
   const rng = random(game.seed ?? model.name);
   const listeners = new Map(), npcs = new Map(), runtime = new Map(), errors = [], broken = new Set();
-  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0;
+  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0, version = 0;
 
   const record = entry => { errors.push(Object.freeze({ ...entry, time })); if (errors.length > MAX_ERRORS) errors.shift(); };
   function emit(type, detail = {}) {
@@ -2264,6 +2933,7 @@ function createWorld(state, gameInput) {
     for (const n of npcs.values()) { n.px = n.x; n.pz = n.z; }
     const events = queue; queue = [];
     for (const event of events) dispatch(event);
+    try { workflows.tick(); } catch (err) { record({ system: "workflows", message: messageOf(err) }); }
     game.systems.forEach((system, i) => {
       if (broken.has(i)) return;
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
@@ -2291,10 +2961,10 @@ function createWorld(state, gameInput) {
   // ----- data updates -----
   const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
   function update(next) {
-    next = next?.byId ? next : normalize(next);
+    next = workflows.withOverrides(next?.byId ? next : normalize(workflows.carry(next)));
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
-    model = next; plan = layout(next, plan);
+    model = next; plan = layout(next, plan); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);
       if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
@@ -2322,6 +2992,7 @@ function createWorld(state, gameInput) {
     get game() { return game; },
     get time() { return time; },
     get frame() { return frame; },
+    get version() { return version; },
     get alpha() { return alpha; },
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
@@ -2330,8 +3001,13 @@ function createWorld(state, gameInput) {
     random: () => rng(),
     step() { step(); return world; },
     advance, update, on, emit,
+    dispatch: (id, target) => workflows.dispatch(id, target),
+    setWorkflow: (id, spec) => workflows.set(id, spec),
+    addWorkflow: (spec, options) => workflows.add(spec, options),
+    workflowStatus: id => workflows.status(id),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
+  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on });
   for (const p of model.people) spawn(p);
   return world;
 }

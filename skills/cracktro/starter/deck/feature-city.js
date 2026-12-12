@@ -1,6 +1,6 @@
 // A repository as an isometric city (engine/city.js, city.md): issues are houses, pull requests towers, Actions runs
-// factories, agentic workflows labs and main the town hall. Each step advances one SYNTHETIC story through the same
-// city: Ducky files an issue, a Copilot lab opens a draft fix, its checks fail and a Claude lab investigates, then Mona
+// factories, agentic workflows agent factories and main the town hall. Each step advances one SYNTHETIC story through the same
+// city: Ducky files an issue, a Copilot agent factory opens a draft fix, its checks fail and a Claude agent factory investigates, then Mona
 // merges and the issue closes. city.js loads only when the deck reaches a neighbouring slide or this one, and the WebGL
 // viewer is built on entry and released on leave. It fills the whole window behind the slide (backdrop: true) while
 // the header and step caption float over it. CSS in .ct-city-*.
@@ -101,10 +101,10 @@
       const wait = h("p", { class: "ct-city-wait", role: "status" }, "Building the city…");
       const host = h("div", { class: "ct-city-host" }, wait);
       const beats = [
-        ["Issues are ", h("b", {}, "houses"), ", pull requests ", h("b", {}, "towers"), ", runs ", h("b", {}, "factories"), ", agents ", h("b", {}, "labs"), "."],
+        ["Issues are ", h("b", {}, "houses"), ", pull requests ", h("b", {}, "towers"), ", runs ", h("b", {}, "factories"), ", agents ", h("b", {}, "agent factories"), "."],
         ["Ducky files an issue: ", h("b", {}, "a house goes up"), "."],
-        ["A Copilot lab picks it up and ", h("b", {}, "a draft tower rises"), "."],
-        ["Checks fail: ", h("b", {}, "the factory turns red"), " and a Claude lab investigates."],
+        ["A Copilot agent factory picks it up and ", h("b", {}, "a draft tower rises"), "."],
+        ["Checks fail: ", h("b", {}, "the factory turns red"), " and a Claude agent factory investigates."],
         ["Mona merges: ", h("b", {}, "the tower turns purple"), " and the issue closes."],
       ];
       const note = h("p", { class: "ct-city-note" }, beats.map((beat, i) => h("span", { "data-s": String(i) }, ...beat)));
@@ -160,7 +160,7 @@
         group: "features",
         key: "city",
         notes:
-          "What: A SYNTHETIC repository drawn as an isometric city by engine/city.js: issues are houses, pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are labs marked with their engine, and the default branch is the town hall. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent lab picks it up and opens draft pull-35; CI fails and the Claude CI doctor investigates; Mona approves and merges, the tower turns purple, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building for its details, and press f to show the city's own panels full screen. ⌘/Alt+→ skips to the next slide.",
+          "What: A SYNTHETIC repository drawn as an isometric city by engine/city.js: issues are houses, pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are agent factories marked with their engine, trigger and safe outputs, and the default branch is the town hall. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent factory picks it up and opens draft pull-35; CI fails and the Claude CI doctor investigates; Mona approves and merges, the tower turns purple, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building for its details, and press f to show the city's own panels full screen. ⌘/Alt+→ skips to the next slide.",
         el,
         enter(/** @type {number | undefined} */ dir) {
           active = true;

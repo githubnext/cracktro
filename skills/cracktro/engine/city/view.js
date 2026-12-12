@@ -13,6 +13,8 @@ const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
+const { createEditor } = require("./editor.js");
+const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 
 const root = globalThis;
 // Resolved while the bundle evaluates, so mascot photos load relative to engine/city.js.
@@ -44,9 +46,25 @@ function view(container, input, options = {}) {
   const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
   const list = h("div", { class: "ccity-sr", role: "group", "aria-label": "Buildings" });
   const info = h("div", { class: "ccity-info", role: "status", "aria-live": "polite" });
+  const SVG = "http://www.w3.org/2000/svg";
+  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
+  const octicon = (name, color) => {
+    const svg = doc.createElementNS(SVG, "svg");
+    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
+    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
+    return svg;
+  };
+  // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs).
+  const editing = options.editor !== false;
+  const editor = editing ? createEditor({
+    h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    branch: () => model.branch.label,
+    onChange: e => { sync(model.byId); if (e) options.onWorkflow?.(e, e.workflow); },
+    onClose: () => schedule(),
+  }) : null;
   const map = h("div", { class: "ccity-map" }, canvas, labels,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list);
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -62,7 +80,17 @@ function view(container, input, options = {}) {
   let width = 1, height = 1, ratio = 1, theme = null, born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
   let yawStep = 0;
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
-  let motion = null, tickerIndex = 0, tickerAt = 0;
+  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
+  // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
+  world.on("workflow:output", ({ agent, output, target }) => {
+    const at = world.plan;
+    if (!target || reducedMotion() || !at.lots.has(agent) || !at.lots.has(target)) return;
+    try {
+      const path = route(at, agent, target), length = lengthOf(path);
+      if (length > 0) deliveries.push({ path, length, at: clock(), output });
+      if (deliveries.length > 24) deliveries.shift();
+    } catch { /* lots without a road between them skip the animation */ }
+  });
 
   // ----- theme -----
   const paint = doc.createElement("canvas"); paint.width = paint.height = 1;
@@ -387,6 +415,13 @@ function view(container, input, options = {}) {
         box(dynSolid, p.x - s, 0.03, p.z - s, p.x + s, 0.03 + s * 1.6, p.z + s, c(T.accent, 1, 0.9), ALWAYS);
       }
     }
+    const now = clock();
+    deliveries = deliveries.filter(d => now - d.at < 1.6);
+    for (const d of deliveries) {
+      const p = pointAt(d.path, d.length, d.length * clamp((now - d.at) / 1.6, 0, 0.999)), s = 0.09, [, , tone] = OUTPUTS[d.output] || [];
+      box(dynSolid, p.x - s, 0.04, p.z - s, p.x + s, 0.04 + s * 2, p.z + s, c(T[tone] || T.agent, 1, 1), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(`out:${d.output}`), p.x, 0.5, p.z, Math.max(0.2, 9 / camera.k), ALWAYS);
+    }
     // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
     npcAt.clear();
     const t = still ? 1 : world.alpha;
@@ -479,7 +514,8 @@ function view(container, input, options = {}) {
     }
     drawLabels(b);
     tickTicker(now, still);
-    const growing = !still && [...born.values()].some(t => now - t < 1.6);
+    if (world.version !== seenVersion) sync(model.byId);
+    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
@@ -565,14 +601,6 @@ function view(container, input, options = {}) {
 
   // ----- HUD -----
   const swatch = color => h("span", { class: "ccity-dot", style: `background:${color}` });
-  const SVG = "http://www.w3.org/2000/svg";
-  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
-  const octicon = (name, color) => {
-    const svg = doc.createElementNS(SVG, "svg");
-    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
-    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
-    return svg;
-  };
   // The mascot photo in a ring of its role colour (Mona maintainer blue, Ducky contributor green), as in the aw kit.
   const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
   const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
@@ -604,7 +632,7 @@ function view(container, input, options = {}) {
       row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
       row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Tower: pull request (scaffold = draft, crane = open, purple roof = merged, rubble = closed)"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
-      row([["agent", T.agent]], "Lab: agentic workflow, with its engine mark"),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
       row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
@@ -614,7 +642,7 @@ function view(container, input, options = {}) {
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => select(e.id, true));
+        b.addEventListener("click", () => { select(e.id, true); if (e.kind === "agent") editor?.open(e.id); });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -653,7 +681,11 @@ function view(container, input, options = {}) {
       if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
       if (e.closes) fields.push(["Closes", model.byId.get(e.closes).label]);
     }
-    if (e.kind === "agent") fields.push(["Engine", ENGINE_NAMES[e.engine]]);
+    if (e.kind === "agent") {
+      fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
+      if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
+      fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
@@ -743,7 +775,7 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    if (activate && !moved) { const p = position(e); select(pick(p.x, p.y)); }
+    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (hit?.kind === "agent") { hideTooltip(); editor?.open(hit.id); } else editor?.close(); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
@@ -757,6 +789,11 @@ function view(container, input, options = {}) {
   button("+", "Zoom in (+)", () => zoom(1.4));
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
+  if (editor) button("+ Workflow", "Build a new agentic workflow", () => {
+    const id = world.addWorkflow({}, {});
+    sync(model.byId); select(id, true); editor.open(id);
+    options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
+  });
   const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
   fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
   bar.appendChild(ghLink);
@@ -790,7 +827,18 @@ function view(container, input, options = {}) {
   }
   on(host, "keydown", e => {
     e.stopPropagation();
-    if (e.key === "Escape") { e.preventDefault(); if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (editor && editor.id && editor.el.contains(e.target)) {
+      // Inside the editor only Escape and Tab are handled, so typing a prompt never drives the camera.
+      if (e.key === "Escape") { e.preventDefault(); editor.close(); }
+      else if (e.key === "Tab") {
+        const all = [...editor.el.querySelectorAll("button,textarea,summary")].filter(el => el.offsetParent !== null);
+        const first = all[0], last = all[all.length - 1];
+        if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (e.key === "Escape") { e.preventDefault(); if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -810,7 +858,7 @@ function view(container, input, options = {}) {
     else if (e.key.toLowerCase() === "f") fullscreen(!overlay);
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
-    else if (e.key === "Enter" && selected) focus(selected);
+    else if (e.key === "Enter" && selected) { focus(selected); if (model.byId.get(selected)?.kind === "agent") editor?.open(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
@@ -851,12 +899,18 @@ function view(container, input, options = {}) {
       born.set(e.id, previous ? now : now + 0.15 + Math.min(1.4, Math.hypot(lot.x, lot.z) * 0.06));
     }
   }
-  seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
+  seenVersion = world.version; seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
   resize(); Object.assign(camera, fitCamera()); pause(paused);
 
   function update(state) {
     const before = model.byId;
     world.update(state);
+    return sync(before);
+  }
+  // Applies the world's current model: after update(), and whenever the simulation itself edits the city
+  // (workflow safe outputs create issues and pull requests, the editor changes a workflow).
+  function sync(before) {
+    seenVersion = world.version;
     model = world.model; plan = world.plan;
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
@@ -866,7 +920,7 @@ function view(container, input, options = {}) {
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;
     if (hovered && !model.byId.has(hovered)) hovered = null;
-    rebuildRoutes(); staticDirty = true; refreshHud(); schedule();
+    rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); schedule();
     return api;
   }
   const api = {
@@ -877,6 +931,11 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
+    editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
+    closeEditor: () => editor?.close(),
+    /** The id of the agent whose workflow editor is open, or null. */
+    editing: () => editor?.id ?? null,
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
     open: () => openSelected(),
     locate(id) {
@@ -900,7 +959,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },
