@@ -3241,6 +3241,7 @@ defs["./net/room.js"] = function (module, exports, require) {
 
 const { Code, CityError, frame, parseFrame, toStatus } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
+const roomTransport = require("./transport.js");
 
 const MAX_FRAMES = 64, MAX_BODY = 15 * 1024, WATCH = `/${SERVICE}/Watch`;
 const encoder = new TextEncoder();
@@ -3300,9 +3301,9 @@ function hostRoom(target, options = {}) {
 function roomEndpoint(options = {}) {
   const doFetch = options.fetch ?? globalThis.fetch, channel = options.channel ?? "city";
   if (typeof doFetch !== "function" || !options.url || !options.token) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: roomEndpoint needs url, token and fetch");
-  const base = String(options.url).replace(/\/+$/, ""), auth = { authorization: `Bearer ${options.token}` };
+  const base = String(options.url).replace(/\/+$/, "");
   const listeners = new Set(), abort = new AbortController();
-  let queue = [], open = false, sending = false, closed = false;
+  let queue = [], open = false, sending = false, closed = false, send, openingRetries = 3;
   const emit = d => { for (const fn of [...listeners]) fn(d); };
   const fail = message => {
     if (closed) return;
@@ -3324,21 +3325,29 @@ function roomEndpoint(options = {}) {
           if (typeof id === "number") emit(frame({ k: "end", id, s: { code: Code.INVALID_ARGUMENT, message: "CracktroCity: request too large for the room pipe" } }));
           continue;
         }
-        const res = await doFetch(`${base}/api/send`, { method: "POST", headers: { ...auth, "content-type": "application/json" },
-          body: JSON.stringify({ ch: channel, data: queue.slice(0, n) }), signal: abort.signal });
+        const res = await send("send", JSON.stringify({ ch: channel, data: queue.slice(0, n) }));
+        // The presenter may still be reopening its stream to claim this channel.
+        if (res.status === 409 && openingRetries > 0) {
+          openingRetries--;
+          await new Promise(r => setTimeout(r, 100));
+          continue;
+        }
         if (res.status === 429) {
           await new Promise(r => setTimeout(r, 1000 * Math.min(5, Number(res.headers.get("retry-after")) || 1)));
           continue;
         }
         if (!res.ok) return fail(`room pipe send failed (${res.status})`);
+        openingRetries = 0;
         queue.splice(0, n);
       }
     } catch (err) { fail(`room pipe send failed (${err?.message || err})`); } finally { sending = false; }
   }
 
   (async () => {
-    const res = await doFetch(`${base}/api/events?pipe=${encodeURIComponent(channel)}`, { headers: { ...auth, accept: "text/event-stream" }, signal: abort.signal });
+    const res = await roomTransport(`${base}/api/events?pipe=${encodeURIComponent(channel)}`, options.token, abort.signal,
+      doFetch, options.fetch ? null : globalThis.WebSocket);
     if (!res.ok || !res.body) return fail(`room pipe stream refused (${res.status})`);
+    send = res.post;
     const reader = res.body.getReader(), decoder = new TextDecoder();
     let buffer = "", type = "message", data = [];
     for (;;) {
@@ -4001,6 +4010,134 @@ function diffOps(rows, data) {
 }
 
 module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, splitRows, dataOf, applyOps, overlay, diffOps, mergePatch, same, clone };
+};
+
+defs["./net/transport.js"] = function (module, exports, require) {
+"use strict";
+
+// Also served as a standalone module to the presenter and included in the phone script.
+// Keep the event bytes identical across transports; never replay an unacknowledged write.
+async function roomTransport(url, token, signal, request = globalThis.fetch, Socket = globalThis.WebSocket) {
+  const target = new URL(url, globalThis.location?.href);
+  const headers = { authorization: `Bearer ${token}` };
+  const options = { headers, signal, cache: "no-store", credentials: "omit" };
+  const encode = new TextEncoder();
+  const post = (op, body) => request(new URL(op, target).href, { ...options, method: "POST",
+    headers: { ...headers, "content-type": "application/json" }, body });
+  const timeout = 4000;
+  signal.throwIfAborted();
+  if (Socket && /^https?:$/.test(target.protocol)) {
+    const connection = await new Promise(resolve => {
+      const address = new URL(target);
+      address.protocol = target.protocol === "https:" ? "wss:" : "ws:";
+      let ws;
+      try { ws = new Socket(address.href); } catch { return resolve(null); }
+      let stream, ready = false, ended = false, seq = 0;
+      const pending = new Map();
+      const body = new ReadableStream({ start(c) { stream = c; } });
+      function stop() {
+        if (ended) return;
+        ended = true;
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
+        ws.close();
+        stream.close();
+        for (const { reject } of pending.values()) reject(new Error("Room socket closed"));
+        pending.clear();
+        resolve(null);
+      }
+      let timer = setTimeout(stop, timeout);
+      signal.addEventListener("abort", stop, { once: true });
+      ws.onopen = () => { if (!ended) ws.send(token); };
+      ws.onclose = ws.onerror = stop;
+      ws.onmessage = ({ data }) => {
+        if (ended) return;
+        if (typeof data !== "string") return stop();
+        if (data.startsWith("{")) {
+          let reply;
+          try { reply = JSON.parse(data); } catch { return stop(); }
+          if (!Number.isInteger(reply?.status) || reply.status < 200 || reply.status > 599) return stop();
+          const { id, status, result, retry } = reply;
+          const response = new Response(JSON.stringify(result), { status, headers: retry ? { "Retry-After": retry } : {} });
+          if (!ready) { resolve(response); return stop(); }
+          pending.get(id)?.resolve(response);
+          pending.delete(id);
+          return;
+        }
+        if (!ready && !data.startsWith("retry:")) return stop();
+        clearTimeout(timer);
+        timer = setTimeout(stop, 45000);
+        stream.enqueue(encode.encode(data));
+        if (ready) return;
+        ready = true;
+        resolve({ ok: true, status: 200, body, post(op, text) {
+          return new Promise((resolve, reject) => {
+            if (ended || ws.readyState !== 1) return reject(new Error("Room socket closed"));
+            const id = ++seq;
+            ws.send(`${id} ${op}\n${text}`);
+            pending.set(id, { resolve, reject });
+          });
+        } });
+      };
+    });
+    if (connection) return connection;
+    signal.throwIfAborted();
+  }
+
+  // A buffering proxy can return SSE headers without ever delivering the first event.
+  const sse = new AbortController();
+  const abort = () => sse.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, timeout);
+  try {
+    const response = await request(target.href, { ...options, headers: { ...headers, accept: "text/event-stream" }, signal: sse.signal });
+    if (!response.ok && ![405, 406, 500, 501, 502, 504].includes(response.status)) return response;
+    const type = response.headers.get("content-type");
+    if (response.ok && response.body && (!type || type.startsWith("text/event-stream"))) {
+      const reader = response.body.getReader();
+      const first = await reader.read();
+      if (!first.done) {
+        const body = new ReadableStream({
+          start(c) { c.enqueue(first.value); },
+          async pull(c) {
+            const next = await reader.read();
+            if (next.done) c.close();
+            else c.enqueue(next.value);
+          },
+        });
+        return { ok: true, status: 200, body, post };
+      }
+    }
+  } catch (error) {
+    if (signal.aborted) throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+  sse.abort();
+  signal.removeEventListener("abort", abort);
+  signal.throwIfAborted();
+  let key = "new";
+  const poll = () => request(target.href, { ...options, headers: { ...headers, "X-Room-Poll": key } });
+  const first = await poll();
+  if (!first.ok) return first;
+  key = first.headers.get("X-Room-Poll");
+  if (!key) throw new Error("Room long polling unavailable");
+  signal.addEventListener("abort", () => {
+    request(target.href, { ...options, signal: undefined, headers: { ...headers, "X-Room-Poll": key, "X-Room-Close": "1" } })
+      .catch(() => { /* disconnected subscriptions expire on the server */ });
+  }, { once: true });
+  const body = new ReadableStream({
+    async start(c) { c.enqueue(encode.encode(await first.text())); },
+    async pull(c) {
+      const response = await poll();
+      if (!response.ok) throw new Error(`Room poll failed (${response.status})`);
+      c.enqueue(encode.encode(await response.text()));
+    },
+  });
+  return { ok: true, status: 200, body, post };
+}
+
+module.exports = roomTransport;
 };
 
 defs["./net/worker.js"] = function (module, exports, require) {

@@ -6,6 +6,7 @@
 
 const { Code, CityError, frame, parseFrame, toStatus } = require("./rpc.js");
 const { SERVICE } = require("./server.js");
+const roomTransport = require("./transport.js");
 
 const MAX_FRAMES = 64, MAX_BODY = 15 * 1024, WATCH = `/${SERVICE}/Watch`;
 const encoder = new TextEncoder();
@@ -65,9 +66,9 @@ function hostRoom(target, options = {}) {
 function roomEndpoint(options = {}) {
   const doFetch = options.fetch ?? globalThis.fetch, channel = options.channel ?? "city";
   if (typeof doFetch !== "function" || !options.url || !options.token) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: roomEndpoint needs url, token and fetch");
-  const base = String(options.url).replace(/\/+$/, ""), auth = { authorization: `Bearer ${options.token}` };
+  const base = String(options.url).replace(/\/+$/, "");
   const listeners = new Set(), abort = new AbortController();
-  let queue = [], open = false, sending = false, closed = false;
+  let queue = [], open = false, sending = false, closed = false, send, openingRetries = 3;
   const emit = d => { for (const fn of [...listeners]) fn(d); };
   const fail = message => {
     if (closed) return;
@@ -89,21 +90,29 @@ function roomEndpoint(options = {}) {
           if (typeof id === "number") emit(frame({ k: "end", id, s: { code: Code.INVALID_ARGUMENT, message: "CracktroCity: request too large for the room pipe" } }));
           continue;
         }
-        const res = await doFetch(`${base}/api/send`, { method: "POST", headers: { ...auth, "content-type": "application/json" },
-          body: JSON.stringify({ ch: channel, data: queue.slice(0, n) }), signal: abort.signal });
+        const res = await send("send", JSON.stringify({ ch: channel, data: queue.slice(0, n) }));
+        // The presenter may still be reopening its stream to claim this channel.
+        if (res.status === 409 && openingRetries > 0) {
+          openingRetries--;
+          await new Promise(r => setTimeout(r, 100));
+          continue;
+        }
         if (res.status === 429) {
           await new Promise(r => setTimeout(r, 1000 * Math.min(5, Number(res.headers.get("retry-after")) || 1)));
           continue;
         }
         if (!res.ok) return fail(`room pipe send failed (${res.status})`);
+        openingRetries = 0;
         queue.splice(0, n);
       }
     } catch (err) { fail(`room pipe send failed (${err?.message || err})`); } finally { sending = false; }
   }
 
   (async () => {
-    const res = await doFetch(`${base}/api/events?pipe=${encodeURIComponent(channel)}`, { headers: { ...auth, accept: "text/event-stream" }, signal: abort.signal });
+    const res = await roomTransport(`${base}/api/events?pipe=${encodeURIComponent(channel)}`, options.token, abort.signal,
+      doFetch, options.fetch ? null : globalThis.WebSocket);
     if (!res.ok || !res.body) return fail(`room pipe stream refused (${res.status})`);
+    send = res.post;
     const reader = res.body.getReader(), decoder = new TextDecoder();
     let buffer = "", type = "message", data = [];
     for (;;) {
