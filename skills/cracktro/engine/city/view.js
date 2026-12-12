@@ -892,7 +892,7 @@ function view(container, input, options = {}) {
     if (e.kind === "pull" && e.health != null) s += `, health ${e.health}`;
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
-    if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}${e.farm ? ", farm" : ""}`;
     if (e.kind === "agent" && e.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) s += `, memory ${e.memory} of ${MAX_MEMORY}`;
     if (e.kind === "memory") s += `, ${e.files.length} file${e.files.length === 1 ? "" : "s"}${e.agents.length ? `, written by ${e.agents.length} workflow${e.agents.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "queue") s += `, ${e.count} items`;
@@ -986,6 +986,7 @@ function view(container, input, options = {}) {
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      row([["clock", T.run], ["agent", T.agent]], "Farm: a daily agentic workflow that creates issues or pull requests"),
       row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
       ...(model.entities.some(e => e.kind === "queue") ? [row([["stack", T.warn]], "Crate stack: work queue, one crate per waiting item up to six")] : []),
       ...(!live && (permit || agentTable) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
@@ -1123,7 +1124,8 @@ function view(container, input, options = {}) {
     if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
     // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
     const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
-    tooltip.replaceChildren(h("p", {}, e.lab ? "Copilot cloud \u00B7 R&D facility" : `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
+    const building = e.kind === "pull" ? architectureOf(e).label : e.farm ? "farm" : BUILDINGS[e.kind];
+    tooltip.replaceChildren(h("p", {}, e.lab ? "Copilot cloud \u00B7 R&D facility" : `${KIND_NAMES[e.kind]} \u00B7 ${building}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
       fieldList(fields),
       h("small", { class: "ccity-tip-gh" }, `${MOD}-click for details${gh ? ` \u00B7 ${selected === e.id ? "O" : "Select then O"} \u2197 ${short(where, 48)}` : ""}`));
     tooltip.hidden = false;

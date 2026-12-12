@@ -432,7 +432,7 @@ function createRunner(host) {
       if (e.kind !== "agent" || !overrides.has(e.id)) return e;
       touched = true;
       const workflow = overrides.get(e.id);
-      return { ...e, workflow, engine: workflow.engine ?? e.engine };
+      return { ...e, workflow, engine: workflow.engine ?? e.engine, farm: isFarm(workflow, e.lab) };
     });
     if (!touched) return model;
     return { ...model, entities, byId: new Map([...model.byId].map(([id, e]) => [id, entities.find(x => x.id === id) || e])) };
@@ -726,4 +726,8 @@ function createRunner(host) {
     setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS, MEMORY_BRANCH_NAME };
+function isFarm(workflow, lab) {
+  return lab !== true && workflow.on === "schedule" && workflow.outputs.some(out => out === "create-issue" || out === "create-pull-request");
+}
+
+module.exports = { defineWorkflow, isFarm, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS, MEMORY_BRANCH_NAME };

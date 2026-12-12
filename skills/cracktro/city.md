@@ -4,7 +4,7 @@
 WebGL "sim city": issues are zoned plots (planned work, nothing built yet: the
 issue Octicon laid out on the ground, with survey stakes while open and cones
 and a site trailer once assigned), pull requests are distinctive architectural
-constructions, Actions runs are factories, and agentic workflows are agent factories.
+constructions, Actions runs are factories, and agentic workflows are farms or agent factories.
 The default branch is metadata, not a building.
 Mona (maintainer) and Ducky (contributor) walk between the lots they work on.
 Human and agent hand-offs glide along the roads as packets.
@@ -253,7 +253,7 @@ appear with their own GitHub avatars, never people imported from a repository.
 
 ## Agentic workflows
 
-Every agent is an agent factory that runs one agentic workflow. Its optional
+Each agent runs one agentic workflow. Its optional
 `workflow` describes that workflow; the default is a manual run that adds a
 comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 
@@ -274,7 +274,12 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 | `imports` | gh-aw `imports:`, up to 8 workflow paths such as `shared/mcp/tavily.md` |
 | `memoryBranch` | gh-aw `tools: repo-memory: branch-name:`, such as `memory/triage`; `""` is `memory/default` |
 
-The factory's 3D model shows the workflow. The intake on its side carries the
+City draws a **farm** when `on: "schedule"` (daily) has `create-issue` or
+`create-pull-request` among its safe outputs. A red barn, grain silo and crop
+rows replace the factory hall and clock tower. Editing the trigger or outputs
+changes the building automatically without changing how the agent runs.
+
+The building's 3D model shows the workflow. The intake or silo carries the
 trigger's Octicon, one roof unit stands for each tool, and one loading dock
 per safe output carries that output's Octicon. Each simulated output leaves
 the factory with its own agent NPC, wearing the engine mark and carrying a
