@@ -4,6 +4,7 @@
 const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
+const { defineActions } = require("./actions.js");
 const { constructionHeight } = require("./architecture.js");
 const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
@@ -123,7 +124,7 @@ function normalize(input) {
   list("runs").forEach((o, i) => {
     const id = idOf(o, `runs[${i}]`), where = `run ${id}`;
     add({ id, kind: "run", label: text(o.name, `${where} name`) || id, state: oneOf(o.status ?? "queued", STATES.run, `${where} status`),
-      for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), ...github(o, where) });
+      for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), workflow: defineActions(o.workflow, `${where} workflow`), ...github(o, where) });
   });
   list("agents").forEach((o, i) => {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
