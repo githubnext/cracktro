@@ -228,7 +228,12 @@ function view(container, input, options = {}) {
   const map = h("div", { class: "ccity-map" }, cover, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
     h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
-  const chat = live?.tasks ? taskDialog(h, live, id => { if (model.byId.has(id)) select(id, true); }) : null;
+  const chat = live?.tasks ? taskDialog(h, live, (id, source) => {
+    if (source && active && !paused && !reducedMotion() && gl && world.deliverSession(source, id)) {
+      sync();
+      select(source, true);
+    } else if (model.byId.has(id)) select(id, true);
+  }) : null;
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info, details, ...(chat ? [chat.el] : []));
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -629,8 +634,9 @@ function view(container, input, options = {}) {
         if (memory) {
           box(dynSolid, x - 0.13, h - 0.08, z - 0.1, x + 0.13, h + 0.08, z + 0.1, c(mix(T.info, T.idle, 0.45), 1, 0.25), ALWAYS);
           flat(dynSolid, x - 0.09, z + 0.06, x + 0.09, z + 0.1, h + 0.082, c(T.info, 1, 1), ALWAYS);
-        } else box(dynSolid, x - 0.13, h - 0.13, z - 0.13, x + 0.13, h + 0.13, z + 0.13, c(T[OUTPUTS[output][2]], 1, 1), ALWAYS);
-        addSprite(b, ATLAS_SLOTS.indexOf(`${memory ? "do" : "out"}:${output}`), x, h + Math.max(0.29, 12 / camera.k), z, Math.max(0.22, 10 / camera.k), ALWAYS);
+        } else box(dynSolid, x - 0.13, h - 0.13, z - 0.13, x + 0.13, h + 0.13, z + 0.13, c(output === "session" ? T.agent : T[OUTPUTS[output][2]], 1, 1), ALWAYS);
+        const badge = output === "session" ? "copilot" : `${memory ? "do" : "out"}:${output}`;
+        addSprite(b, ATLAS_SLOTS.indexOf(badge), x, h + Math.max(0.29, 12 / camera.k), z, Math.max(0.22, 10 / camera.k), ALWAYS);
       }
       npcAt.set(n.id, { x, y, z });
     }
@@ -1116,6 +1122,7 @@ function view(container, input, options = {}) {
     return fields;
   }
   const fieldList = fields => h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  const canStartSession = e => chat && (e?.kind === "issue" || e?.kind === "pull");
   // A repo-memory branch's content pane: each file, the first open, its text as written (never parsed or run).
   function memoryFiles(e) {
     if (!e.files.length) return h("p", { class: "ccity-memory-empty" }, "No files yet: a successful run of a workflow using this branch commits one.");
@@ -1143,6 +1150,17 @@ function view(container, input, options = {}) {
       fieldList(itemFields(e)),
       ...(e.commentMemory ? [h("h3", {}, "Comment memory"), h("pre", {}, e.commentMemory)] : []),
       ...(e.kind === "memory" ? [memoryFiles(e)] : []));
+    if (canStartSession(e)) {
+      const start = h("button", { type: "button", class: "ccity-session" }, "New session");
+      start.addEventListener("click", () => {
+        const lot = nearestLot(plan.lots.get(e.id));
+        if (!lot) { status.textContent = "No empty lot available."; return; }
+        details.close();
+        closePick(false);
+        chat.open(lot, null, e);
+      });
+      details.append(start);
+    }
     details.showModal();
     details.scrollTop = 0;
   }
@@ -1332,12 +1350,12 @@ function view(container, input, options = {}) {
     if (sameLot(lot, hoverLot)) return;
     hoverLot = lot; schedule();
   }
-  /** The free lot nearest the centre of the view, for keyboard building. */
-  function nearestLot() {
+  /** Build near the source item, or the centre of the view for keyboard building. */
+  function nearestLot(origin = camera) {
     let best = null;
     const { minBx, maxBx, minBz, maxBz } = plan.bounds;
     for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) for (let slot = 0; slot < 4; slot++) {
-      const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5, d = Math.hypot(x - camera.x, z - camera.z);
+      const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5, d = Math.hypot(x - origin.x, z - origin.z);
       if (best && d >= best.d) continue;
       const lot = lotAt(plan, x, z);
       if (lot && kindsHere(lot).length) best = { d, lot };
@@ -1463,6 +1481,7 @@ function view(container, input, options = {}) {
     // A data center has nothing to edit: clicking it opens its content pane.
     if (e?.kind === "memory") { closePick(false); showDetails(e); return true; }
     if (chat && e?.lab) { closePick(false); editor?.close(); return chat.open(null, e.id); }
+    if (canStartSession(e)) { closePick(false); editor?.close(); showDetails(e); return true; }
     const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable || e?.kind === "queue" && queueTable;
     if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
     if (crafted) { permit?.close(false); return editor.open(e.id); }
@@ -1696,10 +1715,18 @@ function view(container, input, options = {}) {
   }
   // Redraws after the world's model changed: on update(), or when a client replica merges server state.
   function sync() {
+    if (destroyed || (world.model === model && seenVersion === world.version)) return api;
     seenVersion = world.version;
-    if (world.model === model || destroyed) return api;
     const before = model.byId;
     model = world.model; plan = world.plan;
+    if (chat) {
+      const pending = new Set(world.npcs.filter(n => n.carrying?.output === "session").map(n => n.target));
+      if (pending.size) {
+        const byId = new Map(model.byId);
+        for (const id of pending) byId.delete(id);
+        model = { ...model, byId, entities: model.entities.filter(e => !pending.has(e.id)) };
+      }
+    }
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
       const old = before.get(e.id);
@@ -1766,7 +1793,7 @@ function view(container, input, options = {}) {
      */
     newIssue: ref => fileAbout(ref ?? null),
     /** Opens the issue permit to edit an issue (an id or GitHub reference); returns false for other buildings or replicas. */
-    editIssue: ref => { const e = resolveRef(model, ref); return e?.kind === "issue" && edit(e); },
+    editIssue: ref => { const e = resolveRef(model, ref); return editingIssues && e?.kind === "issue" && edit(e); },
     /** The id of the issue the permit is editing, or null. */
     editingIssue: () => permit?.editing ?? null,
     /** Closes the build menu and the issue permit. */

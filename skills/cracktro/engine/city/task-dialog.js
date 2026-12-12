@@ -17,7 +17,7 @@ function taskDialog(h, live, selected) {
   const el = h("dialog", { class: "ccity-details ccity-chat", "aria-label": "Copilot cloud task" },
     h("div", { class: "ccity-details-bar" }, "R&D / Copilot cloud", status, close),
     h("h2", {}, live.repo), log, form);
-  let id, lot, timer, generation = 0, busy, last;
+  let id, lot, source, timer, generation = 0, busy, last;
 
   function render() {
     const lab = live.tasks.find(t => t.id === id);
@@ -69,7 +69,8 @@ function taskDialog(h, live, selected) {
       if (out.number) { el.close(); selected(`pull-${out.number}`); return; }
       id = out.id;
       prompt.value = "";
-      selected(id);
+      if (type === "start" && source) el.close();
+      selected(id, type === "start" ? source : null);
     } catch (e) {
       if (n === generation) error.textContent = e.message;
     }
@@ -86,9 +87,11 @@ function taskDialog(h, live, selected) {
     generation++; clearTimeout(timer);
     log.replaceChildren(); last = prompt.value = "";
   });
-  return { el, open(at, existing) {
+  return { el, open(at, existing, item) {
     lot = at; id = existing; busy = false;
-    error.textContent = prompt.value = last = "";
+    source = item?.id;
+    error.textContent = last = "";
+    prompt.value = item ? `Work on ${item.kind === "issue" ? "issue" : "pull request"} ${item.repo || live.repo}#${item.number}.` : "";
     log.replaceChildren(); render(); el.showModal();
     const n = ++generation;
     if (id) read(n);

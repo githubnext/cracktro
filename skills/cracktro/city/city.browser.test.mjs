@@ -549,6 +549,59 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       steps: ["checkout", "setup-node", "install", "test", "lint"], needInv: ["need:build"], yaml: true, dispatched: true, status: actions.status, closed: true });
     assert.match(actions.status, /Dispatched|Queued/);
 
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+    const session = await evaluate(`(async () => {
+      const box = document.createElement("div"); box.style.cssText = "width:800px;height:600px"; document.body.append(box);
+      const data = { name: "octo/live", issues: [{ id: "i", number: 7, title: "Fix it" }],
+        pulls: [{ id: "p", number: 9, title: "Review it" }] };
+      let refresh;
+      const starts = [];
+      const live = { mode: "read", repo: data.name, data, version: 1, tasks: [], act() {}, start() {}, stop() {},
+        on(fn) { refresh = fn; return () => {}; },
+        async task(action) {
+          if (action.type === "conversation") return { messages: [] };
+          starts.push(action);
+          live.lots = { lab: action.lot };
+          live.tasks.push({ id: "lab", label: "Queued" });
+          live.data = { ...data, agents: [{ id: "lab", name: "R&D", engine: "copilot", lab: true }] };
+          live.version++; refresh();
+          return { id: "lab" };
+        } };
+      const v = CracktroCity.view(box, null, { live, sound: false });
+      const chat = box.querySelector(".ccity-chat"), prompt = chat.querySelector("textarea");
+      const open = id => {
+        box.querySelector('.ccity-sr [data-id="' + id + '"]').click();
+        box.querySelector("dialog[open] .ccity-session").click();
+        return prompt.value;
+      };
+      const issue = open("i");
+      chat.close();
+      const pull = open("p"), before = starts.length;
+      prompt.value += " Check CI.";
+      chat.querySelector("button[type=submit]").click();
+      await frames2();
+      const courier = v.world.npcs.find(n => n.carrying?.output === "session");
+      const during = { from: courier?.carrying.agent, to: courier?.target, visible: v.model.byId.has("lab"),
+        reserved: v.layout.lots.has("lab"), chat: chat.open };
+      live.version++; refresh();
+      during.afterPoll = v.model.byId.has("lab");
+      for (let i = 0; i < 60; i++) v.world.step();
+      await frames2();
+      const lab = v.model.byId.get("lab")?.lab;
+      v.destroy(); box.remove();
+      return { issue, pull, before, starts, during, lab };
+    })()`);
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    assert.equal(session.issue, "Work on issue octo/live#7.");
+    assert.equal(session.pull, "Work on pull request octo/live#9.");
+    assert.equal(session.before, 0);
+    assert.equal(session.starts.length, 1);
+    assert.equal(session.starts[0].type, "start");
+    assert.equal(session.starts[0].prompt, `${session.pull} Check CI.`);
+    assert.ok(Number.isInteger(session.starts[0].lot.slot));
+    assert.deepEqual(session.during, { from: "p", to: "lab", visible: false, reserved: true, chat: false, afterPoll: false });
+    assert.equal(session.lab, true);
+
     // For real: a live city opens both crafting tables read only, as the city's view of each workflow with a link to the real one.
     const readOnly = await evaluate(`(() => {
       const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:800px;height:600px"; document.body.append(box);
