@@ -1097,29 +1097,34 @@
      * Game state of the repository cities on a slide. With an address, seeks it first (so city(<slide>@2) reads the
      * game after step 2) and waits for the city to mount; with a live city id, reads that city as it is; with nothing,
      * lists every live city. query is a CracktroCity.query() object ({ what: "npcs" }, { what: "entity", ref: "#12" }, …).
-     * @param {string} [target] @param {any} [query]
+     * @param {string} [target] @param {any} [query] @param {any} [advance] Optional City time travel increment before querying.
      */
-    const city = async (target, query) => {
+    const city = async (target, query, advance) => {
       const C = root.CracktroCity;
+      const read = (/** @type {string | null} */ id) => {
+        // Seeking can load the city engine for the first time.
+        const engine = root.CracktroCity;
+        if (advance != null) engine.advanceTime(id, advance);
+        return engine.query(id, query ?? { what: "state" });
+      };
       const none = "this page has no repository city; load engine/city.js and open a city slide";
       if (target == null || target === "") {
         if (typeof C?.diagnostics !== "function") return { cities: [], hint: none };
-        return query ? C.query(query.city ?? null, query) : C.diagnostics();
+        return query || advance != null ? read(query?.city ?? null) : C.diagnostics();
       }
       const a = parseAddress(target);
       if (typeof C?.diagnostics === "function" && !deck.slides.some((/** @type {any} */ s) => s.id === a.slide) && C.diagnostics().cities.some((/** @type {any} */ c) => c.id === a.slide))
-        return query ? C.query(a.slide, query) : C.query(a.slide, { what: "state" });
+        return read(a.slide);
       await seek(target);
       const at = here();
       /** @type {any[]} */
       let found = [];
       for (const until = Date.now() + 5000; Date.now() < until; await new Promise(r => setTimeout(r, 50))) if ((found = citiesOn(at.index)).length) break;
       if (!found.length) return { address: at.address, cities: [], hint: typeof C?.diagnostics === "function" ? `no live city on slide ${at.slide}` : none };
-      if (!query) return { address: at.address, cities: found };
-      const id = query.city ?? found[0].id;
+      if (!query && advance == null) return { address: at.address, cities: found };
+      const id = query?.city ?? found[0].id;
       if (!found.some(c => c.id === id)) throw new Error(`No city ${id} on slide ${at.slide}; cities: ${found.map(c => c.id).join(", ")}`);
-      // Seeking can load the city engine for the first time.
-      return { address: at.address, ...root.CracktroCity.query(id, query) };
+      return { address: at.address, ...read(id) };
     };
     const api = {
       version: 1,

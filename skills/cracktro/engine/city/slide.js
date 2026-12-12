@@ -77,7 +77,7 @@ function slide(options) {
   };
   for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, play, { capture: true, passive: true });
   const mount = (data, client, lots) => {
-    viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
+    viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, replay: undefined, screen: false, label: options.title,
       lots, onEditor: open => { crafting(open); options.onEditor?.(open); } });
     if (options.screen) viewer.fullscreen(true);
     startPlayers();

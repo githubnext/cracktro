@@ -43,6 +43,8 @@ Options:
   --strict           exit 1 on warnings too
   --axe <file>       inject axe-core from a local file for full accessibility rules at settled positions
   --out <file>       shoot or city screenshot output (default: <address>.png)
+  --wall <seconds>   city: freeze at mount, then advance wall time before the query (0-3600)
+  --game <seconds>   city: advance simulation even if paused, instead of --wall (0-3600)
   --pretty           indent JSON
   --timeout <ms>     page load and settle timeout (default 15000)
   --help             show help
@@ -60,6 +62,7 @@ export function parseCLI(args) {
       help: { type: "boolean" }, filter: { type: "string" }, limit: { type: "string", default: "40" }, all: { type: "boolean" },
       samples: { type: "string", default: "1" }, errors: { type: "boolean" }, strict: { type: "boolean" }, axe: { type: "string" },
       out: { type: "string" }, pretty: { type: "boolean" }, timeout: { type: "string", default: "15000" },
+      wall: { type: "string" }, game: { type: "string" },
     },
   });
   if (values.help) return { help: true };
@@ -75,7 +78,18 @@ export function parseCLI(args) {
   if (values.filter) new RegExp(values.filter, "i");
   if (command === "city") cityQuery(rest, limit);
   url.searchParams.set("diagnose", "");
+  let advance;
+  if (values.wall != null || values.game != null) {
+    if (command !== "city" || !rest[1] || (values.wall != null && values.game != null))
+      throw new Error("Use either --wall or --game with city <address> <query>.");
+    const raw = values.wall ?? values.game, seconds = Number(raw);
+    if (!raw.trim() || !Number.isFinite(seconds) || seconds < 0 || seconds > 3600)
+      throw new Error("City seconds must be between 0 and 3600.");
+    advance = values.wall != null ? { wall: seconds } : { game: seconds };
+    url.searchParams.set("cityTime", "");
+  }
   return {
+    advance,
     url: url.href.replace(/diagnose=(?=&|#|$)/, "diagnose"), command, args: rest, filter: values.filter, limit, all: !!values.all, samples,
     errorsOnly: !!values.errors, strict: !!values.strict, axe: values.axe && resolve(values.axe), out: values.out && resolve(values.out), pretty: !!values.pretty, timeout,
   };
@@ -172,7 +186,7 @@ export async function run(o, { chromium } = {}) {
       }
       case "city": {
         const { target, query } = cityQuery(o.args, o.limit);
-        output = await call("city", target, query);
+        output = await call("city", target, query, o.advance);
         if (query?.what === "screenshot") {
           const { dataUrl, ...metadata } = output;
           const prefix = "data:image/png;base64,";
