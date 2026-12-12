@@ -64,6 +64,18 @@ test("clients predict their own transactions and converge on the server state", 
   } finally { close(); }
 });
 
+test("clients mirror the server's AI Credits economy", async () => {
+  const { server, clients: [a], sync, close } = await setup({ clients: ["a"] });
+  try {
+    assert.deepEqual(a.economy(), server.world.economy());
+    server.world.dispatch("a1");
+    for (let i = 0; i < 200; i++) server.step();
+    await sync();
+    assert.ok(server.world.economy().wallet < server.world.economy().budget, "the run cost AIC");
+    assert.deepEqual(a.economy(), server.world.economy());
+  } finally { close(); }
+});
+
 test("concurrent merges both survive, and the server wins conflicts", async () => {
   const { server, clients: [a, b], sync, close } = await setup();
   try {

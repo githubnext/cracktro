@@ -12,12 +12,13 @@ const BUILTIN = require("./scripts.js");
 const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
 const { createRunner } = require("./workflow.js");
+const { defineEconomy, createEconomy } = require("./economy.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
 const games = new WeakSet();
-const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map"];
-const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map"];
+const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map", "economy"];
+const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map", "economy"];
 
 function scriptOf(name, value) {
   if (typeof value === "function") return Object.freeze({ name, run: value, on: Object.freeze({}) });
@@ -60,9 +61,10 @@ function compileGame(def = {}) {
   const systems = def.systems ?? [];
   if (!Array.isArray(systems) || !systems.every(s => typeof s === "function")) fail("game.systems must be an array of functions (world, dt)");
   const map = def.map == null ? null : defineMap(def.map);
+  const economy = defineEconomy(def.economy);
   // Read-only views: a game handed to a deck must not be a way to slip a script in after validation.
   const game = Object.freeze({
-    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, systems: Object.freeze([...systems]),
+    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, economy, systems: Object.freeze([...systems]),
     scripts: Object.freeze({ get: name => scripts.get(name), has: name => scripts.has(name), names: () => [...scripts.keys()] }),
     cast: Object.freeze({ get: id => cast.get(id), has: id => cast.has(id) }),
   });
@@ -93,8 +95,9 @@ function registerGame(id, definition) {
 
 /**
  * Validates a game: a game id (see CracktroCity.games: a built-in game or one registered by a game file), or data
- * options { game, seed, step, speed, cast, defaultScript, map } where game is the id (default "town"), cast maps
- * person ids to script names and defaultScript names the script everyone else runs. Options are data only: scripts
+ * options { game, seed, step, speed, cast, defaultScript, map, economy } where game is the id (default "town"), cast
+ * maps person ids to script names, defaultScript names the script everyone else runs and economy sets the AI
+ * Credits budget (see defineEconomy; false turns it off). Options are data only: scripts
  * and systems come from the engine or a game file, never from options. A person runs person.script, else
  * cast[person.id], else defaultScript. Returns a frozen game that createWorld() and view({ game }) accept.
  */
@@ -395,9 +398,12 @@ function createWorld(state, gameInput) {
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
     workflowStatus: id => workflows.status(id),
+    economy: () => workflows.economy(),
     snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
-  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on });
+  // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
+  const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
+  const workflows = createRunner({ get model() { return model; }, get time() { return time; }, update, emit, on, economy });
   for (const p of model.people) spawn(p);
   return world;
 }

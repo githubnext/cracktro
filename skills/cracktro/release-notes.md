@@ -26,6 +26,38 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### City agent factories spend AI Credits and can fail, stall or break
+
+**What broke and who is affected:** City games now run an AI Credits economy
+by default. Agentic workflow runs cost AIC, about 14% of runs fail without
+delivering their safe outputs, and factories stall at their daily cap. When
+the monthly budget runs out, every factory breaks until the next month and
+`world.dispatch` returns `false`. `world.addWorkflow` costs 10 AIC and throws
+when the budget cannot pay it. Agent pull requests and issues are later merged
+or closed by simulated maintainers. This affects decks and tests that pass
+agents to `CracktroCity.slide`, `view`, `createWorld` or `createServer` and
+expect every run to succeed. Search for `workflow:`, `dispatch(` and
+`addWorkflow(`. Workflow specs gain `maxAic` and `maxDailyAic`, which
+`toMarkdown` exports as `max-ai-credits` and `max-daily-ai-credits`.
+
+**How to migrate:** To keep the old free and always-successful runs, turn the
+economy off in the game options:
+
+```js
+// Before
+CracktroCity.slide({ id: "city", data, game: { game: "town", seed: "demo" } });
+// After
+CracktroCity.slide({ id: "city", data, game: { game: "town", seed: "demo", economy: false } });
+```
+
+Otherwise tune it with `economy: { budget, maxAic, maxDailyAic, build }`, and
+handle `dispatch` returning `false` and `addWorkflow` throwing. Code that
+deep-compares `defineWorkflow({})` must add `maxAic: null, maxDailyAic: null`.
+
+**How to verify:** `CracktroCity.createWorld(data, { economy: false }).economy()`
+returns `null`. With the economy on, `world.economy().wallet` drops below
+`budget` after a dispatched run finishes.
+
 ### Simulator models must be files; inline function models are refused
 
 **What broke and who is affected:** `CracktroSim.create` and `CracktroSim.attach`

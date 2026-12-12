@@ -44,6 +44,13 @@ function createEditor(env) {
   const book = h("div", { class: "ccity-wf-book", hidden: true }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt"), prompt);
   const copy = h("button", { type: "button", title: "Copy the gh-aw workflow markdown", "aria-label": "Copy the gh-aw workflow markdown" }, octicon("copy", "currentColor"), "Copy gh-aw");
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
+  // gh-aw cost guardrails in AI Credits: empty means the game default.
+  const cap = (key, text, about) => h("input", { type: "number", min: "1", step: "1", inputmode: "numeric", class: "ccity-wf-cap", "data-key": key, title: about, "aria-label": `${text}: ${about}` });
+  const maxAic = cap("max-ai-credits", "max-ai-credits", "AI Credits one run may spend before it fails");
+  const maxDailyAic = cap("max-daily-ai-credits", "max-daily-ai-credits", "AI Credits a game day of runs may spend before the factory stalls");
+  const caps = h("div", { class: "ccity-wf-caps" }, octicon("credit-card", "currentColor"),
+    h("label", {}, h("span", { class: "ccity-wf-key" }, "max-ai-credits:"), maxAic),
+    h("label", {}, h("span", { class: "ccity-wf-key" }, "max-daily-ai-credits:"), maxDailyAic));
   const markdown = h("pre", { class: "ccity-wf-md" });
   const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, hidden: true },
     h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), close),
@@ -53,6 +60,7 @@ function createEditor(env) {
       name, recipe),
     book,
     h("div", { class: "ccity-wf-table ccity-wf-inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), chest),
+    caps,
     h("div", { class: "ccity-wf-foot" }, copy, status),
     h("details", { class: "ccity-wf-preview" }, h("summary", {}, "gh-aw markdown"), markdown));
 
@@ -148,14 +156,29 @@ function createEditor(env) {
     result.setAttribute("aria-label", `Crafted agent factory: ${sentence} ${s.running ? "Running." : "Run it now."}`);
     book.hidden = !(promptOpen || wf.prompt);
     if (doc.activeElement !== prompt) prompt.value = wf.prompt;
-    status.textContent = note || (s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle");
+    const spend = s.maxDailyAic == null ? "" : ` \u00B7 ${s.today}/${s.maxDailyAic} AIC today`;
+    status.textContent = note || ((s.broken ? "Broken: the monthly AI Credits budget ran out" : s.stalled ? "Stalled: max-daily-ai-credits reached, resumes tomorrow"
+      : s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle") + spend);
+    caps.hidden = s.maxDailyAic == null;
+    for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) {
+      if (doc.activeElement !== input) input.value = wf[key] ?? "";
+      input.placeholder = String(s[key] ?? "");
+    }
     markdown.textContent = toMarkdown(a, env.branch?.() || "main");
     if (focusKey) (el.querySelector(`[data-key="${focusKey}"]`) || (focusKey.startsWith("grid:") ? el.querySelector(`[data-key="inv:${focusKey.slice(5)}"]`) : null))?.focus();
   }
 
   close.addEventListener("click", () => api.close());
   prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
-  result.addEventListener("click", () => { const a = agent(); if (a) { note = world.dispatch(a.id) ? "" : "The run queue is full"; render(); } });
+  result.addEventListener("click", () => {
+    const a = agent();
+    if (a) { note = world.dispatch(a.id) ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full"; render(); }
+  });
+  for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) input.addEventListener("change", () => {
+    const value = input.value.trim() === "" ? null : Number(input.value);
+    if (value != null && !(Number.isFinite(value) && value > 0)) { note = `${input.dataset.key} must be a positive number of AI Credits`; render(); return; }
+    note = ""; edit({ [key]: value });
+  });
   copy.addEventListener("click", () => {
     const text = markdown.textContent, nav = el.ownerDocument.defaultView?.navigator;
     const done = ok => { note = ok ? "Copied the gh-aw markdown" : "Copy failed: open the gh-aw markdown below"; render(); note = ""; };

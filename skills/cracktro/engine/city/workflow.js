@@ -4,10 +4,11 @@
 
 const { fail, isObject, hash } = require("./util.js");
 const { TRIGGERS, TOOLS, OUTPUTS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
+const { guardrail, createEconomy } = require("./economy.js");
 
 const LISTS = Object.freeze({ issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20;
-const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: Object.freeze([]), outputs: Object.freeze(["add-comment"]), prompt: "" });
+const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: Object.freeze([]), outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null });
 
 const blocks = (value, catalog, where) => {
   if (value == null) return [];
@@ -21,9 +22,10 @@ const blocks = (value, catalog, where) => {
 };
 
 /**
- * Validates a workflow spec { on, tools, outputs, prompt } and returns it frozen. on is one trigger, tools and
- * outputs are lists of catalog ids (duplicates dropped) and prompt is the markdown body. A missing spec is the
- * default: a manual run that adds a comment.
+ * Validates a workflow spec { on, tools, outputs, prompt, maxAic, maxDailyAic } and returns it frozen. on is one
+ * trigger, tools and outputs are lists of catalog ids (duplicates dropped) and prompt is the markdown body. maxAic
+ * (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of runs, in AI Credits;
+ * null keeps the game's defaults. A missing spec is the default: a manual run that adds a comment.
  */
 function defineWorkflow(input, where = "workflow") {
   if (input == null) return DEFAULT;
@@ -36,6 +38,8 @@ function defineWorkflow(input, where = "workflow") {
     tools: Object.freeze(blocks(input.tools, TOOLS, `${where}.tools`)),
     outputs: Object.freeze(blocks(input.outputs ?? DEFAULT.outputs, OUTPUTS, `${where}.outputs`)),
     prompt: (input.prompt ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PROMPT),
+    maxAic: guardrail(input.maxAic, `${where}.maxAic`),
+    maxDailyAic: guardrail(input.maxDailyAic, `${where}.maxDailyAic`),
   });
 }
 
@@ -52,6 +56,8 @@ function toMarkdown(agent, branch = "main") {
   const name = String(agent.label ?? agent.name ?? "Agentic workflow").replace(/\s+/g, " ").trim() || "Agentic workflow";
   const engine = ENGINES.includes(agent.engine) ? agent.engine : "copilot";
   const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch)}`), `engine: ${engine}`];
+  if (spec.maxAic != null) lines.push(`max-ai-credits: ${spec.maxAic}`);
+  if (spec.maxDailyAic != null) lines.push(`max-daily-ai-credits: ${spec.maxDailyAic}`);
   if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
   if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
   lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
@@ -77,20 +83,23 @@ function toState(model) {
 /**
  * The workflow simulation inside a world. Triggers queue runs on agent factories; a run keeps the factory running
  * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
- * host: { model, time, update(state), emit(type, detail), on(type, fn) }.
+ * Each run costs AI Credits from the economy (see economy.js): a factory over its daily cap stalls until the next
+ * game day, a run over its per-run cap fails, and an empty monthly budget breaks every factory until the next month.
+ * host: { model, time, update(state), emit(type, detail), on(type, fn), economy }.
  */
 function createRunner(host) {
+  const economy = host.economy || createEconomy(host, null);
   const runs = new Map(), overrides = new Map(), createdBy = new Map();
   // Buildings the simulation owns (workflow-created issues and pull requests, editor-added agents), kept by id
   // with their latest raw state so a data update that does not mention them carries them over.
   const owned = new Map();
-  let created = 0, serial = 0, editing = false;
+  let created = 0, serial = 0, editing = false, broken = false;
   const agents = () => host.model.entities.filter(e => e.kind === "agent");
   const slot = id => { if (!runs.has(id)) runs.set(id, { queue: [], run: null, next: null }); return runs.get(id); };
 
   function trigger(agent, target, depth = 0, manual = false) {
     const s = slot(agent.id);
-    if (s.queue.length >= MAX_QUEUE) return false;
+    if (s.queue.length >= MAX_QUEUE || economy.broken) return false;
     s.queue.push({ target: target || "", depth, manual });
     host.emit("workflow:triggered", { id: agent.id, trigger: manual ? "workflow_dispatch" : agent.workflow.on, target: target || "" });
     return true;
@@ -178,9 +187,38 @@ function createRunner(host) {
     return results;
   }
 
+  // The month turned over: the budget is back, so broken factories are idle again.
+  function refill() {
+    const idle = agents().filter(a => a.state === "failure" && !runs.get(a.id)?.run);
+    if (idle.length) edit(state => { for (const a of idle) { const o = state.agents.find(x => x.id === a.id); if (o) o.status = "idle"; } });
+  }
+  // The budget ran out: every factory not mid-run breaks and its queue is dropped.
+  function breakAll() {
+    for (const s of runs.values()) s.queue.length = 0;
+    edit(state => {
+      for (const o of state.agents) if (!runs.get(o.id)?.run) o.status = "failure";
+      say(state, "Out of AI Credits: every agent factory is broken until next month");
+    });
+  }
+  // Adoption decisions that came due: a person merged or closed a workflow's pull request, or closed its issue.
+  function adopt() {
+    const due = economy.due().filter(p => p.output === "create-pull-request" || p.output === "create-issue");
+    if (!due.length) return;
+    edit(state => {
+      for (const p of due) {
+        const pull = p.output === "create-pull-request" && state.pulls.find(o => o.id === p.target && o.state === "open");
+        if (pull) { pull.state = p.adopted ? "merged" : "closed"; say(state, `${pull.title}: ${p.adopted ? `merged (+${p.value} value)` : "closed unmerged"}`); }
+        const issue = p.output === "create-issue" && state.issues.find(o => o.id === p.target && o.state === "open");
+        if (issue) { issue.state = "closed"; say(state, `${issue.title}: ${p.adopted ? `completed (+${p.value} value)` : "closed as not planned"}`); }
+      }
+    });
+  }
+
   function tick() {
     const now = host.time;
-    for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") runs.delete(id);
+    for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") { runs.delete(id); economy.forget(id); }
+    if (economy.clock() && broken) { broken = false; refill(); }
+    adopt();
     for (const a of agents()) {
       const s = slot(a.id);
       if (a.workflow.on === "schedule") {
@@ -189,16 +227,25 @@ function createRunner(host) {
       } else s.next = null;
       if (s.run && now >= s.run.until) {
         const run = s.run; s.run = null;
+        const { aic, failed } = economy.charge(a, run.cost);
         let results = [];
         edit(state => {
           const o = state.agents.find(x => x.id === a.id);
-          if (o) o.status = "success";
-          results = apply(state, a, run.target, run.depth);
+          if (o) o.status = failed ? "failure" : "success";
+          if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
+          else results = apply(state, a, run.target, run.depth);
         });
-        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results });
+        for (const r of results) economy.deliver(a, r.output, r.target);
+        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
+        if (economy.broken && !broken) { broken = true; breakAll(); }
       } else if (!s.run && s.queue.length) {
-        const job = s.queue.shift(), target = host.model.byId.get(job.target);
-        s.run = { ...job, until: now + 2 + 1.2 * a.workflow.tools.length };
+        const gate = economy.check(a, s.queue[0].manual);
+        let next = 0;
+        if (gate === "broken") { s.queue.length = 0; continue; }
+        // A stalled factory still takes manual runs: they skip the event runs waiting for tomorrow.
+        if (gate === "stalled") { next = s.queue.findIndex(j => j.manual); if (next < 0) continue; }
+        const job = s.queue.splice(next, 1)[0], target = host.model.byId.get(job.target);
+        s.run = { ...job, until: now + 2 + 1.2 * a.workflow.tools.length, cost: economy.quote(a, job.manual ? "workflow_dispatch" : a.workflow.on) };
         edit(state => {
           const o = state.agents.find(x => x.id === a.id);
           if (!o) return;
@@ -240,6 +287,7 @@ function createRunner(host) {
     let id = "";
     edit(state => {
       if (state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
+      economy.pay(economy.settings?.build, "addWorkflow: building an agent factory");
       id = uid(state, "workflow");
       state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
       overrides.set(id, workflow);
@@ -256,9 +304,12 @@ function createRunner(host) {
   }
   const status = id => {
     const s = runs.get(String(id));
-    return { running: !!s?.run, queued: s?.queue.length || 0, until: s?.run?.until ?? null, target: s?.run?.target ?? "" };
+    const f = economy.snapshot(host.model.byId.get(String(id))?.kind === "agent" ? [host.model.byId.get(String(id))] : [])?.factories[String(id)];
+    return { running: !!s?.run, queued: s?.queue.length || 0, until: s?.run?.until ?? null, target: s?.run?.target ?? "",
+      stalled: !!f?.stalled, broken: economy.broken, today: f?.today ?? 0, maxDailyAic: f?.maxDailyAic ?? null, maxAic: f?.maxAic ?? null };
   };
-  return { tick, set, add, dispatch, status, withOverrides, carry };
+  const snapshot = () => economy.snapshot(agents());
+  return { tick, set, add, dispatch, status, withOverrides, carry, economy: snapshot };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT };
