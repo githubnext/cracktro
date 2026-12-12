@@ -360,6 +360,62 @@ test("servers and workers take only game ids or data, and load only same-origin 
   scope.port1.close(); scope.port2.close();
 });
 
+test("phone players claim distinct actors, walk freely and use the simulation's PR and Copilot rules", () => {
+  const { hostPlayers } = createRequire(import.meta.url)("../engine/city/net/play.js");
+  const world = C.createWorld(state({ pulls: [{ id: "p1", state: "draft", checks: "success" }] }));
+  const replies = new Map(), events = [];
+  world.on("*", e => events.push(e));
+  let handlers;
+  const room = { pipe(ch, h) {
+    assert.equal(ch, "city-play");
+    handlers = h;
+    return { send(id, frame) { replies.set(id, JSON.parse(frame)); }, close() {} };
+  } };
+  const host = hostPlayers(world, room);
+  const send = (from, op, extra) => {
+    handlers.message(from, JSON.stringify({ op, actor: "m", target: "p1", ...extra }));
+    return replies.get(from);
+  };
+  const run = seconds => { for (let i = 0; i < seconds * 4; i++) world.advance(0.25); };
+  try {
+    assert.equal(send("a", "select").actor, "m");
+    assert.equal(send("b", "select").actor, "");
+    send("b", "ready", { from: "a" });
+    assert.equal(world.resolve("p1").state, "draft");
+    assert.match(send("a", "walk", { x: 1e7, z: 1 }).message, /Outside/);
+    send("a", "walk", { x: 0.25, z: -0.75 });
+    send("a", "comment", { body: "Check this" });
+    run(12);
+    const n = world.npc("m");
+    assert.deepEqual([n.x, n.z, n.walking], [0.25, -0.75, false]);
+    assert.ok(events.some(e => e.type === "comment:added" && e.target === "p1" && e.text === "Check this" && e.by === n.person.label));
+    assert.ok(world.model.events.some(e => e.text.includes("Check this")));
+    send("a", "ready");
+    assert.equal(world.resolve("p1").state, "open");
+    assert.match(send("a", "merge").message, /blocked/);
+    world.approve("p1");
+    send("a", "merge");
+    assert.equal(world.resolve("p1").state, "merged");
+    const issue = world.fileIssue({ title: "Fix CI", assignee: "copilot" });
+    run(0.25);
+    const task = world.npcs.find(n => n.script === "coder");
+    assert.equal(send("b", "select", { actor: task.id }).actor, "");
+    send("a", "steer", { target: task.id, body: "Add tests" });
+    run(40);
+    const pull = world.model.entities.find(e => e.closes === issue);
+    assert.ok(events.some(e => e.type === "agent:steered" && e.text === "Add tests" && e.id === task.id));
+    assert.ok(events.some(e => e.type === "pull:repaired" && e.id === pull.id));
+    assert.match(send("a", "steer", { target: task.id, body: "Too late" }).message, /unavailable/);
+    handlers.leave("a");
+    assert.equal(send("b", "select").actor, "m");
+    handlers.reset();
+    run(2);
+    assert.ok(n.x !== 0.25 || n.z !== -0.75, "patrol resumes");
+    assert.deepEqual(world.errors, []);
+    assert.throws(() => hostPlayers(C.createWorld(state(), {}, { live: true }), room), /local simulation/);
+  } finally { host.close(); }
+});
+
 // A stand-in for CracktroRoom (engine/room.js): the pipe hands frames between hostRoom and per-participant endpoints.
 // endpoint(id) is that participant's newest stream; frames reach only it, as after a phone reconnects.
 function fakeRoom() {

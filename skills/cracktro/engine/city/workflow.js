@@ -2,7 +2,7 @@
 // (THEN). This module validates workflow specs, exports them as gh-aw markdown and simulates them inside a world.
 "use strict";
 
-const { fail, isObject, hash, oneOf } = require("./util.js");
+const { fail, isObject, hash, oneOf, text } = require("./util.js");
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
@@ -12,6 +12,8 @@ const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
+const copilotTask = npc => npc?.person.avatar === "copilot" &&
+  (npc.script === CODER && npc.memory.coding || npc.script === "agent" && npc.person.visits.length > 0);
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
@@ -128,7 +130,7 @@ function toState(model) {
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
  * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
- * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
  * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
  * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
  * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
@@ -212,7 +214,7 @@ function createRunner(host) {
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
   const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
 
-  function apply(state, agent, target, depth) {
+  function apply(state, agent, target, depth, guidance) {
     const a = state.agents.find(o => o.id === agent.id);
     const issue = state.issues.find(o => o.id === (target || a.for));
     const pull = state.pulls.find(o => o.id === (target || a.for));
@@ -229,7 +231,7 @@ function createRunner(host) {
         created++; createdBy.set(to, agent.id); own(to, "issue", state);
       } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-pr`);
-        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+        state.pulls.push({ id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
           ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
         created++; createdBy.set(to, agent.id); own(to, "pull", state);
       } else if (out === "add-comment" && any) {
@@ -308,7 +310,7 @@ function createRunner(host) {
           const o = state.agents.find(x => x.id === a.id);
           if (o) o.status = failed ? "failure" : "success";
           if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
-          else results = apply(state, a, run.target, run.depth);
+          else results = apply(state, a, run.target, run.depth, run.guidance);
         });
         for (const r of results) economy.deliver(a, r.output, r.target);
         host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
@@ -445,6 +447,28 @@ function createRunner(host) {
     if (pull.state !== "draft") return false;
     edit(state => { state.pulls.find(x => x.id === pull.id).state = "open"; say(state, `${by ? `${by} ` : ""}marked ${pull.label} ready for review`); });
     host.emit("pull:ready", { id: pull.id, by });
+    return true;
+  }
+  function comment(id, body, by = "") {
+    const pull = host.model.byId.get(id), line = text(body, "comment", 80);
+    if (!line || pull?.kind !== "pull" || !["open", "draft"].includes(pull.state)) return false;
+    edit(state => say(state, `${by} on ${id}: ${line}`));
+    host.emit("comment:added", { target: id, by, text: line, depth: 0 });
+    return true;
+  }
+  function steer(id, body, by = "") {
+    const task = host.model.byId.get(id), line = text(body, "guidance", 80);
+    if (!line) return false;
+    if (task?.kind === "agent" && task.engine === "copilot" && task.state === "running") {
+      const run = runs.get(id)?.run;
+      if (run) run.guidance = line;
+    } else {
+      const npc = host.npc(id);
+      if (!copilotTask(npc)) return false;
+      npc.memory.guidance = line;
+    }
+    edit(state => say(state, `${by} to ${id}: ${line}`));
+    host.emit("agent:steered", { id, by, text: line });
     return true;
   }
   /** A developer (producer: mona or ducky) starts a new draft floor on a feature. Returns its id, or "". */
@@ -596,9 +620,9 @@ function createRunner(host) {
       return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
     };
     return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
-      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
+      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, comment: no, steer: no, build: none, code: none, leave, summon, SHODDY };
   }
-  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, build, code, leave, summon, SHODDY };
+  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };

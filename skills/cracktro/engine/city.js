@@ -3071,6 +3071,148 @@ function connect(endpoint, options = {}) {
 module.exports = { connect };
 };
 
+defs["./net/play.js"] = function (module, exports, require) {
+// Phone controllers send intentions to the presenter's simulation, never store edits or GitHub requests.
+"use strict";
+
+const { AVATARS } = require("../catalog.js");
+const { doorOf, roadAt } = require("../layout.js");
+const { text } = require("../util.js");
+const { copilotTask } = require("../workflow.js");
+
+const PAGE = 40;
+
+function hostPlayers(world, room) {
+  if (world.live || !world.control) throw new Error("City play needs a local simulation");
+  const players = new Map();
+  let version = -1, targets = [], actors = [];
+  function refresh() {
+    for (const p of players.values()) if (p.claim && !p.claim.active) release(p);
+    const taken = new Set([...players.values()].map(p => p.actor));
+    actors = world.model.people.filter(n => AVATARS.includes(n.avatar)).map(({ id, label, avatar }) => ({
+      id, label: `${avatar}: ${label} (${id})`, taken: taken.has(id),
+    }));
+    targets = [];
+    for (const n of world.npcs) {
+      if (copilotTask(n))
+        targets.push({ id: n.id, task: true, label: `Copilot: ${n.person.visits[0]}` });
+    }
+    for (const e of world.model.entities) {
+      if (e.kind === "agent" && e.engine === "copilot" && e.state === "running")
+        targets.push({ id: e.id, task: true, label: `Copilot: ${e.label}` });
+      if (e.kind === "pull" && ["open", "draft"].includes(e.state))
+        targets.push({ id: e.id, label: `${e.number ? `#${e.number}` : e.id} ${e.label}`, draft: e.state === "draft", ready: e.stack.ready });
+    }
+    for (const t of targets) {
+      const at = world.plan.lots.get(t.id) || world.npc(t.id);
+      if (at) t.point = [at.x, at.z];
+    }
+    version = world.version;
+  }
+  function release(p) {
+    p.claim?.release();
+    p.claim = null;
+    p.actor = "";
+  }
+  function send(from, p, message) {
+    const pages = Math.max(1, Math.ceil(targets.length / PAGE));
+    p.page = Math.min(p.page, pages - 1);
+    const n = world.npc(p.actor);
+    const b = world.plan.bounds;
+    pipe.send(from, JSON.stringify({ actors, actor: p.actor, message, page: p.page, pages,
+      bounds: [roadAt(b.minBx), roadAt(b.minBz), roadAt(b.maxBx + 1), roadAt(b.maxBz + 1)],
+      targets: n ? targets.slice(p.page * PAGE, (p.page + 1) * PAGE) : [],
+      position: n && [n.x, n.z] }));
+  }
+  function broadcast() {
+    refresh();
+    for (const [from, p] of players) send(from, p);
+  }
+  function act(p, cmd) {
+    if (cmd.op === "join") return world.model.people.some(n => AVATARS.includes(n.avatar)) ? "Choose an available actor." : "No playable actors in this city.";
+    if (cmd.op === "select") {
+      if (cmd.actor === "") { release(p); return "Actor released."; }
+      if (cmd.actor === p.actor) return "Already selected.";
+      const claim = world.control(cmd.actor);
+      if (!claim) return "Actor unavailable.";
+      release(p);
+      p.actor = cmd.actor; p.claim = claim;
+      return "You control this actor.";
+    }
+    if (!p.claim?.active || cmd.actor !== p.actor) return "Select your actor first.";
+    const n = world.npc(p.actor), by = n.person.label;
+    if (cmd.op === "page" && Number.isSafeInteger(cmd.page) && cmd.page >= 0) {
+      p.page = cmd.page;
+      return "";
+    }
+    if (cmd.op === "walk") {
+      if (!p.claim.walk(cmd.x, cmd.z)) return "Outside the city.";
+      return n.walking ? "Walking…" : "Arrived.";
+    }
+    const e = world.model.byId.get(cmd.target);
+    if (!e) return "Target unavailable.";
+    if (cmd.op === "visit") {
+      const lot = world.plan.lots.get(e.id), at = lot ? doorOf(lot, n) : world.npc(e.id);
+      return at && p.claim.walk(at.x, at.z) ? `Walking to ${e.label}.` : "Destination unavailable.";
+    }
+    if (cmd.op === "steer" || cmd.op === "comment") {
+      const line = typeof cmd.body === "string" && text(cmd.body, "message", 80);
+      if (!line) return "Enter a message.";
+      const steer = cmd.op === "steer";
+      if (!(steer ? world.steer(e.id, line, by) : world.comment(e.id, line, by))) return "Task or PR no longer active.";
+      p.claim.say(line);
+      return steer ? "Guidance sent to Copilot." : "Comment posted.";
+    }
+    if (e.kind !== "pull") return "Select a pull request.";
+    if (cmd.op === "ready") return world.markReady(e.id, by) ? "Ready for review." : "Not a draft.";
+    if (cmd.op === "merge") return world.merge(e.id, by) ? "Merged." : "Merge blocked: check approval, checks and earlier floors.";
+    return "Unknown action.";
+  }
+  function reset() {
+    for (const p of players.values()) release(p);
+    players.clear();
+  }
+  const pipe = room.pipe("city-play", {
+    message(from, frame) {
+      let cmd;
+      try { cmd = JSON.parse(frame); } catch { cmd = null; }
+      const p = players.get(from) || { actor: "", page: 0 };
+      players.set(from, p);
+      const before = p.actor;
+      let message;
+      try { message = cmd ? act(p, cmd) : "Invalid command."; }
+      catch (err) { message = err.message; }
+      if (before !== p.actor || version !== world.version) {
+        refresh();
+        for (const [id, other] of players) if (id !== from) send(id, other);
+      }
+      send(from, p, message);
+    },
+    leave(from) {
+      const p = players.get(from);
+      players.delete(from);
+      if (p?.claim) { release(p); broadcast(); }
+    },
+    reset,
+    error(err) { reset(); console.error(err); },
+  });
+  const timer = setInterval(() => {
+    if (!players.size) return;
+    if (version !== world.version) return broadcast();
+    for (const [id, p] of players) {
+      const n = p.actor && world.npc(p.actor);
+      if (n?.walking) pipe.send(id, JSON.stringify({ moving: p.actor, position: [n.x, n.z] }));
+    }
+  }, 250);
+  const off = world.on("npc:arrived", e => {
+    for (const [id, p] of players) if (p.actor === e.id && p.claim.active && !world.npc(e.id).walking) send(id, p, "Arrived.");
+  });
+  return { close() { clearInterval(timer); off(); reset(); pipe.close(); } };
+}
+
+module.exports = { hostPlayers };
+};
+
 defs["./net/room.js"] = function (module, exports, require) {
 // Carries city RPC frames over a live room pipe (room.md "Pipe"), the same channel the room server already holds
 // open to every participant. The presenter page hosts the server with hostRoom(); a participant reaches it through
@@ -5828,6 +5970,7 @@ function* coder(npc, api) {
   const mine = () => (e => e?.kind === "issue" && e.state === "open" && e.assignee === npc.person.avatar)(api.get(issueId));
   api.place(HALL);
   if (mine()) {
+    npc.memory.coding = true;
     api.say("On it!");
     yield api.sit(issueId);
     yield 1 + api.random();
@@ -5835,10 +5978,15 @@ function* coder(npc, api) {
     if (pr) {
       api.say("Building...", 3);
       yield 3 + api.random() * 2;
-      if (api.get(pr)?.state === "draft") { api.markReady(pr); api.say("Ready for review"); }
+      npc.memory.coding = false;
+      if (api.get(pr)?.state === "draft") {
+        if (npc.memory.guidance) api.repair(pr);
+        api.markReady(pr); api.say("Ready for review");
+      }
       yield 1.5;
     }
   }
+  npc.memory.coding = false;
   yield api.walkTo(HALL);
   api.leave();
 }
@@ -5873,6 +6021,7 @@ defs["./slide.js"] = function (module, exports, require) {
 
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
+const { hostPlayers } = require("./net/play.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
 const { live: connectLive } = require("./real.js");
 const { publicRepo } = require("./github.js");
@@ -5920,6 +6069,13 @@ function slide(options) {
   // one. The deck's dock lives outside the stage, so its bottom toolbar stays. Visibility keeps the layout, so leaving
   // the slide restores it unmoved.
   let hidden = [], active = false, playing = false, editing = false;
+  let players = null;
+  function startPlayers() {
+    const room = globalThis.CracktroRoom;
+    if (!active || players || options.players === false || options.playlist || liveClient || !viewer?.world.control || viewer.world.live) return;
+    if (["connecting", "live", "offline"].includes(room?.status())) players = hostPlayers(viewer.world, room);
+  }
+  function stopPlayers() { players?.close(); players = null; }
   const conceal = () => {
     for (const [n, v] of hidden) n.style.visibility = v;
     hidden = [];
@@ -5942,6 +6098,7 @@ function slide(options) {
     viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
       lots, onEditor: open => { crafting(open); options.onEditor?.(open); } });
     if (options.screen) viewer.fullscreen(true);
+    startPlayers();
   };
   // playlist: a history playlist (playlist.js), or the URL of its JSON file fetched on the first enter, replayed while
   // the slide is active. options.replay passes play() options (interval, loop, autoplay, onFrame).
@@ -6004,6 +6161,7 @@ function slide(options) {
     win?.addEventListener("pagehide", unload);
   };
   const unpick = () => {
+    stopPlayers();
     turn++;
     win?.removeEventListener("pagehide", unload);
     saver?.stop(); saver?.flush(); saver = null;
@@ -6052,6 +6210,7 @@ function slide(options) {
       active = true;
       const moved = toBackdrop();
       if (viewer) {
+        startPlayers();
         viewer.resume(); if (moved) viewer.fit();
         if (options.screen) viewer.fullscreen(true);
         if (player && options.replay?.autoplay !== false) player.play();
@@ -6060,8 +6219,8 @@ function slide(options) {
       else if (options.playlist != null) load();
       else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { stopPlayers(); saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { stopPlayers(); if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 
@@ -8641,7 +8800,7 @@ defs["./workflow.js"] = function (module, exports, require) {
 // (THEN). This module validates workflow specs, exports them as gh-aw markdown and simulates them inside a world.
 "use strict";
 
-const { fail, isObject, hash, oneOf } = require("./util.js");
+const { fail, isObject, hash, oneOf, text } = require("./util.js");
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
@@ -8651,6 +8810,8 @@ const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" });
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
+const copilotTask = npc => npc?.person.avatar === "copilot" &&
+  (npc.script === CODER && npc.memory.coding || npc.script === "agent" && npc.person.visits.length > 0);
 const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
 const NONE = Object.freeze([]);
 const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
@@ -8767,7 +8928,7 @@ function toState(model) {
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
  * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
- * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * host: { model, plan, time, npc(id), update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
  * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
  * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
  * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
@@ -8851,7 +9012,7 @@ function createRunner(host) {
   const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
   const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
 
-  function apply(state, agent, target, depth) {
+  function apply(state, agent, target, depth, guidance) {
     const a = state.agents.find(o => o.id === agent.id);
     const issue = state.issues.find(o => o.id === (target || a.for));
     const pull = state.pulls.find(o => o.id === (target || a.for));
@@ -8868,7 +9029,7 @@ function createRunner(host) {
         created++; createdBy.set(to, agent.id); own(to, "issue", state);
       } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
         to = uid(state, `${agent.id}-pr`);
-        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+        state.pulls.push({ id: to, title: `${agent.label}: ${guidance || "changes"}`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
           ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
         created++; createdBy.set(to, agent.id); own(to, "pull", state);
       } else if (out === "add-comment" && any) {
@@ -8947,7 +9108,7 @@ function createRunner(host) {
           const o = state.agents.find(x => x.id === a.id);
           if (o) o.status = failed ? "failure" : "success";
           if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
-          else results = apply(state, a, run.target, run.depth);
+          else results = apply(state, a, run.target, run.depth, run.guidance);
         });
         for (const r of results) economy.deliver(a, r.output, r.target);
         host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
@@ -9084,6 +9245,28 @@ function createRunner(host) {
     if (pull.state !== "draft") return false;
     edit(state => { state.pulls.find(x => x.id === pull.id).state = "open"; say(state, `${by ? `${by} ` : ""}marked ${pull.label} ready for review`); });
     host.emit("pull:ready", { id: pull.id, by });
+    return true;
+  }
+  function comment(id, body, by = "") {
+    const pull = host.model.byId.get(id), line = text(body, "comment", 80);
+    if (!line || pull?.kind !== "pull" || !["open", "draft"].includes(pull.state)) return false;
+    edit(state => say(state, `${by} on ${id}: ${line}`));
+    host.emit("comment:added", { target: id, by, text: line, depth: 0 });
+    return true;
+  }
+  function steer(id, body, by = "") {
+    const task = host.model.byId.get(id), line = text(body, "guidance", 80);
+    if (!line) return false;
+    if (task?.kind === "agent" && task.engine === "copilot" && task.state === "running") {
+      const run = runs.get(id)?.run;
+      if (run) run.guidance = line;
+    } else {
+      const npc = host.npc(id);
+      if (!copilotTask(npc)) return false;
+      npc.memory.guidance = line;
+    }
+    edit(state => say(state, `${by} to ${id}: ${line}`));
+    host.emit("agent:steered", { id, by, text: line });
     return true;
   }
   /** A developer (producer: mona or ducky) starts a new draft floor on a feature. Returns its id, or "". */
@@ -9235,12 +9418,12 @@ function createRunner(host) {
       return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
     };
     return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
-      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
+      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, comment: no, steer: no, build: none, code: none, leave, summon, SHODDY };
   }
-  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, build, code, leave, summon, SHODDY };
+  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
 };
 
 defs["./world.js"] = function (module, exports, require) {
@@ -9250,10 +9433,10 @@ defs["./world.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail, text, isObject, random } = require("./util.js");
-const { HALL } = require("./catalog.js");
+const { HALL, AVATARS } = require("./catalog.js");
 const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
-const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
+const { layout, routeBetween, doorOf, pathAt, lengthOf, roadAt } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
 const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
@@ -9568,6 +9751,7 @@ function createWorld(state, gameInput, options = {}) {
       try { fn(event); } catch (err) { record({ event: event.type, message: messageOf(err) }); }
     }
     for (const [id, r] of runtime) {
+      if (r.controlled) continue;
       const n = npcs.get(id), handler = r.script.on[event.type];
       if (handler) guard(n, r, () => handler(n, event, r.api));
       if (!r.waiters.length) continue;
@@ -9602,6 +9786,7 @@ function createWorld(state, gameInput, options = {}) {
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
     });
     for (const [id, r] of runtime) {
+      if (r.controlled) continue;
       const n = npcs.get(id);
       if (r.script.update) guard(n, r, () => r.script.update(n, r.api, dt));
       resume(n, r);
@@ -9645,13 +9830,46 @@ function createWorld(state, gameInput, options = {}) {
       n.person = p;
       if (restart) { despawn(p.id); spawn(p); continue; }
       const r = runtime.get(p.id);
-      if (r.walk && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
+      if (r.walk?.target && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
       if (n.lot && !plan.lots.has(n.lot)) n.lot = null;
       // A seated NPC moves with its tile when the layout changes, and stands up when the tile is gone.
       const seat = n.seated && plan.lots.get(n.seated);
       if (seat) { n.x = n.px = seat.x; n.z = n.pz = seat.z; } else n.seated = null;
     }
     return world;
+  }
+
+  // A claim belongs to this incarnation of the walker, not a future NPC with the same id.
+  function control(id) {
+    const n = npcs.get(id), r = runtime.get(id);
+    if (options.live || !n || !AVATARS.includes(n.person.avatar) || r.controlled) return null;
+    endWalk(n, r, false);
+    const handle = {
+      get active() { return runtime.get(id) === r && r.controlled === handle && AVATARS.includes(n.person.avatar); },
+      walk(x, z) {
+        const b = plan.bounds;
+        if (!handle.active || !Number.isFinite(x) || !Number.isFinite(z) ||
+            x < roadAt(b.minBx) || x > roadAt(b.maxBx + 1) || z < roadAt(b.minBz) || z > roadAt(b.maxBz + 1)) return false;
+        endWalk(n, r, false);
+        n.seated = n.lot = null;
+        const path = [{ x: n.x, z: n.z }];
+        if (x !== n.x) path.push({ x, z: n.z });
+        if (z !== n.z) path.push({ x, z });
+        if (path.length > 1) {
+          r.walk = { path, length: lengthOf(path), d: 0, target: null, job: {} };
+          n.walking = true;
+        }
+        return true;
+      },
+      say: line => { if (handle.active) r.api.say(line); },
+      release() {
+        if (r.controlled !== handle) return;
+        endWalk(n, r, false);
+        r.controlled = null;
+      },
+    };
+    r.controlled = handle;
+    return handle;
   }
 
   const world = {
@@ -9669,7 +9887,7 @@ function createWorld(state, gameInput, options = {}) {
     resolve,
     random: () => rng(),
     step() { step(); return world; },
-    advance, update, on, emit,
+    advance, update, on, emit, control,
     dispatch: (id, target) => workflows.dispatch(id, target),
     setWorkflow: (id, spec) => workflows.set(id, spec),
     addWorkflow: (spec, options) => workflows.add(spec, options),
@@ -9684,6 +9902,8 @@ function createWorld(state, gameInput, options = {}) {
     merge: (id, by) => workflows.merge(id, by),
     upgrade: (id, by) => workflows.upgrade(id, by),
     markReady: (id, by) => workflows.markReady(id, by),
+    comment: (id, body, by) => workflows.comment(id, body, by),
+    steer: (id, body, by) => workflows.steer(id, body, by),
     build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
@@ -9692,7 +9912,7 @@ function createWorld(state, gameInput, options = {}) {
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
-  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
+  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy, npc: world.npc,
     want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
     quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);

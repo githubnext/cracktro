@@ -41,7 +41,7 @@ p { margin: 0; }
 .bar b { color: var(--fg); }
 form { display: flex; flex-direction: column; gap: .75rem; }
 label { display: flex; flex-direction: column; gap: .35rem; color: var(--muted); font-size: .9rem; }
-input {
+input, select {
   font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: .6rem;
   padding: .8rem 1rem; width: 100%;
 }
@@ -81,6 +81,12 @@ button.link { background: none; border: 0; min-height: 0; padding: .25rem 0; col
 .notice { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem 1rem; background: var(--panel); }
 .notice.error { border-color: var(--no); }
 .spacer { flex: 1; }
+.city, .city-controls { display: grid; gap: .65rem; min-width: 0; }
+.city [hidden], .city[hidden] { display: none; }
+.city select { min-width: 0; max-width: 100%; }
+.city canvas { width: 100%; height: 12rem; background: var(--panel); border-radius: .6rem; cursor: crosshair; }
+.city button { min-height: 2.75rem; padding: .6rem; justify-content: center; }
+.city .notice { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
   button { transition: background-color .15s, border-color .15s, color .15s; }
   .row .fill span { transition: width .4s ease-out; }
@@ -267,6 +273,104 @@ function phone() {
       el("div", { class: "fill", "aria-hidden": "true" }, el("span", { style: { width: `${(100 * poll.counts[i]) / total}%` } })))));
   }
 
+  const city = el("section", { class: "city", hidden: true, "aria-label": "City simulation" });
+  const feedback = el("p", { class: "notice", role: "status" });
+  const actor = el("select", { "aria-label": "Actor", on: { change: () => play("select", { actor: actor.value }) } });
+  const target = el("select", { "aria-label": "PR or Copilot task", on: { change: drawCity } });
+  const message = el("input", { maxlength: 80, "aria-label": "Message", placeholder: "Message" });
+  const map = el("canvas", { width: 640, height: 384, tabindex: 0, "aria-label": "Walk: tap the map or use arrow keys" });
+  let game = null;
+  async function play(op, extra = {}) {
+    const cmd = { op, actor: game?.actor, target: target.value, ...extra };
+    try {
+      await api("/api/send", { ch: "city-play", data: [JSON.stringify(cmd)] });
+    } catch (error) {
+      feedback.textContent = error.message;
+      if (game) actor.value = game.actor;
+    }
+  }
+  const action = (label, click) => el("button", { type: "button", on: { click } }, label);
+  const joinCity = action("Play City", () => play("join"));
+  const previous = action("Previous", () => play("page", { page: game.page - 1 }));
+  const next = action("Next", () => play("page", { page: game.page + 1 }));
+  const pages = el("div", { class: "bar" }, previous, next);
+  const ready = action("Ready for review", () => play("ready"));
+  const merge = action("Merge PR", () => play("merge"));
+  const post = action("Post comment", () => play("comment", { body: message.value }));
+  const steer = action("Steer Copilot", () => play("steer", { body: message.value }));
+  const actions = el("div", { class: "city-controls" }, action("Walk there", () => play("visit")), message, post, steer, ready, merge);
+  const controls = el("div", { class: "city-controls" },
+    el("p", { class: "muted" }, "Tap to walk. Blue is you, orange is your target. Watch the big screen as you move."),
+    map, target, pages, actions);
+  city.append(el("h2", {}, "City simulation"), joinCity, actor, feedback, controls);
+  map.addEventListener("click", e => {
+    const [x, z, right, bottom] = game.bounds, rect = map.getBoundingClientRect();
+    play("walk", { x: x + (right - x) * (e.clientX - rect.left) / rect.width, z: z + (bottom - z) * (e.clientY - rect.top) / rect.height });
+  });
+  map.addEventListener("keydown", e => {
+    const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    play("walk", { x: game.position[0] + step[0], z: game.position[1] + step[1] });
+  });
+  function drawCity() {
+    if (!game?.actor) return;
+    const item = game.targets.find(t => t.id === target.value);
+    actions.hidden = !item;
+    ready.hidden = !item?.draft;
+    merge.hidden = !item || item.task || item.draft;
+    merge.disabled = !item?.ready;
+    merge.textContent = item?.ready ? "Merge PR" : "Merge blocked";
+    post.hidden = !!item?.task;
+    steer.hidden = !item?.task;
+    const [x, z, right, bottom] = game.bounds, ctx = map.getContext("2d");
+    ctx.clearRect(0, 0, map.width, map.height);
+    const dot = ([a, b], radius, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc((a - x) * map.width / (right - x), (b - z) * map.height / (bottom - z), radius, 0, 2 * Math.PI);
+      ctx.fill();
+    };
+    for (const t of game.targets) if (t.point) dot(t.point, 7, "#9198a1");
+    if (item?.point) dot(item.point, 15, "#f0883e");
+    dot(game.position, 11, "#4493f8");
+  }
+  function cityEvent(event) {
+    if (event.ch !== "city-play") return;
+    if (event.closed || event.open) {
+      game = null;
+      city.hidden = !event.open;
+      actor.hidden = controls.hidden = true;
+      joinCity.hidden = false;
+      feedback.textContent = "Actions only affect this simulation.";
+      message.value = "";
+      return;
+    }
+    for (const frame of event.data) {
+      const update = JSON.parse(frame);
+      if (update.moving) {
+        if (game?.actor === update.moving) { game.position = update.position; drawCity(); }
+        continue;
+      }
+      const old = target.value;
+      game = update;
+      if (game.message) feedback.textContent = game.message;
+      joinCity.hidden = true;
+      actor.hidden = false;
+      controls.hidden = !game.actor;
+      actor.replaceChildren(el("option", { value: "" }, game.actor ? "Release actor" : "Choose actor"),
+        ...game.actors.map(a => el("option", { value: a.id, disabled: a.taken && a.id !== game.actor }, a.label)));
+      actor.value = game.actor;
+      target.replaceChildren(el("option", { value: "" }, game.targets.length ? "Choose PR or Copilot task" : "No active PRs or tasks"),
+        ...game.targets.map(t => el("option", { value: t.id }, t.label)));
+      if (game.targets.some(t => t.id === old)) target.value = old;
+      pages.hidden = game.pages < 2;
+      previous.disabled = !game.page;
+      next.disabled = game.page + 1 >= game.pages;
+      drawCity();
+    }
+  }
+
   function render() {
     if (!state) return;
     const { you, poll, count } = state;
@@ -296,11 +400,13 @@ function phone() {
       }
     }
     if (notice) body.push(el("p", { class: "notice error", role: "alert" }, notice));
-    app.replaceChildren(head, ...body, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
+    app.replaceChildren(head, ...body, city, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
     tick();
   }
 
   function stop() {
+    city.hidden = true;
+    game = null;
     clearInterval(ticker);
     if (controller) controller.abort();
     controller = null;
@@ -312,7 +418,7 @@ function phone() {
     if (!token) return joinScreen();
     const mine = controller = new AbortController();
     try {
-      const res = await fetch("/api/events", { headers: { Authorization: `Bearer ${token}` }, signal: mine.signal, cache: "no-store", credentials: "omit" });
+      const res = await fetch("/api/events?pipe=city-play", { headers: { Authorization: `Bearer ${token}` }, signal: mine.signal, cache: "no-store", credentials: "omit" });
       if (res.status === 401) return joinScreen(state ? "Your session ended; join again." : undefined);
       if (!res.ok || !res.body) throw new Error(`events ${res.status}`);
       retry = 1000;
@@ -333,6 +439,7 @@ function phone() {
             else if (line.startsWith("data:")) data += line.slice(5).trim();
           }
           if (type === "end") return endScreen("The presenter removed you from the room.");
+          if (type === "pipe" && data) cityEvent(JSON.parse(data));
           if (type === "message" && data) {
             state = JSON.parse(data);
             if (!busy) render();

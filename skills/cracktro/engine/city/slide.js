@@ -3,6 +3,7 @@
 
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
+const { hostPlayers } = require("./net/play.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
 const { live: connectLive } = require("./real.js");
 const { publicRepo } = require("./github.js");
@@ -50,6 +51,13 @@ function slide(options) {
   // one. The deck's dock lives outside the stage, so its bottom toolbar stays. Visibility keeps the layout, so leaving
   // the slide restores it unmoved.
   let hidden = [], active = false, playing = false, editing = false;
+  let players = null;
+  function startPlayers() {
+    const room = globalThis.CracktroRoom;
+    if (!active || players || options.players === false || options.playlist || liveClient || !viewer?.world.control || viewer.world.live) return;
+    if (["connecting", "live", "offline"].includes(room?.status())) players = hostPlayers(viewer.world, room);
+  }
+  function stopPlayers() { players?.close(); players = null; }
   const conceal = () => {
     for (const [n, v] of hidden) n.style.visibility = v;
     hidden = [];
@@ -72,6 +80,7 @@ function slide(options) {
     viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
       lots, onEditor: open => { crafting(open); options.onEditor?.(open); } });
     if (options.screen) viewer.fullscreen(true);
+    startPlayers();
   };
   // playlist: a history playlist (playlist.js), or the URL of its JSON file fetched on the first enter, replayed while
   // the slide is active. options.replay passes play() options (interval, loop, autoplay, onFrame).
@@ -134,6 +143,7 @@ function slide(options) {
     win?.addEventListener("pagehide", unload);
   };
   const unpick = () => {
+    stopPlayers();
     turn++;
     win?.removeEventListener("pagehide", unload);
     saver?.stop(); saver?.flush(); saver = null;
@@ -182,6 +192,7 @@ function slide(options) {
       active = true;
       const moved = toBackdrop();
       if (viewer) {
+        startPlayers();
         viewer.resume(); if (moved) viewer.fit();
         if (options.screen) viewer.fullscreen(true);
         if (player && options.replay?.autoplay !== false) player.play();
@@ -190,8 +201,8 @@ function slide(options) {
       else if (options.playlist != null) load();
       else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { stopPlayers(); saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { stopPlayers(); if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 
