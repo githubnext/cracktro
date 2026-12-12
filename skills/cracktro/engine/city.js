@@ -934,9 +934,9 @@ module.exports = { BUILT_IN, DEFAULT_GAME, gameOf, gameIds, callerFile, add, wit
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
 // defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineEconomy, sampleRun, defineSound, composeBar,
-// cueEvents; createSound plays them through WebAudio) and the networked server and client (createServer, connect,
-// worker, and the room bridge hostRoom and roomEndpoint) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and
-// spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
+// cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
+// and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
+// run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
 "use strict";
 
@@ -954,6 +954,7 @@ const { gameIds } = require("./games.js");
 const { view } = require("./view.js");
 const { defineSound, composeBar, cueEvents, createSound, SCALES, VOICES } = require("./sound.js");
 const { slide } = require("./slide.js");
+const { definePlaylist, play, FORMAT: PLAYLIST } = require("./playlist.js");
 const { Code, CityError, portEndpoint } = require("./net/rpc.js");
 const { createServer, SERVICE, METHODS } = require("./net/server.js");
 const { connect } = require("./net/client.js");
@@ -965,6 +966,7 @@ const api = {
   defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, defineWorkflow, toMarkdown, toState,
   triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
   defineSound, composeBar, cueEvents, createSound, sound: Object.freeze({ scales: Object.keys(SCALES), voices: VOICES, defaults: defineSound() }),
+  definePlaylist, play, playlist: Object.freeze({ format: PLAYLIST }),
   defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
@@ -2954,6 +2956,119 @@ const OCTICONS = {
 module.exports = { OCTICONS };
 };
 
+defs["./playlist.js"] = function (module, exports, require) {
+// History playlists: a repository's past as a start state and timed frames of row ops (net/store.js), replayed into a
+// city viewer or a server. city/history.mjs mines one from Git or GitHub; definePlaylist validates it by replaying
+// every frame, and play() steps a viewer through it on a timer. Playlists are data only: put, merge and delete ops.
+"use strict";
+
+const { fail, text, isObject, clamp } = require("./util.js");
+const { normalize } = require("./model.js");
+const { rowsOf, dataOf, applyOps, overlay, clone } = require("./net/store.js");
+
+const FORMAT = "cracktro-city-playlist", VERSION = 1, MAX_FRAMES = 2000, MAX_FRAME_OPS = 4096;
+const BRAND = Symbol("CracktroCity.playlist");
+
+/**
+ * Validates a playlist { format, version, name, source, start, frames: [{ time, text, ops }] } by replaying it, and
+ * returns a frozen playlist with length (frames) and state(position): the repository state at position 0 (start) to
+ * length (after the last frame), a fresh copy on every call.
+ */
+function definePlaylist(input) {
+  if (input?.[BRAND]) return input;
+  if (!isObject(input)) fail("playlist must be an object");
+  if (input.format !== FORMAT) fail(`playlist format must be "${FORMAT}"`);
+  if (input.version !== VERSION) fail(`playlist version ${JSON.stringify(input.version)} is not supported; expected ${VERSION}`);
+  if (!isObject(input.start)) fail("playlist start must be a repository state");
+  if (!Array.isArray(input.frames)) fail("playlist frames must be an array");
+  if (input.frames.length > MAX_FRAMES) fail(`a playlist holds at most ${MAX_FRAMES} frames`);
+  const states = [];
+  let rows;
+  try { rows = rowsOf(input.start); } catch (e) { fail(`playlist start: ${e.message.replace(/^CracktroCity: /, "")}`); }
+  states.push(JSON.stringify(dataOf(rows)));
+  const frames = input.frames.map((f, i) => {
+    const where = `playlist frames[${i}]`;
+    if (!isObject(f)) fail(`${where} must be an object`);
+    if (!Array.isArray(f.ops)) fail(`${where} ops must be an array`);
+    if (f.ops.length > MAX_FRAME_OPS) fail(`${where} holds more than ${MAX_FRAME_OPS} ops`);
+    f.ops.forEach((op, j) => {
+      if (!isObject(op) || !["put", "merge", "delete"].includes(op.op)) fail(`${where} ops[${j}] must be a put, merge or delete op`);
+      if (op.rev != null) fail(`${where} ops[${j}] must not carry rev`);
+    });
+    const frame = Object.freeze({ time: text(f.time, `${where} time`, 40), text: text(f.text, `${where} text`, 140), ops: clone(f.ops) });
+    try {
+      const { writes } = applyOps(key => (rows.has(key) ? { value: rows.get(key), rev: 0 } : undefined), frame.ops);
+      rows = new Map(overlay(rows, writes));
+      const data = dataOf(rows);
+      normalize(data);
+      states.push(JSON.stringify(data));
+    } catch (e) { fail(`${where}: ${e.message.replace(/^CracktroCity: /, "")}`); }
+    return frame;
+  });
+  const source = isObject(input.source) ? clone(input.source) : {};
+  return Object.freeze({
+    [BRAND]: true, format: FORMAT, version: VERSION, name: text(input.name, "playlist name", 100) || text(input.start.name, "start name", 100),
+    source: Object.freeze(source), frames: Object.freeze(frames), length: frames.length,
+    state: position => JSON.parse(states[clamp(Math.round(Number(position) || 0), 0, frames.length)]),
+  });
+}
+
+/**
+ * Replays a playlist into a viewer (anything with update(state)), one frame every `interval` seconds. Returns a player
+ * { position, length, frame, playing, play(), pause(), seek(position), next(), prev(), cancel() }; position 0 is the
+ * start state and position n the state after frames[n - 1]. onFrame({ position, length, frame }) runs after each step.
+ */
+function play(viewer, playlist, options = {}) {
+  if (typeof viewer?.update !== "function") fail("play needs a viewer with update(state)");
+  const list = definePlaylist(playlist);
+  const interval = options.interval ?? 1.5;
+  if (!(interval >= 0.05 && interval <= 3600)) fail("play interval must be from 0.05 to 3600 seconds");
+  const loop = !!options.loop;
+  let position = clamp(Math.round(Number(options.position) || 0), 0, list.length), timer = null, playing = false, cancelled = false;
+  const frame = () => (position ? list.frames[position - 1] : null);
+  const stop = () => { if (timer) clearTimeout(timer); timer = null; };
+  const show = n => {
+    if (cancelled) return;
+    position = clamp(n, 0, list.length);
+    viewer.update(list.state(position));
+    options.onFrame?.({ position, length: list.length, frame: frame() });
+  };
+  const schedule = () => { stop(); if (playing) timer = setTimeout(tick, interval * 1000); };
+  function tick() {
+    timer = null;
+    if (!playing) return;
+    if (position >= list.length) {
+      if (!loop || !list.length) { playing = false; options.onFrame?.({ position, length: list.length, frame: frame(), done: true }); return; }
+      show(0);
+    } else show(position + 1);
+    schedule();
+  }
+  show(position);
+  const player = {
+    get position() { return position; },
+    get length() { return list.length; },
+    get frame() { return frame(); },
+    get playing() { return playing; },
+    playlist: list,
+    play() {
+      if (cancelled) return player;
+      if (position >= list.length && !loop) show(0);
+      playing = true; schedule();
+      return player;
+    },
+    pause() { playing = false; stop(); return player; },
+    seek(n) { show(Math.round(Number(n) || 0)); schedule(); return player; },
+    next() { return player.seek(position + 1); },
+    prev() { return player.seek(position - 1); },
+    cancel() { playing = false; cancelled = true; stop(); },
+  };
+  if (options.autoplay !== false) player.play();
+  return player;
+}
+
+module.exports = { FORMAT, VERSION, MAX_FRAMES, definePlaylist, play };
+};
+
 defs["./quality.js"] = function (module, exports, require) {
 // Floor health: the quality of a pull request, 0 (crumbling) to 100 (sound). Every floor producer, an agent engine or a
 // developer mascot, draws the health of the floors it builds from its own distribution: a normal around its mean
@@ -3352,6 +3467,17 @@ function architecture(ctx, e, lot, y0, y1, t0) {
   const wall = mix(e.health == null || e.health >= 75 ? T.building : mix(T.building, T.fail, (75 - e.health) / 125), T.info, seed * 0.24);
   const roof = mix(T.roof, T.accent, seed * 0.4), lit = e.state === "merged" && (e.health == null || e.health >= 50);
   const cols = [c(wall), c(lit ? mix(roof, T.done, 0.3) : roof), c(lit ? mix(T.done, T.fg, 0.4) : mix(wall, T.bg, 0.55), 1, lit ? 0.8 : 0)];
+  // Each pane's light comes from a hash of the building and the pane's position, so the same city always looks the
+  // same. On a lit building some panes are dark and the rest are warm, purple, white or blue at different
+  // brightness, so a district of merged buildings does not read as one colour.
+  const dark = mix(wall, T.bg, 0.55);
+  const pane = (...at) => {
+    const key = at.map(n => n.toFixed(3)).join(","), h = hash(`${e.id}:pane:${key}`), dim = hash(`${e.id}:dim:${key}`);
+    if (!lit || h < 0.22) return c(mix(dark, T.bg, dim * 0.35));
+    const tint = h < 0.5 ? T.run : h < 0.7 ? T.done : h < 0.88 ? T.fg : T.info;
+    return c(mix(tint, T.fg, 0.25 + dim * 0.35), 1, 0.4 + dim * 0.6);
+  };
+  const glass = col => e.state !== "draft" && col === cols[2];
   const triangle = [];
   const sink = {
     v(x, y, z, nx, ny, nz, col, born) {
@@ -3367,12 +3493,12 @@ function architecture(ctx, e, lot, y0, y1, t0) {
     },
   };
   PREFABS[architectureOf(e).id](
-    (...args) => box(sink, ...args, t0),
+    (x0, y0, z0, x1, y1, z1, col) => box(sink, x0, y0, z0, x1, y1, z1, glass(col) ? pane(x0, y0, z0) : col, t0),
     (...args) => gable(sink, ...args, t0),
     (...args) => pyramid(sink, ...args, t0),
     ...(e.state === "draft" ? cols.map(() => c(mix(T.line, T.fg, 0.4))) : cols),
     {
-      round: (x, z, r0, r1, a, b, col, n) => frustum(sink, x, z, r0, r1, a, b, col, t0, n),
+      round: (x, z, r0, r1, a, b, col, n) => frustum(sink, x, z, r0, r1, a, b, glass(col) ? pane(x, a, z) : col, t0, n),
       ring(outer, inner, y0, y1, col) {
         frustum(sink, 0, 0, outer, outer, y0, y1, col, t0, 20, false);
         for (let i = 0; i < 20; i++) {
@@ -4015,12 +4141,14 @@ defs["./slide.js"] = function (module, exports, require) {
 
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
+const { definePlaylist, play: replayHistory } = require("./playlist.js");
 
 function slide(options) {
-  if (!options?.id || (options.data == null) === (options.world == null)) fail("slide requires id and either data or world");
+  if (!options?.id || [options.data, options.world, options.playlist].filter(v => v != null).length !== 1) fail("slide requires id and one of data, world or playlist");
+  if (options.playlist != null && typeof options.playlist !== "string" && typeof options.playlist !== "object") fail("slide playlist must be a playlist or the URL of a playlist JSON file");
   const { h } = ui();
   const el = h(options.embed ? "div" : "section", { class: options.embed ? "ccity-embed" : "slide ccity-slide", style: "position:relative;width:100%;height:100%;" });
-  let viewer = null;
+  let viewer = null, player = null, loading = null, failed = null, destroyed = false;
   // backdrop: while the slide is active the city moves to a fixed, window-sized layer just before the deck's stage
   // (above its animated background), so it fills the window behind the slide's own content. The stage and slide let
   // pointer events through to it, and leaving puts it back, so overviews, print and thumbnails keep the in-slide copy.
@@ -4066,21 +4194,49 @@ function slide(options) {
     playing = true; conceal();
   };
   for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, play, { capture: true, passive: true });
+  const mount = data => {
+    viewer = view(el, data, { ...options, playlist: undefined, replay: undefined, screen: false, label: options.title,
+      onEditor: open => { crafting(open); options.onEditor?.(open); } });
+    if (options.screen) viewer.fullscreen(true);
+  };
+  // playlist: a history playlist (playlist.js), or the URL of its JSON file fetched on the first enter, replayed while
+  // the slide is active. options.replay passes play() options (interval, loop, autoplay, onFrame).
+  const replay = list => {
+    mount(list.state(options.replay?.position ?? 0));
+    player = replayHistory(viewer, list, { ...options.replay, autoplay: false });
+    if (options.replay?.autoplay !== false) player.play();
+  };
+  const load = () => {
+    if (typeof options.playlist !== "string") return replay(definePlaylist(options.playlist));
+    loading ||= fetch(new URL(options.playlist, el.ownerDocument.baseURI).href)
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error(`${options.playlist}: HTTP ${res.status}`))))
+      .then(definePlaylist)
+      .then(list => { if (!viewer && !destroyed) { replay(list); if (!active) { player.pause(); viewer.cancel(); } } })
+      .catch(e => {
+        failed = e;
+        el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, `City history unavailable: ${e.message}`));
+      });
+  };
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
+    get player() { return player; },
+    get loading() { return loading; },
+    get error() { return failed; },
     get backdrop() { return !!layer; },
     get playing() { return playing; },
     enter() {
       active = true;
       const moved = toBackdrop();
-      if (viewer) { viewer.resume(); if (moved) viewer.fit(); }
-      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data ?? null, { ...options, screen: false, label: options.title,
-        onEditor: open => { crafting(open); options.onEditor?.(open); } });
-      if (options.screen) viewer.fullscreen(true);
+      if (viewer) {
+        viewer.resume(); if (moved) viewer.fit();
+        if (options.screen) viewer.fullscreen(true);
+        if (player && options.replay?.autoplay !== false) player.play();
+      } else if (options.playlist != null) load();
+      else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { viewer?.destroy(); viewer = null; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 

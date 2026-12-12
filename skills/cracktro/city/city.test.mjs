@@ -139,7 +139,7 @@ test("the PR architecture library gives every identity a stable, bounded constru
   assert.equal(ARCHITECTURES.filter(a => a.group === "landmark").length, 1);
   const ids = Array.from({ length: 120 }, (_, i) => `pr-${i}`);
   assert.deepEqual(new Set(ids.map(id => architectureOf({ id }).id)), new Set(ARCHITECTURES.map(a => a.id)));
-  const signatures = new Set();
+  const signatures = new Set(), glows = new Set(), lights = new Set();
   for (const id of ids) {
     const open = mesh(id, "open"), merged = mesh(id, "merged"), draft = mesh(id, "draft");
     const positions = data => Array.from(data).filter((_, i) => i % STRIDE < 3);
@@ -149,7 +149,12 @@ test("the PR architecture library gives every identity a stable, bounded constru
     assert.equal(architectureOf(open.e), architectureOf(mesh(id, "open", true).e), "same design when stacked");
     mesh(id, "closed");
     signatures.add(JSON.stringify(positions(open.solid)));
+    for (let i = 0; i < merged.solid.length; i += STRIDE) if (merged.solid[i + 10] > 0) {
+      glows.add(merged.solid[i + 10].toFixed(3));
+      lights.add(Array.from(merged.solid.subarray(i + 6, i + 9), v => v.toFixed(3)).join());
+    }
   }
+  assert.ok(glows.size >= 20 && lights.size >= 20, `merged windows vary in light (${glows.size} glows, ${lights.size} colours)`);
   assert.equal(signatures.size, ids.length, "individual proportions and orientations distinguish PRs");
   assert.equal(STRUCTURES.hall, undefined, "the default branch has no building mesh");
   assert.equal(EFFECTS.hall, undefined, "the default branch has no flag or building effects");

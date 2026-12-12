@@ -161,6 +161,34 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       before: ["visible", "visible", "visible"], after: ["hidden", "visible", "visible"], left: ["visible", "visible", "visible"],
     });
 
+    // A history playlist slide mounts the start state on enter, steps through frames while active, pauses on leave,
+    // and a playlist URL that fails to load leaves a status message instead of a city.
+    const replayed = await evaluate(`(async () => {
+      const box = document.createElement("div"); box.style.cssText = "width:400px;height:300px"; document.body.append(box);
+      const start = { name: "octo/city", issues: [{ id: "i1", number: 1, title: "Bug" }] };
+      const frames = [
+        { time: "Mon", text: "Pull request opened", ops: [{ op: "put", key: "pulls/p1", value: { id: "p1", number: 2, title: "Fix", closes: "i1" } }] },
+        { time: "Tue", text: "Merged", ops: [{ op: "merge", key: "pulls/p1", value: { state: "merged" } }, { op: "merge", key: "issues/i1", value: { state: "closed" } }] },
+      ];
+      const seen = [];
+      const s = CracktroCity.slide({ id: "hist", playlist: { format: CracktroCity.playlist.format, version: 1, start, frames }, renderer: "none",
+        replay: { interval: 0.05, onFrame: f => seen.push(f.position) } });
+      box.append(s.el); s.enter();
+      const first = s.viewer.model.entities.filter(e => e.kind === "pull").length;
+      await new Promise(r => setTimeout(r, 400));
+      const end = { position: s.player.position, playing: s.player.playing, merged: s.viewer.model.entities.find(e => e.id === "p1")?.state };
+      s.leave(); s.destroy();
+      const bad = CracktroCity.slide({ id: "bad", playlist: "missing/history.json", renderer: "none" });
+      box.append(bad.el); bad.enter(); await bad.loading;
+      const error = { viewer: bad.viewer, message: bad.el.querySelector(".ccity-error")?.textContent };
+      bad.destroy(); box.remove();
+      return { first, end, seen, error, errors: window.errors };
+    })()`);
+    assert.deepEqual(replayed, {
+      first: 0, end: { position: 2, playing: false, merged: "merged" }, seen: [0, 1, 2, 2],
+      error: { viewer: null, message: "City history unavailable: missing/history.json: HTTP 404" }, errors: [],
+    });
+
     const fallback = await evaluate(`(() => {
       const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
       const v = CracktroCity.view(div, citySim.snapshot(), { renderer: "none" });

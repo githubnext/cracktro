@@ -474,7 +474,7 @@ call `attach(world)` and then `active(true)`.
 ## API
 
 - `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading })`
-  returns `{ el, viewer, backdrop, playing, enter, leave, destroy }`. `data` is an object, or a
+  returns `{ el, viewer, player, backdrop, playing, enter, leave, destroy }`. `data` is an object, or a
   function that is read again on every `enter`. `embed: true` returns a `div`
   to place inside your own slide. Without it, `slide` returns a full `section`.
 - `backdrop: true` runs the city full window, behind the slide's own content,
@@ -536,7 +536,11 @@ call `attach(world)` and then `active(true)`.
   instead of `game` or `map` to draw a replica; the viewer redraws on every
   `model:changed`.
 - `CracktroCity.slide` accepts `game`, `map`, `sound` and `world` as well and passes
-  them to the viewer. Give it either `data` or `world`.
+  them to the viewer. Give it exactly one of `data`, `world` or `playlist` (a
+  [history playlist](#history-playlists), replayed with `replay` options).
+- `CracktroCity.play(viewer, playlist, options)` replays a
+  [history playlist](#history-playlists) and returns a player;
+  `CracktroCity.definePlaylist` validates one.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
   `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`,
   `defineWorkflow`, `toMarkdown`, `toState`, `defineEconomy`, `sampleRun`,
@@ -919,6 +923,98 @@ errors use gRPC status codes (`CracktroCity.Code`). Another transport, such as
 gRPC-Web, can carry the same service. Clients never run scripts; NPC state
 comes only from the server.
 
+## History playlists
+
+A playlist replays a repository's history in the city: issues open and close,
+and pull requests open, merge and close, frame by frame. It is JSON data, never
+code. It holds a start state and timed frames of store ops (`put`, `merge`,
+`delete`, see `net/store.js`):
+
+```json
+{ "format": "cracktro-city-playlist", "version": 1, "name": "octo/city",
+  "source": { "kind": "github", "bucket": "week", "events": 214, "from": "…", "to": "…" },
+  "start": { "name": "octo/city", "issues": [], "pulls": [] },
+  "frames": [{ "time": "Week of 2026-01-05", "text": "3 pull requests merged, 1 issue closed",
+    "ops": [{ "op": "merge", "key": "pulls/pull-12", "value": { "state": "merged" } }] }] }
+```
+
+Each frame's ops apply to the state before it, and every state passes the
+[data](#data) checks. At most 2000 frames, each with at most 4096 ops.
+
+### Mining a playlist
+
+To replay a repository's history:
+
+1. Work from the root of a full clone. A shallow clone has no history (see
+   `git-history-visualization.md`). Keep scratch output under `.cracktro-work/`.
+2. Run the miner. It only reads the repository:
+
+   ```sh
+   node <skill>/city/history.mjs --out <deck>/assets/city/history.json
+   node <skill>/city/history.mjs --source github --since 2026-01-01 --bucket week \
+     --out <deck>/assets/city/history.json
+   ```
+
+3. Read its summary line on stderr (frames, events, bucket and bytes), and
+   open the JSON's `source` to check the window it covers.
+4. Replay it on a slide, and label the window and snapshot date on the slide,
+   as `data-refresh.md` asks of measured data:
+
+   ```js
+   CracktroCity.slide({ id: "history", title: "Six months of octo/city",
+     playlist: "assets/city/history.json", replay: { interval: 1.2, loop: true } });
+   ```
+
+Sources:
+
+- `--source git` (default) works offline from first-parent history. It reads
+  `Merge pull request #N` merges and squash merges whose subject ends in
+  `(#N)`, plus closing keywords (`Fixes #N`) as issues closed. It knows when
+  pull requests merged, not when they opened. With no pull request merges,
+  or with `--commits all`, other commits become buildings too.
+- `--source github` reads the newest `--limit` pull requests and issues each
+  with `gh`. It knows when each opened, merged or closed, and which issues a
+  pull request closes. The token needs read access to the repository.
+
+Frames: `--bucket day`, `week` or `month` makes one frame per period, and
+`event` one per event. The default `auto` splits the events evenly into at
+most `--frames` frames (120). History before `--since`, or beyond `--frames`,
+folds into the start state, and `--until` cuts later history. `--keep` (60)
+caps the buildings standing at once: closed and merged ones leave first,
+oldest first.
+
+People: playlists never carry logins or emails. Copilot becomes the `copilot`
+engine, bots have no author, maintainers become Mona, and everyone else
+becomes Ducky. Maintainers default to whoever merged pull requests (github),
+or pass `--maintainers` logins, names or emails. Mona visits recent merges and
+closes, and Ducky visits new work. The ticker shows the latest events.
+
+The default branch is always green. Merged pull requests show passing checks
+and an approved review, and open ones show pending checks. A playlist replays
+what happened, not CI results.
+
+### Replaying
+
+- `CracktroCity.slide({ id, playlist, replay })` takes a playlist object or
+  the URL of its JSON file, resolved against the document and fetched on the
+  first `enter`. The city starts from `replay.position` (default the start
+  state) and steps while the slide is active; leaving pauses it, and entering
+  again resumes it. `slide.player` is the player, `slide.loading` the fetch
+  promise, and `slide.error` a load error, which the slide shows in place of
+  the city.
+- `CracktroCity.play(viewer, playlist, options)` drives any viewer and returns
+  a player `{ position, length, frame, playing, playlist, play(), pause(),
+  seek(n), next(), prev(), cancel() }`. Position 0 is the start state and
+  position `n` the state after frame `n`. Options are `interval` (seconds per
+  frame, 0.05 to 3600, default 1.5), `loop`, `position`, `autoplay: false`,
+  and `onFrame({ position, length, frame, done })`. Show `frame.time` and
+  `frame.text` as a caption. `play()` at the end restarts from the start.
+- `CracktroCity.definePlaylist(json)` validates a playlist and replays it once.
+  It throws on the first bad frame (`playlist frames[3]: …`). Its result has
+  `frames`, `length` and `state(position)`, which returns a fresh copy.
+- On a [server](#server-and-clients), apply a frame with
+  `client.transact(frame.ops)` instead.
+
 ## Theme
 
 The city reads the deck's tokens: `--ui-bg`, `--ui-fg`, `--ui-hi`,
@@ -960,6 +1056,7 @@ CommonJS with relative `require`s only:
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
+| `playlist.js` | History playlists: validation, replayed states and the timed player |
 | `view.js`, `editor.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), crafting-table workflow editor, slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
 
@@ -968,16 +1065,24 @@ CommonJS with relative `require`s only:
 - `city/examples/`: a simulated repository (`#repo-city`, which opens in full
   screen; `Escape` returns to the slide) and a six-step pull
   request reviewed by Mona, Ducky and the Copilot code reviewer
-  (`#pr-review`). `game.js` is the example [game file](#game-files). Serve it with
+  (`#pr-review`). `#history` replays `history.json`, a
+  [history playlist](#history-playlists) mined from this repository with
+  `--source github`. `game.js` is the example [game file](#game-files). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from
   `skills/cracktro`.
 - `node --test city/city.test.mjs city/engine.test.mjs city/net.test.mjs city/sound.test.mjs`
   runs the data layer, maps, world loop, scripts, server and client
   replication, the room bridge, sound specs, the tune and cues, and bundle
   freshness in Node.
+- `city/history.mjs` is the history miner (see [History playlists](#history-playlists)).
+  `node --test city/history.test.mjs` covers git and GitHub parsing, the
+  compiler, a temporary git repository end to end, playlist validation and
+  the player.
 - `node --test room/room.browser.test.mjs` serves participants from a Web
   Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
   fallback, the GitHub link and `O` key, the `M` sound key and following the
-  deck's sound, a server in a Web Worker driving a viewer through a client, and a game file running in that worker.
+  deck's sound, a server in a Web Worker driving a viewer through a client, a
+  game file running in that worker, and a history playlist slide replaying and
+  reporting a failed load.
