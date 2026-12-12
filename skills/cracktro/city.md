@@ -49,6 +49,9 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
+  dependencies: [{ id, name, version, latest, ecosystem,   // power towers, see "Dependencies and power lines"
+                   severity: "low" | "moderate" | "high" | "critical", number, repo, url, // Dependabot alert
+                   state: "healthy" | "outdated" | "alert" }], // optional, derived when left out
   people: [{ id, avatar: "mona" | "ducky" | engine, label, visits: [entityId, …],
             script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
@@ -96,6 +99,35 @@ the health of the floors it builds from its own seeded normal distribution
 (`CracktroCity.quality`, `{ mean, spread }` per producer; Mona is the most
 careful, `pi` the most erratic). Tune it with the game's `quality` option.
 `summarize` counts `blocked` floors and `features`.
+
+#### Dependencies and power lines
+
+Each dependency is a lattice electrical pylon in the dependency district, south
+of the town hall. Power lines string the towers of each `ecosystem` (`npm`,
+`pip`, `actions`, …) together in `dependencies[]` order. Each span sags between
+the two towers' cross arms, and a lone tower of its ecosystem has none.
+`entity.line` is `{ prev, next }`, the neighbouring tower ids (or `""`).
+The first tower of each ecosystem takes its supply from the package registry
+outside the city. A feeder line on wooden poles runs from it to the nearest
+road, then along the road off the closest edge of the map. Its poles stand at
+the road's edge, clear of every lot.
+
+A tower has one of three states. When `state` is left out it is derived:
+`alert` when a Dependabot alert is given (`severity` or `number`), else
+`outdated` when `latest` differs from `version`, else `healthy`.
+
+- `healthy`: a straight steel tower with taut lines and a steady green beacon.
+- `outdated`: the tower starts to break down. It rusts and leans, one upper
+  arm snaps and droops, its lines sag and its amber beacon flickers.
+- `alert`: a Dependabot alert. The insulators spark and arc, one more per
+  severity step (`low` 1 to `critical` 4), the beacon blinks red, a critical
+  alert leans the tower and its lines glow red.
+
+A Dependabot alert `number` links to `security/dependabot/<number>`, and
+`alert 12` or that URL [resolves](#github-references) to the tower.
+`world.upgrade(id, by)` updates a dependency to its `latest` version,
+clears its alert and repairs its tower. `summarize` counts `dependencies`,
+`outdated` and `alerts`, and the toolbar shows their chips when they are not 0.
 
 ## GitHub references
 
@@ -210,6 +242,10 @@ The world adds:
   emits `pull:reviewed`, `pull:repaired`, `pull:merged`, `pull:ready` or
   `pull:built`. Scripts call the same actions on their NPC API, as that
   person.
+- `upgrade(id, by)`: updates a [dependency](#dependencies-and-power-lines) to
+  its `latest` version and clears its Dependabot alert. It throws on an
+  unknown id, returns `false` when the tower is already healthy and emits
+  `dependency:upgraded`. NPC scripts call `upgrade(ref)` as that person.
 - `code(issue, producer, by)`: a coding agent (producer: an engine id,
   `copilot` by default) opens a draft pull request that closes an open
   issue and returns its id, or `""` when the issue is closed. See
@@ -595,7 +631,7 @@ call `attach(world)` and then `active(true)`.
     opened.
   - `pickVital(key)` opens the picker for a vital sign (`"issues"`, `"pulls"`,
     `"merged"`, `"features"`, `"blocked"`, `"running"`, `"failing"`,
-    `"agents"` or `"people"`) and returns whether it opened (`false` when it
+    `"agents"`, `"dependencies"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
     lists nothing). `closeVital()` closes it and `pickingVital()` returns the
     open key or `null`.
 
@@ -733,6 +769,7 @@ The default legend is:
 | `p` | Pull requests |
 | `r` | Actions runs |
 | `a` | Agentic workflows |
+| `d` | Dependencies |
 | `*` | Park |
 | `~` | Water |
 | `=` | Plaza |
@@ -932,7 +969,7 @@ in Quake and Source:
   `avatar` and `label` instead.
 
 Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
-`runs/<id>`, `agents/<id>`, `people/<id>` or `flows/<from>><to>`):
+`runs/<id>`, `agents/<id>`, `dependencies/<id>`, `people/<id>` or `flows/<from>><to>`):
 
 | Op | Effect |
 | --- | --- |
@@ -1025,7 +1062,7 @@ real. It is single player only: `serve.mjs` refuses `--city-read` or
 
 ```sh
 node <skill>/serve.mjs --city-read              # follow the repository, read only
-node <skill>/serve.mjs --city-write             # also file, edit, run and merge
+node <skill>/serve.mjs --city-write             # also file, edit, run, merge and propose workflow edits
 node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
 ```
 
@@ -1071,14 +1108,15 @@ The mapping follows the [data](#data) model, and logins never reach the page:
   the title shows the mode and the local time of the last poll.
 - Nothing is simulated: workflows never fire and assigned issues summon no
   coding agent. Building on lots is off. People still walk.
-- Clicking an agent factory or an Actions run opens its crafting table read
-  only, in both modes. The table shows the city's view of the workflow, which
-  is the real triggers on a default workflow, not the real file. It says so,
-  and links to the real workflow on GitHub. Its blocks, recipe lines and YAML
-  or gh-aw export (with Copy) still show. It has no Inventory, Recipes or
+- Clicking an agent factory or an Actions run opens its crafting table. With
+  `--city-write` the table edits the real workflow file (see
+  [Editing real workflows](#editing-real-workflows)). With `--city-read` it
+  opens read only. The read-only table shows the city's view of the workflow,
+  which is the real triggers on a default workflow, not the real file. It says
+  so, and links to the real workflow on GitHub. Its blocks, recipe lines and
+  YAML or gh-aw export (with Copy) still show. It has no Inventory, Recipes or
   Search tab, its settings are locked, blocks can't be picked up or dragged,
-  and the result slot does nothing. The workflow is changed and dispatched on
-  GitHub (Run workflow in write mode).
+  and the result slot does nothing.
 - The world's Actions operators follow GitHub. `runStatus(id)` reports the real
   run's state. It is `dispatchable` exactly when the real workflow has the
   `workflow_dispatch` trigger (`reason: "trigger"` otherwise), because GitHub
@@ -1099,6 +1137,9 @@ With `--city-write`, and only then:
   dispatches its workflow on the default branch. For an Actions run whose
   workflow has no `workflow_dispatch` trigger the button is disabled and says
   why, and the server answers 409 instead of running `gh workflow run`.
+- Clicking an agent factory or an Actions run (or `Enter` on it) opens its
+  crafting table on the real workflow file. **Propose** opens a pull request
+  with the changes (see [Editing real workflows](#editing-real-workflows)).
 
 The first write in a browser tab asks first: an **It's for real!** dialog
 names the action and the repository. **Cancel** is focused, and Escape cancels.
@@ -1122,17 +1163,85 @@ Writes are never allowed in room mode, and every layer checks:
 Before each `gh` write the server asserts its invariants (`checkWrite` in
 `city/real.mjs`):
 
-- write mode with no room, and a loaded snapshot
+- write mode with no room, and a loaded snapshot, and at most four commands
 - a known write command (`issue create`, `edit`, `close` or `reopen`,
-  `workflow run`, or `pr merge`) with a numeric target
+  `workflow run`, `pr merge` or `pr create`) with a numeric target where one
+  is needed
 - exactly one `--repo=` for the followed repository
 - only `--flag` or `--flag=value` options, with no newline outside `--body`
+- `pr create` only from a `city/` branch
+- `gh api` only to create a `city/` branch (`POST repos/<repo>/git/refs` with
+  `ref` and `sha`) or to commit a file under `.github/workflows/` to it
+  (`PUT repos/<repo>/contents/<path>` with `message`, base64 `content`, the
+  file's `sha` and the `branch`), each field once and on one line. A new file
+  has no `sha`. Only a `.lock.yml` may take its content from a file
+  (`--field=content=@<path>`), and only from the folder the server compiled
+  it in
 
 A failed invariant answers 500 "invariant failed: …", is logged to stderr and
 runs nothing. To trace the `gh` commands, polls, writes and API requests, run
 `DEBUG=cracktro:city:* node <skill>/serve.mjs --city-write`. Add
 `?debug=cracktro:city:real` to the deck URL for the browser client (see
 [debug.md](debug.md)).
+
+### Editing real workflows
+
+With `--city-write`, the crafting tables edit the real workflow files: an
+agent factory's gh-aw source (`.github/workflows/<name>.md`, next to the
+`.lock.yml` GitHub runs) and an Actions run's workflow file. Opening a table
+reads the file from the default branch (`GET workflow?id=<id>`, which runs
+`gh api` for the file and the branch's head commit). The table shows the
+blocks the file has, and you edit them as in the simulation:
+
+- The agent table has the Craft, Engine, Network, Permissions, Settings,
+  Search and gh-aw tabs. The prompt is the whole markdown body. The AI Credit
+  budgets and the recipe book are left out because they belong to the
+  simulation.
+- The Actions table has the on, Permissions, Search and YAML tabs. Jobs,
+  steps, needs and runners can't be blocks of a real workflow, so its jobs
+  stay as written.
+
+The table keeps what blocks can't encode. Top-level keys such as `name:`,
+`jobs:` or `mcp-servers:` stay byte for byte. So do entries inside a block
+section that aren't blocks, such as a second trigger, `roles:`, a tool or
+safe output the catalog doesn't know, a domain in `network: allowed:` or a
+write scope. A block that stays keeps its own lines, including nested
+settings such as `github: toolsets:`. A section the table can't read, such as
+`permissions: read-all`, is locked: its blocks show, but changing them says
+why. The gh-aw (or YAML) tab shows the file with your changes and lists what
+it keeps as written. Only the sections whose blocks changed are rewritten, and
+comments inside a rewritten section's header line are dropped.
+
+Changes stay in a draft for the file until **Propose**. A changed draft
+survives closing the table, and an Actions run's next run finds it. The
+result slot still runs the workflow on GitHub as the default branch has it.
+
+**Propose** asks "It's for real!" like any write. It then commits the file to a
+new `city/<name>-<time>` branch made from the head commit it read and opens a
+pull request against the default branch (`workflow.edit`). The pull request
+shows up in the city. If the file changed on GitHub since it was read, the
+commit fails and nothing is proposed.
+
+For an agentic workflow, the server first runs `gh aw compile` on the edited
+`.md`. It then commits the compiled `.lock.yml` to the same branch, so the
+pull request is ready to merge. The server needs the `gh aw` extension for
+this. When `serve` runs in a checkout of the city's repository, the compile
+runs in place, because a workflow can import or reference any file in the
+repository. The server writes the edited file over the checkout's copy and
+runs `gh aw compile` there. It then puts the workflow, its `.lock.yml` and
+`.github/aw/actions-lock.json` back exactly as they were, or removes them if
+they weren't there, so local edits survive. Referenced files come from the
+checkout as it is on disk, which may differ from the default branch. Writes
+run one at a time, so compiles never overlap. With `--city-repo` naming
+another repository, the compile runs in a temporary folder that holds only
+the edited file, so references to other files don't resolve. A workflow that
+doesn't compile still gets its pull request, which says why and asks you to
+run `gh aw compile` on the branch.
+
+`engine/city/source.js` reads and writes the files. It is a small line-based
+reader for the YAML workflow files use, not a general YAML parser: anything
+it doesn't understand is kept as written. `engine/city/live-table.js` holds
+the drafts and adapts the two table profiles.
 
 ## History playlists
 
@@ -1278,7 +1387,8 @@ CommonJS with relative `require`s only:
 | `playlist.js` | History playlists: validation, replayed states and the timed player |
 | `view.js`, `editor.js`, `actions-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), the crafting table (the agent profile and the Actions profile), slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
-| `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, writes and the per-tab confirmation) |
+| `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, workflow files, writes and the per-tab confirmation) |
+| `source.js`, `live-table.js` | For real mode: reading real workflow files into crafting table blocks and writing changed blocks back, keeping the rest as written; the drafts and live table profiles |
 
 ## Examples and tests
 
@@ -1298,6 +1408,8 @@ CommonJS with relative `require`s only:
   mapping to city data, the write plans and the API (see
   [For real mode](#for-real-mode)). `node --test city/real.test.mjs` covers it
   with a fake `gh`, plus the browser client and the live world.
+  `node --test city/source.test.mjs` covers editing real workflow files: the
+  round trip, kept and locked parts, and the drafts.
 - `city/history.mjs` is the history miner (see [History playlists](#history-playlists)).
   `node --test city/history.test.mjs` covers git and GitHub parsing, the
   compiler, a temporary git repository end to end, playlist validation and

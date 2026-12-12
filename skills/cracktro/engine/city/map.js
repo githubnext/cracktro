@@ -8,7 +8,7 @@ const { KINDS, ZONES, DISTRICTS } = require("./catalog.js");
 
 const TERRAIN = ["park", "water", "plaza"];
 const TILES = ["hall", ...KINDS, ...TERRAIN, "open"];
-const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", "*": "park", "~": "water", "=": "plaza", ".": "open" };
+const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", d: "dependency", "*": "park", "~": "water", "=": "plaza", ".": "open" };
 const MAX_SIDE = 64;
 const MAX_PINS = 4;
 const maps = new WeakSet();

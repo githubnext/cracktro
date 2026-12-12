@@ -7,8 +7,9 @@ const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
 const { DEFAULT_WORKFLOW } = require("../workflow.js");
 const { LOBBY } = require("../model.js");
 const { architecture } = require("./architecture.js");
-const { box, flat, quad, gable, pyramid, edges, ring, bar } = require("./mesh.js");
+const { box, flat, quad, gable, pyramid, edges, ring, bar, beam } = require("./mesh.js");
 const { mix } = require("./style.js");
+const { PITCH } = require("../layout.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 
 // Output docks share the east edge: dock i of n spans this z range.
@@ -159,6 +160,46 @@ const STRUCTURES = {
     });
     box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
   },
+  // A dependency is a lattice power tower: four tapering legs, X-braced faces and two cross arms carrying insulators.
+  // Power lines string it to the next tower of its ecosystem. An outdated tower rusts, leans, loses an arm and lets its
+  // lines sag; a tower with a Dependabot alert is reddened (EFFECTS adds its sparks).
+  dependency(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c } = ctx, f = pylon(e, lot, ctx.lotOf), steel = c(towerColor(T, e)), brace = c(mix(towerColor(T, e), T.bg, 0.2));
+    const { base, neck, top, peak, lower, upper, reach: [lo, hi], drop } = TOWER, corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const half = y => base - (base - neck) * (y / top), line = (p, q, col) => { lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0); };
+    for (const [su, sv] of corners) {
+      const p = f.at(su * base, 0, sv * base);
+      box(g, p[0] - 0.05, 0, p[2] - 0.05, p[0] + 0.05, 0.05, p[2] + 0.05, c(mix(T.road, T.fg, 0.2)), t0);
+      beam(g, f.at(su * base, 0.04, sv * base), f.at(su * neck, top, sv * neck), 0.035, steel, t0);
+    }
+    const levels = [0.04, 0.3, 0.52, lower, top];
+    for (let i = 0; i < corners.length; i++) {
+      const [au, av] = corners[i], [bu, bv] = corners[(i + 1) % 4];
+      for (let k = 0; k + 1 < levels.length; k++) {
+        const y0 = levels[k], y1 = levels[k + 1], h0 = half(y0), h1 = half(y1);
+        line(f.at(au * h0, y0, av * h0), f.at(bu * h1, y1, bv * h1), brace);
+        line(f.at(bu * h0, y0, bv * h0), f.at(au * h1, y1, av * h1), brace);
+        line(f.at(au * h1, y1, av * h1), f.at(bu * h1, y1, bv * h1), brace);
+      }
+    }
+    beam(g, f.at(-lo, lower), f.at(lo, lower), 0.04, steel, t0);
+    if (f.broken) {
+      beam(g, f.at(-f.broken * hi, upper), f.at(0, upper), 0.035, steel, t0);
+      beam(g, f.at(0, upper), f.at(f.broken * 0.2, upper - 0.14), 0.035, steel, t0);
+    } else beam(g, f.at(-hi, upper), f.at(hi, upper), 0.035, steel, t0);
+    for (const s of [-1, 1]) {
+      line(f.at(s * lo, lower), f.at(s * half(lower + 0.1), lower + 0.1), brace);
+      if (s !== f.broken) line(f.at(s * hi, upper), f.at(s * half(top), top), brace);
+    }
+    beam(g, f.at(0, top), f.at(0, peak), 0.025, steel, t0);
+    const glass = c(mix(T.info, T.fg, 0.3), 1, 0.15);
+    for (const w of f.wires.slice(0, 4)) {
+      const y = w.broken ? w.y + 0.08 : w.y + drop;
+      beam(g, f.at(w.u, y), f.at(w.u, w.y), 0.026, glass, t0);
+    }
+    span(ctx, e, f, lot, t0);
+    feeder(ctx, e, f, lot, t0);
+  },
 };
 
 // A tower crane on a corner mast above full; the jib swings while a pull request is under construction. Hooks hang
@@ -175,6 +216,106 @@ function crane(ctx, x, z, full, top, seed, t0, mast = false) {
   const hookD = 0.35 + (still ? 0.2 : 0.2 * Math.sin(time * 0.9 + seed * 9)), hx = mastX + dx * hookD, hz = mastZ + dz * hookD;
   box(solid, hx - 0.006, top + 0.25, hz - 0.006, hx + 0.006, y, hz + 0.006, c(mix(T.fg, T.bg, 0.4)), t0);
   box(solid, hx - 0.045, top + 0.18, hz - 0.045, hx + 0.045, top + 0.26, hz + 0.045, c(T.building), t0);
+}
+
+// ----- dependencies: lattice power towers strung together by power lines -----
+// A tower's frame: its cross arms run across the line (perpendicular to its ecosystem neighbours) and a failing tower
+// leans. at(u, y, v) maps arm-space (u along the arms, y up, v along the line) to the world.
+const TOWER = { base: 0.22, neck: 0.05, top: 0.95, peak: 1.02, lower: 0.7, upper: 0.88, reach: [0.36, 0.26], drop: 0.08 };
+const SPARKS = { low: 1, moderate: 2, high: 3, critical: 4 };
+function pylon(e, lot, lotOf = () => null) {
+  const near = [e.line?.prev, e.line?.next].map(id => id && lotOf(id)).filter(Boolean);
+  let dx = 1, dz = 0;
+  if (near.length) {
+    const [a, b] = near;
+    dx = b ? b.x - a.x : a.x - lot.x; dz = b ? b.z - a.z : a.z - lot.z;
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  }
+  const ax = -dz, az = dx, tilt = e.state === "outdated" ? 0.08 : e.state === "alert" && e.severity === "critical" ? 0.14 : 0;
+  const heading = hash(`${e.id}lean`) * Math.PI * 2, lx = Math.cos(heading) * tilt, lz = Math.sin(heading) * tilt;
+  // An outdated tower has a broken upper arm on one side: it droops, and its conductor hangs from the drooped tip.
+  const broken = e.state === "outdated" ? (hash(`${e.id}arm`) < 0.5 ? -1 : 1) : 0;
+  const at = (u, y, v = 0) => [lot.x + ax * u + dx * v + lx * y, y, lot.z + az * u + dz * v + lz * y];
+  const [lo, hi] = TOWER.reach;
+  // Conductors hang from insulators under each arm tip; the earth wire runs over the peak.
+  const wires = [
+    { u: -lo, y: TOWER.lower - TOWER.drop }, { u: lo, y: TOWER.lower - TOWER.drop },
+    broken === -1 ? { u: -0.2, y: TOWER.upper - 0.22, broken: true } : { u: -hi, y: TOWER.upper - TOWER.drop },
+    broken === 1 ? { u: 0.2, y: TOWER.upper - 0.22, broken: true } : { u: hi, y: TOWER.upper - TOWER.drop },
+    { u: 0, y: TOWER.peak },
+  ];
+  return { at, arm: [ax, az], broken, wires };
+}
+const towerColor = (T, e) => {
+  const steel = mix(T.fg, T.bg, 0.45);
+  return e.state === "outdated" ? mix(steel, mix(T.warn, T.fail, 0.35), 0.5) : e.state === "alert" ? mix(steel, T.fail, 0.2) : steel;
+};
+// How far a span sags at mid-length: taut when healthy, slack once a tower breaks down.
+const sagOf = e => ({ healthy: 0.06, outdated: 0.2, alert: 0.12 })[e.state] ?? 0.06;
+// The power line from a tower to the next one in its ecosystem: one catenary per conductor plus the earth wire.
+function span(ctx, e, f, lot, t0) {
+  const { T, lines, c, lotOf, entityOf } = ctx, n = e.line?.next && entityOf?.(e.line.next), nlot = n && lotOf(n.id);
+  if (!nlot) return;
+  const g = pylon(n, nlot, lotOf), flip = f.arm[0] * g.arm[0] + f.arm[1] * g.arm[1] < 0;
+  const length = Math.hypot(nlot.x - lot.x, nlot.z - lot.z), sag = Math.max(sagOf(e), sagOf(n)) * Math.min(2, Math.max(0.5, length / 1.5));
+  const hot = e.state === "alert" || n.state === "alert", col = c(hot ? mix(T.fg, T.fail, 0.45) : mix(T.fg, T.bg, 0.3), 1, hot ? 0.3 : 0);
+  f.wires.forEach((w, i) => {
+    const o = g.wires[flip && i < 4 ? i ^ 1 : i], a = f.at(w.u, w.y), b = g.at(o.u, o.y), steps = 10;
+    let p = a;
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+      lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0);
+      p = q;
+    }
+  });
+}
+
+// The route of the feeder that supplies an ecosystem from its package registry beyond the map: from the head tower
+// across to the nearest road, then along it on poles placed mid-block (clear of crossings), and out past the edge of
+// the ground at the closest side of the map. Returns the pole positions and the off-map end, each with its heading.
+function feederRoute(lot, edge) {
+  const { x, z } = lot, sides = [[x - edge.x0, "x", -1], [edge.x1 - x, "x", 1], [z - edge.z0, "z", -1], [edge.z1 - z, "z", 1]];
+  const [, axis, s] = sides.reduce((a, b) => (b[0] < a[0] ? b : a));
+  // The road beside the lot, across the run; poles stand on its lot-side shoulder.
+  const across = axis === "z" ? x : z, road = PITCH * Math.round((across + 1.5) / PITCH) - 1.5, side = road + Math.sign(across - road) * 0.4;
+  const along = axis === "z" ? z : x, far = s > 0 ? (axis === "z" ? edge.z1 : edge.x1) : (axis === "z" ? edge.z0 : edge.x0);
+  const pt = (a, b) => (axis === "z" ? { x: b, z: a } : { x: a, z: b });
+  const poles = [pt(along, side)];
+  for (let k = Math.ceil((along * s + 1.5) / PITCH); PITCH * k <= far * s - 1.5; k++) poles.push(pt(PITCH * k * s, side));
+  return { poles, end: pt(far + s * 3, side), dir: axis === "z" ? [0, s] : [s, 0] };
+}
+// A wooden feeder pole: a post with two cross arms carrying the tower's conductors at the same heights, arms across
+// the run. at(u, y) maps arm-space to the world like a pylon frame.
+const POLE = { top: TOWER.peak, scale: 0.6 };
+const poleFrame = (p, dir) => (u, y) => [p.x - dir[1] * u, y, p.z + dir[0] * u];
+// The feeder: head towers (the first of each ecosystem) take the supply from outside the map.
+function feeder(ctx, e, f, lot, t0) {
+  const { T, solid, lines, c, edge } = ctx;
+  if (!edge || e.line?.prev) return;
+  const { poles, end, dir } = feederRoute(lot, edge), wood = c(mix(mix(T.warn, T.bg, 0.55), T.fg, 0.15)), arm = c(mix(T.fg, T.bg, 0.45));
+  const hot = e.state === "alert", col = c(hot ? mix(T.fg, T.fail, 0.45) : mix(T.fg, T.bg, 0.3), 1, hot ? 0.3 : 0);
+  const canon = [{ u: -TOWER.reach[0], y: TOWER.lower - TOWER.drop }, { u: TOWER.reach[0], y: TOWER.lower - TOWER.drop }, { u: -TOWER.reach[1], y: TOWER.upper - TOWER.drop }, { u: TOWER.reach[1], y: TOWER.upper - TOWER.drop }, { u: 0, y: TOWER.peak }];
+  for (const p of poles) {
+    const at = poleFrame(p, dir), k = POLE.scale;
+    beam(solid, [p.x, 0, p.z], [p.x, POLE.top, p.z], 0.035, wood, t0);
+    beam(solid, at(-TOWER.reach[0] * k, TOWER.lower), at(TOWER.reach[0] * k, TOWER.lower), 0.025, arm, t0);
+    beam(solid, at(-TOWER.reach[1] * k, TOWER.upper), at(TOWER.reach[1] * k, TOWER.upper), 0.025, arm, t0);
+  }
+  // String the conductors tower → poles → off the map, keeping each wire on its side of the run.
+  const flip = f.arm[0] * -dir[1] + f.arm[1] * dir[0] < 0, sag = sagOf(e);
+  f.wires.forEach((w, i) => {
+    const o = canon[flip && i < 4 ? i ^ 1 : i];
+    const stops = [f.at(w.u, w.y), ...poles.map(p => poleFrame(p, dir)(o.u * POLE.scale, o.y)), poleFrame(end, dir)(o.u * POLE.scale, o.y)];
+    for (let j = 1; j < stops.length; j++) {
+      const a = stops[j - 1], b = stops[j], length = Math.hypot(b[0] - a[0], b[2] - a[2]), s = sag * Math.min(2, Math.max(0.5, length / 1.5)), steps = 10;
+      let p = a;
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - s * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+        lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0);
+        p = q;
+      }
+    }
+  });
 }
 
 // (ctx, entity, lot, bornAt), every frame: ctx adds { alpha, sprite(cell, x, y, z, size, bornAt), basis, time, still, pulse }.
@@ -241,6 +382,30 @@ const EFFECTS = {
       sprite(ATLAS_SLOTS.indexOf(`out:${out}`), x + 0.34, 0.36, (sz0 + sz1) / 2, 0.08, t0);
     });
   },
+  // An aviation beacon tops every tower: steady green when healthy, a failing amber flicker when outdated and a red
+  // blink with sparks arcing off its insulators under a Dependabot alert (more insulators the more severe the alert).
+  dependency(ctx, e, lot, t0) {
+    const { T, solid, alpha, c, time, still } = ctx, f = pylon(e, lot, ctx.lotOf), seed = hash(e.id), p = f.at(0, TOWER.peak);
+    const tone = { healthy: T.ok, outdated: T.warn, alert: T.fail }[e.state] || T.idle;
+    const on = e.state === "alert" ? (still || Math.sin(time * 7 + seed * 6) > 0 ? 1 : 0.1)
+      : e.state === "outdated" ? (still ? 0.5 : 0.15 + 0.6 * Math.max(0, Math.sin(time * 1.3 + seed * 5)) * (hash(Math.floor(time * 8) + e.id) > 0.3 ? 1 : 0)) : 0.8;
+    box(solid, p[0] - 0.03, p[1], p[2] - 0.03, p[0] + 0.03, p[1] + 0.05, p[2] + 0.03, c(tone, 1, on), t0);
+    if (e.state !== "alert") return;
+    box(alpha, p[0] - 0.08, p[1] - 0.03, p[2] - 0.08, p[0] + 0.08, p[1] + 0.1, p[2] + 0.08, c(T.fail, 0.3 * on, 1), t0);
+    const count = SPARKS[e.severity] ?? 2, order = hash(`${e.id}sparks`) < 0.5 ? [1, 2, 0, 3] : [0, 3, 1, 2], spark = c(mix(T.warn, T.fg, 0.45), 1, 1);
+    for (let i = 0; i < count; i++) {
+      const w = f.wires[order[i]], tip = f.at(w.u, w.y), burst = still || Math.sin(time * 5 + i * 2.1 + seed * 9) > -0.2;
+      const flick = still ? 0.7 : 0.4 + 0.6 * hash(Math.floor(time * 20) + `${e.id}${i}`);
+      box(alpha, tip[0] - 0.06, tip[1] - 0.06, tip[2] - 0.06, tip[0] + 0.06, tip[1] + 0.06, tip[2] + 0.06, c(T.warn, 0.35 * flick, 1), t0);
+      if (!burst) continue;
+      for (let j = 0; j < (still ? 3 : 5); j++) {
+        const clock = still ? 0 : time * 1.8 + hash(`${e.id}${i}${j}`), cycle = Math.floor(clock), q = still ? 0.25 + j * 0.2 : clock - cycle;
+        const a = hash(`${e.id}${i}${j}${cycle}`) * Math.PI * 2, r = q * 0.2, s = 0.006 + 0.016 * (1 - q);
+        const sx = tip[0] + Math.cos(a) * r, sy = tip[1] + q * 0.06 - q * q * 0.32, sz = tip[2] + Math.sin(a) * r;
+        box(solid, sx - s, sy - s, sz - s, sx + s, sy + s, sz + s, spark, t0);
+      }
+    }
+  },
 };
 
-module.exports = { STRUCTURES, EFFECTS, ALWAYS };
+module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute };

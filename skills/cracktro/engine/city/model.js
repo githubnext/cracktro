@@ -6,7 +6,7 @@ const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
 const { defineActions } = require("./actions.js");
 const { constructionHeight } = require("./architecture.js");
-const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
+const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
 // Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
 const LOBBY = 0.1;
@@ -52,6 +52,21 @@ function stack(entities, byId) {
     const health = rated.length ? Math.round(rated.reduce((n, p) => n + p.health, 0) / rated.length) : null;
     feature.stack = { floors: pulls.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
     feature.state = count.blocked ? "blocked" : count.open + count.draft ? "building" : count.merged ? "shipped" : "planned";
+  }
+}
+
+/**
+ * Strings each ecosystem's dependencies on one power line, in source order: sets dependency.line to
+ * { prev, next } (the neighbouring towers' ids, "" at the ends of the line).
+ */
+function wire(entities) {
+  const last = new Map();
+  for (const e of entities) {
+    if (e.kind !== "dependency") continue;
+    const prev = last.get(e.ecosystem);
+    e.line = { prev: prev ? prev.id : "", next: "" };
+    if (prev) prev.line.next = e.id;
+    last.set(e.ecosystem, e);
   }
 }
 
@@ -134,6 +149,16 @@ function normalize(input) {
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
       workflow, ...github(o, where) });
   });
+  list("dependencies").forEach((o, i) => {
+    const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;
+    const version = text(o.version, `${where} version`, 40), latest = text(o.latest, `${where} latest`, 40), gh = github(o, where);
+    const severity = o.severity == null ? "" : oneOf(o.severity, SEVERITIES, `${where} severity`);
+    // Without a state, a Dependabot alert (a severity or an alert number) throws sparks; a newer release breaks the tower down.
+    const state = o.state != null ? oneOf(o.state, STATES.dependency, `${where} state`)
+      : severity || gh.number ? "alert" : latest && latest !== version ? "outdated" : "healthy";
+    add({ id, kind: "dependency", label: text(o.name, `${where} name`) || id, state, ecosystem: text(o.ecosystem, `${where} ecosystem`, 40),
+      version, latest, severity, url: link(o.url, `${where} url`), ...gh });
+  });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
     if (people.length >= MAX_PEOPLE) fail(`more than ${MAX_PEOPLE} people`);
@@ -147,7 +172,7 @@ function normalize(input) {
   for (const e of entities) {
     e.url = urlOf(e, host, repo); e.ref = refOf(e, repo);
     if (!e.number) continue;
-    const key = `${(e.repo || repo).toLowerCase()}${e.kind === "issue" || e.kind === "pull" ? "#" : " run "}${e.number}`;
+    const key = `${(e.repo || repo).toLowerCase()}${e.kind === "issue" || e.kind === "pull" ? "#" : e.kind === "dependency" ? " alert " : " run "}${e.number}`;
     if (seen.has(key)) fail(`${e.kind} ${e.id} and ${seen.get(key)} are both ${e.ref}`);
     seen.set(key, `${e.kind} ${e.id}`);
   }
@@ -164,6 +189,7 @@ function normalize(input) {
     if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull", "feature"], `agent ${e.id} for`);
   }
   stack(entities, byId);
+  wire(entities);
   for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS, "feature"], `person ${p.id} visits`));
   list("flows").forEach((o, i) => {
     if (!o || typeof o !== "object") fail(`flows[${i}] must be an object`);
@@ -187,13 +213,14 @@ function normalize(input) {
 
 /** Counts for the HUD and the screen-reader summary. */
 function summarize(model) {
-  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, people: model.people.length };
+  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, dependencies: 0, outdated: 0, alerts: 0, people: model.people.length };
   for (const e of model.entities) {
     if (e.kind === "issue") s[e.state === "open" ? "openIssues" : "closedIssues"]++;
     else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; if (e.stack?.blocked) s.blocked++; }
     else if (e.kind === "feature") s.features++;
     else if (e.kind === "run") { if (e.state === "running") s.running++; else if (e.state === "failure") s.failing++; else if (e.state === "queued") s.queued++; }
     else if (e.kind === "agent") { s.agents++; if (e.state === "running") s.activeAgents++; }
+    else if (e.kind === "dependency") { s.dependencies++; if (e.state === "outdated") s.outdated++; else if (e.state === "alert") s.alerts++; }
   }
   return s;
 }

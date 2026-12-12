@@ -14,7 +14,8 @@ const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { architectureOf } = require("./architecture.js");
-const { createEditor } = require("./editor.js");
+const { createEditor, AGENT } = require("./editor.js");
+const { createDrafts, liveProfile } = require("./live-table.js");
 const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
 const { createSound, defineSound } = require("./sound.js");
@@ -85,41 +86,61 @@ function view(container, input, options = {}) {
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
   // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
-  // A live city opens both read only: its workflows change on GitHub (Run workflow dispatches them there), so the tables
-  // show the city's view of each workflow and link to the real one.
+  // A live city edits the real workflow files when it can write (see live-table.js): the tables change drafts, and
+  // Propose opens a pull request with them. A read-only live city opens both read only: its workflows change on GitHub,
+  // so the tables show the city's view of each workflow and link to the real one.
+  const writing = live?.mode === "write";
+  const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
   const editing = options.editor !== false && typeof world.setWorkflow === "function";
+  const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
   const table = profile => createEditor({
-    h, world, octicon, readOnly: !!live, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    h, world, octicon, readOnly: !!live && !drafts, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     link: e => itemLink(e),
-    onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
+    // A draft edit leaves the world as it is, so only the table itself shows it.
+    onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
-  }, profile);
-  const agentTable = editing ? table() : null;
-  const actionsTable = editing && typeof world.setActions === "function" ? table(ACTIONS) : null;
+  }, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
+  const agentTable = editing ? table(AGENT) : null;
+  const actionsTable = editing && (drafts || typeof world.setActions === "function") ? table(ACTIONS) : null;
   const tables = [agentTable, actionsTable].filter(Boolean);
+  // A live table opens once its workflow file arrived from GitHub; a draft with changes opens at once.
+  let loading = null;
+  function loadDraft(id, t) {
+    const e = world.model.byId.get(id);
+    loading = id;
+    announceText(`Reading ${e?.label || id} from GitHub\u2026`);
+    live.source(id).then(file => {
+      if (loading !== id) return;
+      loading = null;
+      drafts.load(id, file, { name: e?.label, branch: model.branch.label });
+      if (world.model.byId.get(id)) t.open(id);
+    }).catch(err => { if (loading === id) loading = null; announceText(`GitHub said no: ${err?.message || err}`); });
+    return true;
+  }
   // One facade over the crafting tables: at most one is open, and open() picks the table for the entity's kind.
   const editor = tables.length ? {
     els: tables.map(t => t.el),
     get el() { return (tables.find(t => t.id) || tables[0]).el; },
     get id() { return tables.find(t => t.id)?.id ?? null; },
     open(id) {
-      const t = tables.find(x => x.kind === world.model.byId.get(String(id))?.kind);
+      id = String(id);
+      const t = tables.find(x => x.kind === world.model.byId.get(id)?.kind);
       if (!t) return false;
       for (const other of tables) if (other !== t) other.close();
+      if (drafts && !drafts.dirty(id)) return loadDraft(id, t);
       return t.open(id);
     },
     cancel: () => tables.some(t => t.cancel()),
-    close() { for (const t of tables) t.close(); },
+    close() { loading = null; for (const t of tables) t.close(); },
     refresh() { for (const t of tables) t.refresh(); },
   } : null;
   // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
   // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
   // Clicking an issue's plot reopens the permit to edit it.
-  const writing = live?.mode === "write";
   const filing = options.issues !== false && (live ? writing : typeof world.fileIssue === "function");
   const editingIssues = filing && (writing || typeof world.editIssue === "function");
   let hoverLot = null, menuLot = null, menuReturn = null, pickKey = null;
@@ -263,6 +284,7 @@ function view(container, input, options = {}) {
     const s = e.kind === "pull" && e.checks && (e.state === "open" || e.state === "draft") ? e.checks : e.state;
     if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
     if (e.kind === "feature") return { planned: theme.idle, building: theme.run, blocked: theme.warn, shipped: theme.done }[s];
+    if (e.kind === "dependency") return { healthy: theme.ok, outdated: theme.warn, alert: theme.fail }[s];
     return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
   };
   const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
@@ -440,6 +462,7 @@ function view(container, input, options = {}) {
 
   // ----- scene -----
   const entityHeight = id => heightOf(model.byId.get(id));
+  const lotOf = id => plan.lots.get(id), entityOf = id => model.byId.get(id);
   function rebuildRoutes() {
     routes = model.flows.map((f, i) => {
       const a = model.byId.get(f.from), b = model.byId.get(f.to);
@@ -513,14 +536,14 @@ function view(container, input, options = {}) {
     }
   }
   function addBuilding(e, lot, t0, c) {
-    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor }, e, lot, t0);
+    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor, lotOf, entityOf, edge: extent() }, e, lot, t0);
   }
   function buildDynamic(time, still) {
     dynSolid.reset(); dynAlpha.reset(); spriteCount = 0;
     const T = theme, ALWAYS = -1000, b = basis();
     const c = (v, a = 1, glow = 0) => [v[0], v[1], v[2], a, glow];
     const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(time * 4);
-    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse };
+    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse, lotOf, entityOf };
     for (const e of model.entities) {
       if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id), t0 = still ? ALWAYS : (born.get(e.id) ?? ALWAYS), x = lot.x, z = lot.z, seed = hash(e.id);
@@ -791,6 +814,7 @@ function view(container, input, options = {}) {
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
   }
   // Vital signs that list buildings: clicking one opens a picker of them (openPick).
@@ -803,6 +827,8 @@ function view(container, input, options = {}) {
     running: { heading: "Builds running", items: () => model.entities.filter(e => e.kind === "run" && e.state === "running") },
     failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
     agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
+    dependencies: { heading: "Dependencies", items: () => model.entities.filter(e => e.kind === "dependency") },
+    alerts: { heading: "Dependabot alerts", items: () => model.entities.filter(e => e.kind === "dependency" && e.state === "alert") },
     people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
   };
   // Chips are keyed and only redrawn when their content changes: economy ticks refresh the stats often, and replacing a
@@ -848,6 +874,8 @@ function view(container, input, options = {}) {
       chip("sync", hex(T.run), s.running, "builds running", "", "running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`, "", "failing"),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
+      ...(s.dependencies ? [chip("package", hex(s.outdated ? T.warn : T.ok), s.dependencies, `dependencies${s.outdated ? ` (${s.outdated} outdated)` : ""}`, "Power towers: the repository's dependencies", "dependencies")] : []),
+      ...(s.alerts ? [chip("zap", hex(T.fail), s.alerts, "! Dependabot alerts", "Sparking towers: dependencies with a Dependabot alert", "alerts")] : []),
       chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
       ...economyChips(T)];
     if (items.length === stats.children.length && items.every((el, i) => el === stats.children[i])) return;
@@ -869,12 +897,13 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
-      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
       ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
+    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["dependency", "Dependencies"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
@@ -943,6 +972,13 @@ function view(container, input, options = {}) {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
+    if (e.kind === "dependency") {
+      if (e.ecosystem) fields.push(["Ecosystem", e.ecosystem]);
+      if (e.version) fields.push(["Version", e.version]);
+      if (e.latest && e.latest !== e.version) fields.push(["Latest", e.latest]);
+      if (e.state === "alert") fields.push(["Dependabot", `${e.severity || "alert"}${e.severity ? " severity" : ""}: update it`]);
+      else if (e.state === "outdated") fields.push(["Update", "breaking down: upgrade it"]);
     }
     // A live run's jobs are GitHub's, not the simulation's, so it shows only its real workflow's triggers.
     if (e.kind === "run" && e.workflow) {
@@ -1269,11 +1305,27 @@ function view(container, input, options = {}) {
     const r = await writeLive(`merge pull request ${e.ref} (${short(e.label, 60)})`, { type: "pull.merge", id: e.id });
     return r && `Merged ${e.ref} on GitHub.`;
   }) : null;
-  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", async e => {
+  async function dispatchLive(e) {
     const r = await writeLive(`run the ${short(e.label, 60)} workflow`, { type: "workflow.dispatch", id: e.id });
     if (r) sound?.ui("dispatch", { ok: true });
     return r && `Started ${e.label} on GitHub; its run shows up within a poll or two.`;
-  }) : null;
+  }
+  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", dispatchLive) : null;
+  // The crafting table's result slot runs the workflow on GitHub, as the default branch has it.
+  function runLive(e) {
+    dispatchLive(e).then(r => { if (r) announceText(r); }, err => { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); });
+  }
+  // Propose: commits the draft to a new city/ branch and opens a pull request; the draft then starts over from it.
+  async function proposeLive(e) {
+    const d = drafts.get(e.id);
+    const r = await writeLive(`open a pull request that changes ${d.path}`, { type: "workflow.edit", id: e.id, sha: d.sha, head: d.head, content: drafts.text(e.id) });
+    if (!r) return "";
+    drafts.saved(e.id);
+    sound?.ui("dispatch", { ok: true });
+    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}${r.compiled ? ` and its compiled ${r.compiled.split("/").pop()}` : ""}.`;
+    announceText(line);
+    return line;
+  }
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -1459,7 +1511,7 @@ function view(container, input, options = {}) {
     const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
     const canWrite = live.mode === "write";
     liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
-    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow and the permit act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
     liveChip.classList.toggle("ccity-live-error", !!live.error);
   }
   let liveVersion = live?.version;

@@ -1,14 +1,15 @@
 // GitHub references: link entities back to github.com (or GitHub Enterprise) and resolve "#12", "owner/repo#12" or a
-// GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls and runs.
+// GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls, runs and
+// Dependabot alerts.
 "use strict";
 
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const URL_PATH = /^https?:\/\/[^/?#]+\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/(issues|pull|actions\/runs)\/(\d+))?\/?(?:[?#].*)?$/i;
-const KIND_OF_PATH = { issues: ["issue"], pull: ["pull"], "actions/runs": ["run", "agent"] };
+const URL_PATH = /^https?:\/\/[^/?#]+\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/(issues|pull|actions\/runs|security\/dependabot)\/(\d+))?\/?(?:[?#].*)?$/i;
+const KIND_OF_PATH = { issues: ["issue"], pull: ["pull"], "actions/runs": ["run", "agent"], "security/dependabot": ["dependency"] };
 
 /**
- * Parses a reference: "#12" and "owner/repo#12" name an issue or pull request; an issue, pull request or Actions run
- * URL names that item, and a repository URL names its default branch (the town hall). Anything else is an entity id.
+ * Parses a reference: "#12" and "owner/repo#12" name an issue or pull request; an issue, pull request, Actions run or
+ * Dependabot alert URL names that item, and a repository URL names its default branch (the town hall). Anything else is an entity id.
  * Returns { repo, number, kinds } or { id }.
  */
 function parseRef(value) {
@@ -46,14 +47,14 @@ function urlOf(e, host, repo) {
   const base = `${host}/${repo}`;
   if (e.kind === "hall") return e.label ? `${base}/tree/${e.label.split("/").map(encodeURIComponent).join("/")}` : base;
   if (!e.number) return "";
-  return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : "actions/runs"}/${e.number}`;
+  return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : e.kind === "dependency" ? "security/dependabot" : "actions/runs"}/${e.number}`;
 }
 
-/** The short label of a reference: "#12" in the city's repository, "owner/repo#12" elsewhere, "run 123" for runs. */
+/** The short label of a reference: "#12" in the city's repository, "owner/repo#12" elsewhere, "run 123" for runs and "alert 4" for Dependabot alerts. */
 function refOf(e, repo) {
   if (!e.number) return "";
   if (e.kind === "issue" || e.kind === "pull") return `${e.repo && e.repo !== repo ? e.repo : ""}#${e.number}`;
-  return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}run ${e.number}`;
+  return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}${e.kind === "dependency" ? "alert" : "run"} ${e.number}`;
 }
 
 /**

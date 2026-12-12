@@ -46,7 +46,7 @@ function layout(model, previous, map, wanted) {
       block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
     }
   }
-  const pending = { issue: [], pull: [], run: [], agent: [] }, hinted = [];
+  const pending = Object.fromEntries(KINDS.map(k => [k, []])), hinted = [];
   for (const e of model.entities) {
     if (e.kind === "hall" || pinnedIds.has(e.id) || floorOf(e)) continue;
     const old = previous?.lots?.get(e.id), zone = zoneOf(e.kind), hint = !old && wanted?.get(e.id);
@@ -97,7 +97,7 @@ function layout(model, previous, map, wanted) {
     best.block.slots[slot] = e.id; lots.set(e.id, lotOf(e, best.bx, best.bz, slot));
   };
   // Round-robin across zones so the districts grow at the same pace.
-  const cursor = { issue: 0, pull: 0, run: 0, agent: 0 };
+  const cursor = Object.fromEntries(KINDS.map(k => [k, 0]));
   for (let left = KINDS.reduce((n, k) => n + pending[k].length, 0); left > 0;) {
     for (const kind of KINDS) if (cursor[kind] < pending[kind].length) { placeOne(kind, pending[kind][cursor[kind]++]); left--; }
   }
@@ -184,6 +184,7 @@ function heightOf(e) {
   if (e.kind === "issue") return 0.2;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
+  if (e.kind === "dependency") return 1.05;
   if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
   if (e.stack) return e.stack.top;
   return e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e);
