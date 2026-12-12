@@ -6,7 +6,7 @@
 // with the same shownLeft() as the server, so no ticks are sent.
 import { SHAPES, shownLeft } from "../activity.mjs";
 
-import roomTransport from "../../engine/city/net/transport.js";
+import roomTransport from "../transport.cjs";
 
 export const HTML = `<!doctype html>
 <html lang="en">
@@ -108,12 +108,8 @@ button.link { background: none; border: 0; min-height: 0; padding: .25rem 0; col
 .notice.error { border-color: var(--no); }
 .spacer { flex: 1; }
 @media (max-width: 21rem) { .choices.grid { grid-template-columns: 1fr; } .choices.grid .choice { min-height: 4.5rem; } }
-.city, .city-controls { display: grid; gap: .65rem; min-width: 0; }
-.city [hidden], .city[hidden] { display: none; }
-.city select { min-width: 0; max-width: 100%; }
-.city canvas { width: 100%; height: 12rem; background: var(--panel); border-radius: .6rem; cursor: crosshair; }
-.city button { min-height: 2.75rem; padding: .6rem; justify-content: center; }
-.city .notice { overflow-wrap: anywhere; }
+.room-game { color: var(--yes); font-weight: 600; padding: 1rem 0; }
+.room-game[hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   button { transition: background-color .15s, border-color .15s, color .15s; }
   .row .fill span { transition: width .6s cubic-bezier(.2,.8,.2,1); }
@@ -389,96 +385,10 @@ function phone() {
     return body;
   }
 
-  const city = el("section", { class: "city", hidden: true, "aria-label": "City simulation" });
-  const feedback = el("p", { class: "notice", role: "status" });
-  const target = el("select", { "aria-label": "PR or Copilot task", on: { change: drawCity } });
-  const message = el("input", { maxlength: 80, "aria-label": "Message", placeholder: "Message" });
-  const map = el("canvas", { width: 640, height: 384, tabindex: 0, "aria-label": "Walk: tap the map or use arrow keys" });
-  let game = null;
-  async function play(op, extra = {}) {
-    const cmd = { op, actor: game?.actor, target: target.value, ...extra };
-    try {
-      await api("/api/send", { ch: "city-play", data: [JSON.stringify(cmd)] });
-    } catch (error) {
-      feedback.textContent = error.message;
-    }
-  }
-  const action = (label, click) => el("button", { type: "button", on: { click } }, label);
-  const joinCity = action("Play City", () => play("join"));
-  const previous = action("Previous", () => play("page", { page: game.page - 1 }));
-  const next = action("Next", () => play("page", { page: game.page + 1 }));
-  const pages = el("div", { class: "bar" }, previous, next);
-  const ready = action("Ready for review", () => play("ready"));
-  const merge = action("Merge PR", () => play("merge"));
-  const post = action("Post comment", () => play("comment", { body: message.value }));
-  const steer = action("Steer Copilot", () => play("steer", { body: message.value }));
-  const actions = el("div", { class: "city-controls" }, action("Walk there", () => play("visit")), message, post, steer, ready, merge);
-  const controls = el("div", { class: "city-controls" },
-    el("p", { class: "muted" }, "Tap to walk. Blue is you, orange is your target. Watch the big screen as you move."),
-    map, target, pages, actions, action("Leave City", () => play("leave")));
-  city.append(el("h2", {}, "City simulation"), joinCity, feedback, controls);
-  map.addEventListener("click", e => {
-    const [x, z, right, bottom] = game.bounds, rect = map.getBoundingClientRect();
-    play("walk", { x: x + (right - x) * (e.clientX - rect.left) / rect.width, z: z + (bottom - z) * (e.clientY - rect.top) / rect.height });
-  });
-  map.addEventListener("keydown", e => {
-    const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    play("walk", { x: game.position[0] + step[0], z: game.position[1] + step[1] });
-  });
-  function drawCity() {
-    if (!game?.actor) return;
-    const item = game.targets.find(t => t.id === target.value);
-    actions.hidden = !item;
-    ready.hidden = !item?.draft;
-    merge.hidden = !item || item.task || item.draft;
-    merge.disabled = !item?.ready;
-    merge.textContent = item?.ready ? "Merge PR" : "Merge blocked";
-    post.hidden = !!item?.task;
-    steer.hidden = !item?.task;
-    const [x, z, right, bottom] = game.bounds, ctx = map.getContext("2d");
-    ctx.clearRect(0, 0, map.width, map.height);
-    const dot = ([a, b], radius, color) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc((a - x) * map.width / (right - x), (b - z) * map.height / (bottom - z), radius, 0, 2 * Math.PI);
-      ctx.fill();
-    };
-    for (const t of game.targets) if (t.point) dot(t.point, 7, "#9198a1");
-    if (item?.point) dot(item.point, 15, "#f0883e");
-    dot(game.position, 11, "#4493f8");
-  }
-  function cityEvent(event) {
-    if (event.ch !== "city-play") return;
-    if (event.closed || event.open) {
-      game = null;
-      city.hidden = !event.open;
-      controls.hidden = true;
-      joinCity.hidden = false;
-      feedback.textContent = "Actions only affect this simulation.";
-      message.value = "";
-      return;
-    }
-    for (const frame of event.data) {
-      const update = JSON.parse(frame);
-      if (update.moving) {
-        if (game?.actor === update.moving) { game.position = update.position; drawCity(); }
-        continue;
-      }
-      const old = target.value;
-      game = update;
-      if (game.message) feedback.textContent = game.message;
-      joinCity.hidden = !!game.actor;
-      controls.hidden = !game.actor;
-      target.replaceChildren(el("option", { value: "" }, game.targets.length ? "Choose PR or Copilot task" : "No active PRs or tasks"),
-        ...game.targets.map(t => el("option", { value: t.id }, t.label)));
-      if (game.targets.some(t => t.id === old)) target.value = old;
-      pages.hidden = game.pages < 2;
-      previous.disabled = !game.page;
-      next.disabled = game.page + 1 >= game.pages;
-      drawCity();
-    }
+  // Game controls belong to the upstream release. Navigation keeps this participant's sessionStorage credential.
+  const gameLink = el("a", { class: "room-game", href: "/repotown/phone.html", hidden: true }, "Play Repotown");
+  function gameEvent(event) {
+    if (event.ch === "city-play" && (event.open || event.closed)) gameLink.hidden = !event.open;
   }
 
   function render() {
@@ -491,14 +401,13 @@ function phone() {
     const body = activity ? activityView(activity, you)
       : [el("h1", {}, "You're in!"), el("p", { class: "muted" }, "Follow along on the big screen. Questions appear here when they open.")];
     if (notice) body.push(el("p", { class: "notice error", role: "alert" }, notice));
-    app.replaceChildren(head, follow, ...body, city, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
+    app.replaceChildren(head, follow, ...body, gameLink, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
     tick();
   }
 
   function stop() {
     roomPost = null;
-    city.hidden = true;
-    game = null;
+    gameLink.hidden = true;
     clearInterval(ticker);
     if (controller) controller.abort();
     controller = null;
@@ -533,7 +442,7 @@ function phone() {
             else if (line.startsWith("data:")) data += line.slice(5).trim();
           }
           if (type === "end") return endScreen("The presenter removed you from the room.");
-          if (type === "pipe" && data) cityEvent(JSON.parse(data));
+          if (type === "pipe" && data) gameEvent(JSON.parse(data));
           if (type === "message" && data) {
             const next = JSON.parse(data);
             if (!state || !(next.version < state.version)) [state, anchor] = [next, performance.now()];

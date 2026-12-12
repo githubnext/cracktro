@@ -1,7 +1,7 @@
-// A repository as an isometric city (engine/city.js, city.md): issues are houses, features buildings whose floors are their
+// A repository as an isometric city (Repotown release, repotown.md): issues are houses, features buildings whose floors are their
 // pull requests, Actions runs factories, agentic workflows agent factories and main the town hall. Each step advances one
 // SYNTHETIC story through the same city: Ducky files an issue, a Copilot agent factory opens a draft floor on the Dark mode
-// building, its checks fail and a Claude agent factory investigates, then Mona approves and merges and the issue closes. city.js loads only when the deck reaches a neighbouring slide or this one, and the WebGL
+// building, its checks fail and a Claude agent factory investigates, then Mona approves and merges and the issue closes. repotown.js loads only when the deck reaches a neighbouring slide or this one, and the WebGL
 // viewer is built on entry and released on leave. It fills the whole window behind the slide (backdrop: true) while
 // the header and step caption float over it, until the first interaction with the city hides them for the rest of the
 // visit. CSS in .ct-city-*.
@@ -12,11 +12,11 @@
   let loading = /** @type {Promise<void> | null} */ (null);
   const load = () =>
     (loading ||= new Promise((ok, no) => {
-      if (/** @type {any} */ (window).CracktroCity) return ok(undefined);
+      if (/** @type {any} */ (window).CracktroRepotown) return ok(undefined);
       const s = document.createElement("script");
-      s.src = new URL("city.js", base()).href;
+      s.src = new URL("repotown.js", base()).href;
       s.onload = () => ok(undefined);
-      s.onerror = () => no(new Error("could not load city.js"));
+      s.onerror = () => no(new Error("could not load the Repotown adapter"));
       document.head.appendChild(s);
     }).catch(e => ((loading = null), Promise.reject(e))));
 
@@ -94,7 +94,7 @@
     .ct-city-note > span { display: none; }
     ${[0, 1, 2, 3, 4].map(k => `.ct-city[data-step="${k}"] .ct-city-note > [data-s="${k}"]`).join(", ")} { display: inline; }
     .ct-city-host { position: absolute; inset: 0; }
-    .ct-city-host > .ccity-embed, .ct-city-host > .ccity-embed > .ccity { position: absolute; inset: 0; }
+    .ct-city-host > .cr-repotown, .ct-city-host > .cr-repotown > .ccity-root { position: absolute; inset: 0; }
     .ct-city-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     body.light .ct-city-wait { color: #59636e; }
     .ct-city-wait[hidden] { display: none; }
@@ -111,7 +111,7 @@
         ["Mona approves and merges: ", h("b", {}, "the floor is occupied"), " and the issue closes."],
       ];
       const note = h("p", { class: "ct-city-note" }, beats.map((beat, i) => h("span", { "data-s": String(i) }, ...beat)));
-      const header = head("Features · repository city", ["Your repo is a ", em("city")]);
+      const header = head("Features · Repotown", ["Your repo is a ", em("city")]);
       const cap = h("div", { class: "ct-city-cap" }, note);
       const el = h("section", { class: "slide ct features ct-city" }, h("div", { class: "ct-city-board" }, host), header, cap);
       /** @type {any} */
@@ -128,7 +128,8 @@
       const st = steps(el, STORY, { onStep: (/** @type {number} */ i) => active && show(i) });
       const mount = async () => {
         await load();
-        city ||= /** @type {any} */ (window).CracktroCity.slide({
+        if (!active) return;
+        city ||= /** @type {any} */ (window).CracktroRepotown.slide({
           id: "feature-city",
           embed: true,
           backdrop: true,
@@ -142,18 +143,20 @@
         return city;
       };
       const start = async () => {
+        let current;
         try {
-          await mount();
+          current = await mount();
         } catch (e) {
           wait.hidden = false;
           wait.textContent = `The city is unavailable here (${/** @type {Error} */ (e).message}). Serve the deck over http to load it.`;
           return;
         }
-        if (!active) return;
-        city.enter();
+        if (!active || !current) return;
+        await current.enter();
+        if (!active || city !== current) return;
         show(Number(el.dataset.step) || 0);
       };
-      // From a neighbouring slide, load city.js ahead of time; the viewer itself is built only on entry.
+      // From a neighbouring slide, load repotown.js ahead of time; the viewer itself is built only on entry.
       globalThis.addEventListener?.("cracktro:slide", e => {
         const all = el.parentElement?.children;
         if (all && Math.abs([...all].indexOf(el) - /** @type {CustomEvent} */ (e).detail.index) === 1) load().catch(() => {});
@@ -163,7 +166,7 @@
         group: "features",
         key: "city",
         notes:
-          "What: A SYNTHETIC repository drawn as an isometric city by engine/city.js: issues are houses, features are buildings whose floors are their pull requests (a draft floor is a wireframe, a merged one is occupied, an unapproved one is blocked behind a barrier, and cracked walls and a red health bar over the building show low health), standalone pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are agent factories marked with their engine, trigger and safe outputs, and the default branch is the town hall. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent factory picks it up and opens draft pull-35 as a floor of the Dark mode building; CI fails and the Claude CI doctor investigates; Mona approves and merges, the floor is occupied, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building for its details, and press f to show the city's own panels full screen. The first drag, scroll or key on the city hides the header and caption until you leave the slide. ⌘/Alt+→ skips to the next slide.",
+          "What: A SYNTHETIC repository drawn as an isometric city by the pinned Repotown release: issues are houses, features are buildings whose floors are their pull requests (a draft floor is a wireframe, a merged one is occupied, an unapproved one is blocked behind a barrier, and cracked walls and a red health bar over the building show low health), standalone pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are agent factories marked with their engine, trigger and safe outputs, and the default branch is the town hall. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent factory picks it up and opens draft pull-35 as a floor of the Dark mode building; CI fails and the Claude CI doctor investigates; Mona approves and merges, the floor is occupied, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building for its details, and press f to show the city's own panels full screen. The first drag, scroll or key on the city hides the header and caption until you leave the slide. ⌘/Alt+→ skips to the next slide.",
         el,
         enter(/** @type {number | undefined} */ dir) {
           active = true;
@@ -174,8 +177,9 @@
         leave() {
           active = false;
           document.body.classList.remove("ct-city-active");
-          city?.leave();
           city?.destroy();
+          city?.el.remove();
+          city = null;
         },
         steps: st.steps,
         // The focused city keeps ←/→ for panning, so the deck dock shows step buttons.

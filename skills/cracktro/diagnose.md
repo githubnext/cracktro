@@ -90,7 +90,7 @@ small. The full DOM and full computed styles are never dumped.
 | `scan [slide...]` | Per slide: `positions` visited, error/warning counts and deduplicated `findings`, each with `firstSeen`, `transient`, `cause`, `source` and `hint`. |
 | `describe [slide...]` | Per slide: each step's announcement, per sub-step `shown`/`hidden` text, and `undescribed-change` findings. |
 | `shoot <address>` | Writes a PNG of `.stage` at that position. |
-| `city [address] [query] [ref] [key=value...]` | Read a [repository city](city.md#debugging)'s game state. Without a query: one summary per city on the slide (game, seed, time, entity and NPC counts, script errors, vital signs, selection, camera). With a query (`state`, `npcs`, `npc`, `entities`, `entity`, `events`, `errors`, `economy`), its result, filtered by `kind=`, `state=`, `script=`, `type=`, `match=` and `city=`. Exits `1` when a city reports script errors. |
+| `city [address] [query] [ref] [key=value...]` | Read a [repository city](repotown.md)'s game state. Without a query: one summary per city on the slide (game, seed, time, entity and NPC counts, script errors, vital signs, selection, camera). With a query (`state`, `npcs`, `npc`, `entities`, `entity`, `events`, `errors`, `economy`), its result, filtered by `kind=`, `state=`, `script=`, `type=`, `match=` and `city=`. Exits `1` when a city reports script errors. |
 | `city <address> screenshot [city=<id>]` | Save the map and labels as a PNG (`--out`, default `<address>.png`). Returns `file`, `city`, `time` and `frame` instead of the browser query's PNG `dataUrl`. |
 
 Options: `--filter <regex>`, `--limit <n>` (default 40), `--all`,
@@ -109,7 +109,7 @@ and runs it at settled positions.
 In the browser, `await CracktroDeck.deck().diagnose()` loads the library and
 returns the same API: `list`, `timeline`, `seek`, `snapshot`, `inspect`,
 `explain`, `diff`, `scan`, `describe`, `city`, `position` and `release`.
-For [City time travel](city.md#time-travel), add `--wall <seconds>` or
+For [City time travel](repotown.md), add `--wall <seconds>` or
 `--game <seconds>` to a City query. The CLI enables `?diagnose&cityTime`
 before mounting, so no real time elapses in the viewer. In that mode an
 optional third argument to `city`, `{ wall: seconds }` or `{ game: seconds }`,
