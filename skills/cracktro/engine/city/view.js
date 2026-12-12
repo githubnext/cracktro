@@ -14,6 +14,7 @@ const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.
 const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { createEditor } = require("./editor.js");
+const { createSound, defineSound } = require("./sound.js");
 const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 
 const root = globalThis;
@@ -34,6 +35,12 @@ function view(container, input, options = {}) {
   const world = options.world ?? createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
+  // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
+  const sound = options.sound === false || deck.presenter ? null : createSound(defineSound(options.sound ?? true), {
+    audio: options.audio, timer: win,
+    // Cues about a building pan towards where it stands on screen.
+    pan: d => { const at = plan.lots.get(d?.id) || plan.lots.get(d?.agent) || plan.lots.get(d?.target); return at ? project(basis(), at.x, 0, at.z).x / Math.max(1, width) * 2 - 1 : 0; },
+  });
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
   const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
@@ -63,6 +70,8 @@ function view(container, input, options = {}) {
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     onChange: e => { sync(); if (e) options.onWorkflow?.(e, e.workflow); },
+    onOpen: () => sound?.ui("editor"),
+    onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => schedule(),
   }) : null;
   const map = h("div", { class: "ccity-map" }, canvas, labels,
@@ -289,18 +298,18 @@ function view(container, input, options = {}) {
     if (reducedMotion() || duration <= 0) { Object.assign(camera, target); motion = null; schedule(); return; }
     motion = { from: { ...camera }, to: { ...camera, ...target }, at: clock(), duration: duration / 1000 }; schedule();
   }
-  function fit() { moveTo(fitCamera(camera.yaw + (motion ? motion.to.yaw - camera.yaw : 0))); }
+  function fit() { sound?.ui("fit"); moveTo(fitCamera(camera.yaw + (motion ? motion.to.yaw - camera.yaw : 0))); }
   function rotate(steps = 1) {
     yawStep = ((yawStep + steps) % 4 + 4) % 4;
     const from = motion?.to || camera, yaw = from.yaw + steps * Math.PI / 2;
     // Rotate about the point at the centre of the screen.
     const b = basis(), c = ground(b, width / 2, height / 2);
-    moveTo({ yaw, x: c.x, z: c.z, k: from.k });
+    moveTo({ yaw, x: c.x, z: c.z, k: from.k }); sound?.ui("rotate", { steps });
     announceText(`Rotated to view ${["south-east", "north-east", "north-west", "south-west"][yawStep]}.`);
   }
   function zoom(factor, sx = width / 2, sy = height / 2) {
     const b = basis(), before = ground(b, sx, sy);
-    camera.k = clamp(camera.k * factor, 6, 220);
+    camera.k = clamp(camera.k * factor, 6, 220); sound?.ui("zoom", { factor });
     const after = ground(basis(), sx, sy);
     camera.x += before.x - after.x; camera.z += before.z - after.z; motion = null; schedule();
   }
@@ -746,6 +755,7 @@ function view(container, input, options = {}) {
     for (const b of list.querySelectorAll("button[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
     const e = id && model.byId.get(id);
     announceText(e ? describe(e) : `${model.name}: ${model.entities.length - 1} buildings.`);
+    if (e) sound?.ui("select", { id: e.id, kind: e.kind });
     if (e && center) focus(id);
     schedule(); options.onSelect?.(e || null);
     return e || null;
@@ -811,9 +821,18 @@ function view(container, input, options = {}) {
   if (editor) button("+ Workflow", "Build a new agentic workflow", () => {
     let id;
     try { id = world.addWorkflow({}, {}); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); return; }
-    sync(); select(id, true); editor.open(id);
+    sync(); select(id, true); editor.open(id); sound?.ui("build", { id });
     options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
   });
+  const soundButton = sound ? button("\u266A", "", () => toggleSound()) : null;
+  function toggleSound(value = sound?.muted) {
+    if (!sound) return false;
+    if (value === sound.muted) sound.mute(!value);
+    const hint = sound.muted ? "Turn city sound on (M)" : "Turn city sound off (M)";
+    soundButton.title = hint; soundButton.setAttribute("aria-label", hint); soundButton.setAttribute("aria-pressed", String(!sound.muted));
+    return !sound.muted;
+  }
+  if (soundButton) { soundButton.classList.add("ccity-sound"); toggleSound(!sound.muted); sound.attach(world).hold(paused).active(active); }
   const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
   fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
   bar.appendChild(ghLink);
@@ -823,6 +842,7 @@ function view(container, input, options = {}) {
     pauseButton.setAttribute("aria-pressed", String(paused));
     const hint = paused ? "Resume the simulation (P)" : "Pause the simulation (P)";
     pauseButton.title = hint; pauseButton.setAttribute("aria-label", hint);
+    sound?.hold(paused); sound?.ui("pause", { paused });
     lastTick = 0; schedule(); return paused;
   }
   function fullscreen(value) {
@@ -843,7 +863,7 @@ function view(container, input, options = {}) {
     }
     const hint = overlay ? "Exit full screen (F or Escape)" : "Full screen (F)";
     fullButton.title = hint; fullButton.setAttribute("aria-label", hint);
-    fullButton.setAttribute("aria-pressed", String(!!overlay)); resize(); return !!overlay;
+    fullButton.setAttribute("aria-pressed", String(!!overlay)); sound?.ui("fullscreen", { on: !!overlay }); resize(); return !!overlay;
   }
   on(host, "keydown", e => {
     e.stopPropagation();
@@ -876,6 +896,7 @@ function view(container, input, options = {}) {
     else if (e.key === "R") rotate(-1);
     else if (e.key.toLowerCase() === "p") pause(!paused);
     else if (e.key.toLowerCase() === "f") fullscreen(!overlay);
+    else if (e.key.toLowerCase() === "m" && sound) toggleSound();
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
     else if (e.key === "Enter" && selected) { focus(selected); if (model.byId.get(selected)?.kind === "agent") editor?.open(selected); }
@@ -955,6 +976,10 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    /** The sound player (see sound.js), or null with options.sound false. */
+    get sound() { return sound; },
+    /** Turns city sound on or off (from a user gesture, so browsers allow audio); returns whether it is on. */
+    setSound: value => toggleSound(!!value),
     /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
     editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
     closeEditor: () => editor?.close(),
@@ -979,11 +1004,11 @@ function view(container, input, options = {}) {
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
     },
-    resume() { active = true; lastTick = 0; schedule(); },
-    cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
+    resume() { active = true; lastTick = 0; sound?.active(true); schedule(); },
+    cancel() { active = false; sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      editor?.close(); fullscreen(false); destroyed = true; unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },

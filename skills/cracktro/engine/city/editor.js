@@ -25,7 +25,8 @@ let editors = 0;
 const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: CATALOG[prefix]?.[id] }; };
 
 /**
- * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(agent), onClose() }.
+ * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(agent), onOpen(agent), onDispatch(ok),
+ *   onClose() }.
  * Returns { el, open(id), close(), refresh(), get id() }.
  */
 function createEditor(env) {
@@ -172,7 +173,10 @@ function createEditor(env) {
   prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
   result.addEventListener("click", () => {
     const a = agent();
-    if (a) { note = world.dispatch(a.id) ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full"; render(); }
+    if (!a) return;
+    const ok = world.dispatch(a.id);
+    note = ok ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full";
+    render(); env.onDispatch?.(ok);
   });
   for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) input.addEventListener("change", () => {
     const value = input.value.trim() === "" ? null : Number(input.value);
@@ -192,9 +196,11 @@ function createEditor(env) {
     open(next) {
       const e = world.model.byId.get(String(next));
       if (e?.kind !== "agent") return false;
-      if (el.hidden) returnFocus = el.ownerDocument.activeElement;
+      const opening = el.hidden;
+      if (opening) returnFocus = el.ownerDocument.activeElement;
       if (id !== e.id) promptOpen = false;
       id = e.id; note = ""; el.hidden = false; render();
+      if (opening) env.onOpen?.(e);
       (grid.querySelector("button") || close).focus({ preventScroll: true });
       return true;
     },
