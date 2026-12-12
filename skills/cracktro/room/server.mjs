@@ -1,0 +1,558 @@
+// Live room server for serve.mjs --room: participants join from their phones on a second listener, and the deck
+// reads and drives the room through a token-protected API on the loopback preview server. See room.md.
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createServer as createHttpServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
+import { networkInterfaces } from "node:os";
+import { CSS, HTML, JS } from "./phone/page.mjs";
+import { encodeQR, qrPath } from "./qr.mjs";
+
+export const LIMITS = Object.freeze({
+  body: 1024, commandBody: 4096, nick: 24, question: 280, choice: 80, choices: 6, polls: 200,
+  streamsPerParticipant: 2, presenterStreams: 8, maxParticipants: 5000, backlog: 64 * 1024,
+});
+export const PRESENTER_PREFIX = "/.cracktro/room/api/";
+const POLL_ID = /^[A-Za-z0-9_.-]{1,64}$/;
+/**
+ * Short join code people can type: CODE.length characters from A-Z and 0-9, 36^6 ≈ 2.2e9 codes. It can only be
+ * guessed online, and the room caps wrong guesses room-wide: after CODE.guesses misses the code rotates, and after
+ * CODE.rotations automatic rotations typed codes pause until the presenter picks New join code (scanning the QR
+ * code keeps working). Between presenter rotations an attacker gets at most guesses × (rotations + 1) tries, a
+ * ≈5e-7 chance.
+ */
+export const CODE = Object.freeze({ alphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", length: 6, guesses: 100, rotations: 10 });
+const FLUSH_MS = 100, HEARTBEAT_MS = 20_000;
+
+// The phone page, held in memory: the room server never reads or writes files.
+const STATIC = new Map([
+  ["/", [Buffer.from(HTML), "text/html; charset=utf-8"]],
+  ["/phone.js", [Buffer.from(JS), "text/javascript; charset=utf-8"]],
+  ["/phone.css", [Buffer.from(CSS), "text/css; charset=utf-8"]],
+]);
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; " +
+  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+const secret = (bytes = 32) => randomBytes(bytes).toString("base64url");
+const makeCode = () => Array.from({ length: CODE.length }, () => CODE.alphabet[randomInt(CODE.alphabet.length)]).join("");
+/** Uppercases a typed join code and drops spaces and dashes; "" when it cannot be a join code. */
+export function normalizeCode(value) {
+  if (typeof value !== "string" || value.length > 32) return "";
+  const code = value.toUpperCase().replace(/[\s-]+/g, "");
+  return code.length === CODE.length && [...code].every(c => CODE.alphabet.includes(c)) ? code : "";
+}
+const digest = value => createHash("sha256").update(String(value)).digest();
+/** Constant-time string comparison (both sides hashed to equal length first). */
+export const sameSecret = (given, expected) => typeof given === "string" && timingSafeEqual(digest(given), digest(expected));
+const fail = (status, message, headers) => Object.assign(new Error(message), { status, headers });
+const bearer = req => /^Bearer ([A-Za-z0-9_-]{16,128})$/.exec(req.headers.authorization || "")?.[1];
+
+/**
+ * Normalizes a participant nickname: NFKC, no control/format/bidi/separator characters, collapsed whitespace,
+ * at most two stacked combining marks and LIMITS.nick code points. Returns "" when nothing printable remains.
+ */
+export function sanitizeNick(value) {
+  if (typeof value !== "string" || value.length > LIMITS.body) return "";
+  const clean = value.normalize("NFKC")
+    .replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "")
+    .replace(/\s+/gu, " ")
+    .replace(/(\p{M}{2})\p{M}+/gu, "$1")
+    .trim();
+  return Array.from(clean).slice(0, LIMITS.nick).join("").trim();
+}
+
+/** Token bucket: `burst` requests at once, refilled at `rate` per second. */
+function bucket(burst, rate, now) {
+  let tokens = burst, at = now();
+  return {
+    take() {
+      const t = now();
+      tokens = Math.min(burst, tokens + ((t - at) / 1000) * rate);
+      at = t;
+      if (tokens < 1) return Math.ceil((1 - tokens) / rate);
+      tokens -= 1;
+      return 0;
+    },
+    full: () => Math.min(burst, tokens + ((now() - at) / 1000) * rate) >= burst,
+  };
+}
+function limiter(burst, rate, now, cap = 10_000) {
+  const buckets = new Map();
+  return key => {
+    if (!buckets.has(key)) {
+      if (buckets.size >= cap) for (const [k, b] of buckets) if (b.full()) buckets.delete(k);
+      if (buckets.size >= cap) return 1;
+      buckets.set(key, bucket(burst, rate, now));
+    }
+    return buckets.get(key).take();
+  };
+}
+
+function validatePoll(input) {
+  const { id, question, kind = "choice", choices, correct = null, seconds = null, lock } = input || {};
+  if (typeof id !== "string" || !POLL_ID.test(id)) throw fail(400, "poll id must be 1-64 letters, digits, '_', '.' or '-'");
+  if (typeof question !== "string" || !question.trim() || question.length > LIMITS.question) {
+    throw fail(400, `poll question must be 1-${LIMITS.question} characters`);
+  }
+  if (kind !== "yesno" && kind !== "choice") throw fail(400, "poll kind must be yesno or choice");
+  const list = kind === "yesno" ? ["Yes", "No"] : choices;
+  if (!Array.isArray(list) || list.length < 2 || list.length > LIMITS.choices ||
+    list.some(c => typeof c !== "string" || !c.trim() || c.length > LIMITS.choice)) {
+    throw fail(400, `poll choices must be 2-${LIMITS.choices} strings of 1-${LIMITS.choice} characters`);
+  }
+  if (correct !== null && !(Number.isInteger(correct) && correct >= 0 && correct < list.length)) {
+    throw fail(400, "poll correct must be a choice index or null");
+  }
+  if (seconds !== null && !(Number.isFinite(seconds) && seconds >= 1 && seconds <= 3600)) {
+    throw fail(400, "poll seconds must be 1-3600 or null");
+  }
+  if (lock !== undefined && typeof lock !== "boolean") throw fail(400, "poll lock must be a boolean");
+  return {
+    id, kind, question: question.trim(), choices: list.map(c => c.trim()), correct, seconds,
+    lock: lock ?? kind === "choice", state: "ready", opened: 0, deadline: 0, votes: new Map(), timer: null,
+  };
+}
+
+/**
+ * Room state and HTTP handlers, independent of any listener. `join` is the public base URL phones open.
+ * @param {{ join: string, max?: number, now?: () => number }} options
+ */
+export function createRoom({ join, max = 500, now = Date.now } = {}) {
+  if (!Number.isInteger(max) || max < 1 || max > LIMITS.maxParticipants) {
+    throw new Error(`--room-max must be an integer from 1 to ${LIMITS.maxParticipants}`);
+  }
+  const hostToken = secret();
+  let joinKey = secret(16), joinCode = makeCode(), joinInfo = null;
+  // wrong typed codes against the current code, and automatic rotations since the presenter last renewed it
+  let misses = 0, autoRotations = 0;
+  const participants = new Map(), byToken = new Map(), polls = new Map();
+  let current = null, nextId = 1, version = 0, flushTimer = null, closed = false;
+  const presenterStreams = new Set();
+  let participantStreamCount = 0;
+  const joinLimit = limiter(20, 2, now), globalJoin = bucket(200, 50, now);
+  const voteLimit = limiter(8, 4, now);
+
+  const joinURL = () => `${join}#k=${joinKey}`;
+  const info = () => {
+    if (!joinInfo) {
+      const url = joinURL(), qr = encodeQR(url, { ecl: "M" });
+      joinInfo = { url, base: join, key: joinKey, code: joinCode, paused: autoRotations > CODE.rotations, qr: { size: qr.size, path: qrPath(qr.modules) } };
+    }
+    return joinInfo;
+  };
+  const poll = () => (current ? polls.get(current) : null);
+  const remaining = p => (p.state === "open" && p.seconds ? Math.max(0, p.deadline - now()) : null);
+  const counts = p => {
+    const c = p.choices.map(() => 0);
+    for (const v of p.votes.values()) c[v.choice]++;
+    return c;
+  };
+
+  function presenterView() {
+    const p = poll();
+    return {
+      version, max, count: participants.size, join: info(),
+      participants: [...participants.values()].map(({ id, nick, score }) => ({ id, nick, score })),
+      poll: p && {
+        id: p.id, kind: p.kind, question: p.question, choices: p.choices, correct: p.correct, seconds: p.seconds,
+        lock: p.lock, state: p.state, remaining: remaining(p), counts: counts(p),
+        votes: Object.fromEntries([...p.votes].map(([pid, v]) => [pid, v.choice])),
+      },
+    };
+  }
+  function participantShared() {
+    const p = poll();
+    if (!p) return { count: participants.size, poll: null };
+    const done = p.state === "closed";
+    return {
+      count: participants.size,
+      poll: {
+        id: p.id, kind: p.kind, question: p.question, choices: p.choices, state: p.state, lock: p.lock,
+        remaining: remaining(p), answered: p.votes.size,
+        counts: done ? counts(p) : null, correct: done ? p.correct : null,
+      },
+    };
+  }
+  const participantView = (who, shared = participantShared()) => {
+    const vote = shared.poll ? polls.get(shared.poll.id).votes.get(who.id) : undefined;
+    return { ...shared, you: { id: who.id, nick: who.nick, score: who.score, vote: vote ? vote.choice : null } };
+  };
+
+  const send = (res, data) => {
+    if (res.writableLength > LIMITS.backlog) return res.destroy();
+    res.write(data);
+  };
+  function flush() {
+    flushTimer = null;
+    if (closed) return;
+    const pdata = `data: ${JSON.stringify(presenterView())}\n\n`;
+    for (const res of presenterStreams) send(res, pdata);
+    const shared = participantShared();
+    for (const who of participants.values()) {
+      if (!who.streams.size) continue;
+      const data = `data: ${JSON.stringify(participantView(who, shared))}\n\n`;
+      for (const res of who.streams) send(res, data);
+    }
+  }
+  function changed() {
+    version++;
+    if (!flushTimer && !closed) flushTimer = setTimeout(flush, FLUSH_MS);
+  }
+  const heartbeat = setInterval(() => {
+    for (const res of presenterStreams) send(res, ": ping\n\n");
+    for (const who of participants.values()) for (const res of who.streams) send(res, ": ping\n\n");
+  }, HEARTBEAT_MS);
+  heartbeat.unref();
+
+  function closePoll(p) {
+    if (p.state !== "open") return false;
+    clearTimeout(p.timer);
+    p.state = "closed";
+    if (p.correct !== null) {
+      const duration = p.seconds ? p.seconds * 1000 : 0;
+      for (const [pid, v] of p.votes) {
+        const who = participants.get(pid);
+        if (!who || v.choice !== p.correct) continue;
+        const left = duration ? Math.max(0, p.deadline - v.at) / duration : 1;
+        who.score += Math.round(500 + 500 * left);
+      }
+    }
+    return true;
+  }
+  function removeParticipant(who) {
+    participants.delete(who.id);
+    byToken.delete(who.token);
+    for (const res of who.streams) res.end("event: end\ndata: {}\n\n");
+    changed();
+  }
+
+  /** Applies one presenter command. Commands are idempotent so audience and presenter windows can both send them. */
+  function command(input) {
+    const op = input?.op;
+    if (op === "poll") {
+      const p = validatePoll(input.poll);
+      if (!polls.has(p.id)) {
+        if (polls.size >= LIMITS.polls) {
+          const oldest = [...polls.keys()].find(id => id !== current);
+          clearTimeout(polls.get(oldest).timer);
+          polls.delete(oldest);
+        }
+        polls.set(p.id, p);
+      }
+      if (current !== p.id) {
+        current = p.id;
+        changed();
+      }
+    } else if (op === "open" || op === "close" || op === "clear") {
+      const p = poll();
+      if (typeof input.id !== "string" || !p || p.id !== input.id) return presenterView();
+      if (op === "open" && p.state === "ready") {
+        p.state = "open";
+        p.opened = now();
+        if (p.seconds) {
+          p.deadline = p.opened + p.seconds * 1000;
+          p.timer = setTimeout(() => { if (closePoll(p)) changed(); }, p.seconds * 1000);
+          p.timer.unref();
+        }
+        changed();
+      } else if (op === "close" && closePoll(p)) changed();
+      else if (op === "clear") {
+        current = null;
+        changed();
+      }
+    } else if (op === "rotate") renew();
+    else if (op === "kick") {
+      const who = participants.get(input.participant);
+      // The kicked phone still holds the join key, so renew the key and code to keep it from joining again.
+      if (who) {
+        removeParticipant(who);
+        renew();
+      }
+    } else throw fail(400, "op must be poll, open, close, clear, rotate or kick");
+    return presenterView();
+  }
+
+  /** Issues a new join key and code (the old ones stop working) and resets the wrong-guess budget. */
+  function renew() {
+    joinKey = secret(16);
+    joinCode = makeCode();
+    misses = autoRotations = 0;
+    joinInfo = null;
+    changed();
+  }
+
+  /** Checks a typed join code against the room-wide wrong-guess budget (see CODE). */
+  function checkCode(value) {
+    if (autoRotations > CODE.rotations) throw fail(403, "Typed join codes are paused; scan the QR code on the big screen");
+    if (sameSecret(normalizeCode(value), joinCode)) return;
+    if (++misses >= CODE.guesses) {
+      misses = 0;
+      autoRotations++;
+      joinCode = makeCode();
+      joinInfo = null;
+      changed();
+    }
+    throw fail(403, "This join code is not valid; check the code on the big screen");
+  }
+
+  /**
+   * Joins with `key` (from the QR code's link) or a typed `code`. `ip` null: the request came through the --room-url
+   * tunnel, whose address is shared by every phone.
+   */
+  function joinRoom({ key, code, nick } = {}, ip = "") {
+    const wait = (ip === null ? 0 : joinLimit(ip)) || globalJoin.take();
+    if (wait) throw fail(429, "Too many join attempts; try again shortly", { "Retry-After": String(wait) });
+    if (key !== undefined) {
+      if (!sameSecret(key, joinKey)) throw fail(403, "This join link is not valid; scan the code on screen again");
+    } else checkCode(code);
+    let name = sanitizeNick(nick);
+    if (!name) throw fail(400, `Choose a nickname of 1-${LIMITS.nick} characters`);
+    if (participants.size >= max) throw fail(503, "The room is full");
+    const taken = new Set([...participants.values()].map(p => p.nick.toLowerCase()));
+    for (let n = 2; taken.has(name.toLowerCase()); n++) {
+      const suffix = ` ${n}`;
+      name = Array.from(sanitizeNick(nick)).slice(0, LIMITS.nick - suffix.length).join("").trim() + suffix;
+    }
+    const token = secret(), who = { id: `p${nextId++}`, nick: name, score: 0, token: digest(token).toString("hex"), streams: new Set() };
+    participants.set(who.id, who);
+    byToken.set(who.token, who);
+    changed();
+    return { token, id: who.id, nick: who.nick };
+  }
+  function participantFor(req) {
+    const token = bearer(req);
+    const who = token && byToken.get(digest(token).toString("hex"));
+    if (!who) throw fail(401, "Not joined");
+    return who;
+  }
+  function vote(who, { poll: id, choice } = {}) {
+    const wait = voteLimit(who.id);
+    if (wait) throw fail(429, "Slow down", { "Retry-After": String(wait) });
+    const p = poll();
+    if (!p || p.id !== id || p.state !== "open" || (p.seconds && now() >= p.deadline)) throw fail(409, "Voting is closed");
+    if (!Number.isInteger(choice) || choice < 0 || choice >= p.choices.length) throw fail(400, "Unknown choice");
+    const prior = p.votes.get(who.id);
+    if (prior && p.lock && prior.choice !== choice) throw fail(409, "Your answer is locked in");
+    if (!prior || prior.choice !== choice) {
+      p.votes.set(who.id, { choice, at: now() });
+      changed();
+    }
+    return participantView(who);
+  }
+
+  function stream(req, res, set, first, onClose) {
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no",
+    });
+    res.write(`retry: 2000\ndata: ${JSON.stringify(first)}\n\n`);
+    set.add(res);
+    const done = () => {
+      if (set.delete(res)) onClose?.();
+    };
+    req.on("close", done);
+    res.on("close", done);
+  }
+
+  /** Handles /.cracktro/room/api/* on the loopback preview server (Host already checked by serve.mjs). */
+  async function presenter(req, res) {
+    headers(res);
+    try {
+      sameOrigin(req, [`http://${req.headers.host}`]);
+      const path = (req.url || "").split("?")[0].slice(PRESENTER_PREFIX.length);
+      // No secret: lets a deck window opened without the presenter token show the room and its joined count.
+      if (path === "status" && req.method === "GET") return json(res, 200, { room: true, count: participants.size });
+      if (!sameSecret(bearer(req), hostToken)) throw fail(401, "Presenter token required");
+      if (path === "state" && req.method === "GET") return json(res, 200, presenterView());
+      if (path === "events" && req.method === "GET") {
+        if (presenterStreams.size >= LIMITS.presenterStreams) throw fail(429, "Too many presenter streams");
+        return stream(req, res, presenterStreams, presenterView());
+      }
+      if (path === "command" && req.method === "POST") return json(res, 200, command(await body(req, LIMITS.commandBody)));
+      if (["state", "events", "command"].includes(path)) throw fail(405, "Method not allowed");
+      throw fail(404, "Not found");
+    } catch (error) {
+      problem(res, error);
+    }
+  }
+
+  /**
+   * Handles every request on the participant listener. `origin(req)` lists allowed
+   * Origins; `client` keys the per-address join limit (null: the shared tunnel address, global limit only).
+   */
+  async function participant(req, res, origin, client = req.socket.remoteAddress) {
+    headers(res);
+    try {
+      const path = (req.url || "").split("?")[0];
+      if (req.method === "GET" || req.method === "HEAD") {
+        const asset = STATIC.get(path);
+        if (asset) {
+          const [data, type] = asset;
+          res.writeHead(200, { "Content-Type": type, "Content-Length": data.length });
+          return res.end(req.method === "HEAD" ? undefined : data);
+        }
+        if (path === "/api/events" && req.method === "GET") {
+          const who = participantFor(req);
+          if (participantStreamCount >= max * LIMITS.streamsPerParticipant) throw fail(503, "Too many connections");
+          if (who.streams.size >= LIMITS.streamsPerParticipant) [...who.streams][0].end();
+          participantStreamCount++;
+          return stream(req, res, who.streams, participantView(who), () => { participantStreamCount--; });
+        }
+        throw fail(404, "Not found");
+      }
+      if (req.method !== "POST") throw fail(405, "Method not allowed", { Allow: "GET, HEAD, POST" });
+      sameOrigin(req, origin(req));
+      if (path === "/api/join") return json(res, 200, joinRoom(await body(req, LIMITS.body), client));
+      if (path === "/api/vote") {
+        const who = participantFor(req);
+        return json(res, 200, vote(who, await body(req, LIMITS.body)));
+      }
+      if (path === "/api/leave") {
+        removeParticipant(participantFor(req));
+        return json(res, 200, { ok: true });
+      }
+      throw fail(404, "Not found");
+    } catch (error) {
+      problem(res, error);
+    }
+  }
+
+  function close() {
+    closed = true;
+    clearTimeout(flushTimer);
+    clearInterval(heartbeat);
+    for (const p of polls.values()) clearTimeout(p.timer);
+    for (const res of presenterStreams) res.end();
+    for (const who of participants.values()) for (const res of who.streams) res.end();
+  }
+
+  return {
+    hostToken, presenter, participant, command, close, join: joinRoom,
+    joinKey: () => joinKey, joinCode: () => joinCode, joinURL, state: presenterView,
+  };
+}
+
+function headers(res) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Content-Security-Policy", CSP);
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+}
+function json(res, status, data) {
+  const text = JSON.stringify(data);
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(text) });
+  res.end(text);
+}
+function problem(res, error) {
+  const status = error.status || 500;
+  if (status === 500) console.error(`room: ${error.message}`);
+  if (res.headersSent) return res.destroy();
+  for (const [k, v] of Object.entries(error.headers || {})) res.setHeader(k, v);
+  if (status === 413) res.setHeader("Connection", "close");
+  json(res, status, { error: status === 500 ? "Internal error" : error.message });
+}
+/** Rejects cross-site requests: browsers send Origin/Sec-Fetch-Site on fetch(), and they must match this server. */
+function sameOrigin(req, allowed) {
+  const origin = req.headers.origin, site = req.headers["sec-fetch-site"];
+  if (site && site !== "same-origin" && site !== "none") throw fail(403, "Cross-site request rejected");
+  if (origin !== undefined && !allowed.includes(origin)) throw fail(403, "Cross-origin request rejected");
+}
+async function body(req, limit) {
+  if (!/^application\/json(\s*;|$)/i.test(req.headers["content-type"] || "")) throw fail(415, "Content-Type must be application/json");
+  if (Number(req.headers["content-length"] || 0) > limit) throw fail(413, "Request body is too large");
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw fail(413, "Request body is too large");
+    chunks.push(chunk);
+  }
+  let data;
+  try {
+    data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw fail(400, "Body must be JSON");
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw fail(400, "Body must be a JSON object");
+  return data;
+}
+
+const WILDCARD = new Set(["0.0.0.0", "::", ""]);
+/** Interface addresses the participant listener answers to, and the address phones should open. */
+export function lanAddresses(host) {
+  if (!WILDCARD.has(host)) return { hosts: [host], preferred: host };
+  const all = Object.values(networkInterfaces()).flat().filter(Boolean)
+    .filter(a => a.family === "IPv4" || (host === "::" && a.family === "IPv6" && !a.address.startsWith("fe80")));
+  const hosts = all.map(a => a.address);
+  const preferred = all.find(a => a.family === "IPv4" && !a.internal)?.address || "127.0.0.1";
+  return { hosts: [...new Set(["127.0.0.1", ...hosts])], preferred };
+}
+const hostPort = (address, port) => `${address.includes(":") ? `[${address}]` : address}:${port}`;
+
+/** Validates --room-url: an http(s) origin with no path, query, fragment or credentials. */
+export function parseRoomURL(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("--room-url must be an absolute http(s) URL");
+  }
+  if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password ||
+    url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("--room-url must be an http(s) origin such as https://room.example.com, without a path");
+  }
+  return url;
+}
+
+/**
+ * Starts the participant listener. `tls` holds the PEM certificate and key contents (serve.mjs reads the
+ * --room-cert/--room-key files); the room server itself never touches the file system.
+ * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number }} options
+ */
+export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500 } = {}) {
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--room-port must be an integer from 0 to 65535");
+  if (tls && !(tls.cert && tls.key)) throw new Error("--room-cert and --room-key must be used together");
+  const publicURL = url === undefined ? undefined : parseRoomURL(url);
+  const options = { maxHeaderSize: 8192, requestTimeout: 15_000, headersTimeout: 10_000, keepAliveTimeout: 5_000 };
+  let hosts = new Set(), room;
+  const scheme = tls ? "https" : "http";
+  const handler = (req, res) => {
+    const reqHost = (req.headers.host || "").toLowerCase();
+    if (!hosts.has(reqHost)) {
+      res.writeHead(421, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end("421: Unknown host\n");
+    }
+    if (tls) res.setHeader("Strict-Transport-Security", "max-age=31536000");
+    const origin = r => [`${scheme}://${r.headers.host.toLowerCase()}`, ...(publicURL ? [publicURL.origin] : [])];
+    // A tunnel (cloudflared, devtunnel) connects from loopback for every phone, so its address keys no per-address limit.
+    const remote = req.socket.remoteAddress || "";
+    const tunneled = publicURL && reqHost === publicURL.host && /^(127\.|::1$|::ffff:127\.)/.test(remote);
+    room.participant(req, res, origin, tunneled ? null : remote);
+  };
+  const server = tls ? createHttpsServer({ ...options, cert: tls.cert, key: tls.key }, handler) : createHttpServer(options, handler);
+  server.maxHeadersCount = 64;
+  server.maxRequestsPerSocket = 1000;
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
+  });
+  const bound = server.address().port;
+  const { hosts: addresses, preferred } = lanAddresses(host);
+  hosts = new Set([...addresses.map(a => hostPort(a, bound)), `localhost:${bound}`].map(h => h.toLowerCase()));
+  if (publicURL) hosts.add(publicURL.host);
+  const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
+  room = createRoom({ join, max });
+  const close = server.close.bind(server);
+  server.close = callback => {
+    room.close();
+    server.closeAllConnections();
+    return close(callback);
+  };
+  const plaintext = !tls && !(publicURL?.protocol === "https:") && !["127.0.0.1", "::1", "localhost"].includes(host);
+  return { server, room, join, hosts: [...hosts], plaintext };
+}

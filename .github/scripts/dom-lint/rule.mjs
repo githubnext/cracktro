@@ -3,23 +3,65 @@ import { ancestor } from "acorn-walk";
 import { parse as parseHTML } from "parse5";
 
 const properties = new Set(["innerHTML", "outerHTML"]);
+// Browser-driver APIs that run source text or serialized functions in a page.
+const evalMembers = new Set([
+  "evaluate", "evaluateHandle", "evaluateAll", "$eval", "$$eval", "evaluateOnNewDocument",
+  "addInitScript", "addScriptTag", "execScript",
+]);
+const evalProtocol = /^(Runtime\.(evaluate|compileScript|runScript|callFunctionOn)|Debugger\.evaluateOnCallFrame|Page\.addScriptToEvaluateOnNewDocument)$/;
+const timers = new Set(["setTimeout", "setInterval", "setImmediate"]);
 const literal = node => node.type === "Literal" ? node.value
   : node.type === "TemplateLiteral" && !node.expressions.length ? node.quasis[0].value.cooked : undefined;
+const stringy = node => typeof literal(node) === "string" || node.type === "TemplateLiteral" ||
+  (node.type === "BinaryExpression" && node.operator === "+" && (stringy(node.left) || stringy(node.right)));
+const memberName = node => !node.computed && node.property.type === "Identifier" ? node.property.name : literal(node.property);
+const calleeName = node => node.type === "Identifier" ? node.name
+  : node.type === "MemberExpression" ? memberName(node) : undefined;
 
+/**
+ * Reports `innerHTML`/`outerHTML` use (`rule: "dom"`) and dynamic code evaluation (`rule: "eval"`):
+ * `eval`, the `Function` constructor, string timers, `node:vm`, and browser-driver evaluate APIs.
+ */
 export function lintJS(source, { sourceType = "module", lineOffset = 0 } = {}) {
   const tree = parseJS(source, { ecmaVersion: "latest", sourceType, locations: true });
   const findings = [];
+  const report = (rule, node, name) => findings.push({ line: node.loc.start.line + lineOffset, rule, name });
   function check(key, computed) {
     const name = !computed && key.type === "Identifier" ? key.name : literal(key);
-    if (properties.has(name)) findings.push({ line: key.loc.start.line + lineOffset, property: name });
+    if (properties.has(name)) report("dom", key, name);
+  }
+  function vm(node, source) {
+    if (source && /^(node:)?vm$/.test(literal(source))) report("eval", node, "node:vm");
+  }
+  function call(node) {
+    const name = calleeName(node.callee);
+    if (name === "Function") report("eval", node.callee, "Function");
+    else if (timers.has(name) && node.arguments[0] && stringy(node.arguments[0])) report("eval", node.callee, `${name}(string)`);
+    else if (name === "require" && node.callee.type === "Identifier") vm(node, node.arguments[0]);
   }
   ancestor(tree, {
     MemberExpression(node, ancestors) {
+      const name = memberName(node);
+      if (name === "eval" || evalMembers.has(name)) report("eval", node.property, name);
       const parent = ancestors.at(-2);
       if (parent?.type === "AssignmentExpression" && parent.left === node &&
           parent.operator === "=" && literal(parent.right) === "") return;
       check(node.property, node.computed);
     },
+    Identifier(node, ancestors) {
+      if (node.name !== "eval") return;
+      const parent = ancestors.at(-2);
+      if ((parent?.type === "MemberExpression" && parent.property === node && !parent.computed) ||
+          (parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand)) return;
+      report("eval", node, "eval");
+    },
+    Literal(node) {
+      if (typeof node.value === "string" && evalProtocol.test(node.value)) report("eval", node, node.value);
+    },
+    CallExpression: call,
+    NewExpression: call,
+    ImportDeclaration(node) { vm(node, node.source); },
+    ImportExpression(node) { vm(node, node.source); },
     Property(node) { check(node.key, node.computed); },
     ObjectPattern(node) {
       for (const prop of node.properties) if (prop.type === "Property") check(prop.key, prop.computed);

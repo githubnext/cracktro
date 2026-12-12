@@ -85,9 +85,14 @@ export const voiceFile = id => join(VOICE_DIR, `${id}.webm`);
 
 export function readTable(file = TABLE) {
   if (!existsSync(file)) return { version: CONFIG.version, config: "", slides: {} };
-  const scope = {};
-  new Function("window", readFileSync(file, "utf8"))(scope);
-  return scope.CracktroVoice;
+  // Parse the generated `window.CracktroVoice = {...};` as JSON; never execute it.
+  const m = /^(?:\s*\/\/[^\n]*\n)*\s*window\.CracktroVoice\s*=\s*([\s\S]*?);?\s*$/.exec(readFileSync(file, "utf8"));
+  try {
+    if (!m) throw new Error("expected window.CracktroVoice = {...};");
+    return JSON.parse(m[1]);
+  } catch (error) {
+    throw new Error(`${file}: not a generated voice table: ${error.message}`, { cause: error });
+  }
 }
 
 // Sync report: slides missing or stale in the table, entries for removed slides, missing or orphan files.
