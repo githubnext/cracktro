@@ -87,7 +87,10 @@ or closed), and its health is the mean health of its merged floors.
 
 `health` (0 to 100) is a floor's quality. Healthy floors have clean walls and
 lit windows; below 75 the walls tint toward the failure colour and below 50
-they crack. Every floor producer, each agent engine and each avatar, draws
+they crack. Each building that reports a health, a feature (its mean) or a
+standalone pull request (its own), also carries a HUD progress bar above its
+sign that fills with its health: green from 75, orange from 50 and red below.
+Every floor producer, each agent engine and each avatar, draws
 the health of the floors it builds from its own seeded normal distribution
 (`CracktroCity.quality`, `{ mean, spread }` per producer; Mona is the most
 careful, `pi` the most erratic). Tune it with the game's `quality` option.
@@ -513,6 +516,8 @@ call `attach(world)` and then `active(true)`.
   - `pause()`, `fullscreen(on)`, `pick(x, y)`.
   - `locate(id)`: canvas-internal pixels. Scale by
     `rect.width / canvas.clientWidth` for client coordinates.
+  - `healthBars()`: the building health bars drawn in the last frame, as
+    `{ id, health, x, y, width }` in the same pixels as `locate`.
   - `camera()`, `stats()`, `snapshot()`, `cancel()`, `resume()`, `destroy()`.
   - `editWorkflow(ref)`, `closeEditor()` and `editing()` (the open agent id or
     `null`).

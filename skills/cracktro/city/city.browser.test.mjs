@@ -53,6 +53,24 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.ok(night.done > 500, `merged towers and signs are Primer purple (${night.done})`);
     assert.ok(night.open > 200, `open signs are Primer green (${night.open})`);
 
+    // Buildings that report a health carry a HUD progress bar coloured by it; floors of a feature do not.
+    const bars = await evaluate(`(async () => {
+      const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:800px;height:600px"; document.body.append(box);
+      const v = CracktroCity.view(box, { name: "octo/health", features: [{ id: "f", title: "Feature" }], pulls: [
+        { id: "a", title: "Sound", state: "merged", feature: "f", health: 90 }, { id: "b", title: "Worn", state: "merged", feature: "f", health: 70 },
+        { id: "t", title: "Shoddy tower", state: "open", health: 30 }, { id: "u", title: "Unrated tower", state: "open" }] }, { motion: false, links: false });
+      v.fit(); await frames2(); v.snapshot();
+      const labels = v.el.querySelector("canvas.ccity-labels"), ratio = labels.width / labels.clientWidth, ctx = labels.getContext("2d");
+      const out = v.healthBars().map(b => {
+        const d = ctx.getImageData(Math.round((b.x - b.width / 2 + 2) * ratio), Math.round(b.y * ratio), 1, 1).data;
+        return { id: b.id, health: b.health, pixel: [d[0], d[1], d[2]] };
+      });
+      v.destroy(); box.remove(); return out;
+    })()`);
+    assert.deepEqual(bars.map(b => [b.id, b.health]).sort(), [["f", 80], ["t", 30]], "the feature and the rated tower show their health; floors and unrated towers do not");
+    const tone = { f: [63, 185, 80], t: [248, 81, 73] };
+    for (const b of bars) assert.ok(b.pixel.every((v, i) => Math.abs(v - tone[b.id][i]) < 40), `${b.id} bar is filled with its health colour (${b.pixel})`);
+
     // Real pointer input selects the building under the cursor (the first one not covered by a HUD panel); locate() is in
     // unscaled canvas pixels, and the deck scales the slide.
     const { at, hit } = await evaluate(`(() => {
