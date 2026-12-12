@@ -9,6 +9,9 @@
 // they only ever reach the DOM as text, and avatars load only from avatars.githubusercontent.com or, for the anonymous
 // names mona and ducky, from this engine's assets/avatars. pipe(channel, handlers) relays opaque frames between this
 // window and participants over the same presenter stream (see "Pipe" in room.md); a game server uses it to reach phones.
+// The audience window reports each slide change (op "slide") so phones follow the talk, activity(config) shows a live
+// quiz, vote or leaderboard on phones (see "Activities"), and the presenter window alone gets the operator toolbar
+// for the current activity's commands; the projected audience window and phones never show it.
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -100,7 +103,27 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
 :root[data-scheme="light"] .crr-actions button { background: #f6f8fa; color: #1f2328; border-color: #d1d9e0; }
 :root[data-scheme="light"] .crr-actions .crr-close { background: #0969da; border-color: #0969da; color: #ffffff; }
 @media (prefers-reduced-motion: reduce) { .crr-pill { transition: none; } }
+.crr-ops { position: fixed; left: 18px; bottom: 76px; z-index: 6; display: none; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - var(--pvw, 0px) - 48px);
+  padding: 8px 10px; border: 1px solid var(--ui-line, #3d444d); border-radius: 12px; background: var(--ui-bg, #151b23ee); color: #f0f6fc;
+  font: 600 14px/1 var(--mono, ui-monospace, Menlo, monospace); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+body.presenter .crr-ops.crr-on { display: flex; }
+body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
+@media print { .crr-ops { display: none !important; } }
+.crr-ops-status { padding: 0 6px; color: #9198a1; white-space: nowrap; }
+.crr-ops-status b { color: #f0f6fc; }
+.crr-ops button { min-height: 32px; padding: 0 12px; border: 1px solid #3d444d; border-radius: 8px; background: #212830; color: #f0f6fc; font: inherit; cursor: pointer; }
+.crr-ops button:hover:not(:disabled) { border-color: #4493f8; }
+.crr-ops button:focus-visible { outline: 2px solid #4493f8; outline-offset: 2px; }
+.crr-ops button:disabled { opacity: .4; cursor: default; }
+.crr-ops button.crr-go { background: #1f6feb; border-color: #1f6feb; }
+.crr-ops button.crr-arm { background: #da3633; border-color: #da3633; }
+:root[data-scheme="light"] .crr-ops { color: #1f2328; background: #ffffffee; border-color: #d1d9e0; }
+:root[data-scheme="light"] .crr-ops button { background: #f6f8fa; color: #1f2328; border-color: #d1d9e0; }
+:root[data-scheme="light"] .crr-ops button.crr-go { background: #0969da; border-color: #0969da; color: #fff; }
+:root[data-scheme="light"] .crr-ops-status b { color: #1f2328; }
 `;
+  // Operator toolbar labels; a future activity's own commands fall back to their capitalized name.
+  const LABELS = { start: "Start", pause: "Pause", resume: "Resume", lock: "Lock answers", reveal: "Reveal", leaderboard: "Leaderboard", reset: "Reset" };
 
   /** @type {Set<(state: any, status: string) => void>} */
   const listeners = new Set();
@@ -191,6 +214,8 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
         }
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         for (const ch of chans) pipes.get(ch).live = true;
+        // the room may have restarted or missed a change while this window was offline
+        reportSlide();
         delay = 1000;
         busy = 0;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -244,7 +269,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     emit();
   }
 
-  /** Sends a presenter command (poll, open, close, clear, rotate, kick) and returns the new room state. */
+  /** Sends a presenter command (activity, slide, rotate, kick) and returns the new room state. */
   async function command(body) {
     if (!token) throw new Error("CracktroRoom: no presenter token; open the presenter URL serve.mjs --room printed");
     const res = await fetch(`${API}command`, {
@@ -259,6 +284,89 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     accept(data);
     emit();
     return data;
+  }
+
+  // ---------- activities and slide sync ----------
+  /**
+   * Shows an activity on phones, registering it once: `{ type: "quiz" | "vote" | "leaderboard", id, slide?, ...config }`
+   * (room.md, "Activities"). Both deck windows may call it; the room keeps an activity's state across repeats.
+   * Resolves to the room state, or null without a presenter token.
+   */
+  function activity(config) {
+    if (!token) return Promise.resolve(null);
+    return command({ op: "activity", activity: config });
+  }
+  /** Runs an operator command (start, pause, resume, lock, reveal, leaderboard, reset) on activity `id`; `round` guards stale commands. */
+  function act(id, action, round) {
+    if (!token) return Promise.resolve(null);
+    return command({ op: "activity", id, action, ...(Number.isInteger(round) ? { round } : {}) });
+  }
+
+  // The audience window reports its slide; the silent presenter window and embeds follow it, and exports never do.
+  let shownSlide = null;
+  const deckFlag = name => Boolean(root.CracktroDeck?.[name]);
+  function reportSlide() {
+    if (!token || !shownSlide || deckFlag("presenter") || deckFlag("embed")) return;
+    command({ op: "slide", ...shownSlide }).catch(error => root.console?.warn(error.message));
+  }
+  function onSlide(event) {
+    const d = event.detail || {};
+    if (d.exporting || !Number.isInteger(d.index) || !Number.isInteger(d.total)) return;
+    const heading = doc.querySelector(".slide.active :is(h1, h2)");
+    shownSlide = {
+      index: d.index, total: d.total, id: /^[\w.-]{0,80}$/.test(d.id || "") ? d.id || "" : "",
+      title: (heading?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120),
+    };
+    reportSlide();
+  }
+
+  // ---------- operator toolbar (presenter window only) ----------
+  let ops = null, opsKey = "", armed = null;
+  function mountOps() {
+    if (ops || !doc?.body) return;
+    ops = el("div", { class: "crr-ops", role: "toolbar", "aria-label": "Live activity controls" });
+    // the deck navigates on window keydown; keys pressed on a control stay with it
+    ops.addEventListener("keydown", e => (e.key === "Enter" || e.key === " ") && e.stopPropagation());
+    doc.body.append(ops);
+  }
+  function renderOps() {
+    const a = token && status === "live" ? state?.activity : null;
+    const here = Boolean(a) && (deckFlag("presenter") || doc.body.classList.contains("presenter"));
+    if (!here) {
+      ops?.classList.remove("crr-on");
+      return;
+    }
+    mountOps();
+    if (!ops.isConnected) doc.body.append(ops);
+    ops.classList.add("crr-on");
+    const key = JSON.stringify([a.id, a.round, a.phase, a.actions, a.answered, state.count, armed]);
+    if (key === opsKey) return;
+    opsKey = key;
+    const allowed = new Set(a.actions || []);
+    // Pause and Resume share one button: whichever the phase allows.
+    const list = (a.commands || []).filter(c => c !== "resume" || !(a.commands || []).includes("pause"));
+    const buttons = list.map(c => {
+      const action = c === "pause" && allowed.has("resume") ? "resume" : c;
+      const confirm = action === "reset" && armed === a.id;
+      const b = el("button", {
+        type: "button", "data-action": action,
+        class: confirm ? "crr-arm" : allowed.has(action) && action !== "reset" && allowed.size && [...allowed][0] === action ? "crr-go" : "",
+        onclick: () => {
+          // Reset drops every answer and takes the question's points back, so it needs a second click.
+          if (action === "reset" && armed !== a.id) {
+            armed = a.id;
+            setTimeout(() => { if (armed === a.id) { armed = null; renderOps(); } }, 3000);
+            return renderOps();
+          }
+          armed = null;
+          act(a.id, action, a.round).catch(error => root.console?.error(error));
+        },
+      }, confirm ? "Click again to reset" : LABELS[action] || action.charAt(0).toUpperCase() + action.slice(1));
+      if (!allowed.has(action)) b.disabled = true;
+      return b;
+    });
+    const answered = typeof a.answered === "number" ? ` · ${a.answered}/${state.count} answered` : "";
+    ops.replaceChildren(el("span", { class: "crr-ops-status", role: "status" }, el("b", {}, a.type), ` ${a.phase}${answered}`), ...buttons);
   }
 
   // ---------- pipe ----------
@@ -425,6 +533,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
 
   function render() {
     if (!doc) return;
+    if (doc.body) renderOps();
     const locked = status === "locked";
     if (!token && !locked) {
       pill?.remove();
@@ -508,6 +617,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
   }
 
   if (doc && typeof fetch === "function") {
+    root.addEventListener?.("cracktro:slide", onSlide);
     token = readToken();
     const renderSoon = () => {
       if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", () => render(), { once: true });
@@ -550,6 +660,8 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     status: () => status,
     on,
     command,
+    activity,
+    act,
     pipe,
     openJoin,
     closeJoin,

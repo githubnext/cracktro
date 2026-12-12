@@ -200,7 +200,7 @@ test("the room server and everything it imports never touch the file system", as
       else assert.match(spec, /^node:(crypto|http|https|os)$/, `${url.pathname} imports ${spec}`);
     }
   }
-  assert.ok(seen.size >= 3, "server.mjs, qr.mjs and phone/page.mjs are checked");
+  assert.ok(seen.size >= 4, "server.mjs, activity.mjs, qr.mjs and phone/page.mjs are checked");
 
   const live = await startRoom({ host: "127.0.0.1", port: 0 });
   try {
@@ -210,7 +210,9 @@ test("the room server and everything it imports never touch the file system", as
     assert.match(await page.text(), /<script src="\/phone\.js"><\/script>/);
     const script = await (await fetch(`${base}/phone.js`)).text();
     assert.doesNotThrow(() => new Function(script), "the phone script parses");
-    assert.match(script, /^"use strict";\n\(function phone\(\)/);
+    // the shared countdown helper (room/activity.mjs) is inlined as source before the page's own function
+    assert.match(script, /^"use strict";\nconst shownLeft = function shownLeft\(/);
+    assert.match(script, /\n\(function phone\(\) \{/);
     assert.equal((await fetch(`${base}/phone.css`)).status, 200);
     assert.equal((await fetch(`${base}/server.mjs`)).status, 404);
   } finally {

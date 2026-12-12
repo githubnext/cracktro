@@ -155,6 +155,9 @@ export const OPTIONAL_ENGINE = {
   // Live audience room client (window.CracktroRoom, room.md): presence pill and join dialog; idle unless the deck was
   // opened from `serve.mjs --room` with its presenter token.
   room: { files: ["room.js"], uses: ["CracktroRoom", "room.js"] },
+  // Live quiz, vote and leaderboard slides (window.CracktroQuiz, room.md "Activities"): a local countdown standalone,
+  // the room's authoritative activity with room.js.
+  quiz: { files: ["quiz.js"], uses: ["CracktroQuiz", "quiz.js"], needs: ["room"] },
   // UAS explorer (uas-explorer.md): sim.js hosts the replay worker, uas.js is both the parser and the worker model,
   // uas-modules.js registers the views.
   uas: { files: ["uas.js", "uas-explorer.js", "uas-modules.js"], uses: ["CracktroUAS", "uas.js", "uas-explorer.js", "uas-modules.js"], needs: ["sim"] },

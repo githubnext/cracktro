@@ -6409,6 +6409,7 @@
       readingPaused = 0,
       readingNeedsEnter = false,
       pdfBusy = false, // a PDF export is stepping through slides (see share): the background snaps, peers stay put
+      restoring = false, // a capture or recording is putting the presenter's slide back: cracktro:slide is live again
       /** @type {{ stop: boolean, wake?: () => void } | null} */
       vidRun = null, // a video recording is playing the slides (see share): peers stay put
       /** @type {{ file: File, url: string } | null} */
@@ -6563,7 +6564,8 @@
       if (voiceOn) voiceEnter();
       kioskArm();
       syncShow(n);
-      window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "" } }));
+      // exporting: a PDF, capture or video is stepping through slides, which listeners such as the live room ignore
+      window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "", total: slides.length, exporting: !restoring && Boolean(pdfBusy || capBusy || vidRun) } }));
       if (cur === n) trackSlideProgress(n);
     }
     function trackSlideProgress(n) {
@@ -9523,7 +9525,12 @@
         pdfStill = false;
         if (pdfBusy) {
           pdfBusy = false;
-          if (back >= 0) show(back, true);
+          restoring = true;
+          try {
+            if (back >= 0) show(back, true);
+          } finally {
+            restoring = false;
+          }
         }
         if (loud) applySound(true);
         capBusy = false;
@@ -9921,7 +9928,12 @@
         if (moved) {
           ret = keepRet;
           if (view !== keepView) setView(keepView, true);
-          if (back >= 0) show(back, true);
+          restoring = true;
+          try {
+            if (back >= 0) show(back, true);
+          } finally {
+            restoring = false;
+          }
         }
         if (vidRun === run) vidRun = null;
         shrVidBtn.disabled = false;

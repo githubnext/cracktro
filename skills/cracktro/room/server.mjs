@@ -4,17 +4,18 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { networkInterfaces } from "node:os";
+import { ACTIVITIES, ACTIVITY_ID, ACTIVITY_LIMITS } from "./activity.mjs";
 import { CSS, HTML, JS } from "./phone/page.mjs";
 import { encodeQR, qrPath } from "./qr.mjs";
 
 export const LIMITS = Object.freeze({
-  body: 1024, commandBody: 4096, question: 280, choice: 80, choices: 6, polls: 200,
+  body: 1024, commandBody: 8192, activities: 200, slideTitle: 120,
   streamsPerParticipant: 2, presenterStreams: 8, maxParticipants: 5000, backlog: 64 * 1024,
   // the pipe (see room.md): bodies and stream backlogs, frames per participant send, channels per stream
   pipeBody: 1024 * 1024, pipeSend: 16 * 1024, pipeBacklog: 256 * 1024, pipeFrames: 64, pipeChannels: 4,
 });
 export const PRESENTER_PREFIX = "/.cracktro/room/api/";
-const POLL_ID = /^[A-Za-z0-9_.-]{1,64}$/;
+const SLIDE_ID = /^[\w.-]{0,80}$/;
 /** A github.com username: 1-39 letters, digits or single inner hyphens. */
 export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 /**
@@ -107,31 +108,6 @@ function limiter(burst, rate, now, cap = 10_000) {
   };
 }
 
-function validatePoll(input) {
-  const { id, question, kind = "choice", choices, correct = null, seconds = null, lock } = input || {};
-  if (typeof id !== "string" || !POLL_ID.test(id)) throw fail(400, "poll id must be 1-64 letters, digits, '_', '.' or '-'");
-  if (typeof question !== "string" || !question.trim() || question.length > LIMITS.question) {
-    throw fail(400, `poll question must be 1-${LIMITS.question} characters`);
-  }
-  if (kind !== "yesno" && kind !== "choice") throw fail(400, "poll kind must be yesno or choice");
-  const list = kind === "yesno" ? ["Yes", "No"] : choices;
-  if (!Array.isArray(list) || list.length < 2 || list.length > LIMITS.choices ||
-    list.some(c => typeof c !== "string" || !c.trim() || c.length > LIMITS.choice)) {
-    throw fail(400, `poll choices must be 2-${LIMITS.choices} strings of 1-${LIMITS.choice} characters`);
-  }
-  if (correct !== null && !(Number.isInteger(correct) && correct >= 0 && correct < list.length)) {
-    throw fail(400, "poll correct must be a choice index or null");
-  }
-  if (seconds !== null && !(Number.isFinite(seconds) && seconds >= 1 && seconds <= 3600)) {
-    throw fail(400, "poll seconds must be 1-3600 or null");
-  }
-  if (lock !== undefined && typeof lock !== "boolean") throw fail(400, "poll lock must be a boolean");
-  return {
-    id, kind, question: question.trim(), choices: list.map(c => c.trim()), correct, seconds,
-    lock: lock ?? kind === "choice", state: "ready", opened: 0, deadline: 0, votes: new Map(), timer: null,
-  };
-}
-
 /**
  * Room state and HTTP handlers, independent of any listener. `join` is the public base URL phones open. `lookup(login)`
  * resolves a GitHub username for phones that could not reach api.github.com themselves (rate limited): it resolves to
@@ -148,12 +124,16 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
   let joinKey = secret(16), joinCode = makeCode(), joinInfo = null;
   // wrong typed codes against the current code, and automatic rotations since the presenter last renewed it
   let misses = 0, autoRotations = 0;
-  const participants = new Map(), byToken = new Map(), polls = new Map();
-  let current = null, nextId = 1, version = 0, flushTimer = null, closed = false;
+  const participants = new Map(), byToken = new Map(), activities = new Map();
+  // current: the activity id phones see; slide: what the deck shows ({ index, total, id, title }, sent by op "slide")
+  let current = null, slide = null, activityTimer = null, nextId = 1, version = 0, flushTimer = null, closed = false;
+  // what the next flush must send: everyone, or only the participants whose own view changed (their inputs)
+  let dirtyAll = false;
+  const dirty = new Set();
   const presenterStreams = new Set();
   let participantStreamCount = 0;
   const joinLimit = limiter(20, 2, now), globalJoin = bucket(200, 50, now);
-  const voteLimit = limiter(8, 4, now);
+  const inputLimit = limiter(8, 4, now);
   // server-side GitHub lookups spend the presenter's gh quota: room-wide budget, cached and coalesced per login
   const lookupLimit = bucket(30, 2, now), lookups = new Map();
   const mascotFiles = new Map(ANONYMOUS.filter(name => Buffer.isBuffer(mascots[name])).map(name => [`/avatars/${name}.jpg`, mascots[name]]));
@@ -169,43 +149,81 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     }
     return joinInfo;
   };
-  const poll = () => (current ? polls.get(current) : null);
-  const remaining = p => (p.state === "open" && p.seconds ? Math.max(0, p.deadline - now()) : null);
-  const counts = p => {
-    const c = p.choices.map(() => 0);
-    for (const v of p.votes.values()) c[v.choice]++;
-    return c;
+  const activity = () => (current ? activities.get(current) : null);
+  // an activity bound to a slide shows on phones only while the deck is on that slide
+  const visible = a => Boolean(a && (!a.slide || !slide || slide.id === a.slide));
+
+  // Cumulative standings, computed at most once per room version: score, then join order, decides ties in the list;
+  // equal scores share a rank.
+  let standing = null;
+  function standings() {
+    if (standing?.version === version) return standing;
+    const sorted = [...participants.values()].sort((a, b) => b.score - a.score || a.seq - b.seq), ranks = new Map();
+    sorted.forEach((p, i) => ranks.set(p.id, i && p.score === sorted[i - 1].score ? ranks.get(sorted[i - 1].id) : i + 1));
+    const leaders = sorted.slice(0, ACTIVITY_LIMITS.leaders).map(({ id, login, avatar, anonymous, score }) => ({ id, login, avatar, anonymous, score, rank: ranks.get(id) }));
+    return (standing = { version, ranks, leaders });
+  }
+  const ctx = {
+    now, participants,
+    award(pid, pts) {
+      const who = participants.get(pid);
+      if (who) who.score += pts;
+    },
+    leaders: () => standings().leaders,
+    rank: pid => standings().ranks.get(pid) ?? null,
   };
+  /** Runs a passed deadline now (a quiz locks): views and inputs never see a question that should have closed. */
+  function settle() {
+    const a = activity(), due = a ? a.def.deadline(a.state, ctx) : 0;
+    if (due && now() >= due && a.def.expire(a.state, ctx)) {
+      arm();
+      changed();
+    }
+  }
+  /** Schedules the current activity's deadline; the timer only triggers settle(), which decides. */
+  function arm() {
+    clearTimeout(activityTimer);
+    activityTimer = null;
+    const a = activity(), due = a ? a.def.deadline(a.state, ctx) : 0;
+    if (!due || closed) return;
+    activityTimer = setTimeout(() => {
+      activityTimer = null;
+      settle();
+      if (!activityTimer) arm();
+    }, Math.max(0, due - now()) + 5);
+    activityTimer.unref?.();
+  }
 
   function presenterView() {
-    const p = poll();
+    settle();
+    const a = activity();
     return {
-      version, max, count: participants.size, join: info(),
+      version, max, count: participants.size, join: info(), slide, leaders: standings().leaders,
       participants: [...participants.values()].map(({ id, login, avatar, anonymous, score }) => ({ id, login, avatar, anonymous, score })),
-      poll: p && {
-        id: p.id, kind: p.kind, question: p.question, choices: p.choices, correct: p.correct, seconds: p.seconds,
-        lock: p.lock, state: p.state, remaining: remaining(p), counts: counts(p),
-        votes: Object.fromEntries([...p.votes].map(([pid, v]) => [pid, v.choice])),
+      activity: a && {
+        id: a.id, type: a.type, round: a.round, slide: a.slide, visible: visible(a), commands: a.def.commands,
+        actions: a.def.actions(a.state), ...a.def.view(a.state, ctx),
       },
     };
   }
+  /** What every participant gets, computed once per update; never holds privileged data. */
   function participantShared() {
-    const p = poll();
-    if (!p) return { count: participants.size, poll: null };
-    const done = p.state === "closed";
+    settle();
+    const a = activity();
     return {
-      count: participants.size,
-      poll: {
-        id: p.id, kind: p.kind, question: p.question, choices: p.choices, state: p.state, lock: p.lock,
-        remaining: remaining(p), answered: p.votes.size,
-        counts: done ? counts(p) : null, correct: done ? p.correct : null,
-      },
+      version, count: participants.size,
+      slide: slide && { index: slide.index, total: slide.total, title: slide.title },
+      activity: visible(a) ? { id: a.id, type: a.type, round: a.round, ...a.def.shared(a.state, ctx) } : null,
     };
   }
-  const participantView = (who, shared = participantShared()) => {
-    const vote = shared.poll ? polls.get(shared.poll.id).votes.get(who.id) : undefined;
-    return { ...shared, you: { id: who.id, login: who.login, avatar: who.avatar, anonymous: who.anonymous, score: who.score, vote: vote ? vote.choice : null } };
-  };
+  function youOf(who) {
+    const a = activity();
+    return {
+      id: who.id, login: who.login, avatar: who.avatar, anonymous: who.anonymous, score: who.score,
+      ...(visible(a) ? a.def.you(a.state, who, ctx) : {}),
+    };
+  }
+  const participantView = (who, shared = participantShared()) => ({ ...shared, you: youOf(who) });
 
   const send = (res, data) => {
     if (res.writableLength > (caps.get(res) ?? LIMITS.backlog)) return res.destroy();
@@ -216,15 +234,22 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     if (closed) return;
     const pdata = `data: ${JSON.stringify(presenterView())}\n\n`;
     for (const res of presenterStreams) send(res, pdata);
-    const shared = participantShared();
-    for (const who of participants.values()) {
+    // The shared part is serialized once; each participant adds only their small `you` object.
+    const tail = JSON.stringify(participantShared()).slice(1);
+    const targets = dirtyAll ? participants.values() : [...dirty].filter(who => participants.get(who.id) === who);
+    dirtyAll = false;
+    dirty.clear();
+    for (const who of targets) {
       if (!who.streams.size) continue;
-      const data = `data: ${JSON.stringify(participantView(who, shared))}\n\n`;
+      const data = `data: {"you":${JSON.stringify(youOf(who))},${tail}\n\n`;
       for (const res of who.streams) send(res, data);
     }
   }
-  function changed() {
+  /** Something every participant sees changed; with `who`, only that participant's own view (and the presenter's). */
+  function changed(who) {
     version++;
+    if (who) dirty.add(who);
+    else dirtyAll = true;
     if (!flushTimer && !closed) flushTimer = setTimeout(flush, FLUSH_MS);
   }
   const heartbeat = setInterval(() => {
@@ -233,21 +258,6 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
   }, HEARTBEAT_MS);
   heartbeat.unref();
 
-  function closePoll(p) {
-    if (p.state !== "open") return false;
-    clearTimeout(p.timer);
-    p.state = "closed";
-    if (p.correct !== null) {
-      const duration = p.seconds ? p.seconds * 1000 : 0;
-      for (const [pid, v] of p.votes) {
-        const who = participants.get(pid);
-        if (!who || v.choice !== p.correct) continue;
-        const left = duration ? Math.max(0, p.deadline - v.at) / duration : 1;
-        who.score += Math.round(500 + 500 * left);
-      }
-    }
-    return true;
-  }
   function removeParticipant(who) {
     participants.delete(who.id);
     byToken.delete(who.token);
@@ -255,41 +265,16 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     changed();
   }
 
-  /** Applies one presenter command. Commands are idempotent so audience and presenter windows can both send them. */
+  /**
+   * Applies one presenter command. Commands are idempotent so audience and presenter windows can both send them:
+   * registering an activity again keeps its state, and an action that does not fit the current phase does nothing.
+   */
   function command(input) {
     const op = input?.op;
-    if (op === "poll") {
-      const p = validatePoll(input.poll);
-      if (!polls.has(p.id)) {
-        if (polls.size >= LIMITS.polls) {
-          const oldest = [...polls.keys()].find(id => id !== current);
-          clearTimeout(polls.get(oldest).timer);
-          polls.delete(oldest);
-        }
-        polls.set(p.id, p);
-      }
-      if (current !== p.id) {
-        current = p.id;
-        changed();
-      }
-    } else if (op === "open" || op === "close" || op === "clear") {
-      const p = poll();
-      if (typeof input.id !== "string" || !p || p.id !== input.id) return presenterView();
-      if (op === "open" && p.state === "ready") {
-        p.state = "open";
-        p.opened = now();
-        if (p.seconds) {
-          p.deadline = p.opened + p.seconds * 1000;
-          p.timer = setTimeout(() => { if (closePoll(p)) changed(); }, p.seconds * 1000);
-          p.timer.unref();
-        }
-        changed();
-      } else if (op === "close" && closePoll(p)) changed();
-      else if (op === "clear") {
-        current = null;
-        changed();
-      }
-    } else if (op === "rotate") renew();
+    settle();
+    if (op === "activity") activityCommand(input);
+    else if (op === "slide") slideCommand(input);
+    else if (op === "rotate") renew();
     else if (op === "kick") {
       const who = participants.get(input.participant);
       // The kicked phone still holds the join key, so renew the key and code to keep it from joining again.
@@ -297,8 +282,68 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
         removeParticipant(who);
         renew();
       }
-    } else throw fail(400, "op must be poll, open, close, clear, rotate or kick");
+    } else throw fail(400, "op must be activity, slide, rotate or kick");
     return presenterView();
+  }
+
+  /**
+   * op "activity": `activity: { type, id, slide?, ...config }` registers (once) and shows an activity, `activity: null`
+   * hides it; `id` plus `action` (and optionally the `round` it was issued for) runs an operator command on the
+   * current activity. A command for another activity or an older round (before a reset) is stale and ignored.
+   */
+  function activityCommand({ activity: config, id, action, round }) {
+    if (config === null) {
+      if (current !== null) {
+        current = null;
+        arm();
+        changed();
+      }
+    } else if (config !== undefined) register(config);
+    if (action === undefined) return;
+    const a = activity();
+    if (typeof action !== "string") throw fail(400, "action must be a string");
+    if (!a || a.id !== id || (round !== undefined && round !== a.round)) return;
+    if (!a.def.commands.includes(action)) throw fail(400, `${a.type} supports ${a.def.commands.join(", ")}`);
+    if (a.def.command(a.state, action, ctx)) {
+      if (action === "reset") a.round++;
+      arm();
+      changed();
+    }
+  }
+  function register(config) {
+    if (!config || typeof config !== "object" || Array.isArray(config)) throw fail(400, "activity must be an object or null");
+    const { type, id, slide: on = null, ...rest } = config;
+    if (typeof type !== "string" || !Object.hasOwn(ACTIVITIES, type)) throw fail(400, `activity type must be ${Object.keys(ACTIVITIES).join(", ")}`);
+    if (typeof id !== "string" || !ACTIVITY_ID.test(id)) throw fail(400, "activity id must be 1-64 letters, digits, '_', '.' or '-'");
+    if (on !== null && (typeof on !== "string" || !SLIDE_ID.test(on))) throw fail(400, "activity slide must be a slide id");
+    const def = ACTIVITIES[type], state = def.create(rest), prior = activities.get(id);
+    // A deck reloaded after an edit may change a question that has not started; one under way is never replaced.
+    if (!prior || (prior.state.phase === "ready" && (prior.type !== type || prior.slide !== on || JSON.stringify(prior.state.config) !== JSON.stringify(state.config)))) {
+      if (!prior && activities.size >= LIMITS.activities) {
+        const oldest = [...activities.keys()].find(k => k !== current);
+        activities.get(oldest).def.reset(activities.get(oldest).state, ctx);
+        activities.delete(oldest);
+      }
+      activities.set(id, { id, type, def, state, slide: on, round: prior?.round ?? 0 });
+      if (current === id) changed();
+    }
+    if (current !== id) {
+      current = id;
+      arm();
+      changed();
+    }
+  }
+  /** op "slide": the deck's current slide, which phones follow. Repeats are ignored. */
+  function slideCommand({ index, total, id = "", title = "" }) {
+    if (!Number.isInteger(index) || index < 0 || !Number.isInteger(total) || total < 1 || index >= total || total > 10_000) {
+      throw fail(400, "slide index must be 0 to total - 1");
+    }
+    if (typeof id !== "string" || !SLIDE_ID.test(id)) throw fail(400, "slide id must be up to 80 letters, digits, '_', '.' or '-'");
+    if (typeof title !== "string") throw fail(400, "slide title must be a string");
+    const next = { index, total, id, title: title.replace(/\s+/g, " ").trim().slice(0, LIMITS.slideTitle) };
+    if (slide && slide.index === next.index && slide.total === next.total && slide.id === next.id && slide.title === next.title) return;
+    slide = next;
+    changed();
   }
 
   /** Issues a new join key and code (the old ones stop working) and resets the wrong-guess budget. */
@@ -375,7 +420,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
       if (taken(name)) throw fail(409, `@${name} is already in the room`);
     }
     const token = secret(), who = {
-      id: `p${nextId++}`, login: name, avatar: anonymous ? null : avatarURL(name), anonymous, score: 0,
+      id: `p${nextId}`, seq: nextId++, login: name, avatar: anonymous ? null : avatarURL(name), anonymous, score: 0,
       token: digest(token).toString("hex"), streams: new Set(),
     };
     participants.set(who.id, who);
@@ -389,18 +434,14 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     if (!who) throw fail(401, "Not joined");
     return who;
   }
-  function vote(who, { poll: id, choice } = {}) {
-    const wait = voteLimit(who.id);
+  /** One participant input to the current activity: `{ activity: id, round?, ...data }` (a quiz answer is `choice`). */
+  function input(who, { activity: id, round, ...data } = {}) {
+    const wait = inputLimit(who.id);
     if (wait) throw fail(429, "Slow down", { "Retry-After": String(wait) });
-    const p = poll();
-    if (!p || p.id !== id || p.state !== "open" || (p.seconds && now() >= p.deadline)) throw fail(409, "Voting is closed");
-    if (!Number.isInteger(choice) || choice < 0 || choice >= p.choices.length) throw fail(400, "Unknown choice");
-    const prior = p.votes.get(who.id);
-    if (prior && p.lock && prior.choice !== choice) throw fail(409, "Your answer is locked in");
-    if (!prior || prior.choice !== choice) {
-      p.votes.set(who.id, { choice, at: now() });
-      changed();
-    }
+    settle();
+    const a = activity();
+    if (!visible(a) || a.id !== id || (round !== undefined && round !== a.round)) throw fail(409, "This question is closed");
+    if (a.def.input(a.state, who, data, ctx)) changed(who);
     return participantView(who);
   }
 
@@ -536,9 +577,9 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
       if (req.method !== "POST") throw fail(405, "Method not allowed", { Allow: "GET, HEAD, POST" });
       sameOrigin(req, origin(req));
       if (path === "/api/join") return json(res, 200, await joinRoom(await body(req, LIMITS.body), client));
-      if (path === "/api/vote") {
+      if (path === "/api/input") {
         const who = participantFor(req);
-        return json(res, 200, vote(who, await body(req, LIMITS.body)));
+        return json(res, 200, input(who, await body(req, LIMITS.body)));
       }
       if (path === "/api/send") {
         const who = participantFor(req);
@@ -558,7 +599,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     closed = true;
     clearTimeout(flushTimer);
     clearInterval(heartbeat);
-    for (const p of polls.values()) clearTimeout(p.timer);
+    clearTimeout(activityTimer);
     owners.clear();
     for (const res of presenterStreams) res.end();
     for (const who of participants.values()) for (const res of who.streams) res.end();
@@ -652,7 +693,7 @@ export function parseRoomURL(value) {
  * `lookup` and `mascots` are createRoom's GitHub username lookup and anonymous avatars.
  * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any, mascots?: Record<string, Buffer> }} options
  */
-export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null, mascots = {} } = {}) {
+export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null, mascots = {}, now } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--room-port must be an integer from 0 to 65535");
   if (tls && !(tls.cert && tls.key)) throw new Error("--room-cert and --room-key must be used together");
   const publicURL = url === undefined ? undefined : parseRoomURL(url);
@@ -687,7 +728,8 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
   hosts = new Set([...addresses.map(a => hostPort(a, bound)), `localhost:${bound}`].map(h => h.toLowerCase()));
   if (publicURL) hosts.add(publicURL.host);
   const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
-  room = createRoom({ join, max, lookup, mascots });
+  // `now` (tests): the room's clock for rate limits and activity timers
+  room = createRoom({ join, max, lookup, mascots, ...(now ? { now } : {}) });
   const close = server.close.bind(server);
   server.close = callback => {
     room.close();

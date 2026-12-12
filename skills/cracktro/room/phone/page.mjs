@@ -1,7 +1,10 @@
 // Participant page for the Cracktro live room. room/server.mjs serves these strings from memory, so the room server
 // never reads or writes files. The browser script is phone() below, sent as its source text; it builds DOM with
 // textContent only. It resolves the GitHub username on api.github.com first and, when that fails (rate limited or
-// blocked), lets the room server look it up with gh.
+// blocked), lets the room server look it up with gh. Activities (room/activity.mjs) render here from their shared
+// state: answers carry their identity (name, colour, silhouette) and the countdown runs from the timer parameters
+// with the same shownLeft() as the server, so no ticks are sent.
+import { SHAPES, shownLeft } from "../activity.mjs";
 
 export const HTML = `<!doctype html>
 <html lang="en">
@@ -62,25 +65,47 @@ button {
 button:disabled { opacity: .55; cursor: default; }
 button.primary { background: var(--yes); border-color: var(--yes); color: #0d1117; justify-content: center; }
 button.link { background: none; border: 0; min-height: 0; padding: .25rem 0; color: var(--muted); font-weight: 400; text-decoration: underline; }
+.follow { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.follow b { color: var(--fg); font-weight: 600; }
+.kicker { font: 700 .8rem/1 ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .choices { display: grid; gap: .75rem; }
-.choices.yesno { grid-template-columns: 1fr 1fr; }
-.choices.yesno button { flex-direction: column; justify-content: center; min-height: 9rem; font-size: 1.4rem; text-align: center; }
-.choice.yes { border-color: var(--yes); }
-.choice.no { border-color: var(--no); }
-.choice[aria-pressed="true"].yes { background: var(--yes); color: #0d1117; }
-.choice[aria-pressed="true"].no { background: var(--no); color: #0d1117; }
-.choice[aria-pressed="true"]:not(.yes):not(.no) { background: var(--fg); color: #0d1117; border-color: var(--fg); }
-.mark { font-size: 1.4em; width: 1.4em; text-align: center; flex: none; }
-.timer { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--fg); }
-.result { display: grid; gap: .5rem; }
-.row { display: grid; grid-template-columns: 1fr auto; gap: .25rem .75rem; align-items: center; }
+.choices.grid { grid-template-columns: 1fr 1fr; }
+.choices.grid .choice { flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 8.5rem; }
+.choice { --c: var(--fg); border-color: color-mix(in srgb, var(--c) 70%, var(--line)); position: relative; overflow: hidden; }
+.choice .who-name { font: 700 .72rem/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--c); }
+.choice .text { font-size: 1.05rem; overflow-wrap: anywhere; }
+.choice .head { display: flex; align-items: center; gap: .5rem; }
+.choice[aria-pressed="true"] { background: var(--c); color: #0d1117; border-color: var(--c); }
+.choice[aria-pressed="true"] .who-name { color: #0d1117; }
+.choice[aria-pressed="true"] .shape { fill: #0d1117; stroke: #0d1117; }
+.shape { width: 1.6rem; height: 1.6rem; flex: none; fill: var(--c); stroke: var(--fg); stroke-width: 1.5; stroke-opacity: .35; }
+.clock { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: center; }
+.clock .track { height: .7rem; border-radius: .35rem; background: var(--line); overflow: hidden; }
+.clock .track span { display: block; height: 100%; width: 100%; background: var(--fg); transform-origin: left; }
+.clock .num { font: 800 2rem/1 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: right; }
+.clock.slow .track span { background: var(--no); }
+.clock.slow .num { color: var(--no); }
+.clock.paused { opacity: .6; }
+.result { display: grid; gap: .6rem; }
+.row { --c: var(--muted); display: grid; grid-template-columns: auto 1fr auto; gap: .3rem .6rem; align-items: center; }
+.row .shape { width: 1.2rem; height: 1.2rem; }
 .row .fill { grid-column: 1 / -1; height: .6rem; border-radius: .3rem; background: var(--line); overflow: hidden; }
-.row .fill span { display: block; height: 100%; background: var(--muted); }
-.row.correct .fill span { background: var(--ok); }
-.row.correct .label::before { content: "✓ "; color: var(--ok); }
+.row .fill span { display: block; height: 100%; background: var(--c); }
+.row.wrong { opacity: .55; }
+.row.correct .label::before { content: "✓ "; color: var(--ok); font-weight: 800; }
+.verdict { font: 800 1.6rem/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+.verdict.good { color: #3fb950; }
+.verdict.bad { color: var(--no); }
+.leaders { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.leaders li { display: grid; grid-template-columns: 2rem auto 1fr auto; gap: .6rem; align-items: center; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); }
+.leaders li.me { border-color: var(--fg); }
+.leaders .rank { font: 800 1rem/1 ui-monospace, Menlo, monospace; color: var(--muted); }
+.leaders .score { font-variant-numeric: tabular-nums; font-weight: 700; }
+.big { font: 800 3rem/1 ui-monospace, Menlo, monospace; }
 .notice { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem 1rem; background: var(--panel); }
 .notice.error { border-color: var(--no); }
 .spacer { flex: 1; }
+@media (max-width: 21rem) { .choices.grid { grid-template-columns: 1fr; } .choices.grid .choice { min-height: 4.5rem; } }
 .city, .city-controls { display: grid; gap: .65rem; min-width: 0; }
 .city [hidden], .city[hidden] { display: none; }
 .city select { min-width: 0; max-width: 100%; }
@@ -89,14 +114,23 @@ button.link { background: none; border: 0; min-height: 0; padding: .25rem 0; col
 .city .notice { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
   button { transition: background-color .15s, border-color .15s, color .15s; }
-  .row .fill span { transition: width .4s ease-out; }
+  .row .fill span { transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .clock.slow .num { animation: beat 1s ease-in-out infinite; }
+  .verdict { animation: pop .4s cubic-bezier(.2,1.6,.4,1); }
 }
+@keyframes beat { 50% { transform: scale(1.15); } }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
 `;
 
 function phone() {
   "use strict";
   const KEY = "cracktro.room.key", TOKEN = "cracktro.room.token";
-  const MARKS = ["▲", "◆", "●", "■", "★", "⬟"];
+  const SHAPE_PATHS = {
+    triangle: "M12 2 23 21H1Z", diamond: "M12 1 23 12 12 23 1 12Z", circle: "M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22Z",
+    square: "M2 2h20v20H2Z", star: "M12 1l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 17.6 5.3 21.4l1.6-7.5L1.2 8.8 8.8 8Z",
+    hexagon: "M6 2h12l6 10-6 10H6L0 12Z",
+  };
+  const SVGNS = "http://www.w3.org/2000/svg";
   const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
   // Anonymous names (room/server.mjs ANONYMOUS): no GitHub lookup, shown with the room's mascot image.
   const ANONYMOUS = ["mona", "ducky"];
@@ -106,7 +140,8 @@ function phone() {
     get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
     set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* private mode */ } },
   };
-  let state = null, deadline = 0, ticker = 0, controller = null, retry = 1000, notice = null, busy = false;
+  // anchor: when the current state arrived; a running timer's elapsed time counts on from there
+  let state = null, anchor = 0, ticker = 0, controller = null, retry = 1000, notice = null, busy = false;
 
   function el(tag, props, ...children) {
     const node = document.createElement(tag);
@@ -225,11 +260,13 @@ function phone() {
     );
   }
 
-  async function vote(choice) {
-    if (busy || !state?.poll) return;
+  async function answer(choice) {
+    const a = state?.activity;
+    if (busy || !a) return;
     busy = true;
     try {
-      state = await api("/api/vote", { poll: state.poll.id, choice });
+      const next = await api("/api/input", { activity: a.id, round: a.round, choice });
+      if (!state || next.version >= state.version) [state, anchor] = [next, performance.now()];
       notice = null;
     } catch (error) {
       if (error.status === 401) return joinScreen("Your session ended; join again.");
@@ -245,32 +282,106 @@ function phone() {
     endScreen("Thanks for taking part.");
   }
 
+  // Answers keep their position: identity, silhouette and letter never depend on colour alone.
+  const identity = (a, i) => ({ name: a.name || String.fromCharCode(65 + i), color: a.color || "", shape: a.shape || SHAPES[i % SHAPES.length] });
+  function shape(name) {
+    const svg = document.createElementNS(SVGNS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "shape");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(SVGNS, "path");
+    path.setAttribute("d", SHAPE_PATHS[name] || SHAPE_PATHS.circle);
+    svg.append(path);
+    return svg;
+  }
+  const tint = (node, color) => {
+    if (color) node.style.setProperty("--c", color);
+    return node;
+  };
+
   function tick() {
-    const node = document.getElementById("timer");
-    if (!node) return;
-    const left = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
-    node.textContent = `${left}s`;
+    const clock = document.getElementById("clock"), timer = state?.activity?.timer;
+    if (!clock || !timer) return;
+    const run = timer.running ? performance.now() - anchor : 0;
+    const left = shownLeft(timer, timer.elapsed + run);
+    clock.querySelector(".num").textContent = String(Math.ceil(left));
+    clock.querySelector(".track span").style.transform = `scaleX(${left / timer.seconds})`;
+    clock.classList.toggle("slow", timer.slow > 0 && left <= timer.slow && left > 0);
+    clock.setAttribute("aria-label", `${Math.ceil(left)} seconds left`);
   }
 
-  function choiceButtons(poll, mine) {
-    const open = poll.state === "open", locked = poll.lock && mine !== null;
-    return el("div", { class: `choices${poll.kind === "yesno" ? " yesno" : ""}`, role: "group", "aria-label": "Answers" },
-      poll.choices.map((label, i) => {
-        const kind = poll.kind === "yesno" ? (i === 0 ? "yes" : "no") : "";
-        const mark = poll.kind === "yesno" ? (i === 0 ? "✓" : "✗") : MARKS[i];
-        return el("button", {
-          type: "button", class: `choice ${kind}`, "aria-pressed": String(mine === i),
-          disabled: !open || (locked && mine !== i) || undefined, on: { click: () => vote(i) },
-        }, el("span", { class: "mark", "aria-hidden": "true" }, mark), el("span", {}, label));
+  function clock(a) {
+    if (!a.timer) return null;
+    if (a.timer.running) ticker = setInterval(tick, 100);
+    return el("div", { class: `clock${a.phase === "paused" ? " paused" : ""}`, id: "clock", role: "timer" },
+      el("div", { class: "track", "aria-hidden": "true" }, el("span")), el("span", { class: "num", "aria-hidden": "true" }));
+  }
+
+  function answerButtons(a, mine) {
+    const open = a.phase === "open", locked = !a.change && mine !== null;
+    return el("div", { class: `choices${a.answers.length === 4 || a.answers.length === 2 ? " grid" : ""}`, role: "group", "aria-label": "Answers" },
+      a.answers.map((item, i) => {
+        const id = identity(item, i);
+        return tint(el("button", {
+          type: "button", class: "choice", "aria-pressed": String(mine === i), "aria-label": `${id.name}: ${item.text}`,
+          disabled: !open || (locked && mine !== i) || undefined, on: { click: () => answer(i) },
+        }, el("span", { class: "head" }, shape(id.shape), el("span", { class: "who-name" }, id.name)), el("span", { class: "text" }, item.text)), id.color);
       }));
   }
 
-  function results(poll, mine) {
-    const total = poll.counts.reduce((a, b) => a + b, 0) || 1;
-    return el("div", { class: "result" }, poll.choices.map((label, i) => el("div", { class: `row${poll.correct === i ? " correct" : ""}` },
-      el("span", { class: "label" }, label, mine === i ? " (you)" : ""),
-      el("b", {}, String(poll.counts[i])),
-      el("div", { class: "fill", "aria-hidden": "true" }, el("span", { style: { width: `${(100 * poll.counts[i]) / total}%` } })))));
+  function results(a, mine) {
+    const total = a.counts.reduce((x, y) => x + y, 0) || 1;
+    return el("div", { class: "result", role: "list", "aria-label": "Results" }, a.answers.map((item, i) => {
+      const id = identity(item, i), verdict = a.correct === null ? "" : a.correct === i ? " correct" : " wrong";
+      return tint(el("div", { class: `row${verdict}`, role: "listitem" },
+        shape(id.shape),
+        el("span", { class: "label" }, `${id.name}: ${item.text}`, mine === i ? " (you)" : ""),
+        el("b", {}, String(a.counts[i])),
+        el("div", { class: "fill", "aria-hidden": "true" }, el("span", { style: { width: `${(100 * a.counts[i]) / total}%` } }))), id.color);
+    }));
+  }
+
+  function leaders(list, you) {
+    return el("ol", { class: "leaders", "aria-label": "Leaderboard" }, list.map(p => el("li", { class: p.id === you.id ? "me" : "" },
+      el("span", { class: "rank" }, `#${p.rank}`), avatar(p) || el("span"),
+      el("span", {}, display(p)), el("span", { class: "score" }, `${p.score}`))));
+  }
+
+  function activityView(a, you) {
+    const body = [];
+    if (a.type === "leaderboard") {
+      body.push(el("p", { class: "kicker" }, "Leaderboard"), el("h2", {}, a.title));
+      if (a.phase !== "revealed") body.push(el("p", { class: "muted" }, "Scores are coming up on the big screen…"));
+      else {
+        if (you.rank) body.push(el("p", { class: "big" }, `#${you.rank}`), el("p", { class: "muted" }, `${you.score} points`));
+        body.push(leaders(a.leaders || [], you));
+      }
+      return body;
+    }
+    body.push(el("p", { class: "kicker" }, a.type === "quiz" ? "Quiz" : "Vote"), el("h2", {}, a.question));
+    const mine = you.answer ?? null;
+    if (a.phase === "ready") {
+      body.push(el("p", { class: "muted" }, "Get ready… answers open when the presenter starts."));
+    } else if (a.phase === "open" || a.phase === "paused") {
+      body.push(clock(a));
+      body.push(el("p", { class: "muted" }, a.phase === "paused" ? "Paused" : mine === null ? "Tap your answer" : a.change ? "Tap to change your vote" : "Answer locked in"));
+      body.push(answerButtons(a, mine));
+    } else if (a.phase === "locked") {
+      body.push(el("p", { class: "verdict" }, "Time's up!"),
+        el("p", { class: "muted" }, mine === null ? "No answer this time." : `You picked ${identity(a.answers[mine], mine).name}: ${a.answers[mine].text}. Watch the big screen…`));
+    } else {
+      if (a.correct !== null) {
+        const right = mine === a.correct, item = a.answers[a.correct];
+        body.push(el("p", { class: `verdict ${right ? "good" : "bad"}`, role: "status" },
+          right ? `✓ Correct! +${you.points ?? 0}` : mine === null ? "No answer" : "✗ Not quite"),
+        !right && el("p", { class: "muted" }, `The answer was ${identity(item, a.correct).name}: ${item.text}.`));
+      } else body.push(el("p", { class: "muted" }, "Votes are in."));
+      if (a.phase === "leaderboard" && a.leaders) {
+        if (you.rank) body.push(el("p", { class: "muted" }, "You're ", el("b", {}, `#${you.rank}`), ` with ${you.score} points`));
+        body.push(leaders(a.leaders, you));
+      } else body.push(results(a, mine));
+    }
+    return body;
   }
 
   const city = el("section", { class: "city", hidden: true, "aria-label": "City simulation" });
@@ -367,34 +478,15 @@ function phone() {
 
   function render() {
     if (!state) return;
-    const { you, poll, count } = state;
-    const head = el("div", { class: "bar" }, el("span", { class: "who" }, avatar(you), el("b", {}, display(you))), el("span", {}, `${count} in the room · `, el("b", {}, `${you.score}`), " pts"));
-    const body = [];
+    const { you, activity, slide, count } = state;
     clearInterval(ticker);
-    if (!poll) {
-      body.push(el("h1", {}, "You're in!"), el("p", { class: "muted" }, "Watch the big screen. Questions appear here when they open."));
-    } else {
-      body.push(el("h2", {}, poll.question));
-      if (poll.state === "ready") body.push(el("p", { class: "muted" }, "Get ready…"));
-      if (poll.state === "open") {
-        const status = [];
-        if (poll.remaining !== null) {
-          deadline = performance.now() + poll.remaining;
-          status.push(el("span", { class: "timer", id: "timer" }));
-          ticker = setInterval(tick, 250);
-        }
-        status.push(el("span", { class: "muted" }, poll.lock && you.vote !== null ? "Answer locked in" : you.vote !== null ? "Tap to change your vote" : "Tap to answer"));
-        body.push(el("div", { class: "bar" }, status), choiceButtons(poll, you.vote));
-      }
-      if (poll.state === "closed") {
-        if (poll.correct !== null) {
-          body.push(el("p", { class: "notice" }, you.vote === poll.correct ? "✓ Correct!" : you.vote === null ? `The answer was ${poll.choices[poll.correct]}.` : `✗ Not quite. The answer was ${poll.choices[poll.correct]}.`));
-        } else body.push(el("p", { class: "muted" }, "Voting closed."));
-        body.push(results(poll, you.vote));
-      }
-    }
+    const head = el("div", { class: "bar" }, el("span", { class: "who" }, avatar(you), el("b", {}, display(you))), el("span", {}, `${count} in the room · `, el("b", {}, `${you.score}`), " pts"));
+    const follow = slide && el("p", { class: "follow", "aria-label": `Slide ${slide.index + 1} of ${slide.total}${slide.title ? `: ${slide.title}` : ""}` },
+      `Slide ${slide.index + 1}/${slide.total}`, slide.title ? " · " : "", slide.title ? el("b", {}, slide.title) : null);
+    const body = activity ? activityView(activity, you)
+      : [el("h1", {}, "You're in!"), el("p", { class: "muted" }, "Follow along on the big screen. Questions appear here when they open.")];
     if (notice) body.push(el("p", { class: "notice error", role: "alert" }, notice));
-    app.replaceChildren(head, ...body, city, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
+    app.replaceChildren(head, follow, ...body, city, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
     tick();
   }
 
@@ -435,7 +527,8 @@ function phone() {
           if (type === "end") return endScreen("The presenter removed you from the room.");
           if (type === "pipe" && data) cityEvent(JSON.parse(data));
           if (type === "message" && data) {
-            state = JSON.parse(data);
+            const next = JSON.parse(data);
+            if (!state || !(next.version < state.version)) [state, anchor] = [next, performance.now()];
             if (!busy) render();
           }
         }
@@ -455,4 +548,5 @@ function phone() {
   else joinScreen("Scan the QR code on the big screen, or enter the join code shown under it.");
 }
 
-export const JS = `"use strict";\n(${phone})();\n`;
+// shownLeft and SHAPES travel as source text beside phone(): the countdown math is the server's own.
+export const JS = `"use strict";\nconst shownLeft = ${shownLeft};\nconst SHAPES = ${JSON.stringify(SHAPES)};\n(${phone})();\n`;
