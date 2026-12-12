@@ -9,6 +9,8 @@
 // Sources: `git` (default; no token or network) reads first-parent merges, so it knows when pull requests merged and
 // which issues they closed. `github` reads issues and pull requests with gh, so it also knows when they opened and closed.
 // Logins never reach the playlist: maintainers become Mona, other people Ducky, and Copilot the copilot engine.
+// With github, Copilot cloud agent tasks (`gh agent-task list`, the signed-in user's own; optional) add Copilot coding
+// agents who sit on the issue their pull request closes, or stand by the pull request, while the task is active.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -90,12 +92,40 @@ export function readGit({ dir = process.cwd(), rev = "HEAD", limit = 500, mainta
 
 export const PULL_FIELDS = "number,title,createdAt,closedAt,mergedAt,isDraft,additions,deletions,author,mergedBy,closingIssuesReferences";
 export const ISSUE_FIELDS = "number,title,createdAt,closedAt,labels";
+export const TASK_FIELDS = "id,state,repository,createdAt,completedAt,pullRequestNumber,pullRequestTitle";
+const ACTIVE = new Set(["queued", "in_progress", "idle", "waiting_for_user"]);
+
+/**
+ * Turns `gh agent-task list --json TASK_FIELDS` results into agent:started and agent:finished history events, one
+ * Copilot coding agent per pull request of `repo`. Tasks without a pull request in `repo` are skipped. The agent starts
+ * with the pull request's first session and finishes with its last, once no session is still active.
+ */
+export function agentEvents(tasks = [], { repo = "" } = {}) {
+  const byPull = new Map();
+  for (const t of tasks) {
+    const number = Number(t.pullRequestNumber);
+    if (!Number.isInteger(number) || number < 1 || !t.createdAt || !t.repository) continue;
+    if (repo && String(t.repository).toLowerCase() !== repo.toLowerCase()) continue;
+    if (!byPull.has(number)) byPull.set(number, []);
+    byPull.get(number).push(t);
+  }
+  const events = [];
+  for (const [number, list] of byPull) {
+    const title = clip(list.find(t => t.pullRequestTitle)?.pullRequestTitle, TITLE);
+    const start = list.map(t => t.createdAt).sort()[0];
+    events.push({ time: start, kind: "agent", action: "started", number, title, by: "copilot" });
+    if (list.some(t => ACTIVE.has(t.state))) continue;
+    const end = list.map(t => t.completedAt).filter(Boolean).sort().at(-1);
+    events.push({ time: end && end > start ? end : start, kind: "agent", action: "finished", number, title, by: "copilot" });
+  }
+  return events;
+}
 
 /**
  * Turns `gh pr list --json PULL_FIELDS` and `gh issue list --json ISSUE_FIELDS` results into history events.
  * Without explicit maintainers, the people who merged pull requests count as maintainers.
  */
-export function githubEvents({ pulls = [], issues = [] }, { repo = "", maintainers } = {}) {
+export function githubEvents({ pulls = [], issues = [], tasks = [] }, { repo = "", maintainers } = {}) {
   const team = maintainers?.size ? maintainers : new Set(pulls.map(p => p.mergedBy?.login?.toLowerCase()).filter(Boolean));
   const events = [];
   for (const p of pulls) {
@@ -113,17 +143,22 @@ export function githubEvents({ pulls = [], issues = [] }, { repo = "", maintaine
     events.push({ time: i.createdAt, kind: "issue", action: "opened", number: i.number, title, labels });
     if (i.closedAt) events.push({ time: i.closedAt, kind: "issue", action: "closed", number: i.number, title });
   }
+  events.push(...agentEvents(tasks, { repo }));
   return events;
 }
 
-/** Reads the newest `limit` pull requests and issues of `repo` with gh, and its default branch. */
+/**
+ * Reads the newest `limit` pull requests and issues of `repo` with gh, its default branch, and (when gh is signed in
+ * with OAuth; otherwise none) the signed-in user's newest `limit` Copilot cloud agent tasks.
+ */
 export function readGitHub({ repo, limit = 500, maintainers } = {}) {
   const gh = (...args) => JSON.parse(execFileSync("gh", args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }));
   const pulls = gh("pr", "list", "-R", repo, "--state", "all", "--limit", String(limit), "--json", PULL_FIELDS);
   const issues = gh("issue", "list", "-R", repo, "--state", "all", "--limit", String(limit), "--json", ISSUE_FIELDS);
-  let branch = "";
+  let branch = "", tasks = [];
   try { branch = gh("repo", "view", repo, "--json", "defaultBranchRef").defaultBranchRef?.name || ""; } catch {}
-  return { events: githubEvents({ pulls, issues }, { repo, maintainers }), branch };
+  try { tasks = gh("agent-task", "list", "--limit", String(limit), "--json", TASK_FIELDS); } catch {}
+  return { events: githubEvents({ pulls, issues, tasks }, { repo, maintainers }), branch };
 }
 
 // --- Compile ----------------------------------------------------------------------------------------------------
@@ -163,8 +198,10 @@ const labelOf = (bucket, group) => {
 };
 
 const ref = e => (e.kind === "commit" ? e.sha.slice(0, 7) : e.kind === "issue" ? `Issue #${e.number}` : `#${e.number}`);
-const textOf = e => clip(`${ref(e)} ${e.action === "opened" ? "opened" : e.action}${e.title ? `: ${e.title}` : ""}`, 140);
-const NOUN = { issue: "issue", pull: "pull request", commit: "commit" };
+const textOf = e => clip(e.kind === "agent"
+  ? `Copilot ${e.action === "started" ? "started on" : "finished"} ${ref(e)}${e.title ? `: ${e.title}` : ""}`
+  : `${ref(e)} ${e.action === "opened" ? "opened" : e.action}${e.title ? `: ${e.title}` : ""}`, 140);
+const NOUN = { issue: "issue", pull: "pull request", commit: "commit", agent: "Copilot task" };
 const summaryOf = group => {
   if (group.length === 1) return textOf(group[0]);
   const counts = new Map();
@@ -195,12 +232,14 @@ export function compile(events, options = {}) {
   let groups = groupEvents(later, bucket, maxFrames);
   if (groups.length > maxFrames) { early.push(...groups.slice(0, -maxFrames).flat()); groups = groups.slice(-maxFrames); }
 
-  const issues = new Map(), pulls = new Map(), finished = new Map(), opened = new Map(), ticker = [], mona = [], ducky = [];
+  const issues = new Map(), pulls = new Map(), finished = new Map(), opened = new Map(), agents = new Map(), ticker = [], mona = [], ducky = [];
   let tick = 0;
   const visit = (list, id) => { const at = list.indexOf(id); if (at >= 0) list.splice(at, 1); list.push(id); if (list.length > VISITS * 4) list.shift(); };
   const apply = e => {
     tick++;
-    if (e.kind === "issue") {
+    if (e.kind === "agent") {
+      if (e.action === "started") agents.set(e.number, tick); else agents.delete(e.number);
+    } else if (e.kind === "issue") {
       const id = `issue-${e.number}`, was = issues.get(id);
       const item = { id, number: e.number, title: e.title || was?.title || `Issue #${e.number}`, state: e.action === "closed" ? "closed" : "open" };
       const labels = e.labels ?? was?.labels;
@@ -246,6 +285,12 @@ export function compile(events, options = {}) {
       people: [{ id: "mona", avatar: "mona", label: "Maintainers", visits: recent(mona) }, { id: "ducky", avatar: "ducky", label: "Contributors", visits: recent(ducky) }],
       events: ticker.map(t => ({ ...t })),
     };
+    // Each active Copilot task is a coding agent sitting on the issue its pull request closes, else by the pull request.
+    for (const [number] of [...agents].sort((a, b) => a[1] - b[1])) {
+      const pull = pulls.get(`pull-${number}`), issue = (pull?.closes || []).find(n => issues.has(`issue-${n}`));
+      const visits = issue ? [`issue-${issue}`] : pull ? [pull.id] : [];
+      data.people.push({ id: `copilot-${number}`, avatar: "copilot", label: "Copilot coding agent", visits, script: "agent" });
+    }
     if (host !== undefined) data.host = host;
     return data;
   };
@@ -276,6 +321,7 @@ Mines the repository history into a city playlist (JSON) for CracktroCity.play
 or CracktroCity.slide({ playlist }). Run it from the root of a full clone.
 
   --source git|github   git: first-parent merges (default, offline); github: issues and pull requests via gh
+                        (github also adds your Copilot agent tasks on the repository, from gh agent-task list, when signed in)
   --repo owner/name     GitHub repository for links and --source github (default: resolved from the checkout)
   --host URL            GitHub host for links (default https://github.com); --no-links turns links off
   --dir PATH            Git checkout to read (default: the current directory)

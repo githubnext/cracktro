@@ -92,20 +92,20 @@ function* developer(npc, api) {
 }
 
 // A coding agent the simulation summons when an issue is assigned to its engine (see workflow.js summon): it walks
-// from the town hall to the issue's plot, opens a draft pull request that closes the issue, builds it, marks it ready
-// for review and goes home. It gives up and leaves when the issue is closed, removed or reassigned.
+// from the town hall to the issue's plot and sits on it while it works, as the agent assigned to that task. From
+// there it opens a draft pull request that closes the issue, builds it and marks it ready for review, then stands up
+// and goes home. It gives up and leaves when the issue is closed, removed or reassigned.
 function* coder(npc, api) {
   const issueId = npc.person.visits[0];
   const mine = () => (e => e?.kind === "issue" && e.state === "open" && e.assignee === npc.person.avatar)(api.get(issueId));
   api.place(HALL);
   if (mine()) {
     api.say("On it!");
-    yield api.walkTo(issueId);
+    yield api.sit(issueId);
     yield 1 + api.random();
     const pr = mine() ? api.code(issueId) : "";
     if (pr) {
       api.say("Building...", 3);
-      yield api.walkTo(pr);
       yield 3 + api.random() * 2;
       if (api.get(pr)?.state === "draft") { api.markReady(pr); api.say("Ready for review"); }
       yield 1.5;
@@ -115,10 +115,25 @@ function* coder(npc, api) {
   api.leave();
 }
 
+// A coding agent the data places, such as an in-progress Copilot agent task from `gh agent-task list`: it sits on the
+// plot of the first issue it visits, the task it works on, or stands by any other building it visits (the pull
+// request of a task that closes no issue), and waits at the town hall with nothing to visit. It follows its visits as
+// data updates change them.
+function* agent(npc, api) {
+  api.place(HALL);
+  let at = HALL;
+  for (;;) {
+    const e = npc.person.visits.map(v => api.get(v)).find(Boolean), id = e?.id ?? HALL;
+    if (id === at) { yield 0.5; continue; }
+    at = id;
+    yield e?.kind === "issue" ? api.sit(id) : api.walkTo(id);
+  }
+}
+
 // Patrol, and greet whoever sends a "wave" event (a client's emit carries its client id).
 const greeter = {
   run: patrol,
   on: { wave(npc, e, api) { api.say(`hi ${String(e.client ?? "there").slice(0, 40)}`); } },
 };
 
-module.exports = { patrol, wander, idle, reviewer, greeter, developer, coder };
+module.exports = { patrol, wander, idle, reviewer, greeter, developer, coder, agent };

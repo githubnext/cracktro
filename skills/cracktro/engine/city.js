@@ -2382,7 +2382,7 @@ function connect(endpoint, options = {}) {
       n.samples.push({ t: d.time, x: rec.x, z: rec.z });
       if (n.samples.length > MAX_SAMPLES) n.samples.splice(0, n.samples.length - MAX_SAMPLES);
       if (!last) { n.x = n.px = rec.x; n.z = n.pz = rec.z; }
-      Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, target: rec.target,
+      Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, seated: rec.seated || null, target: rec.target,
         error: rec.error, speech: rec.speech ? { text: rec.speech } : null });
     }
     for (const gone of d.gone || []) npcs.delete(gone);
@@ -2479,7 +2479,7 @@ function connect(endpoint, options = {}) {
       return 0;
     },
     snapshot: () => ({ time, frame, revision, pending: pending.length, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z,
-      lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
     close() {
       if (closed && closed.code === Code.CANCELLED) return;
       watching.cancel?.();
@@ -2884,7 +2884,7 @@ function createServer(data, gameInput, options = {}) {
   function npcRecords() {
     return world.npcs.map(n => {
       const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
-        error: n.error, script: n.script, lot: n.lot, target: n.target };
+        error: n.error, script: n.script, lot: n.lot, seated: n.seated || null, target: n.target };
       // A person the simulation added (a coding agent) has no row: the record says who it is.
       if (!rows.has(`people/${n.id}`)) Object.assign(rec, { avatar: n.person.avatar, label: n.person.label });
       return [n.id, JSON.stringify(rec), rec];
@@ -4813,20 +4813,20 @@ function* developer(npc, api) {
 }
 
 // A coding agent the simulation summons when an issue is assigned to its engine (see workflow.js summon): it walks
-// from the town hall to the issue's plot, opens a draft pull request that closes the issue, builds it, marks it ready
-// for review and goes home. It gives up and leaves when the issue is closed, removed or reassigned.
+// from the town hall to the issue's plot and sits on it while it works, as the agent assigned to that task. From
+// there it opens a draft pull request that closes the issue, builds it and marks it ready for review, then stands up
+// and goes home. It gives up and leaves when the issue is closed, removed or reassigned.
 function* coder(npc, api) {
   const issueId = npc.person.visits[0];
   const mine = () => (e => e?.kind === "issue" && e.state === "open" && e.assignee === npc.person.avatar)(api.get(issueId));
   api.place(HALL);
   if (mine()) {
     api.say("On it!");
-    yield api.walkTo(issueId);
+    yield api.sit(issueId);
     yield 1 + api.random();
     const pr = mine() ? api.code(issueId) : "";
     if (pr) {
       api.say("Building...", 3);
-      yield api.walkTo(pr);
       yield 3 + api.random() * 2;
       if (api.get(pr)?.state === "draft") { api.markReady(pr); api.say("Ready for review"); }
       yield 1.5;
@@ -4836,13 +4836,28 @@ function* coder(npc, api) {
   api.leave();
 }
 
+// A coding agent the data places, such as an in-progress Copilot agent task from `gh agent-task list`: it sits on the
+// plot of the first issue it visits, the task it works on, or stands by any other building it visits (the pull
+// request of a task that closes no issue), and waits at the town hall with nothing to visit. It follows its visits as
+// data updates change them.
+function* agent(npc, api) {
+  api.place(HALL);
+  let at = HALL;
+  for (;;) {
+    const e = npc.person.visits.map(v => api.get(v)).find(Boolean), id = e?.id ?? HALL;
+    if (id === at) { yield 0.5; continue; }
+    at = id;
+    yield e?.kind === "issue" ? api.sit(id) : api.walkTo(id);
+  }
+}
+
 // Patrol, and greet whoever sends a "wave" event (a client's emit carries its client id).
 const greeter = {
   run: patrol,
   on: { wave(npc, e, api) { api.say(`hi ${String(e.client ?? "there").slice(0, 40)}`); } },
 };
 
-module.exports = { patrol, wander, idle, reviewer, greeter, developer, coder };
+module.exports = { patrol, wander, idle, reviewer, greeter, developer, coder, agent };
 };
 
 defs["./slide.js"] = function (module, exports, require) {
@@ -5996,11 +6011,14 @@ function view(container, input, options = {}) {
     npcAt.clear();
     const t = still ? 1 : world.alpha;
     for (const n of world.npcs) {
-      const seed = hash(n.id), side = 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
+      // Walkers keep to their side of the road; a seated NPC (a coding agent on its issue's plot) sits in the middle
+      // of the tile, lower, on a cushion in the agent colour.
+      const seed = hash(n.id), side = n.seated ? 0 : 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
       const x = n.px + (n.x - n.px) * t + ox, z = n.pz + (n.z - n.pz) * t + oz;
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
-      flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
+      else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
       npcAt.set(n.id, { x, z });
     }
   }
@@ -6331,8 +6349,17 @@ function view(container, input, options = {}) {
     if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
     const npc = e.kind === "person" && world.npc(e.id);
-    if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
-    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", who(e.assignee)]); }
+    if (npc) {
+      fields.push(["Script", npc.script]);
+      if (npc.seated) fields.push(["Sitting on", model.byId.get(npc.seated)?.label || npc.seated]);
+      if (npc.error) fields.push(["Error", short(npc.error, 80)]);
+    }
+    if (e.kind === "issue") {
+      if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]);
+      if (e.assignee) fields.push(["Assignee", who(e.assignee)]);
+      const seated = world.npcs.filter(n => n.seated === e.id);
+      if (seated.length) fields.push(["Agent", seated.map(n => n.person.label).join(", ")]);
+    }
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);
@@ -7725,6 +7752,28 @@ function createWorld(state, gameInput, options = {}) {
     if (!w) return;
     r.walk = null; n.walking = false; n.target = null; w.job.result = result;
   }
+  // Walks the roads to a lot's door. To sit, it then steps onto the middle of the lot's tile and stays seated there
+  // until it moves again; a seated NPC steps back to the door before walking anywhere else.
+  function go(n, r, target, sit) {
+    const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
+    endWalk(n, r, false);
+    const there = n.lot === id && (sit ? n.seated === id : !n.seated);
+    if (!to) job.result = false;
+    else if (there) job.result = true;
+    else {
+      const points = n.lot === id ? [standAt(id)] : routeBetween(plan.lots.get(n.lot) || plan.lots.get(HALL), to).slice(1, -1);
+      if (sit) points.push({ x: to.x, z: to.z });
+      const path = [{ x: n.x, z: n.z }];
+      for (const p of points) {
+        const last = path[path.length - 1];
+        if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
+      }
+      n.seated = null;
+      if (path.length < 2) { n.lot = id; n.seated = sit ? id : null; job.result = true; }
+      else { r.walk = { path, length: lengthOf(path), d: 0, target: id, sit, job }; n.walking = true; n.target = id; n.lot = null; }
+    }
+    return signal(() => job.result !== undefined, () => job.result);
+  }
   function makeApi(n, r) {
     const api = {
       self: n, world,
@@ -7760,25 +7809,10 @@ function createWorld(state, gameInput, options = {}) {
           if (!at) fail(`place: unknown lot ${target}`);
           n.lot = id;
         }
-        n.x = n.px = at.x; n.z = n.pz = at.z;
+        n.x = n.px = at.x; n.z = n.pz = at.z; n.seated = null;
       },
-      walkTo(target) {
-        const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
-        endWalk(n, r, false);
-        if (!to) job.result = false;
-        else if (n.lot === id) job.result = true;
-        else {
-          const from = plan.lots.get(n.lot) || plan.lots.get(HALL);
-          const path = [{ x: n.x, z: n.z }];
-          for (const p of routeBetween(from, to).slice(1, -1)) {
-            const last = path[path.length - 1];
-            if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
-          }
-          if (path.length < 2) { n.lot = id; job.result = true; }
-          else { r.walk = { path, length: lengthOf(path), d: 0, target: id, job }; n.walking = true; n.target = id; n.lot = null; }
-        }
-        return signal(() => job.result !== undefined, () => job.result);
-      },
+      walkTo: target => go(n, r, target, false),
+      sit: target => go(n, r, target, true),
       stop() { endWalk(n, r, false); },
       speed(value) {
         if (value === undefined) return r.speed;
@@ -7843,7 +7877,7 @@ function createWorld(state, gameInput, options = {}) {
     if (!script) fail(`person ${person.id} script "${name}" is not defined`);
     const hall = standAt(HALL);
     const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
-      lot: HALL, target: null, walking: false, speech: null, error: null, memory: {} };
+      lot: HALL, seated: null, target: null, walking: false, speech: null, error: null, memory: {} };
     const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
     r.api = makeApi(n, r);
     npcs.set(n.id, n); runtime.set(n.id, r);
@@ -7884,7 +7918,7 @@ function createWorld(state, gameInput, options = {}) {
     n.x = p.x; n.z = p.z;
     if (p.dx || p.dz) { n.dx = p.dx; n.dz = p.dz; }
     if (w.d >= w.length - 1e-9) {
-      endWalk(n, r, true); n.lot = w.target;
+      endWalk(n, r, true); n.lot = w.target; if (w.sit) n.seated = w.target;
       emit("npc:arrived", { id: n.id, lot: w.target });
     }
   }
@@ -7944,6 +7978,9 @@ function createWorld(state, gameInput, options = {}) {
       const r = runtime.get(p.id);
       if (r.walk && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
       if (n.lot && !plan.lots.has(n.lot)) n.lot = null;
+      // A seated NPC moves with its tile when the layout changes, and stands up when the tile is gone.
+      const seat = n.seated && plan.lots.get(n.seated);
+      if (seat) { n.x = n.px = seat.x; n.z = n.pz = seat.z; } else n.seated = null;
     }
     return world;
   }
@@ -7981,7 +8018,7 @@ function createWorld(state, gameInput, options = {}) {
     fileIssue: (issue, by, options) => workflows.file(issue, by, options),
     code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
     editIssue: (id, patch, by) => workflows.editIssue(id, patch, by),
-    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
   // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
   const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
