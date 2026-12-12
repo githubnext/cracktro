@@ -230,6 +230,14 @@ function view(container, input, options = {}) {
     const { minBx, maxBx, minBz, maxBz } = plan.bounds;
     return { x0: PITCH * minBx - 1.5, x1: PITCH * maxBx + 1.5, z0: PITCH * minBz - 1.5, z1: PITCH * maxBz + 1.5 };
   }
+  function insets() {
+    if (overlay) return { top: 0, bottom: 0 };
+    const raw = typeof options.inset === "function" ? options.inset(canvas.getBoundingClientRect()) : options.inset;
+    const px = v => Math.max(0, Number(v) || 0), out = { top: px(raw?.top), bottom: px(raw?.bottom) };
+    // Never let the bands leave less than a third of the view.
+    const spare = Math.max(0, out.top + out.bottom - height * 2 / 3);
+    return spare ? { top: out.top * (1 - spare / (out.top + out.bottom)), bottom: out.bottom * (1 - spare / (out.top + out.bottom)) } : out;
+  }
   function fitCamera(yaw = camera.yaw) {
     // Frame the built-up lots (plus a street of margin), not the parkland around them.
     let e = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
@@ -241,8 +249,10 @@ function view(container, input, options = {}) {
     for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, 2.5]) {
       const p = project(b, x, y, z); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
-    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (height * 0.78) / (y1 - y0 || 1)), 6, 160);
-    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - height * 0.03);
+    // inset: screen bands (CSS px) that the slide's own content covers, such as a title over a backdrop city.
+    const { top, bottom } = insets(), room = Math.max(1, height - top - bottom);
+    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (room * 0.78) / (y1 - y0 || 1)), 6, 160);
+    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - room * 0.03 + height / 2 - (top + room / 2));
     const target = { x: g.x, z: g.z, k, yaw };
     Object.assign(camera, saved);
     return target;
@@ -750,7 +760,8 @@ function view(container, input, options = {}) {
   button("+", "Zoom in (+)", () => zoom(1.4));
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
-  const fullButton = button("Full screen", "Toggle full screen (F)", () => fullscreen(!overlay));
+  const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
+  fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -776,7 +787,8 @@ function view(container, input, options = {}) {
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null;
     }
-    fullButton.textContent = overlay ? "Exit full screen" : "Full screen";
+    const hint = overlay ? "Exit full screen (F or Escape)" : "Full screen (F)";
+    fullButton.title = hint; fullButton.setAttribute("aria-label", hint);
     fullButton.setAttribute("aria-pressed", String(!!overlay)); resize(); return !!overlay;
   }
   on(host, "keydown", e => {

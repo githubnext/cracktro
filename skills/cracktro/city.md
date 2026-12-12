@@ -81,10 +81,24 @@ real people's pictures in the city.
 
 ## API
 
-- `CracktroCity.slide({ id, data, title, embed, group, notes, reading })`
-  returns `{ el, viewer, enter, leave, destroy }`. `data` is an object, or a
+- `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading })`
+  returns `{ el, viewer, backdrop, enter, leave, destroy }`. `data` is an object, or a
   function that is read again on every `enter`. `embed: true` returns a `div`
   to place inside your own slide. Without it, `slide` returns a full `section`.
+- `backdrop: true` runs the city full window, behind the slide's own content,
+  like the graph's `screen` layer. While the slide is active, the viewer moves
+  to a fixed `.ccity-screen` layer (`data-city` is the slide id) just before the
+  deck's stage and above its animated background. The stage and slide let
+  pointer events through to the city, so the header and captions float over it
+  and stay readable. In that layer only the camera toolbar shows, at the top
+  right; the title, vital signs, legend, ticker and full-screen button are
+  hidden, and `F` still opens the full HUD in full screen. Leaving the slide
+  puts the viewer back, so overviews, print and thumbnails keep the in-slide
+  copy. Outside a deck stage it does nothing, and `slide.backdrop` reports
+  whether the city is in the layer. The starter's `#feature-city` slide uses it.
+- `inset: { top, bottom }`, or a function of the canvas's client rect that
+  returns it, is the screen bands (CSS px) that your slide content covers.
+  `fit()` frames the city between them; full screen ignores them.
 - `CracktroCity.view(container, data, options)` returns a viewer with:
   - `update(data)`: animates births and state changes.
   - `select(ref)`, `focus(ref)`, `fit()`, `rotate(steps)`, `zoom(factor)`,
@@ -96,7 +110,7 @@ real people's pictures in the city.
   - `camera()`, `stats()`, `snapshot()`, `cancel()`, `resume()`, `destroy()`.
 
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
-  `renderer: "none"`, `select`, `focus`, `screen`, `onSelect`, `links`,
+  `renderer: "none"`, `select`, `focus`, `screen`, `inset`, `onSelect`, `links`,
   `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not
   both. `viewer.world` is the running game world. Pass `world` (a connected
   client, see [Server and clients](#server-and-clients)) with `data: null`
@@ -119,7 +133,7 @@ Keyboard, once the map has focus:
 | `[` / `]` | Step through buildings |
 | `O` | Open the selection on GitHub |
 | `P` | Pause |
-| `F` | Full screen |
+| `F` | Full screen (the ⛶ toolbar button) |
 | `Escape` | Leave full screen |
 
 The building list gives keyboard and screen-reader access to every lot. Without

@@ -341,7 +341,7 @@ test("roomEndpoint fails with UNAVAILABLE when no presenter window hosts the cha
   const root = new URL("..", import.meta.url).pathname;
   const preview = await startPreview({ cwd: root, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
   try {
-    const ada = preview.room.room.join({ key: preview.room.room.joinKey(), nick: "Ada" }, null);
+    const ada = await preview.room.room.join({ key: preview.room.room.joinKey(), login: "Ada", resolved: true }, null);
     const client = C.connect(C.roomEndpoint({ url: preview.room.join, token: ada.token }), { id: ada.id });
     await assert.rejects(client.ready, e => e.status === "UNAVAILABLE" && /409/.test(e.message));
     client.close();
