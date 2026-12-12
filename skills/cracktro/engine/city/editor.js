@@ -30,9 +30,9 @@ const keys = (prefix, ids) => ids.map(id => `${prefix}:${id}`);
 const ids = (prefix, list) => list.filter(k => k.startsWith(`${prefix}:`)).map(k => k.slice(prefix.length + 1));
 // Grid stations read their blocks from the workflow and write them back, in the grid's reading order.
 const STATIONS = [
-  { id: "craft", title: "Crafting", tab: "Craft", icon: "workflow", size: GRID, cols: 3, groups: ["on", "in", "do", "out"], one: ["on"], need: "on",
-    read: (wf, open) => [`on:${wf.on}`, ...(open || wf.prompt ? ["in:prompt"] : []), ...keys("do", wf.tools), ...keys("out", wf.outputs)],
-    write: (list, wf) => ({ on: ids("on", list)[0] || wf.on, tools: ids("do", list), outputs: ids("out", list), prompt: list.includes("in:prompt") ? wf.prompt : "" }) },
+  { id: "craft", title: "Crafting", tab: "Craft", icon: "workflow", size: GRID, cols: 3, groups: ["on", "in", "do", "out"], one: ["on", "in"], need: ["on", "in"],
+    read: wf => [`on:${wf.on}`, "in:prompt", ...keys("do", wf.tools), ...keys("out", wf.outputs)],
+    write: (list, wf) => ({ on: ids("on", list)[0] || wf.on, tools: ids("do", list), outputs: ids("out", list) }) },
   { id: "engine", title: "Engine", icon: "cpu", size: 1, cols: 1, groups: ["engine"], one: ["engine"],
     read: wf => (wf.engine ? [`engine:${wf.engine}`] : []), write: list => ({ engine: ids("engine", list)[0] || null }) },
   { id: "network", title: "Network", icon: "globe", size: 12, cols: 4, groups: ["net"], one: [],
@@ -83,7 +83,7 @@ const cleanError = err => String(err?.message || err).replace(/^.*?\bworkflow\.?
 function createEditor(env) {
   const { h, octicon, tone, world } = env;
   const n = ++editors;
-  let id = null, returnFocus = null, note = "", promptOpen = false, tab = "craft", held = null, query = "";
+  let id = null, returnFocus = null, note = "", tab = "craft", held = null, query = "";
   // Where each block sits in each station's grid, per agent, so blocks stay where they were placed.
   const layouts = new Map();
   const keyed = text => h("span", { class: "ccity-wf-key" }, text);
@@ -101,7 +101,7 @@ function createEditor(env) {
   // Grid stations: a grid, the arrow and the result slot that runs the crafted workflow, then the inventory.
   const grids = {}, invs = {}, lines = {}, results = {};
   const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
-  const book = h("div", { class: "ccity-wf-book", hidden: true }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt \u00B7 markdown body"), prompt);
+  const book = h("div", { class: "ccity-wf-book" }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt \u00B7 markdown body"), prompt);
   function gridPanel(st) {
     grids[st.id] = h("div", { class: "ccity-wf-grid", role: "group", style: `--_wf-cols:${st.cols}`, "data-station": st.id,
       "aria-label": `${st.title} grid: pick a block up, then choose a slot` });
@@ -159,7 +159,7 @@ function createEditor(env) {
   const agent = () => (id && world.model.byId.get(id)?.kind === "agent" ? world.model.byId.get(id) : null);
   const station = sid => STATIONS.find(st => st.id === sid);
   function layout(st, wf) {
-    const list = st.read(wf, promptOpen), size = Math.max(st.size, Math.ceil(list.length / st.cols) * st.cols);
+    const list = st.read(wf), size = Math.max(st.size, Math.ceil(list.length / st.cols) * st.cols);
     const pos = (layouts.get(`${id}|${st.id}`) || []).slice(0, size).map(k => (list.includes(k) ? k : null));
     while (pos.length < size) pos.push(null);
     for (const k of list) if (!pos.includes(k)) pos[pos.indexOf(null)] = k;
@@ -179,14 +179,15 @@ function createEditor(env) {
     const a = agent();
     if (!a) return;
     const list = pos.filter(Boolean);
-    if (st.id === "craft") promptOpen = list.includes("in:prompt");
     layouts.set(`${a.id}|${st.id}`, pos);
     const patch = st.write(list, a.workflow);
     if (Object.entries(patch).every(([k, v]) => JSON.stringify(v) === JSON.stringify(a.workflow[k]))) { render(); return; }
     edit(patch);
   }
-  const gone = (st, pos, key) => st.need && blockOf(key).prefix === st.need && pos.filter(k => k && blockOf(k).prefix === st.need).length === 1;
-  const needNote = st => `Every workflow needs an ${GROUPS[st.need][0]}: block: pick another one from the inventory to swap it`;
+  // A workflow always has a trigger and a prompt: their last block can move between slots but never leave the grid.
+  const gone = (st, pos, key) => { const { prefix } = blockOf(key); return !!st.need?.includes(prefix) && pos.filter(k => k && blockOf(k).prefix === prefix).length === 1; };
+  const needNote = key => (blockOf(key).prefix === "in" ? "Every workflow has a prompt: move it to another slot, or edit it below the grid"
+    : `Every workflow needs an ${GROUPS[blockOf(key).prefix][0]}: block: pick another one from the inventory to swap it`);
 
   // Minecraft hand: held = { key, from } where from is the grid slot the block was lifted from, or null from the inventory.
   function hold(key, from) {
@@ -206,13 +207,12 @@ function createEditor(env) {
       pos[from] = occupant; pos[i] = key; held = null;
     } else {
       if (st.one.includes(prefix)) { const j = pos.findIndex(k => k && blockOf(k).prefix === prefix); if (j >= 0 && j !== i) pos[j] = null; }
-      if (occupant && blockOf(occupant).prefix !== prefix && gone(st, pos, occupant)) { note = needNote(st); render(); return; }
+      if (occupant && blockOf(occupant).prefix !== prefix && gone(st, pos, occupant)) { note = needNote(occupant); render(); return; }
       pos[i] = key;
-      held = occupant && !st.one.includes(prefix) ? { key: occupant, from: null } : null;
+      held = occupant && !(st.one.includes(prefix) && blockOf(occupant).prefix === prefix) ? { key: occupant, from: null } : null;
       if (held) note = `Swapped: now holding ${label(held.key)}`;
     }
     commit(st, pos);
-    if (key === "in:prompt" && !held) prompt.focus();
   }
   function putBack(st) {
     const a = agent();
@@ -220,7 +220,7 @@ function createEditor(env) {
     const pos = layout(st, a.workflow).slice(), { key, from } = held;
     held = null; note = "";
     if (from == null) { render(); return; }
-    if (gone(st, pos, key)) { note = needNote(st); render(); return; }
+    if (gone(st, pos, key)) { note = needNote(key); render(); return; }
     pos[from] = null;
     commit(st, pos);
   }
@@ -231,7 +231,7 @@ function createEditor(env) {
     const pos = layout(st, a.workflow).slice(), at = pos.indexOf(key), prefix = blockOf(key).prefix;
     held = null; note = "";
     if (at >= 0) {
-      if (gone(st, pos, key)) { note = needNote(st); render(); return; }
+      if (gone(st, pos, key)) { note = needNote(key); render(); return; }
       pos[at] = null;
     } else {
       const j = st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : -1, free = j >= 0 ? j : pos.indexOf(null);
@@ -240,13 +240,12 @@ function createEditor(env) {
       note = `Added ${label(key)}`;
     }
     commit(st, pos);
-    if (key === "in:prompt" && at < 0) prompt.focus();
   }
   function applyRecipe(i) {
     const a = agent(), [name, , , spec] = RECIPES[i];
     if (!a) return;
     for (const st of STATIONS) layouts.delete(`${a.id}|${st.id}`);
-    promptOpen = false; held = null;
+    held = null;
     if (edit({ ...RESET, ...spec, maxAic: a.workflow.maxAic, maxDailyAic: a.workflow.maxDailyAic })) { note = `Crafted the ${name} recipe`; tab = "craft"; render(); grids.craft.querySelector("button")?.focus(); }
   }
   function run() {
@@ -326,7 +325,7 @@ function createEditor(env) {
     heading.textContent = a.label;
     meta.replaceChildren("Agent factory \u00B7 ", keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`);
     meta.title = ENGINE_NAMES[a.engine];
-    const counts = { craft: wf.tools.length + wf.outputs.length + 1, engine: wf.engine ? 1 : 0, network: wf.network.length, permissions: wf.permissions.length,
+    const counts = { craft: wf.tools.length + wf.outputs.length + 2, engine: wf.engine ? 1 : 0, network: wf.network.length, permissions: wf.permissions.length,
       settings: [wf.reaction, wf.stopAfter, wf.timeoutMinutes, wf.maxAic, wf.maxDailyAic].filter(v => v != null && v !== "").length + wf.imports.length };
     tabs.replaceChildren(...STATIONS.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
       "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
@@ -342,7 +341,6 @@ function createEditor(env) {
       result.title = s.running ? "Running" : "Click to run the crafted workflow";
       result.setAttribute("aria-label", `Crafted agent factory: ${lines[st.id].textContent} ${s.running ? "Running." : "Run it now."}`);
     }
-    book.hidden = !(promptOpen || wf.prompt);
     if (doc.activeElement !== prompt) prompt.value = wf.prompt;
     if (tab === "settings") {
       for (const [input, value] of [[reaction, wf.reaction ?? ""], [stopAfter, wf.stopAfter], [timeout, wf.timeoutMinutes ?? ""], [maxAic, wf.maxAic ?? ""], [maxDailyAic, wf.maxDailyAic ?? ""], [imports, wf.imports.join("\n")]])
@@ -355,7 +353,7 @@ function createEditor(env) {
     item(oct, tint), h("span", { class: "ccity-wf-card-text" }, h("strong", {}, name), keyed(`on: ${spec.on}`)),
     h("span", { class: "ccity-wf-card-ings", "aria-hidden": "true" }, ...[...keys("do", spec.tools), ...keys("out", spec.outputs)].map(icon)))));
     if (tab === "search") {
-      const q = query.trim().toLowerCase(), crafted = new Set(STATIONS.filter(x => x.groups).flatMap(x => x.read(wf, promptOpen)));
+      const q = query.trim().toLowerCase(), crafted = new Set(STATIONS.filter(x => x.groups).flatMap(x => x.read(wf)));
       const hits = Object.entries(GROUPS).flatMap(([prefix, [, , blocks]]) => Object.keys(blocks).map(b => `${prefix}:${b}`))
         .filter(key => !q || `${label(key)} ${GROUPS[blockOf(key).prefix][1]}`.toLowerCase().includes(q));
       found.replaceChildren(...(hits.length ? hits.map(key => slotButton(key, { "data-inv": key, "data-block": key, "data-key": `find:${key}`, "aria-pressed": String(crafted.has(key)),
@@ -482,7 +480,7 @@ function createEditor(env) {
       if (e?.kind !== "agent") return false;
       const opening = el.hidden;
       if (opening) returnFocus = el.ownerDocument.activeElement;
-      if (id !== e.id) { promptOpen = false; tab = "craft"; }
+      if (id !== e.id) tab = "craft";
       id = e.id; note = ""; held = null; el.hidden = false; render();
       if (opening) env.onOpen?.(e);
       (grids[tab]?.querySelector("[data-block]") || tabs.querySelector("[aria-selected=true]") || closeButton).focus({ preventScroll: true });
@@ -497,7 +495,7 @@ function createEditor(env) {
     close() {
       if (el.hidden) return;
       if (el.ownerDocument.activeElement === prompt && agent() && prompt.value !== agent().workflow.prompt) edit({ prompt: prompt.value });
-      el.hidden = true; id = null; promptOpen = false; held = null; hideTip();
+      el.hidden = true; id = null; held = null; hideTip();
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null; env.onClose?.();
     },

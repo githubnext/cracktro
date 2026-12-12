@@ -242,7 +242,7 @@ Minecraft's crafting table.
 
 | Tab | Grid | gh-aw |
 | --- | --- | --- |
-| Craft | 3×3: one trigger, the prompt, tools and safe outputs | `on:`, markdown body, `tools:`, `safe-outputs:` |
+| Craft | 3×3: one trigger, the prompt (always there), tools and safe outputs, with the prompt editor below | `on:`, markdown body, `tools:`, `safe-outputs:` |
 | Engine | 1 slot | `engine:` |
 | Network | 4×3 | `network: allowed:` |
 | Permissions | 3×3 | `permissions:` |
@@ -260,7 +260,8 @@ exports. The interactions follow Minecraft:
   held block swaps with the slot's block, and a trigger or engine replaces the
   current one.
 - Click a held block onto the inventory to put it back, which removes a block
-  taken from the grid.
+  taken from the grid. Every workflow keeps its trigger and its prompt: they
+  move between slots but never leave the grid.
 - Shift-click a block to quick-move it: into the first free slot from the
   inventory, or out of the grid.
 - Drag and drop works too. `Escape` drops the held block, and a second
