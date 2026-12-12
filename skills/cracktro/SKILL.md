@@ -187,7 +187,11 @@ Before calling a deck complete, run these gates in order:
   be large: search `// ---------- <section> ----------` and slide-title
   comments, then read a bounded range, not the whole file.
 - `<slides>`: the canonical ordered slide metadata, including generated band
-  headers; optional agent-only Frozen, Visualization, Evidence and Rank fields.
+  headers; optional public Learning metadata for interactive tutorials
+  (`slides.md`), and agent-only Frozen, Visualization, Evidence and Rank fields.
+  For learning journeys, use competency relationships rather than fixed branches;
+  implement and report activity outcomes explicitly, without equating a visit with
+  completion or demonstrated competence.
 - `<deck>/fonts/`, `assets/avatars/`, `pdf.js`: shipped engine assets and
   licences. `uas*.js` and `assets/uas/` power the UAS explorer
   (`uas-explorer.md`) and load only on a slide that uses it. `graph.js` with the vendored `msagl.js` layout engine draws
@@ -246,7 +250,7 @@ Before calling a deck complete, run these gates in order:
 | `uas-explorer.md` | Story-driven explorers over recorded agent sessions (UAS): acquiring and sanitizing recordings, story steps, views, timeline tracks, new modules. |
 | `graph.md` | Any slide about connections (dependency networks, call graphs, service, org or ownership maps) beyond about 40 nodes, or graphs the audience explores; built for thousands of nodes: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`, packed `.cgl`; precompute so graphs appear instantly), story steps, graph tours with routed fly-throughs (`graph/tour.mjs`), upgrading MSAGL. |
 | `room.md` | Live audience participation from phones: `serve.mjs --room`, the join dialog (QR code and 6-character code) opened from the presence pill, yes/no votes and timed quizzes, `window.CracktroRoom`, the security model and tunnels/TLS. |
-| `city.md` | Showing a repository's live state as a game-like isometric WebGL city: issues, pull requests, Actions runs, agentic workflows and the default branch as buildings with Octicons and GitHub state colours; Mona and Ducky walking human/agent flows; links back to real issues, pull requests and runs; ASCII maps with pinned items and JavaScript NPC scripts; data schema, lazy loading, theme tokens and stepped slides. |
+| `city.md` | Showing a repository's live state as a game-like isometric WebGL city: issues, pull requests, Actions runs, agentic workflows and the default branch as buildings with Octicons and GitHub state colours; Mona and Ducky walking human/agent flows; links back to real issues, pull requests and runs; ASCII maps with pinned items, games chosen by id, built in or from agent-written game files with JavaScript NPC scripts; replaying a repository's history from a playlist mined by `city/history.mjs`; for real mode (`serve.mjs --city-read` or `--city-write`, single player), following the repository on GitHub live and filing or editing issues, running workflows and merging pull requests for real after an "It's for real!" confirmation; data schema, lazy loading, theme tokens and stepped slides. |
 | `treemap.md` | Exploring hierarchical containment and relative size in large trees or forests: weighted canvas treemaps, drill-down, breadcrumbs, history, search, pan/zoom, full-screen lifecycle, inherited Cracktro theme tokens, Octicons and reduced-motion-aware movement. |
 | `diagram-layout.md` | Static diagrams and connectors between already-positioned SVG artwork. Use `graph/diagram.mjs` at design time: for existing artwork, turn its bounds and any obstacles into fixed nodes, preview and refine the bundled paths, then bake the routes into plain slide SVG. No viewer or worker at runtime. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |

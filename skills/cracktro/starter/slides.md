@@ -430,19 +430,19 @@ illustrative
 
 #### Summary
 
-A synthetic repository drawn as an isometric WebGL city by engine/city.js: issues are houses, pull requests towers, Actions runs factories, agentic workflows labs and main the town hall, each marked with its GitHub Octicon and state colour while Mona and Ducky walk between the lots they work on. Each step advances one story: Ducky files an issue, a Copilot lab opens a draft fix, CI fails and a Claude lab investigates, then Mona merges and the issue closes.
+A synthetic repository drawn as an isometric WebGL city by engine/city.js: issues are houses, features buildings whose floors are their pull requests, Actions runs factories, agentic workflows agent factories and main the town hall, each marked with its GitHub Octicon and state colour while Mona and Ducky walk between the lots they work on. Each step advances one story: Ducky files an issue, a Copilot agent factory opens a draft floor, CI fails and a Claude agent factory investigates, then Mona approves and merges and the issue closes.
 
 #### Keywords
 
-city, isometric, sim city, repository state, issues, pull requests, actions, runs, agentic workflows, octicons, mascots, webgl, game, city.js
+city, isometric, sim city, repository state, issues, features, pull requests, actions, runs, agentic workflows, octicons, mascots, webgl, game, city.js
 
 #### Captions
 
 - What if your repository were a city?
-- Then issues are houses, pull requests are towers, runs are factories, and agents work in labs.
+- Then issues are houses, features are buildings with pull requests as floors, and agents work in agent factories.
 - So what happens when a contributor files a bug?
-- A house goes up, a Copilot lab picks it up, and a draft tower rises. When the checks fail, a Claude lab investigates.
-- And once the maintainer merges, the tower turns purple and the issue closes.
+- A house goes up, a Copilot agent factory picks it up, and a draft floor goes up. When the checks fail, a Claude agent factory investigates.
+- And once the maintainer approves and merges, the floor is occupied and the issue closes.
 
 #### Reading
 
@@ -457,7 +457,7 @@ techniques: custom:isometric-city, unit-chart
 composition: single
 animation: staged-transition, ambient
 devices: pictograms, highlight, annotation
-continuity: the limits a person writes in #feature-tooltips become one lab in a city where every agent works beside Mona and Ducky
+continuity: the limits a person writes in #feature-tooltips become one agent factory in a city where every agent works beside Mona and Ducky
 
 ### Add agents and the backlog drains {#feature-simulation}
 

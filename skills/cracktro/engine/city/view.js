@@ -6,13 +6,20 @@ const { fail, clamp, hash } = require("./util.js");
 const { ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } = require("./catalog.js");
 const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
-const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf } = require("./layout.js");
+const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
-const { resolveRef } = require("./refs.js");
+const { resolveRef, linkOf } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
-const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
+const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
+const { architectureOf } = require("./architecture.js");
+const { createEditor, AGENT } = require("./editor.js");
+const { createDrafts, liveProfile } = require("./live-table.js");
+const { ACTIONS } = require("./actions-table.js");
+const { createIssueForm } = require("./issue-form.js");
+const { createSound, defineSound } = require("./sound.js");
+const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 
 const root = globalThis;
 // Resolved while the bundle evaluates, so mascot photos load relative to engine/city.js.
@@ -23,15 +30,40 @@ function ui() {
   return root.CracktroDeck;
 }
 
+// In a live city you are Mona: the permit assigns you (@me), Copilot or nobody; Ducky stands for everyone else.
+const LIVE_ASSIGNEES = [["", "Nobody"], ["mona", "You (Mona)"], ["copilot", "Copilot"]];
+// Why Run workflow is off for an Actions run, by runStatus() reason.
+const RUN_BLOCKED = { trigger: "This workflow has no workflow_dispatch trigger, so GitHub cannot run it by hand" };
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
+  // The modifier that opens a link in a new tab here, as the browser names it.
+  const MOD = /mac|iphone|ipad|ipod/i.test(win.navigator?.userAgentData?.platform || win.navigator?.platform || "") ? "\u2318" : "Ctrl";
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
-  const world = createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
+  if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
+  // options.live: a for-real client (see real.js) whose repository state the city follows; writes go to GitHub.
+  const live = options.live ?? null;
+  if (live && (options.world != null || typeof live.act !== "function" || typeof live.on !== "function" || !live.data)) fail("options.live must be a connected for-real client with data (await client.ready) and no options.world");
+  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), { live: !!live, lots: options.lots });
+  if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
+  // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
+  // In a deck with sound it follows the deck's choice instead of remembering its own.
+  const deckSound = () => { const s = deck.deck?.()?.soundState?.(); return s?.available ? s : null; };
+  const linked = deckSound();
+  const sound = options.sound === false || deck.presenter ? null : createSound(defineSound(options.sound ?? true), {
+    audio: options.audio, timer: win, ...(linked ? { muted: !linked.on, storage: null } : {}),
+    // Cues about a building pan towards where it stands on screen.
+    pan: d => { const at = plan.lots.get(d?.id) || plan.lots.get(d?.agent) || plan.lots.get(d?.target); return at ? project(basis(), at.x, 0, at.z).x / Math.max(1, width) * 2 - 1 : 0; },
+  });
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
   const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
+  // The map is a link to the item under the mouse, so Ctrl-, Cmd-, Shift- and middle-clicks, the context menu and the status
+  // bar do what the browser does for any link. It has an href only while the mouse is over an item that leads to GitHub,
+  // and a plain click never follows it: that selects the item instead.
+  const cover = h("a", { class: "ccity-cover", target: "_blank", rel: "noopener noreferrer", draggable: false, tabIndex: -1 }, canvas);
   const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
   const title = h("div", { class: "ccity-title" });
   const stats = h("div", { class: "ccity-stats", role: "list", "aria-label": "Repository vital signs" });
@@ -44,9 +76,146 @@ function view(container, input, options = {}) {
   const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
   const list = h("div", { class: "ccity-sr", role: "group", "aria-label": "Buildings" });
   const info = h("div", { class: "ccity-info", role: "status", "aria-live": "polite" });
-  const map = h("div", { class: "ccity-map" }, canvas, labels,
+  const SVG = "http://www.w3.org/2000/svg";
+  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
+  const octicon = (name, color) => {
+    const svg = doc.createElementNS(SVG, "svg");
+    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
+    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
+    return svg;
+  };
+  // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
+  // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
+  // A live city edits the real workflow files when it can write (see live-table.js): the tables change drafts, and
+  // Propose opens a pull request with them. A read-only live city opens both read only: its workflows change on GitHub,
+  // so the tables show the city's view of each workflow and link to the real one.
+  const writing = live?.mode === "write";
+  const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
+  const editing = options.editor !== false && typeof world.setWorkflow === "function";
+  const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
+  const table = profile => createEditor({
+    h, world, octicon, readOnly: !!live && !drafts, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    branch: () => model.branch.label,
+    link: e => itemLink(e),
+    // A draft edit leaves the world as it is, so only the table itself shows it.
+    onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
+    // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
+    onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
+    onDispatch: ok => sound?.ui("dispatch", { ok }),
+    onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
+  }, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
+  const agentTable = editing ? table(AGENT) : null;
+  const actionsTable = editing && (drafts || typeof world.setActions === "function") ? table(ACTIONS) : null;
+  const tables = [agentTable, actionsTable].filter(Boolean);
+  // A live table opens once its workflow file arrived from GitHub; a draft with changes opens at once.
+  let loading = null;
+  function loadDraft(id, t) {
+    const e = world.model.byId.get(id);
+    loading = id;
+    announceText(`Reading ${e?.label || id} from GitHub\u2026`);
+    live.source(id).then(file => {
+      if (loading !== id) return;
+      loading = null;
+      drafts.load(id, file, { name: e?.label, branch: model.branch.label });
+      if (world.model.byId.get(id)) t.open(id);
+    }).catch(err => { if (loading === id) loading = null; announceText(`GitHub said no: ${err?.message || err}`); });
+    return true;
+  }
+  // One facade over the crafting tables: at most one is open, and open() picks the table for the entity's kind.
+  const editor = tables.length ? {
+    els: tables.map(t => t.el),
+    get el() { return (tables.find(t => t.id) || tables[0]).el; },
+    get id() { return tables.find(t => t.id)?.id ?? null; },
+    open(id) {
+      id = String(id);
+      const t = tables.find(x => x.kind === world.model.byId.get(id)?.kind);
+      if (!t) return false;
+      for (const other of tables) if (other !== t) other.close();
+      if (drafts && !drafts.dirty(id)) return loadDraft(id, t);
+      return t.open(id);
+    },
+    cancel: () => tables.some(t => t.cancel()),
+    close() { loading = null; for (const t of tables) t.close(); },
+    refresh() { for (const t of tables) t.refresh(); },
+  } : null;
+  // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
+  // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
+  // Clicking an issue's plot reopens the permit to edit it.
+  const filing = options.issues !== false && (live ? writing : typeof world.fileIssue === "function");
+  const editingIssues = filing && (writing || typeof world.editIssue === "function");
+  let hoverLot = null, menuLot = null, menuReturn = null, pickKey = null;
+  const permit = filing ? createIssueForm({
+    h, octicon, world, links: options.links,
+    ...(live ? { assignees: LIVE_ASSIGNEES, labels: () => live.labels || [], submit: submitLive } : {}),
+    onOpen: () => sound?.ui("editor"),
+    onFile: (id, issue) => {
+      sync(); if (issue) select(id, true); sound?.ui("issue", { id });
+      announceText(live ? `Filed ${issue?.ref || id} on GitHub.` : `Filed ${issue.label}: a new zoned plot in the issues district.`);
+      if (issue) options.onIssue?.(issue);
+    },
+    onEdit: (id, issue, changed) => {
+      sync(); sound?.ui("issue", { id });
+      announceText(`Saved ${issue?.ref || issue?.label || id}${live ? " on GitHub" : ""}.`);
+      if (issue) options.onIssueEdit?.(issue, changed);
+    },
+    onClose: () => schedule(),
+  }) : null;
+  // ----- for real: writes change the real repository, so the first one in a tab asks for confirmation -----
+  const liveChip = live ? h("span", { class: "ccity-pill ccity-live" }) : null;
+  const realHead = h("h2", { id: `cracktro-city-real-${tooltipId}` }, "It's for real!");
+  const realText = h("p", {});
+  const realYes = h("button", { type: "button", class: "ccity-real-yes" }, "Do it for real");
+  const realNo = h("button", { type: "button" }, "Cancel");
+  const realBox = h("div", { class: "ccity-real", role: "alertdialog", "aria-modal": "true", "aria-labelledby": realHead.id, "aria-describedby": `${realHead.id}-text`, hidden: true },
+    h("div", { class: "ccity-real-box" }, realHead, Object.assign(realText, { id: `${realHead.id}-text` }), h("div", { class: "ccity-real-actions" }, realNo, realYes)));
+  let realAnswer = null, realReturn = null;
+  function answerReal(ok) {
+    if (realBox.hidden) return;
+    realBox.hidden = true;
+    if (ok) live.confirm();
+    const done = realAnswer; realAnswer = null;
+    if (realReturn?.isConnected) realReturn.focus({ preventScroll: true });
+    realReturn = null; done?.(ok);
+  }
+  /** Resolves whether the player goes ahead with what (such as "merge #12"); asks only before the tab's first write. */
+  function confirmReal(what) {
+    if (!live || live.confirmed) return Promise.resolve(true);
+    answerReal(false);
+    realText.textContent = `This will ${what} in ${live.repo} on GitHub. It is not a simulation: the change is real and everyone watching the repository sees it.`;
+    realReturn = doc.activeElement; realBox.hidden = false;
+    realNo.focus({ preventScroll: true });
+    return new Promise(resolve => { realAnswer = resolve; });
+  }
+  /** Confirms, then sends a write action; resolves the server's result, or null when the player called it off. */
+  async function writeLive(what, action) {
+    // Only a client that can write right now asks; otherwise act() rejects with the reason (read only, or a room runs).
+    if (live.mode === "write" && !(await confirmReal(what))) return null;
+    return live.act(action);
+  }
+  function submitLive(kind, id, issue) {
+    const before = id && model.byId.get(id);
+    const about = issue.about && model.byId.get(issue.about);
+    const action = kind === "file"
+      ? { type: "issue.create", title: issue.title, labels: issue.labels, assignee: issue.assignee || "", body: about ? `About ${about.ref || about.label}${about.url ? `: ${about.url}` : ""}` : "" }
+      : { type: "issue.edit", id, title: issue.title, labels: issue.labels, assignee: issue.assignee || "", state: issue.state };
+    return writeLive(kind === "file" ? `open a new issue, "${short(issue.title.trim(), 60)}",` : `edit ${before?.ref || id}`, action).then(result => {
+      if (!result) return null;
+      if (kind === "file") return { id: result.id };
+      const after = model.byId.get(id);
+      const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
+      return { id, changed: after && before ? [["title", "label"], ["labels", "labels"], ["assignee", "assignee"], ["state", "state"]].filter(([, k]) => !same(before[k], after[k])).map(([n]) => n) : [] };
+    });
+  }
+  const buildHead = h("p", { class: "ccity-build-head" });
+  const buildMenu = h("div", { class: "ccity-build", role: "menu", "aria-label": "Build on this empty lot", hidden: true }, buildHead);
+  // Clicking a vital sign (open issues, PRs, ...) opens a picker of those buildings; choosing one centres the view on it.
+  const pickHead = h("p", { class: "ccity-build-head", id: `cracktro-city-pick-${tooltipId}` });
+  const pickFilter = h("input", { type: "search", class: "ccity-pick-filter", placeholder: "Filter", "aria-label": "Filter the list", autocomplete: "off" });
+  const pickItems = h("div", { class: "ccity-pick-items" });
+  const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
+  const map = h("div", { class: "ccity-map" }, cover, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list);
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -59,10 +228,30 @@ function view(container, input, options = {}) {
   const clock = () => (win.performance.now() - start) / 1000;
   let destroyed = false, active = options.active !== false, paused = !!options.paused, frame = 0, simTime = 0, lastTick = 0;
   let selected = null, hovered = null, overlay = null, marker = null, returnFocus = null, tooltipTarget = null;
-  let width = 1, height = 1, ratio = 1, theme = null, born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
+  let width = 1, height = 1, ratio = 1, theme = null, bars = [], born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
   let yawStep = 0;
+  // A short glow over the item the view just centred on, so the eye finds it: { id, at } while it plays.
+  let beacon = null;
+  const BEACON = 1.8;
+  const beaconState = () => {
+    if (!beacon) return null;
+    const p = (clock() - beacon.at) / BEACON, e = model.byId.get(beacon.id);
+    const at = !e || p >= 1 ? null : e.kind === "person" ? npcAt.get(e.id) : plan.lots.get(e.id);
+    if (!at) { beacon = null; return null; }
+    return { id: e.id, x: at.x, z: at.z, p: clamp(p, 0, 1) };
+  };
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
-  let motion = null, tickerIndex = 0, tickerAt = 0;
+  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
+  // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
+  world.on("workflow:output", ({ agent, output, target }) => {
+    const at = world.plan;
+    if (!target || reducedMotion() || !at.lots.has(agent) || !at.lots.has(target)) return;
+    try {
+      const path = route(at, agent, target), length = lengthOf(path);
+      if (length > 0) deliveries.push({ path, length, at: clock(), output });
+      if (deliveries.length > 24) deliveries.shift();
+    } catch { /* lots without a road between them skip the animation */ }
+  });
 
   // ----- theme -----
   const paint = doc.createElement("canvas"); paint.width = paint.height = 1;
@@ -104,6 +293,8 @@ function view(container, input, options = {}) {
   const stateColor = (e) => {
     const s = e.kind === "pull" && e.checks && (e.state === "open" || e.state === "draft") ? e.checks : e.state;
     if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
+    if (e.kind === "feature") return { planned: theme.idle, building: theme.run, blocked: theme.warn, shipped: theme.done }[s];
+    if (e.kind === "dependency") return { healthy: theme.ok, outdated: theme.warn, alert: theme.fail }[s];
     return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
   };
   const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
@@ -227,6 +418,14 @@ function view(container, input, options = {}) {
     const { minBx, maxBx, minBz, maxBz } = plan.bounds;
     return { x0: PITCH * minBx - 1.5, x1: PITCH * maxBx + 1.5, z0: PITCH * minBz - 1.5, z1: PITCH * maxBz + 1.5 };
   }
+  function insets() {
+    if (overlay) return { top: 0, bottom: 0 };
+    const raw = typeof options.inset === "function" ? options.inset(canvas.getBoundingClientRect()) : options.inset;
+    const px = v => Math.max(0, Number(v) || 0), out = { top: px(raw?.top), bottom: px(raw?.bottom) };
+    // Never let the bands leave less than a third of the view.
+    const spare = Math.max(0, out.top + out.bottom - height * 2 / 3);
+    return spare ? { top: out.top * (1 - spare / (out.top + out.bottom)), bottom: out.bottom * (1 - spare / (out.top + out.bottom)) } : out;
+  }
   function fitCamera(yaw = camera.yaw) {
     // Frame the built-up lots (plus a street of margin), not the parkland around them.
     let e = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
@@ -235,11 +434,14 @@ function view(container, input, options = {}) {
     const saved = { ...camera };
     Object.assign(camera, { yaw, x: 0, z: 0, k: 1 });
     const b = basis(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, 2.5]) {
+    const roof = model.entities.reduce((top, item) => Math.max(top, heightOf(item) + 0.9), 2.5);
+    for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, roof]) {
       const p = project(b, x, y, z); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
-    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (height * 0.78) / (y1 - y0 || 1)), 6, 160);
-    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - height * 0.03);
+    // inset: screen bands (CSS px) that the slide's own content covers, such as a title over a backdrop city.
+    const { top, bottom } = insets(), room = Math.max(1, height - top - bottom);
+    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (room * 0.78) / (y1 - y0 || 1)), 6, 160);
+    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - room * 0.03 + height / 2 - (top + room / 2));
     const target = { x: g.x, z: g.z, k, yaw };
     Object.assign(camera, saved);
     return target;
@@ -248,18 +450,18 @@ function view(container, input, options = {}) {
     if (reducedMotion() || duration <= 0) { Object.assign(camera, target); motion = null; schedule(); return; }
     motion = { from: { ...camera }, to: { ...camera, ...target }, at: clock(), duration: duration / 1000 }; schedule();
   }
-  function fit() { moveTo(fitCamera(camera.yaw + (motion ? motion.to.yaw - camera.yaw : 0))); }
+  function fit() { sound?.ui("fit"); moveTo(fitCamera(camera.yaw + (motion ? motion.to.yaw - camera.yaw : 0))); }
   function rotate(steps = 1) {
     yawStep = ((yawStep + steps) % 4 + 4) % 4;
     const from = motion?.to || camera, yaw = from.yaw + steps * Math.PI / 2;
     // Rotate about the point at the centre of the screen.
     const b = basis(), c = ground(b, width / 2, height / 2);
-    moveTo({ yaw, x: c.x, z: c.z, k: from.k });
+    moveTo({ yaw, x: c.x, z: c.z, k: from.k }); sound?.ui("rotate", { steps });
     announceText(`Rotated to view ${["south-east", "north-east", "north-west", "south-west"][yawStep]}.`);
   }
   function zoom(factor, sx = width / 2, sy = height / 2) {
     const b = basis(), before = ground(b, sx, sy);
-    camera.k = clamp(camera.k * factor, 6, 220);
+    camera.k = clamp(camera.k * factor, 6, 220); sound?.ui("zoom", { factor });
     const after = ground(basis(), sx, sy);
     camera.x += before.x - after.x; camera.z += before.z - after.z; motion = null; schedule();
   }
@@ -270,6 +472,7 @@ function view(container, input, options = {}) {
 
   // ----- scene -----
   const entityHeight = id => heightOf(model.byId.get(id));
+  const lotOf = id => plan.lots.get(id), entityOf = id => model.byId.get(id);
   function rebuildRoutes() {
     routes = model.flows.map((f, i) => {
       const a = model.byId.get(f.from), b = model.byId.get(f.to);
@@ -307,7 +510,7 @@ function view(container, input, options = {}) {
     const ground = { water: c(mix(T.info, T.ground, 0.6)), plaza: c(mix(T.road, T.fg, 0.12)) };
     for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) {
       const block = plan.blocks.get(keyOf(bx, bz)), terrain = plan.terrain.get(keyOf(bx, bz));
-      if (block?.kind === "hall") continue;
+      if (block?.kind === "hall") { flat(staticSolid, -1, -1, 1, 1, 0.003, ground.plaza, ALWAYS); continue; }
       if (ground[terrain]) { flat(staticSolid, PITCH * bx - 1, PITCH * bz - 1, PITCH * bx + 1, PITCH * bz + 1, 0.003, ground[terrain], ALWAYS); continue; }
       for (let slot = 0; slot < 4; slot++) {
         if (block?.slots[slot]) continue;
@@ -323,9 +526,12 @@ function view(container, input, options = {}) {
     }
     const still = reducedMotion();
     for (const entity of model.entities) {
+      if (entity.kind === "hall") continue;
       const lot = plan.lots.get(entity.id), t0 = still ? ALWAYS : (born.get(entity.id) ?? ALWAYS);
       addBuilding(entity, lot, t0, c);
-      const hgt = heightOf(entity), r = entity.kind === "hall" ? 0.9 : 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
+      // A feature casts its whole building's shadow; its floors cast none of their own.
+      if (entity.kind === "pull" && entity.stack?.feature) continue;
+      const hgt = heightOf(entity), r = 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
       const x0 = lot.x - r, x1 = lot.x + r, z0 = lot.z - r, z1 = lot.z + r, sh = c([0, 0, 0], T.light ? 0.12 : 0.28), y = 0.008;
       const hexagon = [[x0, z0], [x1, z0], [x1 + sx, z0 + sz], [x1 + sx, z1 + sz], [x0 + sx, z1 + sz], [x0, z1]];
       for (let i = 1; i < 5; i++) tri(staticAlpha, [hexagon[0][0], y, hexagon[0][1]], [hexagon[i][0], y, hexagon[i][1]], [hexagon[i + 1][0], y, hexagon[i + 1][1]], sh, ALWAYS);
@@ -340,18 +546,19 @@ function view(container, input, options = {}) {
     }
   }
   function addBuilding(e, lot, t0, c) {
-    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor }, e, lot, t0);
+    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor, lotOf, entityOf, edge: extent() }, e, lot, t0);
   }
   function buildDynamic(time, still) {
     dynSolid.reset(); dynAlpha.reset(); spriteCount = 0;
     const T = theme, ALWAYS = -1000, b = basis();
     const c = (v, a = 1, glow = 0) => [v[0], v[1], v[2], a, glow];
     const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(time * 4);
-    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse };
+    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse, lotOf, entityOf };
     for (const e of model.entities) {
+      if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id), t0 = still ? ALWAYS : (born.get(e.id) ?? ALWAYS), x = lot.x, z = lot.z, seed = hash(e.id);
       const sign = signOf(e);
-      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + (e.kind === "run" ? -0.08 : 0), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
+      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + signShift(e), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
       EFFECTS[e.kind]?.(fx, e, lot, t0);
       const f = flash.get(e.id);
       if (f && !still) {
@@ -360,9 +567,25 @@ function view(container, input, options = {}) {
         else flash.delete(e.id);
       }
     }
+    const glow = !still && beaconState();
+    if (glow) {
+      // A column of light that rises and fades over the centred item.
+      const fade = 1 - glow.p, r = 0.3 + 0.25 * glow.p;
+      box(dynAlpha, glow.x - r, 0, glow.z - r, glow.x + r, 0.2 + 2.6 * Math.sin(Math.min(1, glow.p * 2) * Math.PI / 2) * fade, glow.z + r, c(T.accent, 0.4 * fade, 1), ALWAYS);
+    }
     for (const [id, strength] of [[hovered, 0.35], [selected, 1]]) {
-      if (!id || !plan.lots.has(id)) continue;
-      const lot = plan.lots.get(id), r = (id === HALL ? 1.05 : 0.5) + (id === selected && !still ? 0.03 * Math.sin(time * 5) : 0), w = 0.05, y = 0.025;
+      if (!id || id === HALL || !plan.lots.has(id)) continue;
+      const lot = plan.lots.get(id), r = 0.5 + (id === selected && !still ? 0.03 * Math.sin(time * 5) : 0), w = 0.05, y = 0.025;
+      const col = c(T.accent, strength, 1);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x - r + w, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x + r - w, lot.z - r, lot.x + r, lot.z + r, y, col, ALWAYS);
+    }
+    for (const [lot, strength] of [[hoverLot, 0.45], [menuLot, 0.8]]) {
+      if (!lot) continue;
+      const r = 0.48, w = 0.05, y = 0.03, glow = still ? 1 : 0.75 + 0.25 * Math.sin(time * 5);
+      flat(dynAlpha, lot.x - r, lot.z - r, lot.x + r, lot.z + r, 0.02, c(T.accent, 0.3 * strength * glow, 1), ALWAYS);
       const col = c(T.accent, strength, 1);
       flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, y, col, ALWAYS);
       flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, y, col, ALWAYS);
@@ -377,15 +600,25 @@ function view(container, input, options = {}) {
         box(dynSolid, p.x - s, 0.03, p.z - s, p.x + s, 0.03 + s * 1.6, p.z + s, c(T.accent, 1, 0.9), ALWAYS);
       }
     }
+    const now = clock();
+    deliveries = deliveries.filter(d => now - d.at < 1.6);
+    for (const d of deliveries) {
+      const p = pointAt(d.path, d.length, d.length * clamp((now - d.at) / 1.6, 0, 0.999)), s = 0.09, [, , tone] = OUTPUTS[d.output] || [];
+      box(dynSolid, p.x - s, 0.04, p.z - s, p.x + s, 0.04 + s * 2, p.z + s, c(T[tone] || T.agent, 1, 1), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(`out:${d.output}`), p.x, 0.5, p.z, Math.max(0.2, 9 / camera.k), ALWAYS);
+    }
     // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
     npcAt.clear();
     const t = still ? 1 : world.alpha;
     for (const n of world.npcs) {
-      const seed = hash(n.id), side = 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
+      // Walkers keep to their side of the road; a seated NPC (a coding agent on its issue's plot) sits in the middle
+      // of the tile, lower, on a cushion in the agent colour.
+      const seed = hash(n.id), side = n.seated ? 0 : 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
       const x = n.px + (n.x - n.px) * t + ox, z = n.pz + (n.z - n.pz) * t + oz;
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
-      flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, AVATARS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
+      else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
       npcAt.set(n.id, { x, z });
     }
   }
@@ -467,14 +700,16 @@ function view(container, input, options = {}) {
       gl.depthMask(true);
       triangles = (staticSolid.count + staticAlpha.count + dynSolid.count + dynAlpha.count + spriteCount) / 3;
     }
-    drawLabels(b);
+    drawLabels(b, still);
     tickTicker(now, still);
-    const growing = !still && [...born.values()].some(t => now - t < 1.6);
-    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
+    if (world.version !== seenVersion) sync();
+    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
+    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
-  function drawLabels(b) {
+  function drawLabels(b, still) {
     const ctx = labels.getContext("2d");
+    bars = [];
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
     const T = theme, fg = hex(T.fg), bg = hex(T.bg);
@@ -496,16 +731,52 @@ function view(container, input, options = {}) {
         ctx.restore();
       }
     };
+    const signSize = clamp(camera.k * 0.2, 9, 16);
     for (const e of model.entities) {
+      if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id);
-      if (e.kind === "hall") { const top = project(b, lot.x, heightOf(e) + 0.25, lot.z); tag(`${e.label}  ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[e.state]}`, top.x, top.y - 6, hex(stateColor(e)), true, "git-branch"); }
-      else if (failing(e) && e.state !== "failure") {
+      if (failing(e) && e.state !== "failure") {
         // Failing checks on a PR add a "!" beside its sign, so colour is never the only cue (failed runs already show x-circle).
-        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x, signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
+        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x + signShift(e), signHeight(e), lot.z), x = top.x + signSize;
         ctx.beginPath(); ctx.arc(x, top.y - r * 0.6, r, 0, Math.PI * 2); ctx.fillStyle = hex(T.fail); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = bg; ctx.stroke();
         ctx.font = `800 ${Math.round(r * 1.5)}px ${T.sans}`; ctx.fillStyle = "#ffffff"; ctx.fillText("!", x, top.y - r * 0.6 + 0.5);
       }
+      const health = healthOf(e), t0 = still ? -1000 : (born.get(e.id) ?? -1000);
+      const alpha = t0 < -100 ? 1 : clamp((clock() - t0 - 0.6) / 0.3, 0, 1);
+      if (health != null && alpha > 0) {
+        // Building health as a HUD progress bar above its sign, coloured like the walls: sound, worn, then shoddy.
+        const top = project(b, lot.x + signShift(e), signHeight(e), lot.z), w = clamp(camera.k * 0.8, 22, 40), hh = 5;
+        const x = top.x - w / 2, y = top.y - signSize - 4 - hh, fill = health >= 75 ? T.ok : health >= 50 ? T.warn : T.fail;
+        ctx.save(); ctx.globalAlpha = alpha * 0.88; ctx.fillStyle = bg; roundRect(ctx, x - 1.5, y - 1.5, w + 3, hh + 3, 3.5); ctx.fill();
+        ctx.globalAlpha = alpha; ctx.strokeStyle = hex(T.muted); ctx.lineWidth = 1; ctx.stroke();
+        if (health > 0) { ctx.fillStyle = hex(fill); roundRect(ctx, x, y, Math.max(hh, w * health / 100), hh, hh / 2); ctx.fill(); }
+        ctx.restore();
+        bars.push({ id: e.id, health, x: top.x, y: y + hh / 2, width: w });
+      }
+    }
+    const glow = beaconState();
+    if (glow) {
+      // Glowing rings ripple out on the ground around the centred item; one steady ring under reduced motion.
+      const g = project(b, glow.x, 0, glow.z), base = clamp(camera.k * 0.8, 24, 80), tilt = Math.max(0.3, Math.sin(camera.pitch));
+      const col = hex(T.accent), core = hex(mix(T.accent, T.light ? T.fg : [1, 1, 1], 0.35));
+      ctx.save();
+      // Light adds up on dark themes, so the glow reads over any building or park.
+      if (!T.light) ctx.globalCompositeOperation = "lighter";
+      // A soft halo under the rings.
+      const halo = ctx.createRadialGradient(g.x, g.y / tilt, 0, g.x, g.y / tilt, base * 1.4);
+      halo.addColorStop(0, col); halo.addColorStop(1, "transparent");
+      ctx.globalAlpha = still ? 0.35 : 0.55 * (1 - glow.p); ctx.fillStyle = halo;
+      ctx.setTransform(ratio, 0, 0, ratio * tilt, 0, 0); ctx.beginPath(); ctx.arc(g.x, g.y / tilt, base * 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.strokeStyle = core; ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.lineWidth = 4;
+      for (const q of still ? [0.4] : [0, 1, 2].map(i => glow.p * 1.6 - i * 0.3)) {
+        if (q <= 0 || q >= 1) continue;
+        const rx = base * (0.4 + q * 1.6);
+        ctx.globalAlpha = still ? 0.9 : (1 - q) * 0.95;
+        ctx.beginPath(); ctx.ellipse(g.x, g.y, rx, rx * tilt, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
     }
     // Speech bubbles from NPC scripts (api.say), above the walker.
     for (const n of world.npcs) {
@@ -516,10 +787,13 @@ function view(container, input, options = {}) {
       const e = id && model.byId.get(id);
       if (!e || e.kind === "hall") continue;
       if (e.kind === "person") { const at = npcAt.get(e.id); if (at) { const p = project(b, at.x, 0.5, at.z); tag(e.label, p.x, p.y - 10, hex(T.accent)); } continue; }
-      const lot = plan.lots.get(id), top = project(b, lot.x, signHeight(e), lot.z);
-      tag(short(e.label, 34), top.x, top.y - clamp(camera.k * 0.2, 9, 16) - 14, hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
+      const lot = plan.lots.get(id), top = project(b, lot.x + signShift(e), signHeight(e), lot.z);
+      tag(short(e.label, 34), top.x, top.y - signSize - 14 - (healthOf(e) != null ? 10 : 0), hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
     }
   }
+  // A building's health: a feature's (the mean of its merged floors) or a standalone pull request's; floors of a feature
+  // show theirs through their walls.
+  const healthOf = e => e.kind === "feature" ? e.stack?.health ?? null : e.kind === "pull" && !e.stack?.feature ? e.health ?? null : null;
   const roundRect = (ctx, x, y, w, hh, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const short = (s, n) => s.length > n ? `${s.slice(0, n - 1)}\u2026` : s;
 
@@ -543,11 +817,17 @@ function view(container, input, options = {}) {
     for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
     let best = null, depth = Infinity;
     for (const e of model.entities) {
-      const lot = plan.lots.get(e.id), r = e.kind === "hall" ? 0.95 : 0.42, top = heightOf(e) + (e.kind === "agent" ? 0.35 : 0);
-      const corners = [];
-      for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [0, top]) corners.push(project(b, cx, cy, cz));
-      if (!inside(hull(corners), x, y)) continue;
-      const d = project(b, lot.x, top / 2, lot.z).depth;
+      if (e.kind === "hall") continue;
+      const lot = plan.lots.get(e.id), r = 0.42, spans = spansOf(e);
+      if (e.kind === "agent") spans[0][1] += 0.35;
+      // A feature's floors share its lot: each is picked by its own storey.
+      const hit = spans.find(([y0, y1]) => {
+        const corners = [];
+        for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [y0, y1]) corners.push(project(b, cx, cy, cz));
+        return inside(hull(corners), x, y);
+      });
+      if (!hit) continue;
+      const d = project(b, lot.x, (hit[0] + hit[1]) / 2, lot.z).depth;
       if (d < depth) { depth = d; best = e.id; }
     }
     return best;
@@ -555,56 +835,120 @@ function view(container, input, options = {}) {
 
   // ----- HUD -----
   const swatch = color => h("span", { class: "ccity-dot", style: `background:${color}` });
-  const SVG = "http://www.w3.org/2000/svg";
-  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
-  const octicon = (name, color) => {
-    const svg = doc.createElementNS(SVG, "svg");
-    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
-    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
-    return svg;
-  };
   // The mascot photo in a ring of its role colour (Mona maintainer blue, Ducky contributor green), as in the aw kit.
   const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
+  // A mascot (Mona, Ducky) or a coding agent's engine (Copilot, Claude, ...) by name.
+  const who = name => ENGINE_NAMES[name] || (name === "mona" ? "Mona" : "Ducky");
   const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
   function describe(e) {
     const ref = e.ref ? ` ${e.ref}` : "";
-    if (e.kind === "person") return `${e.avatar === "mona" ? "Mona" : "Ducky"} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
+    if (e.kind === "person") return `${who(e.avatar)} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
     let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
+    if (e.kind === "pull") s += `, ${architectureOf(e).label}`;
+    if (e.kind === "pull" && e.stack?.conflict) s += ", merge conflict: merge the constructions below first";
+    else if (e.kind === "pull" && e.stack?.blocked) s += ", awaiting approval";
+    if (e.kind === "pull" && e.health != null) s += `, health ${e.health}`;
+    if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
+    if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
+  }
+  // Vital signs that list buildings: clicking one opens a picker of them (openPick).
+  const VITALS = {
+    issues: { heading: "Open issues", items: () => model.entities.filter(e => e.kind === "issue" && e.state === "open") },
+    pulls: { heading: "Open pull requests", items: () => model.entities.filter(e => e.kind === "pull" && (e.state === "open" || e.state === "draft")) },
+    merged: { heading: "Merged pull requests", items: () => model.entities.filter(e => e.kind === "pull" && e.state === "merged") },
+    features: { heading: "Features", items: () => model.entities.filter(e => e.kind === "feature") },
+    blocked: { heading: "Blocked pull requests", items: () => model.entities.filter(e => e.kind === "pull" && e.stack?.blocked) },
+    running: { heading: "Builds running", items: () => model.entities.filter(e => e.kind === "run" && e.state === "running") },
+    failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
+    agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
+    dependencies: { heading: "Dependencies", items: () => model.entities.filter(e => e.kind === "dependency") },
+    alerts: { heading: "Dependabot alerts", items: () => model.entities.filter(e => e.kind === "dependency" && e.state === "alert") },
+    people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
+  };
+  // Chips are keyed and only redrawn when their content changes: economy ticks refresh the stats often, and replacing a
+  // vital sign's button between press and release would swallow the click.
+  const chips = new Map();
+  const chip = (icon, color, value, text, title, pick, key = pick || icon) => {
+    const pickable = !!pick && VITALS[pick].items().length > 0;
+    let c = chips.get(key);
+    if (!c || c.pickable !== pickable) {
+      const el = pickable ? h("button", { type: "button", class: "ccity-chip", "data-pick": pick, "aria-haspopup": "dialog" }) : h("span", { class: "ccity-chip", role: "listitem" });
+      if (pickable) el.addEventListener("click", () => { if (pickKey === pick) closePick(); else openPick(pick); });
+      c = { pickable, el, item: pickable ? h("span", { class: "ccity-chip-item", role: "listitem" }, el) : el, sig: null };
+      chips.set(key, c);
+    }
+    const sig = `${typeof icon === "string" ? icon : key}|${color}|${value}|${text}|${theme?.info}|${theme?.ok}`;
+    if (c.sig !== sig) { c.sig = sig; c.el.replaceChildren(typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text); }
+    const hint = pickable ? `${title ? `${title}. ` : ""}Choose one to centre the view on it` : title;
+    if (hint) c.el.title = hint; else c.el.removeAttribute("title");
+    if (pickable) c.el.setAttribute("aria-expanded", String(pickKey === pick));
+    return c.item;
+  };
+  // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
+  // A live city has no simulated economy, so it shows none.
+  function economyChips(T) {
+    const e = live ? null : world.economy?.();
+    if (!e) return [];
+    const low = e.broken || e.wallet < e.budget * 0.1, stalled = Object.values(e.factories).filter(f => f.stalled).length;
+    return [
+      chip("credit-card", hex(low ? T.fail : T.accent), `${e.broken ? "! " : ""}${Math.floor(e.wallet)}/${e.budget}`, e.broken ? "AIC: broken" : `AIC${stalled ? ` (${stalled} stalled)` : ""}`,
+        `AI Credits left this month (1 AIC = $0.01)${e.broken ? ": the budget ran out, every agent factory is broken until next month" : ""}`),
+      chip("calendar", hex(T.idle), `${e.day}/${e.days}`, `month ${e.month}`, `Game day ${e.day} of ${e.days} (a day is ${e.dayLength} s); the budget refills each month`),
+      chip("trophy", hex(T.done), e.value, "value", "Value: coins earned by adopted agent outputs"),
+    ];
+  }
+  function refreshStats(T = theme || readTheme(), s = summarize(model)) {
+    const focused = stats.contains(doc.activeElement) ? doc.activeElement.dataset.pick : null;
+    const items = [
+      chip("issue-opened", hex(T.open), s.openIssues, "open issues", "", "issues"),
+      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`, "", "pulls"),
+      chip("git-merge", hex(T.done), s.merged, "merged", "", "merged"),
+      ...(s.features ? [chip("stack", hex(T.info), s.features, "features", "", "features")] : []),
+      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "blocked PRs", "Open pull requests awaiting approval or earlier constructions to merge", "blocked")] : []),
+      chip("sync", hex(T.run), s.running, "builds running", "", "running"),
+      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`, "", "failing"),
+      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
+      ...(s.dependencies ? [chip("package", hex(s.outdated ? T.warn : T.ok), s.dependencies, `dependencies${s.outdated ? ` (${s.outdated} outdated)` : ""}`, "Power towers: the repository's dependencies", "dependencies")] : []),
+      ...(s.alerts ? [chip("zap", hex(T.fail), s.alerts, "! Dependabot alerts", "Sparking towers: dependencies with a Dependabot alert", "alerts")] : []),
+      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
+      ...economyChips(T)];
+    if (items.length === stats.children.length && items.every((el, i) => el === stats.children[i])) return;
+    stats.replaceChildren(...items);
+    if (focused) stats.querySelector(`[data-pick="${focused}"]`)?.focus({ preventScroll: true });
   }
   function refreshHud() {
     const T = theme || readTheme(), s = summarize(model), hall = model.branch;
-    title.replaceChildren(h("span", {}, model.name),
+    title.replaceChildren(h("span", {}, model.name), ...(liveChip ? [liveChip] : []),
       h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
         `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
-    const chip = (icon, color, value, text) => h("span", { class: "ccity-chip", role: "listitem" }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
-    stats.replaceChildren(
-      chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
-      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
-      chip("git-merge", hex(T.done), s.merged, "merged"),
-      chip("sync", hex(T.run), s.running, "builds running"),
-      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
-      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
-      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"));
+    refreshStats(T, s);
+    if (pickKey && !renderPick()) closePick(false);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
-      row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
-      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Tower: pull request (scaffold = draft, crane = open, purple roof = merged, rubble = closed)"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
-      row([["agent", T.agent]], "Lab: agentic workflow, with its engine mark"),
-      row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
+      row([["issue-opened", T.open], ["issue-closed", T.done]], `Zoned plot: issue, open or closed${editingIssues ? " (click to edit)" : ""}`),
+      row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Feature: architectural constructions stacked on supporting platforms in dependency order"),
+      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: a basic structure or famous landmark (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
+      row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
+      row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
+      row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
+      ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["hall", "Town hall"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
+    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["dependency", "Dependencies"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => select(e.id, true));
+        b.addEventListener("click", () => { select(e.id, true); edit(e); });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -631,47 +975,104 @@ function view(container, input, options = {}) {
     if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
     tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
     const fields = [];
-    if (e.kind === "person") { fields.push(["Mascot", e.avatar === "mona" ? "Mona" : "Ducky"]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Town hall"]); }
+    if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
     const npc = e.kind === "person" && world.npc(e.id);
-    if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
-    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", ENGINE_NAMES[e.assignee] || (e.assignee === "mona" ? "Mona" : "Ducky")]); }
+    if (npc) {
+      fields.push(["Script", npc.script]);
+      if (npc.seated) fields.push(["Sitting on", model.byId.get(npc.seated)?.label || npc.seated]);
+      if (npc.error) fields.push(["Error", short(npc.error, 80)]);
+    }
+    if (e.kind === "issue") {
+      if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]);
+      if (e.assignee) fields.push(["Assignee", who(e.assignee)]);
+      const seated = world.npcs.filter(n => n.seated === e.id);
+      if (seated.length) fields.push(["Agent", seated.map(n => n.person.label).join(", ")]);
+    }
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);
+      if (e.health != null) fields.push(["Health", `${e.health}/100`]);
+      if (e.stack?.feature) fields.push(["Feature", `${model.byId.get(e.stack.feature).label}${e.stack.floor >= 0 ? `, floor ${e.stack.floor + 1}` : ", broke out"}`]);
+      if (e.stack?.conflict) fields.push(["Merge conflict", "merge the constructions below first"]);
+      else if (e.stack?.blocked) fields.push(["Blocked", "awaiting a developer's approval"]);
+      else if (e.stack?.ready) fields.push(["Ready", "approved, can merge"]);
       fields.push(["Size", `${e.size.toLocaleString()} lines`]);
-      if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
+      if (e.author) fields.push(["Author", who(e.author)]);
       if (e.closes) fields.push(["Closes", model.byId.get(e.closes).label]);
     }
-    if (e.kind === "agent") fields.push(["Engine", ENGINE_NAMES[e.engine]]);
+    if (e.kind === "feature") {
+      const st = e.stack;
+      fields.push(["Floors", `${st.merged} occupied, ${st.open} open, ${st.draft} draft${st.closed ? `, ${st.closed} broke out` : ""}`]);
+      if (st.blocked) fields.push(["Blocked", `${st.blocked} PR${st.blocked === 1 ? "" : "s"} awaiting approval or earlier merges`]);
+      if (st.health != null) fields.push(["Health", `${st.health}/100`]);
+    }
+    if (e.kind === "agent") {
+      fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
+      if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
+      fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
+    if (e.kind === "dependency") {
+      if (e.ecosystem) fields.push(["Ecosystem", e.ecosystem]);
+      if (e.version) fields.push(["Version", e.version]);
+      if (e.latest && e.latest !== e.version) fields.push(["Latest", e.latest]);
+      if (e.state === "alert") fields.push(["Dependabot", `${e.severity || "alert"}${e.severity ? " severity" : ""}: update it`]);
+      else if (e.state === "outdated") fields.push(["Update", "breaking down: upgrade it"]);
+    }
+    // A live run's jobs are GitHub's, not the simulation's, so it shows only its real workflow's triggers.
+    if (e.kind === "run" && e.workflow) {
+      fields.push(...(live ? [] : [["Jobs", e.workflow.jobs.map(j => j.id).join(", ")]]), ["On", e.workflow.on.join(", ")]);
+    }
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
-    if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
-    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
-      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
+    const gh = links ? linkOf(model, e) : null;
+    if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
+    // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
+    const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
+    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
+      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+      ...(gh ? [h("small", { class: "ccity-tip-gh" }, `\u2197 ${short(where, 48)} \u00B7 ${MOD}-click${selected === e.id ? " or O" : ", or select then O,"} opens it on GitHub`)] : []));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
     const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
     tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
     tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
   }
+  // Every item leads back to GitHub: its own page, else the closest one (see linkOf).
+  function itemLink(e) {
+    const t = links && linkOf(model, e);
+    return t ? { ...t, hint: t.exact ? `Open ${e.ref || describe(e)} on GitHub (O)` : `Open ${t.title} on GitHub (O)` } : null;
+  }
   function linkTarget() {
     const e = selected && model.byId.get(selected);
     if (!links) return null;
-    if (e?.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), hint: `Open ${e.ref || describe(e)} on GitHub (O)` };
-    return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
+    return itemLink(e) || (model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null);
   }
   function refreshLink() {
+    const e = selected && model.byId.get(selected);
+    if (mergeButton) { mergeButton.hidden = e?.kind !== "pull" || e.state !== "open"; if (!mergeButton.hidden) mergeButton.textContent = `Merge ${e.ref}`; }
+    if (runButton) {
+      runButton.hidden = e?.kind !== "agent" && e?.kind !== "run";
+      // An Actions run dispatches only when its real workflow has the workflow_dispatch trigger.
+      const why = e?.kind === "run" ? RUN_BLOCKED[world.runStatus?.(e.id)?.reason] : "";
+      runButton.disabled = !!why;
+      const hint = why || "Run the selected workflow on GitHub";
+      runButton.title = hint; runButton.setAttribute("aria-label", hint);
+    }
     const t = linkTarget();
     ghLink.hidden = !t;
     if (!t) { ghLink.removeAttribute("href"); return; }
     ghLink.href = t.url; ghLink.textContent = `${t.text} \u2197`; ghLink.title = t.hint; ghLink.setAttribute("aria-label", t.hint);
   }
+  function coverOn(id) {
+    const e = id && model.byId.get(id), t = e && itemLink(e);
+    if (t) cover.href = t.url; else cover.removeAttribute("href");
+  }
   function openSelected() {
-    const e = selected && model.byId.get(selected);
-    if (!links || !e?.url) return false;
-    win.open(e.url, "_blank", "noopener,noreferrer");
+    const t = selected && itemLink(model.byId.get(selected));
+    if (!t) return false;
+    win.open(t.url, "_blank", "noopener,noreferrer");
     return true;
   }
   function select(id, center = false) {
@@ -685,6 +1086,7 @@ function view(container, input, options = {}) {
     for (const b of list.querySelectorAll("button[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
     const e = id && model.byId.get(id);
     announceText(e ? describe(e) : `${model.name}: ${model.entities.length - 1} buildings.`);
+    if (e) sound?.ui("select", { id: e.id, kind: e.kind });
     if (e && center) focus(id);
     schedule(); options.onSelect?.(e || null);
     return e || null;
@@ -693,10 +1095,38 @@ function view(container, input, options = {}) {
     const e = resolveRef(model, id);
     if (!e) fail(`focus: unknown id ${id}`);
     const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id) || { x: 0, z: 0 }) : plan.lots.get(e.id);
-    moveTo({ x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+    // Land the item where it shows: the view's centre, or beside an open crafting table or permit.
+    const saved = { ...camera }, spot = clearSpot();
+    Object.assign(camera, { x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+    const g = ground(basis(), width - spot.x, height - spot.y), target = { x: g.x, z: g.z, k: camera.k };
+    Object.assign(camera, saved);
+    moveTo(target);
+    beacon = { id: e.id, at: clock() };
+    // Reduced motion draws no frames on its own, so repaint once the steady ring is due to go.
+    if (reducedMotion()) win.setTimeout(schedule, BEACON * 1000 + 50);
+    schedule();
+  }
+  // The middle of the widest part of the view that the open crafting table or permit leaves free, in canvas pixels.
+  function clearSpot() {
+    const centre = { x: width / 2, y: height / 2 }, panels = [...(editor?.id ? [editor.el] : []), ...(permit?.isOpen ? [permit.el] : [])];
+    const c = canvas.getBoundingClientRect(), scale = c.width / (canvas.clientWidth || c.width) || 1;
+    let box = null;
+    for (const r of panels.map(el => el.getBoundingClientRect()).filter(r => r.width && r.height)) {
+      const x0 = (r.left - c.left) / scale, x1 = (r.right - c.left) / scale, y0 = (r.top - c.top) / scale, y1 = (r.bottom - c.top) / scale;
+      box = box ? { x0: Math.min(box.x0, x0), x1: Math.max(box.x1, x1), y0: Math.min(box.y0, y0), y1: Math.max(box.y1, y1) } : { x0, x1, y0, y1 };
+    }
+    if (!box || box.x1 <= 0 || box.x0 >= width || box.y1 <= 0 || box.y0 >= height) return centre;
+    const bands = [
+      { w: clamp(box.x0, 0, width), h: height, x: clamp(box.x0, 0, width) / 2, y: height / 2 },
+      { w: width - clamp(box.x1, 0, width), h: height, x: (clamp(box.x1, 0, width) + width) / 2, y: height / 2 },
+      { w: width, h: clamp(box.y0, 0, height), x: width / 2, y: clamp(box.y0, 0, height) / 2 },
+      { w: width, h: height - clamp(box.y1, 0, height), x: width / 2, y: (clamp(box.y1, 0, height) + height) / 2 },
+    ].sort((a, b) => b.w * b.h - a.w * a.h);
+    return bands[0].w >= 48 && bands[0].h >= 48 ? bands[0] : centre;
   }
   function step(delta) {
-    const order = [...model.entities.map(e => e.id), ...model.people.map(p => p.id)];
+    const order = [...model.entities.filter(e => e.kind !== "hall").map(e => e.id), ...model.people.map(p => p.id)];
+    if (!order.length) return;
     const i = selected ? order.indexOf(selected) : -1;
     select(order[((i + delta) % order.length + order.length) % order.length], true);
   }
@@ -711,14 +1141,17 @@ function view(container, input, options = {}) {
   };
   on(canvas, "pointerdown", e => {
     canvas.focus({ preventScroll: true });
-    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, position(e)); moved = false; rebase();
+    const p = position(e);
+    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, p); moved = false; rebase();
+    coverOn(e.pointerType === "touch" ? null : pick(p.x, p.y));
   });
   on(canvas, "pointermove", e => {
     const p = position(e);
     if (!pointers.has(e.pointerId)) {
       const id = pick(p.x, p.y);
-      if (e.pointerType !== "touch") showTooltip(id, { x: e.clientX, y: e.clientY });
+      if (e.pointerType !== "touch") { showTooltip(id, { x: e.clientX, y: e.clientY }); coverOn(id); }
       if (hovered !== id) { hovered = id; schedule(); }
+      hoverOn(id ? null : freeLot(p.x, p.y));
       return;
     }
     pointers.set(e.pointerId, p);
@@ -733,11 +1166,16 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    if (activate && !moved) { const p = position(e); select(pick(p.x, p.y)); }
+    // A modified or middle click on a linked item is the browser's: the cover link opens it (see the click handler below).
+    if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || e.shiftKey)))) return;
+    if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
+    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); if (hit) focus(hit.id); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
-  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } });
+  on(cover, "click", e => { if (moved || !(e.ctrlKey || e.metaKey || e.shiftKey)) e.preventDefault(); });
+  on(cover, "auxclick", e => { if (moved || e.button !== 1) e.preventDefault(); });
+  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") { hideTooltip(); coverOn(null); } if (hovered) { hovered = null; schedule(); } hoverOn(null); });
   on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
   on(canvas, "wheel", e => { e.preventDefault(); const p = position(e); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0025), p.x, p.y); }, { passive: false });
   const button = (text, hint, action) => { const b = h("button", { type: "button", title: hint, "aria-label": hint }, text); on(b, "click", action); bar.appendChild(b); return b; };
@@ -747,7 +1185,213 @@ function view(container, input, options = {}) {
   button("+", "Zoom in (+)", () => zoom(1.4));
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
-  const fullButton = button("Full screen", "Toggle full screen (F)", () => fullscreen(!overlay));
+  // ----- building on empty lots -----
+  // A live city files issues in the issues district (I), since GitHub has no lots.
+  const kindsHere = lot => (live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable)));
+  /** The free lot under the screen point that something can be built on, or null. */
+  function freeLot(x, y) {
+    if (!permit && !editor) return null;
+    const g = ground(basis(), x, y), lot = lotAt(plan, g.x, g.z);
+    return lot && kindsHere(lot).length ? lot : null;
+  }
+  const sameLot = (a, b) => a === b || (!!a && !!b && a.bx === b.bx && a.bz === b.bz && a.slot === b.slot);
+  function hoverOn(lot) {
+    canvas.classList.toggle("ccity-lot", !!lot);
+    if (sameLot(lot, hoverLot)) return;
+    hoverLot = lot; schedule();
+  }
+  /** The free lot nearest the centre of the view, for keyboard building. */
+  function nearestLot() {
+    let best = null;
+    const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+    for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) for (let slot = 0; slot < 4; slot++) {
+      const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5, d = Math.hypot(x - camera.x, z - camera.z);
+      if (best && d >= best.d) continue;
+      const lot = lotAt(plan, x, z);
+      if (lot && kindsHere(lot).length) best = { d, lot };
+    }
+    return best?.lot || null;
+  }
+  /** Opens the build menu on a free lot (from lotAt) at a client point (default: over the lot); returns whether it opened. */
+  function openBuild(lot, point) {
+    const kinds = lot ? kindsHere(lot) : [];
+    if (!kinds.length) return false;
+    editor?.close(); permit?.close(false); closePick(false);
+    if (buildMenu.hidden) menuReturn = doc.activeElement;
+    menuLot = lot;
+    const about = selected && model.byId.get(selected);
+    const items = kinds.map(kind => {
+      const text = kind === "issue" ? (about && about.kind !== "hall" ? `Issue about ${about.label}` : "Issue") : "Agentic workflow";
+      const hint = kind === "issue" ? "Stake out a zoned plot and file an issue" : "Build an agent factory and open its crafting table";
+      const b = h("button", { type: "button", role: "menuitem", class: "ccity-build-item", "data-kind": kind, title: hint },
+        octicon(kind === "issue" ? "issue-opened" : "workflow", "currentColor"), h("span", {}, text));
+      on(b, "click", () => build(kind));
+      return b;
+    });
+    const district = lot.district && plan.map?.districts?.[lot.district];
+    buildHead.textContent = district ? `Empty lot \u00B7 ${district} district` : "Empty lot";
+    buildMenu.replaceChildren(buildHead, ...items);
+    buildMenu.hidden = false;
+    let at = point;
+    if (!at) { const p = project(basis(), lot.x, 0, lot.z), r = canvas.getBoundingClientRect(); at = { x: r.left + p.x * (r.width / (width || 1)), y: r.top + p.y * (r.height / (height || 1)) }; }
+    const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const x = (at.x - rect.left) * sx, y = (at.y - rect.top) * sy;
+    buildMenu.style.left = `${clamp(x + 12, 10, Math.max(10, map.clientWidth - buildMenu.offsetWidth - 10))}px`;
+    buildMenu.style.top = `${clamp(y + 12, 10, Math.max(10, map.clientHeight - buildMenu.offsetHeight - 10))}px`;
+    items[0].focus({ preventScroll: true });
+    sound?.ui("select", { id: "" });
+    schedule(); return true;
+  }
+  function closeBuild(restore = true) {
+    if (buildMenu.hidden) return;
+    buildMenu.hidden = true; menuLot = null;
+    if (restore && menuReturn?.isConnected) menuReturn.focus({ preventScroll: true });
+    menuReturn = null; schedule();
+  }
+  // Builds kind ("issue" or "agent") on the menu's lot: an issue opens the permit, a workflow is built at once.
+  function build(kind) {
+    const lot = menuLot;
+    if (!lot) return false;
+    const about = selected && model.byId.get(selected);
+    closeBuild(false);
+    if (kind === "issue") { if (!permit) return false; editor?.close(); return permit.open(about && about.kind !== "hall" ? about : null, lot); }
+    if (kind !== "agent" || !agentTable) return false;
+    let id;
+    try { id = world.addWorkflow({}, { lot }); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); canvas.focus({ preventScroll: true }); return false; }
+    sync(); select(id, true); editor.open(id); sound?.ui("build", { id });
+    options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
+    return true;
+  }
+  on(doc, "pointerdown", e => { if (!buildMenu.hidden && !buildMenu.contains(e.target)) closeBuild(false); }, true);
+  // ----- vital sign pickers -----
+  const pickChip = () => pickKey && stats.querySelector(`[data-pick="${pickKey}"]`);
+  const pickText = e => e.kind === "person" ? `${who(e.avatar)} (${e.label})` : `${e.ref ? `${e.ref} ` : ""}${e.label}`;
+  function pickIcon(e) {
+    const T = theme || readTheme();
+    if (e.kind === "person") return AVATAR_FILES[e.avatar] ? face(e.avatar) : octicon("agent", hex(T.agent));
+    const [name, tone] = SIGNS[signOf(e)] || SIGNS[`${e.kind}:${e.state}`] || [];
+    return OCTICONS[name] ? octicon(name, hex(T[tone] || T.idle)) : swatch(hex(T.idle));
+  }
+  function renderPick() {
+    const items = VITALS[pickKey].items(), q = pickFilter.value.trim().toLowerCase();
+    const focused = pickItems.contains(doc.activeElement) ? doc.activeElement.dataset.id : null;
+    pickFilter.hidden = items.length <= 8;
+    const shown = q && !pickFilter.hidden ? items.filter(e => `${pickText(e)} ${describe(e)}`.toLowerCase().includes(q)) : items;
+    pickItems.replaceChildren(...shown.map(e => {
+      const b = h("button", { type: "button", class: "ccity-build-item", "data-id": e.id, "aria-pressed": String(e.id === selected), title: describe(e) },
+        pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.state)]));
+      b.addEventListener("click", () => choosePick(e.id));
+      return b;
+    }), ...(shown.length ? [] : [h("p", { class: "ccity-pick-empty" }, "No matches")]));
+    if (focused) [...pickItems.querySelectorAll("button")].find(b => b.dataset.id === focused)?.focus({ preventScroll: true });
+    return items.length;
+  }
+  /** Opens the picker for a vital sign (a VITALS key) under its chip; returns whether it opened (false with nothing to list). */
+  function openPick(key) {
+    if (!VITALS[key]) fail(`pickVital: unknown vital sign ${JSON.stringify(key)}; expected one of ${Object.keys(VITALS).join(", ")}`);
+    if (!VITALS[key].items().length) return false;
+    closeBuild(false); permit?.close(false); hideTooltip();
+    if (pickKey !== key) pickFilter.value = "";
+    pickKey = key;
+    pickHead.textContent = VITALS[key].heading;
+    renderPick();
+    pickMenu.hidden = false;
+    for (const b of stats.querySelectorAll("[data-pick]")) b.setAttribute("aria-expanded", String(b.dataset.pick === key));
+    const anchor = pickChip(), rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const r = anchor ? anchor.getBoundingClientRect() : { left: rect.left + 10, bottom: rect.top + 50 };
+    const x = (r.left - rect.left) * sx, y = (r.bottom - rect.top) * sy + 6;
+    pickMenu.style.maxHeight = `${Math.max(120, map.clientHeight - y - 10)}px`;
+    pickMenu.style.left = `${clamp(x, 10, Math.max(10, map.clientWidth - pickMenu.offsetWidth - 10))}px`;
+    pickMenu.style.top = `${clamp(y, 10, Math.max(10, map.clientHeight - pickMenu.offsetHeight - 10))}px`;
+    (pickFilter.hidden ? pickItems.querySelector("button") : pickFilter)?.focus({ preventScroll: true });
+    sound?.ui("select", { id: "" });
+    schedule(); return true;
+  }
+  function closePick(restore = true) {
+    if (pickMenu.hidden) return;
+    const chipEl = pickChip();
+    pickMenu.hidden = true; pickKey = null;
+    for (const b of stats.querySelectorAll("[data-pick]")) b.setAttribute("aria-expanded", "false");
+    if (restore) chipEl?.focus({ preventScroll: true });
+    schedule();
+  }
+  // Selects a listed building or person and centres the view on it.
+  function choosePick(id) {
+    closePick(false);
+    const e = select(id, true);
+    canvas.focus({ preventScroll: true });
+    return e;
+  }
+  on(pickFilter, "input", () => renderPick());
+  on(doc, "pointerdown", e => { if (!pickMenu.hidden && !pickMenu.contains(e.target) && !e.target.closest?.("[data-pick]")) closePick(false); }, true);
+  // Opens an entity's editor: the crafting table for an agent factory or an Actions run, the permit for an issue. Returns
+  // whether one opened.
+  function edit(e) {
+    const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable;
+    if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
+    if (crafted) { permit?.close(false); return editor.open(e.id); }
+    if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
+    return false;
+  }
+  // Opens the permit about an entity or person id (null: a general issue) in the issues district.
+  function fileAbout(id) {
+    if (!permit) return false;
+    closeBuild(false); closePick(false);
+    const target = id == null ? null : resolveRef(model, id) || model.people.find(p => p.id === id) || null;
+    if (target && target.kind !== "person") select(target.id);
+    editor?.close();
+    return permit.open(target);
+  }
+  // The deck's sound (its sound button or M) turns city sound on and off; outside a deck with sound, M and setSound
+  // keep the city's own remembered choice.
+  function toggleSound(value = sound?.muted) {
+    if (!sound) return false;
+    if (deckSound()) value = deck.deck().sound(!!value);
+    if (!!value === sound.muted) sound.mute(!value);
+    return !sound.muted;
+  }
+  function followDeck() { const s = deckSound(); if (s && sound && s.on === sound.muted) sound.mute(!s.on); }
+  if (sound) { on(win, "cracktro:sound", followDeck); sound.attach(world).hold(paused).active(active); }
+  const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
+  fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
+  // Write mode: merge the selected open pull request, or run the selected agent factory's or Actions run's workflow.
+  const liveButton = (text, hint, run) => {
+    const b = button(text, hint, async () => {
+      const e = selected && model.byId.get(selected);
+      if (!e || b.disabled) return;
+      b.disabled = true;
+      try { const r = await run(e); if (r) announceText(r); }
+      catch (err) { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); }
+      finally { b.disabled = false; refreshLink(); }
+    });
+    b.hidden = true; b.classList.add("ccity-act");
+    return b;
+  };
+  const mergeButton = writing ? liveButton("Merge", "Merge the selected pull request on GitHub", async e => {
+    const r = await writeLive(`merge pull request ${e.ref} (${short(e.label, 60)})`, { type: "pull.merge", id: e.id });
+    return r && `Merged ${e.ref} on GitHub.`;
+  }) : null;
+  async function dispatchLive(e) {
+    const r = await writeLive(`run the ${short(e.label, 60)} workflow`, { type: "workflow.dispatch", id: e.id });
+    if (r) sound?.ui("dispatch", { ok: true });
+    return r && `Started ${e.label} on GitHub; its run shows up within a poll or two.`;
+  }
+  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", dispatchLive) : null;
+  // The crafting table's result slot runs the workflow on GitHub, as the default branch has it.
+  function runLive(e) {
+    dispatchLive(e).then(r => { if (r) announceText(r); }, err => { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); });
+  }
+  // Propose: commits the draft to a new city/ branch and opens a pull request; the draft then starts over from it.
+  async function proposeLive(e) {
+    const d = drafts.get(e.id);
+    const r = await writeLive(`open a pull request that changes ${d.path}`, { type: "workflow.edit", id: e.id, sha: d.sha, head: d.head, content: drafts.text(e.id) });
+    if (!r) return "";
+    drafts.saved(e.id);
+    sound?.ui("dispatch", { ok: true });
+    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}${r.compiled ? ` and its compiled ${r.compiled.split("/").pop()}` : ""}.`;
+    announceText(line);
+    return line;
+  }
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -755,6 +1399,7 @@ function view(container, input, options = {}) {
     pauseButton.setAttribute("aria-pressed", String(paused));
     const hint = paused ? "Resume the simulation (P)" : "Pause the simulation (P)";
     pauseButton.title = hint; pauseButton.setAttribute("aria-label", hint);
+    sound?.hold(paused); sound?.ui("pause", { paused });
     lastTick = 0; schedule(); return paused;
   }
   function fullscreen(value) {
@@ -773,12 +1418,67 @@ function view(container, input, options = {}) {
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null;
     }
-    fullButton.textContent = overlay ? "Exit full screen" : "Full screen";
-    fullButton.setAttribute("aria-pressed", String(!!overlay)); resize(); return !!overlay;
+    const hint = overlay ? "Exit full screen (F or Escape)" : "Full screen (F)";
+    fullButton.title = hint; fullButton.setAttribute("aria-label", hint);
+    fullButton.setAttribute("aria-pressed", String(!!overlay)); sound?.ui("fullscreen", { on: !!overlay }); resize(); return !!overlay;
   }
+  on(realYes, "click", () => answerReal(true));
+  on(realNo, "click", () => answerReal(false));
   on(host, "keydown", e => {
     e.stopPropagation();
-    if (e.key === "Escape") { e.preventDefault(); if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (!realBox.hidden) {
+      // "It's for real!" stays until answered: Escape cancels, Tab moves between its two buttons, nothing else runs.
+      if (e.key === "Escape") { e.preventDefault(); answerReal(false); }
+      else if (e.key === "Tab") { e.preventDefault(); (doc.activeElement === realNo ? realYes : realNo).focus(); }
+      else if (!realBox.contains(e.target)) e.preventDefault();
+      return;
+    }
+    if (editor && editor.id && editor.el.contains(e.target)) {
+      // Inside the editor only Escape and Tab are handled here, so typing a prompt never drives the camera.
+      // Escape first drops a block held on the cursor, then closes the dialog.
+      if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
+      else if (e.key === "Tab") {
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const first = all[0], last = all[all.length - 1];
+        if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (!buildMenu.hidden && buildMenu.contains(e.target)) {
+      // The build menu: arrows move between its items, Escape closes it and Tab leaves it.
+      const all = [...buildMenu.querySelectorAll("button")], i = all.indexOf(doc.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); closeBuild(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Tab") closeBuild(false);
+      return;
+    }
+    if (!pickMenu.hidden && pickMenu.contains(e.target)) {
+      // The vital sign picker: arrows move between the filter and its items, Escape closes it, Enter in the filter
+      // chooses the first match and Tab stays in the dialog.
+      const all = [pickFilter, ...pickItems.querySelectorAll("button")].filter(el => !el.hidden), i = all.indexOf(doc.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); closePick(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if ((e.key === "Home" || e.key === "End") && e.target !== pickFilter) { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Enter" && e.target === pickFilter) { e.preventDefault(); const first = pickItems.querySelector("button"); if (first) choosePick(first.dataset.id); }
+      else if (e.key === "Tab") { e.preventDefault(); all[((i + (e.shiftKey ? -1 : 1)) % all.length + all.length) % all.length].focus(); }
+      return;
+    }
+    if (permit?.isOpen && permit.el.contains(e.target)) {
+      // Inside the permit, keys type into the form; Escape cancels and Tab stays in the dialog.
+      if (e.key === "Escape") { e.preventDefault(); permit.close(); }
+      else if (e.key === "Tab") {
+        const all = [...permit.el.querySelectorAll("a[href],button,input")].filter(el => el.offsetParent !== null && !el.hidden);
+        const first = all[0], last = all[all.length - 1];
+        if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (e.key === "Escape") { e.preventDefault(); if (!pickMenu.hidden) closePick(); else if (!buildMenu.hidden) closeBuild(); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -796,9 +1496,12 @@ function view(container, input, options = {}) {
     else if (e.key === "R") rotate(-1);
     else if (e.key.toLowerCase() === "p") pause(!paused);
     else if (e.key.toLowerCase() === "f") fullscreen(!overlay);
+    else if (e.key.toLowerCase() === "m" && sound) toggleSound();
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
-    else if (e.key === "Enter" && selected) focus(selected);
+    else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
+    else if (e.key.toLowerCase() === "b" && (permit || editor)) handled = openBuild(nearestLot());
+    else if (e.key === "Enter" && selected) { edit(model.byId.get(selected)); focus(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
@@ -822,8 +1525,16 @@ function view(container, input, options = {}) {
     if (fresh && width > 1) Object.assign(camera, fitCamera());
   });
   observer.observe(canvas);
-  const themeObserver = new win.MutationObserver(() => { theme = readTheme(); staticDirty = true; uploadAtlas(); refreshHud(); schedule(); });
-  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
+  // Redraws only when an ancestor's attributes change the theme. Hosts rewrite classes often without changing them (the
+  // deck's dock wake removes an absent class on every focusin), and refreshing the HUD can move focus, so reacting to
+  // those records would loop forever while a picker is open.
+  const themeObserver = new win.MutationObserver(records => {
+    if (!records.some(r => r.oldValue !== r.target.getAttribute(r.attributeName))) return;
+    const next = readTheme();
+    if (JSON.stringify(next) === JSON.stringify(theme)) return;
+    theme = next; staticDirty = true; uploadAtlas(); refreshHud(); schedule();
+  });
+  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeOldValue: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
 
   // ----- start -----
   theme = readTheme();
@@ -839,24 +1550,55 @@ function view(container, input, options = {}) {
       born.set(e.id, previous ? now : now + 0.15 + Math.min(1.4, Math.hypot(lot.x, lot.z) * 0.06));
     }
   }
-  seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
+  seenVersion = world.version; seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
   resize(); Object.assign(camera, fitCamera()); pause(paused);
 
   function update(state) {
-    const before = model.byId;
     world.update(state);
+    return sync();
+  }
+  // Redraws after the world's model changed: on update(), or when a client replica merges server state.
+  function sync() {
+    seenVersion = world.version;
+    if (world.model === model || destroyed) return api;
+    const before = model.byId;
     model = world.model; plan = world.plan;
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
       const old = before.get(e.id);
-      if (old && (old.state !== e.state || old.checks !== e.checks)) flash.set(e.id, clock());
+      if (old && (old.state !== e.state || old.checks !== e.checks || old.review !== e.review)) flash.set(e.id, clock());
     }
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;
     if (hovered && !model.byId.has(hovered)) hovered = null;
-    rebuildRoutes(); staticDirty = true; refreshHud(); schedule();
+    // A lot something was just built on is no longer free.
+    if (hoverLot && !lotAt(plan, hoverLot.x, hoverLot.z)) hoverOn(null);
+    if (menuLot && !lotAt(plan, menuLot.x, menuLot.z)) closeBuild(false);
+    rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); permit?.refresh(); schedule();
     return api;
   }
+  const unsync = world.on("model:changed", sync);
+  // Following the real repository: every new poll updates the city and the live chip.
+  function refreshLive() {
+    if (!liveChip) return;
+    const at = live.updated ? new Date(live.updated) : null;
+    const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
+    const canWrite = live.mode === "write";
+    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : live.anonymous ? "public \u00B7 read only" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${live.anonymous ? " anonymously, read only" : ""}${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.classList.toggle("ccity-live-error", !!live.error);
+  }
+  let liveVersion = live?.version;
+  const unlive = live?.on(() => {
+    if (destroyed) return;
+    try { if (live.data && live.version !== liveVersion) { liveVersion = live.version; update(live.data); } } catch (err) { announceText(`GitHub data rejected: ${err.message}`); }
+    refreshLive();
+  });
+  refreshLive();
+  if (active) live?.start();
+  // Charges, refills and adoptions change the AI Credits chips without always changing the model.
+  const unecon = ["economy:charged", "economy:value", "economy:day", "economy:month", "economy:stalled", "economy:broken"]
+    .map(type => world.on(type, () => { if (!destroyed) refreshStats(); }));
   const api = {
     el: host,
     get model() { return model; },
@@ -865,6 +1607,51 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    /** The sound player (see sound.js), or null with options.sound false. */
+    get sound() { return sound; },
+    /** Turns city sound on or off (from a user gesture, so browsers allow audio), and the deck's sound in a deck with sound; returns whether it is on. */
+    setSound: value => toggleSound(!!value),
+    /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
+    editWorkflow: id => { const e = resolveRef(model, id); return !!(e?.kind === "agent" && editor?.open(e.id)); },
+    /** Opens the GitHub Actions crafting table for an Actions run; returns false for other buildings or without the table. */
+    editActions: id => { const e = resolveRef(model, id); return !!(e?.kind === "run" && actionsTable && editor.open(e.id)); },
+    closeEditor: () => editor?.close(),
+    /**
+     * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue). Returns
+     * false when filing is unavailable.
+     */
+    newIssue: ref => fileAbout(ref ?? null),
+    /** Opens the issue permit to edit an issue (an id or GitHub reference); returns false for other buildings or replicas. */
+    editIssue: ref => { const e = resolveRef(model, ref); return e?.kind === "issue" && edit(e); },
+    /** The id of the issue the permit is editing, or null. */
+    editingIssue: () => permit?.editing ?? null,
+    /** Closes the build menu and the issue permit. */
+    closeIssue: () => { closeBuild(false); permit?.close(); },
+    /** The free lot under a canvas point ({ bx, bz, slot, x, z, kinds }), or null: what a click there would build on. */
+    lotAt: (x, y) => freeLot(x, y),
+    /** Opens the build menu on a free lot (default: the one nearest the centre of the view); returns whether it opened. */
+    buildMenu: lot => openBuild(lot === undefined ? nearestLot() : lot && lotAt(plan, lot.x, lot.z)),
+    /**
+     * Opens the picker for a vital sign ("issues", "pulls", "merged", "features", "blocked", "running", "failing",
+     * "agents" or "people"); choosing an item selects it and centres the view on it. Returns false when it lists nothing.
+     */
+    pickVital: key => openPick(key),
+    /** Closes the vital sign picker. */
+    closeVital: () => closePick(false),
+    /** The vital sign whose picker is open, or null. */
+    pickingVital: () => pickKey,
+    /** The id of the item glowing after the view centred on it, or null once the glow has faded. */
+    glowing: () => beaconState()?.id ?? null,
+    /** Whether the issue permit is open. */
+    filingIssue: () => !!permit?.isOpen,
+    /** The id of the agent or Actions run whose crafting table is open, or null. */
+    editing: () => editor?.id ?? null,
+    /** The for-real client (options.live) or null. */
+    get live() { return live; },
+    /** Merges a pull request (id or reference) on GitHub in a live write city, after "It's for real!"; resolves whether it did. */
+    merge: async ref => { const e = resolveRef(model, ref); if (!writing || e?.kind !== "pull") return false; return !!(await writeLive(`merge pull request ${e.ref}`, { type: "pull.merge", id: e.id })); },
+    /** Runs an agent factory's or Actions run's workflow on GitHub in a live write city, after "It's for real!"; resolves whether it did. */
+    runWorkflow: async ref => { const e = resolveRef(model, ref); if (!writing || (e?.kind !== "agent" && e?.kind !== "run")) return false; return !!(await writeLive(`run the ${e.label} workflow`, { type: "workflow.dispatch", id: e.id })); },
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
     open: () => openSelected(),
     locate(id) {
@@ -875,6 +1662,8 @@ function view(container, input, options = {}) {
       const p = project(basis(), at.x, e.kind === "person" ? 0.3 : heightOf(e) / 2, at.z);
       return { x: p.x, y: p.y };
     },
+    /** The health bars drawn in the last frame: `{ id, health, x, y, width }` in unscaled canvas pixels. */
+    healthBars: () => bars.map(o => ({ ...o })),
     camera: () => ({ x: camera.x, z: camera.z, zoom: camera.k, yaw: Math.round(camera.yaw * 180 / Math.PI), pitch: Math.round(camera.pitch * 180 / Math.PI) }),
     stats: () => ({ entities: model.entities.length, people: model.people.length, flows: model.flows.length, blocks: plan.blocks.size, triangles: Math.round(triangles), renderer: gl ? "webgl" : "none" }),
     /** Renders now and returns a PNG data URL of the map, labels included. */
@@ -884,11 +1673,12 @@ function view(container, input, options = {}) {
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
     },
-    resume() { active = true; lastTick = 0; schedule(); },
-    cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
+    resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); live?.start(); schedule(); },
+    cancel() { active = false; answerReal(false); live?.stop(); sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
+      answerReal(false); live?.stop(); unlive?.();
+      editor?.close(); permit?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },

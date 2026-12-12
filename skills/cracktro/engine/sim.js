@@ -8,15 +8,17 @@
  * server streaming (WatchState). Every frame is JSON text and payloads use the proto3 JSON mapping (no binary
  * encoding); they are validated against message descriptors on both sides. No dependencies.
  *
- * Browser: window.CracktroSim (load after runtime.js). Worker: the same script, loaded by the generated bootstrap.
+ * Browser: window.CracktroSim (load after runtime.js with <script src>). Worker: this same file, started by
+ * create() as `new Worker(<this script's URL>)`; it then loads the model, a same-origin .js file, with importScripts.
+ * Cracktro never runs inline code: no function models, Blob or data: workers, eval or code strings.
  * Node: require()/import (tests and tools; see ../sim.mjs). Types: CracktroDeck.Sim in runtime.d.ts.
  * Authoring guide: simulator.md beside this skill (skills/cracktro/simulator.md in the Cracktro repository).
  */
 (function (root, factory) {
-  const api = factory(root, factory);
+  const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
   else /** @type {any} */ (root).CracktroSim = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root, factory) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
 
   const now = () => (typeof performance === "object" && performance && performance.now ? performance.now() : Date.now());
@@ -29,6 +31,10 @@
     if (typeof performance !== "object" || !performance || typeof performance.measure !== "function") return;
     try { performance.measure(`cracktro-sim ${name}`, { start, end: now(), detail }); } catch { /* older engines: no options form */ }
   };
+
+  // This script's URL, readable only while it first runs: simulator workers start from it and knobs.js sits beside it.
+  const SELF_URL = (() => { try { return String(root.document?.currentScript?.src || ""); } catch { return ""; } })();
+  const WORKER_PREFIX = "cracktro-sim:";
 
   // ---------- status codes (canonical gRPC) ----------
   const CODES = ["OK", "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND", "ALREADY_EXISTS",
@@ -398,6 +404,7 @@
   //   ack    { n }                    stream credit (WINDOW_UPDATE)                        client -> server
   //   fatal  { s }                    worker-level failure                                 server -> client
   //   ready  {}                       the worker is listening                              server -> client
+  //   load   { file }                 first frame: the model file the worker imports       client -> server
   const frame = (/** @type {any} */ env) => JSON.stringify({ cs: 1, ...env });
   /** @param {any} d @returns {any} */
   const parseFrame = d => {
@@ -1198,22 +1205,50 @@
     log.life("%s %s %o", e.address, e.type, e.detail ?? "");
   };
 
-  // Worker source for blob bootstraps: this very factory, so worker and window always share one contract version.
-  const factorySource = `(${factory.toString()})`;
-  /** @param {string | Function} model */
-  function bootstrap(model) {
-    const loader = typeof model === "function"
-      ? `(${model.toString()})(self.CracktroSim);`
-      : `importScripts(${JSON.stringify(new URL(model, root.location?.href || "about:blank").href)});`;
-    return `self.CracktroSim = ${factorySource}(self, ${factorySource});\n${loader}\n`;
+  /**
+   * Resolves a model to the absolute URL of a same-origin .js file, the only code a simulator worker loads.
+   * @param {any} model @param {string} base
+   */
+  function modelFile(model, base) {
+    if (typeof model !== "string" || !model)
+      throw fail("INVALID_ARGUMENT", "a simulator model must be the URL of a .js file that calls CracktroSim.simulator(); inline function models are refused (Cracktro never runs inline code)");
+    let url;
+    try { url = new URL(model, base); } catch { url = null; }
+    const origin = (() => { try { return new URL(base).origin; } catch { return ""; } })();
+    if (!url || !/^(https?|file):$/.test(url.protocol) || url.origin !== origin || !/\.js$/.test(url.pathname))
+      throw fail("INVALID_ARGUMENT", `a simulator model must be a same-origin .js file, not ${String(model).slice(0, 80)}`);
+    return url.href;
   }
-  /** @param {any} opts @returns {any} */
+  /** @param {any} opts */
   function spawn(opts) {
     if (typeof opts.worker === "function") return opts.worker();
-    if (!opts.model) throw fail("INVALID_ARGUMENT", "create() needs a model (script URL or self-contained function) or a worker factory");
+    if (!opts.model) throw fail("INVALID_ARGUMENT", "create() needs a model (the URL of a .js file) or a worker factory");
+    if (typeof opts.model !== "string") modelFile(opts.model, "");
     if (typeof root.Worker !== "function") throw fail("UNAVAILABLE", "Web Workers are unavailable; simulators never run on the main thread");
-    const url = URL.createObjectURL(new Blob([bootstrap(opts.model)], { type: "text/javascript" }));
-    try { return new root.Worker(url, { name: `cracktro-sim:${opts.name || "sim"}` }); } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+    if (!SELF_URL) throw fail("UNAVAILABLE", "load engine/sim.js with <script src> so simulator workers can start from it");
+    const file = modelFile(opts.model, root.location?.href || SELF_URL);
+    if (new URL(file).origin !== new URL(SELF_URL).origin) throw fail("INVALID_ARGUMENT", "a simulator model must share engine/sim.js's origin");
+    const w = new root.Worker(SELF_URL, { name: `${WORKER_PREFIX}${opts.name || "sim"}` });
+    w.postMessage(frame({ k: "load", file }));
+    return w;
+  }
+  /**
+   * Worker side of spawn(): the first frame names the model file; it must be a same-origin .js file, then it is
+   * imported once and calls CracktroSim.simulator(). Anything else is a fatal frame.
+   * @param {any} scope
+   */
+  function workerBoot(scope) {
+    const once = (/** @type {MessageEvent} */ e) => {
+      scope.removeEventListener("message", once);
+      try {
+        const msg = parseFrame(e.data);
+        if (!msg || msg.k !== "load") throw fail("FAILED_PRECONDITION", "a simulator worker must first receive its model file");
+        scope.importScripts(modelFile(msg.file, scope.location.href));
+      } catch (err) {
+        scope.postMessage(frame({ k: "fatal", s: toStatus(err) }));
+      }
+    };
+    scope.addEventListener("message", once);
   }
   const raf = (/** @type {() => void} */ fn) => typeof root.requestAnimationFrame === "function" ? root.requestAnimationFrame(fn) : setTimeout(fn, 16);
   const caf = (/** @type {any} */ h) => typeof root.cancelAnimationFrame === "function" ? root.cancelAnimationFrame(h) : clearTimeout(h);
@@ -1759,8 +1794,6 @@
   if (typeof root.addEventListener === "function" && typeof root.document !== "undefined")
     root.addEventListener("pagehide", () => { closeAll({ timeout: 0 }); });
 
-  // This script's URL, readable only while it first runs: knobs.js (the control kit) is loaded from beside it.
-  const SIM_SRC = String(root.document?.currentScript?.src || "");
   /** @type {Promise<any> | null} */
   let knobsLoading = null;
   /**
@@ -1774,7 +1807,7 @@
     if (!doc?.createElement) return Promise.reject(fail("UNAVAILABLE", "knobs() requires a document"));
     knobsLoading = new Promise((ok, no) => {
       const s = doc.createElement("script");
-      s.src = new URL("knobs.js", SIM_SRC || root.location?.href).href;
+      s.src = new URL("knobs.js", SELF_URL || root.location?.href).href;
       s.async = true;
       s.onload = () => (root.CracktroKnobs ? ok(root.CracktroKnobs) : no(fail("UNAVAILABLE", "knobs.js did not define CracktroKnobs")));
       s.onerror = () => no(fail("UNAVAILABLE", `could not load ${s.src}`));
@@ -1830,12 +1863,15 @@
     return sim.seek(m[1] === "step" ? { step: Math.floor(Number(m[2])) } : { time: Number(m[2]) });
   }
 
+  const G = /** @type {any} */ (root);
+  if (typeof G.WorkerGlobalScope === "function" && root instanceof G.WorkerGlobalScope && String(G.name || "").startsWith(WORKER_PREFIX)) workerBoot(root);
+
   return {
     Code, CODES, SimError, CancelToken, STATUS, CONTRACT, SERVICE, METHODS,
     compile, coerce, toJson, fromJson, toProto, serve, channel, prng,
     simulator, host, create, attach, closeAll, diagnostics, find, goto, knobs, CONTROLS,
     /** Turns expensive instrumentation (per-call log, snapshot sizes) on or off for every simulator. */
     instrument: (/** @type {boolean} */ on = true) => { instrumentAll = !!on; return instrumentAll; },
-    _internal: { bootstrap, yieldTask },
+    _internal: { modelFile, workerBoot, yieldTask },
   };
 });

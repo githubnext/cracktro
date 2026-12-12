@@ -1,8 +1,10 @@
-// A repository as an isometric city (engine/city.js, city.md): issues are houses, pull requests towers, Actions runs
-// factories, agentic workflows labs and main the town hall. Each step advances one SYNTHETIC story through the same
-// city: Ducky files an issue, a Copilot lab opens a draft fix, its checks fail and a Claude lab investigates, then Mona
-// merges and the issue closes. city.js loads only when the deck reaches a neighbouring slide or this one, and the WebGL
-// viewer is built on entry and released on leave. CSS in .ct-city-*.
+// A repository as an isometric city (engine/city.js, city.md): issues are houses, features buildings whose floors are their
+// pull requests, Actions runs factories, agentic workflows agent factories and main the town hall. Each step advances one
+// SYNTHETIC story through the same city: Ducky files an issue, a Copilot agent factory opens a draft floor on the Dark mode
+// building, its checks fail and a Claude agent factory investigates, then Mona approves and merges and the issue closes. city.js loads only when the deck reaches a neighbouring slide or this one, and the WebGL
+// viewer is built on entry and released on leave. It fills the whole window behind the slide (backdrop: true) while
+// the header and step caption float over it, until the first interaction with the city hides them for the rest of the
+// visit. CSS in .ct-city-*.
 (() => {
   const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
   // Slides live in deck/<id>.js; runtime.js and the engine files sit one level up.
@@ -26,6 +28,7 @@
     return {
       name: "octo-org/hello-city",
       branch: { name: "main", status: step === 4 ? "running" : "success" },
+      features: [{ id: "feat-search", title: "Search" }, { id: "feat-dark", title: "Dark mode" }],
       issues: [
         { id: "issue-29", title: "Search ignores labels", state: "closed", labels: ["synthetic"] },
         { id: "issue-31", title: "Add a quick start", state: "open", assignee: "mona", labels: ["docs"] },
@@ -33,12 +36,12 @@
         ...(step >= 1 ? [{ id: "issue-34", title: "Dark mode flickers on load", state: step === 4 ? "closed" : "open", assignee: step >= 2 ? "copilot" : undefined, labels: ["bug"] }] : []),
       ],
       pulls: [
-        { id: "pull-30", title: "Match labels in search", state: "merged", size: 120, checks: "success", review: "approved", author: "ducky", closes: "issue-29" },
-        { id: "pull-32", title: "Add Primer skins", state: "open", size: 420, checks: "success", review: "pending", author: "ducky" },
-        { id: "pull-28", title: "Refactor the parser", state: "draft", size: 260, author: "mona" },
+        { id: "pull-30", title: "Match labels in search", state: "merged", size: 120, checks: "success", review: "approved", author: "ducky", closes: "issue-29", feature: "feat-search", health: 88 },
+        { id: "pull-32", title: "Add Primer skins", state: "open", size: 420, checks: "success", review: "pending", author: "ducky", health: 71 },
+        { id: "pull-28", title: "Refactor the parser", state: "draft", size: 260, author: "mona", feature: "feat-search", health: 84 },
         ...(step >= 2
           ? [{ id: "pull-35", title: "Fix the dark-mode flicker", state: step === 4 ? "merged" : step === 3 ? "open" : "draft", size: 64,
-            checks: ci?.status === "running" ? "running" : ci?.status, review: step === 4 ? "approved" : "pending", author: "copilot", closes: "issue-34" }]
+            checks: ci?.status === "running" ? "running" : ci?.status, review: step === 4 ? "approved" : "pending", author: "copilot", closes: "issue-34", feature: "feat-dark", health: step === 3 ? 46 : 79 }]
           : []),
       ],
       runs: [
@@ -77,37 +80,40 @@
   window.CracktroDeck.slide({
     id: "feature-city",
     css: `
-    /* The repository city (#feature-city): the WebGL city fills a demo board under the header, with one caption a step. */
-    .ct.ct-city { padding: 80px 110px 120px; gap: 26px; }
-    .ct-city-board { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 14px; padding: 18px 22px 22px; }
-    .ct-city-top { display: flex; gap: 24px; align-items: baseline; justify-content: space-between; }
-    .ct-city-note { margin: 0; font: 600 28px/1.2 var(--sans); color: #c9d1d9; }
+    /* The repository city (#feature-city): the WebGL city fills the whole window behind the slide (backdrop: true); the
+       header and the step caption float over it. */
+    .ct.ct-city { padding: 64px 80px 72px; gap: 22px; }
+    .ct.ct-city .cr-head { position: relative; z-index: 1; text-shadow: 0 2px 14px #000c; }
+    .ct.ct-city .cr-head h2 { font-size: 56px; }
+    body.light .ct.ct-city .cr-head { text-shadow: 0 2px 14px #fffc; }
+    .ct-city-board { position: absolute; inset: 0; }
+    .ct-city-cap { position: absolute; left: 80px; bottom: 96px; z-index: 1; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; max-width: 1100px; }
+    .ct-city-note { margin: 0; padding: 14px 20px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-bg); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: 600 28px/1.25 var(--sans); color: #c9d1d9; }
+    body.light .ct-city-note { color: #1f2328; background: #ffffffd9; }
     .ct-city-note b { color: var(--ac); font-weight: 700; }
     .ct-city-note > span { display: none; }
     ${[0, 1, 2, 3, 4].map(k => `.ct-city[data-step="${k}"] .ct-city-note > [data-s="${k}"]`).join(", ")} { display: inline; }
-    .ct-city-host { position: relative; min-height: 0; border-radius: 16px; overflow: hidden; }
+    .ct-city-host { position: absolute; inset: 0; }
     .ct-city-host > .ccity-embed, .ct-city-host > .ccity-embed > .ccity { position: absolute; inset: 0; }
     .ct-city-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     body.light .ct-city-wait { color: #59636e; }
     .ct-city-wait[hidden] { display: none; }
+    .ct-city-active .cr-dots { display: none; }
   `,
     build: ({ h, head, em, steps }) => {
       const wait = h("p", { class: "ct-city-wait", role: "status" }, "Building the city…");
       const host = h("div", { class: "ct-city-host" }, wait);
       const beats = [
-        ["Issues are ", h("b", {}, "houses"), ", pull requests ", h("b", {}, "towers"), ", runs ", h("b", {}, "factories"), ", agents ", h("b", {}, "labs"), "."],
+        ["Issues are ", h("b", {}, "houses"), ", features are ", h("b", {}, "buildings"), " with pull requests as ", h("b", {}, "floors"), ", and agents work in ", h("b", {}, "agent factories"), "."],
         ["Ducky files an issue: ", h("b", {}, "a house goes up"), "."],
-        ["A Copilot lab picks it up and ", h("b", {}, "a draft tower rises"), "."],
-        ["Checks fail: ", h("b", {}, "the factory turns red"), " and a Claude lab investigates."],
-        ["Mona merges: ", h("b", {}, "the tower turns purple"), " and the issue closes."],
+        ["A Copilot agent factory picks it up and ", h("b", {}, "a draft floor goes up"), " on the Dark mode building", "."],
+        ["Checks fail: ", h("b", {}, "the factory turns red"), " and a Claude agent factory investigates."],
+        ["Mona approves and merges: ", h("b", {}, "the floor is occupied"), " and the issue closes."],
       ];
       const note = h("p", { class: "ct-city-note" }, beats.map((beat, i) => h("span", { "data-s": String(i) }, ...beat)));
-      const el = h(
-        "section",
-        { class: "slide ct features ct-city" },
-        head("Features · repository city", ["Your repo is a ", em("city")]),
-        h("div", { class: "ct-demo ct-city-board" }, h("div", { class: "ct-city-top" }, note, h("div", { class: "ct-demo-label" }, "Synthetic · octo-org/hello-city")), host)
-      );
+      const header = head("Features · repository city", ["Your repo is a ", em("city")]);
+      const cap = h("div", { class: "ct-city-cap" }, note);
+      const el = h("section", { class: "slide ct features ct-city" }, h("div", { class: "ct-city-board" }, host), header, cap);
       /** @type {any} */
       let city = null;
       let active = false;
@@ -125,6 +131,9 @@
         city ||= /** @type {any} */ (window).CracktroCity.slide({
           id: "feature-city",
           embed: true,
+          backdrop: true,
+          // Fits keep the city clear of the floating header and step caption (both in the scaled slide).
+          inset: (/** @type {DOMRect} */ r) => ({ top: header.getBoundingClientRect().bottom - r.top + 12, bottom: r.bottom - cap.getBoundingClientRect().top + 12 }),
           title: "octo-org/hello-city (synthetic)",
           data: () => state(Number(el.dataset.step) || 0),
         });
@@ -154,19 +163,23 @@
         group: "features",
         key: "city",
         notes:
-          "What: A SYNTHETIC repository drawn as an isometric city by engine/city.js: issues are houses, pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are labs marked with their engine, and the default branch is the town hall. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent lab picks it up and opens draft pull-35; CI fails and the Claude CI doctor investigates; Mona approves and merges, the tower turns purple, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building for its details and press f or the full-screen button to fill the screen. ⌘/Alt+→ skips to the next slide.",
+          "What: A SYNTHETIC repository drawn as an isometric city by engine/city.js: issues are houses, features are buildings whose floors are their pull requests (a draft floor is a wireframe, a merged one is occupied, an unapproved one is blocked behind a barrier, and cracked walls and a red health bar over the building show low health), standalone pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are agent factories marked with their engine, trigger and safe outputs, and the default branch is the town hall. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent factory picks it up and opens draft pull-35 as a floor of the Dark mode building; CI fails and the Claude CI doctor investigates; Mona approves and merges, the floor is occupied, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building for its details, and press f to show the city's own panels full screen. The first drag, scroll or key on the city hides the header and caption until you leave the slide. ⌘/Alt+→ skips to the next slide.",
         el,
         enter(/** @type {number | undefined} */ dir) {
           active = true;
+          document.body.classList.add("ct-city-active");
           st.enter(dir);
           start();
         },
         leave() {
           active = false;
+          document.body.classList.remove("ct-city-active");
           city?.leave();
           city?.destroy();
         },
         steps: st.steps,
+        // The focused city keeps ←/→ for panning, so the deck dock shows step buttons.
+        stepNav: true,
         onNext: st.onNext,
         onPrev: st.onPrev,
       };

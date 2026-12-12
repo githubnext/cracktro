@@ -65,7 +65,7 @@ function example(create) {
 test("slider-first example uses declared bounds, updates the comparison, and closes on leave", async () => {
   const workers = [];
   const ex = example(opts => CracktroSim.create({ ...opts, worker: () => {
-    const worker = nodeWorker(opts.model)();
+    const worker = nodeWorker(new URL(new URL(opts.model).pathname.replace(/^\/sim\//, ""), import.meta.url))();
     workers.push(worker);
     return worker;
   } }));

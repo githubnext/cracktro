@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
+import { toCityData } from "./real.mjs";
 
 const chrome = findChrome();
 test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates and falls back", {
@@ -53,11 +54,30 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.ok(night.done > 500, `merged towers and signs are Primer purple (${night.done})`);
     assert.ok(night.open > 200, `open signs are Primer green (${night.open})`);
 
+    // Buildings that report a health carry a HUD progress bar coloured by it; floors of a feature do not.
+    const bars = await evaluate(`(async () => {
+      const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:800px;height:600px"; document.body.append(box);
+      const v = CracktroCity.view(box, { name: "octo/health", features: [{ id: "f", title: "Feature" }], pulls: [
+        { id: "a", title: "Sound", state: "merged", feature: "f", health: 90 }, { id: "b", title: "Worn", state: "merged", feature: "f", health: 70 },
+        { id: "t", title: "Shoddy tower", state: "open", health: 30 }, { id: "u", title: "Unrated tower", state: "open" }] }, { motion: false, links: false });
+      v.fit(); await frames2(); v.snapshot();
+      const labels = v.el.querySelector("canvas.ccity-labels"), ratio = labels.width / labels.clientWidth, ctx = labels.getContext("2d");
+      const out = v.healthBars().map(b => {
+        const d = ctx.getImageData(Math.round((b.x - b.width / 2 + 2) * ratio), Math.round(b.y * ratio), 1, 1).data;
+        return { id: b.id, health: b.health, pixel: [d[0], d[1], d[2]] };
+      });
+      v.destroy(); box.remove(); return out;
+    })()`);
+    assert.deepEqual(bars.map(b => [b.id, b.health]).sort(), [["f", 80], ["t", 30]], "the feature and the rated tower show their health; floors and unrated towers do not");
+    const tone = { f: [63, 185, 80], t: [248, 81, 73] };
+    for (const b of bars) assert.ok(b.pixel.every((v, i) => Math.abs(v - tone[b.id][i]) < 40), `${b.id} bar is filled with its health colour (${b.pixel})`);
+
     // Real pointer input selects the building under the cursor (the first one not covered by a HUD panel); locate() is in
     // unscaled canvas pixels, and the deck scales the slide.
     const { at, hit } = await evaluate(`(() => {
       const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect();
       for (const e of demoViewer.model.entities) {
+        if (e.kind === "hall") continue;
         const p = demoViewer.locate(e.id), scale = r.width / canvas.clientWidth, at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
         if (document.elementFromPoint(at.x, at.y) === canvas) return { at, hit: demoViewer.pick(p.x, p.y) };
       }
@@ -67,6 +87,11 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     await send("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button: "left", clickCount: 1 });
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button: "left", clickCount: 1 });
     assert.equal(await evaluate(`demoViewer.el.querySelector('[data-id=${JSON.stringify(hit)}]').getAttribute("aria-pressed")`), "true");
+    // The click zooms in on it; frame the whole city again for the colour checks below.
+    await new Promise(r => setTimeout(r, 500));
+    assert.ok(await evaluate(`demoViewer.camera().zoom >= 60 && demoViewer.glowing() === ${JSON.stringify(hit)}`), "the click centres on the building and makes it glow");
+    await evaluate(`demoViewer.fit()`);
+    await new Promise(r => setTimeout(r, 500));
 
     const before = await evaluate(`demoViewer.camera().yaw`);
     await evaluate(`demoViewer.rotate(1)`);
@@ -87,10 +112,106 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.ok(day.corner.every(v => v > 200), `daylight background is light (${day.corner})`);
     assert.ok(day.done > 300, "merged towers stay purple in the light theme");
 
+    const full = () => evaluate(`(b => ({ text: b.textContent, label: b.getAttribute("aria-label"), pressed: b.getAttribute("aria-pressed") }))(demoViewer.el.querySelector("button.ccity-full"))`);
+    // The repo-city example opens in full screen.
+    assert.deepEqual(await full(), { text: "\u26F6", label: "Exit full screen (F or Escape)", pressed: "true" });
+    await evaluate(`demoViewer.fullscreen(false)`);
+    assert.deepEqual(await full(), { text: "\u26F6", label: "Full screen (F)", pressed: "false" });
     await evaluate(`demoViewer.fullscreen(true)`);
     assert.equal(await evaluate(`demoViewer.isFullscreen()`), true);
+    assert.deepEqual(await full(), { text: "\u26F6", label: "Exit full screen (F or Escape)", pressed: "true" });
     await evaluate(`demoViewer.fullscreen(false)`);
     assert.equal(await evaluate(`demoViewer.isFullscreen()`), false);
+
+    // backdrop: the active slide's city moves to a window-sized layer before the deck's stage, under the slide's own
+    // content, and the stage lets pointer events through; leaving puts it back in the slide.
+    const backdrop = await evaluate(`(() => {
+      const stage = document.createElement("div"), section = document.createElement("section"), box = document.createElement("div");
+      stage.className = "stage"; section.className = "slide"; box.style.cssText = "width:400px;height:300px";
+      section.append(box); stage.append(section); document.body.append(stage);
+      const s = CracktroCity.slide({ id: "bd", data: citySim.snapshot(), embed: true, backdrop: true, renderer: "none" });
+      box.append(s.el); s.enter();
+      const layer = s.el.parentElement, r = s.el.getBoundingClientRect();
+      const on = { layer: layer.className, before: layer.nextElementSibling === stage, inSlide: box.contains(s.el), w: r.width === innerWidth, h: r.height === innerHeight,
+        pe: [stage.style.pointerEvents, section.style.pointerEvents], full: getComputedStyle(s.el.querySelector(".ccity-full")).display };
+      // The open crafting table hides the slide's own content and the city HUD; closing it brings them back.
+      const hud = () => getComputedStyle(s.el.querySelector(".ccity-hud")).visibility;
+      const opened = s.viewer.editWorkflow("aw-docs");
+      on.craft = { opened, stage: getComputedStyle(stage).visibility, hud: hud() };
+      s.viewer.closeEditor();
+      on.closed = { stage: getComputedStyle(stage).visibility, hud: hud() };
+      // The first key, pointer or wheel on the city hides the slide's content for the rest of the visit; Tab does not.
+      const canvas = s.el.querySelector("canvas.ccity-gl");
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+      on.tab = { playing: s.playing, stage: getComputedStyle(stage).visibility };
+      s.el.querySelector(".ccity-bar").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      on.played = { playing: s.playing, stage: getComputedStyle(stage).visibility, bar: getComputedStyle(s.el.querySelector(".ccity-bar")).visibility };
+      s.viewer.editWorkflow("aw-docs"); s.viewer.closeEditor();
+      on.still = getComputedStyle(stage).visibility;
+      s.viewer.editWorkflow("aw-docs");
+      s.leave();
+      const off = { inSlide: box.contains(s.el), layers: document.querySelectorAll(".ccity-screen").length, pe: [stage.style.pointerEvents, section.style.pointerEvents],
+        stage: stage.style.visibility, editing: s.viewer.editing(), playing: s.playing };
+      s.enter(); off.again = getComputedStyle(stage).visibility;
+      s.el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 10 }));
+      off.wheel = getComputedStyle(stage).visibility;
+      s.leave();
+      s.destroy(); stage.remove();
+      return { on, off };
+    })()`);
+    assert.deepEqual(backdrop, {
+      on: { layer: "ccity-screen", before: true, inSlide: false, w: true, h: true, pe: ["none", "none"], full: "none",
+        craft: { opened: true, stage: "hidden", hud: "hidden" }, closed: { stage: "visible", hud: "visible" },
+        tab: { playing: false, stage: "visible" }, played: { playing: true, stage: "hidden", bar: "visible" }, still: "hidden" },
+      off: { inSlide: true, layers: 0, pe: ["", ""], stage: "", editing: null, playing: false, again: "visible", wheel: "hidden" },
+    });
+
+    // An embedded city hides the rest of its slide on the first interaction, and the deck's dock outside the slide stays.
+    const embedded = await evaluate(`(() => {
+      const section = document.createElement("section"), header = document.createElement("h2"), box = document.createElement("div"), dock = document.createElement("nav");
+      section.className = "slide"; box.style.cssText = "width:400px;height:300px"; header.textContent = "City";
+      section.append(header, box); document.body.append(section, dock);
+      const s = CracktroCity.slide({ id: "em", data: citySim.snapshot(), embed: true, renderer: "none" });
+      box.append(s.el); s.enter();
+      const seen = () => [header.style.visibility || "visible", dock.style.visibility || "visible", s.el.style.visibility || "visible"];
+      const before = seen();
+      s.el.querySelector("canvas.ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
+      const after = seen();
+      s.leave(); const left = seen();
+      s.destroy(); section.remove(); dock.remove();
+      return { before, after, left };
+    })()`);
+    assert.deepEqual(embedded, {
+      before: ["visible", "visible", "visible"], after: ["hidden", "visible", "visible"], left: ["visible", "visible", "visible"],
+    });
+
+    // A history playlist slide mounts the start state on enter, steps through frames while active, pauses on leave,
+    // and a playlist URL that fails to load leaves a status message instead of a city.
+    const replayed = await evaluate(`(async () => {
+      const box = document.createElement("div"); box.style.cssText = "width:400px;height:300px"; document.body.append(box);
+      const start = { name: "octo/city", issues: [{ id: "i1", number: 1, title: "Bug" }] };
+      const frames = [
+        { time: "Mon", text: "Pull request opened", ops: [{ op: "put", key: "pulls/p1", value: { id: "p1", number: 2, title: "Fix", closes: "i1" } }] },
+        { time: "Tue", text: "Merged", ops: [{ op: "merge", key: "pulls/p1", value: { state: "merged" } }, { op: "merge", key: "issues/i1", value: { state: "closed" } }] },
+      ];
+      const seen = [];
+      const s = CracktroCity.slide({ id: "hist", playlist: { format: CracktroCity.playlist.format, version: 1, start, frames }, renderer: "none",
+        replay: { interval: 0.05, onFrame: f => seen.push(f.position) } });
+      box.append(s.el); s.enter();
+      const first = s.viewer.model.entities.filter(e => e.kind === "pull").length;
+      await new Promise(r => setTimeout(r, 400));
+      const end = { position: s.player.position, playing: s.player.playing, merged: s.viewer.model.entities.find(e => e.id === "p1")?.state };
+      s.leave(); s.destroy();
+      const bad = CracktroCity.slide({ id: "bad", playlist: "missing/history.json", renderer: "none" });
+      box.append(bad.el); bad.enter(); await bad.loading;
+      const error = { viewer: bad.viewer, message: bad.el.querySelector(".ccity-error")?.textContent };
+      bad.destroy(); box.remove();
+      return { first, end, seen, error, errors: window.errors };
+    })()`);
+    assert.deepEqual(replayed, {
+      first: 0, end: { position: 2, playing: false, merged: "merged" }, seen: [0, 1, 2, 2],
+      error: { viewer: null, message: "City history unavailable: missing/history.json: HTTP 404" }, errors: [],
+    });
 
     const fallback = await evaluate(`(() => {
       const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
@@ -102,9 +223,45 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.ok(fallback.buttons > 10, "building list stays navigable without WebGL");
     assert.equal(fallback.removed, true);
 
+    const architecture = await evaluate(`(async () => {
+      const div = document.createElement("div"); div.style.cssText = "width:800px;height:600px"; document.body.append(div);
+      const data = { features: [{ id: "f" }], pulls: [
+        { id: "base", feature: "f", state: "draft" },
+        { id: "upper", feature: "f", state: "open", review: "approved", checks: "success" },
+        ...Array.from({ length: 100 }, (_, i) => ({ id: "gallery-" + i, state: "merged", size: 80 }))
+      ] };
+      const v = CracktroCity.view(div, data);
+      await frames2();
+      const conflict = v.el.querySelector('[data-id="upper"]');
+      conflict.focus();
+      const out = { hallButton: !!v.el.querySelector('[data-id="branch"]'), conflict: conflict.textContent,
+        tooltip: v.el.querySelector(".ccity-tip").textContent,
+        descriptions: [...v.el.querySelectorAll(".ccity-sr button")].map(b => b.textContent).join(" "),
+        rendered: v.stats() };
+      v.destroy();
+      const empty = CracktroCity.view(div, { branch: { name: "main" } });
+      const at = empty.locate("branch");
+      out.plazaPick = empty.pick(at.x, at.y);
+      empty.el.querySelector("canvas.ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "]", bubbles: true }));
+      out.emptyButtons = empty.el.querySelectorAll(".ccity-sr button").length;
+      empty.destroy(); div.remove();
+      return out;
+    })()`);
+    assert.equal(architecture.hallButton, false, "the default branch is not a building in the navigation list");
+    assert.equal(architecture.plazaPick, null, "the invisible routing anchor cannot be picked as a building");
+    assert.equal(architecture.emptyButtons, 0);
+    assert.equal(architecture.rendered.renderer, "webgl");
+    assert.ok(architecture.rendered.triangles > 10000, "the full architectural gallery renders geometry");
+    assert.match(architecture.conflict, /merge conflict/);
+    assert.match(architecture.tooltip, /merge the constructions below first/);
+    for (const label of ["House", "Apartment", "High rise", "Empire State Building"]) {
+      assert.ok(architecture.descriptions.includes(label), `${label} is accessible in the building list`);
+    }
+
     const linked = await evaluate(`(() => {
       const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
-      const v = CracktroCity.view(div, { name: "octo-org/linked", issues: [{ id: "i", number: 12 }], pulls: [{ id: "p", number: 13, closes: "#12" }] }, { renderer: "none" });
+      const v = CracktroCity.view(div, { name: "octo-org/linked", issues: [{ id: "i", number: 12 }], pulls: [{ id: "p", number: 13, closes: "#12" }],
+        features: [{ id: "f", title: "Dark mode" }], agents: [{ id: "a", name: "Triage", engine: "copilot" }], people: [{ id: "m", avatar: "mona" }] }, { renderer: "none" });
       const a = v.el.querySelector("a.ccity-gh"), opened = [], open = window.open;
       const link = () => ({ hidden: a.hidden, href: a.href, text: a.textContent, rel: a.rel, target: a.target });
       const repo = link();
@@ -112,14 +269,452 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
       const pull = link();
       window.open = (...args) => { opened.push(args); return null; };
       v.el.querySelector(".ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "o", bubbles: true }));
+      // Items without a page of their own still lead back to GitHub: a search, the Actions tab or the repository.
+      const fallback = ["f", "a", "m"].map(id => { v.select(id); return { href: a.href, text: a.textContent }; });
+      const focusTip = id => { const b = v.el.querySelector(\`.ccity-sr button[data-id="\${id}"]\`); b.focus(); const t = v.el.querySelector(".ccity-tip-gh")?.textContent; b.blur(); return t; };
+      const tips = { pull: focusTip("p"), feature: focusTip("f") };
+      v.editWorkflow("a");
+      const wf = v.el.querySelector(".ccity-wf-gh"), editor = { hidden: wf.hidden, href: wf.href, text: wf.textContent, target: wf.target };
       window.open = open;
       v.destroy(); div.remove();
-      return { repo, pull, opened };
+      return { repo, pull, opened, fallback, tips, editor };
     })()`);
     assert.deepEqual(linked.repo, { hidden: false, href: "https://github.com/octo-org/linked", text: "octo-org/linked \u2197", rel: "noopener noreferrer", target: "_blank" });
     assert.equal(linked.pull.href, "https://github.com/octo-org/linked/pull/13");
     assert.equal(linked.pull.text, "#13 \u2197");
     assert.deepEqual(linked.opened, [["https://github.com/octo-org/linked/pull/13", "_blank", "noopener,noreferrer"]]);
+    assert.deepEqual(linked.fallback, [
+      { href: `https://github.com/search?type=issues&q=${encodeURIComponent('repo:octo-org/linked "Dark mode"')}`, text: "Search \u2197" },
+      { href: "https://github.com/octo-org/linked/actions", text: "Actions \u2197" },
+      { href: "https://github.com/octo-org/linked", text: "octo-org/linked \u2197" }]);
+    const mod = await evaluate(`/mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || "") ? "\u2318" : "Ctrl"`);
+    assert.equal(linked.tips.pull, `\u2197 github.com/octo-org/linked/pull/13 \u00B7 ${mod}-click, or select then O, opens it on GitHub`);
+    assert.equal(linked.tips.feature, `\u2197 github.com/search \u00B7 ${mod}-click, or select then O, opens it on GitHub`);
+    assert.deepEqual(linked.editor, { hidden: false, href: "https://github.com/octo-org/linked/actions", text: "Actions \u2197", target: "_blank" }, "the crafting table, which hides the toolbar, links to GitHub too");
+
+    // The map is a real link to the item under the mouse, so the browser handles Ctrl-, Cmd-, Shift- and middle-clicks as it
+    // does for any link; a plain click still selects. Real input goes through CDP; a document listener records whether
+    // the viewer let the browser follow the link, then cancels it so no tab opens during the test.
+    const target = await evaluate(`(() => {
+      const div = document.createElement("div"); div.id = "cover-city"; div.style.cssText = "position:fixed;left:0;top:0;width:400px;height:300px;z-index:2147483647"; document.body.append(div);
+      const v = window.coverCity = CracktroCity.view(div, { name: "octo-org/linked", pulls: [{ id: "p", number: 13 }] });
+      window.followed = [];
+      for (const type of ["click", "auxclick"]) document.addEventListener(type, e => { if (e.target.closest?.("#cover-city")) { followed.push({ type, button: e.button, follows: !e.defaultPrevented }); e.preventDefault(); } });
+      const canvas = div.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), p = v.locate("p"), scale = r.width / canvas.clientWidth;
+      const at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
+      const top = document.elementFromPoint(at.x, at.y);
+      return { at, under: top === canvas, top: top?.className, hit: v.pick(p.x, p.y) };
+    })()`);
+    assert.ok(target.under && target.hit === "p", `the pull request is under its own location: ${JSON.stringify(target)}`);
+    const click = async (button, modifiers = 0) => {
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...target.at, modifiers });
+      await send("Input.dispatchMouseEvent", { type: "mousePressed", ...target.at, button, clickCount: 1, modifiers });
+      await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...target.at, button, clickCount: 1, modifiers });
+      return evaluate(`(() => { const out = { followed: followed.splice(0), selected: coverCity.el.querySelector("a.ccity-gh").textContent }; coverCity.select(null); return out; })()`);
+    };
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...target.at });
+    const hovered = await evaluate(`document.querySelector("#cover-city a.ccity-cover").href`);
+    const clicks = { plain: await click("left"), ctrl: await click("left", 2), meta: await click("left", 4), shift: await click("left", 8), middle: await click("middle") };
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+    const left = await evaluate(`(() => { const a = document.querySelector("#cover-city a.ccity-cover"), out = a.hasAttribute("href"); coverCity.destroy(); document.getElementById("cover-city").remove(); return out; })()`);
+    assert.equal(hovered, "https://github.com/octo-org/linked/pull/13", "the map links to the item under the mouse");
+    assert.deepEqual(clicks.plain, { followed: [{ type: "click", button: 0, follows: false }], selected: "#13 \u2197" }, "a plain click selects and does not follow the link");
+    for (const [name, modifiers] of [["ctrl", "Ctrl"], ["meta", "Cmd"], ["shift", "Shift"]]) {
+      // On macOS, Ctrl-click is the context-menu click, so the browser sends no click at all.
+      const followed = name === "ctrl" && mod === "\u2318" ? [] : [{ type: "click", button: 0, follows: true }];
+      assert.deepEqual(clicks[name], { followed, selected: "octo-org/linked \u2197" }, `${modifiers}-click is left to the browser and does not select`);
+    }
+    assert.deepEqual(clicks.middle, { followed: [{ type: "auxclick", button: 1, follows: true }], selected: "octo-org/linked \u2197" }, "a middle click is left to the browser");
+    assert.equal(left, false, "the map is not a link when the mouse is off the items");
+
+    // Sound starts muted; with no deck sound, M plays the synthesized score and cues through real WebAudio. There is no
+    // city sound button: in a deck the deck's own sound toggle drives it (see the deck test below).
+    const sound = await evaluate(`(() => {
+      localStorage.removeItem("cracktro-city-sound");
+      const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
+      const v = CracktroCity.view(div, { name: "octo-org/sound", issues: [{ id: "i1" }] }, { renderer: "none" });
+      const canvas = v.el.querySelector(".ccity-gl"), out = { muted: v.sound.muted, button: [...v.el.querySelectorAll(".ccity-bar button")].some(b => b.textContent.includes("\u266A")) };
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
+      Object.assign(out, { playing: v.sound.playing, cue: v.sound.ui("select", { id: "i1" }), stored: localStorage.getItem("cracktro-city-sound") });
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
+      out.after = v.sound.playing;
+      const quiet = CracktroCity.view(div, { name: "octo-org/quiet" }, { renderer: "none", sound: false });
+      out.off = quiet.sound === null;
+      quiet.destroy(); v.destroy();
+      // In a deck with sound the city follows the deck's toggle, and M or setSound toggles the deck's sound.
+      const real = CracktroDeck.deck, state = { on: true }, calls = [];
+      CracktroDeck.deck = () => ({ soundState: () => ({ available: true, on: state.on }), sound(value = !state.on) {
+        calls.push(value);
+        if (value !== state.on) { state.on = value; dispatchEvent(new CustomEvent("cracktro:sound", { detail: { on: value } })); }
+        return state.on;
+      } });
+      try {
+        const d = CracktroCity.view(div, { name: "octo-org/deck" }, { renderer: "none" });
+        out.deck = [d.sound.muted];
+        state.on = false; dispatchEvent(new CustomEvent("cracktro:sound", { detail: { on: false } })); out.deck.push(d.sound.muted);
+        d.el.querySelector(".ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true })); out.deck.push(d.sound.muted, state.on);
+        out.deck.push(d.setSound(false), state.on, d.sound.muted);
+        out.calls = calls; out.deckStored = localStorage.getItem("cracktro-city-sound");
+        d.destroy();
+      } finally { CracktroDeck.deck = real; }
+      div.remove(); localStorage.removeItem("cracktro-city-sound");
+      return out;
+    })()`);
+    assert.deepEqual(sound, { muted: true, button: false, playing: true, cue: true, stored: "on", after: false, off: true,
+      deck: [false, true, false, true, false, false, true], calls: [true, false], deckStored: "off" });
+
+    // A server in a Web Worker: one client's replica drives a viewer, another client's transaction reaches it.
+    const networked = await evaluate(`(async () => {
+      const until = async ok => { for (let i = 0; i < 400 && !ok(); i++) await new Promise(r => setTimeout(r, 10)); return ok(); };
+      const server = CracktroCity.spawn({ data: { name: "octo-org/net", issues: [{ id: "i1" }], people: [{ id: "m", avatar: "mona", visits: ["i1", "branch"] }] },
+        game: { game: "stroll", cast: { m: "patrol" } } });
+      const a = server.connect({ id: "a" }), b = server.connect({ id: "b" });
+      await Promise.all([server.ready, a.ready, b.ready]);
+      const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
+      const v = CracktroCity.view(div, null, { world: a, renderer: "none" });
+      const before = v.stats().entities;
+      await b.transact([{ op: "put", key: "pulls/p1", value: { state: "open", size: 40 } }]);
+      const seen = await until(() => v.model.byId.has("p1") && a.pending === 0);
+      const at = a.npc("m"), from = [at.x, at.z], moved = await until(() => (a.advance(), a.npc("m").x !== from[0] || a.npc("m").z !== from[1]));
+      const out = { before, after: v.stats().entities, seen, moved, game: a.game, script: a.npc("m").script, listed: !!v.el.querySelector('.ccity-sr [data-id="p1"]') };
+      v.destroy(); div.remove(); server.terminate();
+      const early = CracktroCity.spawn({ data: { name: "octo-org/early" } });
+      early.terminate();
+      out.early = await early.ready.then(() => "ready", e => e.status);
+      // Game code is never accepted: not functions, not script URLs, not compiled games.
+      out.refused = [() => ({}), "game.js", CracktroCity.defineGame("town")].map(game => { try { CracktroCity.spawn({ data: {}, game }).terminate(); return "spawned"; } catch (e) { return e.status; } });
+      // A game file loaded with <script src> registers a new game; the worker loads the same file to run it.
+      try { CracktroCity.registerGame("inline", { defaultScript: "idle" }); out.inline = "registered"; } catch (e) { out.inline = /game file/.test(e.message) ? "refused" : e.message; }
+      await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "game.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+      const g = CracktroCity.spawn({ data: { name: "octo-org/standup", pulls: [{ id: "p1", state: "open" }], people: [{ id: "m", avatar: "mona" }] }, game: "standup" });
+      const c = g.connect({ id: "c" });
+      await Promise.all([g.ready, c.ready]);
+      for (let i = 0; i < 1500 && !c.npc("m")?.speech; i++) { c.advance(); await new Promise(r => setTimeout(r, 10)); }
+      Object.assign(out, { fileGame: c.game, script: [out.script, c.npc("m").script], said: c.npc("m").speech?.text });
+      g.terminate();
+      return out;
+    })()`);
+    assert.deepEqual(networked, { before: 2, after: 3, seen: true, moved: true, game: "stroll", script: ["patrol", "attendee"], listed: true, early: "CANCELLED", refused: ["INVALID_ARGUMENT", "INVALID_ARGUMENT", "INVALID_ARGUMENT"],
+      inline: "refused", fileGame: "standup", said: "1 open pull request" });
+
+    // The crafting table: a workflow always has its prompt block, and a trigger dropped on a tool puts the tool on the cursor.
+    const crafted = await evaluate(`(() => {
+      demoViewer.editWorkflow("aw-docs");
+      const ed = demoViewer.el.querySelector(".ccity-wf"), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
+      const click = (t, shiftKey = false) => t.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey, detail: 1 }));
+      const grid = () => [...panel().querySelectorAll(".ccity-wf-grid button")].map(b => b.dataset.block || null);
+      const out = { prompt: grid().includes("in:prompt"), book: !panel().querySelector(".ccity-wf-book").hidden };
+      click(panel().querySelector('.ccity-wf-grid [data-block="in:prompt"]'), true);
+      out.kept = grid().includes("in:prompt");
+      click(panel().querySelector('[data-inv="on:issues"]'));
+      click(panel().querySelector('.ccity-wf-grid [data-block="do:edit"]'));
+      const wf = demoViewer.model.byId.get("aw-docs").workflow;
+      Object.assign(out, { on: wf.on, tools: wf.tools, holding: ed.classList.contains("ccity-wf-holding"), cursor: !!ed.querySelector('.ccity-wf-cursor .ccity-wf-item') });
+      ed.querySelector('[data-act="close"]').click();
+      return out;
+    })()`);
+    assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory"], holding: true, cursor: true });
+
+    // The Actions crafting table: clicking an Actions run crafts its jobs, each job's steps and needs, and its result slot dispatches it.
+    const actions = await evaluate(`(() => {
+      const run = demoViewer.model.entities.find(e => e.kind === "run" && !["queued", "running"].includes(e.state));
+      const out = { opened: demoViewer.editActions(run.id), notAgent: demoViewer.editWorkflow(run.id) };
+      const ed = demoViewer.el.querySelector('.ccity-wf[data-table="run"]'), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
+      const click = t => t.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      const grid = () => [...panel().querySelectorAll(".ccity-wf-grid button")].map(b => b.dataset.block).filter(Boolean);
+      const wf = () => demoViewer.model.byId.get(run.id).workflow;
+      Object.assign(out, { visible: !ed.hidden, editing: demoViewer.editing() === run.id, jobs: grid() });
+      click(ed.querySelector('[data-tab="steps"]'));
+      out.picker = [...panel().querySelectorAll(".ccity-wf-chip")].map(b => b.dataset.job);
+      click(panel().querySelector('.ccity-wf-chip[data-job="test"]'));
+      click(panel().querySelector('[data-inv="step:lint"]'));
+      click(panel().querySelector(".ccity-wf-grid .ccity-wf-empty"));
+      out.steps = wf().jobs.find(j => j.id === "test").steps;
+      click(ed.querySelector('[data-tab="needs"]'));
+      out.needInv = [...panel().querySelectorAll("[data-inv]")].map(b => b.dataset.inv);
+      click(ed.querySelector('[data-tab="yaml"]'));
+      out.yaml = /- name: Lint\\n\\s+run: npm run lint/.test(panel().querySelector(".ccity-wf-md").textContent);
+      click(ed.querySelector('[data-tab="jobs"]'));
+      click(panel().querySelector('[data-act="run"]'));
+      out.dispatched = demoViewer.world.runStatus(run.id).queued;
+      out.status = ed.querySelector(".ccity-wf-status").textContent;
+      ed.querySelector('[data-act="close"]').click();
+      out.closed = ed.hidden && demoViewer.editing() === null;
+      return out;
+    })()`);
+    assert.deepEqual(actions, { opened: true, notAgent: false, visible: true, editing: true, jobs: ["job:build", "job:test"], picker: ["build", "test"],
+      steps: ["checkout", "setup-node", "install", "test", "lint"], needInv: ["need:build"], yaml: true, dispatched: true, status: actions.status, closed: true });
+    assert.match(actions.status, /Dispatched|Queued/);
+
+    // For real: a live city opens both crafting tables read only, as the city's view of each workflow with a link to the real one.
+    const readOnly = await evaluate(`(() => {
+      const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:800px;height:600px"; document.body.append(box);
+      const gh = "https://github.com/octo/live/actions/runs/";
+      const data = { name: "octo/live", host: "https://github.com", branch: { name: "main", status: "success" },
+        agents: [{ id: "agent-1", name: "Docs", engine: "copilot", status: "success", url: gh + 1 }],
+        runs: [{ id: "run-2", number: 2, name: "CI", status: "success", workflow: { on: ["push", "workflow_dispatch"] }, url: gh + 2 }] };
+      const live = { mode: "read", repo: "octo/live", data, version: 1, labels: [], act: async () => ({}), on: () => () => {}, start() {}, stop() {} };
+      const v = CracktroCity.view(box, null, { live, renderer: "none", sound: false });
+      const click = (t, shiftKey = false) => t.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey, detail: 1 }));
+      const look = (id, table) => {
+        const ed = v.el.querySelector('.ccity-wf[data-table="' + table + '"]'), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
+        const before = JSON.stringify(v.model.byId.get(id).workflow);
+        const out = { readonly: ed.dataset.readonly, link: ed.querySelector(".ccity-wf-source")?.href, head: ed.querySelector(".ccity-wf-gh")?.hidden, tabs: [...ed.querySelectorAll("[role=tab]")].map(t => t.dataset.tab),
+          inventory: !!ed.querySelector("[data-inv]"), blocks: panel().querySelectorAll(".ccity-wf-grid [data-block]").length };
+        const block = panel().querySelector(".ccity-wf-grid [data-block]");
+        click(block); out.holding = ed.classList.contains("ccity-wf-holding"); click(block, true);
+        click(panel().querySelector('[data-act="run"]'));
+        click(ed.querySelector('[data-tab="settings"]'));
+        out.locked = [...panel().querySelectorAll("input,select,textarea")].every(i => i.readOnly || i.disabled);
+        out.status = ed.querySelector(".ccity-wf-status").textContent;
+        ed.querySelector('[data-act="close"]').click();
+        out.unchanged = JSON.stringify(v.model.byId.get(id).workflow) === before;
+        return out;
+      };
+      const out = { agent: v.editWorkflow("agent-1") && look("agent-1", "agent"), run: v.editActions("run-2") && look("run-2", "run"),
+        legend: v.el.querySelector(".ccity-legend")?.textContent.includes("click to view its workflow"), errors: [...window.errors] };
+      v.destroy(); box.remove();
+      return out;
+    })()`);
+    for (const [table, gh, tabs] of [["agent", 1, ["craft", "engine", "network", "permissions", "settings", "md"]], ["run", 2, readOnly.run.tabs]]) {
+      const t = readOnly[table];
+      assert.equal(t.readonly, "true", `${table} table is read only`);
+      assert.equal(t.link, `https://github.com/octo/live/actions/runs/${gh}`, `${table} table links to GitHub`);
+      assert.equal(t.head, true, `${table} table links GitHub once, from its read-only note`);
+      assert.deepEqual(t.tabs, tabs);
+      assert.ok(!t.tabs.includes("recipes") && !t.tabs.includes("search"), `${table} table hides recipes and search`);
+      assert.equal(t.inventory, false, `${table} table has no inventory`);
+      assert.ok(t.blocks > 0, `${table} table shows its blocks`);
+      assert.equal(t.holding, false, `${table} blocks cannot be picked up`);
+      assert.equal(t.locked, true, `${table} settings are locked`);
+      assert.equal(t.unchanged, true, `${table} workflow is unchanged`);
+    }
+    assert.doesNotMatch(readOnly.run.status, /dispatch/i);
+    assert.equal(readOnly.legend, true, "the legend says clicking views the workflow");
+    assert.deepEqual(readOnly.errors, []);
+
+    // For real with --city-write: the crafting table edits the real workflow file, keeps what blocks cannot encode,
+    // and Propose sends the changed file to GitHub after the "It's for real!" confirmation.
+    const liveData = JSON.stringify(toCityData({ repo: { nameWithOwner: "octo/city", url: "https://github.com/octo/city", defaultBranchRef: { name: "main" } }, login: "octocat", issues: [],
+      pulls: [{ number: 4, title: "Edit", state: "OPEN", isDraft: false, author: { login: "octocat" }, url: "https://github.com/octo/city/pull/4", headRefName: "city/triage", statusCheckRollup: [] }],
+      runs: [], workflows: [{ id: 11, name: "Triage", path: ".github/workflows/triage.lock.yml", state: "active" }], labels: [] }).data);
+    const proposed = await evaluate(`(async () => {
+      const tick = () => new Promise(r => setTimeout(r, 0)), acts = [];
+      const client = { mode: "write", repo: "octo/city", url: "https://github.com/octo/city", data: ${liveData}, labels: [], version: 1, updated: "", error: "", room: false, confirmed: false,
+        on: () => () => {}, start() {}, stop() {}, refresh: async () => client, confirm() { client.confirmed = true; },
+        source: async id => ({ id, kind: "agent", path: ".github/workflows/triage.md", sha: "b".repeat(40), head: "c".repeat(40), branch: "main",
+          content: "---\\non: issues\\ntools:\\n  serena: [go]\\nsafe-outputs:\\n  add-labels:\\n---\\n\\n# Triage\\n" }),
+        act: async a => { acts.push(a); return { id: "pull-4", url: "https://github.com/octo/city/pull/4", changed: true, compiled: ".github/workflows/triage.lock.yml" }; } };
+      const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:900px;height:700px"; document.body.append(box);
+      const v = CracktroCity.view(box, null, { live: client, sound: false, motion: false });
+      const out = { opened: v.editWorkflow("agent-11") };
+      await tick(); await tick();
+      const ed = box.querySelector('.ccity-wf[data-table="agent"]'), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
+      const click = (t, shiftKey = false) => t.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey, detail: 1 }));
+      const save = ed.querySelector('[data-act="save"]');
+      Object.assign(out, { visible: !ed.hidden, tabs: [...ed.querySelectorAll("[data-tab]")].map(t => t.dataset.tab), clean: save.disabled });
+      click(panel().querySelector('[data-inv="do:github"]'), true);
+      out.dirty = !save.disabled;
+      click(ed.querySelector('[data-tab="md"]'));
+      out.kept = panel().querySelector(".ccity-wf-kept").textContent;
+      out.file = panel().querySelector(".ccity-wf-md").textContent;
+      click(save);
+      await tick();
+      const real = box.querySelector(".ccity-real");
+      out.asked = !real.hidden && real.textContent.includes("open a pull request that changes .github/workflows/triage.md");
+      real.querySelector(".ccity-real-yes").click();
+      await tick(); await tick();
+      out.act = acts.map(a => [a.type, a.id, a.sha === "b".repeat(40), a.head === "c".repeat(40), a.content]);
+      out.status = ed.querySelector(".ccity-wf-status").textContent;
+      out.after = save.disabled;
+      v.destroy(); box.remove();
+      return out;
+    })()`);
+    const editedFile = "---\non: issues\ntools:\n  serena: [go]\n  github:\nsafe-outputs:\n  add-labels:\n---\n\n# Triage\n";
+    assert.deepEqual(proposed, { opened: true, visible: true, tabs: ["craft", "engine", "network", "permissions", "settings", "search", "md"], clean: true, dirty: true,
+      kept: "Kept as written, not as blocks: tools: serena", file: editedFile, asked: true, act: [["workflow.edit", "agent-11", true, true, editedFile]],
+      status: "Opened #4 with your changes to .github/workflows/triage.md and its compiled triage.lock.yml.", after: true });
+
+    // Building on empty lots (the demo has no host, so no GitHub link): with a run selected, hovering a free issues lot
+    // highlights it, clicking it opens the build menu, Issue opens the permit about the run, and filing stakes the plot on that lot.
+    await evaluate(`demoViewer.select(demoViewer.model.entities.find(e => e.kind === "run").id)`);
+    const spot = kind => evaluate(`(() => {
+      const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
+      for (let y = 20; y < canvas.clientHeight - 20; y += 7) for (let x = 20; x < canvas.clientWidth - 20; x += 7) {
+        const lot = demoViewer.lotAt(x, y), at = { x: r.x + x * scale, y: r.y + y * scale };
+        if (lot && lot.district === ${JSON.stringify(kind)} && !demoViewer.pick(x, y) && document.elementFromPoint(at.x, at.y) === canvas) return { at, lot };
+      }
+      return null;
+    })()`);
+    const free = await spot("issue");
+    assert.ok(free, "a free lot in the issues district is on screen");
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...free.at });
+    assert.equal(await evaluate(`demoViewer.el.querySelector("canvas.ccity-gl").classList.contains("ccity-lot")`), true, "an empty lot highlights on hover");
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...free.at, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...free.at, button: "left", clickCount: 1 });
+    const issued = await evaluate(`(() => {
+      const el = demoViewer.el, menu = el.querySelector(".ccity-build"), run = demoViewer.model.entities.find(e => e.kind === "run");
+      const items = [...menu.querySelectorAll("[role=menuitem]")];
+      const out = { bar: [...el.querySelectorAll(".ccity-bar button")].some(b => /^\\+ (Issue|Workflow)$/.test(b.textContent)), menu: !menu.hidden,
+        items: items.map(b => b.dataset.kind), focused: document.activeElement === items[0], about: items[0].textContent.includes(run.label) };
+      items[0].click();
+      const permit = el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name");
+      Object.assign(out, { menuClosed: menu.hidden, open: !permit.hidden && demoViewer.filingIssue(), prefilled: title.value.includes(run.label),
+        github: permit.querySelector(".ccity-is-gh").hidden });
+      title.value = "Make the build green"; title.dispatchEvent(new Event("input"));
+      [...permit.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === "Ducky").click();
+      permit.querySelector(".ccity-is-file").click();
+      const issue = demoViewer.model.entities.find(e => e.kind === "issue" && e.label === "Make the build green"), lot = demoViewer.layout.lots.get(issue?.id);
+      Object.assign(out, { closed: permit.hidden, assignee: issue?.assignee, flow: demoViewer.model.flows.some(f => f.from === issue?.id && f.to === run.id),
+        placed: lot && [lot.bx, lot.bz, lot.slot].join() === ${JSON.stringify([free.lot.bx, free.lot.bz, free.lot.slot].join())},
+        listed: !!el.querySelector('.ccity-sr button[data-id="' + issue?.id + '"][aria-pressed="true"]') });
+      demoViewer.newIssue(); permit.querySelector(".ccity-is-file").click();
+      out.required = !permit.hidden && /title is required/i.test(permit.querySelector(".ccity-is-status").textContent);
+      demoViewer.closeIssue(); out.cancelled = permit.hidden;
+      return out;
+    })()`);
+    assert.deepEqual(issued, { bar: false, menu: true, items: ["issue", "agent"], focused: true, about: true, menuClosed: true, open: true, prefilled: true, github: true,
+      closed: true, assignee: "ducky", flow: true, placed: true, listed: true, required: true, cancelled: true });
+    // The keyboard: B opens the menu on the free lot nearest the view's centre, Escape closes it; an agentic workflows lot builds a factory there.
+    const workflowLot = await spot("agent");
+    const built = await evaluate(`(() => {
+      const el = demoViewer.el, menu = el.querySelector(".ccity-build"), canvas = el.querySelector("canvas.ccity-gl");
+      canvas.focus();
+      const key = k => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+      key("b"); const out = { keyed: !menu.hidden && menu.contains(document.activeElement) };
+      key("Escape"); out.escaped = menu.hidden && document.activeElement === canvas;
+      out.opened = demoViewer.buildMenu(${JSON.stringify(workflowLot?.lot ?? null)});
+      menu.querySelector('[data-kind="agent"]').click();
+      const id = demoViewer.editing(), lot = demoViewer.layout.lots.get(id);
+      out.factory = demoViewer.model.byId.get(id)?.kind === "agent";
+      out.placed = lot && [lot.bx, lot.bz, lot.slot].join() === ${JSON.stringify(workflowLot ? [workflowLot.lot.bx, workflowLot.lot.bz, workflowLot.lot.slot].join() : "")};
+      demoViewer.closeEditor();
+      return out;
+    })()`);
+    assert.ok(workflowLot, "a free lot in the agentic workflows district is on screen");
+    assert.deepEqual(built, { keyed: true, escaped: true, opened: true, factory: true, placed: true });
+    // Clicking a vital sign lists its buildings; choosing one selects it and centres the view on its lot.
+    const chipAt = await evaluate(`(() => { demoViewer.fit(); const r = demoViewer.el.querySelector('.ccity-stats [data-pick="issues"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...chipAt });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...chipAt, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...chipAt, button: "left", clickCount: 1 });
+    const picker = await evaluate(`(() => {
+      const el = demoViewer.el, menu = el.querySelector(".ccity-pick"), chip = el.querySelector('.ccity-stats [data-pick="issues"]');
+      const open = demoViewer.model.entities.filter(e => e.kind === "issue" && e.state === "open").map(e => e.id);
+      const items = [...menu.querySelectorAll("button[data-id]")], target = items[items.length - 1];
+      const out = { open: !menu.hidden && demoViewer.pickingVital() === "issues", expanded: chip.getAttribute("aria-expanded"), heading: menu.querySelector(".ccity-build-head").textContent,
+        items: items.map(b => b.dataset.id).join() === open.join(), focused: menu.contains(document.activeElement) };
+      const key = k => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+      key("Escape"); out.escaped = menu.hidden && document.activeElement === el.querySelector('.ccity-stats [data-pick="issues"]');
+      demoViewer.pickVital("issues"); menu.querySelector('button[data-id="' + target.dataset.id + '"]').click();
+      const lot = demoViewer.layout.lots.get(target.dataset.id), cam = demoViewer.camera();
+      Object.assign(out, { chosen: menu.hidden, selected: el.querySelector('.ccity-sr button[data-id="' + target.dataset.id + '"]').getAttribute("aria-pressed"),
+        centred: Math.hypot(cam.x - lot.x, cam.z - lot.z) < 1e-6, nothing: demoViewer.model.entities.some(e => e.kind === "run" && e.state === "failure") || !demoViewer.pickVital("failing") });
+      return out;
+    })()`);
+    assert.deepEqual(picker, { open: true, expanded: "true", heading: "Open issues", items: true, focused: true, escaped: true, chosen: true, selected: "true", centred: true, nothing: true });
+    // Clicking an issue's plot reopens the permit to edit it: prefilled, with a state, and saved in place.
+    const plot = await evaluate(`(() => {
+      const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
+      for (const e of demoViewer.model.entities.filter(e => e.kind === "issue" && e.state === "open")) {
+        const p = demoViewer.locate(e.id), at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
+        if (demoViewer.pick(p.x, p.y) === e.id && document.elementFromPoint(at.x, at.y) === canvas) return { at, id: e.id };
+      }
+      return null;
+    })()`);
+    assert.ok(plot, "an open issue's plot is on screen");
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...plot.at });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...plot.at, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...plot.at, button: "left", clickCount: 1 });
+    // The click also zooms in on the plot, landing it beside the permit it opened (not under it), and a glow marks it.
+    await new Promise(r => setTimeout(r, 600));
+    assert.deepEqual(await evaluate(`(() => {
+      const id = ${JSON.stringify(plot.id)}, canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
+      const p = demoViewer.locate(id), at = { x: r.x + p.x * scale, y: r.y + p.y * scale }, form = demoViewer.el.querySelector(".ccity-is").getBoundingClientRect();
+      const covered = at.x >= form.left && at.x <= form.right && at.y >= form.top && at.y <= form.bottom;
+      return { onScreen: at.x > r.left && at.x < r.right && at.y > r.top && at.y < r.bottom, covered, zoomed: demoViewer.camera().zoom >= 60, glowing: demoViewer.glowing() };
+    })()`), { onScreen: true, covered: false, zoomed: true, glowing: plot.id });
+    const edited = await evaluate(`(() => {
+      const permit = demoViewer.el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name"), id = ${JSON.stringify(plot.id)};
+      const issue = demoViewer.model.byId.get(id), chip = text => [...permit.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === text);
+      const out = { editing: demoViewer.editingIssue() === id, heading: permit.querySelector("h2").textContent, prefilled: title.value === issue.label,
+        open: chip("Open")?.getAttribute("aria-pressed"), save: permit.querySelector(".ccity-is-file").textContent };
+      title.value = "Renamed plot"; title.dispatchEvent(new Event("input"));
+      chip("Closed").click();
+      permit.querySelector(".ccity-is-file").click();
+      const now = demoViewer.model.byId.get(id);
+      Object.assign(out, { closed: permit.hidden, label: now.label, state: now.state });
+      out.api = demoViewer.editIssue(id) && demoViewer.editingIssue() === id && chip("Closed").getAttribute("aria-pressed") === "true";
+      demoViewer.closeIssue();
+      out.notRun = demoViewer.editIssue(demoViewer.model.entities.find(e => e.kind === "run").id);
+      return out;
+    })()`);
+    assert.deepEqual(edited, { editing: true, heading: "Edit issue", prefilled: true, open: "true", save: "Save issue", closed: true, label: "Renamed plot", state: "closed", api: true, notRun: false });
+    // A host that touches body classes on every focus change (as the deck's dock does, even for absent classes) must not
+    // retrigger the theme refresh, which re-renders the open picker and refocuses it: that loop froze the page.
+    const churn = await evaluate(`new Promise(done => {
+      let n = 0;
+      const touch = () => { if (n++ < 50) document.body.classList.remove("ccity-absent"); };
+      document.addEventListener("focusin", touch);
+      demoViewer.pickVital("pulls");
+      demoViewer.el.querySelector(".ccity-pick button[data-id]").focus();
+      setTimeout(() => { document.removeEventListener("focusin", touch); const open = demoViewer.pickingVital(); demoViewer.closeVital(); done({ open, settled: n < 5 }); }, 300);
+    })`);
+    assert.deepEqual(churn, { open: "pulls", settled: true });
+
+    // The repo picker: start empty (saved in IndexedDB as the player files an issue), switch, resume the saved city,
+    // open a public repository anonymously (a stubbed api.github.com) read only, and report one that is missing.
+    const picked = await evaluate(`(async () => {
+      const EMPTY = "synthetic/picker-test", DB = "cracktro-city:picker-test", gone = name => new Promise(r => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = r; });
+      await gone(DB);
+      const until = async f => { for (let i = 0; i < 300; i++) { const v = f(); if (v) return v; await new Promise(r => setTimeout(r, 20)); } throw new Error("timed out"); };
+      const requests = [];
+      const fetch = async (url, init) => {
+        requests.push({ url, credentials: init.credentials, token: "Authorization" in init.headers });
+        const path = url.replace("https://api.github.com/repos/", "").split("?")[0];
+        const body = { "octo/pub": { full_name: "octo/pub", html_url: "https://github.com/octo/pub", default_branch: "main" },
+          "octo/pub/issues": [{ number: 1, title: "Public bug", state: "open", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", labels: [], assignees: [] }],
+          "octo/pub/pulls": [], "octo/pub/actions/workflows": { workflows: [] }, "octo/pub/actions/runs": { workflow_runs: [] } }[path];
+        return body ? { ok: true, status: 200, headers: { get: () => null }, json: async () => body } : { ok: false, status: 404, headers: { get: () => null }, json: async () => ({ message: "Not Found" }) };
+      };
+      const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;width:900px;height:600px;z-index:99"; document.body.append(box);
+      const s = CracktroCity.slide({ id: "picker", embed: true, picker: { empty: EMPTY, repos: ["octo/pub"], database: DB, fetch } });
+      box.append(s.el); s.enter();
+      const out = { shown: !!s.el.querySelector(".ccity-picker"), focused: document.activeElement?.dataset.pick, viewer: !!s.viewer };
+      s.el.querySelector('[data-pick="empty"]').click();
+      await until(() => s.viewer);
+      out.empty = { name: s.viewer.model.name, buildings: s.viewer.model.entities.filter(e => e.kind !== "hall").length, repo: s.repo?.kind };
+      s.viewer.newIssue();
+      const permit = s.viewer.el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name");
+      title.value = "Saved plot"; title.dispatchEvent(new Event("input")); permit.querySelector(".ccity-is-file").click();
+      await s.save();
+      s.el.querySelector(".ccity-switch").click();
+      out.back = !!s.el.querySelector(".ccity-picker") && !s.viewer && !s.repo;
+      (await until(() => s.el.querySelector('[data-saved="' + EMPTY + '"]'))).click();
+      await until(() => s.viewer);
+      out.resumed = s.viewer.model.entities.filter(e => e.kind === "issue").map(e => e.label);
+      s.el.querySelector(".ccity-switch").click();
+      s.el.querySelector('[data-repo="octo/pub"]').click();
+      await until(() => s.viewer);
+      out.public = { name: s.viewer.model.name, issues: s.viewer.model.entities.filter(e => e.kind === "issue").map(e => e.label), mode: s.live.mode,
+        chip: s.viewer.el.querySelector(".ccity-live").textContent.replace(/ \u00B7 [^\u00B7]*$/, ""), anonymous: requests.every(r => r.credentials === "omit" && !r.token) };
+      out.readOnly = await s.live.act({ type: "merge" }).then(() => "wrote", e => /read only/.test(e.message));
+      s.el.querySelector(".ccity-switch").click();
+      const input = s.el.querySelector(".ccity-pick-gh input"); input.value = "octo/missing";
+      s.el.querySelector(".ccity-pick-gh form").requestSubmit();
+      out.missing = (await until(() => { const e = s.el.querySelector(".ccity-pick-error"); return e && !e.hidden && e.textContent; })).replace(/:.*/, "");
+      input.value = "not a repo"; s.el.querySelector(".ccity-pick-gh form").requestSubmit();
+      out.invalid = s.el.querySelector(".ccity-pick-error").textContent.includes("owner/name");
+      s.destroy(); box.remove();
+      out.db = { saved: await CracktroCity.listSaved({ database: DB }), names: (await indexedDB.databases()).map(d => d.name).filter(n => n.includes("pub") || n.includes("picker-test")),
+        deployment: CracktroCity.dbName() };
+      await gone(DB);
+      return out;
+    })()`);
+    assert.deepEqual(picked, { shown: true, focused: "empty", viewer: false, empty: { name: "synthetic/picker-test", buildings: 0, repo: "synthetic" },
+      back: true, resumed: ["Saved plot"], public: { name: "octo/pub", issues: ["Public bug"], mode: "read", chip: "\u25CF Live \u00B7 public \u00B7 read only", anonymous: true },
+      readOnly: true, missing: "Could not open octo/missing", invalid: true,
+      db: { saved: ["octo/pub", "synthetic/picker-test"], names: ["cracktro-city:picker-test"], deployment: "cracktro-city:/" } });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

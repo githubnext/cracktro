@@ -12,6 +12,50 @@
   // index.html's inline loader scripts (scaffold.mjs loaderBody, loaderAuto) apply the same rule.
   const STORE_SCOPE = /^\/([^/]+)\//.exec(globalThis.location?.pathname ?? "")?.[1];
   const storeKey = (/** @type {string} */ name) => (STORE_SCOPE ? `${name}@/${STORE_SCOPE}/` : name);
+  // Learner evidence is deliberately independent of presentation locks and tour progress.
+  function createLearning(/** @type {{ id: string, learning?: CracktroDeck.Learning }[]} */ slides, /** @type {Storage | null} */ storage, /** @type {string} */ key) {
+    const byId = new Map(slides.map(slide => [slide.id, slide.learning]));
+    const competencies = new Set(slides.flatMap(slide => [...(slide.learning?.teaches || []), ...(slide.learning?.assesses || [])]));
+    const enabled = slides.some(slide => slide.learning);
+    /** @type {CracktroDeck.LearnerState} */
+    let saved = { visited: [], completed: [], competencies: [] };
+    try {
+      const data = JSON.parse(storage?.getItem(key) || "null");
+      if (data && typeof data === "object") {
+        const valid = (value, accepts) => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === "string" && accepts(id)))] : [];
+        saved = {
+          visited: valid(data.visited, id => byId.has(id)),
+          completed: valid(data.completed, id => !!byId.get(id)?.completion),
+          competencies: valid(data.competencies, id => competencies.has(id)),
+        };
+      }
+    } catch {}
+    const save = () => { try { storage?.setItem(key, JSON.stringify(saved)); } catch {} };
+    const add = (list, id) => { if (!list.includes(id)) { list.push(id); save(); } };
+    return {
+      visit: id => { if (enabled && byId.has(id)) add(saved.visited, id); },
+      state: () => ({ visited: [...saved.visited], completed: [...saved.completed], competencies: [...saved.competencies] }),
+      complete: (id, outcome) => {
+        const activity = byId.get(id);
+        if (!activity?.completion || activity.completion !== outcome) throw new Error(`CracktroDeck: invalid completion outcome for #${id}`);
+        add(saved.completed, id);
+      },
+      demonstrate: competency => {
+        if (!competencies.has(competency)) throw new Error(`CracktroDeck: unknown competency "${competency}"`);
+        add(saved.competencies, competency);
+      },
+      activities: competency => {
+        if (competency !== undefined && !competencies.has(competency)) throw new Error(`CracktroDeck: unknown competency "${competency}"`);
+        return slides.filter(slide => slide.learning && (competency === undefined || slide.learning.teaches?.includes(competency) || slide.learning.assesses?.includes(competency)))
+          .map(slide => {
+            const missing = (slide.learning?.requires || []).filter(id => !saved.competencies.includes(id));
+            const learning = { ...slide.learning };
+            for (const key of ["teaches", "assesses", "requires"]) if (learning[key]) learning[key] = [...learning[key]];
+            return { id: slide.id, learning, missing, ready: !missing.length };
+          });
+      },
+    };
+  }
   // ---------- diagnostics ----------
   // Namespaced logging through debug.js (window.CracktroDebug, beside runtime.js). Without ?debug=, localStorage
   // "debug" or window.DEBUG every logger is one shared no-op; with one, debug.js loads and the messages logged
@@ -121,8 +165,8 @@
     el.append(...children);
     return el;
   };
-  // Fuzzy matching shared by the slide search and the graph viewer's node search (CracktroDeck.fuzzy). Both functions
-  // are self-contained (no outer references) so CracktroGraph can stringify them into its search worker.
+  // Fuzzy matching for the slide search (CracktroDeck.fuzzy). engine/graph.js keeps an identical copy for its node
+  // search worker (graph.test.mjs checks they match); change both together.
   // fuzzyBounds: tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
   // The window is at most one and a half times the term, so scattered letters never match.
   function fuzzyBounds(text, term) {
@@ -5075,6 +5119,10 @@
         s.id = id;
       }
     }
+    let learningStorage = null;
+    try { learningStorage = localStorage; } catch {}
+    const learningMetadata = config.captions?.reading || window.CracktroReading || {};
+    const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: learningMetadata[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);
     // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
     // node that represents its source, so the proof opens in context.
     {
@@ -6067,10 +6115,20 @@
       p?.catch?.(() => {});
     }
 
+    // Turns the deck's sound on or off (the sound button, M, a launch link, controller.sound) and announces a change as
+    // the window event cracktro:sound, so slides with audio of their own (a repository city) follow it. Returns whether
+    // it is on: never in an embed, the presenter window or a deck without sound.
+    function setSound(on) {
+      if (config.sound && !!on === !!sfx.muted) {
+        sfx.toggle();
+        paintSound();
+        if (sfx !== SILENT) dispatchEvent(new CustomEvent("cracktro:sound", { detail: { on: !sfx.muted } }));
+      }
+      return sfx !== SILENT && !sfx.muted;
+    }
     function toggleSound() {
       if (!config.sound) return;
-      sfx.toggle();
-      paintSound();
+      setSound(sfx.muted);
       snd.classList.add("flash");
       setTimeout(() => snd.classList.remove("flash"), 400);
     }
@@ -6509,6 +6567,7 @@
       if (cur === n) trackSlideProgress(n);
     }
     function trackSlideProgress(n) {
+      if (!EMBED && !PRESENTER && !pdfBusy && !capBusy && !vidRun && !rebuilding && !locks.has(slides[n])) learner.visit(slides[n].id);
       if (!locks.size || EMBED || PRESENTER || pdfBusy || capBusy || vidRun || rebuilding) return;
       const name = view?.tour;
       const slide = slides[n], rule = locks.get(slide);
@@ -9942,10 +10001,7 @@
     /** @type {{ kiosk?: boolean, sound?: boolean, cc?: boolean, voice?: boolean } | null} */
     let lobby = null;
     const applySound = on => {
-      if (config.sound && on != null && !!sfx.muted === on) {
-        sfx.toggle();
-        paintSound();
-      }
+      if (on != null) setSound(on);
     };
     function launch(o) {
       if (o.cc != null) capPref = o.cc;
@@ -10822,6 +10878,7 @@
     const controller = {
       slides,
       rows,
+      learning: learner,
       list: () =>
         slides.map((s, i) => ({
           index: i,
@@ -10858,6 +10915,8 @@
       kiosk: on => setKiosk(on ?? !kiosk),
       captions: on => setCap((capPref = on ?? !capOn)),
       voice: on => setVoice((voicePref = (on ?? !voiceOn) && VOICE)),
+      sound: on => setSound(on ?? sfx.muted),
+      soundState: () => ({ available: sfx !== SILENT, on: sfx !== SILENT && !sfx.muted }),
       motion: on => setMotion(on ?? motionOff),
       motionState: () => ({
         reduced: reducedMotion(),

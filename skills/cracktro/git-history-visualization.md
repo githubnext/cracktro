@@ -18,6 +18,7 @@ Rules:
 | Which modules change together? | **Co-change matrix**: intersect step 2 commit lists per module pair; set min shared count; state denominator for any share | step 2 output | logical coupling, [Gall, Hajek & Jazayeri 1998](https://ieeexplore.ieee.org/abstract/document/738508); [Code Maat](https://github.com/adamtornhill/code-maat#coupling) | bulk commits fake ties; not a dependency |
 | How much old code survives? | **Line-age cohorts**: bucket lines by attributed `committer-time`, stacked counts, same cohorts each snapshot | `git blame --line-porcelain <ref> -- <file>` | cohort plots, [git-of-theseus](https://github.com/erikbern/git-of-theseus) (Erik Bernhardsson) | edits/moves reset attribution; not feature birth date |
 | What did activity look like over time? | **File-activity playback**: replay A/M/D on fixed directory tree; label milestone; pause; keep static history | `git diff --name-status --no-renames -z <sha>^1 <sha>` | event model, [Gource](https://github.com/acaudwell/Gource) (Andrew Caudwell), [custom log format](https://github.com/acaudwell/Gource/wiki/Custom-Log-Format) | activity, not structure; borrow model, not renderer |
+| How did issues and pull requests flow, as a city? | **City history replay**: `city/history.mjs` mines merges and closing keywords (or gh issues and PRs) into a playlist; slide replays it ([city.md](city.md#history-playlists)) | `git log --first-parent`, or `gh pr list` / `gh issue list` | event model, [Gource](https://github.com/acaudwell/Gource) | lifecycle, not code; no logins |
 
 ## 1. Define the cell
 

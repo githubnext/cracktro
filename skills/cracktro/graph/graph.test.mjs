@@ -32,7 +32,8 @@ test("engine/graph.js never loads code from the network and never runs MSAGL on 
   assert.doesNotMatch(src, /https?:\/\/(?!www\.w3\.org)/, "no remote URLs");
   assert.doesNotMatch(src, /\.innerHTML\s*=|outerHTML/);
   assert.doesNotMatch(src, /createElement\((?!"canvas"\)\?\.getContext)/, "UI DOM is built with CracktroDeck.h / .s (only an offscreen measuring canvas is created directly)");
-  assert.match(src, /new root\.Worker\(url, \{ name: "cracktro-graph" \}\)/);
+  assert.match(src, /new root\.Worker\(workerUrl\(\), \{ name: LAYOUT_WORKER \}\)/);
+  assert.doesNotMatch(src, /\bBlob\b|createObjectURL|new Function|\beval\(|data:text\/javascript/, "workers are graph.js itself, never inline source");
 });
 
 test("normalize accepts edge lists, merges duplicates and reports dangling input without throwing", () => {
@@ -293,11 +294,13 @@ test("geometry helpers flatten paths, build arrowheads, fit cameras and hit-test
   assert.equal(idx.pick(50, 0), -1);
 });
 
-test("node search ranks labels with the slide search's fuzzy matcher, and its worker source runs standalone", async () => {
-  // The worker evaluates fuzzy.bounds, fuzzy.score and searchRank from their source alone, so load them the same way.
-  const runtime = read(new URL("../engine/runtime.js", import.meta.url));
-  const fuzzy = new Function(`${runtime.slice(runtime.indexOf("  function fuzzyBounds("), runtime.indexOf("  const h = (tag,"))} return { bounds: fuzzyBounds, score: fuzzyScore };`)();
-  const rank = new Function("return " + String(Graph.searchRank))();
+test("node search ranks labels with the slide search's fuzzy matcher", async () => {
+  // graph.js keeps its own copy of runtime.js's fuzzy matcher for the search worker; the two must stay identical.
+  const runtime = read(new URL("../engine/runtime.js", import.meta.url)), graph = read(new URL("../engine/graph.js", import.meta.url));
+  const fuzzySource = (/** @type {string} */ src) => src.slice(src.indexOf("  function fuzzyBounds("), src.indexOf("\n  }\n", src.indexOf("  function fuzzyScore(")));
+  assert.equal(fuzzySource(graph), fuzzySource(runtime), "engine/graph.js fuzzyBounds / fuzzyScore match engine/runtime.js");
+  const fuzzy = { bounds: Graph.fuzzyBounds, score: Graph.fuzzyScore };
+  const rank = Graph.searchRank;
   const labels = ["Graph renderer", "graph", "Paragraph", "Copilot agent", "GitHub Actions", "gh-aw compiler", "agentic workflows"];
   const fields = labels.map((l, i) => [l.toLowerCase(), `n${i}`]);
   const q = (/** @type {string} */ s, limit = 8) => rank(fields, s, limit, fuzzy.bounds, fuzzy.score);
@@ -312,7 +315,7 @@ test("node search ranks labels with the slide search's fuzzy matcher, and its wo
   assert.ok(q("a", 2).count > 2);
   assert.deepEqual(q("  "), { count: 0, hits: [] });
   // Without Workers (Node) nodeSearch ranks on the page with the same function.
-  const ns = Graph.nodeSearch(labels.map((label, i) => ({ id: `n${i}`, label })), fuzzy);
+  const ns = Graph.nodeSearch(labels.map((label, i) => ({ id: `n${i}`, label })));
   assert.deepEqual((await ns.query("copilot")).hits.map((/** @type {any} */ h) => h.i), [3]);
   ns.destroy();
   const big = Array.from({ length: 50000 }, (_, i) => [`node ${i} ${labels[i % labels.length].toLowerCase()}`, null]), t0 = performance.now();
@@ -320,11 +323,31 @@ test("node search ranks labels with the slide search's fuzzy matcher, and its wo
   assert.ok(performance.now() - t0 < 1500, "50,000 labels rank well within a second");
 });
 
-test("the worker bootstrap imports only the vendored MSAGL and graph.js", () => {
-  const src = Graph.workerSource("http://h/engine/msagl.js", "http://h/engine/graph.js");
-  assert.match(src, /^try\{importScripts\("http:\/\/h\/engine\/msagl\.js","http:\/\/h\/engine\/graph\.js"\);/);
-  assert.match(src, /self\.CracktroGraph\.layoutSync\(self\.msagl/);
-  assert.match(src, /d\.op==="tour"\?self\.CracktroGraph\.tourSync\(self\.msagl/, "tours compile in the same worker, with MSAGL");
+test("graph.js workers import only the vendored MSAGL beside graph.js, and the name picks the role", () => {
+  const scope = (/** @type {string} */ name, /** @type {any} */ importScripts) => {
+    /** @type {any} */
+    const s = { name, location: { href: "http://h/engine/graph.js" }, posted: [], imported: [], onmessage: null };
+    s.importScripts = (/** @type {string} */ url) => { s.imported.push(url); importScripts?.(s); };
+    s.postMessage = (/** @type {any} */ m) => s.posted.push(m);
+    return s;
+  };
+  const lay = scope("cracktro-graph", (/** @type {any} */ s) => { s.msagl = msagl(); });
+  Graph.workerMain(lay);
+  assert.deepEqual(lay.imported, ["http://h/engine/msagl.js"]);
+  lay.onmessage({ data: { g: Graph.normalize({ edges: [["a", "b"]] }), o: {} } });
+  assert.equal(lay.posted[0].ok.format, Graph.FORMAT, "the layout worker lays out with MSAGL");
+  const broken = scope("cracktro-graph", () => { throw new Error("404"); });
+  Graph.workerMain(broken);
+  assert.deepEqual(broken.posted, [{ boot: "404" }]);
+  const search = scope("cracktro-graph-search");
+  Graph.workerMain(search);
+  search.onmessage({ data: { fields: [["copilot agent", null], ["graph", null]] } });
+  search.onmessage({ data: { seq: 1, q: "graph", limit: 8 } });
+  assert.deepEqual(search.posted[0].r.hits.map((/** @type {any} */ h) => h.i), [1]);
+  assert.deepEqual(search.imported, [], "the search worker loads nothing");
+  const other = scope("cracktro-sim:queue");
+  Graph.workerMain(other);
+  assert.equal(other.onmessage, null, "other workers that load graph.js get no role");
 });
 
 // A short chain a-b-c-d beside a long detour a-x1-x2-x3-x4-d, so the shortest drawn path is unambiguous; d is the hub.

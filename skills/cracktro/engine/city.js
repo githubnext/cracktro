@@ -1,6 +1,6 @@
 /* Cracktro repository city: an isometric WebGL "sim city" of one repository's live state, driven by a small game
- * engine. Issues are houses, pull requests are towers, Actions runs are factories, agentic workflows are labs and the
- * default branch is the town hall. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
+ * engine. Issues are zoned plots, pull requests are distinctive stackable constructions, Actions runs are factories and
+ * agentic workflows are agent factories. People (the Mona and Ducky mascots) are scriptable NPCs that walk the roads, and
  * the flows of a human/agent process glide along the streets as packets. Pure data and simulation functions
  * (normalize, layout, route, defineMap, defineGame, createWorld) run in Node; view() and slide() need
  * engine/runtime.js and a browser with WebGL. No libraries, no network.
@@ -30,6 +30,478 @@ function load(id) {
   return module.exports;
 }
 
+defs["./actions-table.js"] = function (module, exports, require) {
+// The Actions crafting table: the crafting table profile (see editor.js) for an Actions run's GitHub Actions workflow.
+// The Jobs grid crafts jobs:, the Steps and Needs grids craft the chosen job's steps: and needs:, the Triggers grid
+// crafts on:, the Runner slot fuels runs-on: and the Permissions grid fills permissions:. The Settings anvil names
+// timeout-minutes, concurrency and the schedule's cron, the Recipe book fills every station at once, Search finds any
+// block and YAML shows the exported workflow file. The result slot dispatches the run (workflow_dispatch).
+"use strict";
+
+const { ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS, JOB_STEPS, STEP_YAML, toYaml } = require("./actions.js");
+
+// Each block prefix is [YAML key, description, blocks, octicon].
+const GROUPS = {
+  job: ["jobs", "jobs of the workflow", ACTION_JOBS, "stack"],
+  step: ["steps", "the job's steps", ACTION_STEPS, "terminal"],
+  need: ["needs", "jobs that must pass first", ACTION_JOBS, "git-merge"],
+  on: ["on", "events that start a run", ACTION_TRIGGERS, "zap"],
+  runner: ["runs-on", "the machine every job runs on", RUNNERS, "cpu"],
+  perm: ["permissions", "GITHUB_TOKEN scopes", ACTION_PERMISSIONS, "lock"],
+};
+const keys = (prefix, ids) => ids.map(id => `${prefix}:${id}`);
+const ids = (prefix, list) => list.filter(k => k.startsWith(`${prefix}:`)).map(k => k.slice(prefix.length + 1));
+const jobOf = (spec, job) => spec.jobs.find(j => j.id === job) || spec.jobs[0];
+const withJob = (spec, job, patch) => ({ jobs: spec.jobs.map(j => (j.id === job ? { ...j, ...patch } : j)) });
+const STATIONS = [
+  { id: "jobs", title: "Jobs", icon: "stack", size: 9, cols: 3, groups: ["job"], one: [], need: ["job"],
+    read: spec => keys("job", spec.jobs.map(j => j.id)),
+    write(list, spec) {
+      const kept = ids("job", list);
+      return { jobs: kept.map(id => {
+        const old = spec.jobs.find(j => j.id === id);
+        return old ? { ...old, needs: old.needs.filter(n => kept.includes(n)) } : { id, needs: [], steps: JOB_STEPS[id] };
+      }) };
+    } },
+  { id: "steps", title: "Steps", icon: "terminal", size: 12, cols: 4, groups: ["step"], one: [], need: ["step"], perJob: true,
+    read: (spec, job) => keys("step", jobOf(spec, job).steps), write: (list, spec, job) => withJob(spec, job, { steps: ids("step", list) }) },
+  { id: "needs", title: "Needs", icon: "git-merge", size: 8, cols: 4, groups: ["need"], one: [], perJob: true, empty: "Add another job on the Jobs tab first",
+    available: (key, spec, job) => key.slice(5) !== job && spec.jobs.some(j => j.id === key.slice(5)),
+    read: (spec, job) => keys("need", jobOf(spec, job).needs), write: (list, spec, job) => withJob(spec, job, { needs: ids("need", list) }) },
+  { id: "triggers", title: "Triggers", tab: "on", icon: "zap", size: 9, cols: 3, groups: ["on"], one: [], need: ["on"],
+    read: spec => keys("on", spec.on), write: list => ({ on: ids("on", list) }) },
+  { id: "runner", title: "Runner", icon: "cpu", size: 1, cols: 1, groups: ["runner"], one: ["runner"], need: ["runner"],
+    read: spec => [`runner:${spec.runsOn}`], write: (list, spec) => ({ runsOn: ids("runner", list)[0] || spec.runsOn }) },
+  { id: "permissions", title: "Permissions", tab: "Perms", icon: "lock", size: 9, cols: 3, groups: ["perm"], one: [],
+    read: spec => keys("perm", spec.permissions), write: list => ({ permissions: ids("perm", list) }) },
+  { id: "settings", title: "Settings", icon: "gear" },
+  { id: "recipes", title: "Recipe book", tab: "Recipes", icon: "book" },
+  { id: "search", title: "Search", icon: "search" },
+  { id: "yaml", title: "YAML", icon: "file-code", export: true },
+];
+// Whole GitHub Actions workflows that fill every station at once.
+const RECIPES = [
+  ["Node CI", "check-circle", "ok", { on: ["push", "pull_request", "workflow_dispatch"], jobs: [{ id: "lint" }, { id: "build" }, { id: "test", needs: ["build"] }], permissions: ["contents:read"] }],
+  ["Release", "rocket", "done", { on: ["release", "workflow_dispatch"], jobs: [{ id: "build", steps: ["checkout", "setup-node", "install", "build", "upload-artifact"] }, { id: "release", needs: ["build"] }],
+    permissions: ["contents:write"] }],
+  ["Pages deploy", "globe", "open", { on: ["push", "workflow_dispatch"], jobs: [{ id: "docs" }, { id: "deploy", needs: ["docs"] }], permissions: ["contents:read", "pages:write", "id-token:write"],
+    concurrency: "pages", cancelInProgress: false }],
+  ["CodeQL", "shield", "fail", { on: ["push", "pull_request", "schedule", "workflow_dispatch"], jobs: [{ id: "security" }], permissions: ["contents:read", "actions:read", "security-events:write"], cron: "0 6 * * 1" }],
+  ["Nightly e2e", "browser", "info", { on: ["schedule", "workflow_dispatch"], jobs: [{ id: "build" }, { id: "e2e", needs: ["build"] }], permissions: ["contents:read"], cron: "0 3 * * *", timeoutMinutes: 30 }],
+  ["Container", "container", "info", { on: ["push", "workflow_dispatch"], jobs: [{ id: "test" }, { id: "package", needs: ["test"] }], permissions: ["contents:read", "packages:write"],
+    concurrency: "container-${{ github.ref }}", cancelInProgress: true }],
+];
+const RESET = { runsOn: "ubuntu-latest", permissions: [], timeoutMinutes: null, concurrency: "", cancelInProgress: false, cron: "" };
+const TONES = { success: "ok", failure: "fail", running: "run", queued: "idle", cancelled: "idle" };
+
+function yaml(key) {
+  const [prefix, id] = key.split(/:(.*)/s);
+  if (prefix === "step") return STEP_YAML[id].uses ? `uses: ${STEP_YAML[id].uses}` : `run: ${STEP_YAML[id].run}`;
+  if (prefix === "perm") return `permissions: ${id.replace(":", ": ")}`;
+  return `${GROUPS[prefix][0]}: ${id}`;
+}
+const dispatchable = spec => spec.on.includes("workflow_dispatch");
+const jobsLine = s => s.jobs.filter(j => j.state).map(j => `${j.id} ${j.state}`).join(" \u00B7 ");
+
+const ACTIONS = {
+  kind: "run", groups: GROUPS, stations: STATIONS, recipes: RECIPES, home: "jobs", yaml,
+  spec: e => e.workflow,
+  jobs: spec => spec.jobs.map(j => j.id),
+  set: (world, id, spec) => world.setActions(id, spec),
+  status: (world, id) => world.runStatus(id),
+  lore: (key, about, st) => `${about} \u00B7 ${st.title} tab`,
+  needNote: (key, prefix) => (prefix === "job" ? "Every workflow needs a job: pick another one from the inventory to swap it"
+    : prefix === "step" ? "Every job needs a step: pick another one from the inventory to swap it"
+    : prefix === "runner" ? "Every workflow runs on a runner: pick another one from the inventory to swap it"
+    : "Every workflow needs an on: trigger: pick another one from the inventory to swap it"),
+  meta: (run, keyed) => ["Actions run \u00B7 ", keyed(`runs-on: ${run.workflow.runsOn}`), ` \u00B7 ${run.state}`],
+  counts: (spec, s, job) => ({ jobs: spec.jobs.length, steps: jobOf(spec, job).steps.length, needs: jobOf(spec, job).needs.length, triggers: spec.on.length, runner: 1,
+    permissions: spec.permissions.length, settings: [spec.timeoutMinutes, spec.concurrency, spec.cron].filter(v => v != null && v !== "").length }),
+  sentence(st, spec, run, keyed, job) {
+    const j = jobOf(spec, job);
+    if (st.id === "steps") return [keyed(`${j.id}: steps: ${j.steps.join(", ")}`)];
+    if (st.id === "needs") return [keyed(`${j.id}: needs: [${j.needs.join(", ")}]`), j.needs.length ? "" : " \u00B7 starts right away"];
+    if (st.id === "triggers") return [keyed(`on: ${spec.on.join(", ")}`), dispatchable(spec) ? " \u00B7 dispatchable" : " \u00B7 add workflow_dispatch to dispatch it"];
+    if (st.id === "runner") return [keyed(`runs-on: ${spec.runsOn}`)];
+    if (st.id === "permissions") return [keyed(`permissions: ${spec.permissions.map(p => p.replace(":", ": ")).join(", ") || "none"}`)];
+    return spec.jobs.flatMap((x, i) => [...(i ? [" \u00B7 "] : []), keyed(x.needs.length ? `${x.id} \u2190 ${x.needs.join(", ")}` : x.id)]);
+  },
+  result: (run, s, line) => ({ oct: s.running || s.queued ? "sync" : "play", tint: TONES[run.state] || "idle", running: s.running || s.queued,
+    title: s.running || s.queued ? `Run ${run.state}` : s.dispatchable ? "Click to dispatch the run (workflow_dispatch)" : "Add the workflow_dispatch trigger to dispatch the run",
+    aria: `Crafted Actions workflow: ${line} ${s.running || s.queued ? `Run ${run.state}.` : s.dispatchable ? "Dispatch it now." : "Add workflow_dispatch to dispatch it."}` }),
+  dispatch(world, run) {
+    const ok = world.dispatchRun(run.id), s = world.runStatus(run.id);
+    return { ok, note: ok ? "Dispatched: the run is queued" : s.reason === "trigger" ? "Add the Manual dispatch (workflow_dispatch) trigger on the on tab to dispatch it" : "The run is already in progress" };
+  },
+  statusText(run, s, readOnly) {
+    const jobs = jobsLine(s);
+    if (s.queued) return "Queued: waiting for a runner";
+    if (s.running) return `Running${jobs ? ` \u00B7 ${jobs}` : ""}`;
+    const last = run.state === "success" ? "Last run succeeded" : run.state === "failure" ? `Last run failed${s.failed ? ` in ${s.failed}` : ""}` : run.state === "cancelled" ? "Last run was cancelled" : "Idle";
+    if (readOnly) return last;
+    return s.dispatchable ? `${last} \u00B7 click the result slot to dispatch` : `${last} \u00B7 add workflow_dispatch to dispatch it`;
+  },
+  recipe: {
+    hint: "Pick a recipe to fill every station at once.",
+    patch: spec => ({ ...RESET, ...spec }),
+    tag: spec => `on: ${spec.on.join(", ")}`,
+    ingredients: spec => keys("job", spec.jobs.map(j => j.id)),
+    aria: (name, spec) => `${name} recipe: on: ${spec.on.join(", ")}, jobs: ${spec.jobs.map(j => j.id).join(", ")}`,
+  },
+  exporter: { text: (run, branch) => toYaml(run, branch), copy: "Copy YAML", title: "Copy the GitHub Actions workflow YAML", what: "workflow YAML" },
+  searchPlaceholder: "Search blocks: job, step, need, trigger, runner, permission\u2026",
+  // The Settings anvil: the keys that are values rather than blocks.
+  panels({ h, octicon, field, settle, fail }) {
+    const timeout = h("input", { type: "number", min: "1", max: "360", step: "1", inputmode: "numeric", "data-key": "set:timeoutMinutes", "aria-label": "timeout-minutes: minutes before each job is cancelled" });
+    const group = h("input", { type: "text", "data-key": "set:concurrency", spellcheck: false, placeholder: "ci-${{ github.ref }}", "aria-label": "concurrency: group: runs in one group never overlap" });
+    const cancel = h("input", { type: "checkbox", "data-key": "set:cancelInProgress", "aria-label": "concurrency: cancel-in-progress: a new run cancels the group's run in progress" });
+    const cron = h("input", { type: "text", "data-key": "set:cron", spellcheck: false, placeholder: "0 6 * * *", "aria-label": "on: schedule: cron: when the schedule trigger fires" });
+    const settings = [
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("hourglass", "currentColor"), "Limits"),
+        h("div", { class: "ccity-wf-fields" }, field("timeout-minutes", timeout, "minutes before each job is cancelled, 1 to 360"))),
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("sync", "currentColor"), "concurrency:"),
+        h("div", { class: "ccity-wf-fields" }, field("group", group, "runs in one group never overlap"), field("cancel-in-progress", cancel, "a new run cancels the one in progress"))),
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("clock", "currentColor"), "on: schedule:"),
+        h("div", { class: "ccity-wf-fields" }, field("cron", cron, "five fields, used by the Schedule trigger"))),
+    ];
+    timeout.addEventListener("change", () => {
+      const value = timeout.value.trim() === "" ? null : Number(timeout.value);
+      if (value != null && !(Number.isInteger(value) && value >= 1 && value <= 360)) return fail("timeout-minutes must be a whole number from 1 to 360");
+      settle({ timeoutMinutes: value });
+    });
+    group.addEventListener("change", () => settle({ concurrency: group.value.trim() }));
+    cancel.addEventListener("change", () => settle({ cancelInProgress: cancel.checked }));
+    cron.addEventListener("change", () => settle({ cron: cron.value.trim().replace(/\s+/g, " ") }));
+    return {
+      settings,
+      fill(spec, s, tab, doc) {
+        if (tab !== "settings") return;
+        for (const [input, value] of [[timeout, spec.timeoutMinutes ?? ""], [group, spec.concurrency], [cron, spec.cron]]) if (doc.activeElement !== input) input.value = String(value);
+        cancel.checked = spec.cancelInProgress;
+      },
+    };
+  },
+};
+
+module.exports = { ACTIONS, ACTIONS_RECIPES: RECIPES };
+};
+
+defs["./actions.js"] = function (module, exports, require) {
+// GitHub Actions workflows: an Actions run building runs a workflow of triggers (on:), jobs ordered by needs:, each
+// a list of steps, on one runner (runs-on:) with token permissions:. This module validates the specs, exports them as
+// GitHub Actions YAML and simulates a dispatched run inside a world: queued, then its jobs run in needs: order, then
+// success or failure.
+"use strict";
+
+const { fail, isObject } = require("./util.js");
+
+// Every catalog entry is a block [name, octicon, tone], like the agentic workflow catalogs.
+const ACTION_TRIGGERS = {
+  push: ["Push", "repo-push", "done"], pull_request: ["Pull request", "git-pull-request", "open"],
+  workflow_dispatch: ["Manual dispatch", "play", "agent"], schedule: ["Schedule", "clock", "run"],
+  merge_group: ["Merge queue", "git-merge", "done"], release: ["Release published", "rocket", "done"],
+  workflow_call: ["Reusable call", "workflow", "info"], workflow_run: ["After a workflow", "sync", "run"],
+  issues: ["Issue opened", "issue-opened", "open"],
+};
+const ACTION_JOBS = {
+  build: ["Build", "package", "info"], test: ["Test", "check-circle", "ok"], lint: ["Lint", "search", "warn"],
+  e2e: ["End-to-end", "browser", "info"], security: ["Security scan", "shield", "fail"], docs: ["Docs", "book", "done"],
+  package: ["Package", "container", "info"], release: ["Release", "rocket", "done"], deploy: ["Deploy", "globe", "open"],
+};
+const ACTION_STEPS = {
+  checkout: ["Checkout", "git-branch", "idle"], "setup-node": ["Setup Node.js", "package", "ok"],
+  "setup-python": ["Setup Python", "package", "info"], "setup-go": ["Setup Go", "package", "open"],
+  cache: ["Cache", "database", "info"], install: ["Install", "terminal", "idle"], build: ["Build", "tools", "idle"],
+  test: ["Test", "check-circle", "ok"], lint: ["Lint", "search", "warn"], playwright: ["Playwright", "browser", "info"],
+  pytest: ["pytest", "check-circle", "ok"], "go-test": ["go test", "check-circle", "open"],
+  "upload-artifact": ["Upload artifact", "package", "idle"], "download-artifact": ["Download artifact", "package", "idle"],
+  "codeql-init": ["CodeQL init", "shield", "fail"], "codeql-analyze": ["CodeQL analyze", "shield", "fail"],
+  docker: ["Docker build", "container", "info"], "upload-pages": ["Upload Pages", "file-code", "done"],
+  "deploy-pages": ["Deploy Pages", "globe", "open"], "gh-release": ["GitHub release", "rocket", "done"],
+};
+const RUNNERS = {
+  "ubuntu-latest": ["Ubuntu", "terminal", "info"], "windows-latest": ["Windows", "browser", "info"],
+  "macos-latest": ["macOS", "command-palette", "idle"], "ubuntu-24.04-arm": ["Ubuntu Arm", "cpu", "ok"],
+  "self-hosted": ["Self-hosted", "gear", "warn"],
+};
+// GITHUB_TOKEN scopes, each at read or write.
+const ACTION_PERMISSIONS = {
+  "contents:read": ["Contents read", "file-code", "idle"], "contents:write": ["Contents write", "file-code", "warn"],
+  "pull-requests:write": ["Pull requests write", "git-pull-request", "open"], "issues:write": ["Issues write", "issue-opened", "open"],
+  "checks:write": ["Checks write", "check-circle", "ok"], "statuses:write": ["Statuses write", "sync", "run"],
+  "actions:read": ["Actions read", "play", "run"], "packages:write": ["Packages write", "package", "info"],
+  "pages:write": ["Pages write", "globe", "done"], "id-token:write": ["ID token write", "lock", "agent"],
+  "deployments:write": ["Deployments write", "rocket", "done"], "security-events:write": ["Security events write", "shield", "fail"],
+};
+// What each step exports to: a uses: action with its with: inputs, or a run: command.
+const STEP_YAML = {
+  checkout: { uses: "actions/checkout@v4" }, "setup-node": { uses: "actions/setup-node@v4", with: { "node-version": 22, cache: "npm" } },
+  "setup-python": { uses: "actions/setup-python@v5", with: { "python-version": "\"3.12\"" } }, "setup-go": { uses: "actions/setup-go@v5", with: { "go-version": "stable" } },
+  cache: { uses: "actions/cache@v4", with: { path: "~/.cache", key: "${{ runner.os }}-${{ hashFiles('**/*.lock') }}" } },
+  install: { run: "npm ci" }, build: { run: "npm run build" }, test: { run: "npm test" }, lint: { run: "npm run lint" },
+  playwright: { run: "npx playwright install --with-deps && npx playwright test" }, pytest: { run: "pytest" }, "go-test": { run: "go test ./..." },
+  "upload-artifact": { uses: "actions/upload-artifact@v4", with: { name: "dist", path: "dist" } }, "download-artifact": { uses: "actions/download-artifact@v4", with: { name: "dist", path: "dist" } },
+  "codeql-init": { uses: "github/codeql-action/init@v3" }, "codeql-analyze": { uses: "github/codeql-action/analyze@v3" },
+  docker: { uses: "docker/build-push-action@v6", with: { push: false } }, "upload-pages": { uses: "actions/upload-pages-artifact@v3", with: { path: "dist" } },
+  "deploy-pages": { uses: "actions/deploy-pages@v4" }, "gh-release": { run: "gh release create \"$GITHUB_REF_NAME\" dist/* --generate-notes", env: { GH_TOKEN: "${{ github.token }}" } },
+};
+// The steps a job starts with when it is added without any.
+const JOB_STEPS = {
+  build: ["checkout", "setup-node", "install", "build"], test: ["checkout", "setup-node", "install", "test"],
+  lint: ["checkout", "setup-node", "install", "lint"], e2e: ["checkout", "setup-node", "install", "playwright"],
+  security: ["checkout", "codeql-init", "codeql-analyze"], docs: ["checkout", "setup-node", "install", "build", "upload-pages"],
+  package: ["checkout", "docker"], release: ["checkout", "download-artifact", "gh-release"], deploy: ["deploy-pages"],
+};
+const MAX_STEPS = 12, MAX_TIMEOUT = 360, MAX_CONCURRENCY = 120;
+const CRON = /^[0-9*/,A-Za-z-]+( [0-9*/,A-Za-z-]+){4}$/;
+const DEFAULT_CRON = "0 6 * * *";
+
+const list = (value, catalog, where) => {
+  if (value == null) return [];
+  if (typeof value === "string") value = [value];
+  if (!Array.isArray(value)) fail(`${where} must be an array`);
+  const out = [];
+  for (const id of value) {
+    if (!Object.hasOwn(catalog, id)) fail(`${where} has ${JSON.stringify(id)}; expected one of ${Object.keys(catalog).join(", ")}`);
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+};
+
+/** Orders jobs so each comes after the jobs it needs; fails on a cycle. */
+function order(jobs, where) {
+  const out = [], done = new Set();
+  while (out.length < jobs.length) {
+    const next = jobs.filter(j => !done.has(j.id) && j.needs.every(n => done.has(n)));
+    if (!next.length) fail(`${where}.jobs needs: form a cycle (${jobs.filter(j => !done.has(j.id)).map(j => j.id).join(", ")})`);
+    for (const j of next) { out.push(j); done.add(j.id); }
+  }
+  return out;
+}
+
+const DEFAULT = defineActions({
+  on: ["push", "pull_request", "workflow_dispatch"],
+  jobs: [{ id: "build" }, { id: "test", needs: ["build"] }],
+  permissions: ["contents:read"],
+});
+
+/**
+ * Validates a GitHub Actions workflow spec and returns it frozen: { on, runsOn, jobs, permissions, timeoutMinutes,
+ * concurrency, cancelInProgress, cron }. on is a list of triggers (at least one); jobs is a list of { id, needs, steps }
+ * (a job id alone takes its default steps) where needs names other jobs of the workflow, without cycles, and steps are
+ * step ids (at least one each). runsOn is the runner, permissions are GITHUB_TOKEN scopes such as "contents:read" (a
+ * write drops the same scope's read), timeoutMinutes caps each job, concurrency names a concurrency group and
+ * cancelInProgress cancels the group's earlier run; cron is the schedule trigger's cron. A missing spec is the default:
+ * push, pull request and manual dispatch build then test on Ubuntu.
+ */
+function defineActions(input, where = "workflow") {
+  if (input == null && DEFAULT) return DEFAULT;
+  if (!isObject(input)) fail(`${where} must be an object`);
+  const on = list(input.on ?? ["workflow_dispatch"], ACTION_TRIGGERS, `${where}.on`);
+  if (!on.length) fail(`${where}.on needs at least one trigger`);
+  const runsOn = input.runsOn ?? "ubuntu-latest";
+  if (!Object.hasOwn(RUNNERS, runsOn)) fail(`${where}.runsOn is ${JSON.stringify(runsOn)}; expected one of ${Object.keys(RUNNERS).join(", ")}`);
+  const rawJobs = input.jobs ?? [{ id: "build" }];
+  if (!Array.isArray(rawJobs) || !rawJobs.length) fail(`${where}.jobs must be a non-empty array`);
+  const seen = new Set();
+  const jobs = rawJobs.map((j, i) => {
+    const job = typeof j === "string" ? { id: j } : j;
+    if (!isObject(job)) fail(`${where}.jobs[${i}] must be an object or a job id`);
+    if (!Object.hasOwn(ACTION_JOBS, job.id)) fail(`${where}.jobs[${i}].id is ${JSON.stringify(job.id)}; expected one of ${Object.keys(ACTION_JOBS).join(", ")}`);
+    if (seen.has(job.id)) fail(`${where}.jobs has ${job.id} twice`);
+    seen.add(job.id);
+    const steps = list(job.steps ?? JOB_STEPS[job.id], ACTION_STEPS, `${where}.jobs.${job.id}.steps`);
+    if (!steps.length) fail(`${where}.jobs.${job.id}.steps needs at least one step`);
+    if (steps.length > MAX_STEPS) fail(`${where}.jobs.${job.id}.steps has more than ${MAX_STEPS} steps`);
+    return { id: job.id, needs: list(job.needs, ACTION_JOBS, `${where}.jobs.${job.id}.needs`), steps };
+  });
+  for (const job of jobs) {
+    if (job.needs.includes(job.id)) fail(`${where}.jobs.${job.id}.needs cannot include itself`);
+    const missing = job.needs.find(n => !seen.has(n));
+    if (missing) fail(`${where}.jobs.${job.id}.needs ${missing}, which is not a job of this workflow`);
+  }
+  order(jobs, where);
+  let permissions = list(input.permissions, ACTION_PERMISSIONS, `${where}.permissions`);
+  permissions = permissions.filter(p => !(p.endsWith(":read") && permissions.includes(p.replace(/:read$/, ":write"))));
+  const timeout = input.timeoutMinutes ?? null, concurrency = input.concurrency ?? "", cron = input.cron ?? "";
+  if (timeout != null && !(Number.isInteger(timeout) && timeout >= 1 && timeout <= MAX_TIMEOUT)) fail(`${where}.timeoutMinutes must be a whole number of minutes from 1 to ${MAX_TIMEOUT}`);
+  if (typeof concurrency !== "string" || concurrency.length > MAX_CONCURRENCY || /[\r\n"\\]/.test(concurrency)) fail(`${where}.concurrency must be a one-line group name of at most ${MAX_CONCURRENCY} characters`);
+  if (typeof input.cancelInProgress !== "boolean" && input.cancelInProgress != null) fail(`${where}.cancelInProgress must be true or false`);
+  if (typeof cron !== "string" || (cron && !CRON.test(cron.trim()))) fail(`${where}.cron must be five cron fields such as ${DEFAULT_CRON}`);
+  return Object.freeze({
+    on: Object.freeze(on), runsOn,
+    jobs: Object.freeze(jobs.map(j => Object.freeze({ id: j.id, needs: Object.freeze(j.needs), steps: Object.freeze(j.steps) }))),
+    permissions: Object.freeze(permissions), timeoutMinutes: timeout, concurrency: concurrency.trim(),
+    cancelInProgress: !!input.cancelInProgress, cron: cron.trim(),
+  });
+}
+
+const TRIGGER_YAML = {
+  push: ["push:", "  branches: [{branch}]"], pull_request: ["pull_request:", "  branches: [{branch}]"], workflow_dispatch: ["workflow_dispatch:"],
+  schedule: ["schedule:", "  - cron: \"{cron}\""], merge_group: ["merge_group:"], release: ["release:", "  types: [published]"],
+  workflow_call: ["workflow_call:"], workflow_run: ["workflow_run:", "  workflows: [CI]", "  types: [completed]"], issues: ["issues:", "  types: [opened]"],
+};
+
+/** Exports an Actions run { label | name, workflow } as a GitHub Actions workflow YAML file. */
+function toYaml(run, branch = "main") {
+  if (!isObject(run)) fail("toYaml: expects an Actions run");
+  const spec = defineActions(run.workflow);
+  const name = String(run.label ?? run.name ?? "CI").replace(/\s+/g, " ").trim() || "CI";
+  const lines = [`name: ${JSON.stringify(name)}`, "on:", ...spec.on.flatMap(t => TRIGGER_YAML[t].map(l => `  ${l.replace("{branch}", branch).replace("{cron}", spec.cron || DEFAULT_CRON)}`))];
+  if (spec.permissions.length) lines.push("permissions:", ...spec.permissions.map(p => `  ${p.replace(":", ": ")}`));
+  if (spec.concurrency) lines.push("concurrency:", `  group: ${JSON.stringify(spec.concurrency)}`, `  cancel-in-progress: ${spec.cancelInProgress}`);
+  lines.push("jobs:");
+  for (const job of spec.jobs) {
+    lines.push(`  ${job.id}:`);
+    if (job.needs.length) lines.push(`    needs: [${job.needs.join(", ")}]`);
+    lines.push(`    runs-on: ${spec.runsOn}`);
+    if (spec.timeoutMinutes != null) lines.push(`    timeout-minutes: ${spec.timeoutMinutes}`);
+    lines.push("    steps:");
+    for (const step of job.steps) {
+      const y = STEP_YAML[step];
+      if (y.uses) lines.push(`      - uses: ${y.uses}`);
+      else lines.push(`      - name: ${ACTION_STEPS[step][0]}`, `        run: ${y.run}`);
+      for (const key of ["with", "env"]) if (y[key]) lines.push(`        ${key}:`, ...Object.entries(y[key]).map(([k, v]) => `          ${k}: ${v}`));
+    }
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+// Simulated timing, in world seconds: a dispatched run waits for a runner, then each job sets up and runs its steps.
+const QUEUED = 1, SETUP = 0.6, STEP = 0.5, FAIL = 0.2;
+
+/**
+ * The Actions simulation inside a world's runner. dispatch() queues a run whose workflow has the workflow_dispatch
+ * trigger; tick() starts it, runs its jobs in needs: order (jobs without a path between them run in parallel) and
+ * finishes it as success, or failure when a job fails (seeded) and skips the jobs that need it.
+ * host: { model, time, edit(fn), emit(type, detail), random }.
+ */
+function createActions(host) {
+  const rng = host.random || (() => 0.5);
+  const overrides = new Map(), runs = new Map();
+  const runOf = (id, where) => { const e = host.model.byId.get(String(id)); if (e?.kind !== "run") fail(`${where}: unknown Actions run ${id}`); return e; };
+  // Each job's start and end, relative to the end of the queue.
+  function schedule(spec) {
+    const end = {};
+    return order(spec.jobs, "workflow").map(j => {
+      const start = Math.max(0, ...j.needs.map(n => end[n]));
+      end[j.id] = start + SETUP + STEP * j.steps.length;
+      return { id: j.id, needs: j.needs, start, end: end[j.id] };
+    });
+  }
+  // The failed job and every job that needs it, directly or not.
+  function skipped(plan, failed) {
+    const out = new Set();
+    if (!failed) return out;
+    let grew = true;
+    while (grew) { grew = false; for (const j of plan) if (!out.has(j.id) && j.needs.some(n => n === failed || out.has(n))) { out.add(j.id); grew = true; } }
+    return out;
+  }
+  const phase = (r, t) => (t < r.start + QUEUED ? "queued" : t < r.until ? "running" : r.failed ? "failure" : "success");
+  const jobState = (r, j, t) => {
+    const at = t - r.start - QUEUED;
+    if (r.skip.has(j.id)) return at >= r.plan.find(p => p.id === r.failed).end ? "skipped" : "queued";
+    if (at < j.start) return "queued";
+    if (at < j.end) return "running";
+    return j.id === r.failed ? "failure" : "success";
+  };
+
+  function withOverrides(model) {
+    if (!overrides.size && ![...runs.values()].some(r => !r.done)) return model;
+    let touched = false;
+    const entities = model.entities.map(e => {
+      if (e.kind !== "run") return e;
+      const workflow = overrides.get(e.id), r = runs.get(e.id), state = r && !r.done ? r.phase : null;
+      if (!workflow && !state) return e;
+      touched = true;
+      return { ...e, ...(workflow ? { workflow } : {}), ...(state ? { state } : {}) };
+    });
+    if (!touched) return model;
+    const byId = new Map(model.byId);
+    for (const e of entities) if (e.kind === "run") byId.set(e.id, e);
+    return { ...model, entities, byId };
+  }
+  function set(id, spec) {
+    const run = runOf(id, "setWorkflow");
+    const workflow = defineActions(spec, `run ${run.id} workflow`);
+    overrides.set(run.id, workflow);
+    if (runs.get(run.id)?.done) runs.delete(run.id);
+    host.edit(() => {});
+    host.emit("workflow:changed", { id: run.id });
+    return workflow;
+  }
+  function status(id) {
+    const e = host.model.byId.get(String(id)), r = runs.get(String(id)), t = host.time;
+    if (e?.kind !== "run") return null;
+    const busy = e.state === "queued" || e.state === "running";
+    const reason = !e.workflow.on.includes("workflow_dispatch") ? "trigger" : busy ? "busy" : "";
+    return { state: e.state, running: e.state === "running", queued: e.state === "queued", dispatchable: !reason, reason,
+      until: r && !r.done ? r.until : null, failed: r?.done || (r && t >= r.until) ? r.failed : null,
+      jobs: r ? r.plan.map(j => ({ id: j.id, state: jobState(r, j, Math.min(t, r.until)) })) : e.workflow.jobs.map(j => ({ id: j.id, state: "" })) };
+  }
+  function dispatch(id) {
+    const run = runOf(id, "dispatch");
+    if (!status(run.id).dispatchable) return false;
+    const plan = schedule(run.workflow), failed = rng() < FAIL ? plan[Math.floor(rng() * plan.length)].id : null, skip = skipped(plan, failed);
+    const last = Math.max(...plan.filter(j => !skip.has(j.id)).map(j => j.end));
+    const r = { start: host.time, until: host.time + QUEUED + last, plan, failed, skip, phase: "queued", done: false };
+    runs.set(run.id, r);
+    host.edit(state => {
+      const o = state.runs.find(x => x.id === run.id);
+      if (o) o.status = "queued";
+      state.events.push({ time: "", text: `${run.label}: dispatched (workflow_dispatch)`.slice(0, 140) });
+    });
+    host.emit("actions:dispatched", { id: run.id, jobs: plan.map(j => j.id) });
+    return true;
+  }
+  function tick() {
+    const t = host.time;
+    for (const [id, r] of [...runs]) {
+      const e = host.model.byId.get(id);
+      if (e?.kind !== "run") { runs.delete(id); overrides.delete(id); continue; }
+      if (r.done) continue;
+      const next = phase(r, t);
+      if (next === r.phase) continue;
+      r.phase = next;
+      const finished = next === "success" || next === "failure";
+      if (finished) r.done = true;
+      host.edit(state => {
+        const o = state.runs.find(x => x.id === id);
+        if (o) o.status = next;
+        if (finished) state.events.push({ time: "", text: `${e.label}: ${next === "success" ? "passed" : `failed in ${r.failed}`}`.slice(0, 140) });
+      });
+      host.emit(finished ? "actions:completed" : "actions:started", { id, ...(finished ? { conclusion: next, failed: r.failed } : {}) });
+    }
+    for (const id of overrides.keys()) if (host.model.byId.get(id)?.kind !== "run") overrides.delete(id);
+  }
+  return { set, dispatch, status, tick, withOverrides };
+}
+
+module.exports = {
+  ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS, JOB_STEPS, STEP_YAML,
+  defineActions, toYaml, createActions, DEFAULT_ACTIONS: DEFAULT, ACTION_TRIGGER_YAML: TRIGGER_YAML, DEFAULT_CRON,
+};
+};
+
+defs["./architecture.js"] = function (module, exports, require) {
+"use strict";
+
+const { hash } = require("./util.js");
+
+const ARCHITECTURES = [
+  { id: "house", label: "House", group: "basic", height: 0.65 },
+  { id: "apartment", label: "Apartment", group: "basic", height: 0.85 },
+  { id: "high-rise", label: "High rise", group: "basic", height: 1.3 },
+  { id: "empire-state-building", label: "Empire State Building", group: "landmark", height: 1.45 },
+];
+
+// Identity, not state or array position, chooses the design: reviews and merges never replace a building.
+const architectureOf = e => ARCHITECTURES[Math.floor(hash(e.id) * 4294967296) % ARCHITECTURES.length];
+const constructionHeight = e => architectureOf(e).height + Math.min(0.35, Math.log2(1 + e.size / 60) * 0.08);
+
+module.exports = { ARCHITECTURES, architectureOf, constructionHeight };
+};
+
 defs["./catalog.js"] = function (module, exports, require) {
 // The repository-city vocabulary: entity kinds and their states, mascots, agent engines, zones and limits.
 "use strict";
@@ -39,84 +511,1555 @@ const STATES = {
   pull: ["draft", "open", "merged", "closed"],
   run: ["queued", "running", "success", "failure", "cancelled"],
   agent: ["idle", "running", "success", "failure"],
+  // A dependency's power tower: healthy, outdated (a newer version exists, the tower breaks down) or a Dependabot alert (sparks).
+  dependency: ["healthy", "outdated", "alert"],
+  // Derived from a feature's floors (its pull requests), never set in data.
+  feature: ["planned", "building", "blocked", "shipped"],
 };
 const CHECKS = ["success", "failure", "running", "pending"];
 const REVIEWS = ["approved", "changes", "pending"];
 const BRANCH_STATES = ["success", "failure", "running", "pending"];
+// Dependabot alert severities, mildest first: a worse alert throws more sparks and leans its tower further.
+const SEVERITIES = ["low", "moderate", "high", "critical"];
 const ENGINES = ["codex", "claude", "copilot", "pi", "agy"];
 const ENGINE_NAMES = { copilot: "Copilot", claude: "Claude", codex: "Codex", pi: "Pi", agy: "Antigravity" };
 const AVATARS = ["mona", "ducky"];
 const AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
 // The town hall's reserved id: flows and runs reference the default branch as "branch".
 const HALL = "branch";
-const KINDS = ["issue", "pull", "run", "agent"];
-// Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents. Maps may override.
-const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1] };
-const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", run: "Actions run", agent: "Agentic workflow", person: "Person" };
-const BUILDINGS = { hall: "town hall", issue: "house", pull: "tower", run: "factory", agent: "lab", person: "walker" };
-const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents" };
+const KINDS = ["issue", "pull", "run", "agent", "dependency"];
+// Building kinds that take a lot in another kind's district: a feature building stands with the pull requests.
+const ZONE_OF = { feature: "pull" };
+const zoneOf = kind => ZONE_OF[kind] || kind;
+// Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents; the dependencies'
+// power line runs straight south between runs and agents. Maps may override.
+const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1], dependency: [0, 1] };
+const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", person: "Person" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", person: "walker" };
+const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents", dependency: "Dependencies" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
   "issue:open": ["issue-opened", "open"], "issue:closed": ["issue-closed", "done"],
   "pull:open": ["git-pull-request", "open"], "pull:draft": ["git-pull-request-draft", "idle"],
   "pull:merged": ["git-merge", "done"], "pull:closed": ["git-pull-request-closed", "fail"],
+  // An open pull request without an approving review blocks its building until a developer approves it.
+  "pull:blocked": ["circle-slash", "warn"],
+  "pull:conflict": ["x-circle", "fail"],
+  "feature:planned": ["stack", "idle"], "feature:building": ["tools", "run"], "feature:blocked": ["circle-slash", "warn"], "feature:shipped": ["package", "done"],
   "run:queued": ["clock", "idle"], "run:running": ["sync", "run"], "run:success": ["check-circle", "ok"],
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
+  "dependency:healthy": ["package", "ok"], "dependency:outdated": ["hourglass", "warn"], "dependency:alert": ["zap", "fail"],
 };
+// Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
+// Triggers and outputs the city has no building for still export to gh-aw; they run from the crafting table.
+const TRIGGERS = {
+  issues: ["Issue opened", "issue-opened", "open"], pull_request: ["Pull request opened", "git-pull-request", "open"],
+  issue_comment: ["Comment added", "comment", "info"], schedule: ["Daily schedule", "clock", "run"],
+  workflow_dispatch: ["Manual run", "play", "agent"], push: ["Push to branch", "repo-push", "done"],
+  pull_request_review: ["Review submitted", "eye", "open"], workflow_run: ["CI run completed", "workflow", "run"],
+  slash_command: ["Slash command", "command-palette", "agent"], discussion: ["Discussion created", "comment-discussion", "info"],
+  discussion_comment: ["Discussion comment", "comment-discussion", "info"], release: ["Release published", "rocket", "done"],
+};
+const TOOLS = {
+  github: ["GitHub", "workflow", "idle"], edit: ["Edit files", "pencil", "idle"], bash: ["Bash", "terminal", "idle"],
+  "web-fetch": ["Web fetch", "globe", "idle"], "web-search": ["Web search", "search", "idle"],
+  "cache-memory": ["Cache memory", "database", "info"], "repo-memory": ["Repo memory", "git-branch", "info"],
+  playwright: ["Playwright", "browser", "idle"], "agentic-workflows": ["Agentic workflows", "agent", "agent"],
+};
+const OUTPUTS = {
+  "create-issue": ["Create issue", "issue-opened", "open"], "add-comment": ["Add comment", "comment", "info"],
+  "create-pull-request": ["Create pull request", "git-pull-request", "open"], "add-labels": ["Add labels", "tag", "warn"],
+  "close-issue": ["Close issue", "issue-closed", "done"], "update-issue": ["Update issue", "pencil", "warn"],
+  "remove-labels": ["Remove labels", "tag", "idle"], "assign-to-agent": ["Assign to agent", "agent", "agent"],
+  "add-reviewer": ["Add reviewer", "eye", "info"], "create-pull-request-review-comment": ["Review comment", "comment", "open"],
+  "push-to-pull-request-branch": ["Push to PR branch", "repo-push", "open"], "close-pull-request": ["Close pull request", "git-pull-request-closed", "fail"],
+  "create-discussion": ["Create discussion", "comment-discussion", "info"], "create-code-scanning-alert": ["Code scanning alert", "shield", "fail"],
+  "upload-asset": ["Upload asset", "package", "idle"], "missing-tool": ["Report missing tool", "tools", "warn"],
+  noop: ["No-op", "circle-slash", "idle"],
+};
+// network: allowed ecosystem identifiers and read-only permissions: scopes (gh-aw writes only through safe outputs).
+const NETWORK = {
+  defaults: ["Defaults", "globe", "info"], github: ["GitHub", "workflow", "idle"], node: ["Node.js", "package", "ok"],
+  python: ["Python", "package", "info"], go: ["Go", "package", "open"], java: ["Java", "package", "warn"],
+  dotnet: [".NET", "package", "agent"], ruby: ["Ruby", "package", "fail"], rust: ["Rust", "package", "warn"],
+  containers: ["Containers", "container", "info"], playwright: ["Playwright", "browser", "idle"], "linux-distros": ["Linux distros", "terminal", "idle"],
+};
+const PERMISSIONS = {
+  contents: ["Contents", "file-code", "idle"], issues: ["Issues", "issue-opened", "open"], "pull-requests": ["Pull requests", "git-pull-request", "open"],
+  discussions: ["Discussions", "comment-discussion", "info"], actions: ["Actions", "play", "run"], checks: ["Checks", "check-circle", "ok"],
+  statuses: ["Statuses", "sync", "run"], "security-events": ["Security events", "shield", "fail"],
+};
+// on: reaction: the emoji gh-aw adds to the triggering issue, pull request or comment.
+const REACTIONS = { "+1": "\u{1F44D}", "-1": "\u{1F44E}", laugh: "\u{1F604}", confused: "\u{1F615}", heart: "\u2764\uFE0F", hooray: "\u{1F389}", rocket: "\u{1F680}", eyes: "\u{1F440}" };
+for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS]]) for (const [id, [, icon, tone]] of Object.entries(blocks)) SIGNS[`${prefix}:${id}`] = [icon, tone];
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
 
 module.exports = {
-  STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONES,
-  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
+  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
 };
+};
+
+defs["./economy.js"] = function (module, exports, require) {
+// The AI Credits (AIC) economy of agent factories, modelled on GitHub Agentic Workflows (github/gh-aw). 1 AIC is
+// $0.01 of model inference. Every run costs AIC drawn from a stochastic model fitted to real gh-aw runs; a
+// factory's max-daily-ai-credits stalls it for the rest of a game day, its max-ai-credits stops a run that goes over,
+// and the city's monthly budget breaks every factory once it runs dry. Delivered safe outputs earn Value (the
+// game's coins and score) only when they are adopted, as gh-aw's operational value counts only adopted effects.
+"use strict";
+
+const { fail, isObject, hash } = require("./util.js");
+const { ENGINES } = require("./catalog.js");
+
+// A game day lasts as long as the schedule trigger's "daily" interval; a month is 30 days.
+const DAY = 20, DAYS = 30, HOUR = DAY / 24;
+
+/**
+ * The cost model, fitted to 219 github/gh-aw agentic workflow runs with AI Credits (2026-12-05 to 12-12; overall
+ * median 3.8 AIC, p90 13.7, p99 58, a log-normal with sigma 1.1). Run cost = exp(mu + sigma * Z): mu is the
+ * factory's log-median (its engine's median run, plus a little per tool, plus a fixed per-factory offset, as
+ * workflows differ) and sigma the run-to-run spread of its trigger (event-triggered workflows are steady, scheduled
+ * and manual ones vary more). 14% of runs fail, at about a third of the cost and with no outputs.
+ */
+const COST = Object.freeze({
+  median: Object.freeze({ copilot: 4.0, claude: 9.0, codex: 4.1, pi: 1.95, agy: 4.0 }),
+  tool: 0.15,
+  spread: 0.45,
+  sigma: Object.freeze({ issues: 0.6, pull_request: 0.6, issue_comment: 0.6, push: 0.6, workflow_dispatch: 0.9, schedule: 1.2 }),
+  failure: 0.14,
+  failedCost: 0.36,
+  max: 250,
+});
+
+/**
+ * Adoption and Value of each safe output, from gh-aw delivery and adoption data (agent pull requests opened
+ * 2026-10-01 to 11-20: 79% merged after a median 2 h; agent issues: 14% completed after a median 10 min, the rest
+ * closed as not planned; comments, labels and reviews are accepted on delivery). lag is the median hours to the
+ * decision and lagSd its log spread. value is the coins an adopted output earns (a game weighting: a merged pull
+ * request is worth more than a comment).
+ */
+const VALUE = Object.freeze({
+  "add-comment": Object.freeze({ value: 1, adopt: 0.97, lag: 0, lagSd: 0 }),
+  "add-labels": Object.freeze({ value: 1, adopt: 0.99, lag: 0, lagSd: 0 }),
+  "close-issue": Object.freeze({ value: 3, adopt: 0.9, lag: 0, lagSd: 0 }),
+  "create-issue": Object.freeze({ value: 4, adopt: 0.14, lag: 0.16, lagSd: 2, rejectLag: 2, rejectSd: 2 }),
+  "create-pull-request": Object.freeze({ value: 10, adopt: 0.79, lag: 2, lagSd: 2, rejectLag: 2, rejectSd: 2.2 }),
+});
+
+// Game defaults: a monthly city budget, per-factory guardrails and the cost to build a factory.
+const DEFAULTS = Object.freeze({ budget: 2000, maxAic: 100, maxDailyAic: 60, build: 10 });
+const MAX_LAG = 3 * DAY;
+
+const normal = rng => {
+  const u = Math.max(rng(), 1e-12), v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+};
+// A fixed normal deviate per string (the factory's own cost level), from two hashes.
+const fixedNormal = key => Math.sqrt(-2 * Math.log(Math.max(hash(`${key}:u`), 1e-12))) * Math.cos(2 * Math.PI * hash(`${key}:v`));
+const round = v => Math.round(v * 100) / 100;
+
+/** A factory's log-median run cost: its engine, its tools and its own offset (fixed by its id). */
+function logMedian(agent) {
+  const engine = ENGINES.includes(agent.engine) ? agent.engine : "copilot";
+  return Math.log(COST.median[engine] ?? COST.median.copilot) + COST.tool * (agent.workflow?.tools?.length ?? 0) + COST.spread * fixedNormal(`aic:${agent.id}`);
+}
+
+/**
+ * Samples one run of agent { id, engine, workflow } with rng () => [0, 1): { aic, failed }. trigger is the event
+ * that started it (default the workflow's own). Costs are in AIC, rounded to cents of a credit.
+ */
+function sampleRun(agent, rng, trigger) {
+  if (!isObject(agent)) fail("sampleRun: expects an agent");
+  if (typeof rng !== "function") fail("sampleRun: rng must be a function () => [0, 1)");
+  const on = trigger ?? agent.workflow?.on ?? "workflow_dispatch";
+  const sigma = COST.sigma[on] ?? COST.sigma.workflow_dispatch;
+  let aic = Math.exp(logMedian(agent) + sigma * normal(rng));
+  const failed = rng() < COST.failure;
+  if (failed) aic *= COST.failedCost;
+  return { aic: round(Math.min(COST.max, Math.max(0.01, aic))), failed };
+}
+
+/** Samples whether a delivered output is adopted and after how many game seconds: { adopted, after, value }. */
+function sampleAdoption(output, rng) {
+  const v = VALUE[output];
+  if (!v) return null;
+  const adopted = rng() < v.adopt;
+  const [median, sd] = adopted ? [v.lag, v.lagSd] : [v.rejectLag ?? v.lag, v.rejectSd ?? v.lagSd];
+  const after = median > 0 ? Math.min(MAX_LAG, median * HOUR * Math.exp(sd * normal(rng))) : 0;
+  return { adopted, after, value: adopted ? v.value : 0 };
+}
+
+const credits = (value, where, allowZero = false) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || (!allowZero && value === 0) || value > 1e9) fail(`${where} must be a positive number of AI Credits`);
+  return Math.round(value * 100) / 100;
+};
+/** Validates a workflow's AIC guardrail; null or undefined keeps the default. */
+const guardrail = (value, where) => (value == null ? null : credits(value, where));
+
+/**
+ * Validates game.economy: false turns the economy off (runs are free and never fail); otherwise
+ * { budget, maxAic, maxDailyAic, build } in AI Credits override the defaults.
+ */
+function defineEconomy(input) {
+  if (input === false) return null;
+  if (input == null || input === true) return DEFAULTS;
+  if (!isObject(input)) fail("game.economy must be false or an object { budget, maxAic, maxDailyAic, build }");
+  for (const key of Object.keys(input)) if (!Object.hasOwn(DEFAULTS, key)) fail(`game.economy.${key} is not an economy option (${Object.keys(DEFAULTS).join(", ")})`);
+  const out = { ...DEFAULTS };
+  for (const key of ["budget", "maxAic", "maxDailyAic"]) if (input[key] != null) out[key] = credits(input[key], `game.economy.${key}`);
+  if (input.build != null) out.build = credits(input.build, "game.economy.build", true);
+  return Object.freeze(out);
+}
+
+/**
+ * The economy state of one world. host: { time, emit(type, detail) }. settings come from defineEconomy (null is
+ * off). The runner asks it before each run (check), charges each finished run (charge) and credits adoptions.
+ */
+function createEconomy(host, settings, rng) {
+  const factories = new Map();
+  let wallet = settings?.budget ?? 0, spent = 0, value = 0, runs = 0, failures = 0, month = 0, day = 0, broken = false;
+  const pending = [];
+  const factory = id => {
+    if (!factories.has(id)) factories.set(id, { day: -1, today: 0, spent: 0, value: 0, runs: 0, stalled: false });
+    const f = factories.get(id);
+    if (f.day !== day) { f.day = day; f.today = 0; f.stalled = false; }
+    return f;
+  };
+  const capOf = (agent, key) => agent.workflow?.[key] ?? settings[key];
+
+  /** Rolls the calendar forward; returns true when a new month refilled the budget. */
+  function clock() {
+    if (!settings) return false;
+    const d = Math.floor(host.time / DAY + 1e-9), m = Math.floor(d / DAYS);
+    if (d === day && m === month) return false;
+    const refill = m !== month;
+    day = d;
+    if (refill) {
+      month = m; wallet = settings.budget; spent = 0; broken = false;
+      for (const f of factories.values()) f.spent = 0;
+      host.emit("economy:month", { month: month + 1, budget: wallet });
+    }
+    host.emit("economy:day", { day: (day % DAYS) + 1, month: month + 1 });
+    return refill;
+  }
+
+  /** Whether agent may start a run now: "ok", "stalled" (its daily cap is spent) or "broken" (no budget left). */
+  function check(agent, manual) {
+    if (!settings) return "ok";
+    if (broken) return "broken";
+    const f = factory(agent.id), cap = capOf(agent, "maxDailyAic");
+    // gh-aw skips the daily guardrail for manual workflow_dispatch runs: a person chose to spend.
+    if (manual || f.today < cap) return "ok";
+    if (!f.stalled) { f.stalled = true; host.emit("economy:stalled", { id: agent.id, today: round(f.today), cap }); }
+    return "stalled";
+  }
+  /** Samples a run's cost when it starts. */
+  function quote(agent, trigger) {
+    if (!settings) return { aic: 0, failed: false };
+    const run = sampleRun(agent, rng, trigger), cap = capOf(agent, "maxAic");
+    // max-ai-credits: the firewall stops a run at its per-run budget, and a stopped run fails.
+    return run.aic > cap ? { aic: cap, failed: true, capped: true } : run;
+  }
+  /** Charges a finished run; returns { aic, failed } with failed set when the budget ran out during the run. */
+  function charge(agent, run) {
+    if (!settings) return { aic: 0, failed: false };
+    const f = factory(agent.id), aic = Math.min(run.aic, wallet), short = run.aic > wallet;
+    wallet = round(wallet - aic); spent = round(spent + aic);
+    f.today = round(f.today + aic); f.spent = round(f.spent + aic); f.runs++; runs++;
+    const failed = run.failed || short;
+    if (failed) failures++;
+    host.emit("economy:charged", { id: agent.id, aic, failed, capped: !!run.capped, wallet, today: f.today });
+    if (wallet <= 0 && !broken) { broken = true; host.emit("economy:broken", { id: agent.id, month: month + 1, day: (day % DAYS) + 1 }); }
+    return { aic, failed };
+  }
+  /** Charges a flat cost (building a factory); throws when the budget cannot pay it. */
+  function pay(amount, reason) {
+    if (!settings || !amount) return;
+    if (broken || wallet < amount) fail(`${reason} costs ${amount} AIC; only ${round(wallet)} AIC left this month`);
+    wallet = round(wallet - amount); spent = round(spent + amount);
+    host.emit("economy:charged", { id: "", aic: amount, failed: false, capped: false, wallet, reason });
+  }
+  /** Queues the adoption decision of a delivered output; settle(entry) runs when it is due. */
+  function deliver(agent, output, target) {
+    const a = sampleAdoption(output, rng);
+    if (!a) return;
+    pending.push({ agent: agent.id, output, target, ...a, due: host.time + a.after });
+  }
+  /** Returns the adoption decisions due now, crediting the Value of adopted ones. ready(entry) false keeps one waiting. */
+  function due(ready = () => true) {
+    if (!pending.length) return [];
+    const now = host.time, out = [];
+    for (let i = 0; i < pending.length;) {
+      if (pending[i].due > now + 1e-9 || !ready(pending[i])) { i++; continue; }
+      const p = pending.splice(i, 1)[0];
+      if (p.adopted) {
+        value += p.value;
+        factory(p.agent).value += p.value;
+      }
+      host.emit("economy:value", { id: p.agent, output: p.output, target: p.target, adopted: p.adopted, value: p.value, total: value });
+      out.push(p);
+    }
+    return out;
+  }
+  function forget(id) { factories.delete(id); }
+
+  /** A plain snapshot for HUDs, tests and clients. */
+  function snapshot(agents = []) {
+    if (!settings) return null;
+    const out = { day: (day % DAYS) + 1, month: month + 1, days: DAYS, dayLength: DAY, budget: settings.budget, wallet: round(wallet),
+      spent: round(spent), value, runs, failures, broken, pending: pending.length, factories: {} };
+    for (const a of agents) {
+      const f = factory(a.id);
+      out.factories[a.id] = { today: round(f.today), maxDailyAic: capOf(a, "maxDailyAic"), maxAic: capOf(a, "maxAic"), spent: round(f.spent), value: f.value, runs: f.runs, stalled: f.stalled };
+    }
+    return out;
+  }
+  return { get on() { return !!settings; }, get broken() { return broken; }, settings, clock, check, quote, charge, pay, deliver, due, forget, snapshot };
+}
+
+module.exports = { COST, VALUE, DAY, DAYS, DEFAULTS: DEFAULTS, defineEconomy, guardrail, sampleRun, sampleAdoption, createEconomy };
+};
+
+defs["./editor.js"] = function (module, exports, require) {
+// The agent factory editor, a Minecraft crafting table in the GitHub / Cracktro style: a centered dialog whose tabs
+// are stations. Each grid station takes Octicon blocks from its inventory, one per slot, and crafts a part of the gh-aw
+// workflow: the Craft grid shapes the on: trigger, tools:, the markdown body prompt and safe-outputs:, the Engine slot
+// fuels it, and the Network and Permissions grids fill network: allowed: and permissions:. The Settings anvil names
+// the rest of the frontmatter, the Recipe book fills every station at once, Search finds any block and gh-aw shows the
+// exported markdown. Blocks follow the Minecraft hand: click picks a block up onto the cursor, click a slot to place or
+// swap it, click the inventory to put it back; shift-click quick-moves; drag and drop works too.
+// The table itself is generic: a profile names its stations, blocks, recipes, settings and export, so Actions runs get
+// their own table (see actions-table.js) with the same hand, drag and drop, search and keyboard.
+"use strict";
+
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES } = require("./catalog.js");
+const { toMarkdown } = require("./workflow.js");
+
+const GRID = 9;
+// Ingredients that shape the agent's body rather than its tools; richer ones (RAG, skills...) join here later.
+const INGREDIENTS = { prompt: ["Prompt", "book", "done"] };
+const ENGINE_TONES = { copilot: "agent", claude: "warn", codex: "ok", pi: "info", agy: "open" };
+const ENGINE_BLOCKS = Object.fromEntries(ENGINES.map(e => [e, [ENGINE_NAMES[e], "cpu", ENGINE_TONES[e] || "idle"]]));
+// Each block prefix is [gh-aw section, description, blocks, octicon]: the section is the frontmatter key (the prompt is
+// the markdown body below the frontmatter) and block ids are the keys or values inside it.
+const GROUPS = {
+  on: ["on", "trigger", TRIGGERS, "zap"],
+  in: ["body", "markdown body", INGREDIENTS, "stack"],
+  do: ["tools", "agent tools", TOOLS, "tools"],
+  out: ["safe-outputs", "write actions", OUTPUTS, "check-circle"],
+  engine: ["engine", "AI engine", ENGINE_BLOCKS, "cpu"],
+  net: ["network", "allowed ecosystems", NETWORK, "globe"],
+  perm: ["permissions", "read scopes", PERMISSIONS, "lock"],
+};
+const keys = (prefix, ids) => ids.map(id => `${prefix}:${id}`);
+const ids = (prefix, list) => list.filter(k => k.startsWith(`${prefix}:`)).map(k => k.slice(prefix.length + 1));
+// Grid stations read their blocks from the workflow and write them back, in the grid's reading order.
+const STATIONS = [
+  { id: "craft", title: "Crafting", tab: "Craft", icon: "workflow", size: GRID, cols: 3, groups: ["on", "in", "do", "out"], one: ["on", "in"], need: ["on", "in"],
+    read: wf => [`on:${wf.on}`, "in:prompt", ...keys("do", wf.tools), ...keys("out", wf.outputs)],
+    write: (list, wf) => ({ on: ids("on", list)[0] || wf.on, tools: ids("do", list), outputs: ids("out", list) }) },
+  { id: "engine", title: "Engine", icon: "cpu", size: 1, cols: 1, groups: ["engine"], one: ["engine"],
+    read: wf => (wf.engine ? [`engine:${wf.engine}`] : []), write: list => ({ engine: ids("engine", list)[0] || null }) },
+  { id: "network", title: "Network", icon: "globe", size: 12, cols: 4, groups: ["net"], one: [],
+    read: wf => keys("net", wf.network), write: list => ({ network: ids("net", list) }) },
+  { id: "permissions", title: "Permissions", tab: "Perms", icon: "lock", size: GRID, cols: 3, groups: ["perm"], one: [],
+    read: wf => keys("perm", wf.permissions), write: list => ({ permissions: ids("perm", list) }) },
+  { id: "settings", title: "Settings", icon: "gear" },
+  { id: "recipes", title: "Recipe book", tab: "Recipes", icon: "book" },
+  { id: "search", title: "Search", icon: "search" },
+  { id: "md", title: "gh-aw", icon: "file-code", export: true },
+];
+// The recipe book: whole gh-aw workflows that fill every station at once. Budgets stay as they were.
+const RECIPES = [
+  ["Issue triage", "issue-opened", "open", { on: "issues", reaction: "eyes", tools: ["github"], outputs: ["add-labels", "add-comment"], permissions: ["issues"],
+    prompt: "Triage the new issue: label it and ask for any missing details." }],
+  ["Daily status", "calendar", "run", { on: "schedule", tools: ["github", "web-search"], outputs: ["create-discussion"], permissions: ["issues", "pull-requests", "discussions"],
+    prompt: "Summarize yesterday's issues, pull requests and runs as a short status report." }],
+  ["CI doctor", "workflow", "fail", { on: "workflow_run", tools: ["github", "web-fetch"], outputs: ["create-issue", "add-comment"], permissions: ["actions", "checks"], network: ["defaults"],
+    timeoutMinutes: 20, prompt: "Investigate the failed run, find the root cause and report it." }],
+  ["PR reviewer", "eye", "info", { on: "pull_request", reaction: "eyes", tools: ["github"], outputs: ["create-pull-request-review-comment", "add-comment"], permissions: ["pull-requests", "contents"],
+    prompt: "Review the pull request and comment on bugs and risky changes." }],
+  ["/plan command", "command-palette", "agent", { on: "slash_command", reaction: "rocket", tools: ["github"], outputs: ["create-issue"], permissions: ["issues"],
+    prompt: "Break the request into a plan of sub-issues." }],
+  ["Docs updater", "book", "done", { on: "push", tools: ["github", "edit", "bash"], outputs: ["create-pull-request"], permissions: ["contents"], network: ["defaults", "node"],
+    prompt: "Update the documentation to match the pushed code changes." }],
+  ["Weekly research", "search", "agent", { on: "schedule", tools: ["web-search", "web-fetch", "cache-memory"], outputs: ["create-discussion"], network: ["defaults"],
+    stopAfter: "+30d", timeoutMinutes: 30, prompt: "Research the latest news about this project's ecosystem and write a digest." }],
+];
+const RESET = { engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [], tools: [], outputs: [], prompt: "" };
+const DRAG = "application/x-cracktro-block";
+let editors = 0;
+
+// "safe-outputs: create-issue"; the prompt is the markdown body rather than a frontmatter key.
+function yaml(key) {
+  const [prefix, id] = key.split(/:(.*)/s);
+  return prefix === "in" ? "markdown body" : prefix === "net" ? `network: allowed: ${id}` : prefix === "perm" ? `permissions: ${id}: read` : `${GROUPS[prefix][0]}: ${id}`;
+}
+const cleanError = err => String(err?.message || err).replace(/^.*?\bworkflow\.?\s*/, "").trim();
+
+// The agent factory profile: the gh-aw crafting table.
+const AGENT = {
+  kind: "agent", groups: GROUPS, stations: STATIONS, recipes: RECIPES, home: "craft", yaml,
+  spec: e => e.workflow,
+  set: (world, id, spec) => world.setWorkflow(id, spec),
+  status: (world, id) => world.workflowStatus(id),
+  lore: (key, about, st) => (key.startsWith("in:") ? "the prompt below the frontmatter" : `${about} \u00B7 ${st.title} tab`),
+  needNote: (key, prefix) => (prefix === "in" ? "Every workflow has a prompt: move it to another slot, or edit it below the grid"
+    : `Every workflow needs an ${GROUPS[prefix][0]}: block: pick another one from the inventory to swap it`),
+  meta: (a, keyed) => ["Agent factory \u00B7 ", keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`],
+  metaTitle: a => ENGINE_NAMES[a.engine],
+  counts: wf => ({ craft: wf.tools.length + wf.outputs.length + 2, engine: wf.engine ? 1 : 0, network: wf.network.length, permissions: wf.permissions.length,
+    settings: [wf.reaction, wf.stopAfter, wf.timeoutMinutes, wf.maxAic, wf.maxDailyAic].filter(v => v != null && v !== "").length + wf.imports.length }),
+  sentence(st, wf, a, keyed) {
+    if (st.id === "engine") return [keyed(`engine: ${wf.engine || a.engine}`), wf.engine ? "" : " \u00B7 the agent's default"];
+    if (st.id === "network") return [keyed(`network: allowed: ${wf.network.join(", ") || "none"}`), wf.network.length ? "" : " \u00B7 the firewall blocks egress"];
+    if (st.id === "permissions") return [keyed(`permissions: ${wf.permissions.map(p => `${p}: read`).join(", ") || "none"}`)];
+    const parts = [`on: ${wf.on}`];
+    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
+    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
+    if (wf.prompt) parts.push("markdown body");
+    return parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)]));
+  },
+  result: (a, s, line) => ({ oct: "agent", tint: "agent", count: s.queued, running: s.running, title: s.running ? "Running" : "Click to run the crafted workflow",
+    aria: `Crafted agent factory: ${line} ${s.running ? "Running." : "Run it now."}` }),
+  dispatch(world, a) {
+    const ok = world.dispatch(a.id);
+    return { ok, note: ok ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full" };
+  },
+  statusText(a, s) {
+    const spend = s.maxDailyAic == null ? "" : ` \u00B7 ${s.today}/${s.maxDailyAic} AIC today`;
+    return (s.broken ? "Broken: the monthly AI Credits budget ran out" : s.stalled ? "Stalled: max-daily-ai-credits reached, resumes tomorrow"
+      : s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle") + spend;
+  },
+  recipe: {
+    hint: "Pick a recipe to fill every station at once. Budgets stay as they are.",
+    patch: (spec, wf) => ({ ...RESET, ...spec, maxAic: wf.maxAic, maxDailyAic: wf.maxDailyAic }),
+    tag: spec => `on: ${spec.on}`,
+    ingredients: spec => [...keys("do", spec.tools), ...keys("out", spec.outputs)],
+    aria: (name, spec) => `${name} recipe: on: ${spec.on}, tools: ${spec.tools.join(", ") || "none"}, safe-outputs: ${spec.outputs.join(", ")}`,
+  },
+  exporter: { text: (a, branch) => toMarkdown(a, branch), copy: "Copy gh-aw", title: "Copy the gh-aw workflow markdown", what: "gh-aw markdown" },
+  searchPlaceholder: "Search blocks: trigger, tool, output, network, permission\u2026",
+  // The prompt book under the Craft grid and the Settings anvil: the frontmatter keys that are values rather than blocks.
+  panels({ h, octicon, field, settle, edit, fail, n }) {
+    const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
+    const book = h("div", { class: "ccity-wf-book" }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt \u00B7 markdown body"), prompt);
+    const reaction = h("select", { "data-key": "set:reaction", "aria-label": "on: reaction: the emoji added to the triggering item" },
+      h("option", { value: "" }, "none"), ...Object.entries(REACTIONS).map(([r, emoji]) => h("option", { value: r }, `${emoji} ${r}`)));
+    const stopAfter = h("input", { type: "text", "data-key": "set:stopAfter", placeholder: "+30d", spellcheck: false, "aria-label": "on: stop-after: stop triggering after this delta" });
+    const number = (key, max) => h("input", { type: "number", min: "1", ...(max ? { max: String(max) } : {}), step: "1", inputmode: "numeric", "data-key": `set:${key}` });
+    const timeout = number("timeoutMinutes", 360);
+    timeout.setAttribute("aria-label", "timeout-minutes: minutes before the agent job is cancelled");
+    const maxAic = number("maxAic"), maxDailyAic = number("maxDailyAic");
+    maxAic.setAttribute("aria-label", "max-ai-credits: AI Credits one run may spend before it fails");
+    maxDailyAic.setAttribute("aria-label", "max-daily-ai-credits: AI Credits a game day of runs may spend before the factory stalls");
+    const imports = h("textarea", { rows: 3, "data-key": "set:imports", spellcheck: false, placeholder: "shared/mcp/tavily.md\ngithubnext/agentics/shared/reporting.md@v1", "aria-label": "imports: one workflow path per line" });
+    const caps = h("div", { class: "ccity-wf-fields" },
+      field("max-ai-credits", maxAic, "AI Credits one run may spend"),
+      field("max-daily-ai-credits", maxDailyAic, "AI Credits a game day may spend"));
+    const settings = [
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("zap", "currentColor"), "on:"),
+        h("div", { class: "ccity-wf-fields" }, field("reaction", reaction, "emoji on the triggering item"), field("stop-after", stopAfter, "stop triggering after, such as +30d"))),
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("hourglass", "currentColor"), "Limits"),
+        h("div", { class: "ccity-wf-fields" }, field("timeout-minutes", timeout, "minutes before the job is cancelled, 1 to 360")), caps),
+      h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("file-code", "currentColor"), "imports:"), imports),
+    ];
+    prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
+    reaction.addEventListener("change", () => settle({ reaction: reaction.value || null }));
+    stopAfter.addEventListener("change", () => settle({ stopAfter: stopAfter.value.trim() }));
+    imports.addEventListener("change", () => settle({ imports: imports.value.split("\n").map(x => x.trim()).filter(Boolean) }));
+    for (const [input, key, name] of [[timeout, "timeoutMinutes", "timeout-minutes"], [maxAic, "maxAic", "max-ai-credits"], [maxDailyAic, "maxDailyAic", "max-daily-ai-credits"]]) input.addEventListener("change", () => {
+      const value = input.value.trim() === "" ? null : Number(input.value);
+      if (value != null && !(Number.isFinite(value) && value > 0)) return fail(`${name} must be a positive number`);
+      settle({ [key]: value });
+    });
+    return {
+      settings, extras: { craft: [book] },
+      fill(wf, s, tab, doc) {
+        if (doc.activeElement !== prompt) prompt.value = wf.prompt;
+        if (tab !== "settings") return;
+        for (const [input, value] of [[reaction, wf.reaction ?? ""], [stopAfter, wf.stopAfter], [timeout, wf.timeoutMinutes ?? ""], [maxAic, wf.maxAic ?? ""], [maxDailyAic, wf.maxDailyAic ?? ""], [imports, wf.imports.join("\n")]])
+          if (doc.activeElement !== input) input.value = String(value);
+        maxAic.placeholder = String(s.maxAic ?? ""); maxDailyAic.placeholder = String(s.maxDailyAic ?? "");
+        caps.hidden = s.maxDailyAic == null;
+      },
+      // Closing while typing in the prompt keeps what was typed.
+      flush: (wf, doc) => (doc.activeElement === prompt && prompt.value !== wf.prompt ? { prompt: prompt.value } : null),
+    };
+  },
+};
+
+/**
+ * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
+ *   onClose(), readOnly, link(entity) => { url, text, hint, exact } or null }. link(entity) is the head's GitHub link, while the
+ *   dialog hides the viewer's toolbar. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
+ *   actions-table.js). A readOnly table shows the workflow without changing or running it: no inventory, recipes or search,
+ *   locked settings and an inert result slot; its "Read only" note links the real workflow when link(entity) is exact. A
+ *   profile that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as
+ *   written, and save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
+ * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
+ */
+function createEditor(env, profile = AGENT) {
+  const { h, octicon, tone, world } = env;
+  const { groups: GROUPS, stations: STATIONS, recipes: RECIPES } = profile;
+  const STATION_OF = Object.fromEntries(STATIONS.flatMap(st => (st.groups || []).map(prefix => [prefix, st])));
+  const n = ++editors, readOnly = !!env.readOnly;
+  // Read only: only the stations that show the workflow, never those that change it.
+  const SHOWN = readOnly ? STATIONS.filter(st => st.id !== "recipes" && st.id !== "search") : STATIONS;
+  let id = null, returnFocus = null, note = "", tab = profile.home, held = null, query = "", job = null;
+  // Where each block sits in each station's grid, per building (and per job), so blocks stay where they were placed.
+  const layouts = new Map();
+  const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: GROUPS[prefix]?.[2][id] }; };
+  const label = key => { const { block } = blockOf(key); return block ? `${profile.yaml(key)} \u00B7 ${block[0]}` : key; };
+  const keyed = text => h("span", { class: "ccity-wf-key" }, text);
+  const item = (oct, tint) => h("span", { class: "ccity-wf-item", style: `background:${tone(tint)}` }, octicon(oct, "#ffffff"));
+  const icon = key => { const { block } = blockOf(key); return item(block[1], block[2]); };
+
+  const heading = h("h2", { id: `ccity-wf-title-${n}` });
+  const meta = h("p", { class: "ccity-wf-meta" });
+  const closeButton = h("button", { type: "button", class: "ccity-wf-x", "data-act": "close", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
+  const github = h("a", { class: "ccity-wf-gh", target: "_blank", rel: "noopener noreferrer", hidden: true });
+  const tabs = h("div", { class: "ccity-wf-tabs", role: "tablist", "aria-label": "Crafting stations" });
+  const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
+  const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
+  const cursor = h("div", { class: "ccity-wf-cursor", "aria-hidden": "true", hidden: true });
+  const source = h("a", { class: "ccity-wf-source", target: "_blank", rel: "noopener noreferrer", hidden: true });
+  const lock = readOnly ? h("p", { class: "ccity-wf-lock" }, octicon("lock", "currentColor"), h("span", {}, "Read only: the city's view of this workflow, which changes on GitHub"), source) : null;
+
+  const field = (key, input, about) => h("label", { class: "ccity-wf-field", title: about }, h("span", { class: "ccity-wf-key" }, `${key}:`), input, h("small", {}, about));
+  const settle = patch => { note = ""; if (edit(patch)) render(); };
+  const custom = profile.panels({ h, octicon, field, settle, edit: patch => edit(patch), fail: text => { note = text; render(); }, n });
+  if (readOnly) for (const panel of [...custom.settings, ...Object.values(custom.extras || {}).flat()]) for (const input of panel.querySelectorAll("input,select,textarea")) {
+    if (input.matches("select,[type=checkbox],[type=radio]")) input.disabled = true; else input.readOnly = true;
+  }
+
+  // Grid stations: a grid, the arrow and the result slot that runs the crafted workflow, then the inventory. Stations
+  // that craft one job's part (steps:, needs:) pick the job above the grid.
+  const grids = {}, invs = {}, lines = {}, results = {}, pickers = {};
+  function gridPanel(st) {
+    grids[st.id] = h("div", { class: "ccity-wf-grid", role: "group", style: `--_wf-cols:${st.cols}`, "data-station": st.id,
+      "aria-label": readOnly ? `${st.title} grid, read only` : `${st.title} grid: pick a block up, then choose a slot` });
+    results[st.id] = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-act": "run", "data-key": `result:${st.id}`, ...(readOnly ? { "aria-disabled": "true" } : {}) });
+    lines[st.id] = h("p", { class: "ccity-wf-recipe" });
+    invs[st.id] = h("div", { class: "ccity-wf-chest", role: "group", "data-zone": "inv", "aria-label": "Inventory: pick up a block, or put the held block back" });
+    if (st.perJob) pickers[st.id] = h("div", { class: "ccity-wf-jobs", role: "group", "aria-label": `Job whose ${st.title.toLowerCase()} you craft` });
+    return [
+      ...(st.perJob ? [pickers[st.id]] : []),
+      h("div", { class: "ccity-wf-table" },
+        h("div", { class: "ccity-wf-craft" }, grids[st.id], h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), results[st.id]),
+        lines[st.id]),
+      ...(custom.extras?.[st.id] || []),
+      ...(readOnly ? [] : [h("div", { class: "ccity-wf-table ccity-wf-inv", "data-zone": "inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), invs[st.id])]),
+    ];
+  }
+
+  const recipeList = h("div", { class: "ccity-wf-recipes", role: "group", "aria-label": "Recipes" });
+  const search = h("input", { type: "search", class: "ccity-wf-search", "data-key": "search", placeholder: profile.searchPlaceholder, "aria-label": "Search every block" });
+  const found = h("div", { class: "ccity-wf-row", role: "group", "aria-label": "Search results: click to add or remove, drag into a grid" });
+  const markdown = h("pre", { class: "ccity-wf-md" });
+  const copy = h("button", { type: "button", "data-act": "copy", title: profile.exporter.title, "aria-label": profile.exporter.title }, octicon("copy", "currentColor"), profile.exporter.copy);
+  const kept = h("p", { class: "ccity-wf-hint ccity-wf-kept", hidden: true });
+  const saveButton = profile.save ? h("button", { type: "button", class: "ccity-wf-save", "data-act": "save", "data-key": "save", title: profile.save.title }, octicon("git-pull-request", "currentColor"), profile.save.label) : null;
+  let saving = false;
+
+  const panels = Object.fromEntries(SHOWN.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
+    ...(st.groups ? gridPanel(st)
+      : st.id === "settings" ? custom.settings
+      : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, profile.recipe.hint), recipeList]
+      : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
+      : [h("div", { class: "ccity-wf-foot" }, copy), kept, markdown]))]));
+  const el = h("div", { class: `ccity-wf${readOnly ? " ccity-wf-readonly" : ""}`, role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind,
+    ...(readOnly ? { "data-readonly": "true" } : {}), hidden: true },
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), h("div", { class: "ccity-wf-head-end" }, github, closeButton)),
+    tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status, ...(saveButton ? [saveButton] : [])), tip, cursor);
+
+  const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
+  const station = sid => SHOWN.find(st => st.id === sid);
+  // The job a per-job station crafts: the chosen one while it is still in the workflow, else the first.
+  const jobOf = spec => { const all = profile.jobs?.(spec) || []; if (!all.includes(job)) job = all[0] ?? null; return job; };
+  const slotKey = st => `${id}|${st.id}${st.perJob ? `|${job}` : ""}`;
+  const fits = (st, key, spec) => !st.available || st.available(key, spec, jobOf(spec));
+  function layout(st, spec) {
+    const list = st.read(spec, jobOf(spec)), size = Math.max(st.size, Math.ceil(list.length / st.cols) * st.cols);
+    const pos = (layouts.get(slotKey(st)) || []).slice(0, size).map(k => (list.includes(k) ? k : null));
+    while (pos.length < size) pos.push(null);
+    for (const k of list) if (!pos.includes(k)) pos[pos.indexOf(null)] = k;
+    layouts.set(slotKey(st), pos);
+    return pos;
+  }
+  function edit(patch) {
+    const e = entity();
+    if (!e || readOnly) return false;
+    try { profile.set(world, e.id, { ...profile.spec(e), ...patch }); }
+    catch (err) { note = cleanError(err); render(); return false; }
+    env.onChange?.(entity());
+    return true;
+  }
+  // Writes a station's new slot positions back to the workflow; the positions stay even if the spec order is the same.
+  function commit(st, pos) {
+    const e = entity();
+    if (!e) return;
+    const list = pos.filter(Boolean), spec = profile.spec(e);
+    layouts.set(slotKey(st), pos);
+    const patch = st.write(list, spec, jobOf(spec));
+    if (Object.entries(patch).every(([k, v]) => JSON.stringify(v) === JSON.stringify(spec[k]))) { render(); return; }
+    edit(patch);
+  }
+  // A workflow always has its required blocks (a trigger, a prompt, a job...): the last one can move but never leave the grid.
+  const gone = (st, pos, key) => { const { prefix } = blockOf(key); return !!st.need?.includes(prefix) && pos.filter(k => k && blockOf(k).prefix === prefix).length === 1; };
+  const needNote = key => profile.needNote(key, blockOf(key).prefix);
+
+  // Minecraft hand: held = { key, from } where from is the grid slot the block was lifted from, or null from the inventory.
+  function hold(key, from) {
+    if (readOnly) return;
+    held = { key, from };
+    note = `Holding ${label(key)}: choose a slot, or click the inventory or press Escape to put it back`;
+  }
+  function placeAt(st, i) {
+    const e = entity();
+    if (!e || !held) return;
+    const spec = profile.spec(e), pos = layout(st, spec).slice(), occupant = pos[i], { key } = held, prefix = blockOf(key).prefix;
+    if (STATION_OF[prefix] !== st) { note = `${label(key)} belongs on the ${STATION_OF[prefix].title} tab`; render(); return; }
+    if (!fits(st, key, spec)) { held = null; note = `${label(key)} does not fit here`; render(); return; }
+    note = "";
+    const at = pos.indexOf(key);
+    if (held.from != null || at >= 0) {
+      // Already crafted: move it, swapping with whatever sits in the target slot.
+      const from = held.from ?? at;
+      pos[from] = occupant; pos[i] = key; held = null;
+    } else {
+      if (st.one.includes(prefix)) { const j = pos.findIndex(k => k && blockOf(k).prefix === prefix); if (j >= 0 && j !== i) pos[j] = null; }
+      if (occupant && blockOf(occupant).prefix !== prefix && gone(st, pos, occupant)) { note = needNote(occupant); render(); return; }
+      pos[i] = key;
+      held = occupant && !(st.one.includes(prefix) && blockOf(occupant).prefix === prefix) ? { key: occupant, from: null } : null;
+      if (held) note = `Swapped: now holding ${label(held.key)}`;
+    }
+    commit(st, pos);
+  }
+  function putBack(st) {
+    const e = entity();
+    if (!e || !held) return;
+    const pos = layout(st, profile.spec(e)).slice(), { key, from } = held;
+    held = null; note = "";
+    if (from == null) { render(); return; }
+    if (gone(st, pos, key)) { note = needNote(key); render(); return; }
+    pos[from] = null;
+    commit(st, pos);
+  }
+  // Shift-click: an inventory block goes to the first free slot (or comes out if it is crafted already); a grid block goes back.
+  function quickMove(key) {
+    const e = entity(), st = STATION_OF[blockOf(key).prefix];
+    if (!e || !st || readOnly) return;
+    const spec = profile.spec(e), pos = layout(st, spec).slice(), at = pos.indexOf(key), prefix = blockOf(key).prefix;
+    held = null; note = "";
+    if (at >= 0) {
+      if (gone(st, pos, key)) { note = needNote(key); render(); return; }
+      pos[at] = null;
+    } else {
+      if (!fits(st, key, spec)) { note = `${label(key)} does not fit here`; render(); return; }
+      const j = st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : -1, free = j >= 0 ? j : pos.indexOf(null);
+      if (free < 0) { note = `The ${st.title} grid is full: take a block out first`; render(); return; }
+      pos[free] = key;
+      note = `Added ${label(key)}`;
+    }
+    commit(st, pos);
+  }
+  function applyRecipe(i) {
+    const e = entity(), [name, , , spec] = RECIPES[i];
+    if (!e || readOnly) return;
+    for (const k of [...layouts.keys()]) if (k.startsWith(`${e.id}|`)) layouts.delete(k);
+    held = null;
+    if (edit(profile.recipe.patch(spec, profile.spec(e)))) { note = `Crafted the ${name} recipe`; tab = profile.home; render(); grids[tab].querySelector("button")?.focus(); }
+  }
+  function run() {
+    const e = entity();
+    if (!e || readOnly) return;
+    const { ok, note: why } = profile.dispatch(world, e);
+    note = why;
+    render(); env.onDispatch?.(ok);
+  }
+  // Propose: sends the changed file to GitHub (the profile asks first and opens a pull request).
+  function save() {
+    const e = entity();
+    if (!e || saving || !profile.save) return;
+    const patch = custom.flush?.(profile.spec(e), el.ownerDocument);
+    if (patch && !edit(patch)) return;
+    if (!profile.save.dirty(e)) return;
+    saving = true; note = "Proposing your changes on GitHub\u2026"; render();
+    Promise.resolve().then(() => profile.save.run(e))
+      .then(line => { note = line || ""; }, err => { note = `GitHub said no: ${err?.message || err}`; })
+      .finally(() => { saving = false; render(); });
+  }
+  function select(next, focus) {
+    if (!station(next)) return;
+    if (held && held.from != null) held = null;
+    tab = next; render();
+    if (focus) tabs.querySelector(`[data-tab="${next}"]`)?.focus();
+  }
+
+  // The Minecraft tooltip: the block name, then grey lore lines with its YAML key and section.
+  function showTip(key, target, x, y) {
+    const { prefix, block } = blockOf(key);
+    if (!block) return hideTip();
+    const about = GROUPS[prefix][1], st = STATION_OF[prefix];
+    tip.replaceChildren(h("strong", {}, block[0]), h("span", {}, profile.yaml(key)), h("span", {}, profile.lore(key, about, st)),
+      ...(readOnly ? [] : [h("em", {}, held ? "Click a slot to place" : `Click to pick up \u00B7 shift-click to ${tab === st?.id || tab === "search" ? "quick-move" : "add"}`)]));
+    tip.hidden = false;
+    const box = el.getBoundingClientRect(), r = target.getBoundingClientRect();
+    const left = (x ?? r.right) - box.left + el.scrollLeft + 12, top = (y ?? r.top) - box.top + el.scrollTop - 4;
+    tip.style.left = `${Math.min(left, el.scrollWidth - 220)}px`; tip.style.top = `${top}px`;
+    target.setAttribute("aria-describedby", tip.id);
+  }
+  function hideTip() { tip.hidden = true; el.querySelector(`[aria-describedby="${tip.id}"]`)?.removeAttribute("aria-describedby"); }
+  function moveCursor(x, y) {
+    cursor.hidden = !held;
+    if (!held) return;
+    const box = el.getBoundingClientRect();
+    cursor.style.left = `${x - box.left + el.scrollLeft}px`; cursor.style.top = `${y - box.top + el.scrollTop}px`;
+  }
+
+  function slotButton(key, attrs) {
+    return h("button", { type: "button", class: "ccity-wf-slot", draggable: readOnly ? "false" : "true", ...attrs }, icon(key));
+  }
+  function renderGrid(st, spec) {
+    const pos = layout(st, spec);
+    grids[st.id].replaceChildren(...pos.map((key, i) => {
+      const lifted = held && held.from === i && tab === st.id;
+      if (!key) return h("button", { type: "button", class: "ccity-wf-slot ccity-wf-empty", "data-slot": String(i), "data-key": `grid:${st.id}:${i}`,
+        "aria-label": `Empty ${st.title.toLowerCase()} slot ${i + 1}${held ? `: place ${label(held.key)}` : ""}`, ...(readOnly ? { "aria-disabled": "true" } : {}) });
+      return slotButton(key, { "data-slot": String(i), "data-block": key, "data-key": `grid:${st.id}:${i}`, "data-kind": blockOf(key).prefix,
+        class: `ccity-wf-slot${lifted ? " ccity-wf-lifted" : ""}`, "aria-label": `${label(key)}, slot ${i + 1}${readOnly ? "" : held ? (lifted ? ": held" : `: swap with ${label(held.key)}`) : ": pick up"}` });
+    }));
+    const crafted = pos.filter(Boolean);
+    if (!readOnly) invs[st.id].replaceChildren(...st.groups.flatMap(prefix => {
+      const [section, about, blocks, oct] = GROUPS[prefix];
+      const row = Object.keys(blocks).map(b => `${prefix}:${b}`).filter(key => fits(st, key, spec));
+      return [
+        h("h4", {}, octicon(oct, "currentColor"), ...(prefix === "in" ? [about] : [keyed(`${section}:`), ` \u00B7 ${about}`])),
+        row.length ? h("div", { class: "ccity-wf-row" }, ...row.map(key =>
+          slotButton(key, { "data-inv": key, "data-block": key, "data-key": `inv:${key}`, "aria-pressed": String(crafted.includes(key)), "aria-label": label(key) })))
+          : h("p", { class: "ccity-wf-hint" }, st.empty || "Nothing to add"),
+      ];
+    }));
+    if (st.perJob) pickers[st.id].replaceChildren(h("span", { class: "ccity-wf-key" }, "jobs:"), ...profile.jobs(spec).map(j =>
+      h("button", { type: "button", class: "ccity-wf-chip", "data-job": j, "data-key": `job:${st.id}:${j}`, "aria-pressed": String(j === job), title: `Craft the ${j} job` }, icon(`job:${j}`), j)));
+  }
+
+  function render() {
+    const e = entity();
+    if (!e) return;
+    const spec = profile.spec(e), doc = el.ownerDocument, focusKey = el.contains(doc.activeElement) ? doc.activeElement.dataset?.key : null;
+    jobOf(spec);
+    heading.textContent = e.label;
+    meta.replaceChildren(...profile.meta(e, keyed));
+    meta.title = profile.metaTitle?.(e) || "";
+    const gh = env.link?.(e), url = gh?.exact ? gh.url : "";
+    // A read-only table's note already links the real workflow.
+    github.hidden = !gh || !!(lock && url);
+    if (!github.hidden) { github.href = gh.url; github.title = gh.hint; github.setAttribute("aria-label", gh.hint); github.replaceChildren(octicon("globe", "currentColor"), `${gh.text} \u2197`); }
+    else github.removeAttribute("href");
+    const s = profile.status(world, e.id), counts = profile.counts(spec, s, job);
+    tabs.replaceChildren(...SHOWN.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
+      "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
+    octicon(st.icon, "currentColor"), h("span", {}, st.tab || st.title), ...(counts[st.id] ? [h("span", { class: "ccity-wf-badge" }, String(counts[st.id]))] : []))));
+    for (const st of SHOWN) panels[st.id].hidden = st.id !== tab;
+    if (lock) { source.hidden = !url; source.textContent = url ? "Open on GitHub \u2197" : ""; if (url) source.href = url; else source.removeAttribute("href"); }
+    const st = station(tab);
+    if (st.groups) {
+      renderGrid(st, spec);
+      lines[st.id].replaceChildren(...profile.sentence(st, spec, e, keyed, job));
+      const result = results[st.id], r = profile.result(e, s, lines[st.id].textContent);
+      result.replaceChildren(item(r.oct, r.tint), ...(r.count ? [h("span", { class: "ccity-wf-count" }, String(r.count))] : []));
+      result.classList.toggle("ccity-wf-running", !!r.running);
+      result.title = readOnly ? "Read only" : r.title;
+      result.setAttribute("aria-label", readOnly ? `${profile.kind === "run" ? "Actions workflow" : "Agent factory"}, read only: ${lines[st.id].textContent}` : r.aria);
+    }
+    custom.fill(spec, s, tab, doc);
+    if (tab === "recipes") recipeList.replaceChildren(...RECIPES.map(([name, oct, tint, recipe], i) => h("button", { type: "button", class: "ccity-wf-card", "data-recipe": String(i), "data-key": `recipe:${i}`,
+      "aria-label": profile.recipe.aria(name, recipe) },
+    item(oct, tint), h("span", { class: "ccity-wf-card-text" }, h("strong", {}, name), keyed(profile.recipe.tag(recipe))),
+    h("span", { class: "ccity-wf-card-ings", "aria-hidden": "true" }, ...profile.recipe.ingredients(recipe).map(icon)))));
+    if (tab === "search") {
+      const q = query.trim().toLowerCase(), crafted = new Set(STATIONS.filter(x => x.groups).flatMap(x => x.read(spec, job)));
+      const hits = Object.entries(GROUPS).flatMap(([prefix, [, , blocks]]) => Object.keys(blocks).map(b => `${prefix}:${b}`))
+        .filter(key => fits(STATION_OF[blockOf(key).prefix], key, spec) && (!q || `${label(key)} ${GROUPS[blockOf(key).prefix][1]}`.toLowerCase().includes(q)));
+      found.replaceChildren(...(hits.length ? hits.map(key => slotButton(key, { "data-inv": key, "data-block": key, "data-key": `find:${key}`, "aria-pressed": String(crafted.has(key)),
+        "aria-label": `${label(key)}: ${crafted.has(key) ? "remove" : "add"}` })) : [h("p", { class: "ccity-wf-hint" }, "No block matches")]));
+    }
+    if (st.export) {
+      markdown.textContent = profile.exporter.text(e, env.branch?.() || "main");
+      const parts = profile.exporter.kept?.(e) || [];
+      kept.hidden = !parts.length;
+      kept.textContent = parts.length ? `Kept as written, not as blocks: ${parts.join(" \u00B7 ")}` : "";
+    }
+    if (saveButton) saveButton.disabled = saving || !profile.save.dirty(e);
+    status.textContent = note || profile.statusText(e, s, readOnly);
+    cursor.hidden = !held;
+    cursor.replaceChildren(...(held ? [icon(held.key)] : []));
+    el.classList.toggle("ccity-wf-holding", !!held);
+    if (focusKey && doc.activeElement?.dataset?.key !== focusKey) el.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
+  }
+
+  // One delegated handler for every slot, tab and card.
+  el.addEventListener("click", e => {
+    const t = e.target.closest?.("button,[data-zone]");
+    if (!t || !el.contains(t)) return;
+    const st = station(tab), keyboard = e.detail === 0;
+    hideTip();
+    if (t.dataset.act === "close") return api.close();
+    if (t.dataset.act === "run") return run();
+    if (t.dataset.act === "copy") return copyMarkdown();
+    if (t.dataset.act === "save") return save();
+    if (t.dataset.tab) return select(t.dataset.tab);
+    if (t.dataset.recipe) return applyRecipe(Number(t.dataset.recipe));
+    if (t.dataset.job) { job = t.dataset.job; if (held && held.from != null) held = null; note = ""; return render(); }
+    if (t.dataset.slot != null && st?.groups) {
+      const i = Number(t.dataset.slot), key = t.dataset.block;
+      if (e.shiftKey && key) return quickMove(key);
+      if (held) return placeAt(st, i);
+      if (key) { hold(key, i); render(); moveCursor(e.clientX, e.clientY); if (keyboard) t.focus(); }
+      return;
+    }
+    if (t.dataset.inv) {
+      const key = t.dataset.inv;
+      if (e.shiftKey || tab === "search") return quickMove(key);
+      if (held) return putBack(st);
+      hold(key, null); render(); moveCursor(e.clientX, e.clientY);
+      // Keyboard: jump to the slot it would fill, as Minecraft controllers do.
+      if (keyboard) {
+        const pos = layout(st, profile.spec(entity())), prefix = blockOf(key).prefix, j = pos.indexOf(key) >= 0 ? pos.indexOf(key)
+          : st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : pos.indexOf(null);
+        grids[st.id].children[Math.max(0, j)]?.focus();
+      }
+      return;
+    }
+    if (t.dataset.zone === "inv" && held && st?.groups) putBack(st);
+  });
+  el.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t.getAttribute?.("role") === "tab" && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+      e.preventDefault();
+      const i = SHOWN.findIndex(st => st.id === tab), last = SHOWN.length - 1;
+      return select(SHOWN[e.key === "Home" ? 0 : e.key === "End" ? last : (i + (e.key === "ArrowRight" ? 1 : last)) % SHOWN.length].id, true);
+    }
+    if (e.key === "Enter" && e.shiftKey && t.dataset?.block) { e.preventDefault(); return quickMove(t.dataset.block); }
+    const box = t.closest?.(".ccity-wf-grid,.ccity-wf-row");
+    if (!box || !t.matches?.("button") || !e.key.startsWith("Arrow")) return;
+    const all = [...box.querySelectorAll("button")], i = all.indexOf(t);
+    const cols = Math.max(1, el.ownerDocument.defaultView.getComputedStyle(box).gridTemplateColumns.split(" ").filter(Boolean).length);
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    const next = all[i + step];
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+  el.addEventListener("pointermove", e => {
+    moveCursor(e.clientX, e.clientY);
+    const t = e.target.closest?.("[data-block]");
+    if (t && el.contains(t)) showTip(t.dataset.block, t, e.clientX, e.clientY); else if (!tip.hidden) hideTip();
+  });
+  el.addEventListener("pointerleave", () => { hideTip(); cursor.hidden = true; });
+  el.addEventListener("focusin", e => {
+    const t = e.target.closest?.("[data-block]");
+    if (t) { showTip(t.dataset.block, t); const r = t.getBoundingClientRect(); moveCursor(r.left + r.width / 2, r.top + r.height / 2); }
+    else hideTip();
+  });
+  // HTML5 drag and drop: drag a block into a slot, between slots, or back to the inventory.
+  el.addEventListener("dragstart", e => {
+    const t = e.target.closest?.("[data-block]");
+    if (!t) return;
+    if (readOnly) { e.preventDefault(); return; }
+    hideTip();
+    e.dataTransfer.setData(DRAG, `${t.dataset.slot ?? ""}|${t.dataset.block}`);
+    e.dataTransfer.effectAllowed = "move";
+  });
+  const dropTarget = e => e.target.closest?.("[data-slot],[data-zone=inv]");
+  el.addEventListener("dragover", e => {
+    if (readOnly || !e.dataTransfer?.types?.includes(DRAG)) return;
+    const t = dropTarget(e);
+    for (const o of el.querySelectorAll(".ccity-wf-over")) if (o !== t) o.classList.remove("ccity-wf-over");
+    if (t) { e.preventDefault(); t.classList.add("ccity-wf-over"); }
+  });
+  el.addEventListener("drop", e => {
+    for (const o of el.querySelectorAll(".ccity-wf-over")) o.classList.remove("ccity-wf-over");
+    const t = dropTarget(e), [from, key] = (e.dataTransfer?.getData(DRAG) || "").split(/\|(.*)/s), st = STATION_OF[blockOf(key || "").prefix];
+    if (!t || !key || !st || readOnly) return;
+    e.preventDefault();
+    if (st.id !== tab) { quickMove(key); return; }
+    held = { key, from: from === "" ? null : Number(from) };
+    if (t.dataset.slot != null) placeAt(st, Number(t.dataset.slot)); else putBack(st);
+  });
+
+  search.addEventListener("input", () => { query = search.value; render(); });
+  function copyMarkdown() {
+    const text = markdown.textContent, nav = el.ownerDocument.defaultView?.navigator, what = profile.exporter.what;
+    const done = ok => { note = ok ? `Copied the ${what}` : `Copy failed: select the ${what} below`; render(); note = ""; };
+    if (nav?.clipboard?.writeText) nav.clipboard.writeText(text).then(() => done(true), () => done(false));
+    else done(false);
+  }
+
+  const api = {
+    el,
+    kind: profile.kind,
+    readOnly,
+    get id() { return el.hidden ? null : id; },
+    open(next) {
+      const e = world.model.byId.get(String(next));
+      if (e?.kind !== profile.kind) return false;
+      const opening = el.hidden;
+      if (opening) returnFocus = el.ownerDocument.activeElement;
+      if (id !== e.id) { tab = profile.home; job = null; }
+      id = e.id; note = ""; held = null; el.hidden = false; render();
+      if (opening) env.onOpen?.(e);
+      (grids[tab]?.querySelector("[data-block]") || tabs.querySelector("[aria-selected=true]") || closeButton).focus({ preventScroll: true });
+      return true;
+    },
+    // Escape first drops the held block back where it came from, like closing a Minecraft inventory with an item in hand.
+    cancel() {
+      if (el.hidden || !held) return false;
+      held = null; note = ""; hideTip(); render();
+      return true;
+    },
+    close() {
+      if (el.hidden) return;
+      const e = entity(), patch = e && !readOnly && custom.flush?.(profile.spec(e), el.ownerDocument);
+      if (patch) edit(patch);
+      el.hidden = true; id = null; held = null; hideTip();
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = null; env.onClose?.();
+    },
+    refresh() { if (el.hidden) return; if (!entity()) api.close(); else render(); },
+  };
+  return api;
+}
+
+module.exports = { createEditor, AGENT, INGREDIENTS, RECIPES, cleanError };
+};
+
+defs["./games.js"] = function (module, exports, require) {
+// Games. Built-in games ship in the engine; a deck adds a game with a game file: a JavaScript source file, written and
+// reviewed like a slide, that calls CracktroCity.registerGame(id, definition) when it loads. Registration only
+// accepts a file: a page <script src>, a Node require, or the same file loaded by the city worker. Decks, repository
+// data, clients and room participants only pick a game id and script names; Cracktro never runs code from strings,
+// data or messages (no eval, no Function, no Blob or data: scripts).
+"use strict";
+
+const BUILT_IN = Object.freeze({
+  // Everyone patrols the lots they visit; the default.
+  town: Object.freeze({ defaultScript: "patrol" }),
+  // Everyone strolls between random buildings.
+  stroll: Object.freeze({ defaultScript: "wander" }),
+  // Everyone patrols and says hi to the client that emits a "wave" event.
+  greet: Object.freeze({ defaultScript: "greeter" }),
+  // Everyone is a developer: approves, merges and builds pull request floors on the features' buildings.
+  build: Object.freeze({ defaultScript: "developer" }),
+});
+const DEFAULT_GAME = "town";
+const registered = new Map();
+const root = globalThis;
+// The game file the city worker is loading (worker.js sets it around importScripts), else null.
+let loading = null;
+
+/** The definition and file URL of a game id, or undefined. */
+function gameOf(id) {
+  if (typeof id !== "string") return undefined;
+  if (Object.hasOwn(BUILT_IN, id)) return { def: BUILT_IN[id], file: null };
+  return registered.get(id);
+}
+
+const gameIds = () => [...Object.keys(BUILT_IN), ...registered.keys()];
+
+/**
+ * The URL of the game file calling registerGame right now: the page's current <script src>, or the file the worker is
+ * loading. Node (require) has no URL and returns "". Anything else, such as an inline script, the console, a timer or
+ * a blob: or data: script, returns null.
+ */
+function callerFile() {
+  if (root.document) {
+    let src = "";
+    try { src = root.document.currentScript?.src || ""; } catch { return null; }
+    return /^(https?|file):/i.test(src) ? src : null;
+  }
+  if (typeof root.importScripts === "function") return loading;
+  return typeof root.process === "object" && root.process.versions?.node ? "" : null;
+}
+
+function add(id, def, file) { registered.set(id, Object.freeze({ def, file })); }
+
+function withLoading(file, fn) {
+  const before = loading;
+  loading = file;
+  try { return fn(); } finally { loading = before; }
+}
+
+module.exports = { BUILT_IN, DEFAULT_GAME, gameOf, gameIds, callerFile, add, withLoading };
+};
+
+defs["./github.js"] = function (module, exports, require) {
+// A public GitHub repository read anonymously from the REST API (no token, no cookies): the "public repository"
+// choice of the city's repo picker (see city.md, Repo picker). publicRepo() returns a read-only client with the same
+// shape as a for-real client (see real.js), so the viewer follows it like --city-read. Anonymous REST calls share a
+// limit of 60 requests an hour per address and one poll makes five, so it polls rarely and keeps the last snapshot in
+// the repository's saved state (see saved.js) to reopen without asking GitHub again. ?debug=cracktro:city:github logs it.
+"use strict";
+
+const API = "https://api.github.com";
+const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4 });
+const CACHE = "github";
+const root = globalThis;
+let logger = null;
+const log = (...args) => {
+  if (!logger) { const make = root.CracktroDebug; if (typeof make !== "function") return; logger = make("cracktro:city:github"); }
+  logger(...args);
+};
+
+const clip = (s, n) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t; };
+const pad = n => String(n).padStart(2, "0");
+const stamp = iso => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const byTime = (a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
+
+/** "owner/name" from "owner/name", a github.com repository URL or "github.com/owner/name"; throws otherwise. */
+function parseRepo(text) {
+  let s = String(text ?? "").trim().replace(/\.git$/i, "").replace(/\/+$/, "");
+  const m = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)/i.exec(s);
+  if (m) s = `${m[1]}/${m[2].replace(/\.git$/i, "")}`;
+  if (!REPO.test(s)) throw new Error(`"${clip(text, 60)}" is not a GitHub repository: use owner/name`);
+  return s;
+}
+
+const COPILOT = /copilot/i, BOT = /\[bot\]$|^(dependabot|renovate|github-actions)\b/i;
+const MAINTAINER = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+/** A login as a mascot: copilot for Copilot, "" for other bots, mona for maintainers (by author association), else ducky. */
+const mascot = (login, association = "") => {
+  const l = String(login || "");
+  if (!l) return "";
+  if (COPILOT.test(l)) return "copilot";
+  if (BOT.test(l)) return "";
+  return MAINTAINER.has(String(association).toUpperCase()) ? "mona" : "ducky";
+};
+const runState = r => {
+  const status = String(r?.status || "").toLowerCase(), conclusion = String(r?.conclusion || "").toLowerCase();
+  if (status === "in_progress") return "running";
+  if (status !== "completed") return "queued";
+  if (["success", "neutral", "skipped"].includes(conclusion)) return "success";
+  return conclusion === "cancelled" ? "cancelled" : "failure";
+};
+const isAgentic = path => /\.lock\.ya?ml$/i.test(String(path || ""));
+// Closing keywords in a pull request body: GitHub's list, for this repository's issues only.
+const CLOSES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi;
+
+/**
+ * Turns one anonymous REST poll ({ repo, issues, pulls, runs, workflows }, as api.github.com returns them) into city
+ * data (see city.md, Data). Logins never reach the data: Copilot is the copilot engine, maintainers (owner, member or
+ * collaborator) are Mona and everyone else is Ducky. The REST lists carry no pull request sizes, checks or reviews, so
+ * open pull requests show pending reviews and no checks; merged ones show green checks and an approval.
+ */
+function fromRest(raw, { limits = LIMITS } = {}) {
+  const repo = raw?.repo?.full_name || "";
+  if (!repo) throw new Error("GitHub sent no repository");
+  const base = raw.repo.html_url || `https://github.com/${repo}`, host = new URL(base).origin, branch = raw.repo.default_branch || "main";
+  const issues = (raw.issues || []).filter(i => !i.pull_request).slice(0, limits.issues), pulls = (raw.pulls || []).slice(0, limits.pulls);
+  const issueIds = new Set(issues.map(i => `issue-${i.number}`));
+  const pullOfBranch = new Map(pulls.filter(p => p.state === "open").map(p => [p.head?.ref, `pull-${p.number}`]));
+  const timeline = [], seen = { mona: [], ducky: [], copilot: [] };
+  const visit = (id, person, time) => seen[person]?.push({ id, time });
+
+  const cityIssues = issues.map(i => {
+    const id = `issue-${i.number}`, state = i.state === "closed" ? "closed" : "open";
+    const who = (i.assignees || []).map(a => mascot(a.login, a.login === raw.repo.owner?.login ? "OWNER" : "")).filter(Boolean);
+    const assignee = ["copilot", "mona", "ducky"].find(m => who.includes(m)) || "";
+    const labels = (i.labels || []).map(l => clip(l?.name ?? l, 40)).filter(Boolean).slice(0, 8);
+    timeline.push({ time: i.updated_at || i.created_at, text: `Issue #${i.number} ${state === "closed" ? "closed" : i.updated_at === i.created_at ? "opened" : "updated"}: ${clip(i.title, 100)}` });
+    if (state === "open") visit(id, assignee || mascot(i.user?.login, i.author_association) || "ducky", i.updated_at);
+    return { id, number: i.number, title: clip(i.title, 120) || `Issue #${i.number}`, state, labels, ...(assignee ? { assignee } : {}), url: i.html_url };
+  });
+  const cityPulls = pulls.map(p => {
+    const id = `pull-${p.number}`;
+    const state = p.merged_at ? "merged" : p.state === "closed" ? "closed" : p.draft ? "draft" : "open";
+    const author = mascot(p.user?.login, p.author_association);
+    let closes = "";
+    for (const m of String(p.body || "").matchAll(CLOSES)) if (issueIds.has(`issue-${m[1]}`)) { closes = `issue-${m[1]}`; break; }
+    timeline.push({ time: p.merged_at || p.updated_at, text: `#${p.number} ${state === "open" ? "updated" : state}: ${clip(p.title, 100)}` });
+    if (state === "open" || state === "draft") visit(id, author || "ducky", p.updated_at);
+    return { id, number: p.number, title: clip(p.title, 120) || `#${p.number}`, state,
+      ...(state === "merged" ? { checks: "success", review: "approved" } : state === "open" ? { review: "pending" } : {}),
+      ...(author ? { author } : {}), ...(closes ? { closes } : {}), url: p.html_url };
+  });
+
+  // Each workflow's newest run (the API lists newest first): active gh-aw workflows (.lock.yml) are agent factories
+  // and the others Actions runs; the default branch's newest runs set the town hall's status.
+  const latest = new Map();
+  for (const r of raw.runs || []) if (!latest.has(r.workflow_id)) latest.set(r.workflow_id, r);
+  const agentic = (raw.workflows || []).filter(w => isAgentic(w.path) && w.state === "active").slice(0, limits.agents);
+  const agentIds = new Set(agentic.map(w => w.id));
+  const cityAgents = agentic.map(w => {
+    const r = latest.get(w.id), s = r ? runState(r) : "";
+    return { id: `agent-${w.id}`, name: clip(w.name, 80) || `agent-${w.id}`, engine: "copilot",
+      status: s === "running" || s === "queued" ? "running" : s === "success" ? "success" : s === "failure" ? "failure" : "idle",
+      url: r?.html_url || w.html_url || `${base}/actions` };
+  });
+  const cityRuns = [...latest.values()].filter(r => !agentIds.has(r.workflow_id)).slice(0, limits.runs).map(r => {
+    const status = runState(r), target = r.head_branch === branch ? "branch" : pullOfBranch.get(r.head_branch) || "";
+    timeline.push({ time: r.updated_at || r.created_at, text: `${clip(r.name, 60)}${r.head_branch && r.head_branch !== branch ? ` on ${clip(r.head_branch, 40)}` : ""}: ${status}` });
+    return { id: `run-${r.id}`, number: r.id, name: clip(r.name, 80) || `run-${r.id}`, status, ...(target ? { for: target } : {}), url: r.html_url };
+  });
+  const onBranch = [...latest.values()].filter(r => r.head_branch === branch && !agentIds.has(r.workflow_id)).map(runState);
+  const hall = onBranch.some(s => s === "running" || s === "queued") ? "running" : onBranch.includes("failure") ? "failure" : onBranch.length ? "success" : "pending";
+
+  const recent = list => list.sort(byTime).slice(-limits.visits).reverse().map(v => v.id);
+  const people = [
+    { id: "mona", avatar: "mona", label: "Maintainers", visits: recent(seen.mona) },
+    { id: "ducky", avatar: "ducky", label: "Contributors", visits: recent(seen.ducky) },
+    ...(seen.copilot.length ? [{ id: "copilot", avatar: "copilot", label: "Copilot coding agent", visits: recent(seen.copilot) }] : []),
+  ];
+  const events = timeline.filter(e => e.time).sort(byTime).slice(-limits.events).map(e => ({ time: stamp(e.time), text: clip(e.text, 140) }));
+  return { name: repo, host, branch: { name: branch, status: hall, url: `${base}/tree/${encodeURIComponent(branch)}` },
+    issues: cityIssues, pulls: cityPulls, runs: cityRuns, agents: cityAgents, people, events };
+}
+
+/**
+ * Follows a public repository read only, anonymously. options: { fetch, store (a saved.js store: the last snapshot is
+ * read from and written to its "github" key), interval (ms between polls, at least 60000, default 600000), timer,
+ * now, api (default https://api.github.com) }. The client has the for-real client's shape (see real.js) in read mode:
+ * { mode: "read", anonymous: true, repo, url, data, updated, error, version, ready, labels, on, start, stop, refresh,
+ * act (always rejects), confirmed, confirm }. A cached snapshot younger than interval opens without a request.
+ */
+function publicRepo(name, options = {}) {
+  const repo = parseRepo(name);
+  const get = options.fetch ?? (typeof root.fetch === "function" ? root.fetch.bind(root) : null);
+  if (!get) throw new Error("publicRepo needs fetch");
+  const timer = options.timer ?? root, now = options.now ?? Date.now, api = options.api ?? API, store = options.store ?? null;
+  const interval = Math.max(60000, Number(options.interval) || 600000);
+  const listeners = new Set();
+  let state = { version: -1, updated: "", fetched: 0, error: "", data: null }, attempted = 0, handle = 0, running = false, pending = null, cached = null;
+
+  const emit = () => { for (const fn of [...listeners]) { try { fn(client); } catch (e) { root.console?.error?.(e); } } };
+  const call = async (path, optional = false) => {
+    log("GET %s", path);
+    const res = await get(`${api}/repos/${repo}${path}`, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
+      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+    if (res.ok) return res.json();
+    const left = res.headers?.get?.("x-ratelimit-remaining"), reset = Number(res.headers?.get?.("x-ratelimit-reset"));
+    if ((res.status === 403 || res.status === 429) && left === "0") {
+      const at = reset ? new Date(reset * 1000) : null;
+      throw new Error(`GitHub's anonymous rate limit is used up${at ? `; it resets at ${pad(at.getHours())}:${pad(at.getMinutes())}` : ""}`);
+    }
+    if (res.status === 404 && !path) throw new Error(`${repo} was not found: only public repositories open without signing in`);
+    if (optional && (res.status === 404 || res.status === 403)) return null;
+    let message = "";
+    try { message = (await res.json())?.message || ""; } catch {}
+    throw new Error(`GitHub said ${res.status}${message ? `: ${clip(message, 120)}` : ""}`);
+  };
+  const apply = (data, fetched, error = "") => {
+    state = { version: state.version + 1, updated: new Date(fetched).toISOString(), fetched, error, data };
+    emit();
+  };
+  const load = async () => {
+    if (!store) return null;
+    cached ||= store.get(CACHE).then(v => (v && v.repo === repo && v.data && Number.isFinite(v.fetched) ? v : null), () => null);
+    return cached;
+  };
+  async function poll() {
+    const meta = await call("");
+    const [issues, pulls, workflows, runs] = await Promise.all([
+      call("/issues?state=all&sort=updated&direction=desc&per_page=100"),
+      call("/pulls?state=all&sort=updated&direction=desc&per_page=40"),
+      call("/actions/workflows?per_page=100", true),
+      call("/actions/runs?per_page=50", true),
+    ]);
+    return fromRest({ repo: meta, issues, pulls, workflows: workflows?.workflows || [], runs: runs?.workflow_runs || [] });
+  }
+  function refresh(force = true) {
+    return (pending ||= (async () => {
+      const saved = state.data ? null : await load();
+      if (saved && !state.data) {
+        log("opened the saved snapshot of %s from %s", repo, new Date(saved.fetched).toISOString());
+        apply(saved.data, saved.fetched);
+      }
+      if (!force && state.data && now() - state.fetched < interval) return;
+      attempted = now();
+      try {
+        const data = await poll(), fetched = now();
+        log("polled %s: %d issues, %d pull requests", repo, data.issues.length, data.pulls.length);
+        apply(data, fetched);
+        await store?.put(CACHE, { repo, fetched, data }).catch(e => log("could not save the snapshot: %s", e?.message));
+      } catch (e) {
+        log("poll failed: %s", e?.message);
+        state = { ...state, error: e?.message || String(e) }; emit();
+      }
+    })().then(() => client).finally(() => { pending = null; }));
+  }
+  const schedule = () => {
+    timer.clearTimeout(handle);
+    if (!running) return;
+    const wait = Math.max(1000, Math.max(state.fetched, attempted) + interval - now());
+    handle = timer.setTimeout(() => refresh().finally(schedule), wait);
+  };
+  let resolveReady;
+  const ready = new Promise(resolve => { resolveReady = resolve; });
+  const on = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+  const off = on(() => { off(); resolveReady(client); });
+
+  const client = {
+    get mode() { return "read"; },
+    anonymous: true,
+    room: false,
+    get repo() { return repo; },
+    get url() { return `https://github.com/${repo}`; },
+    get data() { return state.data; },
+    get updated() { return state.updated; },
+    get error() { return state.error; },
+    labels: [],
+    get version() { return state.version; },
+    get interval() { return interval; },
+    ready, on,
+    start() { if (running) return client; running = true; refresh(false).finally(schedule); return client; },
+    stop() { running = false; timer.clearTimeout(handle); handle = 0; return client; },
+    refresh: () => refresh(true),
+    confirmed: false,
+    confirm() { return client; },
+    async act() { throw new Error(`${repo} is read only: the city opened it anonymously.`); },
+  };
+  return client;
+}
+
+module.exports = { publicRepo, fromRest, parseRepo, API, LIMITS: LIMITS };
 };
 
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL.
+// defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineActions, toYaml, defineEconomy, sampleRun, defineSound, composeBar,
+// cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
+// and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
+// run in Node; publicRepo() follows a public repository anonymously and read only, openSaved() and listSaved() keep
+// picked cities in IndexedDB; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
+// the engine never runs code from strings, data or messages.
 "use strict";
 
-const { HALL, ENGINES, AVATARS } = require("./catalog.js");
+const { HALL, ENGINES, AVATARS, TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
+const { defineWorkflow, toMarkdown, toState } = require("./workflow.js");
+const { defineActions, toYaml, ACTION_TRIGGERS, ACTION_JOBS, ACTION_STEPS, ACTION_PERMISSIONS, RUNNERS } = require("./actions.js");
+const { COST, VALUE, DEFAULTS, DAY, DAYS, defineEconomy, sampleRun } = require("./economy.js");
 const { normalize, summarize } = require("./model.js");
+const { QUALITY } = require("./quality.js");
 const { layout, route } = require("./layout.js");
-const { defineMap } = require("./map.js");
-const { parseRef, resolveRef } = require("./refs.js");
-const { createWorld, defineGame } = require("./world.js");
+const { defineMap, mapInput } = require("./map.js");
+const { parseRef, resolveRef, linkOf } = require("./refs.js");
+const { createWorld, defineGame, registerGame, lotsOf } = require("./world.js");
 const BUILTIN = require("./scripts.js");
+const { gameIds } = require("./games.js");
 const { view } = require("./view.js");
+const { defineSound, composeBar, cueEvents, createSound, SCALES, VOICES } = require("./sound.js");
 const { slide } = require("./slide.js");
+const { definePlaylist, play, FORMAT: PLAYLIST } = require("./playlist.js");
+const { Code, CityError, portEndpoint } = require("./net/rpc.js");
+const { createServer, SERVICE, METHODS } = require("./net/server.js");
+const { connect } = require("./net/client.js");
+const net = require("./net/worker.js");
+const { hostRoom, roomEndpoint } = require("./net/room.js");
+const { live } = require("./real.js");
+const { publicRepo, fromRest, parseRepo } = require("./github.js");
+const { openSaved, listSaved, dbName } = require("./saved.js");
+const { emptyCity } = require("./picker.js");
 
-module.exports = {
+const api = {
   normalize, layout, route, summarize, view, slide,
-  defineMap, defineGame, createWorld, parseRef, resolveRef,
+  defineMap, mapInput, defineGame, registerGame, createWorld, parseRef, resolveRef, linkOf, defineWorkflow, toMarkdown, toState,
+  triggers: Object.keys(TRIGGERS), tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS),
+  defineActions, toYaml, actions: Object.freeze({ triggers: Object.keys(ACTION_TRIGGERS), jobs: Object.keys(ACTION_JOBS), steps: Object.keys(ACTION_STEPS),
+    permissions: Object.keys(ACTION_PERMISSIONS), runners: Object.keys(RUNNERS) }),
+  defineSound, composeBar, cueEvents, createSound, sound: Object.freeze({ scales: Object.keys(SCALES), voices: VOICES, defaults: defineSound() }),
+  definePlaylist, play, playlist: Object.freeze({ format: PLAYLIST }),
+  defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
+  live, publicRepo, fromRest, parseRepo, openSaved, dbName, listSaved, emptyCity, lotsOf,
+  createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
+  Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
+  quality: QUALITY,
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
+  get games() { return gameIds(); },
 };
+// engine/city.js started by spawn() as a named worker hosts the server.
+const root = globalThis;
+if (typeof root.WorkerGlobalScope === "function" && root instanceof root.WorkerGlobalScope && root.name === net.WORKER_NAME) net.worker(root);
+module.exports = api;
+};
+
+defs["./issue-form.js"] = function (module, exports, require) {
+// The issue permit: the form the city opens when the player builds an issue on an empty lot (or presses I). It is
+// prefilled from what the issue is about (see suggestIssue), takes a title, label stickers and an assignee, files the
+// issue in the world (a zoned plot is staked out on the chosen lot, or in the issues district) and offers the same
+// issue as a prefilled GitHub "new issue" link. Clicking an issue's plot reopens the permit to edit that issue: its
+// title, labels, assignee and whether it is open or closed.
+"use strict";
+
+const { ENGINE_NAMES } = require("./catalog.js");
+const { LABELS, MAX_TITLE, aboutOf, suggestIssue, newIssueUrl } = require("./issues.js");
+
+const ASSIGNEES = [["", "Nobody"], ["mona", "Mona"], ["ducky", "Ducky"], ["copilot", "Copilot"]];
+let forms = 0;
+
+/**
+ * Creates the permit form. env: { h, octicon, world, links (false hides the GitHub link), onFile(id, issue),
+ * onEdit(id, issue, changed), onOpen(), onClose(), assignees, labels, submit }. Returns { el, open(target, lot),
+ * edit(id), close(), refresh(), isOpen, editing }. Editing needs world.editIssue or submit. assignees ([[id, name]])
+ * replaces the assignee chips. labels() returns the label stickers to offer instead of the default ones, as
+ * [{ name, color }], such as a real repository's labels; a new permit drops suggested labels that are not among them. submit(kind, id, issue) ("file" or "edit") saves somewhere else than the world, such as GitHub
+ * in a live city (see real.js): it returns a promise of { id, changed } once the world shows the result, null when
+ * the player called it off, or rejects with the reason to show.
+ */
+function createIssueForm(env) {
+  const { h, octicon, world } = env;
+  const n = ++forms;
+  let draft = suggestIssue(null), lot = null, returnFocus = null, error = "", editing = null, busy = false;
+  const choices = env.assignees || ASSIGNEES;
+  const offered = () => env.labels ? env.labels() : Object.entries(LABELS).map(([name, color]) => ({ name, color }));
+  const heading = h("h2", { id: `ccity-is-title-${n}` }, "File an issue");
+  const about = h("p", { class: "ccity-is-about" });
+  const close = h("button", { type: "button", class: "ccity-wf-x", title: "Cancel (Escape)", "aria-label": "Cancel the issue (Escape)" }, octicon("x", "currentColor"));
+  const title = h("input", { type: "text", id: `ccity-is-name-${n}`, class: "ccity-is-name", maxlength: String(MAX_TITLE), required: "", autocomplete: "off", placeholder: "What needs doing?" });
+  const stickers = h("div", { class: "ccity-is-chips", role: "group", "aria-label": "Labels" });
+  const people = h("div", { class: "ccity-is-chips", role: "group", "aria-label": "Assignee" });
+  const states = h("div", { class: "ccity-is-chips", role: "group", "aria-label": "State" });
+  const stateField = h("div", { class: "ccity-is-state", hidden: true }, h("h3", {}, "State"), states);
+  const status = h("p", { class: "ccity-is-status", role: "status", "aria-live": "polite" });
+  const github = h("a", { class: "ccity-is-gh", target: "_blank", rel: "noopener noreferrer", hidden: true },
+    octicon("globe", "currentColor"), "Open on GitHub \u2197");
+  const cancel = h("button", { type: "button" }, "Cancel");
+  const submit = h("button", { type: "submit", class: "ccity-is-file" });
+  const form = h("form", { class: "ccity-is-form", novalidate: "" },
+    h("label", { for: title.id }, "Title"), title,
+    h("h3", {}, "Labels"), stickers,
+    h("h3", {}, "Assignee"), people,
+    stateField,
+    status,
+    h("div", { class: "ccity-is-actions" }, github, cancel, submit));
+  const el = h("div", { class: "ccity-wf ccity-is", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, hidden: true },
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, about), close), form);
+
+  const chip = (text, pressed, color, onClick) => {
+    const b = h("button", { type: "button", class: "ccity-is-chip", "aria-pressed": String(pressed) },
+      ...(color ? [h("span", { class: "ccity-is-dot", style: `background:${color}`, "aria-hidden": "true" })] : []), text);
+    b.addEventListener("click", () => { onClick(); render(b.textContent); });
+    return b;
+  };
+  function render(focusText) {
+    const model = world.model, target = draft.about ? model.byId.get(draft.about) : null, issue = editing && model.byId.get(editing);
+    const where = lot ? "on the lot you picked" : "in the issues district";
+    const named = e => `${e.label}${e.ref ? ` (${e.ref})` : ""}`;
+    heading.textContent = issue ? "Edit issue" : "File an issue";
+    close.setAttribute("aria-label", issue ? "Cancel the edit (Escape)" : "Cancel the issue (Escape)");
+    about.textContent = issue ? `${issue.ref || "Zoned plot"}${target ? `, about ${named(target)}` : ""}`
+      : target ? `About: ${named(target)}, ${where}` : `A new zoned plot ${where}`;
+    submit.replaceChildren(...(issue ? [octicon("pencil", "currentColor"), "Save issue"] : [octicon("issue-opened", "currentColor"), "File issue"]));
+    stateField.hidden = !issue;
+    if (issue) states.replaceChildren(...[["open", "Open"], ["closed", "Closed"]].map(([id, text]) => chip(text, draft.state === id, "", () => { draft.state = id; })));
+    const colors = new Map(offered().map(l => [l.name, l.color]));
+    const labels = [...new Set([...colors.keys(), ...draft.labels])];
+    stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), colors.get(l) || "", () => {
+      draft.labels = draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l];
+    })));
+    const who = choices.some(([id]) => id === draft.assignee) ? choices : [...choices, [draft.assignee, ENGINE_NAMES[draft.assignee] || draft.assignee]];
+    people.replaceChildren(...who.map(([id, text]) => chip(text, draft.assignee === id, "", () => { draft.assignee = id; })));
+    status.textContent = busy ? "Saving on GitHub\u2026" : error;
+    submit.disabled = busy;
+    const url = env.links === false ? "" : issue ? issue.url : newIssueUrl(model, { ...draft, title: title.value.trim() });
+    github.hidden = !url;
+    if (url) github.href = url;
+    if (focusText) [...el.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === focusText && b.isConnected)?.focus({ preventScroll: true });
+  }
+
+  title.addEventListener("input", () => { error = ""; render(); });
+  close.addEventListener("click", () => api.close());
+  cancel.addEventListener("click", () => api.close());
+  const reason = err => {
+    const text = String(err?.message || err).replace(/^CracktroCity: ((fileIssue|editIssue): )?/, "");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  function done(id, changed) {
+    const saved = world.model.byId.get(id);
+    if (changed) { api.close(); if (changed.length) env.onEdit?.(id, saved, changed); return; }
+    api.close(false);
+    env.onFile?.(id, saved);
+  }
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (busy) return;
+    const issue = { title: title.value, labels: draft.labels, assignee: draft.assignee, about: draft.about };
+    if (env.submit) {
+      const id = editing;
+      busy = true; error = ""; render();
+      Promise.resolve().then(() => env.submit(id ? "edit" : "file", id, id ? { ...issue, state: draft.state } : issue)).then(result => {
+        busy = false;
+        if (!result) { render(); return; }
+        done(result.id || id, id ? result.changed || [] : null);
+      }, err => { busy = false; error = reason(err); render(); title.focus(); });
+      return;
+    }
+    let id = editing, changed = null;
+    try {
+      if (id) changed = world.editIssue(id, { ...issue, state: draft.state }, "You");
+      else id = world.fileIssue(issue, "You", lot ? { lot } : undefined);
+    } catch (err) {
+      error = reason(err);
+      render(); title.focus(); return;
+    }
+    done(id, changed);
+  });
+
+  const api = {
+    el,
+    get isOpen() { return !el.hidden; },
+    /** The id of the issue being edited, or null. */
+    get editing() { return el.hidden ? null : editing; },
+    /** Opens the permit prefilled for target (an entity, a person or null), to stake the plot on lot (see lotAt) or null. */
+    open(target, at = null) {
+      editing = null;
+      const next = suggestIssue(target || null);
+      if (env.labels) { const names = new Set(offered().map(l => l.name)); next.labels = next.labels.filter(l => names.has(l)); }
+      return show(next, at, target || null);
+    },
+    /** Opens the permit to edit the issue id; returns false when it is not an issue or the world cannot edit issues. */
+    edit(id) {
+      const issue = world.model.byId.get(String(id));
+      if (issue?.kind !== "issue" || (typeof world.editIssue !== "function" && !env.submit)) return false;
+      editing = issue.id;
+      return show({ title: issue.label, labels: issue.labels, assignee: issue.assignee || "", about: aboutOf(world.model, issue.id), state: issue.state }, null, issue);
+    },
+    close(restore = true) {
+      if (el.hidden) return;
+      el.hidden = true; busy = false;
+      if (restore && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = null; env.onClose?.();
+    },
+    refresh() {
+      if (el.hidden) return;
+      if (editing && world.model.byId.get(editing)?.kind !== "issue") { api.close(false); return; }
+      if (draft.about && !world.model.byId.has(draft.about)) draft.about = "";
+      render();
+    },
+  };
+  function show(next, at, target) {
+    if (el.hidden) returnFocus = el.ownerDocument.activeElement;
+    draft = { ...next, labels: [...next.labels] }; lot = at;
+    title.value = draft.title; error = ""; el.hidden = false;
+    render(); env.onOpen?.(target);
+    title.focus({ preventScroll: true });
+    if (title.value) title.select();
+    return true;
+  }
+  return api;
+}
+
+module.exports = { createIssueForm };
+};
+
+defs["./issues.js"] = function (module, exports, require) {
+// Filing new issues from the city: validation of a new issue, the suggestion the issue tool prefills from the building
+// it points at, and the GitHub "new issue" URL that files the same issue for real. Pure; the form lives in issue-form.js.
+"use strict";
+
+const { fail, text, isObject } = require("./util.js");
+const { AVATARS, ENGINES, HALL } = require("./catalog.js");
+const { resolveRef } = require("./refs.js");
+
+// GitHub's default repository labels and colours: the permit's label stickers.
+const LABELS = {
+  bug: "#d73a4a", enhancement: "#a2eeef", documentation: "#0075ca", question: "#d876e3",
+  "good first issue": "#7057ff", "help wanted": "#008672",
+};
+const MAX_LABELS = 8, MAX_TITLE = 160;
+
+/**
+ * Validates a new or edited issue: { title, labels, assignee, about }. about is an id or GitHub reference of the
+ * building it is about (resolved against model). where prefixes errors. Returns { title, labels, assignee, about } with
+ * about as an entity id or "".
+ */
+function defineIssue(input, model, where = "fileIssue") {
+  if (!isObject(input)) fail(`${where}: the issue must be an object`);
+  const title = text(input.title, `${where}: title`, MAX_TITLE);
+  if (!title) fail(`${where}: title is required`);
+  if (input.labels != null && !Array.isArray(input.labels)) fail(`${where}: labels must be an array`);
+  const labels = [...new Set((input.labels || []).map((l, i) => text(l, `${where}: labels[${i}]`, 40)).filter(Boolean))];
+  if (labels.length > MAX_LABELS) fail(`${where}: at most ${MAX_LABELS} labels`);
+  const assignee = input.assignee == null || input.assignee === "" ? "" : String(input.assignee);
+  if (assignee && ![...AVATARS, ...ENGINES].includes(assignee)) fail(`${where}: assignee is ${JSON.stringify(assignee)}; expected one of ${[...AVATARS, ...ENGINES].join(", ")}`);
+  let about = "";
+  if (input.about != null && input.about !== "") {
+    const e = resolveRef(model, input.about);
+    if (!e || e.kind === "person") fail(`${where}: about references unknown building ${input.about}`);
+    about = e.id;
+  }
+  return { title, labels, assignee, about };
+}
+
+/** The id of the building an issue is about (its first "about" flow), or "". */
+const aboutOf = (model, id) => model.flows.find(f => f.from === id && f.label === "about" && model.byId.get(f.to)?.kind !== "person")?.to || "";
+
+/**
+ * What the issue tool prefills when it points at an entity (or null for open ground): { title, labels, assignee,
+ * about }. Pointing at a person or an agent factory assigns the issue to them, so a click hands the work over.
+ */
+function suggestIssue(e) {
+  const base = { title: "", labels: [], assignee: "", about: "" };
+  if (!e) return base;
+  if (e.kind === "person") return { ...base, assignee: e.avatar };
+  const about = e.id, name = e.label;
+  if (e.kind === "hall") return e.state === "failure" ? { ...base, about, title: `Fix the failing ${name} build`, labels: ["bug"] } : { ...base, about: HALL };
+  if (e.kind === "run") return e.state === "failure" ? { ...base, about, title: `Fix failing run: ${name}`, labels: ["bug"] } : { ...base, about, title: `Investigate run: ${name}` };
+  if (e.kind === "pull") {
+    if (e.health != null && e.health < 50) return { ...base, about, title: `Rework: ${name}`, labels: ["bug"] };
+    if (e.state === "closed") return { ...base, about, title: `Retry: ${name}` };
+    return { ...base, about, title: `Follow-up: ${name}` };
+  }
+  if (e.kind === "feature") return { ...base, about, title: `${name}: next step`, labels: ["enhancement"] };
+  if (e.kind === "agent") return { ...base, about, title: `Improve the ${name} workflow`, assignee: e.engine, labels: ["enhancement"] };
+  if (e.kind === "issue") return { ...base, about, title: `Follow-up: ${name}` };
+  return base;
+}
+
+/** The GitHub URL that opens the "new issue" page prefilled with the issue, or "" without a linked repository. */
+function newIssueUrl(model, issue) {
+  if (!model.url) return "";
+  const about = issue.about && model.byId.get(issue.about);
+  const body = about ? (about.ref ? `Related to ${about.ref}` : about.url ? `Related to ${about.url}` : "") : "";
+  const q = [["title", issue.title || ""], ...(issue.labels?.length ? [["labels", issue.labels.join(",")]] : []), ...(body ? [["body", body]] : [])];
+  return `${model.url}/issues/new?${q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}`;
+}
+
+module.exports = { LABELS, MAX_TITLE, defineIssue, aboutOf, suggestIssue, newIssueUrl };
 };
 
 defs["./layout.js"] = function (module, exports, require) {
 // Lot layout and street routing. One cell is one world unit. Blocks of 2 x 2 lots repeat every 3 cells, so one-cell
-// roads run between them and every lot touches a road. The town hall fills block (0, 0) and sits at the world origin.
+// roads run between them and every lot touches a road. The branch routing anchor is the empty central plaza.
 "use strict";
 
 const { fail } = require("./util.js");
-const { HALL, KINDS } = require("./catalog.js");
-const { normalize } = require("./model.js");
+const { HALL, KINDS, zoneOf } = require("./catalog.js");
+const { normalize, LOBBY } = require("./model.js");
+const { constructionHeight } = require("./architecture.js");
 const { defineMap, DEFAULT_MAP } = require("./map.js");
 const { resolveRef } = require("./refs.js");
 
 const PITCH = 3;
 const roadAt = k => PITCH * k - 1.5;
 const keyOf = (bx, bz) => `${bx},${bz}`;
+// A pull request that names a feature is a floor of that feature's building, not a building of its own.
+const floorOf = e => e.kind === "pull" && !!e.feature;
 const lotOf = (e, bx, bz, slot) => ({ id: e.id, kind: e.kind, bx, bz, slot, x: PITCH * bx + (slot % 2) - 0.5, z: PITCH * bz + (slot >> 1) - 0.5 });
 
 /**
  * Assigns every building a lot. Pass the previous layout to keep surviving buildings where they were, and a map
  * definition (see defineMap) to pre-zone districts, pin GitHub items to blocks and reserve terrain; the previous
- * layout's map is the default. Pinned items always take their block, which no other building may use.
+ * layout's map is the default. Pinned items always take their block, which no other building may use. wanted maps
+ * the ids of new buildings to the free lot ({ bx, bz, slot }) the player chose for them (see lotAt), in any district; a
+ * lot that is taken by then is ignored and the building goes to its district as usual.
  * Returns { lots, blocks, bounds, terrain, map }.
  */
-function layout(model, previous, map) {
+function layout(model, previous, map, wanted) {
   if (!model?.byId) model = normalize(model);
   map = map == null ? previous?.map || DEFAULT_MAP : defineMap(map);
   const { zoned, terrain, zones } = map;
@@ -132,28 +2075,38 @@ function layout(model, previous, map) {
     let block = null;
     for (const ref of refs) {
       const e = resolveRef(model, ref);
-      if (!e || !KINDS.includes(e.kind) || pinnedIds.has(e.id) || (block && block.kind !== e.kind)) continue;
-      if (!block) { block = { kind: e.kind, bx, bz, slots: [null, null, null, null], pinned: true }; blocks.set(key, block); }
+      if (!e || !(KINDS.includes(e.kind) || e.kind === "feature") || floorOf(e) || pinnedIds.has(e.id) || (block && block.kind !== zoneOf(e.kind))) continue;
+      if (!block) { block = { kind: zoneOf(e.kind), bx, bz, slots: [null, null, null, null], pinned: true }; blocks.set(key, block); }
       const slot = block.slots.indexOf(null);
       block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
     }
   }
-  const pending = { issue: [], pull: [], run: [], agent: [] };
+  const pending = Object.fromEntries(KINDS.map(k => [k, []])), hinted = [];
   for (const e of model.entities) {
-    if (e.kind === "hall" || pinnedIds.has(e.id)) continue;
-    const old = previous?.lots?.get(e.id);
+    if (e.kind === "hall" || pinnedIds.has(e.id) || floorOf(e)) continue;
+    const old = previous?.lots?.get(e.id), zone = zoneOf(e.kind), hint = !old && wanted?.get(e.id);
+    if (hint && Number.isInteger(hint.bx) && Number.isInteger(hint.bz) && [0, 1, 2, 3].includes(hint.slot)) { hinted.push([e, hint]); continue; }
     if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz)) && !map.pinned.has(keyOf(old.bx, old.bz))) {
       const key = keyOf(old.bx, old.bz);
-      if (!blocks.has(key)) blocks.set(key, { kind: e.kind, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
+      // A block keeps its district even when a player built another kind on one of its lots.
+      if (!blocks.has(key)) blocks.set(key, { kind: KINDS.includes(previous.blocks?.get(key)?.kind) ? previous.blocks.get(key).kind : zone, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
       const block = blocks.get(key);
-      if (block.kind === e.kind && block.slots[old.slot] == null) {
+      if (block.slots[old.slot] == null) {
         block.slots[old.slot] = e.id; lots.set(e.id, lotOf(e, old.bx, old.bz, old.slot)); continue;
       }
     }
-    pending[e.kind].push(e);
+    pending[zone].push(e);
   }
   // Keep the previous zoning so new buildings move into their district's empty lots before it sprawls.
   if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
+  // New buildings take the free lot the player chose, in any district, once every surviving building and district is back in place.
+  for (const [e, { bx, bz, slot }] of hinted) {
+    const key = keyOf(bx, bz), zone = zoneOf(e.kind);
+    if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key)) blocks.set(key, { kind: zone, bx, bz, slots: [null, null, null, null] });
+    const block = blocks.get(key);
+    if (block && block.kind !== "hall" && !block.pinned && block.slots[slot] == null) { block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); }
+    else pending[zone].push(e);
+  }
   const cost = (bx, bz, kind) => Math.hypot(bx, bz) - 0.5 * (bx * zones[kind][0] + bz * zones[kind][1]) / Math.hypot(zones[kind][0], zones[kind][1]);
   const total = Object.values(pending).reduce((n, list) => n + Math.ceil(list.length / 4), 0) + blocks.size + terrain.size;
   const e0 = map.extent;
@@ -179,10 +2132,12 @@ function layout(model, previous, map) {
     best.block.slots[slot] = e.id; lots.set(e.id, lotOf(e, best.bx, best.bz, slot));
   };
   // Round-robin across zones so the districts grow at the same pace.
-  const cursor = { issue: 0, pull: 0, run: 0, agent: 0 };
+  const cursor = Object.fromEntries(KINDS.map(k => [k, 0]));
   for (let left = KINDS.reduce((n, k) => n + pending[k].length, 0); left > 0;) {
     for (const kind of KINDS) if (cursor[kind] < pending[kind].length) { placeOne(kind, pending[kind][cursor[kind]++]); left--; }
   }
+  // A feature's pull requests are its floors: they stand on the feature's lot.
+  for (const e of model.entities) if (floorOf(e)) { const lot = lots.get(e.feature); lots.set(e.id, { ...lot, id: e.id, kind: e.kind }); }
   for (const [key, b] of blocks) if (b.slots.every(s => s == null)) blocks.delete(key);
   let minBx = 0, maxBx = 0, minBz = 0, maxBz = 0;
   const grow = (bx, bz) => { minBx = Math.min(minBx, bx); maxBx = Math.max(maxBx, bx); minBz = Math.min(minBz, bz); maxBz = Math.max(maxBz, bz); };
@@ -191,6 +2146,27 @@ function layout(model, previous, map) {
   // A ring of parkland around the built-up area (and the map).
   const r = map.ring;
   return { lots, blocks, bounds: { minBx: minBx - r, maxBx: maxBx + r, minBz: minBz - r, maxBz: maxBz + r }, terrain, map };
+}
+
+// Building kinds a player may raise on an empty lot, in menu order.
+const BUILDABLE = ["issue", "agent"];
+/**
+ * The free lot of plan under the world point (x, z), or null: { bx, bz, slot, x, z, kinds, district } where kinds
+ * lists the buildable kinds the lot takes (every one: districts do not restrict building) and district is the kind of
+ * its block's district, or null on open parkland. The town hall, terrain, pinned blocks and the streets are never free lots.
+ */
+function lotAt(plan, x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const bx = Math.round(x / PITCH) || 0, bz = Math.round(z / PITCH) || 0, dx = x - PITCH * bx, dz = z - PITCH * bz;
+  if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return null;
+  const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+  if (bx < minBx || bx > maxBx || bz < minBz || bz > maxBz) return null;
+  const key = keyOf(bx, bz);
+  if (plan.terrain.has(key) || plan.map?.pinned?.has(key)) return null;
+  const block = plan.blocks.get(key), slot = (dx < 0 ? 0 : 1) + (dz < 0 ? 0 : 2);
+  if (block && (block.pinned || block.slots[slot] != null)) return null;
+  const district = block?.kind || plan.map?.zoned?.get(key) || null;
+  return { bx, bz, slot, x: PITCH * bx + (slot % 2) - 0.5, z: PITCH * bz + (slot >> 1) - 0.5, kinds: [...BUILDABLE], district };
 }
 
 const doorOf = (lot, toward) => lot.kind === "hall"
@@ -237,17 +2213,103 @@ function sample(path, d) {
   return path[path.length - 1];
 }
 
-// Height of a building's roof, for picking, labels and the camera fit.
-const towerHeight = size => 0.9 + Math.min(3.2, Math.log2(1 + size / 25) * 0.55);
+// Height of a building's roof (a floor's ceiling), for picking, labels and the camera fit.
 function heightOf(e) {
-  if (e.kind === "hall") return 1.25;
-  if (e.kind === "issue") return 0.62;
+  if (e.kind === "hall") return 0;
+  if (e.kind === "issue") return 0.2;
   if (e.kind === "run") return 1.1;
   if (e.kind === "agent") return 1.15;
-  return e.state === "closed" ? 0.25 : towerHeight(e.size);
+  if (e.kind === "dependency") return 1.05;
+  if (e.kind === "feature") return Math.max(0.35, (e.stack?.top ?? 0) + 0.08);
+  if (e.stack) return e.stack.top;
+  return e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e);
+}
+// Height of a building's (or a floor's) bottom: a feature's floors stack on each other.
+// Vertical ranges a pointer can pick an entity in: a feature by its lobby and roof (its floors fill the middle).
+function spansOf(e) {
+  if (e.kind === "feature" && e.stack?.floors.length) return [[0, LOBBY + 0.02], [e.stack.top, heightOf(e)]];
+  if (e.kind === "pull" && e.stack?.feature) return e.stack.floor < 0 ? [[0, 0.2]] : [[e.stack.base, e.stack.top]];
+  return [[0, heightOf(e)]];
+}
+const baseOf = e => (e.kind === "pull" && e.stack?.feature && e.stack.floor >= 0 ? e.stack.base : 0);
+
+module.exports = { PITCH, roadAt, keyOf, layout, lotAt, BUILDABLE, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, heightOf, baseOf, spansOf };
+};
+
+defs["./live-table.js"] = function (module, exports, require) {
+// The crafting tables in for real mode with --city-write (see city.md, Editing real workflows): instead of a
+// simulated workflow, a table edits a draft of the real workflow file behind an agent factory (its gh-aw .md source)
+// or an Actions run (its .yml). source.js reads the file into blocks and keeps what blocks cannot encode; the draft
+// writes the changed blocks back, and Propose sends the new text to GitHub as a pull request (see real.mjs,
+// workflow.edit). Stations that the file's blocks cannot fill (an Actions workflow's jobs, steps, needs and runner,
+// the recipe book) are left out.
+"use strict";
+
+const { parseSource, checkSource, renderSource } = require("./source.js");
+
+// The stations each table keeps when it edits a real file.
+const LIVE_STATIONS = { agent: ["craft", "engine", "network", "permissions", "settings", "search", "md"], run: ["triggers", "permissions", "search", "yaml"] };
+
+/**
+ * Drafts of real workflow files, by building id. load(id, file, ctx) parses a file read with live.source(id) (ctx:
+ * { name, branch } for new triggers); a changed draft of the same file and version survives a reload, even under a new
+ * building id (an Actions run's id changes with every run). spec(id), set(id, spec) (validates, throws on a locked
+ * part), text(id) (the file with the changes), dirty(id), kept(id), get(id) ({ path, sha, head, branch, kind }) and
+ * saved(id) (the changes went to GitHub: the draft starts over from them).
+ */
+function createDrafts() {
+  const byId = new Map(), byPath = new Map();
+  const draft = id => { const d = byId.get(id); if (!d) throw new Error(`no workflow file is loaded for ${id}`); return d; };
+  const text = d => renderSource(d.parsed, d.spec, d.ctx);
+  const api = {
+    has: id => byId.has(id),
+    load(id, file, ctx = {}) {
+      const old = byPath.get(file.path);
+      if (old && old.file.sha === file.sha && text(old) !== old.parsed.text) { byId.set(id, old); return old; }
+      const parsed = parseSource(file.content, file.kind);
+      const d = { file, parsed, spec: parsed.spec, ctx };
+      byId.set(id, d); byPath.set(file.path, d);
+      return d;
+    },
+    get: id => { const { path, sha, head, branch, kind } = draft(id).file; return { path, sha, head, branch, kind }; },
+    spec: id => draft(id).spec,
+    set(id, spec) { const d = draft(id); d.spec = checkSource(d.parsed, spec); return d.spec; },
+    text: id => text(draft(id)),
+    dirty: id => byId.has(id) && api.text(id) !== draft(id).parsed.text,
+    kept: id => draft(id).parsed.kept,
+    saved(id) { const d = draft(id); d.parsed = parseSource(text(d), d.file.kind); d.spec = d.parsed.spec; },
+  };
+  return api;
 }
 
-module.exports = { PITCH, roadAt, keyOf, layout, route, routeBetween, doorOf, lengthOf, pointAt, pathAt, towerHeight, heightOf };
+/**
+ * A crafting table profile (AGENT from editor.js or ACTIONS from actions-table.js) that edits drafts instead of the
+ * world. ctx: { run(entity) (Run workflow on GitHub), save(entity) => promise of a status line (Propose) }.
+ */
+function liveProfile(base, drafts, ctx) {
+  const keep = LIVE_STATIONS[base.kind];
+  const stations = base.stations.filter(st => keep.includes(st.id));
+  const prefixes = new Set(stations.flatMap(st => st.groups || []));
+  return {
+    ...base,
+    stations,
+    groups: Object.fromEntries(Object.entries(base.groups).filter(([prefix]) => prefixes.has(prefix))),
+    recipes: [],
+    home: stations[0].id,
+    spec: e => drafts.spec(e.id),
+    set: (world, id, spec) => drafts.set(id, spec),
+    // Credit budgets belong to the simulation, so the Settings anvil hides them.
+    status: (world, id) => ({ ...base.status(world, id), maxAic: null, maxDailyAic: null }),
+    counts: (spec, s, job) => (base.kind === "run" ? { triggers: spec.on.length, permissions: spec.permissions.length } : base.counts(spec, s, job)),
+    result: (e, s, line) => { const r = base.result(e, s, line); return base.kind === "agent" && !r.running ? { ...r, title: "Run it on GitHub, as the default branch has it" } : r; },
+    dispatch(world, e) { ctx.run(e); return { ok: true, note: "" }; },
+    statusText: (e, s) => (drafts.dirty(e.id) ? `Changed ${drafts.get(e.id).path}: Propose opens a pull request with it` : `${drafts.get(e.id).path} as on GitHub \u00B7 ${base.statusText(e, s)}`),
+    exporter: { text: e => drafts.text(e.id), copy: "Copy file", title: "Copy the workflow file with your changes", what: "workflow file", kept: e => drafts.kept(e.id) },
+    save: { label: "Propose", title: "Open a pull request on GitHub with your changes to the workflow file", dirty: e => drafts.dirty(e.id), run: e => ctx.save(e) },
+  };
+}
+
+module.exports = { createDrafts, liveProfile, LIVE_STATIONS };
 };
 
 defs["./map.js"] = function (module, exports, require) {
@@ -261,7 +2323,7 @@ const { KINDS, ZONES, DISTRICTS } = require("./catalog.js");
 
 const TERRAIN = ["park", "water", "plaza"];
 const TILES = ["hall", ...KINDS, ...TERRAIN, "open"];
-const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", "*": "park", "~": "water", "=": "plaza", ".": "open" };
+const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", d: "dependency", "*": "park", "~": "water", "=": "plaza", ".": "open" };
 const MAX_SIDE = 64;
 const MAX_PINS = 4;
 const maps = new WeakSet();
@@ -351,7 +2413,27 @@ function defineMap(input = {}) {
 
 const DEFAULT_MAP = defineMap({});
 
-module.exports = { defineMap, DEFAULT_MAP, TERRAIN, LEGEND };
+/** The JSON input that defineMap() turns back into an equivalent map: how servers ship their map to clients. */
+function mapInput(map) {
+  map = defineMap(map);
+  const out = { zones: { ...map.zones }, districts: { ...map.districts }, ring: map.ring };
+  if (!map.extent) return out;
+  const char = Object.fromEntries(Object.entries(LEGEND).map(([ch, tile]) => [tile, ch]));
+  const pins = {}, grid = [];
+  for (let bz = map.extent.minBz; bz <= map.extent.maxBz; bz++) {
+    let row = "";
+    for (let bx = map.extent.minBx; bx <= map.extent.maxBx; bx++) {
+      const key = keyOf(bx, bz), refs = map.pinned.get(key);
+      if (bx === 0 && bz === 0) row += "H";
+      else if (refs) { const ch = String.fromCodePoint(0x100 + Object.keys(pins).length); pins[ch] = refs.slice(); row += ch; }
+      else row += char[map.zoned.get(key) || map.terrain.get(key) || "open"];
+    }
+    grid.push(row);
+  }
+  return { ...out, grid, pins };
+}
+
+module.exports = { defineMap, mapInput, DEFAULT_MAP, TERRAIN, LEGEND };
 };
 
 defs["./model.js"] = function (module, exports, require) {
@@ -360,11 +2442,77 @@ defs["./model.js"] = function (module, exports, require) {
 
 const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
-const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
+const { defineWorkflow } = require("./workflow.js");
+const { defineActions } = require("./actions.js");
+const { constructionHeight } = require("./architecture.js");
+const { STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
+
+// Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
+const LOBBY = 0.1;
+// A pull request may merge once it is approved and its checks are not failing or still going.
+const green = pull => pull.checks === "" || pull.checks === "success";
+
+/**
+ * Stacks every feature's pull requests into floors and marks what blocks each building. Merged pull requests are
+ * occupied constructions, open ones are under construction and drafts are bare beams;
+ * closed ones broke out of the building and lie beside it. An open pull request without an approving review is
+ * blocked: its floor waits for a developer, and no floor above it can merge first. A pull request without a feature
+ * is its own building. Source order is dependency order, never sorted by state.
+ * Sets pull.stack and feature.stack and each feature's state.
+ */
+function stack(entities, byId) {
+  const floors = new Map();
+  for (const e of entities) if (e.kind === "feature") floors.set(e.id, []);
+  for (const e of entities) if (e.kind === "pull" && e.feature) floors.get(e.feature).push(e);
+  for (const e of entities) {
+    if (e.kind !== "pull" || e.feature) continue;
+    const blocked = e.state === "open" && e.review !== "approved";
+    e.stack = { feature: "", floor: e.state === "closed" ? -1 : 0, base: 0.05, top: e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e), blocked, conflict: false,
+      ready: e.state === "open" && !blocked && green(e), last: true };
+  }
+  for (const [id, pulls] of floors) {
+    const feature = byId.get(id);
+    let y = LOBBY, floor = 0, below = true, broke = 0;
+    const count = { merged: 0, open: 0, draft: 0, closed: 0, blocked: 0 };
+    for (const p of pulls) {
+      count[p.state]++;
+      if (p.state === "closed") { p.stack = { feature: id, floor: -1, base: 0, top: 0.2, blocked: false, conflict: false, ready: false, debris: broke++, last: false }; continue; }
+      const h = constructionHeight(p) + 0.08, conflict = !below && p.state !== "merged";
+      const blocked = p.state === "open" && (p.review !== "approved" || conflict);
+      if (blocked) count.blocked++;
+      p.stack = { feature: id, floor: floor++, base: y, top: y + h, blocked, conflict, ready: p.state === "open" && !blocked && green(p), last: false };
+      if (p.state !== "merged") below = false;
+      y += h;
+    }
+    const roof = pulls.filter(p => p.state !== "closed").pop();
+    if (roof) roof.stack.last = true;
+    // A building's health is the mean health of its occupied (merged) floors that report one.
+    const rated = pulls.filter(p => p.state === "merged" && p.health != null);
+    const health = rated.length ? Math.round(rated.reduce((n, p) => n + p.health, 0) / rated.length) : null;
+    feature.stack = { floors: pulls.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
+    feature.state = count.blocked ? "blocked" : count.open + count.draft ? "building" : count.merged ? "shipped" : "planned";
+  }
+}
+
+/**
+ * Strings each ecosystem's dependencies on one power line, in source order: sets dependency.line to
+ * { prev, next } (the neighbouring towers' ids, "" at the ends of the line).
+ */
+function wire(entities) {
+  const last = new Map();
+  for (const e of entities) {
+    if (e.kind !== "dependency") continue;
+    const prev = last.get(e.ecosystem);
+    e.line = { prev: prev ? prev.id : "", next: "" };
+    if (prev) prev.line.next = e.id;
+    last.set(e.ecosystem, e);
+  }
+}
 
 /**
  * Validates a repository state and returns { name, repo, host, url, branch, entities, people, flows, events, byId }.
- * Entities with a number link back to GitHub; closes, for, visits and flow ends accept ids or GitHub references.
+ * Entities with a number link back to GitHub; closes, for, feature, visits and flow ends accept ids or GitHub
+ * references. Features are buildings whose floors are the pull requests that name them (see stack()).
  */
 function normalize(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) fail("state must be an object");
@@ -407,6 +2555,10 @@ function normalize(input) {
   const branch = input.branch ?? {};
   if (typeof branch !== "object") fail("branch must be an object");
   add({ id: HALL, kind: "hall", label: text(branch.name, "branch.name", 80) || "main", state: oneOf(branch.status ?? "pending", BRANCH_STATES, "branch.status"), url: link(branch.url, "branch.url"), number: 0, repo: "" });
+  list("features").forEach((o, i) => {
+    const id = idOf(o, `features[${i}]`), where = `feature ${id}`;
+    add({ id, kind: "feature", label: text(o.title, `${where} title`) || id, state: "planned", url: link(o.url, `${where} url`), number: 0, repo: "" });
+  });
   list("issues").forEach((o, i) => {
     const id = idOf(o, `issues[${i}]`), where = `issue ${id}`;
     const labels = o.labels == null ? [] : Array.isArray(o.labels) ? o.labels.slice(0, 8).map((l, j) => text(l, `${where} labels[${j}]`, 40)) : fail(`${where}: labels must be an array`);
@@ -417,25 +2569,41 @@ function normalize(input) {
     const id = idOf(o, `pulls[${i}]`), where = `pull ${id}`;
     const size = o.size == null ? 0 : Number(o.size);
     if (!Number.isFinite(size) || size < 0) fail(`${where}: size must be a non-negative number of changed lines`);
-    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size,
+    const health = o.health == null ? null : Number(o.health);
+    if (health != null && !(health >= 0 && health <= 100)) fail(`${where}: health must be a number from 0 to 100`);
+    add({ id, kind: "pull", label: text(o.title, `${where} title`) || id, state: oneOf(o.state ?? "open", STATES.pull, `${where} state`), size, health: health == null ? null : Math.round(health),
       checks: o.checks == null ? "" : oneOf(o.checks, CHECKS, `${where} checks`), review: o.review == null ? "" : oneOf(o.review, REVIEWS, `${where} review`),
-      author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), url: link(o.url, `${where} url`), ...github(o, where) });
+      author: o.author == null ? "" : oneOf(o.author, [...AVATARS, ...ENGINES], `${where} author`), closes: o.closes == null ? "" : String(o.closes), feature: o.feature == null ? "" : String(o.feature), url: link(o.url, `${where} url`), ...github(o, where) });
   });
   list("runs").forEach((o, i) => {
     const id = idOf(o, `runs[${i}]`), where = `run ${id}`;
     add({ id, kind: "run", label: text(o.name, `${where} name`) || id, state: oneOf(o.status ?? "queued", STATES.run, `${where} status`),
-      for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), ...github(o, where) });
+      for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), workflow: defineActions(o.workflow, `${where} workflow`), ...github(o, where) });
   });
   list("agents").forEach((o, i) => {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
-    add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: oneOf(o.engine, ENGINES, `${where} engine`),
-      state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`), ...github(o, where) });
+    // A workflow's engine: field picks the agent's engine.
+    const workflow = defineWorkflow(o.workflow, `${where} workflow`);
+    add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
+      state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
+      workflow, ...github(o, where) });
+  });
+  list("dependencies").forEach((o, i) => {
+    const id = idOf(o, `dependencies[${i}]`), where = `dependency ${id}`;
+    const version = text(o.version, `${where} version`, 40), latest = text(o.latest, `${where} latest`, 40), gh = github(o, where);
+    const severity = o.severity == null ? "" : oneOf(o.severity, SEVERITIES, `${where} severity`);
+    // Without a state, a Dependabot alert (a severity or an alert number) throws sparks; a newer release breaks the tower down.
+    const state = o.state != null ? oneOf(o.state, STATES.dependency, `${where} state`)
+      : severity || gh.number ? "alert" : latest && latest !== version ? "outdated" : "healthy";
+    add({ id, kind: "dependency", label: text(o.name, `${where} name`) || id, state, ecosystem: text(o.ecosystem, `${where} ecosystem`, 40),
+      version, latest, severity, url: link(o.url, `${where} url`), ...gh });
   });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
     if (people.length >= MAX_PEOPLE) fail(`more than ${MAX_PEOPLE} people`);
     const visits = o.visits == null ? [] : Array.isArray(o.visits) ? o.visits.slice(0, 12).map(String) : fail(`${where}: visits must be an array`);
-    const person = { id, kind: "person", avatar: oneOf(o.avatar, AVATARS, `${where} avatar`), label: text(o.label, `${where} label`, 60) || (o.avatar === "mona" ? "Maintainer" : "Contributor"), visits,
+    const person = { id, kind: "person", avatar: oneOf(o.avatar, [...AVATARS, ...ENGINES], `${where} avatar`),
+      label: text(o.label, `${where} label`, 60) || (o.avatar === "mona" ? "Maintainer" : ENGINES.includes(o.avatar) ? `${ENGINE_NAMES[o.avatar]} coding agent` : "Contributor"), visits,
       script: o.script == null ? "" : text(o.script, `${where} script`, 40) };
     add(person); people.push(person);
   });
@@ -443,7 +2611,7 @@ function normalize(input) {
   for (const e of entities) {
     e.url = urlOf(e, host, repo); e.ref = refOf(e, repo);
     if (!e.number) continue;
-    const key = `${(e.repo || repo).toLowerCase()}${e.kind === "issue" || e.kind === "pull" ? "#" : " run "}${e.number}`;
+    const key = `${(e.repo || repo).toLowerCase()}${e.kind === "issue" || e.kind === "pull" ? "#" : e.kind === "dependency" ? " alert " : " run "}${e.number}`;
     if (seen.has(key)) fail(`${e.kind} ${e.id} and ${seen.get(key)} are both ${e.ref}`);
     seen.set(key, `${e.kind} ${e.id}`);
   }
@@ -455,11 +2623,13 @@ function normalize(input) {
     return target.id;
   };
   for (const e of entities) {
-    if (e.kind === "pull") e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`);
+    if (e.kind === "pull") { e.closes = ref(e.closes, ["issue"], `pull ${e.id} closes`); e.feature = ref(e.feature, ["feature"], `pull ${e.id} feature`); }
     if (e.kind === "run") e.for = ref(e.for, ["pull", "hall"], `run ${e.id} for`);
-    if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull"], `agent ${e.id} for`);
+    if (e.kind === "agent") e.for = ref(e.for, ["issue", "pull", "feature"], `agent ${e.id} for`);
   }
-  for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS], `person ${p.id} visits`));
+  stack(entities, byId);
+  wire(entities);
+  for (const p of people) p.visits = p.visits.map(v => ref(v, ["hall", ...KINDS, "feature"], `person ${p.id} visits`));
   list("flows").forEach((o, i) => {
     if (!o || typeof o !== "object") fail(`flows[${i}] must be an object`);
     if (flows.length >= MAX_FLOWS) fail(`more than ${MAX_FLOWS} flows`);
@@ -482,18 +2652,1064 @@ function normalize(input) {
 
 /** Counts for the HUD and the screen-reader summary. */
 function summarize(model) {
-  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, people: model.people.length };
+  const s = { openIssues: 0, closedIssues: 0, openPulls: 0, drafts: 0, merged: 0, blocked: 0, features: 0, running: 0, failing: 0, queued: 0, activeAgents: 0, agents: 0, dependencies: 0, outdated: 0, alerts: 0, people: model.people.length };
   for (const e of model.entities) {
     if (e.kind === "issue") s[e.state === "open" ? "openIssues" : "closedIssues"]++;
-    else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; }
+    else if (e.kind === "pull") { if (e.state === "open") s.openPulls++; else if (e.state === "draft") s.drafts++; else if (e.state === "merged") s.merged++; if (e.stack?.blocked) s.blocked++; }
+    else if (e.kind === "feature") s.features++;
     else if (e.kind === "run") { if (e.state === "running") s.running++; else if (e.state === "failure") s.failing++; else if (e.state === "queued") s.queued++; }
     else if (e.kind === "agent") { s.agents++; if (e.state === "running") s.activeAgents++; }
+    else if (e.kind === "dependency") { s.dependencies++; if (e.state === "outdated") s.outdated++; else if (e.state === "alert") s.alerts++; }
   }
   return s;
 }
 
 
-module.exports = { normalize, summarize };
+module.exports = { normalize, summarize, LOBBY };
+};
+
+defs["./net/client.js"] = function (module, exports, require) {
+// A client replica of a city server: an eventually consistent copy of the server's rows with client-side
+// prediction and server reconciliation (as in Quake and Source multiplayer). Local transactions apply at once on
+// top of the last confirmed state; each delta from the server replaces the confirmed rows, drops the transactions it
+// acknowledges and replays the rest, so the visible state always converges on the server's (the server wins).
+// NPCs are simulated only on the server and drawn with snapshot interpolation a little in the past.
+// The replica has the world interface view() draws (model, plan, npcs, npc, advance, update, on, emit, snapshot).
+"use strict";
+
+const { isObject } = require("../util.js");
+const { AVATARS, ENGINES } = require("../catalog.js");
+const { normalize } = require("../model.js");
+const { layout } = require("../layout.js");
+const { defineMap } = require("../map.js");
+const { resolveRef } = require("../refs.js");
+const { Code, CityError, portEndpoint, channel } = require("./rpc.js");
+const { SERVICE } = require("./server.js");
+const { dataOf, applyOps, diffOps, clone } = require("./store.js");
+
+const KIND = { features: "feature", issues: "issue", pulls: "pull", runs: "run", agents: "agent", dependencies: "dependency" };
+const MAX_ERRORS = 50, MAX_SAMPLES = 8, MAX_EXTRAPOLATE = 0.25;
+// A person with no row (one the simulation added, such as a coding agent) comes from its NPC record.
+const personOf = rec => ({ id: rec.id, kind: "person", avatar: [...AVATARS, ...ENGINES].includes(rec.avatar) ? rec.avatar : "mona",
+  label: typeof rec.label === "string" && rec.label ? rec.label.slice(0, 60) : rec.id, visits: [], script: rec.script || "" });
+const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+/**
+ * Connects to a city server over an endpoint (a MessagePort, a Worker or { post, listen }). options: id (client id),
+ * delay (interpolation delay in seconds, default two snapshot intervals), clock (milliseconds, for tests).
+ * Await client.ready before reading client.model or passing the client to view(el, null, { world: client }).
+ */
+function connect(endpoint, options = {}) {
+  endpoint = portEndpoint(endpoint);
+  const id = options.id ?? `c${Math.random().toString(36).slice(2, 12)}`, clock = options.clock ?? now;
+  const ch = channel(endpoint), rows = new Map(), npcs = new Map(), listeners = new Map(), errors = [];
+  let pending = [], seq = 0, revision = 0, ack = 0, time = 0, frame = 0, interval = 0.05, map = null, game = null, closed = null;
+  let visible = new Map(), model = null, plan = null, recvAt = null, lastTime = 0, readyDone = false, economy = null;
+  let resolveReady, rejectReady;
+  const ready = new Promise((res, rej) => { resolveReady = res; rejectReady = rej; });
+  ready.catch(() => {});
+
+  function notify(type, event) {
+    for (const key of [type, "*"]) for (const fn of [...(listeners.get(key) || [])]) {
+      try { fn(event); } catch (err) { record({ event: type, message: String(err?.message || err) }); }
+    }
+  }
+  function record(entry) { errors.push(Object.freeze({ ...entry, time })); if (errors.length > MAX_ERRORS) errors.shift(); }
+  const reader = view => key => (view.has(key) || rows.has(key) ? { value: view.get(key) ?? null, rev: rows.get(key)?.rev ?? 0 } : undefined);
+  // One transaction on a copy of view; throws (and leaves view alone) when it does not apply or validate.
+  function tryApply(view, ops) {
+    const { writes } = applyOps(reader(view), ops), next = new Map(view);
+    for (const [key, value] of writes) { if (value === null) next.delete(key); else next.set(key, value); }
+    return { next, model: normalize(dataOf(next)) };
+  }
+
+  // Visible state = confirmed rows + the pending transactions that still apply on top of them.
+  function rebuild() {
+    let view = new Map(), next = null;
+    for (const [key, row] of rows) view.set(key, row.value);
+    for (const p of pending) { try { ({ next: view, model: next } = tryApply(view, p.ops)); } catch { /* the server will reject it */ } }
+    model = pending.length && next ? next : normalize(dataOf(view));
+    visible = view;
+    // Confirmed buildings stand on the server's lots; predicted ones keep the lot they were given until confirmed.
+    const lots = new Map(plan?.lots);
+    for (const [key, row] of rows) if (row.lot) { const at = key.indexOf("/"), [bx, bz, slot] = row.lot; lots.set(key.slice(at + 1), { kind: KIND[key.slice(0, at)], bx, bz, slot }); }
+    plan = layout(model, { lots, blocks: plan?.blocks }, map);
+    for (const n of npcs.values()) { const p = model.byId.get(n.id); if (p?.kind === "person") n.person = p; }
+    notify("model:changed", { type: "model:changed", revision, pending: pending.length });
+  }
+
+  function onDelta(d) {
+    if (!isObject(d)) throw new CityError(Code.INTERNAL, "CracktroCity: invalid delta from server");
+    let dirty = false;
+    if (d.full) {
+      rows.clear(); npcs.clear(); plan = null; dirty = true;
+      map = d.map ? defineMap(d.map) : null;
+      game = typeof d.game === "string" ? d.game : null;
+      if (d.interval > 0) interval = d.interval;
+    }
+    for (const r of d.rows || []) {
+      const old = rows.get(r.key);
+      // A row deleted and created again moves to the end of the document, as it did on the server.
+      if (old && old.ord !== r.ord) rows.delete(r.key);
+      rows.set(r.key, { ord: r.ord, rev: r.rev, value: r.value, lot: r.lot || null });
+      dirty = true;
+    }
+    for (const key of d.removed || []) if (rows.delete(key)) dirty = true;
+    if (Object.hasOwn(d, "economy")) economy = isObject(d.economy) ? Object.freeze(d.economy) : null;
+    revision = d.revision;
+    if (d.ack > ack) {
+      ack = d.ack;
+      const before = pending.length;
+      pending = pending.filter(p => p.seq > ack);
+      if (pending.length !== before) dirty = true;
+    }
+    if (dirty) rebuild();
+    const prev = lastTime;
+    for (const rec of d.npcs || []) {
+      let n = npcs.get(rec.id);
+      if (!n) {
+        n = { id: rec.id, person: model.byId.get(rec.id) || personOf(rec), samples: [], memory: {} };
+        npcs.set(rec.id, n);
+      }
+      const last = n.samples[n.samples.length - 1];
+      // Unchanged NPCs are not resent: hold the last position until the previous snapshot before moving on.
+      if (last && last.t < prev) n.samples.push({ t: prev, x: last.x, z: last.z });
+      n.samples.push({ t: d.time, x: rec.x, z: rec.z });
+      if (n.samples.length > MAX_SAMPLES) n.samples.splice(0, n.samples.length - MAX_SAMPLES);
+      if (!last) { n.x = n.px = rec.x; n.z = n.pz = rec.z; }
+      Object.assign(n, { dx: rec.dx, dz: rec.dz, walking: rec.walking, script: rec.script, lot: rec.lot, seated: rec.seated || null, target: rec.target,
+        error: rec.error, speech: rec.speech ? { text: rec.speech } : null });
+    }
+    for (const gone of d.gone || []) npcs.delete(gone);
+    time = lastTime = d.time; frame = d.frame; recvAt = clock();
+    if (!readyDone) { readyDone = true; resolveReady(client); }
+    if (d.dropped) record({ message: `${d.dropped} server events dropped` });
+    for (const e of d.events || []) notify(e.type, Object.freeze(e));
+  }
+
+  const watching = ch.call(`/${SERVICE}/Watch`, { clientId: id }, { onMessage: onDelta });
+  watching.then(() => fail(new CityError(Code.UNAVAILABLE, "CracktroCity: the server ended the stream")), fail);
+  function fail(err) {
+    if (closed) return;
+    closed = err;
+    record({ message: err.message, status: err.status });
+    if (!readyDone) rejectReady(err);
+    notify("disconnected", { type: "disconnected", status: err.status, message: err.message });
+  }
+  const notReady = () => new CityError(Code.UNAVAILABLE, closed ? closed.message : "CracktroCity: not connected yet; await client.ready");
+
+  function interpolate(n, t) {
+    const s = n.samples;
+    if (!s.length) return;
+    let i = 0;
+    while (i < s.length - 1 && s[i + 1].t <= t) i++;
+    const a = s[i], b = s[i + 1];
+    if (!b || t <= a.t) { n.x = a.x; n.z = a.z; }
+    else { const k = (t - a.t) / (b.t - a.t || 1); n.x = a.x + (b.x - a.x) * k; n.z = a.z + (b.z - a.z) * k; }
+    if (i > 1) s.splice(0, i - 1);
+    n.px = n.x; n.pz = n.z;
+  }
+
+  /** Predicts ops locally and sends them; resolves { seq, revision } once committed, rejects when the server refuses. */
+  function transact(ops) {
+    if (closed || !model) return Promise.reject(notReady());
+    try { tryApply(visible, ops); } catch (err) { return Promise.reject(err); }
+    const s = ++seq;
+    pending.push({ seq: s, ops: clone(ops) });
+    rebuild();
+    return ch.call(`/${SERVICE}/Transact`, { clientId: id, seq: s, ops }).catch(err => {
+      // Rejected (or never delivered): stop predicting it, so the visible state falls back to the server's.
+      const before = pending.length;
+      pending = pending.filter(p => p.seq !== s);
+      if (pending.length !== before && model) rebuild();
+      record({ seq: s, status: err.status, message: err.message });
+      notify("tx:rejected", { type: "tx:rejected", seq: s, status: err.status, message: err.message });
+      throw err;
+    });
+  }
+
+  const client = {
+    id, ready,
+    get model() { return model; },
+    get plan() { return plan; },
+    /** The server's predefined game id, once ready. */
+    get game() { return game; },
+    get time() { return time; },
+    get frame() { return frame; },
+    get alpha() { return 0; },
+    get revision() { return revision; },
+    get pending() { return pending.length; },
+    get connected() { return readyDone && !closed; },
+    get npcs() { return [...npcs.values()]; },
+    get errors() { return errors.slice(); },
+    npc: npcId => npcs.get(String(npcId)) || null,
+    /** The server's AI Credits economy (world.economy()), or null when the game turns it off. */
+    economy: () => economy,
+    resolve: ref => (ref == null || !model ? null : resolveRef(model, ref)),
+    /** The visible repository state (confirmed plus predicted) as plain data. */
+    data: () => clone(dataOf(visible)),
+    transact,
+    /** Sends the difference between the visible state and data as one transaction; throws when data is invalid. */
+    update(data) {
+      if (closed || !model) throw notReady();
+      if (data?.byId) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: a client updates from repository data, not a normalized model");
+      // diffOps validates data, and data is the whole next state, so the ops always apply to the visible state.
+      const ops = diffOps(visible, data);
+      if (ops.length) transact(ops).catch(() => {});
+      return client;
+    },
+    /** Queues a world event on the server (scripts see it with detail.client set to this client's id). */
+    emit(type, detail = {}) { transact([{ op: "emit", type, detail }]).catch(() => {}); },
+    on(type, fn) {
+      if (typeof type !== "string" || !type || typeof fn !== "function") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: on(type, fn) needs an event type and a function");
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+      return () => listeners.get(type)?.delete(fn);
+    },
+    /** Moves NPCs to their interpolated positions for the current render time; returns the interpolation alpha. */
+    advance() {
+      if (recvAt === null) return 0;
+      const t = time + Math.min(MAX_EXTRAPOLATE, (clock() - recvAt) / 1000) - (options.delay ?? 2 * interval);
+      for (const n of npcs.values()) interpolate(n, t);
+      return 0;
+    },
+    snapshot: () => ({ time, frame, revision, pending: pending.length, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z,
+      lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+    close() {
+      if (closed && closed.code === Code.CANCELLED) return;
+      watching.cancel?.();
+      fail(new CityError(Code.CANCELLED, "CracktroCity: client closed"));
+      ch.close(closed); endpoint.close?.();
+    },
+  };
+  return client;
+}
+
+module.exports = { connect };
+};
+
+defs["./net/room.js"] = function (module, exports, require) {
+// Carries city RPC frames over a live room pipe (room.md "Pipe"), the same channel the room server already holds
+// open to every participant. The presenter page hosts the server with hostRoom(); a participant reaches it through
+// roomEndpoint(), an endpoint for connect(). The room relays frames untouched, and the server binds each
+// participant's connection to its room id, so a participant can only read and write as itself.
+"use strict";
+
+const { Code, CityError, frame, parseFrame, toStatus } = require("./rpc.js");
+const { SERVICE } = require("./server.js");
+
+const MAX_FRAMES = 64, MAX_BODY = 15 * 1024, WATCH = `/${SERVICE}/Watch`;
+const encoder = new TextEncoder();
+const utf8 = s => encoder.encode(s).length; // the room limits bodies in bytes
+
+/**
+ * Hosts target (a createServer() server or a spawn() handle) for the participants of the live room. options: room
+ * (defaults to window.CracktroRoom from engine/room.js), channel (pipe channel, default "city"), onError(err).
+ * Each participant gets its own endpoint, bound to its participant id, when its first frame arrives; it ends when the
+ * participant leaves the channel, and a participant's new Watch (a reconnect) replaces it, since the participant id
+ * names one replica. Returns { close() }.
+ */
+function hostRoom(target, options = {}) {
+  const room = options.room ?? globalThis.CracktroRoom;
+  if (typeof room?.pipe !== "function") throw new CityError(Code.FAILED_PRECONDITION, "CracktroCity: hostRoom needs CracktroRoom (engine/room.js) in a live room");
+  if (typeof target?.serve !== "function") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: hostRoom needs a server from createServer() or spawn()");
+  const links = new Map();
+  const drop = from => {
+    const link = links.get(from);
+    if (!link) return;
+    links.delete(from);
+    link.served?.close(true);
+  };
+  const pipe = room.pipe(options.channel ?? "city", {
+    message(from, data) {
+      let link = links.get(from);
+      const m = typeof data === "string" && data.includes(WATCH) ? parseFrame(data) : null;
+      if (m?.k === "call" && m.m === WATCH) {
+        if (link?.watching) { drop(from); link = null; }
+        if (link) link.watching = true;
+      }
+      if (!link) {
+        const listeners = new Set();
+        link = { watching: m?.k === "call" && m.m === WATCH, deliver: d => { for (const fn of [...listeners]) fn(d); } };
+        links.set(from, link);
+        const endpoint = { post: d => pipe.send(from, d), listen(fn) { listeners.add(fn); return () => listeners.delete(fn); } };
+        try { link.served = target.serve(endpoint, { clientId: from }); } catch (err) {
+          links.delete(from);
+          pipe.send(from, frame({ k: "fatal", s: toStatus(err) }));
+          return;
+        }
+      }
+      link.deliver(data);
+    },
+    leave: drop,
+    reset() { for (const from of [...links.keys()]) drop(from); },
+    error(err) { options.onError?.(err); },
+  });
+  return { close() { for (const from of [...links.keys()]) drop(from); pipe.close(); } };
+}
+
+/**
+ * Endpoint for connect() that reaches a hostRoom() server as a joined room participant. options: url (the room
+ * origin), token (from POST /api/join), channel (default "city"), fetch. Frames sent before the pipe stream opens
+ * wait for it; the connection fails with UNAVAILABLE when the stream or the host goes away.
+ */
+function roomEndpoint(options = {}) {
+  const doFetch = options.fetch ?? globalThis.fetch, channel = options.channel ?? "city";
+  if (typeof doFetch !== "function" || !options.url || !options.token) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: roomEndpoint needs url, token and fetch");
+  const base = String(options.url).replace(/\/+$/, ""), auth = { authorization: `Bearer ${options.token}` };
+  const listeners = new Set(), abort = new AbortController();
+  let queue = [], open = false, sending = false, closed = false;
+  const emit = d => { for (const fn of [...listeners]) fn(d); };
+  const fail = message => {
+    if (closed) return;
+    closed = true; queue = [];
+    abort.abort();
+    emit(frame({ k: "fatal", s: { code: Code.UNAVAILABLE, message: `CracktroCity: ${message}` } }));
+  };
+
+  async function flush() {
+    if (sending || !open || closed) return;
+    sending = true;
+    try {
+      while (queue.length && !closed) {
+        let size = 40, n = 0;
+        for (let len; n < queue.length && n < MAX_FRAMES && size + (len = utf8(JSON.stringify(queue[n])) + 1) <= MAX_BODY; n++) size += len;
+        if (!n) {
+          // One frame over the pipe's body limit: fail that call locally instead of the whole connection.
+          const id = parseFrame(queue.shift())?.id;
+          if (typeof id === "number") emit(frame({ k: "end", id, s: { code: Code.INVALID_ARGUMENT, message: "CracktroCity: request too large for the room pipe" } }));
+          continue;
+        }
+        const res = await doFetch(`${base}/api/send`, { method: "POST", headers: { ...auth, "content-type": "application/json" },
+          body: JSON.stringify({ ch: channel, data: queue.slice(0, n) }), signal: abort.signal });
+        if (res.status === 429) {
+          await new Promise(r => setTimeout(r, 1000 * Math.min(5, Number(res.headers.get("retry-after")) || 1)));
+          continue;
+        }
+        if (!res.ok) return fail(`room pipe send failed (${res.status})`);
+        queue.splice(0, n);
+      }
+    } catch (err) { fail(`room pipe send failed (${err?.message || err})`); } finally { sending = false; }
+  }
+
+  (async () => {
+    const res = await doFetch(`${base}/api/events?pipe=${encodeURIComponent(channel)}`, { headers: { ...auth, accept: "text/event-stream" }, signal: abort.signal });
+    if (!res.ok || !res.body) return fail(`room pipe stream refused (${res.status})`);
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = "", type = "message", data = [];
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, nl).replace(/\r$/, "");
+        buffer = buffer.slice(nl + 1);
+        if (line.startsWith("event:")) type = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+        else if (!line) {
+          if (!open && data.length) { open = true; flush(); }
+          if (type === "pipe" && data.length) {
+            let event = null;
+            try { event = JSON.parse(data.join("\n")); } catch { /* ignore malformed events */ }
+            if (event?.ch === channel) {
+              if (event.closed) return fail("the room host left");
+              for (const d of Array.isArray(event.data) ? event.data : []) if (typeof d === "string") emit(d);
+            }
+          }
+          type = "message"; data = [];
+        }
+      }
+    }
+    fail("the room stream ended");
+  })().catch(err => fail(`room pipe stream failed (${err?.message || err})`));
+
+  return {
+    post(d) { if (!closed) { queue.push(String(d)); flush(); } },
+    listen(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    close() { closed = true; queue = []; abort.abort(); },
+  };
+}
+
+module.exports = { hostRoom, roomEndpoint };
+};
+
+defs["./net/rpc.js"] = function (module, exports, require) {
+// gRPC-style RPC over MessagePort-like endpoints, with the same JSON text frames as engine/sim.js:
+//   call   { m: "/pkg.Service/Method", t: timeoutMs, p }  request (HEADERS + DATA)        client -> server
+//   msg    { p }                    one streamed response message                        server -> client
+//   end    { p?, s: status }        unary response (p) or stream trailer (grpc-status)   server -> client
+//   cancel {}                       client cancels call id (RST_STREAM)                  client -> server
+//   ack    { n }                    stream credit (WINDOW_UPDATE)                        client -> server
+//   fatal  { s }                    the server failed; every call fails with s           server -> client
+// Unary calls and server streams only; payloads are plain JSON validated by the handlers (see engine/city.proto).
+"use strict";
+
+const Code = Object.freeze({ OK: 0, CANCELLED: 1, UNKNOWN: 2, INVALID_ARGUMENT: 3, DEADLINE_EXCEEDED: 4, NOT_FOUND: 5, ALREADY_EXISTS: 6,
+  PERMISSION_DENIED: 7, FAILED_PRECONDITION: 9, ABORTED: 10, UNIMPLEMENTED: 12, INTERNAL: 13, UNAVAILABLE: 14 });
+const NAMES = Object.fromEntries(Object.entries(Code).map(([k, v]) => [v, k]));
+
+/** An RPC failure with a gRPC status code (err.code is the number, err.status its name). */
+class CityError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "CityError"; this.code = code; this.status = NAMES[code] || "UNKNOWN";
+  }
+}
+// Validation errors from normalize() and the op checks are the caller's fault: INVALID_ARGUMENT.
+const toStatus = e => ({ code: e instanceof CityError ? e.code : Code.INVALID_ARGUMENT, message: String(e?.message || e).slice(0, 500) });
+const fromStatus = s => new CityError(Number.isInteger(s?.code) ? s.code : Code.UNKNOWN, String(s?.message || "RPC failed"));
+const OK = Object.freeze({ code: Code.OK, message: "" });
+
+const frame = env => JSON.stringify({ cs: 1, ...env });
+const parseFrame = d => {
+  if (typeof d !== "string" || !d.startsWith('{"cs":1')) return null;
+  try { const m = JSON.parse(d); return m && m.cs === 1 && typeof m.k === "string" ? m : null; } catch { return null; }
+};
+
+/** Adapts a Worker, MessagePort or worker global to { post(frame, transfer), listen(fn) -> unlisten, close() }. */
+function portEndpoint(port) {
+  if (typeof port?.post === "function" && typeof port.listen === "function") return port;
+  if (typeof port?.postMessage !== "function" || typeof port.addEventListener !== "function") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: endpoint must be a MessagePort, a Worker or { post, listen }");
+  return {
+    post: (m, transfer) => port.postMessage(m, transfer || []),
+    listen(fn) {
+      const h = e => fn(e.data, e);
+      port.addEventListener("message", h);
+      port.start?.();
+      return () => port.removeEventListener("message", h);
+    },
+    close: () => port.close?.(),
+  };
+}
+
+/**
+ * Serves methods on an endpoint. methods maps "/pkg.Service/Method" to { stream?, handler(request, ctx) }; unary
+ * handlers return the response, stream handlers call ctx.stream.send(msg) (false once the call is gone) and may set
+ * ctx.stream.onAck(n) to learn about returned credit. ctx.onCancel(fn) runs when the call ends without a clean finish.
+ */
+function serve(endpoint, methods) {
+  endpoint = portEndpoint(endpoint);
+  const calls = new Map();
+  const post = msg => endpoint.post(frame(msg));
+  // Ends a call: trailers (and a unary payload) go to the client unless it cancelled; cleanups run on failure.
+  const end = (id, status, payload, notify = true) => {
+    const call = calls.get(id);
+    if (!call) return;
+    calls.delete(id); clearTimeout(call.timer);
+    if (status.code !== Code.OK) for (const fn of call.cancel) { try { fn(status); } catch { /* keep cleaning up */ } }
+    if (notify) post(payload === undefined ? { k: "end", id, s: status } : { k: "end", id, s: status, p: payload });
+  };
+  const unlisten = endpoint.listen(raw => {
+    const msg = parseFrame(raw);
+    if (!msg) return;
+    const { id } = msg;
+    if (msg.k === "cancel") return end(id, { code: Code.CANCELLED, message: "call cancelled by client" }, undefined, false);
+    if (msg.k === "ack") { const s = calls.get(id)?.stream; if (s?.onAck) s.onAck(Math.max(1, msg.n | 0)); return; }
+    if (msg.k !== "call" || typeof id !== "number" || calls.has(id)) return;
+    const call = { cancel: [], timer: 0, stream: null };
+    calls.set(id, call);
+    if (msg.t > 0) call.timer = setTimeout(() => end(id, { code: Code.DEADLINE_EXCEEDED, message: `deadline of ${msg.t}ms exceeded` }), msg.t);
+    const m = Object.prototype.hasOwnProperty.call(methods, msg.m) ? methods[msg.m] : null;
+    if (!m) return end(id, { code: Code.UNIMPLEMENTED, message: `unknown method ${msg.m}` });
+    const ctx = { id, onCancel: fn => call.cancel.push(fn) };
+    if (m.stream) {
+      call.stream = ctx.stream = {
+        send(value) { if (!calls.has(id)) return false; post({ k: "msg", id, p: value }); return true; },
+        end(status = OK) { end(id, status); },
+        onAck: null,
+      };
+    }
+    let out;
+    try { out = m.handler(msg.p ?? {}, ctx); } catch (e) { return end(id, toStatus(e)); }
+    Promise.resolve(out).then(v => { if (!m.stream) end(id, OK, v ?? {}); }, e => end(id, toStatus(e)));
+  });
+  return {
+    calls,
+    /** Ends every call with UNAVAILABLE; quiet skips telling the client (its transport is gone or taken over). */
+    close(quiet = false) { unlisten(); for (const id of [...calls.keys()]) end(id, { code: Code.UNAVAILABLE, message: "server closed" }, undefined, !quiet); },
+  };
+}
+
+/**
+ * Client half: call(path, request, { timeout, onMessage }) returns a promise of the unary response (or of a stream's
+ * clean end) with a cancel() method. close() fails every pending call with UNAVAILABLE.
+ */
+function channel(endpoint) {
+  endpoint = portEndpoint(endpoint);
+  let serial = 0, closed = null;
+  const pending = new Map();
+  const drop = id => { const c = pending.get(id); if (!c) return null; pending.delete(id); clearTimeout(c.timer); return c; };
+  const unlisten = endpoint.listen(raw => {
+    const msg = parseFrame(raw);
+    if (!msg) return;
+    if (msg.k === "fatal") { api.close(fromStatus(msg.s)); return; }
+    const call = pending.get(msg.id);
+    if (!call) return;
+    if (msg.k === "msg" && call.onMessage) {
+      try { call.onMessage(msg.p); } catch (e) { drop(msg.id); endpoint.post(frame({ k: "cancel", id: msg.id })); call.reject(e); return; }
+      // Credit returns from a later task so a busy stream cannot starve timers and input (as in engine/sim.js).
+      setTimeout(() => { if (pending.has(msg.id) && !closed) endpoint.post(frame({ k: "ack", id: msg.id, n: 1 })); }, 0);
+    } else if (msg.k === "end") {
+      drop(msg.id);
+      if (msg.s?.code !== Code.OK) call.reject(fromStatus(msg.s));
+      else call.resolve(msg.p);
+    }
+  });
+  function call(path, request, opts = {}) {
+    if (closed) return Promise.reject(closed);
+    const id = ++serial, timeout = opts.timeout > 0 ? opts.timeout : 0;
+    let entry;
+    const promise = new Promise((resolve, reject) => { entry = { resolve, reject, onMessage: opts.onMessage, timer: 0 }; });
+    pending.set(id, entry);
+    const abort = e => { if (drop(id)) { if (!closed) endpoint.post(frame({ k: "cancel", id })); entry.reject(e); } };
+    if (timeout) entry.timer = setTimeout(() => abort(new CityError(Code.DEADLINE_EXCEEDED, `${path}: deadline of ${timeout}ms exceeded`)), timeout);
+    endpoint.post(frame({ k: "call", id, m: path, t: timeout, p: request }));
+    promise.cancel = () => abort(new CityError(Code.CANCELLED, `${path}: cancelled`));
+    return promise;
+  }
+  const api = {
+    call,
+    pending,
+    get closed() { return closed; },
+    close(e = new CityError(Code.UNAVAILABLE, "channel closed")) {
+      if (closed) return;
+      for (const id of [...pending.keys()]) { const c = drop(id); endpoint.post(frame({ k: "cancel", id })); c.reject(e); }
+      closed = e;
+      unlisten();
+    },
+  };
+  return api;
+}
+
+module.exports = { Code, CityError, toStatus, fromStatus, frame, parseFrame, portEndpoint, serve, channel };
+};
+
+defs["./net/server.js"] = function (module, exports, require) {
+// The authoritative city server. It owns the world (scripts, NPCs, layout) and the replicated rows, applies client
+// transactions in arrival order, and streams deltas to watchers: the classic authoritative-server model (Quake,
+// Source) with a revisioned row store. Every committed row carries the global revision that last changed it, and
+// removed rows leave a tombstone, so a watcher's delta is just the rows newer than the revision it was last sent.
+// Deltas coalesce for slow clients (credit-based flow control) instead of queueing, and the server always wins:
+// a transaction that no longer applies to the current state is rejected whole, and clients roll it back.
+"use strict";
+
+const { createWorld, defineGame } = require("../world.js");
+const { mapInput } = require("../map.js");
+const { Code, CityError, serve: rpcServe } = require("./rpc.js");
+const { COLLECTION, rowsOf, dataOf, applyOps, overlay, same, clone } = require("./store.js");
+
+const SERVICE = "cracktro.city.v1.City";
+const METHODS = Object.freeze(["Transact", "Watch"]);
+const WINDOW = 4, MAX_EVENTS = 256, MAX_EVENT_CHARS = 4096, MAX_CLIENT = 64;
+const LOT_KINDS = ["feature", "issue", "pull", "run", "agent", "dependency"];
+const round = v => Math.round(v * 1000) / 1000;
+const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+function clientIdOf(value) {
+  if (typeof value !== "string" || !value || value.length > MAX_CLIENT) throw new CityError(Code.INVALID_ARGUMENT, `CracktroCity: clientId must be 1 to ${MAX_CLIENT} characters`);
+  return value;
+}
+
+/**
+ * Creates the authoritative server for a repository state and a game: a predefined game id or data options (see
+ * defineGame); an invalid game is INVALID_ARGUMENT. options.rate is the
+ * snapshot rate in Hz for start() (default 20). The server is pure and runs in Node: call transact(), step() and
+ * flush() directly, or start() its fixed-timestep loop and serve(endpoint) it to clients (in a Web Worker).
+ */
+function createServer(data, gameInput, options = {}) {
+  let game;
+  try { game = defineGame(gameInput ?? {}); } catch (err) { throw new CityError(Code.INVALID_ARGUMENT, err.message); }
+  const rate = options.rate ?? 20;
+  if (typeof rate !== "number" || !(rate >= 1 && rate <= 120)) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: rate must be from 1 to 120 snapshots per second");
+  const interval = 1 / rate, map = game.map ? mapInput(game.map) : null;
+  const rows = new Map(), tombstones = new Map(), clients = new Map(), watchers = new Set(), events = [];
+  let revision = 1, ord = 0, evSeq = 0, timer = 0, soon = 0, paused = false;
+  for (const [key, value] of rowsOf(data)) rows.set(key, { ord: ++ord, rev: revision, value, lot: null });
+  const entries = function* () { for (const [key, row] of rows) yield [key, row.value]; };
+  const world = createWorld(dataOf(entries()), game);
+
+  // Lots are authoritative too: clients lay out confirmed buildings exactly where the server put them.
+  function syncLots() {
+    for (const e of world.model.entities) {
+      if (!LOT_KINDS.includes(e.kind)) continue;
+      const row = rows.get(`${COLLECTION[e.kind]}/${e.id}`), l = world.plan.lots.get(e.id);
+      const lot = l ? [l.bx, l.bz, l.slot] : null;
+      if (row && !same(row.lot, lot)) { row.lot = lot; row.rev = revision; }
+    }
+  }
+  syncLots();
+  world.on("*", event => {
+    let json;
+    try { json = JSON.stringify(event); } catch { return; }
+    if (!json || json.length > MAX_EVENT_CHARS) return;
+    events.push({ seq: ++evSeq, event: JSON.parse(json) });
+    if (events.length > MAX_EVENTS) events.shift();
+  });
+
+  const client = id => { if (!clients.has(id)) clients.set(id, { ack: 0 }); return clients.get(id); };
+  const later = () => { if (timer && !soon) soon = setTimeout(() => { soon = 0; flush(); }, 0); };
+
+  /** Applies one client transaction atomically. Returns { seq, revision }; throws a CityError when it is rejected. */
+  function transact(request = {}) {
+    const id = clientIdOf(request.clientId), seq = request.seq;
+    if (!Number.isSafeInteger(seq) || seq < 1) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: seq must be a positive integer");
+    const c = client(id);
+    if (seq <= c.ack) return { seq, revision, duplicate: true };
+    // Acknowledged whether it commits or not: the ack tells the client to stop predicting this transaction.
+    c.ack = seq; later();
+    const { writes, emits } = applyOps(key => rows.get(key), request.ops);
+    for (const [key, value] of [...writes]) if (value === null ? !rows.has(key) : same(rows.get(key)?.value, value)) writes.delete(key);
+    if (writes.size) {
+      // world.update validates the whole next state (normalize, script names) before it changes anything.
+      world.update(dataOf(overlay(entries(), writes)));
+      revision++;
+      for (const [key, value] of writes) {
+        const row = rows.get(key);
+        if (value === null) { rows.delete(key); tombstones.set(key, revision); }
+        else if (row) { row.value = value; row.rev = revision; }
+        else { rows.set(key, { ord: ++ord, rev: revision, value, lot: null }); tombstones.delete(key); }
+      }
+      syncLots();
+    }
+    for (const e of emits) world.emit(e.type, { ...e.detail, client: id });
+    return { seq, revision };
+  }
+
+  function npcRecords() {
+    return world.npcs.map(n => {
+      const rec = { id: n.id, x: round(n.x), z: round(n.z), dx: n.dx, dz: n.dz, walking: n.walking, speech: n.speech?.text || null,
+        error: n.error, script: n.script, lot: n.lot, seated: n.seated || null, target: n.target };
+      // A person the simulation added (a coding agent) has no row: the record says who it is.
+      if (!rows.has(`people/${n.id}`)) Object.assign(rec, { avatar: n.person.avatar, label: n.person.label });
+      return [n.id, JSON.stringify(rec), rec];
+    });
+  }
+  function delta(w, npcs, economy = JSON.stringify(world.economy())) {
+    const full = w.sent === 0, out = { revision, ack: clients.get(w.client)?.ack ?? 0, time: world.time, frame: world.frame };
+    let changed = full || out.ack !== w.ack;
+    if (full) Object.assign(out, { full: true, game: game.id, map, step: game.step, interval });
+    if (full || revision > w.sent) {
+      const list = [], removed = [];
+      for (const [key, r] of rows) if (full || r.rev > w.sent) list.push({ key, ord: r.ord, rev: r.rev, value: r.value, lot: r.lot });
+      if (!full) for (const [key, rev] of tombstones) if (rev > w.sent) removed.push(key);
+      if (list.length) out.rows = list;
+      if (removed.length) out.removed = removed;
+      changed = changed || list.length > 0 || removed.length > 0;
+    }
+    // The AI Credits economy is small and changes with runs and days: resend it whole when it differs.
+    if (full || economy !== w.economy) { out.economy = JSON.parse(economy); w.economy = economy; changed = true; }
+    const moved = [], gone = [], seen = new Set();
+    for (const [id, json, rec] of npcs) { seen.add(id); if (w.npcs.get(id) !== json) { w.npcs.set(id, json); moved.push(rec); } }
+    for (const id of [...w.npcs.keys()]) if (!seen.has(id)) { w.npcs.delete(id); gone.push(id); }
+    if (moved.length) out.npcs = moved;
+    if (gone.length) out.gone = gone;
+    if (evSeq > w.ev) {
+      const first = events.length ? events[0].seq : evSeq + 1;
+      out.events = events.filter(e => e.seq > w.ev).map(e => e.event);
+      if (first > w.ev + 1) out.dropped = first - w.ev - 1;
+      w.ev = evSeq;
+    }
+    w.sent = revision; w.ack = out.ack;
+    return changed || moved.length || gone.length || out.events ? out : null;
+  }
+  /** Sends every watcher with credit what changed since its last delta. */
+  function flush() {
+    if (!watchers.size) { tombstones.clear(); return; }
+    const npcs = npcRecords(), economy = JSON.stringify(world.economy());
+    let oldest = revision;
+    for (const w of watchers) {
+      if (w.credit > 0) { const d = delta(w, npcs, economy); if (d) { w.credit--; w.send(d); } }
+      if (w.sent) oldest = Math.min(oldest, w.sent);
+    }
+    for (const [key, rev] of tombstones) if (rev <= oldest) tombstones.delete(key);
+  }
+  /** Registers a watcher: send(delta) receives a full state first, then deltas; returns its handle. */
+  function watch(request = {}, send) {
+    const w = { client: clientIdOf(request.clientId), credit: WINDOW, sent: 0, ack: -1, ev: evSeq, npcs: new Map(), send };
+    // A client id names one replica's transaction sequence; a second replica with the same id would have its
+    // transactions acknowledged as duplicates and silently dropped.
+    for (const o of watchers) if (o.client === w.client) throw new CityError(Code.ALREADY_EXISTS, `CracktroCity: client ${w.client} is already connected`);
+    client(w.client); watchers.add(w);
+    const d = delta(w, npcRecords());
+    w.credit--; send(d);
+    return {
+      ack(n = 1) { w.credit = Math.min(WINDOW, w.credit + n); },
+      close() { if (watchers.delete(w)) clients.delete(w.client); },
+    };
+  }
+
+  const servers = new Set();
+  const server = {
+    get world() { return world; },
+    get model() { return world.model; },
+    get revision() { return revision; },
+    get game() { return game; },
+    get interval() { return interval; },
+    get watchers() { return watchers.size; },
+    /** The authoritative repository state as plain data. */
+    data: () => clone(dataOf(entries())),
+    transact, watch, flush,
+    step() { if (!paused) world.step(); return server; },
+    advance: seconds => (paused ? world.alpha : world.advance(seconds)),
+    pause(value = true) { paused = !!value; return server; },
+    /** Runs the fixed-timestep loop on timers and flushes deltas at options.rate (as a Web Worker server does). */
+    start() {
+      if (timer) return server;
+      let last = now(), next = 0;
+      timer = setInterval(() => {
+        const t = now();
+        server.advance((t - last) / 1000); last = t;
+        if (t >= next) { next = t + interval * 1000; flush(); }
+      }, game.step * 1000);
+      return server;
+    },
+    stop() { clearInterval(timer); clearTimeout(soon); timer = soon = 0; return server; },
+    /**
+     * Serves the City gRPC service (Transact, Watch) on one client endpoint; returns { close() }. options.clientId
+     * binds the endpoint to an id its transport authenticated (a room participant): requests with another id fail
+     * with PERMISSION_DENIED. close(quiet) ends its calls, without telling the client when quiet.
+     */
+    serve(endpoint, options = {}) {
+      const bound = options.clientId == null ? null : clientIdOf(options.clientId);
+      const as = request => {
+        if (!bound) return request;
+        if (request?.clientId !== undefined && request.clientId !== bound) throw new CityError(Code.PERMISSION_DENIED, `CracktroCity: this connection is client ${bound}`);
+        return { ...request, clientId: bound };
+      };
+      const rpc = rpcServe(endpoint, {
+        [`/${SERVICE}/Transact`]: { handler: request => transact(as(request)) },
+        [`/${SERVICE}/Watch`]: {
+          stream: true,
+          handler(request, ctx) {
+            const handle = watch(as(request), d => ctx.stream.send(d));
+            ctx.stream.onAck = n => handle.ack(n);
+            ctx.onCancel(() => handle.close());
+            return new Promise(() => {});
+          },
+        },
+      });
+      servers.add(rpc);
+      return { close(quiet) { servers.delete(rpc); rpc.close(quiet); } };
+    },
+    close() { server.stop(); for (const s of servers) s.close(); servers.clear(); watchers.clear(); },
+  };
+  return server;
+}
+
+module.exports = { createServer, SERVICE, METHODS };
+};
+
+defs["./net/store.js"] = function (module, exports, require) {
+// The replicated document: a repository state stored as keyed rows, and the transaction ops both the server (to
+// commit) and clients (to predict) apply. A row is one issue, pull request, run, agent, person or flow, plus three
+// singletons: "repo" ({ name, host }), "branch" and "events". Keys are "features/<id>", "issues/<id>", "pulls/<id>", "runs/<id>",
+// "agents/<id>", "dependencies/<id>", "people/<id>" and "flows/<from>><to>". Ops:
+//   { op: "put", key, value, rev? }     create or replace a row
+//   { op: "merge", key, value, rev? }   JSON Merge Patch (RFC 7386) an existing row; null removes a field
+//   { op: "delete", key, rev? }         remove a row (idempotent)
+//   { op: "emit", type, detail? }       queue a world event on the server once the transaction commits
+// rev is an optional compare-and-set precondition on the row's committed revision (0: the row must not exist).
+"use strict";
+
+const { fail, isObject } = require("../util.js");
+const { normalize } = require("../model.js");
+const { Code, CityError } = require("./rpc.js");
+
+const COLLECTIONS = ["features", "issues", "pulls", "runs", "agents", "dependencies", "people", "flows"];
+const SINGLETONS = ["repo", "branch", "events"];
+const COLLECTION = { feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" };
+const MAX_OPS = 4096, MAX_ID = 120;
+// Events each client raises itself; a world event with one of these names would reach other replicas as if local.
+const LOCAL_EVENTS = ["model:changed", "tx:rejected", "disconnected"];
+const KEY = /^(features|issues|pulls|runs|agents|dependencies|people|flows)\/(.+)$/s;
+
+const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const reject = (code, message) => { throw new CityError(code, `CracktroCity: ${message}`); };
+const idText = (id, where) => {
+  const s = String(id ?? "").trim().slice(0, MAX_ID);
+  return s || fail(`${where} needs an id`);
+};
+
+/** Row key of an item in a collection: "issues/42" or "flows/a>b". */
+function keyOf(collection, item) {
+  if (collection === "flows") return `flows/${String(item.from ?? "").trim()}>${String(item.to ?? "").trim()}`;
+  return `${collection}/${idText(item.id, collection)}`;
+}
+
+function parseKey(key) {
+  if (typeof key !== "string") reject(Code.INVALID_ARGUMENT, "op key must be a string");
+  if (SINGLETONS.includes(key)) return { singleton: key };
+  const m = KEY.exec(key);
+  if (!m) reject(Code.INVALID_ARGUMENT, `op key ${JSON.stringify(key.slice(0, 80))} must be repo, branch, events or <collection>/<id>`);
+  const [, collection, id] = m;
+  if (collection === "flows") {
+    const at = id.indexOf(">"), from = id.slice(0, at).trim(), to = id.slice(at + 1).trim();
+    if (at < 1 || !from || !to || `${from}>${to}` !== id) reject(Code.INVALID_ARGUMENT, `flow key ${JSON.stringify(key.slice(0, 80))} must be flows/<from>><to>`);
+    return { collection, from, to };
+  }
+  if (id !== id.trim() || id.length > MAX_ID) reject(Code.INVALID_ARGUMENT, `key ${JSON.stringify(key.slice(0, 80))} needs a trimmed id of at most ${MAX_ID} characters`);
+  return { collection, id };
+}
+
+/** Splits a repository state into rows: a Map of key -> JSON value in document order. Validates it first. */
+function rowsOf(data) {
+  normalize(data);
+  const rows = new Map();
+  rows.set("repo", clone({ name: data.name, host: data.host }));
+  rows.set("branch", clone(data.branch ?? {}));
+  rows.set("events", clone(data.events ?? []));
+  for (const c of COLLECTIONS) for (const item of data[c] || []) rows.set(keyOf(c, item), clone(item));
+  return rows;
+}
+
+/** Joins rows (an iterable of [key, value] in document order) back into a repository state. */
+function dataOf(entries) {
+  const data = { features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], people: [], flows: [] };
+  for (const [key, value] of entries) {
+    if (key === "repo") { if (value.name !== undefined) data.name = value.name; if (value.host !== undefined) data.host = value.host; }
+    else if (key === "branch") data.branch = value;
+    else if (key === "events") data.events = value;
+    else data[key.slice(0, key.indexOf("/"))].push(value);
+  }
+  return data;
+}
+
+// RFC 7386: objects merge recursively, null deletes a member, anything else (arrays included) replaces.
+function mergePatch(target, patch) {
+  if (!isObject(patch)) return clone(patch);
+  const out = isObject(target) ? { ...target } : {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) delete out[k];
+    else out[k] = mergePatch(out[k], v);
+  }
+  return out;
+}
+
+function shape(where, value) {
+  if (where.singleton === "events") return Array.isArray(value) ? value : reject(Code.INVALID_ARGUMENT, "events must be an array");
+  if (!isObject(value)) reject(Code.INVALID_ARGUMENT, `${where.singleton || where.collection} value must be an object`);
+  if (where.singleton === "repo") return { name: value.name, host: value.host };
+  if (where.singleton) return value;
+  return where.collection === "flows" ? { ...value, from: where.from, to: where.to } : { ...value, id: where.id };
+}
+
+/**
+ * Applies a transaction's ops to a read view. get(key) returns { value, rev } or undefined. Returns
+ * { writes: Map key -> value (null deletes), emits } without mutating anything; throws a CityError (all or nothing).
+ */
+function applyOps(get, ops) {
+  if (!Array.isArray(ops)) reject(Code.INVALID_ARGUMENT, "ops must be an array");
+  if (ops.length > MAX_OPS) reject(Code.INVALID_ARGUMENT, `a transaction holds at most ${MAX_OPS} ops`);
+  const writes = new Map(), emits = [];
+  const read = key => (writes.has(key) ? writes.get(key) : get(key)?.value ?? null);
+  ops.forEach((op, i) => {
+    if (!isObject(op)) reject(Code.INVALID_ARGUMENT, `ops[${i}] must be an object`);
+    if (op.op === "emit") {
+      if (typeof op.type !== "string" || !op.type || op.type.length > 60) reject(Code.INVALID_ARGUMENT, `ops[${i}] emit needs a type of 1 to 60 characters`);
+      if (LOCAL_EVENTS.includes(op.type) || op.type === "*") reject(Code.INVALID_ARGUMENT, `ops[${i}] emit type ${op.type} is reserved for client events`);
+      if (op.detail != null && !isObject(op.detail)) reject(Code.INVALID_ARGUMENT, `ops[${i}] emit detail must be an object`);
+      emits.push({ type: op.type, detail: clone(op.detail ?? {}) });
+      return;
+    }
+    const where = parseKey(op.key);
+    if (op.rev != null) {
+      if (!Number.isSafeInteger(op.rev) || op.rev < 0) reject(Code.INVALID_ARGUMENT, `ops[${i}] rev must be a non-negative integer`);
+      const rev = get(op.key)?.rev ?? 0;
+      if (rev !== op.rev) reject(Code.ABORTED, `${op.key} is at revision ${rev}, not ${op.rev}`);
+    }
+    if (op.op === "put") writes.set(op.key, shape(where, clone(op.value)));
+    else if (op.op === "merge") {
+      const current = read(op.key);
+      if (current == null) reject(Code.ABORTED, `merge ${op.key}: no such row`);
+      if (where.singleton === "events" || !isObject(op.value)) reject(Code.INVALID_ARGUMENT, `ops[${i}] merge needs an object patch on an object row`);
+      writes.set(op.key, shape(where, mergePatch(current, op.value)));
+    } else if (op.op === "delete") {
+      if (where.singleton) reject(Code.INVALID_ARGUMENT, `${op.key} cannot be deleted; put a new value instead`);
+      writes.set(op.key, null);
+    } else reject(Code.INVALID_ARGUMENT, `ops[${i}].op must be put, merge, delete or emit`);
+  });
+  return { writes, emits };
+}
+
+/** The rows view after writes, in document order: kept rows in place, new rows appended. */
+function overlay(entries, writes) {
+  const out = [], seen = new Set();
+  for (const [key, value] of entries) {
+    seen.add(key);
+    if (!writes.has(key)) out.push([key, value]);
+    else if (writes.get(key) !== null) out.push([key, writes.get(key)]);
+  }
+  for (const [key, value] of writes) if (value !== null && !seen.has(key)) out.push([key, value]);
+  return out;
+}
+
+/** The ops that turn rows (Map key -> value) into a new repository state: puts for changes, deletes for removals. */
+function diffOps(rows, data) {
+  const next = rowsOf(data), ops = [];
+  for (const [key, value] of next) if (!rows.has(key) || !same(rows.get(key), value)) ops.push({ op: "put", key, value });
+  for (const key of rows.keys()) if (!next.has(key) && !SINGLETONS.includes(key)) ops.push({ op: "delete", key });
+  return ops;
+}
+
+module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, dataOf, applyOps, overlay, diffOps, mergePatch, same, clone };
+};
+
+defs["./net/worker.js"] = function (module, exports, require) {
+// Runs a city server in a Web Worker. The page calls spawn() to start a worker from engine/city.js itself (no Blob,
+// no eval) and connect() clients to it; the bundle sees it runs in that worker and calls worker() to host the server.
+// Control frames on the Worker itself (same JSON envelope as rpc.js):
+//   init  { data, game, rate, file } load the game's file, if any, and start the server             page -> worker
+//   port  { clientId?, n? } serve one client on the transferred MessagePort, bound to clientId       page -> worker
+//   drop  { n }             quietly end the calls of served port n (its relayed client left)         page -> worker
+//   close {}                stop the server and close the worker                                     page -> worker
+//   ready {}                the server is running                                                    worker -> page
+//   fatal { s }             the server failed to start, or refused a port (on the Worker and ports)  worker -> page
+"use strict";
+
+const { Code, CityError, toStatus, fromStatus, frame, parseFrame, portEndpoint } = require("./rpc.js");
+const { createServer } = require("./server.js");
+const { connect } = require("./client.js");
+const { defineGame } = require("../world.js");
+const { withLoading } = require("../games.js");
+
+const root = globalThis;
+// The worker's name: engine/city.js loaded in a worker with this name hosts a server (see index.js).
+const WORKER_NAME = "cracktro-city";
+// Resolved while the bundle evaluates: the worker runs this same file, plus at most the game's own file.
+const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
+
+// A game file the worker may load: a same-origin .js file, as recorded by registerGame from the page's <script src>.
+function gameFile(file, scope) {
+  if (file == null) return null;
+  let url = null;
+  try { url = new URL(String(file), scope.location?.href); } catch { /* invalid */ }
+  const origin = scope.location ? new URL(scope.location.href).origin : null;
+  if (!url || !/^(https?|file):$/.test(url.protocol) || url.origin !== origin || !/\.js$/i.test(url.pathname)) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: a game file must be a same-origin .js file");
+  return url.href;
+}
+
+/**
+ * Starts a city server in a Web Worker. options: data (repository state); game, a game id or data options (see
+ * defineGame; never code); rate (snapshot Hz). The worker runs engine/city.js from the page's <script src> URL and, for
+ * a game registered by a game file, that same file. Returns { ready, worker, serve(endpoint, options),
+ * connect(options), terminate() }.
+ */
+function spawn(options = {}) {
+  if (typeof root.Worker !== "function" || typeof root.MessageChannel !== "function") throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs a browser with Web Workers");
+  const game = options.game ?? null;
+  let checked;
+  try { checked = defineGame(game ?? {}); } catch (err) { throw new CityError(Code.INVALID_ARGUMENT, err.message); }
+  if (checked === game) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: pass spawn() a game id or data options, not a defineGame() result");
+  if (!SELF_URL) throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs engine/city.js loaded with a <script src>");
+  if (checked.file === "") throw new CityError(Code.UNIMPLEMENTED, `CracktroCity: game "${checked.id}" was not registered from a game file URL`);
+  const w = new Worker(SELF_URL, { name: WORKER_NAME }), host = portEndpoint(w);
+  let failed = null, settle;
+  const ready = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+  ready.catch(() => {});
+  const unlisten = host.listen(raw => {
+    const m = parseFrame(raw);
+    if (m?.k === "ready") settle.resolve(handle);
+    else if (m?.k === "fatal") { failed = fromStatus(m.s); settle.reject(failed); }
+  });
+  w.addEventListener("error", e => {
+    failed = new CityError(Code.INTERNAL, `CracktroCity: worker failed: ${e.message || "could not load engine/city.js"}`);
+    settle.reject(failed);
+  });
+  host.post(frame({ k: "init", p: { data: options.data, game, rate: options.rate, file: checked.file } }));
+  const clients = new Set();
+  let served = 0;
+  const handle = {
+    ready,
+    worker: w,
+    /**
+     * Serves the worker's server on another endpoint ({ post, listen }, such as a room pipe link) through a new
+     * MessageChannel; options.clientId binds it (see server.serve). close() quietly ends its calls on the server, in
+     * order with later serve() calls (so a returning client id is free again).
+     */
+    serve(endpoint, serveOptions = {}) {
+      endpoint = portEndpoint(endpoint);
+      const { port1, port2 } = new root.MessageChannel(), n = ++served;
+      host.post(frame({ k: "port", p: { clientId: serveOptions.clientId, n } }), [port2]);
+      port1.onmessage = e => endpoint.post(e.data);
+      const unlisten = endpoint.listen(d => port1.postMessage(d));
+      return { close() { unlisten(); port1.close(); host.post(frame({ k: "drop", p: { n } })); } };
+    },
+    /** Connects a new client replica over its own MessageChannel; await client.ready before using it. */
+    connect(clientOptions) {
+      const { port1, port2 } = new root.MessageChannel();
+      host.post(frame({ k: "port" }), [port2]);
+      const client = connect(port1, clientOptions);
+      clients.add(client);
+      return client;
+    },
+    terminate() {
+      settle.reject(new CityError(Code.CANCELLED, "CracktroCity: worker terminated"));
+      for (const c of clients) c.close();
+      clients.clear(); unlisten();
+      host.post(frame({ k: "close" }));
+      w.terminate();
+    },
+  };
+  return handle;
+}
+
+/**
+ * The worker side: hosts one server for the page that spawned it, for the game named in the init frame, after loading
+ * that game's file (init.file) with importScripts. scope is the worker global (or any MessagePort-like object, for
+ * tests).
+ */
+function worker(scope = root) {
+  const host = portEndpoint(scope), queued = [], served = new Map();
+  let server = null, fatal = null;
+  const refuse = (port, s = fatal) => { port.postMessage(frame({ k: "fatal", s })); port.close?.(); };
+  // A bad clientId refuses only that port.
+  const serve = (port, opts) => {
+    try {
+      const s = server.serve(port, opts);
+      if (opts.n) served.set(opts.n, s);
+    } catch (err) { refuse(port, toStatus(err)); }
+  };
+  const unlisten = host.listen((raw, event) => {
+    const m = parseFrame(raw);
+    if (!m) return;
+    if (m.k === "init" && !server && !fatal) {
+      try {
+        const file = gameFile(m.p?.file, scope);
+        if (file) {
+          if (typeof scope.importScripts !== "function") throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: this worker cannot load game files");
+          withLoading(file, () => scope.importScripts(file));
+        }
+        server = createServer(m.p?.data, m.p?.game ?? null, { rate: m.p?.rate ?? undefined }).start();
+        host.post(frame({ k: "ready" }));
+      } catch (err) {
+        fatal = toStatus(err);
+        host.post(frame({ k: "fatal", s: fatal }));
+      }
+      for (const [port, opts] of queued.splice(0)) (server ? serve(port, opts) : refuse(port));
+    } else if (m.k === "port") {
+      const port = event?.ports?.[0];
+      if (!port) return;
+      const opts = { clientId: m.p?.clientId, n: Number.isInteger(m.p?.n) ? m.p.n : 0 };
+      if (server) serve(port, opts);
+      else if (fatal) refuse(port);
+      else queued.push([port, opts]);
+    } else if (m.k === "drop") {
+      served.get(m.p?.n)?.close(true);
+      served.delete(m.p?.n);
+      const i = queued.findIndex(([, opts]) => opts.n && opts.n === m.p?.n);
+      if (i >= 0) queued.splice(i, 1)[0][0].close?.();
+    } else if (m.k === "close") {
+      server?.close(); unlisten();
+      for (const [port] of queued.splice(0)) port.close?.();
+      scope.close?.();
+    }
+  });
+  return { get server() { return server; } };
+}
+
+module.exports = { spawn, worker, WORKER_NAME };
 };
 
 defs["./octicons.js"] = function (module, exports, require) {
@@ -553,23 +3769,587 @@ const OCTICONS = {
     "M22.5 13.919v-.278a5.097 5.097 0 0 0-4.961-5.086.858.858 0 0 1-.754-.497l-.149-.327A6.414 6.414 0 0 0 10.81 4a6.133 6.133 0 0 0-6.13 6.32l.019.628a.863.863 0 0 1-.67.869A3.263 3.263 0 0 0 1.5 14.996v.108A3.397 3.397 0 0 0 4.896 18.5h1.577a.75.75 0 0 1 0 1.5H4.896A4.896 4.896 0 0 1 0 15.104v-.108a4.761 4.761 0 0 1 3.185-4.493l-.004-.137A7.633 7.633 0 0 1 10.81 2.5a7.911 7.911 0 0 1 7.176 4.58C21.36 7.377 24 10.207 24 13.641v.278a.75.75 0 0 1-1.5 0Z",
     "m12.306 11.77 3.374 3.375a.749.749 0 0 1 0 1.061l-3.375 3.375-.057.051a.751.751 0 0 1-1.004-.051.751.751 0 0 1-.051-1.004l.051-.057 2.845-2.845-2.844-2.844a.75.75 0 1 1 1.061-1.061ZM22.5 19.8H18a.75.75 0 0 1 0-1.5h4.5a.75.75 0 0 1 0 1.5Z",
   ],
+  "comment": [
+    "M1.5 4.25c0-.966.784-1.75 1.75-1.75h17.5c.966 0 1.75.784 1.75 1.75v12.5a1.75 1.75 0 0 1-1.75 1.75h-9.69l-3.573 3.573A1.458 1.458 0 0 1 5 21.043V18.5H3.25a1.75 1.75 0 0 1-1.75-1.75ZM3.25 4a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h2.5a.75.75 0 0 1 .75.75v3.19l3.72-3.72a.749.749 0 0 1 .53-.22h10a.25.25 0 0 0 .25-.25V4.25a.25.25 0 0 0-.25-.25Z",
+  ],
+  "play": [
+    "M9.5 15.584V8.416a.5.5 0 0 1 .77-.42l5.576 3.583a.5.5 0 0 1 0 .842l-5.576 3.584a.5.5 0 0 1-.77-.42Z",
+    "M1 12C1 5.925 5.925 1 12 1s11 4.925 11 11-4.925 11-11 11S1 18.075 1 12Zm11-9.5A9.5 9.5 0 0 0 2.5 12a9.5 9.5 0 0 0 9.5 9.5 9.5 9.5 0 0 0 9.5-9.5A9.5 9.5 0 0 0 12 2.5Z",
+  ],
+  "tag": [
+    "M7.75 6.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z",
+    "M2.5 1h8.44a1.5 1.5 0 0 1 1.06.44l10.25 10.25a1.5 1.5 0 0 1 0 2.12l-8.44 8.44a1.5 1.5 0 0 1-2.12 0L1.44 12A1.497 1.497 0 0 1 1 10.94V2.5A1.5 1.5 0 0 1 2.5 1Zm0 1.5v8.44l10.25 10.25 8.44-8.44L10.94 2.5Z",
+  ],
+  "repo-push": [
+    "M5.75 0A2.75 2.75 0 0 0 3 2.75v16.5A2.75 2.75 0 0 0 5.75 22h10a.75.75 0 0 0 0-1.5h-10c-.69 0-1.25-.56-1.25-1.25V18A1.5 1.5 0 0 1 6 16.5h6.25a.75.75 0 0 0 0-1.5H6c-.546 0-1.059.146-1.5.401V2.75c0-.69.56-1.25 1.25-1.25H19.5v7a.75.75 0 0 0 1.5 0V.75a.75.75 0 0 0-.75-.75H5.75Z",
+    "m20 13.903 2.202 2.359a.75.75 0 0 0 1.096-1.024l-3.5-3.75a.75.75 0 0 0-1.096 0l-3.5 3.75a.75.75 0 1 0 1.096 1.024l2.202-2.36v9.348a.75.75 0 0 0 1.5 0v-9.347Z",
+  ],
+  "terminal": [
+    "M9.25 12a.75.75 0 0 1-.22.53l-2.75 2.75a.75.75 0 0 1-1.06-1.06L7.44 12 5.22 9.78a.75.75 0 1 1 1.06-1.06l2.75 2.75c.141.14.22.331.22.53Zm2 2a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5h-5Z",
+    "M0 4.75C0 3.784.784 3 1.75 3h20.5c.966 0 1.75.784 1.75 1.75v14.5A1.75 1.75 0 0 1 22.25 21H1.75A1.75 1.75 0 0 1 0 19.25Zm1.75-.25a.25.25 0 0 0-.25.25v14.5c0 .138.112.25.25.25h20.5a.25.25 0 0 0 .25-.25V4.75a.25.25 0 0 0-.25-.25Z",
+  ],
+  "pencil": [
+    "M17.263 2.177a1.75 1.75 0 0 1 2.474 0l2.586 2.586a1.75 1.75 0 0 1 0 2.474L19.53 10.03l-.012.013L8.69 20.378a1.753 1.753 0 0 1-.699.409l-5.523 1.68a.748.748 0 0 1-.747-.188.748.748 0 0 1-.188-.747l1.673-5.5a1.75 1.75 0 0 1 .466-.756L14.476 4.963ZM4.708 16.361a.26.26 0 0 0-.067.108l-1.264 4.154 4.177-1.271a.253.253 0 0 0 .1-.059l10.273-9.806-2.94-2.939-10.279 9.813ZM19 8.44l2.263-2.262a.25.25 0 0 0 0-.354l-2.586-2.586a.25.25 0 0 0-.354 0L16.061 5.5Z",
+  ],
+  "globe": [
+    "M12 1c6.075 0 11 4.925 11 11s-4.925 11-11 11S1 18.075 1 12 5.925 1 12 1Zm3.241 10.5v-.001c-.1-2.708-.992-4.904-1.89-6.452a13.919 13.919 0 0 0-1.304-1.88L12 3.11l-.047.059c-.354.425-.828 1.06-1.304 1.88-.898 1.547-1.79 3.743-1.89 6.451Zm-12.728 0h4.745c.1-3.037 1.1-5.49 2.093-7.204.39-.672.78-1.233 1.119-1.673C6.11 3.329 2.746 7 2.513 11.5Zm18.974 0C21.254 7 17.89 3.329 13.53 2.623c.339.44.729 1.001 1.119 1.673.993 1.714 1.993 4.167 2.093 7.204ZM8.787 13c.182 2.478 1.02 4.5 1.862 5.953.382.661.818 1.29 1.304 1.88l.047.057.047-.059c.354-.425.828-1.06 1.304-1.88.842-1.451 1.679-3.471 1.862-5.951Zm-1.504 0H2.552a9.505 9.505 0 0 0 7.918 8.377 15.773 15.773 0 0 1-1.119-1.673C8.413 18.085 7.47 15.807 7.283 13Zm9.434 0c-.186 2.807-1.13 5.085-2.068 6.704-.39.672-.78 1.233-1.118 1.673A9.506 9.506 0 0 0 21.447 13Z",
+  ],
+  "search": [
+    "M10.25 2a8.25 8.25 0 0 1 6.34 13.53l5.69 5.69a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215l-5.69-5.69A8.25 8.25 0 1 1 10.25 2ZM3.5 10.25a6.75 6.75 0 1 0 13.5 0 6.75 6.75 0 0 0-13.5 0Z",
+  ],
+  "tools": [
+    "M7.875 2.292a.114.114 0 0 0-.032.018A7.239 7.239 0 0 0 4.75 8.25a7.248 7.248 0 0 0 3.654 6.297c.57.327.982.955.941 1.682v.002l-.317 6.058a.75.75 0 1 1-1.498-.078l.317-6.062v-.004c.006-.09-.047-.215-.188-.296A8.749 8.749 0 0 1 3.25 8.25a8.738 8.738 0 0 1 3.732-7.169 1.547 1.547 0 0 1 1.709-.064c.484.292.809.835.809 1.46v4.714a.25.25 0 0 0 .119.213l2.25 1.385c.08.05.182.05.262 0l2.25-1.385a.25.25 0 0 0 .119-.213V2.478c0-.626.325-1.169.81-1.461a1.547 1.547 0 0 1 1.708.064 8.741 8.741 0 0 1 3.732 7.17 8.747 8.747 0 0 1-4.41 7.598c-.14.081-.193.206-.188.296v.004l.318 6.062a.75.75 0 1 1-1.498.078l-.317-6.058v-.002c-.041-.727.37-1.355.94-1.682A7.247 7.247 0 0 0 19.25 8.25a7.239 7.239 0 0 0-3.093-5.94.114.114 0 0 0-.032-.018l-.01-.001c-.003 0-.014 0-.031.01-.036.022-.084.079-.084.177V7.19c0 .608-.315 1.172-.833 1.49l-2.25 1.385a1.75 1.75 0 0 1-1.834 0l-2.25-1.384A1.752 1.752 0 0 1 8 7.192V2.477c0-.098-.048-.155-.084-.176a.068.068 0 0 0-.031-.011l-.01.001Z",
+  ],
+  "plus": [
+    "M11.75 4.5a.75.75 0 0 1 .75.75V11h5.75a.75.75 0 0 1 0 1.5H12.5v5.75a.75.75 0 0 1-1.5 0V12.5H5.25a.75.75 0 0 1 0-1.5H11V5.25a.75.75 0 0 1 .75-.75Z",
+  ],
+  "git-commit": [
+    "M16.944 11h4.306a.75.75 0 0 1 0 1.5h-4.306a5.001 5.001 0 0 1-9.888 0H2.75a.75.75 0 0 1 0-1.5h4.306a5.001 5.001 0 0 1 9.888 0Zm-1.444.75a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0Z",
+  ],
+  "database": [
+    "M12 1.25c2.487 0 4.773.402 6.466 1.079.844.337 1.577.758 2.112 1.264.536.507.922 1.151.922 1.907v12.987l-.026.013h.026c0 .756-.386 1.4-.922 1.907-.535.506-1.268.927-2.112 1.264-1.693.677-3.979 1.079-6.466 1.079s-4.774-.402-6.466-1.079c-.844-.337-1.577-.758-2.112-1.264C2.886 19.9 2.5 19.256 2.5 18.5h.026l-.026-.013V5.5c0-.756.386-1.4.922-1.907.535-.506 1.268-.927 2.112-1.264C7.226 1.652 9.513 1.25 12 1.25ZM4 14.371v4.116l-.013.013H4c0 .211.103.487.453.817.351.332.898.666 1.638.962 1.475.589 3.564.971 5.909.971 2.345 0 4.434-.381 5.909-.971.739-.296 1.288-.63 1.638-.962.349-.33.453-.607.453-.817h.013L20 18.487v-4.116a7.85 7.85 0 0 1-1.534.8c-1.693.677-3.979 1.079-6.466 1.079s-4.774-.402-6.466-1.079a7.843 7.843 0 0 1-1.534-.8ZM20 12V7.871a7.85 7.85 0 0 1-1.534.8C16.773 9.348 14.487 9.75 12 9.75s-4.774-.402-6.466-1.079A7.85 7.85 0 0 1 4 7.871V12c0 .21.104.487.453.817.35.332.899.666 1.638.961 1.475.59 3.564.972 5.909.972 2.345 0 4.434-.382 5.909-.972.74-.295 1.287-.629 1.638-.96.35-.33.453-.607.453-.818ZM4 5.5c0 .211.103.487.453.817.351.332.898.666 1.638.962 1.475.589 3.564.971 5.909.971 2.345 0 4.434-.381 5.909-.971.739-.296 1.288-.63 1.638-.962.349-.33.453-.607.453-.817 0-.211-.103-.487-.453-.817-.351-.332-.898-.666-1.638-.962-1.475-.589-3.564-.971-5.909-.971-2.345 0-4.434.381-5.909.971-.739.296-1.288.63-1.638.962C4.104 5.013 4 5.29 4 5.5Z",
+  ],
+  "book": [
+    "M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z",
+  ],
+  "x": [
+    "M5.72 5.72a.75.75 0 0 1 1.06 0L12 10.94l5.22-5.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L13.06 12l5.22 5.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L12 13.06l-5.22 5.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L10.94 12 5.72 6.78a.75.75 0 0 1 0-1.06Z",
+  ],
+  "arrow-right": [
+    "M13.22 19.03a.75.75 0 0 1 0-1.06L18.19 13H3.75a.75.75 0 0 1 0-1.5h14.44l-4.97-4.97a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z",
+  ],
+  "copy": [
+    "M7.024 3.75c0-.966.784-1.75 1.75-1.75H20.25c.966 0 1.75.784 1.75 1.75v11.498a1.75 1.75 0 0 1-1.75 1.75H8.774a1.75 1.75 0 0 1-1.75-1.75Zm1.75-.25a.25.25 0 0 0-.25.25v11.498c0 .139.112.25.25.25H20.25a.25.25 0 0 0 .25-.25V3.75a.25.25 0 0 0-.25-.25Z",
+    "M1.995 10.749a1.75 1.75 0 0 1 1.75-1.751H5.25a.75.75 0 1 1 0 1.5H3.745a.25.25 0 0 0-.25.25L3.5 20.25c0 .138.111.25.25.25h9.5a.25.25 0 0 0 .25-.25v-1.51a.75.75 0 1 1 1.5 0v1.51A1.75 1.75 0 0 1 13.25 22h-9.5A1.75 1.75 0 0 1 2 20.25l-.005-9.501Z",
+  ],
+  "package": [
+    "M12.876.64V.639l8.25 4.763c.541.313.875.89.875 1.515v9.525a1.75 1.75 0 0 1-.875 1.516l-8.25 4.762a1.748 1.748 0 0 1-1.75 0l-8.25-4.763a1.75 1.75 0 0 1-.875-1.515V6.917c0-.625.334-1.202.875-1.515L11.126.64a1.748 1.748 0 0 1 1.75 0Zm-1 1.298L4.251 6.34l7.75 4.474 7.75-4.474-7.625-4.402a.248.248 0 0 0-.25 0Zm.875 19.123 7.625-4.402a.25.25 0 0 0 .125-.216V7.639l-7.75 4.474ZM3.501 7.64v8.803c0 .09.048.172.125.216l7.625 4.402v-8.947Z",
+  ],
+  "zap": [
+    "M15.716 1.329a1.341 1.341 0 0 1 2.109 1.55L15.147 9h4.161c1.623 0 2.372 2.016 1.143 3.075L8.102 22.721a1.148 1.148 0 0 1-1.81-1.317L8.996 15H4.674c-1.619 0-2.37-2.008-1.148-3.07l12.19-10.6Zm.452 1.595L4.51 13.061a.25.25 0 0 0 .164.439h5.45a.749.749 0 0 1 .692 1.041l-2.559 6.066 11.215-9.668a.25.25 0 0 0-.164-.439H14a.75.75 0 0 1-.687-1.05Z",
+  ],
+  "stack": [
+    "M11.063 1.456a1.749 1.749 0 0 1 1.874 0l8.383 5.316a1.751 1.751 0 0 1 0 2.956l-8.383 5.316a1.749 1.749 0 0 1-1.874 0L2.68 9.728a1.751 1.751 0 0 1 0-2.956Zm1.071 1.267a.25.25 0 0 0-.268 0L3.483 8.039a.25.25 0 0 0 0 .422l8.383 5.316a.25.25 0 0 0 .268 0l8.383-5.316a.25.25 0 0 0 0-.422Z",
+    "M1.867 12.324a.75.75 0 0 1 1.035-.232l8.964 5.685a.25.25 0 0 0 .268 0l8.964-5.685a.75.75 0 0 1 .804 1.267l-8.965 5.685a1.749 1.749 0 0 1-1.874 0l-8.965-5.685a.75.75 0 0 1-.231-1.035Z",
+    "M1.867 16.324a.75.75 0 0 1 1.035-.232l8.964 5.685a.25.25 0 0 0 .268 0l8.964-5.685a.75.75 0 0 1 .804 1.267l-8.965 5.685a1.749 1.749 0 0 1-1.874 0l-8.965-5.685a.75.75 0 0 1-.231-1.035Z",
+  ],
+  "credit-card": [
+    "M15.25 14a.75.75 0 0 0 0 1.5h3.5a.75.75 0 0 0 0-1.5h-3.5Z",
+    "M1.75 3h20.5c.966 0 1.75.784 1.75 1.75v14.5A1.75 1.75 0 0 1 22.25 21H1.75A1.75 1.75 0 0 1 0 19.25V4.75C0 3.784.784 3 1.75 3Zm-.25 7v9.25c0 .138.112.25.25.25h20.5a.25.25 0 0 0 .25-.25V10Zm0-5.25V8.5h21V4.75a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25Z",
+  ],
+  "trophy": [
+    "M5.09 10.121A5.251 5.251 0 0 1 1 5V3.75C1 2.784 1.784 2 2.75 2h2.364c.236-.586.81-1 1.48-1h10.812c.67 0 1.244.414 1.48 1h2.489c.966 0 1.75.784 1.75 1.75V5a5.252 5.252 0 0 1-4.219 5.149 7.01 7.01 0 0 1-4.644 5.478l.231 3.003a.5.5 0 0 0 .034.031c.079.065.303.203.836.282.838.124 1.637.81 1.637 1.807v.75h2.25a.75.75 0 0 1 0 1.5H4.75a.75.75 0 0 1 0-1.5H7v-.75c0-.996.8-1.683 1.637-1.807.533-.08.757-.217.836-.282a.5.5 0 0 0 .034-.031l.231-3.003A7.012 7.012 0 0 1 5.09 10.12ZM6.5 2.594V9a5.5 5.5 0 1 0 11 0V2.594a.094.094 0 0 0-.094-.094H6.594a.094.094 0 0 0-.094.094Zm4.717 13.363-.215 2.793-.001.021-.003.043a1.212 1.212 0 0 1-.022.147c-.05.237-.194.567-.553.86-.348.286-.853.5-1.566.605a.478.478 0 0 0-.274.136.264.264 0 0 0-.083.188v.75h7v-.75a.264.264 0 0 0-.083-.188.478.478 0 0 0-.274-.136c-.713-.105-1.218-.32-1.567-.604-.358-.294-.502-.624-.552-.86a1.22 1.22 0 0 1-.025-.19l-.001-.022-.215-2.793a7.069 7.069 0 0 1-1.566 0ZM19 8.578A3.751 3.751 0 0 0 21.625 5V3.75a.25.25 0 0 0-.25-.25H19ZM5 3.5H2.75a.25.25 0 0 0-.25.25V5A3.752 3.752 0 0 0 5 8.537Z",
+  ],
+  "calendar": [
+    "M6.75 0a.75.75 0 0 1 .75.75V3h9V.75a.75.75 0 0 1 1.5 0V3h2.75c.966 0 1.75.784 1.75 1.75v16a1.75 1.75 0 0 1-1.75 1.75H3.25a1.75 1.75 0 0 1-1.75-1.75v-16C1.5 3.784 2.284 3 3.25 3H6V.75A.75.75 0 0 1 6.75 0ZM21 9.5H3v11.25c0 .138.112.25.25.25h17.5a.25.25 0 0 0 .25-.25Zm-17.75-5a.25.25 0 0 0-.25.25V8h18V4.75a.25.25 0 0 0-.25-.25Z",
+  ],
+  "comment-discussion": [
+    "M1.75 1h12.5c.966 0 1.75.784 1.75 1.75v9.5A1.75 1.75 0 0 1 14.25 14H8.061l-2.574 2.573A1.458 1.458 0 0 1 3 15.543V14H1.75A1.75 1.75 0 0 1 0 12.25v-9.5C0 1.784.784 1 1.75 1ZM1.5 2.75v9.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-9.5a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25Z",
+    "M22.5 8.75a.25.25 0 0 0-.25-.25h-3.5a.75.75 0 0 1 0-1.5h3.5c.966 0 1.75.784 1.75 1.75v9.5A1.75 1.75 0 0 1 22.25 20H21v1.543a1.457 1.457 0 0 1-2.487 1.03L15.939 20H10.75A1.75 1.75 0 0 1 9 18.25v-1.465a.75.75 0 0 1 1.5 0v1.465c0 .138.112.25.25.25h5.5a.75.75 0 0 1 .53.22l2.72 2.72v-2.19a.75.75 0 0 1 .75-.75h2a.25.25 0 0 0 .25-.25v-9.5Z",
+  ],
+  "rocket": [
+    "M20.322.75h1.176a1.75 1.75 0 0 1 1.75 1.749v1.177a10.75 10.75 0 0 1-2.925 7.374l-1.228 1.304a23.699 23.699 0 0 1-1.596 1.542v5.038c0 .615-.323 1.184-.85 1.5l-4.514 2.709a.75.75 0 0 1-1.12-.488l-.963-4.572a1.305 1.305 0 0 1-.14-.129L8.04 15.96l-1.994-1.873a1.305 1.305 0 0 1-.129-.14l-4.571-.963a.75.75 0 0 1-.49-1.12l2.71-4.514c.316-.527.885-.85 1.5-.85h5.037a23.668 23.668 0 0 1 1.542-1.594l1.304-1.23A10.753 10.753 0 0 1 20.321.75Zm-6.344 4.018v-.001l-1.304 1.23a22.275 22.275 0 0 0-3.255 3.851l-2.193 3.29 1.859 1.744a.545.545 0 0 1 .034.034l1.743 1.858 3.288-2.192a22.263 22.263 0 0 0 3.854-3.257l1.228-1.303a9.251 9.251 0 0 0 2.517-6.346V2.5a.25.25 0 0 0-.25-.25h-1.177a9.252 9.252 0 0 0-6.344 2.518ZM6.5 21c-1.209 1.209-3.901 1.445-4.743 1.49a.236.236 0 0 1-.18-.067.236.236 0 0 1-.067-.18c.045-.842.281-3.534 1.49-4.743.9-.9 2.6-.9 3.5 0 .9.9.9 2.6 0 3.5Zm-.592-8.588L8.17 9.017c.23-.346.47-.685.717-1.017H5.066a.25.25 0 0 0-.214.121l-2.167 3.612ZM16 15.112c-.333.248-.672.487-1.018.718l-3.393 2.262.678 3.223 3.612-2.167a.25.25 0 0 0 .121-.214ZM17.5 8a1.5 1.5 0 1 1-3.001-.001A1.5 1.5 0 0 1 17.5 8Z",
+  ],
+  "eye": [
+    "M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z",
+    "M12 3.5c3.432 0 6.124 1.534 8.054 3.241 1.926 1.703 3.132 3.61 3.616 4.46a1.6 1.6 0 0 1 0 1.598c-.484.85-1.69 2.757-3.616 4.461-1.929 1.706-4.622 3.24-8.054 3.24-3.432 0-6.124-1.534-8.054-3.24C2.02 15.558.814 13.65.33 12.8a1.6 1.6 0 0 1 0-1.598c.484-.85 1.69-2.757 3.616-4.462C5.875 5.034 8.568 3.5 12 3.5ZM1.633 11.945a.115.115 0 0 0-.017.055c.001.02.006.039.017.056.441.774 1.551 2.527 3.307 4.08C6.691 17.685 9.045 19 12 19c2.955 0 5.31-1.315 7.06-2.864 1.756-1.553 2.866-3.306 3.307-4.08a.111.111 0 0 0 .017-.056.111.111 0 0 0-.017-.056c-.441-.773-1.551-2.527-3.307-4.08C17.309 6.315 14.955 5 12 5 9.045 5 6.69 6.314 4.94 7.865c-1.756 1.552-2.866 3.306-3.307 4.08Z",
+  ],
+  "shield": [
+    "M13 15.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-.25-8.25a.75.75 0 0 0-1.5 0v4.5a.75.75 0 0 0 1.5 0v-4.5Z",
+    "M11.46.637a1.748 1.748 0 0 1 1.08 0l8.25 2.675A1.75 1.75 0 0 1 22 4.976V10c0 6.19-3.77 10.705-9.401 12.83a1.704 1.704 0 0 1-1.198 0C5.771 20.704 2 16.19 2 10V4.976c0-.76.49-1.43 1.21-1.664Zm.617 1.426a.253.253 0 0 0-.154 0L3.673 4.74a.25.25 0 0 0-.173.237V10c0 5.461 3.28 9.483 8.43 11.426a.199.199 0 0 0 .14 0C17.22 19.483 20.5 15.46 20.5 10V4.976a.25.25 0 0 0-.173-.237Z",
+  ],
+  "browser": [
+    "M0 3.75C0 2.784.784 2 1.75 2h20.5c.966 0 1.75.784 1.75 1.75v16.5A1.75 1.75 0 0 1 22.25 22H1.75A1.75 1.75 0 0 1 0 20.25ZM22.5 7h-21v13.25c0 .138.112.25.25.25h20.5a.25.25 0 0 0 .25-.25Zm-10-3.5v2h10V3.75a.25.25 0 0 0-.25-.25ZM7 3.5v2h4v-2Zm-5.25 0a.25.25 0 0 0-.25.25V5.5h4v-2Z",
+  ],
+  "container": [
+    "M13.152.682a2.251 2.251 0 0 1 2.269 0l.007.004 6.957 4.276a2.277 2.277 0 0 1 1.126 1.964v7.516c0 .81-.432 1.56-1.133 1.968l-.002.001-11.964 7.037-.004.003c-.706.41-1.578.41-2.284 0l-.026-.015-6.503-4.502a2.268 2.268 0 0 1-1.096-1.943V9.438c0-.392.1-.77.284-1.1l.003-.006.014-.026c.197-.342.48-.627.82-.827h.002L13.152.681Zm.757 1.295h-.001L2.648 8.616l6.248 4.247a.775.775 0 0 0 .758-.01h.001l11.633-6.804-6.629-4.074a.75.75 0 0 0-.75.003ZM8.517 14.33a2.286 2.286 0 0 1-.393-.18l-.023-.014-6.102-4.147v7.003c0 .275.145.528.379.664l.025.014 6.114 4.232V14.33ZM18 9.709l-3.25 1.9v7.548L18 17.245Zm-7.59 4.438-.002.002a2.296 2.296 0 0 1-.391.18v7.612l3.233-1.902v-7.552Zm9.09-5.316v7.532l2.124-1.25a.776.776 0 0 0 .387-.671V7.363Z",
+  ],
+  "command-palette": [
+    "M3.045 18.894 9.94 12 3.045 5.106a.75.75 0 0 1 1.06-1.061l7.425 7.425a.75.75 0 0 1 0 1.06l-7.424 7.425a.75.75 0 0 1-1.061-1.06Zm8.205.606a.75.75 0 0 0 0 1.5h9.5a.75.75 0 0 0 0-1.5h-9.5Z",
+  ],
+  "cpu": [
+    "M8.75 8h6.5a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-.75.75h-6.5a.75.75 0 0 1-.75-.75v-6.5A.75.75 0 0 1 8.75 8Zm.75 6.5h5v-5h-5Z",
+    "M15.25 1a.75.75 0 0 1 .75.75V4h2.25c.966 0 1.75.784 1.75 1.75V8h2.25a.75.75 0 0 1 0 1.5H20v5h2.25a.75.75 0 0 1 0 1.5H20v2.25A1.75 1.75 0 0 1 18.25 20H16v2.25a.75.75 0 0 1-1.5 0V20h-5v2.25a.75.75 0 0 1-1.5 0V20H5.75A1.75 1.75 0 0 1 4 18.25V16H1.75a.75.75 0 0 1 0-1.5H4v-5H1.75a.75.75 0 0 1 0-1.5H4V5.75C4 4.784 4.784 4 5.75 4H8V1.75a.75.75 0 0 1 1.5 0V4h5V1.75a.75.75 0 0 1 .75-.75Zm3 17.5a.25.25 0 0 0 .25-.25V5.75a.25.25 0 0 0-.25-.25H5.75a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25Z",
+  ],
+  "lock": [
+    "M6 9V7.25C6 3.845 8.503 1 12 1s6 2.845 6 6.25V9h.5a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 19.5v-8A2.5 2.5 0 0 1 5.5 9Zm-1.5 2.5v8a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-13a1 1 0 0 0-1 1Zm3-4.25V9h9V7.25c0-2.67-1.922-4.75-4.5-4.75-2.578 0-4.5 2.08-4.5 4.75Z",
+  ],
+  "gear": [
+    "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm-1.5 0a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z",
+    "M12 1c.266 0 .532.009.797.028.763.055 1.345.617 1.512 1.304l.352 1.45c.019.078.09.171.225.221.247.089.49.19.728.302.13.061.246.044.315.002l1.275-.776c.603-.368 1.411-.353 1.99.147.402.349.78.726 1.128 1.129.501.578.515 1.386.147 1.99l-.776 1.274c-.042.069-.058.185.002.315.112.238.213.481.303.728.048.135.142.205.22.225l1.45.352c.687.167 1.249.749 1.303 1.512.038.531.038 1.063 0 1.594-.054.763-.616 1.345-1.303 1.512l-1.45.352c-.078.019-.171.09-.221.225-.089.248-.19.491-.302.728-.061.13-.044.246-.002.315l.776 1.275c.368.603.353 1.411-.147 1.99-.349.402-.726.78-1.129 1.128-.578.501-1.386.515-1.99.147l-1.274-.776c-.069-.042-.185-.058-.314.002a8.606 8.606 0 0 1-.729.303c-.135.048-.205.142-.225.22l-.352 1.45c-.167.687-.749 1.249-1.512 1.303-.531.038-1.063.038-1.594 0-.763-.054-1.345-.616-1.512-1.303l-.352-1.45c-.019-.078-.09-.171-.225-.221a8.138 8.138 0 0 1-.728-.302c-.13-.061-.246-.044-.315-.002l-1.275.776c-.603.368-1.411.353-1.99-.147-.402-.349-.78-.726-1.128-1.129-.501-.578-.515-1.386-.147-1.99l.776-1.274c.042-.069.058-.185-.002-.314a8.606 8.606 0 0 1-.303-.729c-.048-.135-.142-.205-.22-.225l-1.45-.352c-.687-.167-1.249-.749-1.304-1.512a11.158 11.158 0 0 1 0-1.594c.055-.763.617-1.345 1.304-1.512l1.45-.352c.078-.019.171-.09.221-.225.089-.248.19-.491.302-.728.061-.13.044-.246.002-.315l-.776-1.275c-.368-.603-.353-1.411.147-1.99.349-.402.726-.78 1.129-1.128.578-.501 1.386-.515 1.99-.147l1.274.776c.069.042.185.058.315-.002.238-.112.481-.213.728-.303.135-.048.205-.142.225-.22l.352-1.45c.167-.687.749-1.249 1.512-1.304C11.466 1.01 11.732 1 12 1Zm-.69 1.525c-.055.004-.135.05-.161.161l-.353 1.45a1.832 1.832 0 0 1-1.172 1.277 7.147 7.147 0 0 0-.6.249 1.833 1.833 0 0 1-1.734-.074l-1.274-.776c-.098-.06-.186-.036-.228 0a9.774 9.774 0 0 0-.976.976c-.036.042-.06.131 0 .228l.776 1.274c.314.529.342 1.18.074 1.734a7.147 7.147 0 0 0-.249.6 1.831 1.831 0 0 1-1.278 1.173l-1.45.351c-.11.027-.156.107-.16.162a9.63 9.63 0 0 0 0 1.38c.004.055.05.135.161.161l1.45.353a1.832 1.832 0 0 1 1.277 1.172c.074.204.157.404.249.6.268.553.24 1.204-.074 1.733l-.776 1.275c-.06.098-.036.186 0 .228.301.348.628.675.976.976.042.036.131.06.228 0l1.274-.776a1.83 1.83 0 0 1 1.734-.075c.196.093.396.176.6.25a1.831 1.831 0 0 1 1.173 1.278l.351 1.45c.027.11.107.156.162.16a9.63 9.63 0 0 0 1.38 0c.055-.004.135-.05.161-.161l.353-1.45a1.834 1.834 0 0 1 1.172-1.278 6.82 6.82 0 0 0 .6-.248 1.831 1.831 0 0 1 1.733.074l1.275.776c.098.06.186.036.228 0 .348-.301.675-.628.976-.976.036-.042.06-.131 0-.228l-.776-1.275a1.834 1.834 0 0 1-.075-1.733c.093-.196.176-.396.25-.6a1.831 1.831 0 0 1 1.278-1.173l1.45-.351c.11-.027.156-.107.16-.162a9.63 9.63 0 0 0 0-1.38c-.004-.055-.05-.135-.161-.161l-1.45-.353c-.626-.152-1.08-.625-1.278-1.172a6.576 6.576 0 0 0-.248-.6 1.833 1.833 0 0 1 .074-1.734l.776-1.274c.06-.098.036-.186 0-.228a9.774 9.774 0 0 0-.976-.976c-.042-.036-.131-.06-.228 0l-1.275.776a1.831 1.831 0 0 1-1.733.074 6.88 6.88 0 0 0-.6-.249 1.835 1.835 0 0 1-1.173-1.278l-.351-1.45c-.027-.11-.107-.156-.162-.16a9.63 9.63 0 0 0-1.38 0Z",
+  ],
+  "smiley": [
+    "M8.456 14.494a.75.75 0 0 1 1.068.17 3.08 3.08 0 0 0 .572.492A3.381 3.381 0 0 0 12 15.72c.855 0 1.487-.283 1.904-.562a3.081 3.081 0 0 0 .572-.492l.021-.026a.75.75 0 0 1 1.197.905l-.027.034c-.013.016-.03.038-.052.063-.044.05-.105.119-.184.198a4.569 4.569 0 0 1-.695.566A4.88 4.88 0 0 1 12 17.22a4.88 4.88 0 0 1-2.736-.814 4.57 4.57 0 0 1-.695-.566 3.253 3.253 0 0 1-.236-.261c-.259-.332-.223-.824.123-1.084Z",
+    "M12 1c6.075 0 11 4.925 11 11s-4.925 11-11 11S1 18.075 1 12 5.925 1 12 1ZM2.5 12a9.5 9.5 0 0 0 9.5 9.5 9.5 9.5 0 0 0 9.5-9.5A9.5 9.5 0 0 0 12 2.5 9.5 9.5 0 0 0 2.5 12Z",
+    "M9 10.75a1.25 1.25 0 1 1-2.5 0 1.25 1.25 0 0 1 2.5 0ZM16.25 12a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z",
+  ],
+  "hourglass": [
+    "M4.75 2h14.5a.75.75 0 0 1 0 1.5h-.75v2.982a4.75 4.75 0 0 1-2.215 4.017l-2.044 1.29a.25.25 0 0 0 0 .422l2.044 1.29a4.75 4.75 0 0 1 2.215 4.017V20.5h.75a.75.75 0 0 1 0 1.5H4.75a.75.75 0 0 1 0-1.5h.75v-2.982a4.75 4.75 0 0 1 2.215-4.017l2.044-1.29a.25.25 0 0 0 0-.422l-2.044-1.29A4.75 4.75 0 0 1 5.5 6.482V3.5h-.75a.75.75 0 0 1 0-1.5ZM17 3.5H7v2.982A3.25 3.25 0 0 0 8.516 9.23l2.044 1.29a1.75 1.75 0 0 1 0 2.96l-2.044 1.29A3.25 3.25 0 0 0 7 17.518V20.5h10v-2.982a3.25 3.25 0 0 0-1.516-2.748l-2.044-1.29a1.75 1.75 0 0 1 0-2.96l2.044-1.29A3.25 3.25 0 0 0 17 6.482Z",
+  ],
+  "file-code": [
+    "M3 3a2 2 0 0 1 2-2h9.982a2 2 0 0 1 1.414.586l4.018 4.018A2 2 0 0 1 21 7.018V21a2 2 0 0 1-2 2H4.75a.75.75 0 0 1 0-1.5H19a.5.5 0 0 0 .5-.5V8.5h-4a2 2 0 0 1-2-2v-4H5a.5.5 0 0 0-.5.5v6.25a.75.75 0 0 1-1.5 0Zm12-.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 0-.146-.336l-4.018-4.018A.5.5 0 0 0 15 2.5Z",
+    "M4.53 12.24a.75.75 0 0 1-.039 1.06l-2.639 2.45 2.64 2.45a.75.75 0 1 1-1.022 1.1l-3.23-3a.75.75 0 0 1 0-1.1l3.23-3a.75.75 0 0 1 1.06.04Zm3.979 1.06a.75.75 0 1 1 1.02-1.1l3.231 3a.75.75 0 0 1 0 1.1l-3.23 3a.75.75 0 1 1-1.021-1.1l2.639-2.45-2.64-2.45Z",
+  ],
 };
 
 module.exports = { OCTICONS };
 };
 
+defs["./picker.js"] = function (module, exports, require) {
+// The repo picker: the start screen of a city slide with picker set (see slide.js and city.md, Repo picker). It offers
+// an empty synthetic repository (the default), the slide's own synthetic data, and any public GitHub repository read
+// anonymously (github.js), and lists the cities this browser saved (saved.js). A synthetic city's state and every
+// city's lot positions are saved in the deployment's IndexedDB database as the player changes them.
+"use strict";
+
+const { toState } = require("./workflow.js");
+const { lotsOf } = require("./world.js");
+const { parseRepo } = require("./github.js");
+
+const EMPTY = "synthetic/empty";
+const FORMAT = "cracktro-city-save/1";
+const root = globalThis;
+
+/** An empty synthetic repository: no issues, pull requests or runs, just the town hall, Mona and Ducky. */
+const emptyCity = (name = EMPTY) => ({
+  name, host: false, branch: { name: "main", status: "pending" },
+  people: [{ id: "mona", avatar: "mona", label: "Maintainer" }, { id: "ducky", avatar: "ducky", label: "Contributor" }],
+  events: [{ text: "An empty synthetic repository: file an issue or build on a lot to start (synthetic)" }],
+});
+
+/** A synthetic city's save: its repository state (toState) and lot positions. */
+const saveOf = world => ({ format: FORMAT, version: world.version, saved: new Date().toISOString(), data: toState(world.model), lots: lotsOf(world.plan) });
+/** A saved state, or null when it is missing or from another format. */
+const loadOf = value => (value && value.format === FORMAT && value.data && typeof value.data === "object" ? value : null);
+
+/**
+ * Saves a world into store under "state" whenever its version changes (checked every interval ms, default 1500), and
+ * on flush(). lotsOnly keeps just the lot positions (a public repository's state comes from GitHub). Returns
+ * { flush(), stop() }; flush() resolves once the save is written.
+ */
+function autosave(world, store, { timer = root, interval = 1500, lotsOnly = false } = {}) {
+  let last = world.version, writing = Promise.resolve(), handle = 0;
+  const write = () => {
+    if (world.version === last) return writing;
+    last = world.version;
+    const value = lotsOnly ? { format: FORMAT, version: last, saved: new Date().toISOString(), lots: lotsOf(world.plan) } : saveOf(world);
+    writing = writing.then(() => store.put("state", value)).catch(e => root.console?.warn?.(`CracktroCity: could not save ${store.repo || store.name}: ${e?.message || e}`));
+    return writing;
+  };
+  const tick = () => { write(); handle = timer.setTimeout(tick, interval); };
+  handle = timer.setTimeout(tick, interval);
+  return { flush: write, stop() { timer.clearTimeout(handle); handle = 0; } };
+}
+
+const CSS = `
+.ccity-picker{--_cp-bg:var(--city-bg,var(--ui-bg,#0d1117));--_cp-fg:var(--city-fg,var(--ui-hi,#f0f6fc));--_cp-muted:var(--ui-fg,#9198a1);--_cp-line:var(--city-line,var(--ui-line,#3d444d));--_cp-accent:var(--city-accent,var(--ui-accent,#3fb950));position:absolute;inset:0;z-index:3;display:grid;place-items:center;overflow:auto;padding:16px;background:var(--_cp-bg);color:var(--_cp-fg);font:14px var(--sans,system-ui,sans-serif);box-sizing:border-box}
+.ccity-picker *{box-sizing:border-box}.ccity-picker-box{width:min(560px,100%);display:grid;gap:14px}
+.ccity-picker h2{margin:0;font-size:24px;letter-spacing:-.5px}.ccity-picker p{margin:0;color:var(--_cp-muted);line-height:1.45}
+.ccity-picker button,.ccity-picker input{font:inherit;color:inherit;background:color-mix(in srgb,var(--_cp-bg) 82%,var(--_cp-fg) 4%);border:1px solid var(--_cp-line);border-radius:12px;padding:8px 12px;min-height:36px}
+.ccity-picker button{cursor:pointer;font-weight:600}.ccity-picker button:hover{background:color-mix(in srgb,var(--_cp-accent) 14%,var(--_cp-bg))}
+.ccity-picker :focus-visible{outline:2px solid var(--_cp-accent);outline-offset:1px}
+.ccity-choice{display:grid;gap:4px;width:100%;text-align:left}.ccity-choice small{font-weight:400;color:var(--_cp-muted)}.ccity-choice-main{border-color:var(--_cp-accent)!important}
+.ccity-pick-gh{display:grid;gap:8px;padding:12px;border:1px solid var(--_cp-line);border-radius:12px}.ccity-pick-gh form{display:flex;gap:8px}.ccity-pick-gh input{flex:1;min-width:0}
+.ccity-pick-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ccity-pick-row button{min-height:30px;padding:4px 10px;font-size:12px}
+.ccity-pick-error{color:var(--city-error,#f85149)!important}.ccity-pick-label{font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase}
+`;
+
+/**
+ * Builds the picker into a fresh element. choices: { empty, sample (a repository name or null), repos (suggested public
+ * repositories), saved (a promise of saved repository names), error }. onPick({ kind: "synthetic" | "github", repo,
+ * sample }) runs on a choice; onForget(repo) deletes a saved city and resolves once it is gone.
+ */
+function renderPicker(doc, h, choices, onPick, onForget) {
+  if (!doc.getElementById("cracktro-city-picker-css")) doc.head.appendChild(h("style", { id: "cracktro-city-picker-css", textContent: CSS }));
+  const empty = choices.empty || EMPTY;
+  const error = h("p", { class: "ccity-pick-error", role: "alert", hidden: !choices.error }, choices.error || "");
+  const startEmpty = h("button", { type: "button", class: "ccity-choice ccity-choice-main", "data-pick": "empty" },
+    h("span", {}, "Start empty"), h("small", {}, `A synthetic repository (${empty}) with nothing in it yet. Saved in this browser.`));
+  startEmpty.addEventListener("click", () => onPick({ kind: "synthetic", repo: empty }));
+  const sample = choices.sample ? h("button", { type: "button", class: "ccity-choice", "data-pick": "sample" },
+    h("span", {}, `Open ${choices.sample}`), h("small", {}, "This slide's synthetic repository. Your changes are saved in this browser.")) : null;
+  sample?.addEventListener("click", () => onPick({ kind: "synthetic", repo: choices.sample, sample: true }));
+
+  const input = h("input", { type: "text", name: "repo", placeholder: "owner/name", "aria-label": "Public GitHub repository (owner/name)", autocomplete: "off", spellcheck: false });
+  const form = h("form", {}, input, h("button", { type: "submit" }, "Open"));
+  const openRepo = text => {
+    try { onPick({ kind: "github", repo: parseRepo(text) }); } catch (e) { error.textContent = e.message; error.hidden = false; input.focus(); }
+  };
+  form.addEventListener("submit", e => { e.preventDefault(); openRepo(input.value); });
+  const suggestions = (choices.repos || []).map(r => {
+    const b = h("button", { type: "button", "data-repo": r }, r);
+    b.addEventListener("click", () => openRepo(r));
+    return b;
+  });
+  const gh = h("div", { class: "ccity-pick-gh" },
+    h("span", {}, h("b", {}, "Public GitHub repository"), " ", h("small", { class: "ccity-pick-label" }, "read only")),
+    h("p", {}, "Read anonymously from the GitHub API, without signing in: nothing is written to GitHub."),
+    form, ...(suggestions.length ? [h("div", { class: "ccity-pick-row" }, ...suggestions)] : []));
+
+  const savedRow = h("div", { class: "ccity-pick-row", hidden: true });
+  Promise.resolve(choices.saved).then(names => {
+    const list = (names || []).filter(Boolean);
+    if (!list.length) return;
+    savedRow.replaceChildren(h("span", { class: "ccity-pick-label" }, "Saved"), ...list.flatMap(repo => {
+      const synthetic = repo === empty || repo === choices.sample || repo.startsWith("synthetic/");
+      const open = h("button", { type: "button", "data-saved": repo, title: `Open the city saved for ${repo}` }, repo);
+      open.addEventListener("click", () => (synthetic ? onPick({ kind: "synthetic", repo, sample: repo === choices.sample }) : openRepo(repo)));
+      const forget = h("button", { type: "button", "data-forget": repo, title: `Forget the city saved for ${repo}`, "aria-label": `Forget ${repo}` }, "\u00D7");
+      forget.addEventListener("click", () => Promise.resolve(onForget(repo)).then(() => { open.remove(); forget.remove(); if (!savedRow.querySelector("[data-saved]")) savedRow.hidden = true; }));
+      return [open, forget];
+    }));
+    savedRow.hidden = false;
+  }, () => {});
+
+  const el = h("div", { class: "ccity-picker", role: "dialog", "aria-label": "Pick a repository" },
+    h("div", { class: "ccity-picker-box" },
+      h("h2", {}, "Pick a repository"),
+      h("p", {}, "Grow a city from an empty synthetic repository, or walk through a public repository on GitHub."),
+      error, startEmpty, ...(sample ? [sample] : []), gh, savedRow));
+  return { el, focus: () => startEmpty.focus({ preventScroll: true }) };
+}
+
+module.exports = { renderPicker, autosave, emptyCity, saveOf, loadOf, EMPTY, FORMAT };
+};
+
+defs["./playlist.js"] = function (module, exports, require) {
+// History playlists: a repository's past as a start state and timed frames of row ops (net/store.js), replayed into a
+// city viewer or a server. city/history.mjs mines one from Git or GitHub; definePlaylist validates it by replaying
+// every frame, and play() steps a viewer through it on a timer. Playlists are data only: put, merge and delete ops.
+"use strict";
+
+const { fail, text, isObject, clamp } = require("./util.js");
+const { normalize } = require("./model.js");
+const { rowsOf, dataOf, applyOps, overlay, clone } = require("./net/store.js");
+
+const FORMAT = "cracktro-city-playlist", VERSION = 1, MAX_FRAMES = 2000, MAX_FRAME_OPS = 4096;
+const BRAND = Symbol("CracktroCity.playlist");
+
+/**
+ * Validates a playlist { format, version, name, source, start, frames: [{ time, text, ops }] } by replaying it, and
+ * returns a frozen playlist with length (frames) and state(position): the repository state at position 0 (start) to
+ * length (after the last frame), a fresh copy on every call.
+ */
+function definePlaylist(input) {
+  if (input?.[BRAND]) return input;
+  if (!isObject(input)) fail("playlist must be an object");
+  if (input.format !== FORMAT) fail(`playlist format must be "${FORMAT}"`);
+  if (input.version !== VERSION) fail(`playlist version ${JSON.stringify(input.version)} is not supported; expected ${VERSION}`);
+  if (!isObject(input.start)) fail("playlist start must be a repository state");
+  if (!Array.isArray(input.frames)) fail("playlist frames must be an array");
+  if (input.frames.length > MAX_FRAMES) fail(`a playlist holds at most ${MAX_FRAMES} frames`);
+  const states = [];
+  let rows;
+  try { rows = rowsOf(input.start); } catch (e) { fail(`playlist start: ${e.message.replace(/^CracktroCity: /, "")}`); }
+  states.push(JSON.stringify(dataOf(rows)));
+  const frames = input.frames.map((f, i) => {
+    const where = `playlist frames[${i}]`;
+    if (!isObject(f)) fail(`${where} must be an object`);
+    if (!Array.isArray(f.ops)) fail(`${where} ops must be an array`);
+    if (f.ops.length > MAX_FRAME_OPS) fail(`${where} holds more than ${MAX_FRAME_OPS} ops`);
+    f.ops.forEach((op, j) => {
+      if (!isObject(op) || !["put", "merge", "delete"].includes(op.op)) fail(`${where} ops[${j}] must be a put, merge or delete op`);
+      if (op.rev != null) fail(`${where} ops[${j}] must not carry rev`);
+    });
+    const frame = Object.freeze({ time: text(f.time, `${where} time`, 40), text: text(f.text, `${where} text`, 140), ops: clone(f.ops) });
+    try {
+      const { writes } = applyOps(key => (rows.has(key) ? { value: rows.get(key), rev: 0 } : undefined), frame.ops);
+      rows = new Map(overlay(rows, writes));
+      const data = dataOf(rows);
+      normalize(data);
+      states.push(JSON.stringify(data));
+    } catch (e) { fail(`${where}: ${e.message.replace(/^CracktroCity: /, "")}`); }
+    return frame;
+  });
+  const source = isObject(input.source) ? clone(input.source) : {};
+  return Object.freeze({
+    [BRAND]: true, format: FORMAT, version: VERSION, name: text(input.name, "playlist name", 100) || text(input.start.name, "start name", 100),
+    source: Object.freeze(source), frames: Object.freeze(frames), length: frames.length,
+    state: position => JSON.parse(states[clamp(Math.round(Number(position) || 0), 0, frames.length)]),
+  });
+}
+
+/**
+ * Replays a playlist into a viewer (anything with update(state)), one frame every `interval` seconds. Returns a player
+ * { position, length, frame, playing, play(), pause(), seek(position), next(), prev(), cancel() }; position 0 is the
+ * start state and position n the state after frames[n - 1]. onFrame({ position, length, frame }) runs after each step.
+ */
+function play(viewer, playlist, options = {}) {
+  if (typeof viewer?.update !== "function") fail("play needs a viewer with update(state)");
+  const list = definePlaylist(playlist);
+  const interval = options.interval ?? 1.5;
+  if (!(interval >= 0.05 && interval <= 3600)) fail("play interval must be from 0.05 to 3600 seconds");
+  const loop = !!options.loop;
+  let position = clamp(Math.round(Number(options.position) || 0), 0, list.length), timer = null, playing = false, cancelled = false;
+  const frame = () => (position ? list.frames[position - 1] : null);
+  const stop = () => { if (timer) clearTimeout(timer); timer = null; };
+  const show = n => {
+    if (cancelled) return;
+    position = clamp(n, 0, list.length);
+    viewer.update(list.state(position));
+    options.onFrame?.({ position, length: list.length, frame: frame() });
+  };
+  const schedule = () => { stop(); if (playing) timer = setTimeout(tick, interval * 1000); };
+  function tick() {
+    timer = null;
+    if (!playing) return;
+    if (position >= list.length) {
+      if (!loop || !list.length) { playing = false; options.onFrame?.({ position, length: list.length, frame: frame(), done: true }); return; }
+      show(0);
+    } else show(position + 1);
+    schedule();
+  }
+  show(position);
+  const player = {
+    get position() { return position; },
+    get length() { return list.length; },
+    get frame() { return frame(); },
+    get playing() { return playing; },
+    playlist: list,
+    play() {
+      if (cancelled) return player;
+      if (position >= list.length && !loop) show(0);
+      playing = true; schedule();
+      return player;
+    },
+    pause() { playing = false; stop(); return player; },
+    seek(n) { show(Math.round(Number(n) || 0)); schedule(); return player; },
+    next() { return player.seek(position + 1); },
+    prev() { return player.seek(position - 1); },
+    cancel() { playing = false; cancelled = true; stop(); },
+  };
+  if (options.autoplay !== false) player.play();
+  return player;
+}
+
+module.exports = { FORMAT, VERSION, MAX_FRAMES, definePlaylist, play };
+};
+
+defs["./quality.js"] = function (module, exports, require) {
+// Floor health: the quality of a pull request, 0 (crumbling) to 100 (sound). Every floor producer, an agent engine or a
+// developer mascot, draws the health of the floors it builds from its own distribution: a normal around its mean
+// with its spread, clamped to 5..100. Games may retune producers with the quality option (data only).
+"use strict";
+
+const { fail, isObject } = require("./util.js");
+const { ENGINES, AVATARS } = require("./catalog.js");
+
+const PRODUCERS = [...ENGINES, ...AVATARS];
+// Illustrative defaults, not measurements: steady producers have a small spread, experimental ones a wide one.
+const QUALITY = Object.freeze({
+  copilot: Object.freeze({ mean: 78, spread: 12 }),
+  claude: Object.freeze({ mean: 80, spread: 10 }),
+  codex: Object.freeze({ mean: 75, spread: 14 }),
+  pi: Object.freeze({ mean: 66, spread: 20 }),
+  agy: Object.freeze({ mean: 70, spread: 18 }),
+  mona: Object.freeze({ mean: 86, spread: 8 }),
+  ducky: Object.freeze({ mean: 72, spread: 16 }),
+});
+// Below this a floor is shoddy: developers ask for changes and rework it before they approve it.
+const SHODDY = 50;
+
+/** Validates game.quality: { [producer]: { mean, spread } } over the defaults. Returns a frozen table. */
+function defineQuality(input) {
+  if (input == null) return QUALITY;
+  if (!isObject(input)) fail("game.quality must be an object of producers");
+  const out = { ...QUALITY };
+  for (const [id, q] of Object.entries(input)) {
+    if (!PRODUCERS.includes(id)) fail(`game.quality.${id} is not a floor producer (${PRODUCERS.join(", ")})`);
+    if (!isObject(q)) fail(`game.quality.${id} must be { mean, spread }`);
+    const mean = q.mean ?? QUALITY[id].mean, spread = q.spread ?? QUALITY[id].spread;
+    if (typeof mean !== "number" || !(mean >= 0 && mean <= 100)) fail(`game.quality.${id}.mean must be a number from 0 to 100`);
+    if (typeof spread !== "number" || !(spread >= 0 && spread <= 50)) fail(`game.quality.${id}.spread must be a number from 0 to 50`);
+    out[id] = Object.freeze({ mean, spread });
+  }
+  return Object.freeze(out);
+}
+
+/** Samples the health of one floor built by producer, with rng() uniform in [0, 1). */
+function sampleHealth(table, producer, rng) {
+  const q = table[producer] || { mean: 70, spread: 15 };
+  // Box-Muller: one standard normal draw.
+  const u = Math.max(1e-9, rng()), v = rng(), n = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  return Math.round(Math.min(100, Math.max(5, q.mean + q.spread * n)));
+}
+
+module.exports = { PRODUCERS, QUALITY, SHODDY, defineQuality, sampleHealth };
+};
+
+defs["./real.js"] = function (module, exports, require) {
+// The browser side of the city's "for real" mode (see city.md, For real mode, and city/real.mjs). serve.mjs
+// --city-read or --city-write prints a preview URL with #city=<token>; this reads the token once when the bundle loads
+// (before the deck rewrites the hash), keeps it in sessionStorage and drops it from the address bar. live() then
+// polls the serve process for the repository's real state and sends write actions to it; the serve process runs gh.
+// Writes are single player: while a room runs in this window (CracktroRoom), the client reports read mode and act()
+// refuses before anything is sent. ?debug=cracktro:city:real logs polls, writes and refusals (never the token).
+"use strict";
+
+const PREFIX = "/.cracktro/city/api/";
+const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
+const KEY = "cracktro.city.real", OK = "cracktro.city.real.ok";
+const ACTIONS = ["issue.create", "issue.edit", "workflow.dispatch", "workflow.edit", "pull.merge"];
+const root = globalThis;
+// Logs through debug.js once the runtime loaded it (see debug.md); until then, and without ?debug, logging is a no-op.
+let logger = null;
+const log = (...args) => {
+  if (!logger) { const make = root.CracktroDebug; if (typeof make !== "function") return; logger = make("cracktro:city:real"); }
+  logger(...args);
+};
+/** Whether a live room runs in this window (any CracktroRoom status but off), so writes are not allowed. */
+const roomActive = () => { try { const status = root.CracktroRoom?.status?.(); return typeof status === "string" && status !== "off"; } catch { return true; } };
+/** Throws when a condition every write relies on does not hold; the write is never sent. */
+function invariant(condition, message) {
+  if (condition) return;
+  const error = new Error(`invariant failed: ${message}`);
+  log("%s", error.message);
+  root.console?.error?.(`city: ${error.message}`);
+  throw error;
+}
+const ROOM_REFUSAL = "Write is not allowed in room mode: the for-real city is single player.";
+
+const storage = () => { try { return root.sessionStorage || null; } catch { return null; } };
+/** Reads #city=<token> from the address, stores it for this tab and removes it from the address bar and history. */
+function readToken(loc = root.location, hist = root.history, store = storage()) {
+  if (loc?.hash) {
+    const parts = loc.hash.slice(1).split("&"), i = parts.findIndex(p => p.startsWith("city="));
+    if (i >= 0) {
+      log("found a #city= token in the address; removing it");
+      let value = "";
+      try { value = decodeURIComponent(parts[i].slice(5)); } catch {}
+      parts.splice(i, 1);
+      try { if (TOKEN.test(value)) store?.setItem(KEY, value); else log("ignored a malformed city token"); } catch { log("sessionStorage refused the city token"); }
+      const rest = parts.filter(Boolean).join("&");
+      hist?.replaceState?.(hist.state, "", loc.pathname + loc.search + (rest ? `#${rest}` : ""));
+    }
+  }
+  try { const saved = store?.getItem(KEY); return saved && TOKEN.test(saved) ? saved : null; } catch { return null; }
+}
+let token = root.document && root.location ? readToken() : null;
+
+/**
+ * Connects to the serve process's for-real city. options: { token (default: the page's #city= token), fetch,
+ * interval (ms between polls, default 5000), timer (setTimeout and clearTimeout), base (default: this page's origin) }.
+ * Returns null without a token. The client: { mode ("read" or "write"), repo, url, data, updated, error, version,
+ * ready (a promise of the client once the first state or error arrived), labels, on(fn) (fn(client) on every new state; returns an unsubscribe), start(), stop(),
+ * refresh(), source(id), act(action), confirmed, confirm() }. source(id) reads the workflow file behind an agent factory
+ * or an Actions run ({ id, kind, path, sha, head, branch, content }) for the crafting tables. act() posts a write action
+ * ({ type: issue.create, issue.edit, workflow.dispatch, workflow.edit or pull.merge, ... }) and resolves { id, url,
+ * changed } once the city shows the result (workflow.edit: the id of the pull request it opened); it
+ * rejects in read mode and while a room runs (options.room, default: CracktroRoom says one runs in this window; mode
+ * then reads "read"). confirmed says whether the player already accepted, in this tab, that writes change GitHub.
+ */
+function live(options = {}) {
+  const secret = options.token ?? (token ??= root.document && root.location ? readToken() : null);
+  if (!secret || !TOKEN.test(secret)) { log("no city token: the city is not live"); return null; }
+  const get = options.fetch ?? (typeof root.fetch === "function" ? root.fetch.bind(root) : null);
+  if (!get) { log("no fetch: the city is not live"); return null; }
+  const inRoom = options.room ?? roomActive;
+  const timer = options.timer ?? root, interval = Math.max(1000, Number(options.interval) || 5000);
+  const base = options.base ?? root.location?.origin ?? "";
+  const listeners = new Set();
+  let state = { mode: "read", repo: "", url: "", version: -1, updated: "", error: "", labels: [], data: null }, handle = 0, running = false, pending = null, accepted = false;
+  try { accepted = storage()?.getItem(OK) === "1"; } catch {}
+
+  let calls = 0;
+  const call = async (path, init = {}) => {
+    const n = ++calls, t0 = Date.now(), method = init.method || "GET";
+    log("#%d %s %s", n, method, path);
+    let res;
+    try {
+      res = await get(`${base}${PREFIX}${path}`, { ...init, cache: "no-store", credentials: "same-origin",
+        headers: { ...(init.headers || {}), Authorization: `Bearer ${secret}` } });
+    } catch (e) { log("#%d %s %s failed in %d ms: %s", n, method, path, Date.now() - t0, e?.message); throw e; }
+    let body = null;
+    try { body = await res.json(); } catch {}
+    log("#%d %s %s: %d in %d ms%s", n, method, path, res.status, Date.now() - t0, res.ok ? "" : ` (${body?.error || "no message"})`);
+    if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
+    return body;
+  };
+  const emit = () => { for (const fn of [...listeners]) { try { fn(client); } catch (e) { root.console?.error?.(e); } } };
+  const apply = next => {
+    if (!next || typeof next !== "object") return;
+    const changed = next.version !== state.version || next.error !== state.error || next.updated !== state.updated;
+    if (next.mode !== state.mode) log("server mode %s for %s", next.mode, next.repo);
+    if (next.version !== state.version) log("version %d -> %d (updated %s)", state.version, next.version, next.updated);
+    if (next.error && next.error !== state.error) log("GitHub error: %s", next.error);
+    state = { ...state, ...next, data: next.data ?? state.data };
+    if (changed) emit();
+  };
+  function refresh() {
+    return (pending ||= call("state").then(apply, e => { state = { ...state, error: e.message }; emit(); }).then(() => client).finally(() => { pending = null; }));
+  }
+  const schedule = () => { timer.clearTimeout(handle); if (running) handle = timer.setTimeout(() => refresh().finally(schedule), interval); };
+  let resolveReady;
+  const ready = new Promise(resolve => { resolveReady = resolve; });
+  const unreadyOn = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+  const off = unreadyOn(() => { off(); resolveReady(client); });
+
+  const client = {
+    /** "write" only when the server allows writes and no room runs in this window; otherwise "read". */
+    get mode() { return state.mode === "write" && !inRoom() ? "write" : "read"; },
+    /** Whether a room runs in this window, which turns writes off. */
+    get room() { return inRoom(); },
+    get repo() { return state.repo; },
+    get url() { return state.url; },
+    get data() { return state.data; },
+    get updated() { return state.updated; },
+    get error() { return state.error; },
+    /** The repository's labels, [{ name, color }], which the permit offers. */
+    get labels() { return state.labels || []; },
+    get version() { return state.version; },
+    get interval() { return interval; },
+    ready,
+    on: unreadyOn,
+    start() { if (running) return client; log("start polling every %d ms", interval); running = true; refresh().finally(schedule); return client; },
+    stop() { if (running) log("stop polling"); running = false; timer.clearTimeout(handle); handle = 0; return client; },
+    refresh,
+    /** The workflow file behind an agent factory or an Actions run, read from the default branch. */
+    async source(id) {
+      if (typeof id !== "string" || !id) throw new Error("source needs an agent factory or Actions run id");
+      const out = await call(`workflow?id=${encodeURIComponent(id)}`);
+      if (!out || typeof out.content !== "string" || typeof out.path !== "string") throw new Error("the server sent no workflow file");
+      return out;
+    },
+    /** Whether the player accepted, in this tab, that write actions change the real repository. */
+    get confirmed() { return accepted; },
+    confirm() { log("the player confirmed writes for this tab"); accepted = true; try { storage()?.setItem(OK, "1"); } catch {} return client; },
+    async act(action) {
+      const what = `${action?.type ?? "?"} ${action?.id ?? action?.number ?? ""}`.trim();
+      if (inRoom()) { log("refused %s: a room runs in this window", what); throw new Error(ROOM_REFUSAL); }
+      if (state.mode !== "write") { log("refused %s: read mode", what); throw new Error("This city is read-only: restart serve with --city-write to change GitHub."); }
+      if (!action || !ACTIONS.includes(action.type)) throw new Error(`action type must be one of ${ACTIONS.join(", ")}`);
+      invariant(TOKEN.test(secret), "the city token is malformed");
+      invariant(state.data !== null && state.version >= 0, "write attempted before the city loaded GitHub");
+      const body = JSON.stringify(action);
+      // Checked again right before the request: the room may have started while the confirmation dialog was open.
+      invariant(!inRoom(), "write attempted while a room runs in this window");
+      log("send %s (%d bytes)", what, body.length);
+      const out = await call("action", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+      invariant(out && out.ok === true, "the server answered a write without ok");
+      apply(out.state);
+      log("%s %s: id %s url %s", what, out.changed ? "changed GitHub" : "changed nothing", out.id || "-", out.url || "-");
+      return { id: out.id || "", url: out.url || "", changed: !!out.changed, ...(typeof out.compiled === "string" && out.compiled ? { compiled: out.compiled } : {}) };
+    },
+  };
+  return client;
+}
+
+module.exports = { live, readToken, PREFIX, ACTIONS };
+};
+
 defs["./refs.js"] = function (module, exports, require) {
 // GitHub references: link entities back to github.com (or GitHub Enterprise) and resolve "#12", "owner/repo#12" or a
-// GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls and runs.
+// GitHub URL to the building that shows it, so maps, scripts and viewer calls can name real issues, pulls, runs and
+// Dependabot alerts.
 "use strict";
 
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const URL_PATH = /^https?:\/\/[^/?#]+\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/(issues|pull|actions\/runs)\/(\d+))?\/?(?:[?#].*)?$/i;
-const KIND_OF_PATH = { issues: ["issue"], pull: ["pull"], "actions/runs": ["run", "agent"] };
+const URL_PATH = /^https?:\/\/[^/?#]+\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/(issues|pull|actions\/runs|security\/dependabot)\/(\d+))?\/?(?:[?#].*)?$/i;
+const KIND_OF_PATH = { issues: ["issue"], pull: ["pull"], "actions/runs": ["run", "agent"], "security/dependabot": ["dependency"] };
 
 /**
- * Parses a reference: "#12" and "owner/repo#12" name an issue or pull request; an issue, pull request or Actions run
- * URL names that item, and a repository URL names its default branch (the town hall). Anything else is an entity id.
+ * Parses a reference: "#12" and "owner/repo#12" name an issue or pull request; an issue, pull request, Actions run or
+ * Dependabot alert URL names that item, and a repository URL names its default branch (the town hall). Anything else is an entity id.
  * Returns { repo, number, kinds } or { id }.
  */
 function parseRef(value) {
@@ -607,17 +4387,380 @@ function urlOf(e, host, repo) {
   const base = `${host}/${repo}`;
   if (e.kind === "hall") return e.label ? `${base}/tree/${e.label.split("/").map(encodeURIComponent).join("/")}` : base;
   if (!e.number) return "";
-  return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : "actions/runs"}/${e.number}`;
+  return `${base}/${e.kind === "issue" ? "issues" : e.kind === "pull" ? "pull" : e.kind === "dependency" ? "security/dependabot" : "actions/runs"}/${e.number}`;
 }
 
-/** The short label of a reference: "#12" in the city's repository, "owner/repo#12" elsewhere, "run 123" for runs. */
+/** The short label of a reference: "#12" in the city's repository, "owner/repo#12" elsewhere, "run 123" for runs and "alert 4" for Dependabot alerts. */
 function refOf(e, repo) {
   if (!e.number) return "";
   if (e.kind === "issue" || e.kind === "pull") return `${e.repo && e.repo !== repo ? e.repo : ""}#${e.number}`;
-  return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}run ${e.number}`;
+  return `${e.repo && e.repo !== repo ? `${e.repo} ` : ""}${e.kind === "dependency" ? "alert" : "run"} ${e.number}`;
 }
 
-module.exports = { REPO, parseRef, resolveRef, urlOf, refOf };
+/**
+ * Where an item of a normalized model leads on GitHub: { url, text, title, exact }, or null when the city has no
+ * linked repository and the item no URL of its own. exact items open their own page (url, "#12" text); the rest fall
+ * back to the closest GitHub page: a search for the title (issues, pull requests and features without a number), the
+ * Actions tab (runs and agentic workflows without a run id) or the repository (people).
+ */
+function linkOf(model, e) {
+  if (!e) return null;
+  if (e.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), title: e.ref || e.label, exact: true };
+  const repo = e.repo || model.repo;
+  if (!model.host || !repo) return null;
+  const base = `${model.host}/${repo}`;
+  if (e.kind === "issue" || e.kind === "pull" || e.kind === "feature") {
+    const q = `repo:${repo} ${e.kind === "issue" ? "is:issue " : e.kind === "pull" ? "is:pr " : ""}"${e.label.replace(/"/g, "")}"`;
+    return { url: `${model.host}/search?type=issues&q=${encodeURIComponent(q)}`, text: "Search", title: `a search for \u201C${e.label}\u201D in ${repo}`, exact: false };
+  }
+  if (e.kind === "run" || e.kind === "agent") return { url: `${base}/actions`, text: "Actions", title: `the ${repo} Actions tab`, exact: false };
+  return { url: base, text: repo, title: repo, exact: false };
+}
+
+module.exports = { REPO, parseRef, resolveRef, urlOf, refOf, linkOf };
+};
+
+defs["./render/architecture.js"] = function (module, exports, require) {
+"use strict";
+
+const { architectureOf } = require("../architecture.js");
+const { hash } = require("../util.js");
+const { box, gable, pyramid, quad, tri } = require("./mesh.js");
+const { mix } = require("./style.js");
+
+function frustum(sink, x, z, r0, r1, y0, y1, col, t0, segments = 16, cap = true) {
+  const center = [x, (y0 + y1) / 2, z];
+  for (let i = 0; i < segments; i++) {
+    const a = i * Math.PI * 2 / segments, b = (i + 1) * Math.PI * 2 / segments;
+    const point = (r, y, angle) => [x + r * Math.cos(angle), y, z + r * Math.sin(angle)];
+    if (r0) tri(sink, point(r0, y0, a), point(r0, y0, b), point(r1, y1, b), col, t0, center);
+    if (r1) tri(sink, point(r0, y0, a), point(r1, y1, b), point(r1, y1, a), col, t0, center);
+    if (cap && r1) tri(sink, [x, y1, z], point(r1, y1, a), point(r1, y1, b), col, t0);
+  }
+}
+
+function dome(sink, x, z, r, y0, y1, col, t0) {
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI / 2, b = (i + 1) / 5 * Math.PI / 2;
+    frustum(sink, x, z, r * Math.cos(a), r * Math.cos(b), y0 + (y1 - y0) * Math.sin(a), y0 + (y1 - y0) * Math.sin(b), col, t0);
+  }
+}
+
+function sphere(sink, x, y, z, radius, col, t0) {
+  const bands = 6;
+  for (let i = 0; i < bands; i++) {
+    const a = i * Math.PI / bands, b = (i + 1) * Math.PI / bands;
+    frustum(sink, x, z, i ? radius * Math.sin(a) : 0, i < bands - 1 ? radius * Math.sin(b) : 0,
+      y - radius * Math.cos(a), y - radius * Math.cos(b), col, t0, 10, false);
+  }
+}
+
+function foldedGlass(sink, slices, wall, roof, glass, t0) {
+  const corners = ([y, x, z, w, d]) => [[x - w, y, z - d], [x + w, y, z - d], [x + w, y, z + d], [x - w, y, z + d]];
+  const pane = mix(wall, glass, 0.38), grid = mix(roof, glass, 0.28);
+  const ring = slices.map(corners);
+  for (let j = 1; j < ring.length; j++) for (let i = 0; i < 4; i++) {
+    const k = (i + 1) % 4, a = ring[j - 1][i], b = ring[j - 1][k], c = ring[j][k], d = ring[j][i];
+    const center = slices[j], outward = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0]][i];
+    quad(sink, a, b, c, d, pane, t0, [center[1], center[0], center[2]]);
+    const point = (u, v) => a.map((n, axis) => (1 - v) * (n + (b[axis] - n) * u)
+      + v * (d[axis] + (c[axis] - d[axis]) * u) + outward[axis] * 0.0015);
+    const slope = (c[1] - a[1]) * 1.4;
+    for (const flip of [false, true]) for (let offset = -1; offset <= 1; offset += 0.16) {
+      const v0 = Math.max(0, -offset / slope), v1 = Math.min(1, (1 - offset) / slope);
+      if (v0 >= v1) continue;
+      const u = (v, width) => {
+        const x = Math.max(0, Math.min(1, offset + slope * v + width));
+        return flip ? 1 - x : x;
+      };
+      quad(sink, point(u(v0, -0.006), v0), point(u(v0, 0.006), v0), point(u(v1, 0.006), v1), point(u(v1, -0.006), v1),
+        grid, t0, [center[1], center[0], center[2]]);
+    }
+  }
+  quad(sink, ...ring.at(-1), roof, t0);
+}
+
+function beam(sink, x0, z0, x1, z1, y0, y1, r, col, t0) {
+  const a = [[x0 - r, y0, z0 - r], [x0 + r, y0, z0 - r], [x0 + r, y0, z0 + r], [x0 - r, y0, z0 + r]];
+  const b = [[x1 - r, y1, z1 - r], [x1 + r, y1, z1 - r], [x1 + r, y1, z1 + r], [x1 - r, y1, z1 + r]];
+  const center = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+  for (let i = 0; i < 4; i++) quad(sink, a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i], col, t0, center);
+}
+
+// Local coordinates fit a unit-height lot. The same complete silhouettes fit standalone sites or stack platforms.
+const PREFABS = {
+  house(b, g, p, wall, roof, glass) {
+    b(-0.3, 0, -0.26, 0.3, 0.58, 0.26, wall);
+    g(-0.35, -0.31, 0.35, 0.31, 0.58, 0.94, roof);
+    b(0.17, 0.62, -0.13, 0.24, 1, -0.05, wall);
+    for (const x of [-0.21, 0.12]) b(x, 0.22, 0.261, x + 0.09, 0.42, 0.27, glass);
+    b(-0.05, 0, 0.261, 0.05, 0.34, 0.275, roof);
+    b(-0.32, 0.07, 0.27, 0.32, 0.11, 0.36, roof);
+  },
+  "high-rise"(b, g, p, wall, roof, glass) {
+    for (let i = 0; i < 3; i++) {
+      const r = 0.34 - i * 0.065, y = i * 0.3;
+      b(-r, y, -r, r, y + 0.3, r, wall);
+      b(-r - 0.015, y + 0.28, -r - 0.015, r + 0.015, y + 0.3, r + 0.015, roof);
+      for (const h of [0.07, 0.18]) {
+        b(-r + 0.04, y + h, r, r - 0.04, y + h + 0.04, r + 0.008, glass);
+        b(r, y + h, -r + 0.04, r + 0.008, y + h + 0.04, r - 0.04, glass);
+        b(-r + 0.04, y + h, -r - 0.008, r - 0.04, y + h + 0.04, -r, glass);
+        b(-r - 0.008, y + h, -r + 0.04, -r, y + h + 0.04, r - 0.04, glass);
+      }
+    }
+    b(-0.018, 0.9, -0.018, 0.018, 1, 0.018, roof);
+  },
+  "empire-state-building"(b, g, p, wall, roof, glass) {
+    b(-0.35, 0, -0.34, 0.35, 0.2, 0.34, wall);
+    for (const y of [0.05, 0.13]) for (const x of [-0.27, -0.16, -0.05, 0.06, 0.17, 0.28]) {
+      b(x, y, 0.341, x + 0.045, y + 0.04, 0.35, glass);
+      b(x, y, -0.35, x + 0.045, y + 0.04, -0.341, glass);
+    }
+    for (const [r, y, h] of [[0.29, 0.2, 0.24], [0.22, 0.44, 0.18], [0.15, 0.62, 0.14], [0.095, 0.76, 0.12]]) {
+      b(-r, y, -r, r, y + h, r, wall);
+      b(-r - 0.02, y + h - 0.025, -r - 0.02, r + 0.02, y + h, r + 0.02, roof);
+      for (const face of [-1, 1]) for (let i = -1; i <= 1; i++) {
+        const x = i * r * 0.48;
+        b(x - 0.025, y + 0.06, face * (r + 0.006), x + 0.025, y + h - 0.05, face * (r + 0.014), glass);
+        b(face * (r + 0.006), y + 0.06, x - 0.025, face * (r + 0.014), y + h - 0.05, x + 0.025, glass);
+      }
+    }
+    b(-0.055, 0.88, -0.055, 0.055, 0.94, 0.055, roof);
+    b(-0.018, 0.94, -0.018, 0.018, 0.98, 0.018, roof);
+    b(-0.008, 0.98, -0.008, 0.008, 1, 0.008, roof);
+  },
+  stadium(b, g, p, wall, roof, glass) {
+    b(-0.27, 0, -0.19, 0.27, 0.08, 0.19, glass);
+    for (let i = 0; i < 3; i++) {
+      const x = 0.28 + i * 0.045, z = 0.2 + i * 0.045, y = 0.12 + i * 0.16;
+      b(-x, 0, -z - 0.04, x, y, -z, wall);
+      b(-x, 0, z, x, y, z + 0.04, wall);
+      b(-x - 0.04, 0, -z, -x, y, z, roof);
+      b(x, 0, -z, x + 0.04, y, z, roof);
+    }
+    for (const x of [-0.34, 0.34]) for (const z of [-0.26, 0.26]) {
+      b(x - 0.012, 0.44, z - 0.012, x + 0.012, 0.91, z + 0.012, roof);
+      b(x - 0.055, 0.91, z - 0.025, x + 0.055, 1, z + 0.025, glass);
+    }
+  },
+  warehouse(b, g, p, wall, roof, glass) {
+    b(-0.36, 0, -0.3, 0.36, 0.68, 0.3, wall);
+    for (let i = 0; i < 3; i++) g(-0.36, -0.3 + i * 0.2, 0.36, -0.1 + i * 0.2, 0.68, 1, roof);
+    for (const x of [-0.26, 0.02]) {
+      b(x, 0.02, 0.301, x + 0.23, 0.48, 0.31, glass);
+      b(x - 0.02, 0.02, 0.31, x + 0.25, 0.08, 0.38, roof);
+    }
+  },
+  apartment(b, g, p, wall, roof, glass) {
+    b(-0.34, 0, -0.27, 0.34, 0.92, 0.27, wall);
+    b(-0.36, 0.92, -0.29, 0.36, 1, 0.29, roof);
+    for (const y of [0.12, 0.38, 0.64]) for (const x of [-0.25, 0, 0.25]) {
+      for (const z of [-0.28, 0.28]) {
+        b(x - 0.055, y, z - 0.005, x + 0.055, y + 0.16, z + 0.005, glass);
+        b(x - 0.08, y - 0.02, z - 0.055, x + 0.08, y + 0.02, z + 0.055, roof);
+      }
+    }
+  },
+  eiffel(b, g, p, wall, roof, glass, s) {
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      s.beam(x * 0.34, z * 0.34, x * 0.15, z * 0.15, 0, 0.4, 0.034, wall);
+      s.beam(x * 0.15, z * 0.15, x * 0.055, z * 0.055, 0.4, 0.74, 0.025, wall);
+    }
+    for (const [r, y] of [[0.22, 0.35], [0.14, 0.57], [0.075, 0.76]]) b(-r, y, -r, r, y + 0.035, r, roof);
+    for (const z of [-1, 1]) {
+      s.beam(-0.28, z * 0.28, 0.15, z * 0.15, 0.12, 0.4, 0.012, roof);
+      s.beam(0.28, z * 0.28, -0.15, z * 0.15, 0.12, 0.4, 0.012, roof);
+    }
+    p(0, 0, 0.07, 0.74, 0.94, wall);
+    b(-0.012, 0.92, -0.012, 0.012, 1, 0.012, roof);
+  },
+  "big-ben"(b, g, p, wall, roof, glass) {
+    b(-0.29, 0, -0.29, 0.29, 0.12, 0.29, roof);
+    b(-0.18, 0.12, -0.18, 0.18, 0.7, 0.18, wall);
+    b(-0.23, 0.66, -0.23, 0.23, 0.84, 0.23, roof);
+    for (const z of [-0.241, 0.231]) {
+      b(-0.1, 0.68, z, 0.1, 0.82, z + 0.01, glass);
+      b(-0.008, 0.735, z - 0.002, 0.008, 0.8, z + 0.012, roof);
+      b(-0.008, 0.735, z - 0.002, 0.065, 0.75, z + 0.012, roof);
+    }
+    p(0, 0, 0.26, 0.84, 1, roof);
+  },
+  "taj-mahal"(b, g, p, wall, roof, glass, s) {
+    b(-0.39, 0, -0.39, 0.39, 0.07, 0.39, roof);
+    b(-0.24, 0.07, -0.22, 0.24, 0.5, 0.22, wall);
+    s.dome(0, 0, 0.23, 0.5, 0.9, roof);
+    b(-0.009, 0.88, -0.009, 0.009, 1, 0.009, roof);
+    b(-0.065, 0.08, 0.221, 0.065, 0.36, 0.23, glass);
+    for (const x of [-0.33, 0.33]) for (const z of [-0.33, 0.33]) {
+      s.round(x, z, 0.035, 0.027, 0.07, 0.64, wall, 8);
+      s.dome(x, z, 0.05, 0.64, 0.73, roof);
+    }
+  },
+  colosseum(b, g, p, wall, roof, glass, s) {
+    for (let tier = 0; tier < 3; tier++) {
+      const y = tier * 0.31, r = 0.35 - tier * 0.012;
+      s.ring(r, r - 0.065, y + 0.22, y + 0.28, roof);
+      for (let i = 0; i < 20; i++) {
+        const a = i * Math.PI / 10, x = Math.cos(a) * r, z = Math.sin(a) * r;
+        b(x - 0.022, y, z - 0.022, x + 0.022, y + 0.24, z + 0.022, wall);
+      }
+    }
+    // A hollow arena, not a capped cylinder.
+    b(-0.21, 0, -0.21, 0.21, 0.025, 0.21, glass);
+  },
+  "opera-house"(b, g, p, wall, roof, glass, s) {
+    b(-0.39, 0, -0.32, 0.39, 0.14, 0.32, wall);
+    b(-0.35, 0.14, -0.28, 0.35, 0.27, 0.28, glass);
+    for (const z of [-0.16, 0.14]) for (let i = 0; i < 3; i++) {
+      const x = -0.26 + i * 0.23, peak = 0.7 + (1 - i) * 0.14;
+      s.sail([x - 0.1, 0.27, z - 0.13], [x + 0.16, 0.27, z - 0.13], [x + 0.08, peak, z],
+        [x - 0.1, 0.27, z + 0.13], [x + 0.16, 0.27, z + 0.13], roof);
+    }
+  },
+  giza(b, g, p, wall, roof) {
+    b(-0.39, 0, -0.39, 0.39, 0.06, 0.39, wall);
+    p(0, 0, 0.38, 0.06, 1, roof);
+    for (let i = 1; i < 7; i++) {
+      const y = i * 0.12, r = 0.38 * (1 - (y - 0.06) / 0.94);
+      b(-r, y, -r, r, y + 0.012, r, wall);
+    }
+  },
+  pisa(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 7; i++) {
+      const y = i * 0.125, x = y * 0.16, r = i === 6 ? 0.13 : 0.19;
+      s.round(x, 0, r + 0.025, r + 0.025, y, y + 0.025, roof);
+      s.round(x, 0, r * 0.75, r * 0.75, y + 0.025, y + 0.125, glass);
+      for (let j = 0; j < 12; j++) {
+        const a = j * Math.PI / 6, dx = x + r * Math.cos(a), z = r * Math.sin(a);
+        b(dx - 0.012, y + 0.025, z - 0.012, dx + 0.012, y + 0.125, z + 0.012, wall);
+      }
+    }
+    s.round(0.14, 0, 0.15, 0.15, 0.875, 1, roof);
+  },
+  brandenburg(b, g, p, wall, roof) {
+    for (let i = 0; i < 6; i++) for (const z of [-0.16, 0.16]) {
+      const x = -0.32 + i * 0.128;
+      b(x - 0.03, 0, z - 0.03, x + 0.03, 0.65, z + 0.03, wall);
+    }
+    b(-0.39, 0.65, -0.24, 0.39, 0.82, 0.24, wall);
+    b(-0.4, 0.82, -0.25, 0.4, 0.86, 0.25, roof);
+    b(-0.12, 0.86, -0.08, 0.12, 0.91, 0.08, roof);
+    for (const x of [-0.09, -0.03, 0.03, 0.09]) b(x - 0.02, 0.91, -0.04, x + 0.02, 1, 0.04, roof);
+  },
+  "space-needle"(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      s.beam(Math.cos(a) * 0.2, Math.sin(a) * 0.2, Math.cos(a) * 0.055, Math.sin(a) * 0.055, 0, 0.68, 0.02, wall);
+    }
+    s.round(0, 0, 0.09, 0.32, 0.65, 0.72, roof);
+    s.round(0, 0, 0.32, 0.28, 0.72, 0.79, glass);
+    s.round(0, 0, 0.33, 0.06, 0.79, 0.9, roof);
+    b(-0.01, 0.9, -0.01, 0.01, 1, 0.01, roof);
+  },
+  "burj-khalifa"(b, g, p, wall, roof, glass, s) {
+    for (let i = 0; i < 7; i++) {
+      const r = 0.28 - i * 0.035, y = i * 0.12;
+      for (let wing = 0; wing < 3; wing++) {
+        const a = wing * Math.PI * 2 / 3, x = Math.cos(a) * r * 0.5, z = Math.sin(a) * r * 0.5;
+        s.round(x, z, r * 0.65, r * 0.65, y, y + 0.12, wall, 8);
+        s.round(x, z, r * 0.67, r * 0.67, y + 0.08, y + 0.095, glass, 8);
+      }
+    }
+    p(0, 0, 0.035, 0.84, 0.95, roof);
+    b(-0.009, 0.94, -0.009, 0.009, 1, 0.009, roof);
+  },
+  atomium(b, g, p, wall, roof, glass, s) {
+    const corners = Array.from({ length: 8 }, (_, i) => {
+      const [x, y, z] = [1, 2, 4].map(bit => i & bit ? 1 : -1);
+      return [(x - y) * 0.128, 0.56 + (x + y + z) * 0.117, (x + y - 2 * z) * 0.073];
+    });
+    const hub = [0, 0.56, 0], radius = 0.089;
+    s.round(0, 0, 0.15, 0.12, 0, 0.07, roof, 10);
+    s.round(0, 0, 0.065, 0.045, 0.07, 0.18, wall, 10);
+    const link = ([ax, ay, az], [bx, by, bz]) => s.beam(ax, az, bx, bz, ay, by, 0.018, wall);
+    // The cube's twelve edges and eight spokes surround the center atom.
+    corners.forEach((corner, i) => {
+      for (const bit of [1, 2, 4]) if (!(i & bit)) link(corner, corners[i | bit]);
+      link(corner, hub);
+      s.sphere(...corner, radius, roof);
+    });
+    s.sphere(...hub, radius, glass);
+  },
+  "seattle-central-library"(b, g, p, wall, roof, glass, s) {
+    b(-0.36, 0, -0.3, 0.36, 0.08, 0.3, wall);
+    // Height, plan center, half width and half depth at each crease of the glass shell.
+    s.foldedGlass([
+      [0.08, -0.04, 0.02, 0.27, 0.23],
+      [0.31, 0.055, 0.02, 0.29, 0.245],
+      [0.52, -0.04, 0, 0.345, 0.3],
+      [0.73, 0.035, -0.035, 0.355, 0.3],
+      [1, -0.07, -0.07, 0.255, 0.205],
+    ], wall, roof, glass);
+  },
+};
+
+function architecture(ctx, e, lot, y0, y1, t0) {
+  const { T, c } = ctx, seed = hash(`${e.id}:finish`), scale = 0.88 + seed * 0.1, height = y1 - y0;
+  const turn = Math.floor(hash(`${e.id}:orientation`) * 4), sin = [0, 1, 0, -1][turn], cos = [1, 0, -1, 0][turn];
+  const wall = mix(e.health == null || e.health >= 75 ? T.building : mix(T.building, T.fail, (75 - e.health) / 125), T.info, seed * 0.24);
+  const roof = mix(T.roof, T.accent, seed * 0.4), lit = e.state === "merged" && (e.health == null || e.health >= 50);
+  const cols = [c(wall), c(lit ? mix(roof, T.done, 0.3) : roof), c(lit ? mix(T.done, T.fg, 0.4) : mix(wall, T.bg, 0.55), 1, lit ? 0.8 : 0)];
+  // Each pane's light comes from a hash of the building and the pane's position, so the same city always looks the
+  // same. On a lit building some panes are dark and the rest are warm, purple, white or blue at different
+  // brightness, so a district of merged buildings does not read as one colour.
+  const dark = mix(wall, T.bg, 0.55);
+  const pane = (...at) => {
+    const key = at.map(n => n.toFixed(3)).join(","), h = hash(`${e.id}:pane:${key}`), dim = hash(`${e.id}:dim:${key}`);
+    if (!lit || h < 0.22) return c(mix(dark, T.bg, dim * 0.35));
+    const tint = h < 0.5 ? T.run : h < 0.7 ? T.done : h < 0.88 ? T.fg : T.info;
+    return c(mix(tint, T.fg, 0.25 + dim * 0.35), 1, 0.4 + dim * 0.6);
+  };
+  const glass = col => e.state !== "draft" && col === cols[2];
+  const triangle = [];
+  const sink = {
+    v(x, y, z, nx, ny, nz, col, born) {
+      const normal = [nx / scale, ny / height, nz / scale], length = Math.hypot(...normal) || 1;
+      const args = [lot.x + (x * cos - z * sin) * scale, y0 + y * height, lot.z + (x * sin + z * cos) * scale,
+        (normal[0] * cos - normal[2] * sin) / length, normal[1] / length, (normal[0] * sin + normal[2] * cos) / length, col, born];
+      if (e.state !== "draft") { ctx.solid.v(...args); return; }
+      triangle.push(args);
+      if (triangle.length === 3) {
+        for (let i = 0; i < 3; i++) { ctx.lines.v(...triangle[i]); ctx.lines.v(...triangle[(i + 1) % 3]); }
+        triangle.length = 0;
+      }
+    },
+  };
+  PREFABS[architectureOf(e).id](
+    (x0, y0, z0, x1, y1, z1, col) => box(sink, x0, y0, z0, x1, y1, z1, glass(col) ? pane(x0, y0, z0) : col, t0),
+    (...args) => gable(sink, ...args, t0),
+    (...args) => pyramid(sink, ...args, t0),
+    ...(e.state === "draft" ? cols.map(() => c(mix(T.line, T.fg, 0.4))) : cols),
+    {
+      round: (x, z, r0, r1, a, b, col, n) => frustum(sink, x, z, r0, r1, a, b, glass(col) ? pane(x, a, z) : col, t0, n),
+      ring(outer, inner, y0, y1, col) {
+        frustum(sink, 0, 0, outer, outer, y0, y1, col, t0, 20, false);
+        for (let i = 0; i < 20; i++) {
+          const a = i * Math.PI / 10, b = (i + 1) * Math.PI / 10;
+          const point = (r, angle) => [r * Math.cos(angle), y1, r * Math.sin(angle)];
+          quad(sink, point(outer, a), point(outer, b), point(inner, b), point(inner, a), col, t0);
+        }
+      },
+      dome: (...args) => dome(sink, ...args, t0),
+      beam: (...args) => beam(sink, ...args, t0),
+      sphere: (...args) => sphere(sink, ...args, t0),
+      foldedGlass: (...args) => foldedGlass(sink, ...args, t0),
+      sail(a, b, peak, d, e, col) {
+        const center = [(a[0] + b[0]) / 2, a[1], (a[2] + d[2]) / 2];
+        tri(sink, a, b, peak, col, t0, center);
+        tri(sink, d, e, peak, col, t0, center);
+        tri(sink, a, d, peak, col, t0, center);
+        tri(sink, b, e, peak, col, t0, center);
+      },
+    });
+}
+
+module.exports = { architecture, PREFABS };
 };
 
 defs["./render/atlas.js"] = function (module, exports, require) {
@@ -625,7 +4768,7 @@ defs["./render/atlas.js"] = function (module, exports, require) {
 "use strict";
 
 const { ENGINES, SIGNS } = require("../catalog.js");
-const { heightOf, towerHeight } = require("../layout.js");
+const { heightOf } = require("../layout.js");
 
 const VERTEX = `
 attribute vec3 aPos;attribute vec3 aNor;attribute vec4 aCol;attribute float aGlow;attribute float aBorn;
@@ -646,17 +4789,33 @@ void main(){vec4 t=texture2D(uTex,vUV);if(t.a<0.06)discard;gl_FragColor=vec4(t.r
 // Atlas cells, 8 per row: Mona, Ducky, the five engine discs, then one Octicon sign per entry in SIGNS.
 const ATLAS_CELL = 128, ATLAS_COLS = 8, ATLAS_SLOTS = ["mona", "ducky", ...ENGINES, ...Object.keys(SIGNS)];
 const ATLAS_ROWS = Math.ceil(ATLAS_SLOTS.length / ATLAS_COLS);
-const signOf = e => e.kind === "hall" ? null : `${e.kind}:${e.state}`;
-// Height of the sign floating over a building: above the roof, crane or smoke stack.
+// A feature's occupied (merged) and broken-out (closed) floors carry no sign; an unapproved open pull request shows
+// that it blocks its building.
+function signOf(e) {
+  if (e.kind === "hall") return null;
+  if (e.kind === "pull" && e.stack?.conflict) return "pull:conflict";
+  if (e.kind === "pull" && e.stack?.feature && (e.state === "merged" || e.state === "closed")) return null;
+  if (e.kind === "pull" && e.stack?.blocked) return "pull:blocked";
+  return `${e.kind}:${e.state}`;
+}
+// Height of the sign floating over a building: above the roof, crane or smoke stack. A floor's sign hangs beside it
+// at mid-storey (signShift), except on the top floor, which carries the crane.
 function signHeight(e) {
   if (e.kind === "agent") return 1.32;
   if (e.kind === "run") return 0.86;
-  if (e.kind === "pull" && e.state === "open") return towerHeight(e.size) + 0.78;
-  if (e.kind === "pull" && e.state === "draft") return towerHeight(e.size) + 0.3;
+  if (e.kind === "pull" && e.stack?.feature) {
+    const s = e.stack;
+    if (s.floor < 0) return 0.35;
+    if (!s.last) return (s.base + s.top) / 2;
+    return s.top + (e.state === "merged" ? 0.3 : 0.78);
+  }
+  if (e.kind === "pull" && e.state === "open") return heightOf(e) + 0.78;
   return heightOf(e) + 0.3;
 }
 
-module.exports = { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight };
+const signShift = e => e.kind === "run" ? -0.08 : e.kind === "pull" && e.stack?.feature && !e.stack.last ? 0.6 : 0;
+
+module.exports = { signShift, VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight };
 };
 
 defs["./render/buildings.js"] = function (module, exports, require) {
@@ -665,76 +4824,109 @@ defs["./render/buildings.js"] = function (module, exports, require) {
 "use strict";
 
 const { hash } = require("../util.js");
-const { ENGINES } = require("../catalog.js");
-const { towerHeight } = require("../layout.js");
-const { box, flat, quad, gable, pyramid, edges } = require("./mesh.js");
+const { ENGINES, TRIGGERS, OUTPUTS } = require("../catalog.js");
+const { DEFAULT_WORKFLOW } = require("../workflow.js");
+const { LOBBY } = require("../model.js");
+const { architecture } = require("./architecture.js");
+const { box, flat, quad, gable, pyramid, edges, ring, bar, beam } = require("./mesh.js");
 const { mix } = require("./style.js");
+const { PITCH } = require("../layout.js");
 const { ATLAS_SLOTS, signOf } = require("./atlas.js");
+
+// Output docks share the east edge: dock i of n spans this z range.
+const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
+
+// Floor health: walls of a shoddy floor tint toward the failure colour, its windows go dark and below SHODDY_CRACKS
+// its walls crack. A floor without a reported health keeps the plain colours.
+const SHODDY_CRACKS = 50;
+function cracks(lines, e, x, z, r, y0, y1, col, t0) {
+  const n = e.health < 25 ? 3 : e.health < 40 ? 2 : 1;
+  for (let k = 0; k < n; k++) {
+    let u = x - r + 0.1 + hash(`${e.id}c${k}`) * (2 * r - 0.2), y = y1 - 0.01;
+    const face = k % 2 ? z - r - 0.011 : z + r + 0.011;
+    for (let i = 0; i < 3 && y > y0 + 0.02; i++) {
+      const nu = u + (hash(`${e.id}${k}${i}`) - 0.5) * 0.12, ny = Math.max(y0 + 0.02, y - (y1 - y0) * 0.3);
+      lines.v(u, y, face, 0, 1, 0, col, t0); lines.v(nu, ny, face, 0, 1, 0, col, t0);
+      u = nu; y = ny;
+    }
+  }
+}
+// Each PR is a complete architectural construction; platforms and corner supports let different designs stack.
+function floor(ctx, e, lot, t0) {
+  const { T, solid: g, lines, c } = ctx, x = lot.x, z = lot.z, s = e.stack, r = 0.38;
+  if (s.floor < 0) {
+    const a = (s.debris ?? 0) * 1.7 + hash(e.id) * 6, cx = x + Math.cos(a) * 0.47, cz = z + Math.sin(a) * 0.47;
+    for (let i = 0; i < 4; i++) {
+      const u = hash(`${e.id}${i}`), v = hash(`${e.id}${i}v`), w = 0.05 + u * 0.06;
+      box(g, cx - 0.08 + u * 0.12, 0, cz - 0.08 + v * 0.12, cx - 0.08 + u * 0.12 + w, 0.04 + v * 0.1, cz - 0.08 + v * 0.12 + w, c(mix(T.fail, T.bg, 0.45)), t0);
+    }
+    return;
+  }
+  const y0 = s.base, y1 = s.top;
+  box(g, x - r - 0.02, y0, z - r - 0.02, x + r + 0.02, y0 + 0.025, z + r + 0.02, c(mix(T.roof, T.bg, 0.15)), t0);
+  architecture(ctx, e, lot, y0 + 0.03, y1 - 0.04, t0);
+  if (s.feature && !s.last) {
+    for (const dx of [-r, r]) for (const dz of [-r, r]) {
+      box(g, x + dx - 0.012, y0 + 0.025, z + dz - 0.012, x + dx + 0.012, y1 - 0.025, z + dz + 0.012, c(T.roof), t0);
+    }
+    box(g, x - 0.4, y1 - 0.025, z - 0.4, x + 0.4, y1, z + 0.4, c(T.roof), t0);
+  }
+  if (e.health != null && e.health < SHODDY_CRACKS) cracks(lines, e, x, z, r, y0, y1, c(mix(T.fail, T.bg, 0.2)), t0);
+  if (s.blocked || s.conflict) box(g, x - r - 0.012, y0 + 0.03, z - r - 0.012, x + r + 0.012, y0 + 0.07, z + r + 0.012, c(s.conflict ? T.fail : T.warn, 1, 0.6), t0);
+  if (s.conflict) {
+    const col = c(T.fail, 1, 0.8);
+    for (const face of [-1, 1]) {
+      lines.v(x - r, y0 + 0.12, z + face * 0.415, 0, 0, face, col, t0); lines.v(x + r, y1 - 0.07, z + face * 0.415, 0, 0, face, col, t0);
+      lines.v(x + r, y0 + 0.12, z + face * 0.415, 0, 0, face, col, t0); lines.v(x - r, y1 - 0.07, z + face * 0.415, 0, 0, face, col, t0);
+    }
+  }
+}
 
 // Geometry born before the viewer started (or under reduced motion) skips the grow-in animation.
 const ALWAYS = -1000;
 
 // (ctx, entity, lot, bornAt): ctx is { T: theme, solid, lines, c: colour(rgb, alpha, glow), stateColor }.
 const STRUCTURES = {
-  hall(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const status = stateColor(e);
-    box(g, x - 0.95, 0, z - 0.95, x + 0.95, 0.06, z + 0.95, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.7, 0.06, z - 0.5, x + 0.7, 0.18, z + 0.5, c(T.roof), t0);
-    for (let i = 0; i < 6; i++) { const px = x - 0.6 + i * 0.24; box(g, px - 0.05, 0.18, z + 0.32, px + 0.05, 0.72, z + 0.42, c(mix(T.building, T.fg, 0.25)), t0); }
-    box(g, x - 0.62, 0.18, z - 0.42, x + 0.62, 0.72, z + 0.3, c(T.building), t0, c(T.roof));
-    gable(g, x - 0.72, z - 0.5, x + 0.72, z + 0.5, 0.72, 0.98, c(T.roof), t0);
-    box(g, x - 0.18, 0.72, z - 0.18, x + 0.18, 1.08, z + 0.18, c(T.building), t0, c(T.roof));
-    pyramid(g, x, z, 0.2, 1.08, 1.25, c(status, 1, 0.5), t0);
-    box(g, x + 0.8, 0.06, z + 0.8, x + 0.83, 1.15, z + 0.83, c(mix(T.fg, T.bg, 0.4)), t0);
-  },
+  // An issue is a zoned plot: planned work, nothing built yet. Seen from above, the plot is its Octicon laid out on the
+  // ground (issue-opened: a ring around a dot; issue-closed: a ring around a check mark). Survey stakes mark an open
+  // plot's corners; once assigned, cones and a site trailer show someone is on it.
   issue(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const open = e.state === "open", wall = open ? T.building : mix(T.building, T.bg, 0.35);
-    box(g, x - 0.32, 0, z - 0.28, x + 0.32, 0.36, z + 0.28, c(wall), t0);
-    gable(g, x - 0.36, z - 0.32, x + 0.36, z + 0.32, 0.36, 0.62, c(open ? T.roof : mix(T.roof, T.bg, 0.4)), t0);
-    const win = open ? c(T.run, 1, 1) : c(mix(wall, T.bg, 0.5));
-    for (const sx of [-0.16, 0.12]) {
-      box(g, x + sx, 0.12, z + 0.281, x + sx + 0.08, 0.24, z + 0.29, win, t0);
-      box(g, x + sx, 0.12, z - 0.29, x + sx + 0.08, 0.24, z - 0.281, win, t0);
+    const { T, solid: g, c } = ctx, x = lot.x, z = lot.z, open = e.state === "open";
+    const mark = open ? T.open : T.done;
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.02, z + 0.42, c(open ? mix(T.road, T.fg, 0.05) : mix(T.park, T.done, 0.12)), t0);
+    ring(g, x, z, 0.27, 0.35, 0.02, 0.05, c(mark, 1, open ? 0.45 : 0.2), t0);
+    if (open) ring(g, x, z, 0, 0.08, 0.02, 0.05, c(mark, 1, 0.45), t0);
+    else {
+      // The check mark, drawn in screen terms (u right, v down) for the default view, where right is (+x, -z).
+      const at = (u, v) => [x + (u + v) * Math.SQRT1_2, z + (v - u) * Math.SQRT1_2];
+      for (const [p, q] of [[[-0.15, -0.01], [-0.05, 0.09]], [[-0.07, 0.09], [0.16, -0.12]]]) bar(g, ...at(...p), ...at(...q), 0.065, 0.02, 0.05, c(mark, 1, 0.2), t0);
     }
-    for (const sz of [-0.14, 0.06]) {
-      box(g, x + 0.321, 0.12, z + sz, x + 0.33, 0.24, z + sz + 0.08, win, t0);
-      box(g, x - 0.33, 0.12, z + sz, x - 0.321, 0.24, z + sz + 0.08, win, t0);
+    if (!open) return;
+    const stake = c(mix(T.fg, T.bg, 0.25)), flag = c(mark, 1, 0.6);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const px = x + sx * 0.38, pz = z + sz * 0.38;
+      box(g, px - 0.012, 0.02, pz - 0.012, px + 0.012, 0.2, pz + 0.012, stake, t0);
+      box(g, px - 0.012, 0.15, pz - 0.006, px + 0.07 * -sx, 0.2, pz + 0.006, flag, t0);
     }
-    box(g, x - 0.05, 0, z + 0.28, x + 0.05, 0.16, z + 0.3, c(mix(T.roof, T.bg, 0.3)), t0);
+    if (!e.assignee) return;
+    const cone = c(T.warn, 1, 0.3);
+    for (const [cx, cz] of [[0.36, 0], [0, 0.36], [-0.36, 0]]) pyramid(g, x + cx, z + cz, 0.03, 0.02, 0.11, cone, t0);
+    box(g, x + 0.12, 0.02, z - 0.4, x + 0.36, 0.14, z - 0.28, c(mix(T.building, T.fg, 0.15)), t0, c(T.roof));
+  },
+  // A feature is a building: a lobby on its lot, its pull requests stacked on it as floors, a roof on top.
+  feature(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z, top = e.stack.top;
+    box(g, x - 0.44, 0, z - 0.44, x + 0.44, 0.04, z + 0.44, c(mix(T.road, T.fg, 0.06)), t0);
+    box(g, x - 0.41, 0.04, z - 0.41, x + 0.41, LOBBY, z + 0.41, c(mix(T.building, T.fg, 0.12)), t0);
+    if (!e.stack.floors.length) {
+      // Planned: staked out, no floor built yet.
+      edges(lines, x - 0.38, LOBBY, z - 0.38, x + 0.38, 0.3, z + 0.38, c(mix(T.line, T.bg, 0.2)), t0);
+      return;
+    }
+    box(g, x - 0.4, top, z - 0.4, x + 0.4, top + 0.04, z + 0.4, c(stateColor(e), 1, e.state === "shipped" ? 0.4 : 0.1), t0);
   },
   pull(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const full = towerHeight(e.size), r = 0.36, wall = T.building;
-    if (e.state === "closed") {
-      for (let i = 0; i < 5; i++) {
-        const a = hash(`${e.id}${i}`), b = hash(`${e.id}${i}b`), s = 0.08 + a * 0.08;
-        box(g, x - 0.3 + a * 0.5, 0, z - 0.3 + b * 0.5, x - 0.3 + a * 0.5 + s, 0.06 + b * 0.16, z - 0.3 + b * 0.5 + s, c(mix(T.idle, T.bg, 0.3)), t0);
-      }
-      return;
-    }
-    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.05, z + 0.42, c(mix(T.road, T.fg, 0.06)), t0);
-    if (e.state === "draft") {
-      box(g, x - r, 0.05, z - r, x + r, 0.22, z + r, c(wall), t0);
-      edges(lines, x - r, 0.22, z - r, x + r, full, z + r, c(mix(T.line, T.fg, 0.35)), t0);
-      return;
-    }
-    const built = e.state === "open" ? Math.max(0.5, full * 0.62) : full;
-    const roof = e.state === "merged" ? c(T.done, 1, 0.25) : c(T.roof);
-    box(g, x - r, 0.05, z - r, x + r, built, z + r, c(wall), t0, roof);
-    // Window bands: lit on merged towers, dim on construction sites.
-    const band = e.state === "merged" ? c(mix(T.done, T.fg, 0.4), 1, 0.85) : c(mix(wall, T.bg, 0.45));
-    for (let y = 0.22; y < built - 0.12; y += 0.22) {
-      box(g, x - r + 0.05, y, z + r, x + r - 0.05, y + 0.07, z + r + 0.008, band, t0);
-      box(g, x - r + 0.05, y, z - r - 0.008, x + r - 0.05, y + 0.07, z - r, band, t0);
-      box(g, x + r, y, z - r + 0.05, x + r + 0.008, y + 0.07, z + r - 0.05, band, t0);
-      box(g, x - r - 0.008, y, z - r + 0.05, x - r, y + 0.07, z + r - 0.05, band, t0);
-    }
-    if (e.state === "open") {
-      edges(lines, x - r, built, z - r, x + r, full, z + r, c(mix(T.line, T.fg, 0.35)), t0);
-      box(g, x + r - 0.06, built, z + r - 0.06, x + r, full + 0.45, z + r, c(T.run), t0);
-    }
+    floor(ctx, e, lot, t0);
   },
   run(ctx, e, lot, t0) {
     const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
@@ -750,47 +4942,225 @@ const STRUCTURES = {
     const door = e.state === "running" ? c(T.run, 1, 1) : c(mix(wall, T.bg, 0.5));
     box(g, x - 0.2, 0, z + 0.34, x + 0.04, 0.2, z + 0.35, door, t0);
   },
+  // An agent factory shows its workflow: the trigger intake on the west side (WHEN), one rooftop unit per tool (DO)
+  // and one loading dock per safe output on the east side (THEN).
   agent(ctx, e, lot, t0) {
-    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z;
-    const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building;
-    box(g, x - 0.38, 0, z - 0.38, x + 0.38, 0.12, z + 0.38, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.3, 0.12, z - 0.3, x + 0.3, 0.46, z + 0.3, c(wall), t0, c(T.roof));
-    box(g, x - 0.301, 0.3, z - 0.301, x + 0.301, 0.36, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
-    pyramid(g, x, z, 0.22, 0.46, 0.64, c(mix(T.agent, T.roof, 0.55)), t0);
-    box(g, x - 0.015, 0.64, z - 0.015, x + 0.015, 0.95, z + 0.015, c(mix(T.fg, T.bg, 0.3)), t0);
+    const { T, solid: g, lines, c, stateColor } = ctx, x = lot.x, z = lot.z, wf = e.workflow || DEFAULT_WORKFLOW;
+    const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building, tone = TRIGGERS[wf.on][2];
+    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+    box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
+    box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
+    // Conveyor from the intake through the hall to the docks.
+    box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    const intake = c(mix(T[tone], wall, 0.35)), glow = c(T[tone], 1, 0.6);
+    if (wf.on === "schedule") {
+      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
+      box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
+      pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+    } else if (wf.on === "workflow_dispatch") {
+      box(g, x - 0.4, 0.06, z - 0.14, x - 0.24, 0.2, z + 0.14, intake, t0);
+      box(g, x - 0.36, 0.2, z - 0.08, x - 0.28, 0.27, z + 0.08, glow, t0);
+    } else if (wf.on === "issue_comment") {
+      box(g, x - 0.38, 0.06, z - 0.12, x - 0.24, 0.3, z + 0.12, intake, t0, c(T.roof));
+      box(g, x - 0.32, 0.3, z - 0.012, x - 0.3, 0.72, z + 0.012, c(mix(T.fg, T.bg, 0.3)), t0);
+      box(g, x - 0.35, 0.68, z - 0.04, x - 0.27, 0.75, z + 0.04, glow, t0);
+    } else {
+      // A hopper: issues, pull requests and pushes are loaded in from the street.
+      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.36, z + 0.1, intake, t0);
+      box(g, x - 0.42, 0.36, z - 0.16, x - 0.2, 0.46, z + 0.16, glow, t0);
+    }
+    wf.tools.forEach((tool, i) => {
+      const n = wf.tools.length, px = x - 0.16 + (n === 1 ? 0.16 : (0.32 * i) / (n - 1)), h = 0.1 + 0.04 * (i % 2);
+      box(g, px - 0.045, 0.42, z - 0.12, px + 0.045, 0.42 + h, z - 0.02, c(mix(T.roof, T.fg, 0.15)), t0, c(T.roof));
+      box(g, px - 0.012, 0.42 + h, z - 0.08, px + 0.012, 0.42 + h + 0.12, z - 0.056, c(mix(T.fg, T.bg, 0.35)), t0);
+    });
+    wf.outputs.forEach((out, i) => {
+      const [sz0, sz1] = dockSpan(i, wf.outputs.length, z);
+      box(g, x + 0.22, 0.06, sz0, x + 0.42, 0.14, sz1, c(mix(T.road, T.fg, 0.18)), t0);
+      box(g, x + 0.3, 0.14, (sz0 + sz1) / 2 - 0.04, x + 0.38, 0.22, (sz0 + sz1) / 2 + 0.04, c(mix(T[OUTPUTS[out][2]], wall, 0.25), 1, 0.3), t0);
+    });
+    box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
+  },
+  // A dependency is a lattice power tower: four tapering legs, X-braced faces and two cross arms carrying insulators.
+  // Power lines string it to the next tower of its ecosystem. An outdated tower rusts, leans, loses an arm and lets its
+  // lines sag; a tower with a Dependabot alert is reddened (EFFECTS adds its sparks).
+  dependency(ctx, e, lot, t0) {
+    const { T, solid: g, lines, c } = ctx, f = pylon(e, lot, ctx.lotOf), steel = c(towerColor(T, e)), brace = c(mix(towerColor(T, e), T.bg, 0.2));
+    const { base, neck, top, peak, lower, upper, reach: [lo, hi], drop } = TOWER, corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const half = y => base - (base - neck) * (y / top), line = (p, q, col) => { lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0); };
+    for (const [su, sv] of corners) {
+      const p = f.at(su * base, 0, sv * base);
+      box(g, p[0] - 0.05, 0, p[2] - 0.05, p[0] + 0.05, 0.05, p[2] + 0.05, c(mix(T.road, T.fg, 0.2)), t0);
+      beam(g, f.at(su * base, 0.04, sv * base), f.at(su * neck, top, sv * neck), 0.035, steel, t0);
+    }
+    const levels = [0.04, 0.3, 0.52, lower, top];
+    for (let i = 0; i < corners.length; i++) {
+      const [au, av] = corners[i], [bu, bv] = corners[(i + 1) % 4];
+      for (let k = 0; k + 1 < levels.length; k++) {
+        const y0 = levels[k], y1 = levels[k + 1], h0 = half(y0), h1 = half(y1);
+        line(f.at(au * h0, y0, av * h0), f.at(bu * h1, y1, bv * h1), brace);
+        line(f.at(bu * h0, y0, bv * h0), f.at(au * h1, y1, av * h1), brace);
+        line(f.at(au * h1, y1, av * h1), f.at(bu * h1, y1, bv * h1), brace);
+      }
+    }
+    beam(g, f.at(-lo, lower), f.at(lo, lower), 0.04, steel, t0);
+    if (f.broken) {
+      beam(g, f.at(-f.broken * hi, upper), f.at(0, upper), 0.035, steel, t0);
+      beam(g, f.at(0, upper), f.at(f.broken * 0.2, upper - 0.14), 0.035, steel, t0);
+    } else beam(g, f.at(-hi, upper), f.at(hi, upper), 0.035, steel, t0);
+    for (const s of [-1, 1]) {
+      line(f.at(s * lo, lower), f.at(s * half(lower + 0.1), lower + 0.1), brace);
+      if (s !== f.broken) line(f.at(s * hi, upper), f.at(s * half(top), top), brace);
+    }
+    beam(g, f.at(0, top), f.at(0, peak), 0.025, steel, t0);
+    const glass = c(mix(T.info, T.fg, 0.3), 1, 0.15);
+    for (const w of f.wires.slice(0, 4)) {
+      const y = w.broken ? w.y + 0.08 : w.y + drop;
+      beam(g, f.at(w.u, y), f.at(w.u, w.y), 0.026, glass, t0);
+    }
+    span(ctx, e, f, lot, t0);
+    feeder(ctx, e, f, lot, t0);
   },
 };
 
+// A tower crane on a corner mast above full; the jib swings while a pull request is under construction. Hooks hang
+// to top. mast draws the mast too (floors have no static mast).
+function crane(ctx, x, z, full, top, seed, t0, mast = false) {
+  const { T, solid, c, time, still } = ctx, mastX = x + 0.33, mastZ = z + 0.33, y = full + 0.45;
+  if (mast) box(solid, mastX - 0.03, full, mastZ - 0.03, mastX + 0.03, y, mastZ + 0.03, c(T.run), t0);
+  const a = (still ? 0 : time * 0.5) + seed * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), px = -dz * 0.025, pz = dx * 0.025;
+  const jib = [[mastX - dx * 0.25 + px, mastZ - dz * 0.25 + pz], [mastX + dx * 0.75 + px, mastZ + dz * 0.75 + pz], [mastX + dx * 0.75 - px, mastZ + dz * 0.75 - pz], [mastX - dx * 0.25 - px, mastZ - dz * 0.25 - pz]];
+  const crane = c(T.run, 1, 0.2), cc = [mastX, y + 0.03, mastZ];
+  quad(solid, ...jib.map(([u, w]) => [u, y + 0.06, w]), crane, t0, cc);
+  quad(solid, ...jib.map(([u, w]) => [u, y, w]), crane, t0, cc);
+  box(solid, mastX - dx * 0.25 - 0.05, y - 0.06, mastZ - dz * 0.25 - 0.05, mastX - dx * 0.25 + 0.05, y, mastZ - dz * 0.25 + 0.05, c(mix(T.roof, T.bg, 0.2)), t0);
+  const hookD = 0.35 + (still ? 0.2 : 0.2 * Math.sin(time * 0.9 + seed * 9)), hx = mastX + dx * hookD, hz = mastZ + dz * hookD;
+  box(solid, hx - 0.006, top + 0.25, hz - 0.006, hx + 0.006, y, hz + 0.006, c(mix(T.fg, T.bg, 0.4)), t0);
+  box(solid, hx - 0.045, top + 0.18, hz - 0.045, hx + 0.045, top + 0.26, hz + 0.045, c(T.building), t0);
+}
+
+// ----- dependencies: lattice power towers strung together by power lines -----
+// A tower's frame: its cross arms run across the line (perpendicular to its ecosystem neighbours) and a failing tower
+// leans. at(u, y, v) maps arm-space (u along the arms, y up, v along the line) to the world.
+const TOWER = { base: 0.22, neck: 0.05, top: 0.95, peak: 1.02, lower: 0.7, upper: 0.88, reach: [0.36, 0.26], drop: 0.08 };
+const SPARKS = { low: 1, moderate: 2, high: 3, critical: 4 };
+function pylon(e, lot, lotOf = () => null) {
+  const near = [e.line?.prev, e.line?.next].map(id => id && lotOf(id)).filter(Boolean);
+  let dx = 1, dz = 0;
+  if (near.length) {
+    const [a, b] = near;
+    dx = b ? b.x - a.x : a.x - lot.x; dz = b ? b.z - a.z : a.z - lot.z;
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  }
+  const ax = -dz, az = dx, tilt = e.state === "outdated" ? 0.08 : e.state === "alert" && e.severity === "critical" ? 0.14 : 0;
+  const heading = hash(`${e.id}lean`) * Math.PI * 2, lx = Math.cos(heading) * tilt, lz = Math.sin(heading) * tilt;
+  // An outdated tower has a broken upper arm on one side: it droops, and its conductor hangs from the drooped tip.
+  const broken = e.state === "outdated" ? (hash(`${e.id}arm`) < 0.5 ? -1 : 1) : 0;
+  const at = (u, y, v = 0) => [lot.x + ax * u + dx * v + lx * y, y, lot.z + az * u + dz * v + lz * y];
+  const [lo, hi] = TOWER.reach;
+  // Conductors hang from insulators under each arm tip; the earth wire runs over the peak.
+  const wires = [
+    { u: -lo, y: TOWER.lower - TOWER.drop }, { u: lo, y: TOWER.lower - TOWER.drop },
+    broken === -1 ? { u: -0.2, y: TOWER.upper - 0.22, broken: true } : { u: -hi, y: TOWER.upper - TOWER.drop },
+    broken === 1 ? { u: 0.2, y: TOWER.upper - 0.22, broken: true } : { u: hi, y: TOWER.upper - TOWER.drop },
+    { u: 0, y: TOWER.peak },
+  ];
+  return { at, arm: [ax, az], broken, wires };
+}
+const towerColor = (T, e) => {
+  const steel = mix(T.fg, T.bg, 0.45);
+  return e.state === "outdated" ? mix(steel, mix(T.warn, T.fail, 0.35), 0.5) : e.state === "alert" ? mix(steel, T.fail, 0.2) : steel;
+};
+// How far a span sags at mid-length: taut when healthy, slack once a tower breaks down.
+const sagOf = e => ({ healthy: 0.06, outdated: 0.2, alert: 0.12 })[e.state] ?? 0.06;
+// The power line from a tower to the next one in its ecosystem: one catenary per conductor plus the earth wire.
+function span(ctx, e, f, lot, t0) {
+  const { T, lines, c, lotOf, entityOf } = ctx, n = e.line?.next && entityOf?.(e.line.next), nlot = n && lotOf(n.id);
+  if (!nlot) return;
+  const g = pylon(n, nlot, lotOf), flip = f.arm[0] * g.arm[0] + f.arm[1] * g.arm[1] < 0;
+  const length = Math.hypot(nlot.x - lot.x, nlot.z - lot.z), sag = Math.max(sagOf(e), sagOf(n)) * Math.min(2, Math.max(0.5, length / 1.5));
+  const hot = e.state === "alert" || n.state === "alert", col = c(hot ? mix(T.fg, T.fail, 0.45) : mix(T.fg, T.bg, 0.3), 1, hot ? 0.3 : 0);
+  f.wires.forEach((w, i) => {
+    const o = g.wires[flip && i < 4 ? i ^ 1 : i], a = f.at(w.u, w.y), b = g.at(o.u, o.y), steps = 10;
+    let p = a;
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+      lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0);
+      p = q;
+    }
+  });
+}
+
+// The route of the feeder that supplies an ecosystem from its package registry beyond the map: from the head tower
+// across to the nearest road, then along it on poles placed mid-block (clear of crossings), and out past the edge of
+// the ground at the closest side of the map. Returns the pole positions and the off-map end, each with its heading.
+function feederRoute(lot, edge) {
+  const { x, z } = lot, sides = [[x - edge.x0, "x", -1], [edge.x1 - x, "x", 1], [z - edge.z0, "z", -1], [edge.z1 - z, "z", 1]];
+  const [, axis, s] = sides.reduce((a, b) => (b[0] < a[0] ? b : a));
+  // The road beside the lot, across the run; poles stand on its lot-side shoulder.
+  const across = axis === "z" ? x : z, road = PITCH * Math.round((across + 1.5) / PITCH) - 1.5, side = road + Math.sign(across - road) * 0.4;
+  const along = axis === "z" ? z : x, far = s > 0 ? (axis === "z" ? edge.z1 : edge.x1) : (axis === "z" ? edge.z0 : edge.x0);
+  const pt = (a, b) => (axis === "z" ? { x: b, z: a } : { x: a, z: b });
+  const poles = [pt(along, side)];
+  for (let k = Math.ceil((along * s + 1.5) / PITCH); PITCH * k <= far * s - 1.5; k++) poles.push(pt(PITCH * k * s, side));
+  return { poles, end: pt(far + s * 3, side), dir: axis === "z" ? [0, s] : [s, 0] };
+}
+// A wooden feeder pole: a post with two cross arms carrying the tower's conductors at the same heights, arms across
+// the run. at(u, y) maps arm-space to the world like a pylon frame.
+const POLE = { top: TOWER.peak, scale: 0.6 };
+const poleFrame = (p, dir) => (u, y) => [p.x - dir[1] * u, y, p.z + dir[0] * u];
+// The feeder: head towers (the first of each ecosystem) take the supply from outside the map.
+function feeder(ctx, e, f, lot, t0) {
+  const { T, solid, lines, c, edge } = ctx;
+  if (!edge || e.line?.prev) return;
+  const { poles, end, dir } = feederRoute(lot, edge), wood = c(mix(mix(T.warn, T.bg, 0.55), T.fg, 0.15)), arm = c(mix(T.fg, T.bg, 0.45));
+  const hot = e.state === "alert", col = c(hot ? mix(T.fg, T.fail, 0.45) : mix(T.fg, T.bg, 0.3), 1, hot ? 0.3 : 0);
+  const canon = [{ u: -TOWER.reach[0], y: TOWER.lower - TOWER.drop }, { u: TOWER.reach[0], y: TOWER.lower - TOWER.drop }, { u: -TOWER.reach[1], y: TOWER.upper - TOWER.drop }, { u: TOWER.reach[1], y: TOWER.upper - TOWER.drop }, { u: 0, y: TOWER.peak }];
+  for (const p of poles) {
+    const at = poleFrame(p, dir), k = POLE.scale;
+    beam(solid, [p.x, 0, p.z], [p.x, POLE.top, p.z], 0.035, wood, t0);
+    beam(solid, at(-TOWER.reach[0] * k, TOWER.lower), at(TOWER.reach[0] * k, TOWER.lower), 0.025, arm, t0);
+    beam(solid, at(-TOWER.reach[1] * k, TOWER.upper), at(TOWER.reach[1] * k, TOWER.upper), 0.025, arm, t0);
+  }
+  // String the conductors tower → poles → off the map, keeping each wire on its side of the run.
+  const flip = f.arm[0] * -dir[1] + f.arm[1] * dir[0] < 0, sag = sagOf(e);
+  f.wires.forEach((w, i) => {
+    const o = canon[flip && i < 4 ? i ^ 1 : i];
+    const stops = [f.at(w.u, w.y), ...poles.map(p => poleFrame(p, dir)(o.u * POLE.scale, o.y)), poleFrame(end, dir)(o.u * POLE.scale, o.y)];
+    for (let j = 1; j < stops.length; j++) {
+      const a = stops[j - 1], b = stops[j], length = Math.hypot(b[0] - a[0], b[2] - a[2]), s = sag * Math.min(2, Math.max(0.5, length / 1.5)), steps = 10;
+      let p = a;
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - s * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+        lines.v(...p, 0, 1, 0, col, t0); lines.v(...q, 0, 1, 0, col, t0);
+        p = q;
+      }
+    }
+  });
+}
+
 // (ctx, entity, lot, bornAt), every frame: ctx adds { alpha, sprite(cell, x, y, z, size, bornAt), basis, time, still, pulse }.
 const EFFECTS = {
-  hall(ctx, e, lot, t0) {
-    const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
-    const wave = still ? 0 : Math.sin(time * 3) * 0.03;
-    quad(solid, [x + 0.83, 1.15, z + 0.815], [x + 0.83 + 0.34, 1.12 + wave, z + 0.815], [x + 0.83 + 0.34, 0.94 + wave, z + 0.815], [x + 0.83, 0.97, z + 0.815], c(stateColor(e), 1, 0.8), t0);
-    if (e.state === "running") flat(alpha, x - 1.1, z - 1.1, x + 1.1, z + 1.1, 0.03, c(T.run, 0.12 * pulse, 1), ALWAYS);
-  },
   pull(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
     if (e.state === "closed") return;
-    const top = e.state === "draft" ? towerHeight(e.size) : e.state === "open" ? Math.max(0.5, towerHeight(e.size) * 0.62) : towerHeight(e.size);
+    if (e.stack?.feature) {
+      const s = e.stack, r = 0.39;
+      if (s.blocked || s.conflict) box(alpha, x - r - 0.03, s.base, z - r - 0.03, x + r + 0.03, s.top, z + r + 0.03, c(s.conflict ? T.fail : T.warn, 0.12 + 0.12 * pulse, 1), t0);
+      if (e.checks === "failure" || e.checks === "running") {
+        const y = (s.base + s.top) / 2, glow = e.checks === "running" ? pulse : 0.8;
+        box(solid, x + r, y - 0.03, z + r, x + r + 0.05, y + 0.03, z + r + 0.05, c(stateColor(e), 1, glow), t0);
+      }
+      if (s.last && e.state !== "merged") crane(ctx, x, z, s.top, s.top, seed, t0, true);
+      return;
+    }
+    const top = e.stack.top;
     if (e.checks) {
       const glow = e.checks === "running" ? pulse : 0.8;
       box(solid, x - 0.06, top, z - 0.06, x + 0.06, top + 0.12, z + 0.06, c(stateColor(e), 1, glow), t0);
       if (e.checks === "failure" || e.checks === "running") box(alpha, x - 0.12, top - 0.02, z - 0.12, x + 0.12, top + 0.18, z + 0.12, c(stateColor(e), 0.22 * glow, 1), t0);
     }
-    if (e.state === "open") {
-      // A tower crane on the corner mast; the jib swings while the pull request is open.
-      const full = towerHeight(e.size), mastX = x + 0.33, mastZ = z + 0.33, y = full + 0.45;
-      const a = (still ? 0 : time * 0.5) + seed * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), px = -dz * 0.025, pz = dx * 0.025;
-      const jib = [[mastX - dx * 0.25 + px, mastZ - dz * 0.25 + pz], [mastX + dx * 0.75 + px, mastZ + dz * 0.75 + pz], [mastX + dx * 0.75 - px, mastZ + dz * 0.75 - pz], [mastX - dx * 0.25 - px, mastZ - dz * 0.25 - pz]];
-      const crane = c(T.run, 1, 0.2), cc = [mastX, y + 0.03, mastZ];
-      quad(solid, ...jib.map(([u, w]) => [u, y + 0.06, w]), crane, t0, cc);
-      quad(solid, ...jib.map(([u, w]) => [u, y, w]), crane, t0, cc);
-      box(solid, mastX - dx * 0.25 - 0.05, y - 0.06, mastZ - dz * 0.25 - 0.05, mastX - dx * 0.25 + 0.05, y, mastZ - dz * 0.25 + 0.05, c(mix(T.roof, T.bg, 0.2)), t0);
-      const hookD = 0.35 + (still ? 0.2 : 0.2 * Math.sin(time * 0.9 + seed * 9)), hx = mastX + dx * hookD, hz = mastZ + dz * hookD;
-      box(solid, hx - 0.006, top + 0.25, hz - 0.006, hx + 0.006, y, hz + 0.006, c(mix(T.fg, T.bg, 0.4)), t0);
-      box(solid, hx - 0.045, top + 0.18, hz - 0.045, hx + 0.045, top + 0.26, hz + 0.045, c(T.building), t0);
-    }
+    if (e.state === "open") crane(ctx, x, z, top, top, seed, t0, true);
   },
   run(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
@@ -805,21 +5175,61 @@ const EFFECTS = {
   },
   agent(ctx, e, lot, t0) {
     const { T, solid, alpha, c, stateColor, sprite, basis: b, time, still, pulse } = ctx, x = lot.x, z = lot.z, seed = hash(e.id);
-    const a = (still ? 0.6 : time * 1.6) + seed * 6, dx = Math.cos(a) * 0.12, dz = Math.sin(a) * 0.12;
-    quad(solid, [x - dz * 0.5, 0.95, z + dx * 0.5], [x + dx - dz * 0.5, 1.05, z + dz + dx * 0.5], [x + dx + dz * 0.5, 1.05, z + dz - dx * 0.5], [x + dz * 0.5, 0.95, z - dx * 0.5], c(mix(T.fg, T.bg, 0.25)), t0, [x - dx, 1.0, z - dz]);
-    box(solid, x - 0.025, 0.95, z - 0.025, x + 0.025, 1.0, z + 0.025, c(stateColor(e), 1, 0.9), t0);
-    if (e.state === "running" && !still) {
+    const wf = e.workflow || DEFAULT_WORKFLOW, running = e.state === "running";
+    box(solid, x - 0.035, 0.95, z + 0.08, x + 0.035, 1.0, z + 0.15, c(stateColor(e), 1, 0.9), t0);
+    if (running && !still) {
+      // Work items ride the conveyor from the intake to the docks while the workflow runs.
+      for (let i = 0; i < 3; i++) {
+        const p = (time * 0.35 + i / 3 + seed) % 1, px = x - 0.36 + p * 0.72;
+        box(solid, px - 0.035, 0.09, z - 0.035, px + 0.035, 0.16, z + 0.035, c(T.agent, 1, 0.7), t0);
+      }
       const p = (time * 0.6 + seed) % 1, r = 0.35 + p * 0.5;
       for (const [x0, z0, x1, z1] of [[x - r, z - r, x + r, z - r + 0.04], [x - r, z + r - 0.04, x + r, z + r], [x - r, z - r, x - r + 0.04, z + r], [x + r - 0.04, z - r, x + r, z + r]]) flat(alpha, x0, z0, x1, z1, 0.03, c(T.agent, 0.5 * (1 - p), 1), ALWAYS);
     }
+    wf.tools.forEach((tool, i) => {
+      const n = wf.tools.length, px = x - 0.16 + (n === 1 ? 0.16 : (0.32 * i) / (n - 1)), h = 0.1 + 0.04 * (i % 2);
+      const on = running ? (still ? 1 : 0.4 + 0.6 * Math.max(0, Math.sin(time * 5 + i * 1.7))) : 0.15;
+      box(solid, px - 0.02, 0.54 + h, z - 0.088, px + 0.02, 0.58 + h, z - 0.048, c(running ? T.run : T.idle, 1, on), t0);
+    });
     const bob = still ? 0 : Math.sin(time * 2 + seed * 6) * 0.04;
     sprite(2 + ENGINES.indexOf(e.engine), x, 1.32 + bob, z, 0.2, t0);
-    // The engine mark carries the lab's identity; a small Octicon badge beside it carries its status.
+    // The engine mark carries the factory's identity; a small Octicon badge beside it carries its status.
     sprite(ATLAS_SLOTS.indexOf(signOf(e)), x + b.right[0] * 0.2, 1.2 + bob, z + b.right[2] * 0.2, 0.1, t0);
+    // WHEN and THEN badges: the trigger over its intake, each safe output over its dock.
+    const top = { schedule: 1.1, issue_comment: 0.9, workflow_dispatch: 0.42 }[wf.on] ?? 0.62;
+    sprite(ATLAS_SLOTS.indexOf(`on:${wf.on}`), x - 0.31, top, z, 0.11, t0);
+    wf.outputs.forEach((out, i) => {
+      const [sz0, sz1] = dockSpan(i, wf.outputs.length, z);
+      sprite(ATLAS_SLOTS.indexOf(`out:${out}`), x + 0.34, 0.36, (sz0 + sz1) / 2, 0.08, t0);
+    });
+  },
+  // An aviation beacon tops every tower: steady green when healthy, a failing amber flicker when outdated and a red
+  // blink with sparks arcing off its insulators under a Dependabot alert (more insulators the more severe the alert).
+  dependency(ctx, e, lot, t0) {
+    const { T, solid, alpha, c, time, still } = ctx, f = pylon(e, lot, ctx.lotOf), seed = hash(e.id), p = f.at(0, TOWER.peak);
+    const tone = { healthy: T.ok, outdated: T.warn, alert: T.fail }[e.state] || T.idle;
+    const on = e.state === "alert" ? (still || Math.sin(time * 7 + seed * 6) > 0 ? 1 : 0.1)
+      : e.state === "outdated" ? (still ? 0.5 : 0.15 + 0.6 * Math.max(0, Math.sin(time * 1.3 + seed * 5)) * (hash(Math.floor(time * 8) + e.id) > 0.3 ? 1 : 0)) : 0.8;
+    box(solid, p[0] - 0.03, p[1], p[2] - 0.03, p[0] + 0.03, p[1] + 0.05, p[2] + 0.03, c(tone, 1, on), t0);
+    if (e.state !== "alert") return;
+    box(alpha, p[0] - 0.08, p[1] - 0.03, p[2] - 0.08, p[0] + 0.08, p[1] + 0.1, p[2] + 0.08, c(T.fail, 0.3 * on, 1), t0);
+    const count = SPARKS[e.severity] ?? 2, order = hash(`${e.id}sparks`) < 0.5 ? [1, 2, 0, 3] : [0, 3, 1, 2], spark = c(mix(T.warn, T.fg, 0.45), 1, 1);
+    for (let i = 0; i < count; i++) {
+      const w = f.wires[order[i]], tip = f.at(w.u, w.y), burst = still || Math.sin(time * 5 + i * 2.1 + seed * 9) > -0.2;
+      const flick = still ? 0.7 : 0.4 + 0.6 * hash(Math.floor(time * 20) + `${e.id}${i}`);
+      box(alpha, tip[0] - 0.06, tip[1] - 0.06, tip[2] - 0.06, tip[0] + 0.06, tip[1] + 0.06, tip[2] + 0.06, c(T.warn, 0.35 * flick, 1), t0);
+      if (!burst) continue;
+      for (let j = 0; j < (still ? 3 : 5); j++) {
+        const clock = still ? 0 : time * 1.8 + hash(`${e.id}${i}${j}`), cycle = Math.floor(clock), q = still ? 0.25 + j * 0.2 : clock - cycle;
+        const a = hash(`${e.id}${i}${j}${cycle}`) * Math.PI * 2, r = q * 0.2, s = 0.006 + 0.016 * (1 - q);
+        const sx = tip[0] + Math.cos(a) * r, sy = tip[1] + q * 0.06 - q * q * 0.32, sz = tip[2] + Math.sin(a) * r;
+        box(solid, sx - s, sy - s, sz - s, sx + s, sy + s, sz + s, spark, t0);
+      }
+    }
   },
 };
 
-module.exports = { STRUCTURES, EFFECTS, ALWAYS };
+module.exports = { STRUCTURES, EFFECTS, ALWAYS, pylon, TOWER, feederRoute };
 };
 
 defs["./render/mesh.js"] = function (module, exports, require) {
@@ -881,7 +5291,42 @@ function edges(g, x0, y0, z0, x1, y1, z1, col, born) {
   }
 }
 
-module.exports = { STRIDE, buffer, tri, quad, box, flat, gable, pyramid, edges, dot };
+// A raised ring (an annulus from radius r0 to r1, y0 to y1) around (x, z); r0 = 0 makes a disc. n segments.
+function ring(g, x, z, r0, r1, y0, y1, col, born, n = 24) {
+  const c = [x, (y0 + y1) / 2, z], at = (r, i) => [x + Math.cos(i / n * 2 * Math.PI) * r, z + Math.sin(i / n * 2 * Math.PI) * r];
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = at(r1, i), [bx, bz] = at(r1, i + 1), [ix, iz] = at(r0, i), [jx, jz] = at(r0, i + 1);
+    if (r0 > 0) quad(g, [ix, y1, iz], [ax, y1, az], [bx, y1, bz], [jx, y1, jz], col, born);
+    else tri(g, [x, y1, z], [ax, y1, az], [bx, y1, bz], col, born);
+    quad(g, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], col, born, c);
+    if (r0 > 0) quad(g, [ix, y0, iz], [jx, y0, jz], [jx, y1, jz], [ix, y1, iz], col, born, [ix * 2 - x, c[1], iz * 2 - z]);
+  }
+}
+// A raised bar of width w from (ax, az) to (bx, bz): an oriented box, for strokes such as a check mark.
+function bar(g, ax, az, bx, bz, w, y0, y1, col, born) {
+  const len = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / len * w / 2, nz = (bx - ax) / len * w / 2;
+  const p = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]], c = [(ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2];
+  quad(g, ...p.map(([px, pz]) => [px, y1, pz]), col, born, c);
+  for (let i = 0; i < 4; i++) { const [px, pz] = p[i], [qx, qz] = p[(i + 1) % 4]; quad(g, [px, y0, pz], [qx, y0, qz], [qx, y1, qz], [px, y1, pz], col, born, c); }
+}
+
+// A square beam of width w between two 3D points a and b, at any angle: lattice legs, braces and cross arms.
+function beam(g, a, b, w, col, born) {
+  const k = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...k) || 1;
+  const up = Math.abs(k[1] / len) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  let u = [k[1] * up[2] - k[2] * up[1], k[2] * up[0] - k[0] * up[2], k[0] * up[1] - k[1] * up[0]];
+  const ul = Math.hypot(...u) || 1; u = u.map(n => n / ul * w / 2);
+  let v = [k[1] * u[2] - k[2] * u[1], k[2] * u[0] - k[0] * u[2], k[0] * u[1] - k[1] * u[0]];
+  const vl = Math.hypot(...v) || 1; v = v.map(n => n / vl * w / 2);
+  const at = (p, su, sv) => [p[0] + u[0] * su + v[0] * sv, p[1] + u[1] * su + v[1] * sv, p[2] + u[2] * su + v[2] * sv];
+  const sides = [[1, 1], [-1, 1], [-1, -1], [1, -1]], c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  for (let i = 0; i < 4; i++) {
+    const [su, sv] = sides[i], [tu, tv] = sides[(i + 1) % 4];
+    quad(g, at(a, su, sv), at(a, tu, tv), at(b, tu, tv), at(b, su, sv), col, born, c);
+  }
+}
+
+module.exports = { STRIDE, buffer, tri, quad, box, flat, gable, pyramid, edges, ring, bar, beam, dot };
 };
 
 defs["./render/style.js"] = function (module, exports, require) {
@@ -916,11 +5361,76 @@ const CSS = `
 .ccity-tip{position:absolute;z-index:4;pointer-events:none;width:270px;max-width:calc(100% - 20px);padding:12px 14px;border:1px solid var(--_cc-line);border-radius:14px;background:var(--_cc-panel);backdrop-filter:blur(16px);box-shadow:0 10px 40px #0004;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .ccity-tip[hidden]{display:none}.ccity-tip strong{display:block;font-size:14px}.ccity-tip p{margin:2px 0 8px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity-tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.ccity-tip dt{color:var(--_cc-muted)}.ccity-tip dd{margin:0;text-align:right;font-weight:600}
+.ccity-tip-gh{display:block;margin-top:8px;padding-top:6px;border-top:1px solid var(--_cc-line);font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--_cc-accent)}
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity-wf{--_wf-slot:color-mix(in srgb,var(--_cc-bg) 78%,#000);--_wf-well:color-mix(in srgb,var(--_cc-fg) 5%,var(--_cc-bg));--_wf-hi:color-mix(in srgb,var(--_cc-fg) 22%,transparent);--_wf-lo:color-mix(in srgb,#000 55%,transparent);--_wf-s:clamp(40px,7vmin,56px);position:absolute;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);width:min(780px,calc(100% - 20px));max-height:calc(100% - 20px);display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:2px solid #000;border-radius:6px;background:var(--_cc-panel);backdrop-filter:blur(16px);color:var(--_cc-fg);box-shadow:inset 2px 2px 0 var(--_wf-hi),inset -2px -2px 0 var(--_wf-lo),0 0 0 100vmax #0007,0 10px 40px #0008;overflow:auto;font-size:12px}
+.ccity-wf[hidden],.ccity-wf-book[hidden],.ccity-wf-panel[hidden],.ccity-wf-fields[hidden],.ccity-wf-tip[hidden],.ccity-wf-cursor[hidden]{display:none}.ccity-wf h2{margin:0;font-size:15px}.ccity-wf h3,.ccity-wf h4,.ccity-wf-book label{display:block;margin:0 0 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf h4{margin-top:8px;font-size:10px}
+.ccity-wf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ccity-wf-meta{margin:2px 0 0;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity .ccity-wf .ccity-wf-x{padding:4px 8px}
+.ccity-wf-head-end{display:flex;align-items:center;gap:8px}.ccity-wf-gh{display:inline-flex;align-items:center;gap:6px;max-width:22ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 11px var(--mono,ui-monospace,monospace);color:var(--_cc-accent);text-decoration:none}.ccity-wf-gh:hover,.ccity-wf-gh:focus-visible{text-decoration:underline}.ccity-wf-gh[hidden]{display:none}.ccity-wf-gh .ccity-oct{flex:none;margin:0}
+.ccity-wf-tabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:-12px;padding:0 4px}
+.ccity .ccity-wf [role=tab]{display:inline-flex;align-items:center;gap:5px;padding:6px 8px 10px;border:2px solid #000;border-bottom:0;border-radius:6px 6px 0 0;background:var(--_wf-slot);color:var(--_cc-muted);box-shadow:inset 2px 2px 0 var(--_wf-hi);font:600 10.5px var(--mono,ui-monospace,monospace);cursor:pointer}
+.ccity .ccity-wf [role=tab][aria-selected=true]{position:relative;z-index:1;background:var(--_wf-well);color:var(--_cc-fg);padding-bottom:14px;margin-top:-4px}.ccity-wf [role=tab] .ccity-oct{margin:0;width:14px;height:14px}
+.ccity-wf-badge{min-width:16px;padding:0 4px;border-radius:999px;color:var(--_cc-bg);background:var(--_cc-accent);font:700 10px/16px var(--mono,ui-monospace,monospace);text-align:center}
+.ccity-wf-panel{display:flex;flex-direction:column;gap:10px;padding:12px;border:2px solid #000;border-radius:0 6px 6px 6px;background:var(--_wf-well);box-shadow:inset 2px 2px 0 var(--_wf-hi),inset -2px -2px 0 var(--_wf-lo)}
+.ccity-wf-table{padding:10px;border-radius:4px;background:color-mix(in srgb,var(--_cc-bg) 40%,transparent)}.ccity-wf-craft{display:flex;align-items:center;justify-content:center;gap:20px}
+.ccity-wf-grid{display:grid;grid-template-columns:repeat(var(--_wf-cols,3),var(--_wf-s));gap:2px}.ccity-wf-row{display:grid;grid-template-columns:repeat(auto-fill,var(--_wf-s));gap:2px}
+.ccity .ccity-wf .ccity-wf-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--_wf-s);height:var(--_wf-s);min-width:0;min-height:0;padding:0;background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset 2px 2px 0 var(--_wf-lo),inset -2px -2px 0 var(--_wf-hi);cursor:pointer}
+.ccity .ccity-wf .ccity-wf-slot:hover{background:color-mix(in srgb,var(--_wf-slot) 70%,#fff)}.ccity .ccity-wf .ccity-wf-slot:focus-visible{outline:2px solid var(--_cc-accent);outline-offset:1px}
+.ccity .ccity-wf .ccity-wf-empty{cursor:default}.ccity .ccity-wf-holding .ccity-wf-empty{cursor:pointer}.ccity-wf-lifted .ccity-wf-item{opacity:.3}
+.ccity .ccity-wf .ccity-wf-slot[aria-pressed=true]::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--_cc-accent);box-shadow:0 0 0 1px #000}
+.ccity-wf-grid .ccity-wf-slot[data-kind=on]::before{content:"";position:absolute;inset:0;border:2px solid var(--city-attention,#d29922);border-radius:2px;pointer-events:none}
+.ccity-wf-item{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--_wf-s) * .72);height:calc(var(--_wf-s) * .72);border-radius:4px;box-shadow:inset 2px 2px 0 #fff4,inset -2px -2px 0 #0005}.ccity-wf-item svg{width:calc(var(--_wf-s) * .44);height:calc(var(--_wf-s) * .44);margin:0}
+.ccity-wf-arrow{display:inline-flex;color:var(--_cc-muted)}.ccity-wf-arrow .ccity-oct{width:calc(var(--_wf-s) * .6);height:calc(var(--_wf-s) * .6);margin:0}
+.ccity-wf h3 .ccity-oct,.ccity-wf h4 .ccity-oct,.ccity-wf-book label .ccity-oct{margin-right:6px;vertical-align:-3px}.ccity .ccity-wf-foot button,.ccity .ccity-wf .ccity-wf-x{display:inline-flex;align-items:center;gap:6px}.ccity-wf-foot button .ccity-oct,.ccity-wf-x .ccity-oct{margin:0;width:16px;height:16px}
+.ccity .ccity-wf .ccity-wf-result{width:calc(var(--_wf-s) * 1.45);height:calc(var(--_wf-s) * 1.45)}.ccity-wf-result .ccity-wf-item{width:calc(var(--_wf-s) * 1.1);height:calc(var(--_wf-s) * 1.1)}.ccity-wf-result .ccity-wf-item svg{width:calc(var(--_wf-s) * .64);height:calc(var(--_wf-s) * .64)}
+.ccity-wf-count{position:absolute;right:-6px;bottom:-6px;min-width:18px;padding:0 5px;border-radius:999px;color:var(--_cc-bg);background:var(--_cc-accent);font:700 11px/18px var(--mono,ui-monospace,monospace)}
+.ccity-wf-running .ccity-wf-item{animation:ccity-wf-pulse 1.2s ease-in-out infinite}@keyframes ccity-wf-pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--_cc-accent) 35%,transparent)}}
+@media(prefers-reduced-motion:reduce){.ccity-wf-running .ccity-wf-item{animation:none;outline:2px solid var(--_cc-accent)}}
+.ccity-wf-recipe{margin:8px 0 0;text-align:center;color:var(--_cc-muted);font:11px/1.45 var(--mono,ui-monospace,monospace)}.ccity-wf .ccity-wf-key{text-transform:none;letter-spacing:0;color:var(--_cc-fg);font-family:var(--mono,ui-monospace,monospace)}.ccity-wf-recipe .ccity-wf-key{color:inherit;white-space:nowrap}
+.ccity-wf-over{outline:2px dashed var(--_cc-accent);outline-offset:2px}
+.ccity-wf-tip{position:absolute;z-index:3;max-width:260px;display:flex;flex-direction:column;gap:1px;padding:5px 8px;pointer-events:none;color:#aaa;background:#100010f0;border:2px solid #25015b;border-radius:3px;box-shadow:0 0 0 1px #100010;font:11px/1.4 var(--mono,ui-monospace,monospace)}.ccity-wf-tip strong{color:#fff;font-size:12px}.ccity-wf-tip em{color:#5555ff;font-style:normal}
+.ccity-wf-cursor{position:absolute;z-index:4;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 6px #000a)}
+.ccity-wf-book{padding:10px;border-radius:4px;background:color-mix(in srgb,var(--_cc-bg) 40%,transparent)}
+.ccity-wf-prompt,.ccity-wf textarea,.ccity-wf input,.ccity-wf select{box-sizing:border-box;font:12px/1.45 var(--mono,ui-monospace,monospace);color:var(--_cc-fg);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset 2px 2px 0 var(--_wf-lo),inset -2px -2px 0 var(--_wf-hi);padding:6px 8px}.ccity-wf textarea{width:100%;resize:vertical;min-height:58px}
+.ccity-wf-fields{display:flex;flex-wrap:wrap;gap:10px 16px}.ccity-wf-field{display:inline-flex;flex-direction:column;gap:4px}.ccity-wf-field input,.ccity-wf-field select{width:10em}.ccity-wf-field small,.ccity-wf-hint{color:var(--_cc-muted);font-size:11px;margin:0}.ccity-wf-search{width:100%}
+.ccity-wf-recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.ccity .ccity-wf .ccity-wf-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;padding:8px;text-align:left;background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);cursor:pointer}.ccity-wf-card>.ccity-wf-item{--_wf-s:40px;grid-row:span 2}.ccity-wf-card-text{display:flex;flex-direction:column}.ccity-wf-card-ings{display:flex;gap:2px}.ccity-wf-card-ings .ccity-wf-item{--_wf-s:24px}
+.ccity-wf-jobs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ccity .ccity-wf .ccity-wf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;color:var(--_cc-muted);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);font:600 11px var(--mono,ui-monospace,monospace);cursor:pointer}.ccity-wf-chip .ccity-wf-item{--_wf-s:24px}
+.ccity .ccity-wf .ccity-wf-chip[aria-pressed=true]{color:var(--_cc-fg);outline:2px solid var(--_cc-accent);outline-offset:-2px}
+.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}.ccity-wf-foot .ccity-wf-save{margin-left:auto;font-weight:600}.ccity-wf-save:disabled{opacity:.55;cursor:default}.ccity-wf-kept{margin:6px 0}
+.ccity-wf-lock{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 0;color:var(--_cc-muted);font-size:11px}.ccity-wf-lock .ccity-oct{margin:0;width:12px;height:12px}.ccity-wf-source{color:var(--_cc-accent);font-weight:600}.ccity-wf-source[hidden]{display:none}
+.ccity .ccity-wf-readonly .ccity-wf-slot{cursor:default}.ccity .ccity-wf-readonly .ccity-wf-slot:hover{background:var(--_wf-slot)}.ccity-wf-readonly input:read-only,.ccity-wf-readonly textarea:read-only,.ccity-wf-readonly select:disabled,.ccity-wf-readonly input:disabled{opacity:.75;cursor:default}
+.ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
+.ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
+.ccity-is{width:min(440px,calc(100% - 20px))}.ccity-is-about{margin:2px 0 0;color:var(--_cc-muted);overflow-wrap:anywhere}
+.ccity-is-form{display:flex;flex-direction:column;gap:6px}.ccity-is-form label,.ccity-is-form h3{margin:4px 0 0;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity-is-name{font:14px var(--sans,system-ui,sans-serif);color:inherit;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px;padding:7px 9px;min-height:36px}.ccity-is-name:focus{outline:2px solid var(--_cc-accent);outline-offset:1px}
+.ccity-is-chips{display:flex;flex-wrap:wrap;gap:6px}.ccity .ccity-is .ccity-is-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;min-height:28px}.ccity .ccity-is .ccity-is-chip[aria-pressed=true]{background:color-mix(in srgb,var(--_cc-accent) 18%,var(--_cc-bg))}
+.ccity-is-state{display:flex;flex-direction:column;gap:6px}.ccity-is-state[hidden]{display:none}.ccity-is-dot{width:9px;height:9px;border-radius:50%;flex:none}.ccity-is-status{margin:0;min-height:1.2em;color:var(--city-fail,#f85149)}
+.ccity-is-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}.ccity-is-gh{display:inline-flex;align-items:center;gap:6px;margin-right:auto;color:var(--_cc-fg)}.ccity-is-gh[hidden]{display:none}
+.ccity .ccity-is .ccity-is-file{display:inline-flex;align-items:center;gap:6px;border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
+.ccity-gl.ccity-lot{cursor:pointer}.ccity-cover{display:contents}.ccity-cover[href] .ccity-gl:not(.ccity-drag){cursor:pointer}
+.ccity-build{position:absolute;z-index:5;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_cc-panel);backdrop-filter:blur(16px);box-shadow:0 10px 40px #0004}.ccity-build[hidden]{display:none}
+.ccity-build-head{margin:2px 4px 4px;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity .ccity-build .ccity-build-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:34px;padding:6px 10px}.ccity .ccity-build .ccity-build-item:hover,.ccity .ccity-build .ccity-build-item:focus-visible{border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 24%,var(--_cc-bg))}
+.ccity-chip-item{display:contents}.ccity .ccity-stats button.ccity-chip{min-height:0;min-width:0;padding:5px 9px;border-radius:999px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.06em;color:var(--_cc-muted)}.ccity .ccity-stats button.ccity-chip[aria-expanded=true]{border-color:var(--_cc-accent)}
+.ccity-pick{width:min(340px,calc(100% - 20px));overflow:hidden}.ccity-pick-items{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto}
+.ccity-pick .ccity-build-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ccity-pick .ccity-build-item small{font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--_cc-muted)}
+.ccity-pick-filter{flex:none;font:13px var(--sans,system-ui,sans-serif);color:inherit;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px;padding:5px 8px;min-height:30px}.ccity-pick-filter[hidden]{display:none}.ccity-pick-empty{margin:4px;font-size:12px;color:var(--_cc-muted)}
+.ccity-crafting .ccity-hud,.ccity-crafting .ccity-foot{visibility:hidden}.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
+.ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}
+.ccity-live{color:var(--city-ok,#3fb950);flex:none}.ccity-live.ccity-live-error{color:var(--city-fail,#f85149)}
+.ccity .ccity-bar .ccity-act{border-color:var(--city-warn,#d29922)}.ccity .ccity-bar .ccity-act:disabled{opacity:.6;cursor:progress}
+.ccity-real{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:color-mix(in srgb,#000 45%,transparent)}.ccity-real[hidden]{display:none}
+.ccity-real-box{width:min(420px,calc(100% - 20px));padding:18px 20px;border:2px solid var(--city-warn,#d29922);border-radius:14px;background:var(--_cc-bg);box-shadow:0 10px 40px #0008}
+.ccity-real h2{margin:0 0 8px;font-size:20px;color:var(--city-warn,#d29922)}.ccity-real p{margin:0 0 14px;line-height:1.45}
+.ccity-real-actions{display:flex;justify-content:flex-end;gap:8px}.ccity .ccity-real .ccity-real-yes{border-color:var(--city-warn,#d29922);background:color-mix(in srgb,var(--city-warn,#d29922) 24%,var(--_cc-bg))}
 @media(max-width:640px){.ccity-head{max-width:100%}.ccity-bar{max-width:100%}.ccity-hud{flex-direction:column}.ccity-legend{display:none}}
 @media(prefers-reduced-motion:reduce){.ccity *{transition:none!important}}
 `;
@@ -935,12 +5445,111 @@ const LIGHT = { ok: "#1a7f37", open: "#1a7f37", done: "#8250df", run: "#9a6700",
 module.exports = { CSS, DARK, LIGHT, mix, hex };
 };
 
+defs["./saved.js"] = function (module, exports, require) {
+// Saved cities for the city's repo picker (see city.md, Repo picker): one IndexedDB database per published deployment,
+// named "cracktro-city:<deployment>", holding every repository's city in one object store of JSON values keyed
+// "<repo>#<key>". The picker keeps a synthetic city's state under "state" and a public repository's last snapshot
+// under "github". IndexedDB is already per origin, so the deployment is the path a Pages project site lives under
+// ("/<repo>/" on <owner>.github.io) and the whole origin ("/") elsewhere. openSaved() resolves null when the browser has
+// no IndexedDB (private windows, Node), so callers fall back to an unsaved city.
+"use strict";
+
+const PREFIX = "cracktro-city", STORE = "city", VERSION = 1;
+const root = globalThis;
+
+/** The deployment a page belongs to: "/<repo>/" for a project site on <owner>.github.io, else the whole origin "/". */
+const deploymentOf = (location = root.location) => {
+  const site = /\.github\.io$/i.test(String(location?.hostname || "")) && String(location?.pathname || "/").match(/^\/([^/]+)\//);
+  return site ? `/${site[1]}/` : "/";
+};
+
+/** The IndexedDB database name for this deployment: options.database, or "cracktro-city:<deployment>". */
+const dbName = (options = {}) => (options.database ? String(options.database) : `${PREFIX}:${deploymentOf(options.location)}`);
+
+const repoName = repo => {
+  const name = String(repo ?? "").trim();
+  if (!name || name.length > 200 || name.includes("#")) throw new Error("a saved city needs a repository name");
+  return name;
+};
+
+const done = request => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error || new Error("IndexedDB request failed"));
+});
+
+/** Opens the deployment's database: resolves { name, run(mode, act), close() }, or null without IndexedDB. */
+async function connect(options) {
+  const factory = options.indexedDB ?? root.indexedDB;
+  if (!factory || typeof factory.open !== "function") return null;
+  const name = dbName(options);
+  let db;
+  try {
+    const request = factory.open(name, VERSION);
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE); };
+    db = await done(request);
+  } catch {
+    return null;
+  }
+  const run = (mode, act) => {
+    const tx = db.transaction(STORE, mode);
+    const committed = mode === "readonly" ? null : new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction failed"));
+    });
+    const result = done(act(tx.objectStore(STORE)));
+    return committed ? Promise.all([result, committed]).then(([value]) => value) : result;
+  };
+  return { name, run, close: () => db.close() };
+}
+
+const keysOf = db => db.run("readonly", s => s.getAllKeys()).then(keys => keys.filter(k => typeof k === "string" && k.includes("#")));
+
+/**
+ * Opens a repository's saved city in the deployment's database: resolves { name, repo, get(key), put(key, value),
+ * delete(key), clear(), close() } (all async; values are cloned as JSON), or null without IndexedDB.
+ * options: { indexedDB (replaces the browser's factory), database (replaces the deployment's database name), location }.
+ */
+async function openSaved(repo, options = {}) {
+  const name = repoName(repo), db = await connect(options);
+  if (!db) return null;
+  const key = k => `${name}#${k}`;
+  return {
+    name: db.name, repo: name,
+    get: k => db.run("readonly", s => s.get(key(k))).then(v => (v === undefined ? null : v)),
+    put: (k, value) => db.run("readwrite", s => s.put(JSON.parse(JSON.stringify(value)), key(k))).then(() => undefined),
+    delete: k => db.run("readwrite", s => s.delete(key(k))).then(() => undefined),
+    async clear() {
+      const mine = (await keysOf(db)).filter(k => k.startsWith(key("")));
+      if (mine.length) await db.run("readwrite", s => mine.map(k => s.delete(k)).pop());
+    },
+    close: () => db.close(),
+  };
+}
+
+/** The repositories saved in this deployment's database, by name; [] without IndexedDB. options as openSaved's. */
+async function listSaved(options = {}) {
+  const db = await connect(options);
+  if (!db) return [];
+  try {
+    return [...new Set((await keysOf(db)).map(k => k.slice(0, k.lastIndexOf("#"))))].filter(Boolean).sort();
+  } catch {
+    return [];
+  } finally {
+    db.close();
+  }
+}
+
+module.exports = { openSaved, listSaved, dbName, deploymentOf };
+};
+
 defs["./scripts.js"] = function (module, exports, require) {
 // Built-in NPC scripts. A script is a generator coroutine run(npc, api) or a hooks object { init, update, on, run };
-// see city.md "NPC scripts" for the api and the yield protocol. Decks can override any of these by name.
+// see city.md "Game files" for the api and the yield protocol. Every game can use them; a game file adds its own.
+// Data and clients choose scripts by name and never supply code.
 "use strict";
 
 const { HALL } = require("./catalog.js");
+const { SHODDY } = require("./quality.js");
 
 const stopsOf = npc => [HALL, ...npc.person.visits.filter(v => v !== HALL)];
 
@@ -969,7 +5578,110 @@ function* wander(npc, api) {
 // Stand at the first visited lot (or the town hall).
 const idle = { init(npc, api) { api.place(npc.person.visits[0] || HALL); } };
 
-module.exports = { patrol, wander, idle };
+// Review open pull requests: walk to one, approve it unless its checks are red, head back to the branch, repeat.
+const reviewer = {
+  *run(npc, api) {
+    api.place("branch");
+    for (;;) {
+      const pr = api.pick(api.find({ kind: "pull", state: "open" }));
+      if (pr) {
+        yield api.walkTo(pr.id);
+        const now = api.get(pr.id);
+        if (now?.state === "open" && now.checks !== "failure" && now.review !== "approved") api.approve(now.id);
+        api.say(pr.checks === "failure" ? "Checks are red" : "LGTM");
+        yield 1.5;
+      }
+      yield api.walkTo("branch");
+      yield 1;
+    }
+  },
+  on: {
+    "entity:changed"(npc, e, api) {
+      if (e.kind === "pull" && e.changed.includes("state") && api.get(e.id)?.state === "merged") api.say("Shipped!");
+    },
+  },
+};
+
+// A developer keeps the features' buildings rising. In order of urgency: approve a blocked floor (reworking it first
+// when its health is below SHODDY), merge a floor that is ready, mark a draft ready for review, and now and then
+// start a new draft floor on a feature. Otherwise rest at the central plaza.
+const floors = (api, test) => api.find(e => e.kind === "pull" && test(e));
+function* developer(npc, api) {
+  api.place(HALL);
+  for (;;) {
+    const blocked = floors(api, e => e.stack?.blocked && e.review !== "approved" && e.checks !== "failure");
+    const ready = floors(api, e => e.stack?.ready);
+    const drafts = floors(api, e => e.state === "draft");
+    const features = api.find({ kind: "feature" });
+    let job = null;
+    if (blocked.length) job = { pr: api.pick(blocked), act: "review" };
+    else if (ready.length) job = { pr: api.pick(ready), act: "merge" };
+    else if (drafts.length && api.chance(0.6)) job = { pr: api.pick(drafts), act: "ready" };
+    else if (features.length && api.chance(0.35)) job = { pr: api.pick(features), act: "build" };
+    if (!job) { yield api.walkTo(HALL); yield 1 + api.random(); continue; }
+    yield api.walkTo(job.pr.id);
+    const e = api.get(job.pr.id);
+    if (!e) continue;
+    if (job.act === "review" && e.stack?.blocked && e.review !== "approved") {
+      if (e.health != null && e.health < SHODDY) {
+        api.say("Needs work"); api.requestChanges(e.id);
+        yield 1.5;
+        api.repair(e.id);
+      }
+      if (api.get(e.id)?.health == null || api.get(e.id).health >= SHODDY) { api.approve(e.id); api.say("Approved"); }
+    } else if (job.act === "merge" && e.stack?.ready) { api.merge(e.id); api.say("Merged!"); }
+    else if (job.act === "ready" && e.state === "draft") { api.markReady(e.id); api.say("Ready for review"); }
+    else if (job.act === "build" && e.kind === "feature") { if (api.build(e.id)) api.say("New floor"); }
+    yield 1 + api.random();
+  }
+}
+
+// A coding agent the simulation summons when an issue is assigned to its engine (see workflow.js summon): it walks
+// from the town hall to the issue's plot and sits on it while it works, as the agent assigned to that task. From
+// there it opens a draft pull request that closes the issue, builds it and marks it ready for review, then stands up
+// and goes home. It gives up and leaves when the issue is closed, removed or reassigned.
+function* coder(npc, api) {
+  const issueId = npc.person.visits[0];
+  const mine = () => (e => e?.kind === "issue" && e.state === "open" && e.assignee === npc.person.avatar)(api.get(issueId));
+  api.place(HALL);
+  if (mine()) {
+    api.say("On it!");
+    yield api.sit(issueId);
+    yield 1 + api.random();
+    const pr = mine() ? api.code(issueId) : "";
+    if (pr) {
+      api.say("Building...", 3);
+      yield 3 + api.random() * 2;
+      if (api.get(pr)?.state === "draft") { api.markReady(pr); api.say("Ready for review"); }
+      yield 1.5;
+    }
+  }
+  yield api.walkTo(HALL);
+  api.leave();
+}
+
+// A coding agent the data places, such as an in-progress Copilot agent task from `gh agent-task list`: it sits on the
+// plot of the first issue it visits, the task it works on, or stands by any other building it visits (the pull
+// request of a task that closes no issue), and waits at the town hall with nothing to visit. It follows its visits as
+// data updates change them.
+function* agent(npc, api) {
+  api.place(HALL);
+  let at = HALL;
+  for (;;) {
+    const e = npc.person.visits.map(v => api.get(v)).find(Boolean), id = e?.id ?? HALL;
+    if (id === at) { yield 0.5; continue; }
+    at = id;
+    yield e?.kind === "issue" ? api.sit(id) : api.walkTo(id);
+  }
+}
+
+// Patrol, and greet whoever sends a "wave" event (a client's emit carries its client id).
+const greeter = {
+  run: patrol,
+  on: { wave(npc, e, api) { api.say(`hi ${String(e.client ?? "there").slice(0, 40)}`); } },
+};
+
+module.exports = { patrol, wander, idle, reviewer, greeter, developer, coder, agent };
 };
 
 defs["./slide.js"] = function (module, exports, require) {
@@ -978,26 +5690,1025 @@ defs["./slide.js"] = function (module, exports, require) {
 
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
+const { definePlaylist, play: replayHistory } = require("./playlist.js");
+const { live: connectLive } = require("./real.js");
+const { publicRepo } = require("./github.js");
+const { openSaved, listSaved } = require("./saved.js");
+const { renderPicker, autosave, emptyCity, loadOf } = require("./picker.js");
 
 function slide(options) {
-  if (!options?.id || options.data == null) fail("slide requires id and data");
+  // live: true follows the real repository when the deck was opened from the URL serve.mjs printed for --city-read or
+  // --city-write, and falls back to data, world or playlist otherwise; a for-real client (CracktroCity.live()) needs none.
+  // picker: true or { empty, repos, database, indexedDB, fetch, interval } starts on the repo picker (picker.js) instead; data is
+  // then the optional sample repository it offers.
+  const picker = options?.picker ? (options.picker === true ? {} : options.picker) : null;
+  if (picker && (typeof picker !== "object" || options.world != null || options.playlist != null || options.live)) fail("slide picker takes data at most: not world, playlist or live");
+  let liveClient = picker ? null : options?.live === true ? connectLive() : options?.live || null;
+  const sources = [options?.data, options?.world, options?.playlist].filter(v => v != null).length;
+  if (!options?.id || sources > 1 || (!sources && !picker && !(options.live && typeof options.live === "object"))) fail("slide requires id and one of data, world or playlist (or a live client or picker)");
+  if (options.playlist != null && typeof options.playlist !== "string" && typeof options.playlist !== "object") fail("slide playlist must be a playlist or the URL of a playlist JSON file");
   const { h } = ui();
   const el = h(options.embed ? "div" : "section", { class: options.embed ? "ccity-embed" : "slide ccity-slide", style: "position:relative;width:100%;height:100%;" });
-  let viewer = null;
+  let viewer = null, player = null, loading = null, failed = null, destroyed = false, waiting = null, note = null;
+  // backdrop: while the slide is active the city moves to a fixed, window-sized layer just before the deck's stage
+  // (above its animated background), so it fills the window behind the slide's own content. The stage and slide let
+  // pointer events through to it, and leaving puts it back, so overviews, print and thumbnails keep the in-slide copy.
+  let layer = null, mark = null, held = [];
+  const toBackdrop = () => {
+    const stage = options.backdrop && !layer ? el.closest(".stage") : null;
+    if (!stage) return false;
+    layer = h("div", { class: `ccity-screen${stage.classList.contains("cracktro-stage-only") ? " cracktro-stage-only" : ""}`, "data-city": options.id });
+    mark = h("div", { "aria-hidden": "true", "data-cracktro-city-screen": "", style: el.style.cssText });
+    el.before(mark);
+    layer.appendChild(el);
+    stage.before(layer);
+    held = [stage, mark.closest(".slide")].filter(Boolean).map(n => [n, n.style.pointerEvents]);
+    for (const [n] of held) n.style.pointerEvents = "none";
+    return true;
+  };
+  const fromBackdrop = () => {
+    if (!layer) return;
+    mark.replaceWith(el); layer.remove();
+    for (const [n, pe] of held) n.style.pointerEvents = pe;
+    layer = mark = null; held = [];
+  };
+  // Once the audience plays (the first pointer, wheel or key on the city) and while the crafting table is open,
+  // everything but the city hides: the whole stage behind a backdrop city, or the rest of the slide around an embedded
+  // one. The deck's dock lives outside the stage, so its bottom toolbar stays. Visibility keeps the layout, so leaving
+  // the slide restores it unmoved.
+  let hidden = [], active = false, playing = false, editing = false;
+  const conceal = () => {
+    for (const [n, v] of hidden) n.style.visibility = v;
+    hidden = [];
+    if (!playing && !editing) return;
+    let nodes = [];
+    if (layer) nodes = [layer.nextElementSibling].filter(n => n?.classList.contains("stage"));
+    else for (let n = el, top = el.closest(".slide"); n && n !== top && top?.contains(n); n = n.parentElement)
+      nodes.push(...[...n.parentElement.children].filter(c => c !== n));
+    hidden = nodes.map(n => [n, n.style.visibility]);
+    for (const [n] of hidden) n.style.visibility = "hidden";
+  };
+  const crafting = open => { editing = !!open; conceal(); };
+  const IDLE_KEYS = new Set(["Tab", "Shift", "Control", "Alt", "Meta"]);
+  const play = e => {
+    if (playing || !active || (e.type === "keydown" && (IDLE_KEYS.has(e.key) || e.ctrlKey || e.metaKey || e.altKey))) return;
+    playing = true; conceal();
+  };
+  for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, play, { capture: true, passive: true });
+  const mount = (data, client, lots) => {
+    viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
+      lots, onEditor: open => { crafting(open); options.onEditor?.(open); } });
+    if (options.screen) viewer.fullscreen(true);
+  };
+  // playlist: a history playlist (playlist.js), or the URL of its JSON file fetched on the first enter, replayed while
+  // the slide is active. options.replay passes play() options (interval, loop, autoplay, onFrame).
+  const replay = list => {
+    mount(list.state(options.replay?.position ?? 0));
+    player = replayHistory(viewer, list, { ...options.replay, autoplay: false });
+    if (options.replay?.autoplay !== false) player.play();
+  };
+  const load = () => {
+    if (typeof options.playlist !== "string") return replay(definePlaylist(options.playlist));
+    loading ||= fetch(new URL(options.playlist, el.ownerDocument.baseURI).href)
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error(`${options.playlist}: HTTP ${res.status}`))))
+      .then(definePlaylist)
+      .then(list => { if (!viewer && !destroyed) { replay(list); if (!active) { player.pause(); viewer.cancel(); } } })
+      .catch(e => {
+        failed = e;
+        el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, `City history unavailable: ${e.message}`));
+      });
+  };
+  // Live: mounts once the serve process has loaded the repository, showing why while it cannot.
+  const goLive = (lots, onFail) => {
+    if (liveClient.data) { mount(null, liveClient, lots); if (picked) afterPick(); return; }
+    note ||= el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, "Loading the repository from GitHub\u2026"));
+    waiting ||= liveClient.on(() => {
+      if (liveClient.error && !liveClient.data) {
+        if (onFail) { const error = liveClient.error; waiting(); waiting = null; note.remove(); note = null; return onFail(error); }
+        note.textContent = `GitHub unavailable: ${liveClient.error}`;
+      }
+      if (!liveClient.data || viewer || destroyed) return;
+      waiting(); waiting = null; note.remove(); note = null;
+      mount(null, liveClient, lots);
+      if (picked) afterPick();
+      if (!active) viewer.cancel();
+    });
+    liveClient.start();
+  };
+  // The repo picker: a choice opens the repository's saved city in the deployment's database (saved.js), mounts it,
+  // autosaves it, and adds a "Switch repository" button that goes back to the picker.
+  let shown = null, picked = null, store = null, saver = null, switcher = null, turn = 0;
+  const savedIn = picker && { indexedDB: picker.indexedDB, database: picker.database };
+  const unload = () => saver?.flush();
+  const win = el.ownerDocument.defaultView;
+  const showPicker = error => {
+    const doc = el.ownerDocument, sample = typeof options.data === "function" ? options.data() : options.data;
+    shown = renderPicker(doc, h, { empty: picker.empty, sample: sample?.name || null, repos: picker.repos, error,
+      saved: listSaved(savedIn) }, choose, forget);
+    el.appendChild(shown.el);
+    if (active) shown.focus();
+  };
+  const forget = async repo => {
+    const db = await openSaved(repo, savedIn);
+    await db?.clear(); db?.close();
+  };
+  const afterPick = () => {
+    switcher = h("button", { type: "button", class: "ccity-switch", title: `Showing ${picked.repo}. Go back to the repo picker` }, "Switch repository");
+    switcher.addEventListener("click", () => { unpick(); showPicker(); });
+    const bar = viewer.el.querySelector(".ccity-bar");
+    if (bar) bar.prepend(switcher); else el.appendChild(switcher);
+    if (store) saver = autosave(viewer.world, store, { timer: win, lotsOnly: picked.kind === "github" });
+    win?.addEventListener("pagehide", unload);
+  };
+  const unpick = () => {
+    turn++;
+    win?.removeEventListener("pagehide", unload);
+    saver?.stop(); saver?.flush(); saver = null;
+    const db = store; store = null;
+    Promise.resolve().then(() => db?.close());
+    waiting?.(); waiting = null; note?.remove(); note = null;
+    liveClient?.stop(); liveClient = null;
+    viewer?.destroy(); viewer = null; picked = null;
+    switcher?.remove(); switcher = null;
+    active && (playing = editing = false, conceal());
+  };
+  async function choose(choice) {
+    const mine = ++turn;
+    shown?.el.remove(); shown = null;
+    const db = await openSaved(choice.repo, savedIn);
+    const saved = await db?.get("state").catch(() => null) ?? null;
+    if (mine !== turn || destroyed) { db?.close(); return; }
+    store = db; picked = choice;
+    const state = loadOf(saved), lots = saved?.lots && typeof saved.lots === "object" ? saved.lots : undefined;
+    if (choice.kind === "github") {
+      liveClient = publicRepo(choice.repo, { store: db, fetch: picker.fetch, interval: picker.interval });
+      return goLive(lots, error => { const repo = choice.repo; unpick(); showPicker(`Could not open ${repo}: ${error}`); });
+    }
+    const sample = choice.sample ? (typeof options.data === "function" ? options.data() : options.data) : null;
+    mount(state?.data ?? sample ?? emptyCity(choice.repo), null, state ? lots : undefined);
+    afterPick();
+    if (!active) viewer.cancel();
+  }
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
+    get player() { return player; },
+    get loading() { return loading; },
+    get error() { return failed; },
+    get backdrop() { return !!layer; },
+    get playing() { return playing; },
+    /** The for-real client the slide follows, or null when it shows data, a world or a playlist. */
+    get live() { return liveClient; },
+    /** With picker: the open choice { kind: "synthetic" | "github", repo }, or null while the picker shows. */
+    get repo() { return picked ? { kind: picked.kind, repo: picked.repo } : null; },
+    /** With picker: opens a choice as if picked ({ kind, repo }); resolves once it is mounted or loading. */
+    pick(choice) { if (!picker) fail("pick needs a slide with picker"); unpick(); shown?.el.remove(); shown = null; return choose(choice); },
+    /** With picker: writes the open city's save now. */
+    save() { return saver?.flush() ?? Promise.resolve(); },
     enter() {
-      if (viewer) viewer.resume();
-      else viewer = view(el, typeof options.data === "function" ? options.data() : options.data, { ...options, screen: false, label: options.title });
-      if (options.screen) viewer.fullscreen(true);
+      active = true;
+      const moved = toBackdrop();
+      if (viewer) {
+        viewer.resume(); if (moved) viewer.fit();
+        if (options.screen) viewer.fullscreen(true);
+        if (player && options.replay?.autoplay !== false) player.play();
+      } else if (picker) { if (!shown && !picked) showPicker(); else shown?.focus(); }
+      else if (liveClient) goLive();
+      else if (options.playlist != null) load();
+      else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { viewer?.fullscreen(false); viewer?.cancel(); },
-    destroy() { viewer?.destroy(); viewer = null; },
+    leave() { saver?.flush(); if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { if (picker) unpick(); shown?.el.remove(); shown = null; waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 
 module.exports = { slide };
+};
+
+defs["./sound.js"] = function (module, exports, require) {
+// Declarative city sound: an endless, seeded, original background tune and data-only cues for world events and viewer
+// interactions. Everything is synthesized with WebAudio oscillators and noise (no samples, no recordings), so a deck
+// ships no third-party audio. defineSound, composeBar, cueEvents and moodOf are pure and run in Node; createSound
+// plays them through an AudioContext it creates only when the viewer unmutes.
+"use strict";
+
+const { fail, isObject, clamp, random } = require("./util.js");
+const { summarize } = require("./model.js");
+
+const SCALES = Object.freeze({
+  major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11], phrygian: [0, 1, 3, 5, 7, 8, 10], pentatonic: [0, 2, 4, 7, 9], minorPentatonic: [0, 3, 5, 7, 10],
+});
+const VOICES = Object.freeze(["pluck", "bell", "pad", "bass", "blip", "kick", "hat", "snare", "whoosh"]);
+const LAYERS = Object.freeze(["pad", "bass", "arp", "lead", "kick", "hat", "snare"]);
+const LAYER_VOICE = { pad: "pad", bass: "bass", arp: "pluck", lead: "bell", kick: "kick", hat: "hat", snare: "snare" };
+const CUE_KEYS = ["voice", "notes", "octave", "every", "dur", "vol", "gap", "when", "rise", "pan"];
+const STORAGE_KEY = "cracktro-city-sound";
+
+// The default score: a calm A dorian loop (i - IV - VII - v: Am, D, G, Em, each sharing a tone with the next) that
+// thickens as agents and runs get busy and turns minor (Am, Dm, G, Em) while runs fail or the AI Credits budget is
+// broken. It sits well under the cues as a background bed. Composed here; it quotes no existing tune.
+const DEFAULT_SOUND = {
+  volume: 0.5,
+  music: {
+    tempo: 96, key: 57, scale: "dorian", tense: "minor", progression: [0, 3, 6, 4], seed: 7,
+    layers: {
+      pad: { vol: 0.1, from: 0 }, bass: { vol: 0.14, from: 0 }, arp: { vol: 0.06, from: 0.15 }, lead: { vol: 0.045, from: 0.6 },
+      kick: { vol: 0.14, from: 0.35 }, hat: { vol: 0.03, from: 0.5 }, snare: { vol: 0.05, from: 0.75 },
+    },
+  },
+  cues: {
+    // Production of value: an adopted output rings a rising coin, higher for bigger Value; a rejected one a soft thud.
+    "economy:value": [
+      { when: { adopted: true }, voice: "blip", notes: [4, 7], octave: 2, every: 0.07, dur: 0.18, vol: 0.4, rise: "value", gap: 0.08, pan: true },
+      { voice: "pluck", notes: [-3], octave: 0, dur: 0.2, vol: 0.25, gap: 0.2, pan: true },
+    ],
+    "economy:charged": { when: { failed: false }, voice: "hat", notes: [0], dur: 0.04, vol: 0.18, gap: 0.12, pan: true },
+    "economy:day": { voice: "bell", notes: [0, 4], octave: 1, every: 0.18, dur: 0.9, vol: 0.18 },
+    "economy:month": { voice: "bell", notes: [0, 2, 4, 7], octave: 1, every: 0.14, dur: 1.2, vol: 0.24 },
+    "economy:stalled": { voice: "bass", notes: [3, 0], octave: -1, every: 0.2, dur: 0.4, vol: 0.4, gap: 1, pan: true },
+    "economy:broken": { voice: "bass", notes: [4, 2, 0, -3], octave: -1, every: 0.22, dur: 0.6, vol: 0.5 },
+    "workflow:triggered": { voice: "pluck", notes: [0, 4], octave: 1, every: 0.06, dur: 0.15, vol: 0.25, gap: 0.1, pan: true },
+    "workflow:output": { voice: "pluck", notes: [7], octave: 1, dur: 0.18, vol: 0.22, gap: 0.08, pan: true },
+    "workflow:completed": [
+      { when: { failed: true }, voice: "bass", notes: [1, 0], octave: 0, every: 0.12, dur: 0.3, vol: 0.4, pan: true },
+      { voice: "bell", notes: [0, 4, 7], octave: 1, every: 0.07, dur: 0.6, vol: 0.22, gap: 0.15, pan: true },
+    ],
+    "workflow:changed": { voice: "blip", notes: [2], octave: 2, dur: 0.06, vol: 0.15, gap: 0.05 },
+    "entity:added": { voice: "pluck", notes: [0, 2], octave: 1, every: 0.05, dur: 0.12, vol: 0.18, gap: 0.12, pan: true },
+    "entity:removed": { voice: "pluck", notes: [2, 0], octave: 0, every: 0.05, dur: 0.12, vol: 0.15, gap: 0.12, pan: true },
+    "entity:changed": [
+      { when: { kind: "pull", state: "merged" }, voice: "bell", notes: [0, 2, 4, 7, 9], octave: 1, every: 0.06, dur: 0.5, vol: 0.24, pan: true },
+      { when: { kind: "run", state: "failure" }, voice: "bass", notes: [1, 0], octave: 0, every: 0.12, dur: 0.3, vol: 0.35, gap: 0.3, pan: true },
+      { when: { kind: "run", state: "success" }, voice: "pluck", notes: [4, 7], octave: 1, every: 0.06, dur: 0.15, vol: 0.2, gap: 0.2, pan: true },
+      { when: { kind: "issue", state: "closed" }, voice: "pluck", notes: [7, 4], octave: 1, every: 0.06, dur: 0.15, vol: 0.18, gap: 0.2, pan: true },
+      // A Dependabot alert crackles like sparks off a power line.
+      { when: { kind: "dependency", state: "alert" }, voice: "hat", notes: [0, 0, 0, 0], every: 0.04, dur: 0.03, vol: 0.2, gap: 0.3, pan: true },
+    ],
+    "dependency:upgraded": { voice: "bell", notes: [0, 4, 7], octave: 1, every: 0.06, dur: 0.4, vol: 0.2, gap: 0.2, pan: true },
+    "npc:arrived": { voice: "hat", notes: [0], dur: 0.03, vol: 0.08, gap: 0.25, pan: true },
+    "npc:said": { voice: "blip", notes: [4, 5], octave: 2, every: 0.05, dur: 0.05, vol: 0.12, gap: 0.4, pan: true },
+    "comment:added": { voice: "blip", notes: [2, 4], octave: 2, every: 0.05, dur: 0.06, vol: 0.15, gap: 0.2, pan: true },
+    "ui:select": { voice: "blip", notes: [4], octave: 2, dur: 0.05, vol: 0.2 },
+    "ui:rotate": { voice: "whoosh", notes: [0], dur: 0.35, vol: 0.2, gap: 0.1 },
+    "ui:zoom": { voice: "blip", notes: [0], octave: 1, dur: 0.04, vol: 0.12, gap: 0.05 },
+    "ui:fit": { voice: "whoosh", notes: [0], dur: 0.5, vol: 0.18 },
+    "ui:pause": [
+      { when: { paused: true }, voice: "pluck", notes: [4, 0], octave: 1, every: 0.07, dur: 0.12, vol: 0.2 },
+      { voice: "pluck", notes: [0, 4], octave: 1, every: 0.07, dur: 0.12, vol: 0.2 },
+    ],
+    "ui:fullscreen": { voice: "whoosh", notes: [0], dur: 0.4, vol: 0.18 },
+    "ui:editor": { voice: "bell", notes: [0, 4], octave: 1, every: 0.06, dur: 0.4, vol: 0.18 },
+    "ui:dispatch": { voice: "pluck", notes: [0, 4, 7], octave: 1, every: 0.05, dur: 0.12, vol: 0.24 },
+    "ui:build": { voice: "bell", notes: [0, 2, 4, 7], octave: 1, every: 0.08, dur: 0.6, vol: 0.24 },
+    "ui:issue": { voice: "pluck", notes: [7, 4, 0, 4], octave: 1, every: 0.07, dur: 0.3, vol: 0.24 },
+    "ui:sound": { voice: "bell", notes: [0, 4, 7], octave: 1, every: 0.05, dur: 0.5, vol: 0.22 },
+  },
+};
+
+const num = (value, where, lo, hi) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < lo || value > hi) fail(`${where} must be a number from ${lo} to ${hi}`);
+  return value;
+};
+const only = (value, keys, where) => {
+  if (!isObject(value)) fail(`${where} must be an object`);
+  for (const k of Object.keys(value)) if (!keys.includes(k)) fail(`${where} has unknown key "${k}"; expected ${keys.join(", ")}`);
+  return value;
+};
+const degrees = (value, where) => {
+  if (!Array.isArray(value) || !value.length || value.length > 16 || value.some(d => !Number.isInteger(d) || Math.abs(d) > 28)) fail(`${where} must be 1-16 whole scale degrees`);
+  return Object.freeze([...value]);
+};
+
+function cueOf(raw, where) {
+  only(raw, CUE_KEYS, where);
+  if (!VOICES.includes(raw.voice)) fail(`${where}.voice is ${JSON.stringify(raw.voice)}; expected one of ${VOICES.join(", ")}`);
+  let when = null;
+  if (raw.when != null) {
+    if (!isObject(raw.when)) fail(`${where}.when must be an object of event fields`);
+    when = {};
+    for (const [k, v] of Object.entries(raw.when)) {
+      const list = Array.isArray(v) ? v : [v];
+      if (!list.length || list.some(x => x !== null && !["string", "number", "boolean"].includes(typeof x))) fail(`${where}.when.${k} must be text, a number, a boolean or a list of them`);
+      when[k] = Object.freeze(list);
+    }
+    Object.freeze(when);
+  }
+  if (raw.rise != null && (typeof raw.rise !== "string" || !raw.rise)) fail(`${where}.rise must name a numeric event field`);
+  return Object.freeze({
+    voice: raw.voice, notes: degrees(raw.notes ?? [0], `${where}.notes`), octave: raw.octave == null ? 0 : num(raw.octave, `${where}.octave`, -3, 3),
+    every: raw.every == null ? 0.08 : num(raw.every, `${where}.every`, 0, 2), dur: raw.dur == null ? 0.15 : num(raw.dur, `${where}.dur`, 0.01, 4),
+    vol: raw.vol == null ? 0.2 : num(raw.vol, `${where}.vol`, 0, 1), gap: raw.gap == null ? 0 : num(raw.gap, `${where}.gap`, 0, 60),
+    when, rise: raw.rise ?? null, pan: !!raw.pan,
+  });
+}
+
+/**
+ * Validates a sound spec: true or undefined is the default score, false is silence (null), and an object is merged
+ * over the defaults (music keys, layers and cues each by key; a cue or layer set to false removes it). Specs are data:
+ * functions, unknown keys and unknown voices or scales are rejected. Returns a frozen spec.
+ */
+function defineSound(spec = true) {
+  if (spec === false || spec === null) return null;
+  if (spec === true) spec = {};
+  only(spec, ["volume", "music", "cues"], "sound");
+  const base = DEFAULT_SOUND;
+  let music = null;
+  if (spec.music !== false) {
+    const raw = spec.music == null ? {} : only(spec.music, ["tempo", "key", "scale", "tense", "progression", "seed", "layers"], "sound.music");
+    const m = { ...base.music, ...raw };
+    for (const k of ["scale", "tense"]) if (!Object.hasOwn(SCALES, m[k])) fail(`sound.music.${k} is ${JSON.stringify(m[k])}; expected one of ${Object.keys(SCALES).join(", ")}`);
+    if (typeof m.seed !== "number" && typeof m.seed !== "string") fail("sound.music.seed must be a number or text");
+    const layers = {};
+    const rawLayers = raw.layers == null ? {} : only(raw.layers, LAYERS, "sound.music.layers");
+    for (const name of LAYERS) {
+      const over = rawLayers[name];
+      if (over === false) continue;
+      const l = { ...base.music.layers[name], ...(over == null ? {} : only(over, ["vol", "from"], `sound.music.layers.${name}`)) };
+      layers[name] = Object.freeze({ vol: num(l.vol, `sound.music.layers.${name}.vol`, 0, 1), from: num(l.from, `sound.music.layers.${name}.from`, 0, 1) });
+    }
+    music = Object.freeze({
+      tempo: num(m.tempo, "sound.music.tempo", 40, 200), key: num(m.key, "sound.music.key", 24, 96), scale: m.scale, tense: m.tense,
+      progression: degrees(m.progression, "sound.music.progression"), seed: m.seed, layers: Object.freeze(layers),
+    });
+  }
+  const cues = {};
+  const rawCues = spec.cues == null ? {} : spec.cues;
+  if (!isObject(rawCues)) fail("sound.cues must map event types to cues");
+  for (const type of new Set([...Object.keys(base.cues), ...Object.keys(rawCues)])) {
+    const raw = Object.hasOwn(rawCues, type) ? rawCues[type] : base.cues[type];
+    if (raw === false || raw == null) continue;
+    if (!/^[a-z]+:[a-z-]+$/i.test(type) && type !== "*") fail(`sound.cues key "${type}" must be an event type such as workflow:completed or ui:select`);
+    const list = Array.isArray(raw) ? raw : [raw];
+    if (!list.length || list.length > 8) fail(`sound.cues["${type}"] must be a cue or a list of 1-8 cues`);
+    cues[type] = Object.freeze(list.map((c, i) => cueOf(c, `sound.cues["${type}"]${Array.isArray(raw) ? `[${i}]` : ""}`)));
+  }
+  return Object.freeze({ volume: spec.volume == null ? base.volume : num(spec.volume, "sound.volume", 0, 1), music, cues: Object.freeze(cues) });
+}
+
+/** MIDI note of a scale degree (0 is the key; negative and large degrees wrap octaves). */
+function pitch(key, scale, degree, octave = 0) {
+  const s = SCALES[scale], n = s.length, o = Math.floor(degree / n);
+  return key + 12 * (octave + o) + s[degree - o * n];
+}
+const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+/** The octave of `midi` nearest `center`, so a pitch class keeps its place as chords change. */
+const near = (midi, center) => midi + 12 * Math.round((center - midi) / 12);
+
+/**
+ * The triad on scale degree `root` as MIDI notes in close voicing around `center`: stacked thirds (degrees 0, 2, 4),
+ * except that a tone a tritone from the root (the fifth of a diminished chord) becomes the root's octave, so held
+ * chords never clash with their own bass. Each tone takes the octave nearest the center, so common tones hold and
+ * the others move by step from chord to chord (smooth voice leading). Returns { root, tones (ascending), fifth }.
+ */
+function chordOf(key, scale, root, center) {
+  const base = pitch(key, scale, root), steps = new Set();
+  for (const d of [0, 2, 4]) {
+    const up = (((pitch(key, scale, root + d) - base) % 12) + 12) % 12;
+    steps.add(up === 6 ? 0 : up);
+  }
+  const tones = [...new Set([...steps].map(s => near(base + s, center)))].sort((a, b) => a - b);
+  const fifth = [...steps].includes(7) ? 7 : 12;
+  return { root: base, tones, fifth };
+}
+
+/**
+ * Composes bar `bar` (0, 1, 2, ... forever) of the background tune. Deterministic: the same music, bar and mood give
+ * the same notes. A motif is seeded per pair of phrases, so the tune develops instead of looping one bar. intensity
+ * (0-1) brings layers in at their `from` threshold; tense swaps the scale for music.tense. Every pitched layer plays
+ * tones of the bar's chord: the pad holds it, the bass walks root and fifth, and the arpeggio and lead pick its tones
+ * an octave up. Returns events { layer, voice, t (beats into the bar), dur (beats), midi, vol }.
+ */
+function composeBar(music, bar, { intensity = 0.3, tense = false } = {}) {
+  if (!music) return [];
+  const scale = tense ? music.tense : music.scale, key = music.key, prog = music.progression, L = music.layers;
+  const root = prog[((bar % prog.length) + prog.length) % prog.length], phrase = Math.floor(bar / prog.length);
+  const motif = random(`${music.seed}:motif:${Math.floor(phrase / 2)}`), groove = random(`${music.seed}:bar:${bar}`);
+  const on = name => L[name] && intensity + 1e-9 >= L[name].from;
+  const out = [];
+  const add = (layer, t, dur, midi, vol) => out.push({ layer, voice: LAYER_VOICE[layer], t, dur, midi, vol: vol * L[layer].vol });
+  const chord = chordOf(key, scale, root, key + 5), bass = near(chord.root, key - 9);
+  // The bass fifth stays below the pad: above the bass register it drops an octave.
+  const fifth = bass + chord.fifth > key - 3 ? bass + chord.fifth - 12 : bass + chord.fifth;
+  const high = [...chord.tones, chord.tones[0] + 12].map(m => m + 12);
+  if (on("pad")) for (const m of chord.tones) add("pad", 0, 4, m, 1 / 3);
+  if (on("bass")) {
+    add("bass", 0, 1.5, bass, 1);
+    add("bass", 2, 1, bar % 2 ? fifth : bass, 0.8);
+    if (intensity > 0.55) add("bass", 3.5, 0.5, fifth, 0.7);
+  }
+  if (on("arp")) {
+    // An eighth-note figure over chord tones; denser with intensity. The motif's shape repeats, transposed to the chord.
+    const shape = Array.from({ length: 8 }, () => [0, 1, 2, 3, 1, 2][Math.floor(motif() * 6)]);
+    const rests = Array.from({ length: 8 }, () => groove());
+    for (let i = 0; i < 8; i++) if (i === 0 || rests[i] < 0.35 + intensity * 0.6) add("arp", i / 2, 0.45, high[Math.min(shape[i], high.length - 1)], i % 2 ? 0.7 : 1);
+  }
+  if (on("lead") && phrase % 2 === 1) {
+    // A short line that steps through the chord's tones from a seeded start, then continues or turns back.
+    const start = Math.floor(motif() * high.length), dir = start < high.length / 2 ? 1 : -1, back = motif() < 0.4;
+    motif();
+    [start, start + dir, back ? start : start + 2 * dir].forEach((i, n) => add("lead", n * 1.5, 1.2, high[clamp(i, 0, high.length - 1)], 1));
+  }
+  if (on("kick")) for (let b = 0; b < 4; b += intensity > 0.6 ? 1 : 2) add("kick", b, 0.25, near(key, 33), 1);
+  if (on("hat")) for (let i = 0; i < 8; i++) if (i % 2 || intensity > 0.85) add("hat", i / 2, 0.1, 0, i % 2 ? 1 : 0.5);
+  if (on("snare")) for (const b of [1, 3]) add("snare", b, 0.2, 50, 1);
+  return out;
+}
+
+/** Event field `when` match: every listed field equals one of its values. */
+const matches = (when, detail) => !when || Object.entries(when).every(([k, list]) => list.some(v => (typeof v === "boolean" ? !!detail?.[k] === v : detail?.[k] === v)));
+
+/**
+ * The notes a cue plays for an event, or null when no cue matches. For a list of cues the first whose `when` matches
+ * wins. `rise` names a numeric field (economy:value's value): bigger values play higher, up to an octave. Returns
+ * { cue, events: [{ voice, t (seconds), dur (seconds), midi, vol }] }.
+ */
+function cueEvents(spec, type, detail = {}, { tense = false } = {}) {
+  const list = spec?.cues[type] || spec?.cues["*"];
+  const cue = list?.find(c => matches(c.when, detail));
+  if (!cue) return null;
+  const key = spec.music?.key ?? DEFAULT_SOUND.music.key, scale = spec.music ? (tense ? spec.music.tense : spec.music.scale) : DEFAULT_SOUND.music.scale;
+  const lift = cue.rise ? clamp(Math.round(Math.log2(1 + Math.max(0, Number(detail?.[cue.rise]) || 0))), 0, 7) : 0;
+  const events = cue.notes.map((d, i) => ({ voice: cue.voice, t: i * cue.every, dur: cue.dur, midi: pitch(key, scale, d + lift, cue.octave), vol: cue.vol }));
+  return { cue, events };
+}
+
+/** Background mood from a model summary and economy snapshot: busy cities are more intense, failing ones tense. */
+function moodOf(summary, economy) {
+  const busy = (summary?.activeAgents || 0) + (summary?.running || 0) + (summary?.queued || 0) * 0.5 + (summary?.people || 0) * 0.05;
+  return { intensity: clamp(0.15 + busy * 0.12, 0, 1), tense: !!economy?.broken || (summary?.failing || 0) > 0 };
+}
+
+// --- WebAudio voices: oscillators, filters and noise only. ---
+function voice(ctx, out, noise, { voice: kind, midi, dur, vol }, at) {
+  const g = ctx.createGain(), f = hz(midi), end = at + dur;
+  g.gain.setValueAtTime(0.0001, at);
+  g.connect(out);
+  const osc = (type, freq, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, at); if (detune) o.detune.setValueAtTime(detune, at); o.start(at); return o; };
+  const filter = (type, freq, q = 1) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(freq, at); b.Q.setValueAtTime(q, at); b.connect(g); return b; };
+  const fade = (attack, release) => { g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), at + attack); g.gain.exponentialRampToValueAtTime(0.0001, end + release); return end + release + 0.05; };
+  const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.start(at); return s; };
+  const nodes = [];
+  let stop;
+  if (kind === "pad") {
+    // A steady chord: linear fades of equal length crossfade one bar's chord into the next, with no swell between.
+    const lp = filter("lowpass", 900, 0.5), fadeTime = Math.min(0.6, dur / 4), level = Math.max(vol / 2, 0.0002);
+    for (const d of [-4, 4]) { const o = osc("sawtooth", f, d); o.connect(lp); nodes.push(o); }
+    g.gain.linearRampToValueAtTime(level, at + fadeTime); g.gain.setValueAtTime(level, end); g.gain.linearRampToValueAtTime(0.0001, end + fadeTime);
+    stop = end + fadeTime + 0.05;
+  } else if (kind === "bass") {
+    const lp = filter("lowpass", 320, 0.7), o = osc("sawtooth", f); o.connect(lp); nodes.push(o); stop = fade(0.02, 0.15);
+  } else if (kind === "pluck") {
+    const lp = filter("lowpass", 2600, 1), o = osc("triangle", f); o.connect(lp); nodes.push(o);
+    g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.15); stop = end + 0.2;
+  } else if (kind === "bell") {
+    // Inharmonic partials give a struck-metal ring; kept soft so they color the note without clashing with the chord.
+    for (const [m, a] of [[1, 1], [2.76, 0.22], [5.4, 0.07]]) { const pg = ctx.createGain(); pg.gain.setValueAtTime(a, at); pg.connect(g); const o = osc("sine", f * m); o.connect(pg); nodes.push(o); }
+    g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.6); stop = end + 0.65;
+  } else if (kind === "blip") {
+    const o = osc("square", f); o.connect(g); nodes.push(o); stop = fade(0.003, 0.03);
+  } else if (kind === "kick") {
+    // A pitch drop that lands on the note (kept in the kick's range), so the drums sit on the key.
+    const low = clamp(f, 40, 70), o = osc("sine", low * 3); o.frequency.exponentialRampToValueAtTime(low, at + 0.12); o.connect(g); nodes.push(o); stop = fade(0.003, 0.18);
+  } else if (kind === "hat") {
+    const s = hiss(); s.connect(filter("highpass", 7000, 0.7)); nodes.push(s); stop = fade(0.002, 0.03);
+  } else if (kind === "snare") {
+    const s = hiss(); s.connect(filter("bandpass", 1800, 0.8)); nodes.push(s);
+    const o = osc("triangle", 190); o.connect(g); nodes.push(o); stop = fade(0.002, 0.12);
+  } else {
+    // whoosh: a noise sweep for camera moves.
+    const s = hiss(), bp = filter("bandpass", 300, 1.2); bp.frequency.exponentialRampToValueAtTime(2400, at + dur * 0.6); bp.frequency.exponentialRampToValueAtTime(600, end); s.connect(bp); nodes.push(s);
+    stop = fade(dur * 0.4, 0.1);
+  }
+  for (const n of nodes) n.stop(stop);
+}
+
+/**
+ * A player for a sound spec. options: { audio() => AudioContext (default window.AudioContext), storage (default
+ * localStorage), timer (default window: setInterval/clearInterval/setTimeout), muted (default: the stored preference,
+ * else true) }. Nothing touches WebAudio until it is unmuted, which should happen from a user gesture.
+ * Returns { attach(world), ui(kind, detail), cue(type, detail), active(on), hold(on), mute(on), toggle(), setMood(next),
+ * destroy(), muted, playing, mood, spec }.
+ */
+function createSound(spec, options = {}) {
+  spec = spec && Object.isFrozen(spec) && spec.cues ? spec : defineSound(spec ?? true);
+  const win = typeof window === "undefined" ? globalThis : window;
+  const timer = options.timer || win;
+  const storage = options.storage === undefined ? (() => { try { return win.localStorage || null; } catch { return null; } })() : options.storage;
+  const stored = (() => { try { return storage?.getItem(STORAGE_KEY); } catch { return null; } })();
+  let muted = options.muted ?? (stored ? stored !== "on" : true);
+  let ctx = null, master = null, musicBus = null, cueBus = null, noise = null, tick = null, bar = 0, nextBar = 0, live = true, on = false, held = false, unsubscribe = null;
+  let mood = { intensity: 0.3, tense: false }, world = null;
+  const last = new Map();
+
+  function audio() {
+    if (ctx) return ctx;
+    const AC = options.audio ? null : win.AudioContext || win.webkitAudioContext;
+    ctx = options.audio ? options.audio() : AC ? new AC() : null;
+    if (!ctx) return null;
+    master = ctx.createGain(); master.gain.setValueAtTime(spec?.volume ?? 0, ctx.currentTime); master.connect(ctx.destination);
+    cueBus = ctx.createGain(); cueBus.connect(master);
+    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
+    const data = noise.getChannelData(0), rnd = random(1);
+    for (let i = 0; i < data.length; i++) data[i] = rnd() * 2 - 1;
+    return ctx;
+  }
+  const playing = () => live && on && !held && !muted && !!spec?.music;
+  function refreshMood() { if (world?.model) mood = moodOf(summarize(world.model), world.economy?.()); }
+  function schedule() {
+    if (!ctx || !musicBus) return;
+    const beat = 60 / spec.music.tempo;
+    while (nextBar < ctx.currentTime + 0.3) {
+      if (nextBar < ctx.currentTime) nextBar = ctx.currentTime + 0.05;
+      for (const e of composeBar(spec.music, bar, mood)) voice(ctx, musicBus, noise, { ...e, dur: e.dur * beat }, nextBar + e.t * beat);
+      bar++; nextBar += 4 * beat;
+    }
+  }
+  function startMusic() {
+    if (tick || !playing() || !audio()) return;
+    ctx.resume?.();
+    musicBus = ctx.createGain(); musicBus.gain.setValueAtTime(1, ctx.currentTime); musicBus.connect(master);
+    nextBar = ctx.currentTime + 0.1;
+    refreshMood(); schedule();
+    tick = timer.setInterval(() => { refreshMood(); schedule(); }, 25);
+  }
+  function stopMusic() {
+    if (tick) { timer.clearInterval(tick); tick = null; }
+    if (!musicBus) return;
+    const bus = musicBus, t = ctx.currentTime;
+    musicBus = null;
+    bus.gain.cancelScheduledValues?.(t); bus.gain.setValueAtTime(bus.gain.value || 1, t); bus.gain.linearRampToValueAtTime(0, t + 0.15);
+    timer.setTimeout(() => bus.disconnect(), 250);
+  }
+  // entity events carry ids; cues match on the entity's current state (a pull that just merged, a run that failed).
+  const withState = e => {
+    if (!e.type?.startsWith("entity:") || e.type === "entity:removed" || (e.changed && !e.changed.includes("state"))) return e;
+    const ent = world?.model?.byId?.get(e.id);
+    return ent ? { ...e, state: ent.state } : e;
+  };
+  const sync = () => (playing() ? startMusic() : stopMusic());
+
+  function cue(type, detail = {}) {
+    if (!live || !on || muted || !spec) return false;
+    const hit = cueEvents(spec, type, detail, mood);
+    if (!hit || !audio()) return false;
+    if (ctx.state === "suspended") ctx.resume?.();
+    const now = ctx.currentTime, prev = last.get(type);
+    if (hit.cue.gap && prev != null && now - prev < hit.cue.gap) return false;
+    last.set(type, now);
+    let dest = cueBus;
+    const p = hit.cue.pan && options.pan ? clamp(Number(options.pan(detail)) || 0, -1, 1) : 0;
+    if (p && ctx.createStereoPanner) { dest = ctx.createStereoPanner(); dest.pan.setValueAtTime(p, now); dest.connect(cueBus); }
+    for (const e of hit.events) voice(ctx, dest, noise, e, now + 0.01 + e.t);
+    return true;
+  }
+
+  const api = {
+    get spec() { return spec; },
+    get muted() { return muted; },
+    get playing() { return !!tick; },
+    get mood() { return { ...mood }; },
+    /** Plays the cues of a world's (or client's) events and follows its mood; returns this player. */
+    attach(next) {
+      unsubscribe?.(); unsubscribe = null; world = next || null;
+      if (world?.on) unsubscribe = world.on("*", e => cue(e.type, withState(e)));
+      refreshMood();
+      return api;
+    },
+    cue,
+    ui: (kind, detail) => cue(`ui:${kind}`, detail),
+    /** Whether the host is showing the city: music only plays while active and unmuted. */
+    active(next = true) { on = !!next; sync(); return api; },
+    /** Holds the music (a paused simulation) while cues for interactions still play. */
+    hold(next = true) { held = !!next; sync(); return api; },
+    mute(next = true) {
+      muted = !!next;
+      try { storage?.setItem(STORAGE_KEY, muted ? "off" : "on"); } catch { /* storage may be blocked */ }
+      sync();
+      if (!muted) cue("ui:sound");
+      return api;
+    },
+    toggle() { return api.mute(!muted); },
+    /** Overrides the mood ({ intensity, tense }) until the next world update. */
+    setMood(next) { mood = { ...mood, ...next }; return api; },
+    destroy() {
+      live = false; stopMusic(); unsubscribe?.(); unsubscribe = null;
+      ctx?.close?.(); ctx = null;
+    },
+  };
+  return api;
+}
+
+module.exports = { SCALES, VOICES, LAYERS, DEFAULT_SOUND, STORAGE_KEY, defineSound, composeBar, cueEvents, moodOf, pitch, createSound };
+};
+
+defs["./source.js"] = function (module, exports, require) {
+// Round-trip editing of real workflow files for the crafting tables in for real mode (see city.md, Editing real
+// workflows). parseSource() reads a gh-aw workflow (.md: YAML frontmatter and a markdown body) or a GitHub Actions
+// workflow (.yml) into the blocks a crafting table shows, and remembers every part blocks cannot encode: other
+// top-level keys, extra triggers, tool and output settings, domains, write scopes, shorthands such as read-all.
+// renderSource() writes the edited blocks back into the original text. Only the top-level sections whose blocks
+// changed are rewritten; inside them every entry that is not a block, and every block that stays, keeps its original
+// lines (comments, quoting and nested settings included). Everything else stays byte for byte. This is a small
+// line-based reader for the YAML that workflow files use, not a general YAML parser: anything it does not understand
+// is kept as written, and a section it cannot read at all is locked so its blocks cannot be changed.
+"use strict";
+
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
+const { ACTION_TRIGGERS, ACTION_PERMISSIONS, ACTION_TRIGGER_YAML, DEFAULT_CRON, DEFAULT_ACTIONS } = require("./actions.js");
+const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT } = require("./workflow.js");
+
+const MAX_SOURCE = 64 * 1024;
+const KINDS = ["agent", "run"];
+const KEY = /^(\s*)("([^"]*)"|'([^']*)'|[A-Za-z0-9_$][\w$./-]*)[ \t]*:(?=[ \t]|$)(.*)$/;
+const ITEM = /^(\s*)-(?:[ \t]+(.*)|[ \t]*)$/;
+const indentOf = line => /^ */.exec(line)[0].length;
+const blank = line => /^\s*(#.*)?$/.test(line);
+const keyOf = m => m[3] ?? m[4] ?? m[2];
+const clip = (s, n = 40) => { const t = String(s).replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t; };
+const error = message => new Error(message);
+
+/** A plain or quoted YAML scalar without its trailing comment; null for block scalars, flows, anchors and tags. */
+function scalar(raw) {
+  const v = String(raw ?? "").trim();
+  if (!v) return "";
+  if (v[0] === "\"") {
+    const m = /^"((?:[^"\\]|\\.)*)"\s*(#.*)?$/.exec(v);
+    if (!m) return null;
+    try { return JSON.parse(`"${m[1]}"`); } catch { return null; }
+  }
+  if (v[0] === "'") { const m = /^'((?:[^']|'')*)'\s*(#.*)?$/.exec(v); return m ? m[1].replace(/''/g, "'") : null; }
+  if (/^[|>[{&*!%@`]/.test(v)) return null;
+  return v.replace(/\s+#.*$/, "");
+}
+/** A one-line flow sequence such as [push, pull_request] as its items; null otherwise. */
+function flow(raw) {
+  const v = String(raw ?? "").trim().replace(/\s+#.*$/, ""), m = /^\[(.*)\]$/.exec(v);
+  if (!m || /[[\]{}]/.test(m[1])) return null;
+  const items = m[1].split(",").map(x => x.trim()).filter(Boolean).map(scalar);
+  return items.includes(null) ? null : items;
+}
+const plain = value => (/^[A-Za-z0-9_][\w./@+-]*$/.test(value) && !/^(true|false|null|yes|no|on|off|~)$/i.test(value) ? value : JSON.stringify(value));
+const same = (a, b) => JSON.stringify(Array.isArray(a) ? [...a].sort() : a ?? null) === JSON.stringify(Array.isArray(b) ? [...b].sort() : b ?? null);
+
+/** Splits YAML lines into top-level sections: [{ key, lines }], the first one (key null) holding leading comments. */
+function split(lines) {
+  const out = [{ key: null, lines: [] }];
+  for (const line of lines) {
+    const m = !/^\s/.test(line) && KEY.exec(line);
+    if (m) out.push({ key: keyOf(m), lines: [line] });
+    else out[out.length - 1].lines.push(line);
+  }
+  return out;
+}
+/**
+ * A section's structure: its header (the key text and the inline value after the colon), then its entries at the
+ * smallest indent, each with all its lines. Lines before the first entry are its lead; trailing blank and comment
+ * lines its trail. bad: an entry line that is neither a key nor a list item.
+ */
+function shape(sec) {
+  const m = KEY.exec(sec.lines[0]), rest = sec.lines.slice(1);
+  let end = rest.length;
+  while (end > 0 && blank(rest[end - 1])) end--;
+  const body = rest.slice(0, end), content = body.filter(l => !blank(l));
+  const ind = content.length ? Math.min(...content.map(indentOf)) : null;
+  const lead = [], items = [];
+  let bad = false;
+  for (const line of body) {
+    if (!blank(line) && indentOf(line) === ind) {
+      const li = ITEM.exec(line), km = !li && KEY.exec(line);
+      if (li) items.push({ list: true, value: li[2] ?? "", lines: [line] });
+      else if (km) items.push({ key: keyOf(km), value: km[5], lines: [line] });
+      else { bad = true; items.push({ lines: [line] }); }
+    } else if (items.length) items[items.length - 1].lines.push(line);
+    else lead.push(line);
+  }
+  const inline = m[5].trim().replace(/^#.*$/, "");
+  return { name: m[2], head: sec.lines[0], inline, ind: ind == null ? null : " ".repeat(ind), lead, items, trail: rest.slice(end), bad };
+}
+// An entry is one line when it has no nested lines other than blanks and comments.
+const single = item => item.lines.slice(1).every(blank);
+// Template lines nest by two spaces; they follow the file's own indent.
+const nest = (lines, ind) => lines.map(l => { const m = /^( *)(.*)$/.exec(l); return ind + ind.repeat(m[1].length / 2) + m[2]; });
+const header = (s, name) => (s && !s.inline ? s.head : `${s?.name ?? name}:`);
+
+// ----- reading -----------------------------------------------------------------------------------------------------
+
+/** Block ids in a map section (each entry that classify() names), the other entries kept, or locked when unreadable. */
+function mapIds(sec, label, classify) {
+  if (!sec) return { value: [], kept: [] };
+  const s = shape(sec);
+  if (s.inline && s.inline !== "{}") return { value: [], kept: [], locked: `${label}: ${clip(s.inline)}` };
+  if (s.bad || s.items.some(i => i.list)) return { value: [], kept: [], locked: `${label}: is not a map` };
+  const value = [], kept = [];
+  for (const it of s.items) {
+    const id = classify(it);
+    if (id != null && !value.includes(id)) value.push(id); else kept.push(`${label}: ${it.key}`);
+  }
+  return { value, kept };
+}
+/** The scalars of a list section or entry, from a flow sequence or block items; null when it is something else. */
+function listOf(inline, items) {
+  if (inline) return flow(inline);
+  const out = [];
+  for (const it of items) {
+    if (!it.list || !single(it)) return null;
+    const v = scalar(it.value);
+    if (v == null || v === "") return null;
+    out.push(v);
+  }
+  return out;
+}
+// The nested list of one map entry (such as network: allowed:): its flow value, or its block items.
+function entryList(item) {
+  const inline = String(item.value || "").trim().replace(/^#.*$/, "");
+  if (inline) return flow(inline);
+  return listOf("", shape({ lines: [`${item.key}:`, ...item.lines.slice(1)] }).items);
+}
+
+function readAgentOn(sec) {
+  const base = { on: { value: "workflow_dispatch" }, reaction: { value: null }, stopAfter: { value: null }, kept: [] };
+  if (!sec) return base;
+  const s = shape(sec);
+  let items;
+  if (s.items.length) {
+    if (s.bad || s.items.some(i => i.list)) return { ...base, on: { value: "workflow_dispatch", locked: "on: is not a map" } };
+    items = s.items;
+  } else {
+    const names = s.inline ? flow(s.inline) ?? [scalar(s.inline)] : [];
+    if (names.includes(null)) return { ...base, on: { value: "workflow_dispatch", locked: `on: ${clip(s.inline)}` } };
+    items = names.map(key => ({ key, value: "", lines: [] }));
+  }
+  const out = { ...base, kept: [] };
+  let primary = null;
+  for (const it of items) {
+    if (Object.hasOwn(TRIGGERS, it.key) && primary == null) { primary = it.key; continue; }
+    const v = single(it) ? scalar(it.value) : null;
+    if (it.key === "reaction" && out.reaction.value == null && !out.reaction.locked) out.reaction = v != null && Object.hasOwn(REACTIONS, v) ? { value: v } : { value: null, locked: `on: reaction: ${clip(it.value)}` };
+    else if (it.key === "stop-after" && !out.stopAfter.value && !out.stopAfter.locked) out.stopAfter = v != null && STOP_AFTER.test(v) ? { value: v } : { value: null, locked: `on: stop-after: ${clip(it.value)}` };
+    else out.kept.push(`on: ${it.key}`);
+  }
+  out.on = primary ? { value: primary } : { value: "workflow_dispatch", locked: "on: has no trigger the table knows" };
+  if (out.reaction.locked) out.kept.push(out.reaction.locked);
+  if (out.stopAfter.locked) out.kept.push(out.stopAfter.locked);
+  return out;
+}
+function readEngine(sec) {
+  if (!sec) return { value: null, kept: [] };
+  const s = shape(sec);
+  if (!s.items.length) {
+    const v = scalar(s.inline);
+    return ENGINES.includes(v) ? { value: v, kept: [] } : { value: null, kept: [], locked: `engine: ${clip(s.inline)}` };
+  }
+  const id = s.items.find(i => i.key === "id"), v = id && single(id) ? scalar(id.value) : null;
+  if (s.bad || !ENGINES.includes(v)) return { value: null, kept: [], locked: "engine: has no engine id the table knows" };
+  return { value: v, kept: s.items.filter(i => i !== id).map(i => `engine: ${i.key}`) };
+}
+function readNetwork(sec) {
+  if (!sec) return { value: [], kept: [] };
+  const s = shape(sec);
+  if (!s.items.length) {
+    const v = scalar(s.inline);
+    if (s.inline === "{}") return { value: [], kept: [] };
+    return v && Object.hasOwn(NETWORK, v) ? { value: [v], kept: [] } : { value: [], kept: [], locked: `network: ${clip(s.inline)}` };
+  }
+  if (s.bad || s.items.some(i => i.list)) return { value: [], kept: [], locked: "network: is not a map" };
+  const value = [], kept = [];
+  for (const it of s.items) {
+    if (it.key !== "allowed") { kept.push(`network: ${it.key}`); continue; }
+    const list = entryList(it);
+    if (!list) return { value: [], kept: [], locked: "network: allowed: is not a list" };
+    for (const x of list) if (Object.hasOwn(NETWORK, x) && !value.includes(x)) value.push(x); else kept.push(`network: allowed: ${x}`);
+  }
+  return { value, kept };
+}
+function readScalar(sec, label, check) {
+  if (!sec) return { value: null, kept: [] };
+  const s = shape(sec), v = s.items.length ? null : scalar(s.inline), value = v == null ? undefined : check(v);
+  return value === undefined ? { value: null, kept: [], locked: `${label}: ${clip(s.inline || "is not a value")}` } : { value, kept: [] };
+}
+function readImports(sec) {
+  if (!sec) return { value: [], kept: [] };
+  const s = shape(sec), list = listOf(s.inline, s.items);
+  return list && list.every(p => IMPORT.test(p)) ? { value: list, kept: [] } : { value: [], kept: [], locked: "imports: is not a list of workflow paths" };
+}
+function readActionsOn(sec) {
+  if (!sec) return { value: [], kept: [], locked: "on: is missing" };
+  const s = shape(sec);
+  let keys;
+  if (s.items.length) {
+    if (s.bad || s.items.some(i => i.list)) return { value: [], kept: [], locked: "on: is not a map" };
+    keys = s.items.map(i => i.key);
+  } else {
+    keys = flow(s.inline) ?? [scalar(s.inline)];
+    if (keys.includes(null) || keys.includes("")) return { value: [], kept: [], locked: `on: ${clip(s.inline)}` };
+  }
+  const value = [], kept = [];
+  for (const k of keys) if (Object.hasOwn(ACTION_TRIGGERS, k) && !value.includes(k)) value.push(k); else kept.push(`on: ${k}`);
+  return { value, kept };
+}
+
+// Which entries of each section are blocks.
+const CLASSIFY = {
+  tools: it => (Object.hasOwn(TOOLS, it.key) ? it.key : null),
+  outputs: it => (Object.hasOwn(OUTPUTS, it.key) ? it.key : null),
+  agentPerm: it => (Object.hasOwn(PERMISSIONS, it.key) && single(it) && scalar(it.value) === "read" ? it.key : null),
+  actionsPerm: it => { const id = `${it.key}:${single(it) ? scalar(it.value) : ""}`; return Object.hasOwn(ACTION_PERMISSIONS, id) ? id : null; },
+};
+// The top-level sections each table reads, and the spec fields each one holds.
+const OWNED = {
+  agent: { on: ["on", "reaction", "stopAfter"], engine: ["engine"], network: ["network"], permissions: ["permissions"], tools: ["tools"], "safe-outputs": ["outputs"],
+    "timeout-minutes": ["timeoutMinutes"], timeout_minutes: ["timeoutMinutes"], imports: ["imports"] },
+  run: { on: ["on"], permissions: ["permissions"] },
+};
+
+/**
+ * Reads a workflow file. kind is "agent" (a gh-aw .md workflow) or "run" (a GitHub Actions .yml workflow). Returns
+ * { kind, text, spec, kept, locked, doc }: spec has the blocks and values a crafting table edits (the agent table's
+ * workflow spec, with the whole markdown body as its prompt, or the Actions table's on and permissions), kept lists
+ * what stays as written (such as "jobs:" or "tools: serena") and locked maps each spec field that cannot be changed to
+ * the reason.
+ */
+function parseSource(text, kind) {
+  if (!KINDS.includes(kind)) throw error(`kind must be ${KINDS.join(" or ")}`);
+  if (typeof text !== "string") throw error("the file must be text");
+  if (text.length > MAX_SOURCE) throw error(`the file is larger than ${MAX_SOURCE / 1024} KB`);
+  const lines = text.split(/\r?\n/), eol = /\r\n/.test(text) ? "\r\n" : "\n";
+  let fm = lines, body = null, open = null, close = null;
+  if (kind === "agent") {
+    const end = lines[0].trim() === "---" ? lines.findIndex((l, i) => i > 0 && l.trim() === "---") : -1;
+    if (end > 0) { open = lines[0]; close = lines[end]; fm = lines.slice(1, end); body = lines.slice(end + 1).join("\n"); }
+    else { fm = []; body = lines.join("\n"); }
+  }
+  const secs = split(fm), find = key => secs.find(s => s.key === key);
+  const fields = {}, kept = [];
+  const take = (name, r) => { fields[name] = r; kept.push(...(r.kept || [])); if (r.locked) kept.push(r.locked); };
+  if (kind === "agent") {
+    const on = readAgentOn(find("on"));
+    fields.on = on.on; fields.reaction = on.reaction; fields.stopAfter = on.stopAfter;
+    kept.push(...on.kept);
+    if (on.on.locked) kept.push(on.on.locked);
+    take("engine", readEngine(find("engine")));
+    take("network", readNetwork(find("network")));
+    take("permissions", mapIds(find("permissions"), "permissions", CLASSIFY.agentPerm));
+    take("tools", mapIds(find("tools"), "tools", CLASSIFY.tools));
+    take("outputs", mapIds(find("safe-outputs"), "safe-outputs", CLASSIFY.outputs));
+    const timeoutKey = find("timeout-minutes") ? "timeout-minutes" : "timeout_minutes";
+    take("timeoutMinutes", readScalar(find(timeoutKey), timeoutKey, v => (/^\d+$/.test(v) && +v >= 1 && +v <= 360 ? +v : undefined)));
+    take("imports", readImports(find("imports")));
+    fields.maxAic = { value: null, locked: "max-ai-credits is a simulation budget" };
+    fields.maxDailyAic = { value: null, locked: "max-daily-ai-credits is a simulation budget" };
+    fields.prompt = { value: body };
+  } else {
+    take("on", readActionsOn(find("on")));
+    take("permissions", mapIds(find("permissions"), "permissions", CLASSIFY.actionsPerm));
+  }
+  kept.unshift(...secs.filter(s => s.key != null && !OWNED[kind][s.key]).map(s => `${s.key}:`));
+  const spec = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.value]));
+  const locked = Object.fromEntries(Object.entries(fields).filter(([, f]) => f.locked).map(([k, f]) => [k, f.locked]));
+  const keptTriggers = kind === "run" ? kept.filter(k => k.startsWith("on: ")).length : 0;
+  return { kind, text, spec: kind === "run" ? { ...DEFAULT_ACTIONS, jobs: [], ...spec } : spec, kept: [...new Set(kept)], locked,
+    doc: { secs, body, open, close, eol, keptTriggers, timeoutKey: secs.some(s => s.key === "timeout_minutes") && !secs.some(s => s.key === "timeout-minutes") ? "timeout_minutes" : "timeout-minutes" } };
+}
+
+// ----- validating and writing --------------------------------------------------------------------------------------
+
+/** Validates an edited spec against the parsed file and returns it normalized; throws when a locked field changed. */
+function checkSource(parsed, spec) {
+  const base = parsed.spec;
+  for (const [field, reason] of Object.entries(parsed.locked)) {
+    if (!same(spec[field], base[field])) throw error(`${reason}: kept as written, so this table cannot change it. Edit the file on GitHub instead`);
+  }
+  if (parsed.kind === "agent") {
+    if (typeof spec.prompt !== "string") throw error("the prompt must be text");
+    if (spec.prompt.length > MAX_SOURCE) throw error(`the prompt is larger than ${MAX_SOURCE / 1024} KB`);
+    const wf = defineWorkflow({ ...spec, prompt: "", maxAic: null, maxDailyAic: null, stopAfter: spec.stopAfter ?? "" });
+    return { ...wf, stopAfter: wf.stopAfter || null, prompt: spec.prompt.replace(/\r\n?/g, "\n"), maxAic: base.maxAic, maxDailyAic: base.maxDailyAic };
+  }
+  const list = (value, catalog, where) => {
+    if (!Array.isArray(value)) throw error(`${where} must be a list`);
+    for (const id of value) if (!Object.hasOwn(catalog, id)) throw error(`${where} has ${JSON.stringify(id)}; expected one of ${Object.keys(catalog).join(", ")}`);
+    return [...new Set(value)];
+  };
+  const on = list(spec.on, ACTION_TRIGGERS, "on");
+  if (!on.length && !parsed.doc.keptTriggers) throw error("on needs at least one trigger");
+  const perms = list(spec.permissions, ACTION_PERMISSIONS, "permissions");
+  // A write scope includes its read, as GitHub reads it.
+  const permissions = perms.filter(p => !(p.endsWith(":read") && perms.includes(p.replace(/:read$/, ":write"))));
+  return { ...base, on, permissions };
+}
+
+/** Rewrites one map section's block entries: blocks that stay and other entries keep their lines, new blocks follow. */
+function writeMap(sec, ids, classify, make) {
+  const s = sec ? shape(sec) : null, ind = s?.ind || "  ", out = [], seen = new Set();
+  let others = 0;
+  for (const it of s?.items || []) {
+    const id = classify(it);
+    if (id != null && !seen.has(id)) { seen.add(id); if (ids.includes(id)) out.push(...it.lines); continue; }
+    out.push(...it.lines); others++;
+  }
+  for (const id of ids) if (!seen.has(id)) out.push(...nest(make(id), ind));
+  return { s, out, empty: !out.length, others };
+}
+const assemble = (s, name, out) => [header(s, name), ...(s?.lead || []), ...out, ...(s?.trail || [])];
+
+function writeAgentOn(sec, next, base, ctx) {
+  const s = sec ? shape(sec) : null, ind = s?.ind || "  ";
+  const fill = t => nest(TRIGGER_YAML[t].map(l => l.replace("{branch}", ctx.branch || "main").replace("{command}", command(ctx.name || "agent"))), ind);
+  let items = s?.items.length ? s.items.map(i => ({ key: i.key, lines: i.lines }))
+    : (s?.inline ? flow(s.inline) ?? [scalar(s.inline)] : []).map(key => ({ key, lines: [`${ind}${key}:`] }));
+  if (next.on !== base.on || !s) {
+    const primary = items.findIndex(i => Object.hasOwn(TRIGGERS, i.key)), other = items.findIndex((i, j) => j !== primary && i.key === next.on);
+    if (other >= 0) items = items.filter((_, j) => j !== primary);
+    else if (primary >= 0) items[primary] = { key: next.on, lines: fill(next.on) };
+    else items.unshift({ key: next.on, lines: fill(next.on) });
+  }
+  for (const [field, key] of [["reaction", "reaction"], ["stopAfter", "stop-after"]]) {
+    if (next[field] === base[field]) continue;
+    const at = items.findIndex(i => i.key === key), line = { key, lines: [`${ind}${key}: ${JSON.stringify(next[field])}`] };
+    if (!next[field]) { if (at >= 0) items.splice(at, 1); } else if (at >= 0) items[at] = line; else items.push(line);
+  }
+  return assemble(s, "on", items.flatMap(i => i.lines));
+}
+function writeEngine(sec, value) {
+  if (value == null) return null;
+  const s = sec ? shape(sec) : null;
+  if (!s?.items.length) return [`${s?.name ?? "engine"}: ${value}`, ...(s?.trail || [])];
+  return assemble(s, "engine", s.items.flatMap(i => (i.key === "id" ? [`${s.ind}id: ${value}`] : i.lines)));
+}
+function writeNetwork(sec, ids) {
+  const s = sec ? shape(sec) : null, ind = s?.ind || "  ";
+  const allowedItem = s?.items.find(i => i.key === "allowed");
+  const was = allowedItem ? entryList(allowedItem) : s && !s.items.length && s.inline !== "{}" ? [scalar(s.inline)] : [];
+  const allowed = [...was.filter(x => !Object.hasOwn(NETWORK, x) || ids.includes(x)), ...ids.filter(x => !was.includes(x))];
+  const others = (s?.items || []).filter(i => i.key !== "allowed");
+  if (!allowed.length && !others.length) return [`${s?.name ?? "network"}: {}`, ...(s?.trail || [])];
+  const list = allowed.length ? [`${ind}allowed:`, ...allowed.map(x => `${ind}${ind}- ${plain(x)}`)] : [];
+  const items = allowedItem ? s.items.flatMap(i => (i === allowedItem ? list : i.lines)) : [...list, ...others.flatMap(i => i.lines)];
+  return assemble(s, "network", items);
+}
+// Actions triggers that need settings (a cron, the workflows to follow): adding one turns a one-line on: into a map.
+const CONFIGURED = ["schedule", "workflow_run"];
+
+/** The new lines of one owned top-level section (null to remove it), given the next and the parsed spec. */
+function writeSection(kind, key, sec, next, base, ctx) {
+  if (kind === "run") {
+    if (key === "permissions") { const r = writeMap(sec, next.permissions, CLASSIFY.actionsPerm, id => [id.replace(":", ": ")]); return r.empty ? null : assemble(r.s, "permissions", r.out); }
+    const s = sec ? shape(sec) : null, fill = t => ACTION_TRIGGER_YAML[t].map(l => l.replace("{branch}", ctx.branch || "main").replace("{cron}", DEFAULT_CRON));
+    if (s && !s.items.length) {
+      const was = flow(s.inline) ?? [scalar(s.inline)];
+      const names = [...was.filter(x => !Object.hasOwn(ACTION_TRIGGERS, x) || next.on.includes(x)), ...next.on.filter(x => !was.includes(x))];
+      if (!names.some(n => CONFIGURED.includes(n) && !was.includes(n))) return [`${s.name}: ${names.length === 1 ? plain(names[0]) : `[${names.map(plain).join(", ")}]`}`, ...s.trail];
+      return [`${s.name}:`, ...names.flatMap(n => (was.includes(n) ? [`  ${n}:`] : nest(fill(n), "  "))), ...s.trail];
+    }
+    const r = writeMap(sec, next.on, it => (Object.hasOwn(ACTION_TRIGGERS, it.key) ? it.key : null), fill);
+    return assemble(r.s, "on", r.out);
+  }
+  switch (key) {
+    case "on": return writeAgentOn(sec, next, base, ctx);
+    case "engine": return writeEngine(sec, next.engine);
+    case "network": return writeNetwork(sec, next.network);
+    case "permissions": { const r = writeMap(sec, next.permissions, CLASSIFY.agentPerm, id => [`${id}: read`]); return r.empty ? null : assemble(r.s, "permissions", r.out); }
+    case "tools": { const r = writeMap(sec, next.tools, CLASSIFY.tools, id => [`${id}:`]); return r.empty ? null : assemble(r.s, "tools", r.out); }
+    case "safe-outputs": { const r = writeMap(sec, next.outputs, CLASSIFY.outputs, id => [`${id}:`]); return r.empty ? null : assemble(r.s, "safe-outputs", r.out); }
+    case "timeout-minutes": case "timeout_minutes": {
+      const s = sec ? shape(sec) : null;
+      return next.timeoutMinutes == null ? null : [`${s?.name ?? key}: ${next.timeoutMinutes}`, ...(s?.trail || [])];
+    }
+    case "imports": {
+      const s = sec ? shape(sec) : null, ind = s?.ind ?? "  ";
+      return next.imports.length ? [`${s?.name ?? "imports"}:`, ...next.imports.map(p => `${ind}- ${plain(p)}`), ...(s?.trail || [])] : null;
+    }
+    default: return null;
+  }
+}
+
+/**
+ * Writes an edited spec back into the parsed file and returns the new text: unchanged sections stay byte for byte.
+ * ctx: { branch (the default branch, for new push triggers), name (the workflow's name, for a new slash command) }.
+ */
+function renderSource(parsed, spec, ctx = {}) {
+  const next = checkSource(parsed, spec), base = parsed.spec, { kind, doc } = parsed;
+  const changed = Object.keys(next).filter(k => !same(next[k], base[k]));
+  if (!changed.length) return parsed.text;
+  const secs = doc.secs.map(s => ({ ...s }));
+  // timeout-minutes has two spellings: write the one the file uses.
+  const groups = Object.entries(OWNED[kind]).filter(([key, fields]) => fields.some(f => changed.includes(f)) && !(key.startsWith("timeout") && key !== doc.timeoutKey));
+  for (const [key] of groups) {
+    const at = secs.findIndex(s => s.key === key), lines = writeSection(kind, key, at >= 0 ? secs[at] : null, next, base, ctx);
+    if (at >= 0) { if (lines) secs[at] = { key, lines }; else secs.splice(at, 1); continue; }
+    if (!lines) continue;
+    const jobs = kind === "run" ? secs.findIndex(s => s.key === "jobs") : -1;
+    secs.splice(jobs >= 0 ? jobs : secs.length, 0, { key, lines });
+  }
+  const yaml = secs.flatMap(s => s.lines);
+  if (kind === "run") return yaml.join(doc.eol);
+  const body = (changed.includes("prompt") ? next.prompt : doc.body).replace(/\n/g, doc.eol);
+  if (doc.open == null && yaml.every(blank)) return body;
+  return `${[doc.open ?? "---", ...yaml, doc.close ?? "---"].join(doc.eol)}${doc.eol}${body}`;
+}
+
+module.exports = { parseSource, checkSource, renderSource, MAX_SOURCE };
 };
 
 defs["./util.js"] = function (module, exports, require) {
@@ -1050,13 +6761,20 @@ const { fail, clamp, hash } = require("./util.js");
 const { ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } = require("./catalog.js");
 const { OCTICONS } = require("./octicons.js");
 const { summarize } = require("./model.js");
-const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf } = require("./layout.js");
+const { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } = require("./layout.js");
 const { createWorld } = require("./world.js");
-const { resolveRef } = require("./refs.js");
+const { resolveRef, linkOf } = require("./refs.js");
 const { CSS, DARK, LIGHT, mix, hex } = require("./render/style.js");
 const { STRIDE, buffer, tri, box, flat, pyramid, dot } = require("./render/mesh.js");
-const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight } = require("./render/atlas.js");
+const { VERTEX, FRAGMENT, SPRITE_VERTEX, SPRITE_FRAGMENT, ATLAS_CELL, ATLAS_COLS, ATLAS_SLOTS, ATLAS_ROWS, signOf, signHeight, signShift } = require("./render/atlas.js");
 const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
+const { architectureOf } = require("./architecture.js");
+const { createEditor, AGENT } = require("./editor.js");
+const { createDrafts, liveProfile } = require("./live-table.js");
+const { ACTIONS } = require("./actions-table.js");
+const { createIssueForm } = require("./issue-form.js");
+const { createSound, defineSound } = require("./sound.js");
+const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
 
 const root = globalThis;
 // Resolved while the bundle evaluates, so mascot photos load relative to engine/city.js.
@@ -1067,15 +6785,40 @@ function ui() {
   return root.CracktroDeck;
 }
 
+// In a live city you are Mona: the permit assigns you (@me), Copilot or nobody; Ducky stands for everyone else.
+const LIVE_ASSIGNEES = [["", "Nobody"], ["mona", "You (Mona)"], ["copilot", "Copilot"]];
+// Why Run workflow is off for an Actions run, by runStatus() reason.
+const RUN_BLOCKED = { trigger: "This workflow has no workflow_dispatch trigger, so GitHub cannot run it by hand" };
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
+  // The modifier that opens a link in a new tab here, as the browser names it.
+  const MOD = /mac|iphone|ipad|ipod/i.test(win.navigator?.userAgentData?.platform || win.navigator?.platform || "") ? "\u2318" : "Ctrl";
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
-  const world = createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
+  if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
+  // options.live: a for-real client (see real.js) whose repository state the city follows; writes go to GitHub.
+  const live = options.live ?? null;
+  if (live && (options.world != null || typeof live.act !== "function" || typeof live.on !== "function" || !live.data)) fail("options.live must be a connected for-real client with data (await client.ready) and no options.world");
+  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), { live: !!live, lots: options.lots });
+  if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
+  // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
+  // In a deck with sound it follows the deck's choice instead of remembering its own.
+  const deckSound = () => { const s = deck.deck?.()?.soundState?.(); return s?.available ? s : null; };
+  const linked = deckSound();
+  const sound = options.sound === false || deck.presenter ? null : createSound(defineSound(options.sound ?? true), {
+    audio: options.audio, timer: win, ...(linked ? { muted: !linked.on, storage: null } : {}),
+    // Cues about a building pan towards where it stands on screen.
+    pan: d => { const at = plan.lots.get(d?.id) || plan.lots.get(d?.agent) || plan.lots.get(d?.target); return at ? project(basis(), at.x, 0, at.z).x / Math.max(1, width) * 2 - 1 : 0; },
+  });
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
   const canvas = h("canvas", { class: "ccity-gl", tabIndex: 0, role: "img", "aria-label": `${label}. Drag to pan, wheel to zoom, R to rotate, [ and ] to step through buildings, O to open the selection on GitHub. Use the building list to navigate with a keyboard.` });
+  // The map is a link to the item under the mouse, so Ctrl-, Cmd-, Shift- and middle-clicks, the context menu and the status
+  // bar do what the browser does for any link. It has an href only while the mouse is over an item that leads to GitHub,
+  // and a plain click never follows it: that selects the item instead.
+  const cover = h("a", { class: "ccity-cover", target: "_blank", rel: "noopener noreferrer", draggable: false, tabIndex: -1 }, canvas);
   const labels = h("canvas", { class: "ccity-labels", "aria-hidden": "true" });
   const title = h("div", { class: "ccity-title" });
   const stats = h("div", { class: "ccity-stats", role: "list", "aria-label": "Repository vital signs" });
@@ -1088,9 +6831,146 @@ function view(container, input, options = {}) {
   const tooltip = h("div", { class: "ccity-tip", role: "tooltip", id: `cracktro-city-tip-${++tooltipId}`, hidden: true });
   const list = h("div", { class: "ccity-sr", role: "group", "aria-label": "Buildings" });
   const info = h("div", { class: "ccity-info", role: "status", "aria-live": "polite" });
-  const map = h("div", { class: "ccity-map" }, canvas, labels,
+  const SVG = "http://www.w3.org/2000/svg";
+  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
+  const octicon = (name, color) => {
+    const svg = doc.createElementNS(SVG, "svg");
+    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
+    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
+    return svg;
+  };
+  // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
+  // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
+  // A live city edits the real workflow files when it can write (see live-table.js): the tables change drafts, and
+  // Propose opens a pull request with them. A read-only live city opens both read only: its workflows change on GitHub,
+  // so the tables show the city's view of each workflow and link to the real one.
+  const writing = live?.mode === "write";
+  const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
+  const editing = options.editor !== false && typeof world.setWorkflow === "function";
+  const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
+  const table = profile => createEditor({
+    h, world, octicon, readOnly: !!live && !drafts, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    branch: () => model.branch.label,
+    link: e => itemLink(e),
+    // A draft edit leaves the world as it is, so only the table itself shows it.
+    onChange: e => { sync(); if (drafts) editor?.refresh(); if (e?.kind === "agent") options.onWorkflow?.(e, specOf(e)); else if (e?.kind === "run") options.onActions?.(e, specOf(e)); },
+    // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
+    onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
+    onDispatch: ok => sound?.ui("dispatch", { ok }),
+    onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
+  }, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
+  const agentTable = editing ? table(AGENT) : null;
+  const actionsTable = editing && (drafts || typeof world.setActions === "function") ? table(ACTIONS) : null;
+  const tables = [agentTable, actionsTable].filter(Boolean);
+  // A live table opens once its workflow file arrived from GitHub; a draft with changes opens at once.
+  let loading = null;
+  function loadDraft(id, t) {
+    const e = world.model.byId.get(id);
+    loading = id;
+    announceText(`Reading ${e?.label || id} from GitHub\u2026`);
+    live.source(id).then(file => {
+      if (loading !== id) return;
+      loading = null;
+      drafts.load(id, file, { name: e?.label, branch: model.branch.label });
+      if (world.model.byId.get(id)) t.open(id);
+    }).catch(err => { if (loading === id) loading = null; announceText(`GitHub said no: ${err?.message || err}`); });
+    return true;
+  }
+  // One facade over the crafting tables: at most one is open, and open() picks the table for the entity's kind.
+  const editor = tables.length ? {
+    els: tables.map(t => t.el),
+    get el() { return (tables.find(t => t.id) || tables[0]).el; },
+    get id() { return tables.find(t => t.id)?.id ?? null; },
+    open(id) {
+      id = String(id);
+      const t = tables.find(x => x.kind === world.model.byId.get(id)?.kind);
+      if (!t) return false;
+      for (const other of tables) if (other !== t) other.close();
+      if (drafts && !drafts.dirty(id)) return loadDraft(id, t);
+      return t.open(id);
+    },
+    cancel: () => tables.some(t => t.cancel()),
+    close() { loading = null; for (const t of tables) t.close(); },
+    refresh() { for (const t of tables) t.refresh(); },
+  } : null;
+  // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
+  // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
+  // Clicking an issue's plot reopens the permit to edit it.
+  const filing = options.issues !== false && (live ? writing : typeof world.fileIssue === "function");
+  const editingIssues = filing && (writing || typeof world.editIssue === "function");
+  let hoverLot = null, menuLot = null, menuReturn = null, pickKey = null;
+  const permit = filing ? createIssueForm({
+    h, octicon, world, links: options.links,
+    ...(live ? { assignees: LIVE_ASSIGNEES, labels: () => live.labels || [], submit: submitLive } : {}),
+    onOpen: () => sound?.ui("editor"),
+    onFile: (id, issue) => {
+      sync(); if (issue) select(id, true); sound?.ui("issue", { id });
+      announceText(live ? `Filed ${issue?.ref || id} on GitHub.` : `Filed ${issue.label}: a new zoned plot in the issues district.`);
+      if (issue) options.onIssue?.(issue);
+    },
+    onEdit: (id, issue, changed) => {
+      sync(); sound?.ui("issue", { id });
+      announceText(`Saved ${issue?.ref || issue?.label || id}${live ? " on GitHub" : ""}.`);
+      if (issue) options.onIssueEdit?.(issue, changed);
+    },
+    onClose: () => schedule(),
+  }) : null;
+  // ----- for real: writes change the real repository, so the first one in a tab asks for confirmation -----
+  const liveChip = live ? h("span", { class: "ccity-pill ccity-live" }) : null;
+  const realHead = h("h2", { id: `cracktro-city-real-${tooltipId}` }, "It's for real!");
+  const realText = h("p", {});
+  const realYes = h("button", { type: "button", class: "ccity-real-yes" }, "Do it for real");
+  const realNo = h("button", { type: "button" }, "Cancel");
+  const realBox = h("div", { class: "ccity-real", role: "alertdialog", "aria-modal": "true", "aria-labelledby": realHead.id, "aria-describedby": `${realHead.id}-text`, hidden: true },
+    h("div", { class: "ccity-real-box" }, realHead, Object.assign(realText, { id: `${realHead.id}-text` }), h("div", { class: "ccity-real-actions" }, realNo, realYes)));
+  let realAnswer = null, realReturn = null;
+  function answerReal(ok) {
+    if (realBox.hidden) return;
+    realBox.hidden = true;
+    if (ok) live.confirm();
+    const done = realAnswer; realAnswer = null;
+    if (realReturn?.isConnected) realReturn.focus({ preventScroll: true });
+    realReturn = null; done?.(ok);
+  }
+  /** Resolves whether the player goes ahead with what (such as "merge #12"); asks only before the tab's first write. */
+  function confirmReal(what) {
+    if (!live || live.confirmed) return Promise.resolve(true);
+    answerReal(false);
+    realText.textContent = `This will ${what} in ${live.repo} on GitHub. It is not a simulation: the change is real and everyone watching the repository sees it.`;
+    realReturn = doc.activeElement; realBox.hidden = false;
+    realNo.focus({ preventScroll: true });
+    return new Promise(resolve => { realAnswer = resolve; });
+  }
+  /** Confirms, then sends a write action; resolves the server's result, or null when the player called it off. */
+  async function writeLive(what, action) {
+    // Only a client that can write right now asks; otherwise act() rejects with the reason (read only, or a room runs).
+    if (live.mode === "write" && !(await confirmReal(what))) return null;
+    return live.act(action);
+  }
+  function submitLive(kind, id, issue) {
+    const before = id && model.byId.get(id);
+    const about = issue.about && model.byId.get(issue.about);
+    const action = kind === "file"
+      ? { type: "issue.create", title: issue.title, labels: issue.labels, assignee: issue.assignee || "", body: about ? `About ${about.ref || about.label}${about.url ? `: ${about.url}` : ""}` : "" }
+      : { type: "issue.edit", id, title: issue.title, labels: issue.labels, assignee: issue.assignee || "", state: issue.state };
+    return writeLive(kind === "file" ? `open a new issue, "${short(issue.title.trim(), 60)}",` : `edit ${before?.ref || id}`, action).then(result => {
+      if (!result) return null;
+      if (kind === "file") return { id: result.id };
+      const after = model.byId.get(id);
+      const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
+      return { id, changed: after && before ? [["title", "label"], ["labels", "labels"], ["assignee", "assignee"], ["state", "state"]].filter(([, k]) => !same(before[k], after[k])).map(([n]) => n) : [] };
+    });
+  }
+  const buildHead = h("p", { class: "ccity-build-head" });
+  const buildMenu = h("div", { class: "ccity-build", role: "menu", "aria-label": "Build on this empty lot", hidden: true }, buildHead);
+  // Clicking a vital sign (open issues, PRs, ...) opens a picker of those buildings; choosing one centres the view on it.
+  const pickHead = h("p", { class: "ccity-build-head", id: `cracktro-city-pick-${tooltipId}` });
+  const pickFilter = h("input", { type: "search", class: "ccity-pick-filter", placeholder: "Filter", "aria-label": "Filter the list", autocomplete: "off" });
+  const pickItems = h("div", { class: "ccity-pick-items" });
+  const pickMenu = h("div", { class: "ccity-build ccity-pick", role: "dialog", "aria-labelledby": pickHead.id, hidden: true }, pickHead, pickFilter, pickItems);
+  const map = h("div", { class: "ccity-map" }, cover, labels, buildMenu, pickMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list);
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? editor.els : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -1103,10 +6983,30 @@ function view(container, input, options = {}) {
   const clock = () => (win.performance.now() - start) / 1000;
   let destroyed = false, active = options.active !== false, paused = !!options.paused, frame = 0, simTime = 0, lastTick = 0;
   let selected = null, hovered = null, overlay = null, marker = null, returnFocus = null, tooltipTarget = null;
-  let width = 1, height = 1, ratio = 1, theme = null, born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
+  let width = 1, height = 1, ratio = 1, theme = null, bars = [], born = new Map(), flash = new Map(), routes = [], npcAt = new Map(), districts = [];
   let yawStep = 0;
+  // A short glow over the item the view just centred on, so the eye finds it: { id, at } while it plays.
+  let beacon = null;
+  const BEACON = 1.8;
+  const beaconState = () => {
+    if (!beacon) return null;
+    const p = (clock() - beacon.at) / BEACON, e = model.byId.get(beacon.id);
+    const at = !e || p >= 1 ? null : e.kind === "person" ? npcAt.get(e.id) : plan.lots.get(e.id);
+    if (!at) { beacon = null; return null; }
+    return { id: e.id, x: at.x, z: at.z, p: clamp(p, 0, 1) };
+  };
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
-  let motion = null, tickerIndex = 0, tickerAt = 0;
+  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
+  // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
+  world.on("workflow:output", ({ agent, output, target }) => {
+    const at = world.plan;
+    if (!target || reducedMotion() || !at.lots.has(agent) || !at.lots.has(target)) return;
+    try {
+      const path = route(at, agent, target), length = lengthOf(path);
+      if (length > 0) deliveries.push({ path, length, at: clock(), output });
+      if (deliveries.length > 24) deliveries.shift();
+    } catch { /* lots without a road between them skip the animation */ }
+  });
 
   // ----- theme -----
   const paint = doc.createElement("canvas"); paint.width = paint.height = 1;
@@ -1148,6 +7048,8 @@ function view(container, input, options = {}) {
   const stateColor = (e) => {
     const s = e.kind === "pull" && e.checks && (e.state === "open" || e.state === "draft") ? e.checks : e.state;
     if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
+    if (e.kind === "feature") return { planned: theme.idle, building: theme.run, blocked: theme.warn, shipped: theme.done }[s];
+    if (e.kind === "dependency") return { healthy: theme.ok, outdated: theme.warn, alert: theme.fail }[s];
     return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
   };
   const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
@@ -1271,6 +7173,14 @@ function view(container, input, options = {}) {
     const { minBx, maxBx, minBz, maxBz } = plan.bounds;
     return { x0: PITCH * minBx - 1.5, x1: PITCH * maxBx + 1.5, z0: PITCH * minBz - 1.5, z1: PITCH * maxBz + 1.5 };
   }
+  function insets() {
+    if (overlay) return { top: 0, bottom: 0 };
+    const raw = typeof options.inset === "function" ? options.inset(canvas.getBoundingClientRect()) : options.inset;
+    const px = v => Math.max(0, Number(v) || 0), out = { top: px(raw?.top), bottom: px(raw?.bottom) };
+    // Never let the bands leave less than a third of the view.
+    const spare = Math.max(0, out.top + out.bottom - height * 2 / 3);
+    return spare ? { top: out.top * (1 - spare / (out.top + out.bottom)), bottom: out.bottom * (1 - spare / (out.top + out.bottom)) } : out;
+  }
   function fitCamera(yaw = camera.yaw) {
     // Frame the built-up lots (plus a street of margin), not the parkland around them.
     let e = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
@@ -1279,11 +7189,14 @@ function view(container, input, options = {}) {
     const saved = { ...camera };
     Object.assign(camera, { yaw, x: 0, z: 0, k: 1 });
     const b = basis(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, 2.5]) {
+    const roof = model.entities.reduce((top, item) => Math.max(top, heightOf(item) + 0.9), 2.5);
+    for (const x of [e.x0, e.x1]) for (const z of [e.z0, e.z1]) for (const y of [0, roof]) {
       const p = project(b, x, y, z); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
-    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (height * 0.78) / (y1 - y0 || 1)), 6, 160);
-    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - height * 0.03);
+    // inset: screen bands (CSS px) that the slide's own content covers, such as a title over a backdrop city.
+    const { top, bottom } = insets(), room = Math.max(1, height - top - bottom);
+    const k = clamp(Math.min((width * 0.9) / (x1 - x0 || 1), (room * 0.78) / (y1 - y0 || 1)), 6, 160);
+    camera.k = k; const g = ground(basis(), width / 2 + ((x0 + x1) / 2 - width / 2) * k, height / 2 + ((y0 + y1) / 2 - height / 2) * k - room * 0.03 + height / 2 - (top + room / 2));
     const target = { x: g.x, z: g.z, k, yaw };
     Object.assign(camera, saved);
     return target;
@@ -1292,18 +7205,18 @@ function view(container, input, options = {}) {
     if (reducedMotion() || duration <= 0) { Object.assign(camera, target); motion = null; schedule(); return; }
     motion = { from: { ...camera }, to: { ...camera, ...target }, at: clock(), duration: duration / 1000 }; schedule();
   }
-  function fit() { moveTo(fitCamera(camera.yaw + (motion ? motion.to.yaw - camera.yaw : 0))); }
+  function fit() { sound?.ui("fit"); moveTo(fitCamera(camera.yaw + (motion ? motion.to.yaw - camera.yaw : 0))); }
   function rotate(steps = 1) {
     yawStep = ((yawStep + steps) % 4 + 4) % 4;
     const from = motion?.to || camera, yaw = from.yaw + steps * Math.PI / 2;
     // Rotate about the point at the centre of the screen.
     const b = basis(), c = ground(b, width / 2, height / 2);
-    moveTo({ yaw, x: c.x, z: c.z, k: from.k });
+    moveTo({ yaw, x: c.x, z: c.z, k: from.k }); sound?.ui("rotate", { steps });
     announceText(`Rotated to view ${["south-east", "north-east", "north-west", "south-west"][yawStep]}.`);
   }
   function zoom(factor, sx = width / 2, sy = height / 2) {
     const b = basis(), before = ground(b, sx, sy);
-    camera.k = clamp(camera.k * factor, 6, 220);
+    camera.k = clamp(camera.k * factor, 6, 220); sound?.ui("zoom", { factor });
     const after = ground(basis(), sx, sy);
     camera.x += before.x - after.x; camera.z += before.z - after.z; motion = null; schedule();
   }
@@ -1314,6 +7227,7 @@ function view(container, input, options = {}) {
 
   // ----- scene -----
   const entityHeight = id => heightOf(model.byId.get(id));
+  const lotOf = id => plan.lots.get(id), entityOf = id => model.byId.get(id);
   function rebuildRoutes() {
     routes = model.flows.map((f, i) => {
       const a = model.byId.get(f.from), b = model.byId.get(f.to);
@@ -1351,7 +7265,7 @@ function view(container, input, options = {}) {
     const ground = { water: c(mix(T.info, T.ground, 0.6)), plaza: c(mix(T.road, T.fg, 0.12)) };
     for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) {
       const block = plan.blocks.get(keyOf(bx, bz)), terrain = plan.terrain.get(keyOf(bx, bz));
-      if (block?.kind === "hall") continue;
+      if (block?.kind === "hall") { flat(staticSolid, -1, -1, 1, 1, 0.003, ground.plaza, ALWAYS); continue; }
       if (ground[terrain]) { flat(staticSolid, PITCH * bx - 1, PITCH * bz - 1, PITCH * bx + 1, PITCH * bz + 1, 0.003, ground[terrain], ALWAYS); continue; }
       for (let slot = 0; slot < 4; slot++) {
         if (block?.slots[slot]) continue;
@@ -1367,9 +7281,12 @@ function view(container, input, options = {}) {
     }
     const still = reducedMotion();
     for (const entity of model.entities) {
+      if (entity.kind === "hall") continue;
       const lot = plan.lots.get(entity.id), t0 = still ? ALWAYS : (born.get(entity.id) ?? ALWAYS);
       addBuilding(entity, lot, t0, c);
-      const hgt = heightOf(entity), r = entity.kind === "hall" ? 0.9 : 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
+      // A feature casts its whole building's shadow; its floors cast none of their own.
+      if (entity.kind === "pull" && entity.stack?.feature) continue;
+      const hgt = heightOf(entity), r = 0.4, sx = hgt * 0.32, sz = hgt * 0.2;
       const x0 = lot.x - r, x1 = lot.x + r, z0 = lot.z - r, z1 = lot.z + r, sh = c([0, 0, 0], T.light ? 0.12 : 0.28), y = 0.008;
       const hexagon = [[x0, z0], [x1, z0], [x1 + sx, z0 + sz], [x1 + sx, z1 + sz], [x0 + sx, z1 + sz], [x0, z1]];
       for (let i = 1; i < 5; i++) tri(staticAlpha, [hexagon[0][0], y, hexagon[0][1]], [hexagon[i][0], y, hexagon[i][1]], [hexagon[i + 1][0], y, hexagon[i + 1][1]], sh, ALWAYS);
@@ -1384,18 +7301,19 @@ function view(container, input, options = {}) {
     }
   }
   function addBuilding(e, lot, t0, c) {
-    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor }, e, lot, t0);
+    STRUCTURES[e.kind]?.({ T: theme, solid: staticSolid, lines: staticLines, c, stateColor, lotOf, entityOf, edge: extent() }, e, lot, t0);
   }
   function buildDynamic(time, still) {
     dynSolid.reset(); dynAlpha.reset(); spriteCount = 0;
     const T = theme, ALWAYS = -1000, b = basis();
     const c = (v, a = 1, glow = 0) => [v[0], v[1], v[2], a, glow];
     const pulse = still ? 1 : 0.55 + 0.45 * Math.sin(time * 4);
-    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse };
+    const fx = { T, solid: dynSolid, alpha: dynAlpha, c, stateColor, sprite: (cell, x, y, z, s, t0) => addSprite(b, cell, x, y, z, s, t0), basis: b, time, still, pulse, lotOf, entityOf };
     for (const e of model.entities) {
+      if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id), t0 = still ? ALWAYS : (born.get(e.id) ?? ALWAYS), x = lot.x, z = lot.z, seed = hash(e.id);
       const sign = signOf(e);
-      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + (e.kind === "run" ? -0.08 : 0), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
+      if (sign && e.kind !== "agent") addSprite(b, ATLAS_SLOTS.indexOf(sign), x + signShift(e), signHeight(e) + (still ? 0 : Math.sin(time * 1.5 + seed * 6) * 0.025), z, Math.max(0.2, 9 / camera.k), t0);
       EFFECTS[e.kind]?.(fx, e, lot, t0);
       const f = flash.get(e.id);
       if (f && !still) {
@@ -1404,9 +7322,25 @@ function view(container, input, options = {}) {
         else flash.delete(e.id);
       }
     }
+    const glow = !still && beaconState();
+    if (glow) {
+      // A column of light that rises and fades over the centred item.
+      const fade = 1 - glow.p, r = 0.3 + 0.25 * glow.p;
+      box(dynAlpha, glow.x - r, 0, glow.z - r, glow.x + r, 0.2 + 2.6 * Math.sin(Math.min(1, glow.p * 2) * Math.PI / 2) * fade, glow.z + r, c(T.accent, 0.4 * fade, 1), ALWAYS);
+    }
     for (const [id, strength] of [[hovered, 0.35], [selected, 1]]) {
-      if (!id || !plan.lots.has(id)) continue;
-      const lot = plan.lots.get(id), r = (id === HALL ? 1.05 : 0.5) + (id === selected && !still ? 0.03 * Math.sin(time * 5) : 0), w = 0.05, y = 0.025;
+      if (!id || id === HALL || !plan.lots.has(id)) continue;
+      const lot = plan.lots.get(id), r = 0.5 + (id === selected && !still ? 0.03 * Math.sin(time * 5) : 0), w = 0.05, y = 0.025;
+      const col = c(T.accent, strength, 1);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x - r, lot.z - r, lot.x - r + w, lot.z + r, y, col, ALWAYS);
+      flat(dynSolid, lot.x + r - w, lot.z - r, lot.x + r, lot.z + r, y, col, ALWAYS);
+    }
+    for (const [lot, strength] of [[hoverLot, 0.45], [menuLot, 0.8]]) {
+      if (!lot) continue;
+      const r = 0.48, w = 0.05, y = 0.03, glow = still ? 1 : 0.75 + 0.25 * Math.sin(time * 5);
+      flat(dynAlpha, lot.x - r, lot.z - r, lot.x + r, lot.z + r, 0.02, c(T.accent, 0.3 * strength * glow, 1), ALWAYS);
       const col = c(T.accent, strength, 1);
       flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, y, col, ALWAYS);
       flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, y, col, ALWAYS);
@@ -1421,15 +7355,25 @@ function view(container, input, options = {}) {
         box(dynSolid, p.x - s, 0.03, p.z - s, p.x + s, 0.03 + s * 1.6, p.z + s, c(T.accent, 1, 0.9), ALWAYS);
       }
     }
+    const now = clock();
+    deliveries = deliveries.filter(d => now - d.at < 1.6);
+    for (const d of deliveries) {
+      const p = pointAt(d.path, d.length, d.length * clamp((now - d.at) / 1.6, 0, 0.999)), s = 0.09, [, , tone] = OUTPUTS[d.output] || [];
+      box(dynSolid, p.x - s, 0.04, p.z - s, p.x + s, 0.04 + s * 2, p.z + s, c(T[tone] || T.agent, 1, 1), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(`out:${d.output}`), p.x, 0.5, p.z, Math.max(0.2, 9 / camera.k), ALWAYS);
+    }
     // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
     npcAt.clear();
     const t = still ? 1 : world.alpha;
     for (const n of world.npcs) {
-      const seed = hash(n.id), side = 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
+      // Walkers keep to their side of the road; a seated NPC (a coding agent on its issue's plot) sits in the middle
+      // of the tile, lower, on a cushion in the agent colour.
+      const seed = hash(n.id), side = n.seated ? 0 : 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
       const x = n.px + (n.x - n.px) * t + ox, z = n.pz + (n.z - n.pz) * t + oz;
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
-      flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, AVATARS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
+      else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
       npcAt.set(n.id, { x, z });
     }
   }
@@ -1511,14 +7455,16 @@ function view(container, input, options = {}) {
       gl.depthMask(true);
       triangles = (staticSolid.count + staticAlpha.count + dynSolid.count + dynAlpha.count + spriteCount) / 3;
     }
-    drawLabels(b);
+    drawLabels(b, still);
     tickTicker(now, still);
-    const growing = !still && [...born.values()].some(t => now - t < 1.6);
-    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
+    if (world.version !== seenVersion) sync();
+    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
+    if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   function schedule() { if (!frame && !destroyed) frame = win.requestAnimationFrame(render); }
-  function drawLabels(b) {
+  function drawLabels(b, still) {
     const ctx = labels.getContext("2d");
+    bars = [];
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
     const T = theme, fg = hex(T.fg), bg = hex(T.bg);
@@ -1540,16 +7486,52 @@ function view(container, input, options = {}) {
         ctx.restore();
       }
     };
+    const signSize = clamp(camera.k * 0.2, 9, 16);
     for (const e of model.entities) {
+      if (e.kind === "hall") continue;
       const lot = plan.lots.get(e.id);
-      if (e.kind === "hall") { const top = project(b, lot.x, heightOf(e) + 0.25, lot.z); tag(`${e.label}  ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[e.state]}`, top.x, top.y - 6, hex(stateColor(e)), true, "git-branch"); }
-      else if (failing(e) && e.state !== "failure") {
+      if (failing(e) && e.state !== "failure") {
         // Failing checks on a PR add a "!" beside its sign, so colour is never the only cue (failed runs already show x-circle).
-        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x, signHeight(e), lot.z), x = top.x + clamp(camera.k * 0.2, 9, 16);
+        const r = clamp(camera.k * 0.12, 6, 10), top = project(b, lot.x + signShift(e), signHeight(e), lot.z), x = top.x + signSize;
         ctx.beginPath(); ctx.arc(x, top.y - r * 0.6, r, 0, Math.PI * 2); ctx.fillStyle = hex(T.fail); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = bg; ctx.stroke();
         ctx.font = `800 ${Math.round(r * 1.5)}px ${T.sans}`; ctx.fillStyle = "#ffffff"; ctx.fillText("!", x, top.y - r * 0.6 + 0.5);
       }
+      const health = healthOf(e), t0 = still ? -1000 : (born.get(e.id) ?? -1000);
+      const alpha = t0 < -100 ? 1 : clamp((clock() - t0 - 0.6) / 0.3, 0, 1);
+      if (health != null && alpha > 0) {
+        // Building health as a HUD progress bar above its sign, coloured like the walls: sound, worn, then shoddy.
+        const top = project(b, lot.x + signShift(e), signHeight(e), lot.z), w = clamp(camera.k * 0.8, 22, 40), hh = 5;
+        const x = top.x - w / 2, y = top.y - signSize - 4 - hh, fill = health >= 75 ? T.ok : health >= 50 ? T.warn : T.fail;
+        ctx.save(); ctx.globalAlpha = alpha * 0.88; ctx.fillStyle = bg; roundRect(ctx, x - 1.5, y - 1.5, w + 3, hh + 3, 3.5); ctx.fill();
+        ctx.globalAlpha = alpha; ctx.strokeStyle = hex(T.muted); ctx.lineWidth = 1; ctx.stroke();
+        if (health > 0) { ctx.fillStyle = hex(fill); roundRect(ctx, x, y, Math.max(hh, w * health / 100), hh, hh / 2); ctx.fill(); }
+        ctx.restore();
+        bars.push({ id: e.id, health, x: top.x, y: y + hh / 2, width: w });
+      }
+    }
+    const glow = beaconState();
+    if (glow) {
+      // Glowing rings ripple out on the ground around the centred item; one steady ring under reduced motion.
+      const g = project(b, glow.x, 0, glow.z), base = clamp(camera.k * 0.8, 24, 80), tilt = Math.max(0.3, Math.sin(camera.pitch));
+      const col = hex(T.accent), core = hex(mix(T.accent, T.light ? T.fg : [1, 1, 1], 0.35));
+      ctx.save();
+      // Light adds up on dark themes, so the glow reads over any building or park.
+      if (!T.light) ctx.globalCompositeOperation = "lighter";
+      // A soft halo under the rings.
+      const halo = ctx.createRadialGradient(g.x, g.y / tilt, 0, g.x, g.y / tilt, base * 1.4);
+      halo.addColorStop(0, col); halo.addColorStop(1, "transparent");
+      ctx.globalAlpha = still ? 0.35 : 0.55 * (1 - glow.p); ctx.fillStyle = halo;
+      ctx.setTransform(ratio, 0, 0, ratio * tilt, 0, 0); ctx.beginPath(); ctx.arc(g.x, g.y / tilt, base * 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.strokeStyle = core; ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.lineWidth = 4;
+      for (const q of still ? [0.4] : [0, 1, 2].map(i => glow.p * 1.6 - i * 0.3)) {
+        if (q <= 0 || q >= 1) continue;
+        const rx = base * (0.4 + q * 1.6);
+        ctx.globalAlpha = still ? 0.9 : (1 - q) * 0.95;
+        ctx.beginPath(); ctx.ellipse(g.x, g.y, rx, rx * tilt, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
     }
     // Speech bubbles from NPC scripts (api.say), above the walker.
     for (const n of world.npcs) {
@@ -1560,10 +7542,13 @@ function view(container, input, options = {}) {
       const e = id && model.byId.get(id);
       if (!e || e.kind === "hall") continue;
       if (e.kind === "person") { const at = npcAt.get(e.id); if (at) { const p = project(b, at.x, 0.5, at.z); tag(e.label, p.x, p.y - 10, hex(T.accent)); } continue; }
-      const lot = plan.lots.get(id), top = project(b, lot.x, signHeight(e), lot.z);
-      tag(short(e.label, 34), top.x, top.y - clamp(camera.k * 0.2, 9, 16) - 14, hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
+      const lot = plan.lots.get(id), top = project(b, lot.x + signShift(e), signHeight(e), lot.z);
+      tag(short(e.label, 34), top.x, top.y - signSize - 14 - (healthOf(e) != null ? 10 : 0), hex(id === selected ? T.accent : T.muted), false, SIGNS[signOf(e)]?.[0]);
     }
   }
+  // A building's health: a feature's (the mean of its merged floors) or a standalone pull request's; floors of a feature
+  // show theirs through their walls.
+  const healthOf = e => e.kind === "feature" ? e.stack?.health ?? null : e.kind === "pull" && !e.stack?.feature ? e.health ?? null : null;
   const roundRect = (ctx, x, y, w, hh, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const short = (s, n) => s.length > n ? `${s.slice(0, n - 1)}\u2026` : s;
 
@@ -1587,11 +7572,17 @@ function view(container, input, options = {}) {
     for (const [id, at] of npcAt) { const p = project(b, at.x, 0.3, at.z); if (Math.hypot(p.x - x, p.y - y) < Math.max(11, camera.k * 0.28)) return id; }
     let best = null, depth = Infinity;
     for (const e of model.entities) {
-      const lot = plan.lots.get(e.id), r = e.kind === "hall" ? 0.95 : 0.42, top = heightOf(e) + (e.kind === "agent" ? 0.35 : 0);
-      const corners = [];
-      for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [0, top]) corners.push(project(b, cx, cy, cz));
-      if (!inside(hull(corners), x, y)) continue;
-      const d = project(b, lot.x, top / 2, lot.z).depth;
+      if (e.kind === "hall") continue;
+      const lot = plan.lots.get(e.id), r = 0.42, spans = spansOf(e);
+      if (e.kind === "agent") spans[0][1] += 0.35;
+      // A feature's floors share its lot: each is picked by its own storey.
+      const hit = spans.find(([y0, y1]) => {
+        const corners = [];
+        for (const cx of [lot.x - r, lot.x + r]) for (const cz of [lot.z - r, lot.z + r]) for (const cy of [y0, y1]) corners.push(project(b, cx, cy, cz));
+        return inside(hull(corners), x, y);
+      });
+      if (!hit) continue;
+      const d = project(b, lot.x, (hit[0] + hit[1]) / 2, lot.z).depth;
       if (d < depth) { depth = d; best = e.id; }
     }
     return best;
@@ -1599,56 +7590,120 @@ function view(container, input, options = {}) {
 
   // ----- HUD -----
   const swatch = color => h("span", { class: "ccity-dot", style: `background:${color}` });
-  const SVG = "http://www.w3.org/2000/svg";
-  // An inline Octicon in the given colour; decorative, so the adjacent text always carries the meaning.
-  const octicon = (name, color) => {
-    const svg = doc.createElementNS(SVG, "svg");
-    for (const [k, v] of [["class", "ccity-oct"], ["viewBox", "0 0 24 24"], ["width", "14"], ["height", "14"], ["fill", color], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
-    for (const d of OCTICONS[name]) { const path = doc.createElementNS(SVG, "path"); path.setAttribute("d", d); svg.appendChild(path); }
-    return svg;
-  };
   // The mascot photo in a ring of its role colour (Mona maintainer blue, Ducky contributor green), as in the aw kit.
   const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
+  // A mascot (Mona, Ducky) or a coding agent's engine (Copilot, Claude, ...) by name.
+  const who = name => ENGINE_NAMES[name] || (name === "mona" ? "Mona" : "Ducky");
   const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
   function describe(e) {
     const ref = e.ref ? ` ${e.ref}` : "";
-    if (e.kind === "person") return `${e.avatar === "mona" ? "Mona" : "Ducky"} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
+    if (e.kind === "person") return `${who(e.avatar)} (${e.label})${e.visits.length ? `, working on ${e.visits.length} lot${e.visits.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "hall") return `Default branch ${e.label}: ${STATE_TEXT[e.state]}`;
     let s = `${KIND_NAMES[e.kind]}${ref} ${e.label}: ${e.state}`;
     if (e.kind === "pull" && e.checks) s += `, checks ${e.checks}`;
+    if (e.kind === "pull") s += `, ${architectureOf(e).label}`;
+    if (e.kind === "pull" && e.stack?.conflict) s += ", merge conflict: merge the constructions below first";
+    else if (e.kind === "pull" && e.stack?.blocked) s += ", awaiting approval";
+    if (e.kind === "pull" && e.health != null) s += `, health ${e.health}`;
+    if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
+    if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
+  }
+  // Vital signs that list buildings: clicking one opens a picker of them (openPick).
+  const VITALS = {
+    issues: { heading: "Open issues", items: () => model.entities.filter(e => e.kind === "issue" && e.state === "open") },
+    pulls: { heading: "Open pull requests", items: () => model.entities.filter(e => e.kind === "pull" && (e.state === "open" || e.state === "draft")) },
+    merged: { heading: "Merged pull requests", items: () => model.entities.filter(e => e.kind === "pull" && e.state === "merged") },
+    features: { heading: "Features", items: () => model.entities.filter(e => e.kind === "feature") },
+    blocked: { heading: "Blocked pull requests", items: () => model.entities.filter(e => e.kind === "pull" && e.stack?.blocked) },
+    running: { heading: "Builds running", items: () => model.entities.filter(e => e.kind === "run" && e.state === "running") },
+    failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
+    agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
+    dependencies: { heading: "Dependencies", items: () => model.entities.filter(e => e.kind === "dependency") },
+    alerts: { heading: "Dependabot alerts", items: () => model.entities.filter(e => e.kind === "dependency" && e.state === "alert") },
+    people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
+  };
+  // Chips are keyed and only redrawn when their content changes: economy ticks refresh the stats often, and replacing a
+  // vital sign's button between press and release would swallow the click.
+  const chips = new Map();
+  const chip = (icon, color, value, text, title, pick, key = pick || icon) => {
+    const pickable = !!pick && VITALS[pick].items().length > 0;
+    let c = chips.get(key);
+    if (!c || c.pickable !== pickable) {
+      const el = pickable ? h("button", { type: "button", class: "ccity-chip", "data-pick": pick, "aria-haspopup": "dialog" }) : h("span", { class: "ccity-chip", role: "listitem" });
+      if (pickable) el.addEventListener("click", () => { if (pickKey === pick) closePick(); else openPick(pick); });
+      c = { pickable, el, item: pickable ? h("span", { class: "ccity-chip-item", role: "listitem" }, el) : el, sig: null };
+      chips.set(key, c);
+    }
+    const sig = `${typeof icon === "string" ? icon : key}|${color}|${value}|${text}|${theme?.info}|${theme?.ok}`;
+    if (c.sig !== sig) { c.sig = sig; c.el.replaceChildren(typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text); }
+    const hint = pickable ? `${title ? `${title}. ` : ""}Choose one to centre the view on it` : title;
+    if (hint) c.el.title = hint; else c.el.removeAttribute("title");
+    if (pickable) c.el.setAttribute("aria-expanded", String(pickKey === pick));
+    return c.item;
+  };
+  // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
+  // A live city has no simulated economy, so it shows none.
+  function economyChips(T) {
+    const e = live ? null : world.economy?.();
+    if (!e) return [];
+    const low = e.broken || e.wallet < e.budget * 0.1, stalled = Object.values(e.factories).filter(f => f.stalled).length;
+    return [
+      chip("credit-card", hex(low ? T.fail : T.accent), `${e.broken ? "! " : ""}${Math.floor(e.wallet)}/${e.budget}`, e.broken ? "AIC: broken" : `AIC${stalled ? ` (${stalled} stalled)` : ""}`,
+        `AI Credits left this month (1 AIC = $0.01)${e.broken ? ": the budget ran out, every agent factory is broken until next month" : ""}`),
+      chip("calendar", hex(T.idle), `${e.day}/${e.days}`, `month ${e.month}`, `Game day ${e.day} of ${e.days} (a day is ${e.dayLength} s); the budget refills each month`),
+      chip("trophy", hex(T.done), e.value, "value", "Value: coins earned by adopted agent outputs"),
+    ];
+  }
+  function refreshStats(T = theme || readTheme(), s = summarize(model)) {
+    const focused = stats.contains(doc.activeElement) ? doc.activeElement.dataset.pick : null;
+    const items = [
+      chip("issue-opened", hex(T.open), s.openIssues, "open issues", "", "issues"),
+      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`, "", "pulls"),
+      chip("git-merge", hex(T.done), s.merged, "merged", "", "merged"),
+      ...(s.features ? [chip("stack", hex(T.info), s.features, "features", "", "features")] : []),
+      ...(s.blocked ? [chip("circle-slash", hex(T.warn), s.blocked, "blocked PRs", "Open pull requests awaiting approval or earlier constructions to merge", "blocked")] : []),
+      chip("sync", hex(T.run), s.running, "builds running", "", "running"),
+      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`, "", "failing"),
+      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
+      ...(s.dependencies ? [chip("package", hex(s.outdated ? T.warn : T.ok), s.dependencies, `dependencies${s.outdated ? ` (${s.outdated} outdated)` : ""}`, "Power towers: the repository's dependencies", "dependencies")] : []),
+      ...(s.alerts ? [chip("zap", hex(T.fail), s.alerts, "! Dependabot alerts", "Sparking towers: dependencies with a Dependabot alert", "alerts")] : []),
+      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
+      ...economyChips(T)];
+    if (items.length === stats.children.length && items.every((el, i) => el === stats.children[i])) return;
+    stats.replaceChildren(...items);
+    if (focused) stats.querySelector(`[data-pick="${focused}"]`)?.focus({ preventScroll: true });
   }
   function refreshHud() {
     const T = theme || readTheme(), s = summarize(model), hall = model.branch;
-    title.replaceChildren(h("span", {}, model.name),
+    title.replaceChildren(h("span", {}, model.name), ...(liveChip ? [liveChip] : []),
       h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
         `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
-    const chip = (icon, color, value, text) => h("span", { class: "ccity-chip", role: "listitem" }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
-    stats.replaceChildren(
-      chip("issue-opened", hex(T.open), s.openIssues, "open issues"),
-      chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`),
-      chip("git-merge", hex(T.done), s.merged, "merged"),
-      chip("sync", hex(T.run), s.running, "builds running"),
-      chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`),
-      chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active"),
-      chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people"));
+    refreshStats(T, s);
+    if (pickKey && !renderPick()) closePick(false);
     const row = (icons, text) => h("li", {}, h("span", { class: "ccity-icons" }, ...icons.map(([name, color]) => name ? octicon(name, hex(color)) : swatch(hex(color)))), text);
     legend.replaceChildren(h("summary", {}, "Legend"), h("ul", {},
-      row([["issue-opened", T.open], ["issue-closed", T.done]], "House: issue, open or closed"),
-      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "Tower: pull request (scaffold = draft, crane = open, purple roof = merged, rubble = closed)"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], "Factory: Actions run (smoke = in progress)"),
-      row([["agent", T.agent]], "Lab: agentic workflow, with its engine mark"),
-      row([["git-branch", stateColor(model.branch)]], "Town hall: default branch and its build"),
+      row([["issue-opened", T.open], ["issue-closed", T.done]], `Zoned plot: issue, open or closed${editingIssues ? " (click to edit)" : ""}`),
+      row([["stack", T.idle], ["tools", T.run], ["circle-slash", T.warn], ["package", T.done]], "Feature: architectural constructions stacked on supporting platforms in dependency order"),
+      row([["git-pull-request-draft", T.idle], ["git-pull-request", T.open], ["git-merge", T.done], ["git-pull-request-closed", T.fail]], "PR: a basic structure or famous landmark (beams = draft, crane = open, lit = merged, rubble = closed); select one to see its model"),
+      row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
+      row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
+      row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
+      ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["hall", "Town hall"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
+    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["dependency", "Dependencies"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
       return [h("h3", {}, heading), ...items.map(e => {
         const b = h("button", { type: "button", "aria-pressed": String(e.id === selected), "data-id": e.id }, describe(e));
-        b.addEventListener("click", () => select(e.id, true));
+        b.addEventListener("click", () => { select(e.id, true); edit(e); });
         b.addEventListener("focus", () => { const r = b.getBoundingClientRect(); showTooltip(e.id, { x: r.right, y: r.top }, b); });
         b.addEventListener("blur", () => { if (tooltipTarget === b) hideTooltip(); });
         return b;
@@ -1675,47 +7730,104 @@ function view(container, input, options = {}) {
     if (tooltipTarget !== target) tooltipTarget?.removeAttribute("aria-describedby");
     tooltipTarget = target; target.setAttribute("aria-describedby", tooltip.id);
     const fields = [];
-    if (e.kind === "person") { fields.push(["Mascot", e.avatar === "mona" ? "Mona" : "Ducky"]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Town hall"]); }
+    if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
     const npc = e.kind === "person" && world.npc(e.id);
-    if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
-    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", ENGINE_NAMES[e.assignee] || (e.assignee === "mona" ? "Mona" : "Ducky")]); }
+    if (npc) {
+      fields.push(["Script", npc.script]);
+      if (npc.seated) fields.push(["Sitting on", model.byId.get(npc.seated)?.label || npc.seated]);
+      if (npc.error) fields.push(["Error", short(npc.error, 80)]);
+    }
+    if (e.kind === "issue") {
+      if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]);
+      if (e.assignee) fields.push(["Assignee", who(e.assignee)]);
+      const seated = world.npcs.filter(n => n.seated === e.id);
+      if (seated.length) fields.push(["Agent", seated.map(n => n.person.label).join(", ")]);
+    }
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);
+      if (e.health != null) fields.push(["Health", `${e.health}/100`]);
+      if (e.stack?.feature) fields.push(["Feature", `${model.byId.get(e.stack.feature).label}${e.stack.floor >= 0 ? `, floor ${e.stack.floor + 1}` : ", broke out"}`]);
+      if (e.stack?.conflict) fields.push(["Merge conflict", "merge the constructions below first"]);
+      else if (e.stack?.blocked) fields.push(["Blocked", "awaiting a developer's approval"]);
+      else if (e.stack?.ready) fields.push(["Ready", "approved, can merge"]);
       fields.push(["Size", `${e.size.toLocaleString()} lines`]);
-      if (e.author) fields.push(["Author", ENGINE_NAMES[e.author] || (e.author === "mona" ? "Mona" : "Ducky")]);
+      if (e.author) fields.push(["Author", who(e.author)]);
       if (e.closes) fields.push(["Closes", model.byId.get(e.closes).label]);
     }
-    if (e.kind === "agent") fields.push(["Engine", ENGINE_NAMES[e.engine]]);
+    if (e.kind === "feature") {
+      const st = e.stack;
+      fields.push(["Floors", `${st.merged} occupied, ${st.open} open, ${st.draft} draft${st.closed ? `, ${st.closed} broke out` : ""}`]);
+      if (st.blocked) fields.push(["Blocked", `${st.blocked} PR${st.blocked === 1 ? "" : "s"} awaiting approval or earlier merges`]);
+      if (st.health != null) fields.push(["Health", `${st.health}/100`]);
+    }
+    if (e.kind === "agent") {
+      fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
+      if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
+      fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
+    if (e.kind === "dependency") {
+      if (e.ecosystem) fields.push(["Ecosystem", e.ecosystem]);
+      if (e.version) fields.push(["Version", e.version]);
+      if (e.latest && e.latest !== e.version) fields.push(["Latest", e.latest]);
+      if (e.state === "alert") fields.push(["Dependabot", `${e.severity || "alert"}${e.severity ? " severity" : ""}: update it`]);
+      else if (e.state === "outdated") fields.push(["Update", "breaking down: upgrade it"]);
+    }
+    // A live run's jobs are GitHub's, not the simulation's, so it shows only its real workflow's triggers.
+    if (e.kind === "run" && e.workflow) {
+      fields.push(...(live ? [] : [["Jobs", e.workflow.jobs.map(j => j.id).join(", ")]]), ["On", e.workflow.on.join(", ")]);
+    }
     if ((e.kind === "run" || e.kind === "agent") && e.for) fields.push(["For", model.byId.get(e.for).label]);
     const inflows = model.flows.filter(f => f.to === e.id).length, outflows = model.flows.filter(f => f.from === e.id).length;
     if (inflows + outflows) fields.push(["Flows", `${inflows} in / ${outflows} out`]);
-    if (e.ref || (links && e.url)) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : "linked")]);
-    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? (e.avatar === "mona" ? "Mona" : "Ducky") : e.label),
-      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
+    const gh = links ? linkOf(model, e) : null;
+    if (e.ref || gh) fields.push(["GitHub", e.ref || (e.kind === "hall" && model.repo ? `${model.repo} @ ${e.label}` : gh.exact ? "linked" : gh.text)]);
+    // The tooltip ignores the pointer, so it names where the item leads and how to get there: select it, then O or the toolbar link.
+    const where = gh && gh.url.replace(/^https?:\/\//i, "").replace(/[?#].*$/, "");
+    tooltip.replaceChildren(h("p", {}, `${KIND_NAMES[e.kind]} \u00B7 ${e.kind === "pull" ? architectureOf(e).label : BUILDINGS[e.kind]}`), h("strong", {}, e.kind === "person" ? who(e.avatar) : e.label),
+      h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+      ...(gh ? [h("small", { class: "ccity-tip-gh" }, `\u2197 ${short(where, 48)} \u00B7 ${MOD}-click${selected === e.id ? " or O" : ", or select then O,"} opens it on GitHub`)] : []));
     tooltip.hidden = false;
     const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
     const x = (point.x - rect.left) * sx, y = (point.y - rect.top) * sy;
     tooltip.style.left = `${clamp(x + 16, 10, Math.max(10, map.clientWidth - tooltip.offsetWidth - 10))}px`;
     tooltip.style.top = `${clamp(y + 16, 10, Math.max(10, map.clientHeight - tooltip.offsetHeight - 10))}px`;
   }
+  // Every item leads back to GitHub: its own page, else the closest one (see linkOf).
+  function itemLink(e) {
+    const t = links && linkOf(model, e);
+    return t ? { ...t, hint: t.exact ? `Open ${e.ref || describe(e)} on GitHub (O)` : `Open ${t.title} on GitHub (O)` } : null;
+  }
   function linkTarget() {
     const e = selected && model.byId.get(selected);
     if (!links) return null;
-    if (e?.url) return { url: e.url, text: e.ref || (e.kind === "hall" ? e.label : "GitHub"), hint: `Open ${e.ref || describe(e)} on GitHub (O)` };
-    return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
+    return itemLink(e) || (model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null);
   }
   function refreshLink() {
+    const e = selected && model.byId.get(selected);
+    if (mergeButton) { mergeButton.hidden = e?.kind !== "pull" || e.state !== "open"; if (!mergeButton.hidden) mergeButton.textContent = `Merge ${e.ref}`; }
+    if (runButton) {
+      runButton.hidden = e?.kind !== "agent" && e?.kind !== "run";
+      // An Actions run dispatches only when its real workflow has the workflow_dispatch trigger.
+      const why = e?.kind === "run" ? RUN_BLOCKED[world.runStatus?.(e.id)?.reason] : "";
+      runButton.disabled = !!why;
+      const hint = why || "Run the selected workflow on GitHub";
+      runButton.title = hint; runButton.setAttribute("aria-label", hint);
+    }
     const t = linkTarget();
     ghLink.hidden = !t;
     if (!t) { ghLink.removeAttribute("href"); return; }
     ghLink.href = t.url; ghLink.textContent = `${t.text} \u2197`; ghLink.title = t.hint; ghLink.setAttribute("aria-label", t.hint);
   }
+  function coverOn(id) {
+    const e = id && model.byId.get(id), t = e && itemLink(e);
+    if (t) cover.href = t.url; else cover.removeAttribute("href");
+  }
   function openSelected() {
-    const e = selected && model.byId.get(selected);
-    if (!links || !e?.url) return false;
-    win.open(e.url, "_blank", "noopener,noreferrer");
+    const t = selected && itemLink(model.byId.get(selected));
+    if (!t) return false;
+    win.open(t.url, "_blank", "noopener,noreferrer");
     return true;
   }
   function select(id, center = false) {
@@ -1729,6 +7841,7 @@ function view(container, input, options = {}) {
     for (const b of list.querySelectorAll("button[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
     const e = id && model.byId.get(id);
     announceText(e ? describe(e) : `${model.name}: ${model.entities.length - 1} buildings.`);
+    if (e) sound?.ui("select", { id: e.id, kind: e.kind });
     if (e && center) focus(id);
     schedule(); options.onSelect?.(e || null);
     return e || null;
@@ -1737,10 +7850,38 @@ function view(container, input, options = {}) {
     const e = resolveRef(model, id);
     if (!e) fail(`focus: unknown id ${id}`);
     const at = e.kind === "person" ? (npcAt.get(e.id) || world.npc(e.id) || { x: 0, z: 0 }) : plan.lots.get(e.id);
-    moveTo({ x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+    // Land the item where it shows: the view's centre, or beside an open crafting table or permit.
+    const saved = { ...camera }, spot = clearSpot();
+    Object.assign(camera, { x: at.x, z: at.z, k: Math.max(camera.k, 60) });
+    const g = ground(basis(), width - spot.x, height - spot.y), target = { x: g.x, z: g.z, k: camera.k };
+    Object.assign(camera, saved);
+    moveTo(target);
+    beacon = { id: e.id, at: clock() };
+    // Reduced motion draws no frames on its own, so repaint once the steady ring is due to go.
+    if (reducedMotion()) win.setTimeout(schedule, BEACON * 1000 + 50);
+    schedule();
+  }
+  // The middle of the widest part of the view that the open crafting table or permit leaves free, in canvas pixels.
+  function clearSpot() {
+    const centre = { x: width / 2, y: height / 2 }, panels = [...(editor?.id ? [editor.el] : []), ...(permit?.isOpen ? [permit.el] : [])];
+    const c = canvas.getBoundingClientRect(), scale = c.width / (canvas.clientWidth || c.width) || 1;
+    let box = null;
+    for (const r of panels.map(el => el.getBoundingClientRect()).filter(r => r.width && r.height)) {
+      const x0 = (r.left - c.left) / scale, x1 = (r.right - c.left) / scale, y0 = (r.top - c.top) / scale, y1 = (r.bottom - c.top) / scale;
+      box = box ? { x0: Math.min(box.x0, x0), x1: Math.max(box.x1, x1), y0: Math.min(box.y0, y0), y1: Math.max(box.y1, y1) } : { x0, x1, y0, y1 };
+    }
+    if (!box || box.x1 <= 0 || box.x0 >= width || box.y1 <= 0 || box.y0 >= height) return centre;
+    const bands = [
+      { w: clamp(box.x0, 0, width), h: height, x: clamp(box.x0, 0, width) / 2, y: height / 2 },
+      { w: width - clamp(box.x1, 0, width), h: height, x: (clamp(box.x1, 0, width) + width) / 2, y: height / 2 },
+      { w: width, h: clamp(box.y0, 0, height), x: width / 2, y: clamp(box.y0, 0, height) / 2 },
+      { w: width, h: height - clamp(box.y1, 0, height), x: width / 2, y: (clamp(box.y1, 0, height) + height) / 2 },
+    ].sort((a, b) => b.w * b.h - a.w * a.h);
+    return bands[0].w >= 48 && bands[0].h >= 48 ? bands[0] : centre;
   }
   function step(delta) {
-    const order = [...model.entities.map(e => e.id), ...model.people.map(p => p.id)];
+    const order = [...model.entities.filter(e => e.kind !== "hall").map(e => e.id), ...model.people.map(p => p.id)];
+    if (!order.length) return;
     const i = selected ? order.indexOf(selected) : -1;
     select(order[((i + delta) % order.length + order.length) % order.length], true);
   }
@@ -1755,14 +7896,17 @@ function view(container, input, options = {}) {
   };
   on(canvas, "pointerdown", e => {
     canvas.focus({ preventScroll: true });
-    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, position(e)); moved = false; rebase();
+    const p = position(e);
+    canvas.setPointerCapture?.(e.pointerId); pointers.set(e.pointerId, p); moved = false; rebase();
+    coverOn(e.pointerType === "touch" ? null : pick(p.x, p.y));
   });
   on(canvas, "pointermove", e => {
     const p = position(e);
     if (!pointers.has(e.pointerId)) {
       const id = pick(p.x, p.y);
-      if (e.pointerType !== "touch") showTooltip(id, { x: e.clientX, y: e.clientY });
+      if (e.pointerType !== "touch") { showTooltip(id, { x: e.clientX, y: e.clientY }); coverOn(id); }
       if (hovered !== id) { hovered = id; schedule(); }
+      hoverOn(id ? null : freeLot(p.x, p.y));
       return;
     }
     pointers.set(e.pointerId, p);
@@ -1777,11 +7921,16 @@ function view(container, input, options = {}) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); rebase(); canvas.classList.remove("ccity-drag");
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    if (activate && !moved) { const p = position(e); select(pick(p.x, p.y)); }
+    // A modified or middle click on a linked item is the browser's: the cover link opens it (see the click handler below).
+    if (activate && !moved && cover.hasAttribute("href") && (e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || e.shiftKey)))) return;
+    if (activate && !moved) { const p = position(e), lot = pick(p.x, p.y) ? null : freeLot(p.x, p.y); if (lot) { hideTooltip(); openBuild(lot, { x: e.clientX, y: e.clientY }); return; } }
+    if (activate && !moved) { const p = position(e), hit = select(pick(p.x, p.y)); if (edit(hit)) hideTooltip(); else editor?.close(); if (hit) focus(hit.id); }
   };
   on(canvas, "pointerup", e => endPointer(e, true));
   on(canvas, "pointercancel", e => endPointer(e, false));
-  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") hideTooltip(); if (hovered) { hovered = null; schedule(); } });
+  on(cover, "click", e => { if (moved || !(e.ctrlKey || e.metaKey || e.shiftKey)) e.preventDefault(); });
+  on(cover, "auxclick", e => { if (moved || e.button !== 1) e.preventDefault(); });
+  on(canvas, "pointerleave", e => { if (e.pointerType !== "touch") { hideTooltip(); coverOn(null); } if (hovered) { hovered = null; schedule(); } hoverOn(null); });
   on(canvas, "dblclick", e => { const p = position(e); zoom(1.6, p.x, p.y); });
   on(canvas, "wheel", e => { e.preventDefault(); const p = position(e); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0025), p.x, p.y); }, { passive: false });
   const button = (text, hint, action) => { const b = h("button", { type: "button", title: hint, "aria-label": hint }, text); on(b, "click", action); bar.appendChild(b); return b; };
@@ -1791,7 +7940,213 @@ function view(container, input, options = {}) {
   button("+", "Zoom in (+)", () => zoom(1.4));
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
-  const fullButton = button("Full screen", "Toggle full screen (F)", () => fullscreen(!overlay));
+  // ----- building on empty lots -----
+  // A live city files issues in the issues district (I), since GitHub has no lots.
+  const kindsHere = lot => (live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable)));
+  /** The free lot under the screen point that something can be built on, or null. */
+  function freeLot(x, y) {
+    if (!permit && !editor) return null;
+    const g = ground(basis(), x, y), lot = lotAt(plan, g.x, g.z);
+    return lot && kindsHere(lot).length ? lot : null;
+  }
+  const sameLot = (a, b) => a === b || (!!a && !!b && a.bx === b.bx && a.bz === b.bz && a.slot === b.slot);
+  function hoverOn(lot) {
+    canvas.classList.toggle("ccity-lot", !!lot);
+    if (sameLot(lot, hoverLot)) return;
+    hoverLot = lot; schedule();
+  }
+  /** The free lot nearest the centre of the view, for keyboard building. */
+  function nearestLot() {
+    let best = null;
+    const { minBx, maxBx, minBz, maxBz } = plan.bounds;
+    for (let bz = minBz; bz <= maxBz; bz++) for (let bx = minBx; bx <= maxBx; bx++) for (let slot = 0; slot < 4; slot++) {
+      const x = PITCH * bx + (slot % 2) - 0.5, z = PITCH * bz + (slot >> 1) - 0.5, d = Math.hypot(x - camera.x, z - camera.z);
+      if (best && d >= best.d) continue;
+      const lot = lotAt(plan, x, z);
+      if (lot && kindsHere(lot).length) best = { d, lot };
+    }
+    return best?.lot || null;
+  }
+  /** Opens the build menu on a free lot (from lotAt) at a client point (default: over the lot); returns whether it opened. */
+  function openBuild(lot, point) {
+    const kinds = lot ? kindsHere(lot) : [];
+    if (!kinds.length) return false;
+    editor?.close(); permit?.close(false); closePick(false);
+    if (buildMenu.hidden) menuReturn = doc.activeElement;
+    menuLot = lot;
+    const about = selected && model.byId.get(selected);
+    const items = kinds.map(kind => {
+      const text = kind === "issue" ? (about && about.kind !== "hall" ? `Issue about ${about.label}` : "Issue") : "Agentic workflow";
+      const hint = kind === "issue" ? "Stake out a zoned plot and file an issue" : "Build an agent factory and open its crafting table";
+      const b = h("button", { type: "button", role: "menuitem", class: "ccity-build-item", "data-kind": kind, title: hint },
+        octicon(kind === "issue" ? "issue-opened" : "workflow", "currentColor"), h("span", {}, text));
+      on(b, "click", () => build(kind));
+      return b;
+    });
+    const district = lot.district && plan.map?.districts?.[lot.district];
+    buildHead.textContent = district ? `Empty lot \u00B7 ${district} district` : "Empty lot";
+    buildMenu.replaceChildren(buildHead, ...items);
+    buildMenu.hidden = false;
+    let at = point;
+    if (!at) { const p = project(basis(), lot.x, 0, lot.z), r = canvas.getBoundingClientRect(); at = { x: r.left + p.x * (r.width / (width || 1)), y: r.top + p.y * (r.height / (height || 1)) }; }
+    const rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const x = (at.x - rect.left) * sx, y = (at.y - rect.top) * sy;
+    buildMenu.style.left = `${clamp(x + 12, 10, Math.max(10, map.clientWidth - buildMenu.offsetWidth - 10))}px`;
+    buildMenu.style.top = `${clamp(y + 12, 10, Math.max(10, map.clientHeight - buildMenu.offsetHeight - 10))}px`;
+    items[0].focus({ preventScroll: true });
+    sound?.ui("select", { id: "" });
+    schedule(); return true;
+  }
+  function closeBuild(restore = true) {
+    if (buildMenu.hidden) return;
+    buildMenu.hidden = true; menuLot = null;
+    if (restore && menuReturn?.isConnected) menuReturn.focus({ preventScroll: true });
+    menuReturn = null; schedule();
+  }
+  // Builds kind ("issue" or "agent") on the menu's lot: an issue opens the permit, a workflow is built at once.
+  function build(kind) {
+    const lot = menuLot;
+    if (!lot) return false;
+    const about = selected && model.byId.get(selected);
+    closeBuild(false);
+    if (kind === "issue") { if (!permit) return false; editor?.close(); return permit.open(about && about.kind !== "hall" ? about : null, lot); }
+    if (kind !== "agent" || !agentTable) return false;
+    let id;
+    try { id = world.addWorkflow({}, { lot }); } catch (err) { announceText(String(err.message).replace(/^CracktroCity: (addWorkflow: )?/, "")); canvas.focus({ preventScroll: true }); return false; }
+    sync(); select(id, true); editor.open(id); sound?.ui("build", { id });
+    options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
+    return true;
+  }
+  on(doc, "pointerdown", e => { if (!buildMenu.hidden && !buildMenu.contains(e.target)) closeBuild(false); }, true);
+  // ----- vital sign pickers -----
+  const pickChip = () => pickKey && stats.querySelector(`[data-pick="${pickKey}"]`);
+  const pickText = e => e.kind === "person" ? `${who(e.avatar)} (${e.label})` : `${e.ref ? `${e.ref} ` : ""}${e.label}`;
+  function pickIcon(e) {
+    const T = theme || readTheme();
+    if (e.kind === "person") return AVATAR_FILES[e.avatar] ? face(e.avatar) : octicon("agent", hex(T.agent));
+    const [name, tone] = SIGNS[signOf(e)] || SIGNS[`${e.kind}:${e.state}`] || [];
+    return OCTICONS[name] ? octicon(name, hex(T[tone] || T.idle)) : swatch(hex(T.idle));
+  }
+  function renderPick() {
+    const items = VITALS[pickKey].items(), q = pickFilter.value.trim().toLowerCase();
+    const focused = pickItems.contains(doc.activeElement) ? doc.activeElement.dataset.id : null;
+    pickFilter.hidden = items.length <= 8;
+    const shown = q && !pickFilter.hidden ? items.filter(e => `${pickText(e)} ${describe(e)}`.toLowerCase().includes(q)) : items;
+    pickItems.replaceChildren(...shown.map(e => {
+      const b = h("button", { type: "button", class: "ccity-build-item", "data-id": e.id, "aria-pressed": String(e.id === selected), title: describe(e) },
+        pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.state)]));
+      b.addEventListener("click", () => choosePick(e.id));
+      return b;
+    }), ...(shown.length ? [] : [h("p", { class: "ccity-pick-empty" }, "No matches")]));
+    if (focused) [...pickItems.querySelectorAll("button")].find(b => b.dataset.id === focused)?.focus({ preventScroll: true });
+    return items.length;
+  }
+  /** Opens the picker for a vital sign (a VITALS key) under its chip; returns whether it opened (false with nothing to list). */
+  function openPick(key) {
+    if (!VITALS[key]) fail(`pickVital: unknown vital sign ${JSON.stringify(key)}; expected one of ${Object.keys(VITALS).join(", ")}`);
+    if (!VITALS[key].items().length) return false;
+    closeBuild(false); permit?.close(false); hideTooltip();
+    if (pickKey !== key) pickFilter.value = "";
+    pickKey = key;
+    pickHead.textContent = VITALS[key].heading;
+    renderPick();
+    pickMenu.hidden = false;
+    for (const b of stats.querySelectorAll("[data-pick]")) b.setAttribute("aria-expanded", String(b.dataset.pick === key));
+    const anchor = pickChip(), rect = map.getBoundingClientRect(), sx = map.clientWidth / (rect.width || 1), sy = map.clientHeight / (rect.height || 1);
+    const r = anchor ? anchor.getBoundingClientRect() : { left: rect.left + 10, bottom: rect.top + 50 };
+    const x = (r.left - rect.left) * sx, y = (r.bottom - rect.top) * sy + 6;
+    pickMenu.style.maxHeight = `${Math.max(120, map.clientHeight - y - 10)}px`;
+    pickMenu.style.left = `${clamp(x, 10, Math.max(10, map.clientWidth - pickMenu.offsetWidth - 10))}px`;
+    pickMenu.style.top = `${clamp(y, 10, Math.max(10, map.clientHeight - pickMenu.offsetHeight - 10))}px`;
+    (pickFilter.hidden ? pickItems.querySelector("button") : pickFilter)?.focus({ preventScroll: true });
+    sound?.ui("select", { id: "" });
+    schedule(); return true;
+  }
+  function closePick(restore = true) {
+    if (pickMenu.hidden) return;
+    const chipEl = pickChip();
+    pickMenu.hidden = true; pickKey = null;
+    for (const b of stats.querySelectorAll("[data-pick]")) b.setAttribute("aria-expanded", "false");
+    if (restore) chipEl?.focus({ preventScroll: true });
+    schedule();
+  }
+  // Selects a listed building or person and centres the view on it.
+  function choosePick(id) {
+    closePick(false);
+    const e = select(id, true);
+    canvas.focus({ preventScroll: true });
+    return e;
+  }
+  on(pickFilter, "input", () => renderPick());
+  on(doc, "pointerdown", e => { if (!pickMenu.hidden && !pickMenu.contains(e.target) && !e.target.closest?.("[data-pick]")) closePick(false); }, true);
+  // Opens an entity's editor: the crafting table for an agent factory or an Actions run, the permit for an issue. Returns
+  // whether one opened.
+  function edit(e) {
+    const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable;
+    if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
+    if (crafted) { permit?.close(false); return editor.open(e.id); }
+    if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
+    return false;
+  }
+  // Opens the permit about an entity or person id (null: a general issue) in the issues district.
+  function fileAbout(id) {
+    if (!permit) return false;
+    closeBuild(false); closePick(false);
+    const target = id == null ? null : resolveRef(model, id) || model.people.find(p => p.id === id) || null;
+    if (target && target.kind !== "person") select(target.id);
+    editor?.close();
+    return permit.open(target);
+  }
+  // The deck's sound (its sound button or M) turns city sound on and off; outside a deck with sound, M and setSound
+  // keep the city's own remembered choice.
+  function toggleSound(value = sound?.muted) {
+    if (!sound) return false;
+    if (deckSound()) value = deck.deck().sound(!!value);
+    if (!!value === sound.muted) sound.mute(!value);
+    return !sound.muted;
+  }
+  function followDeck() { const s = deckSound(); if (s && sound && s.on === sound.muted) sound.mute(!s.on); }
+  if (sound) { on(win, "cracktro:sound", followDeck); sound.attach(world).hold(paused).active(active); }
+  const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
+  fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
+  // Write mode: merge the selected open pull request, or run the selected agent factory's or Actions run's workflow.
+  const liveButton = (text, hint, run) => {
+    const b = button(text, hint, async () => {
+      const e = selected && model.byId.get(selected);
+      if (!e || b.disabled) return;
+      b.disabled = true;
+      try { const r = await run(e); if (r) announceText(r); }
+      catch (err) { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); }
+      finally { b.disabled = false; refreshLink(); }
+    });
+    b.hidden = true; b.classList.add("ccity-act");
+    return b;
+  };
+  const mergeButton = writing ? liveButton("Merge", "Merge the selected pull request on GitHub", async e => {
+    const r = await writeLive(`merge pull request ${e.ref} (${short(e.label, 60)})`, { type: "pull.merge", id: e.id });
+    return r && `Merged ${e.ref} on GitHub.`;
+  }) : null;
+  async function dispatchLive(e) {
+    const r = await writeLive(`run the ${short(e.label, 60)} workflow`, { type: "workflow.dispatch", id: e.id });
+    if (r) sound?.ui("dispatch", { ok: true });
+    return r && `Started ${e.label} on GitHub; its run shows up within a poll or two.`;
+  }
+  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", dispatchLive) : null;
+  // The crafting table's result slot runs the workflow on GitHub, as the default branch has it.
+  function runLive(e) {
+    dispatchLive(e).then(r => { if (r) announceText(r); }, err => { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); });
+  }
+  // Propose: commits the draft to a new city/ branch and opens a pull request; the draft then starts over from it.
+  async function proposeLive(e) {
+    const d = drafts.get(e.id);
+    const r = await writeLive(`open a pull request that changes ${d.path}`, { type: "workflow.edit", id: e.id, sha: d.sha, head: d.head, content: drafts.text(e.id) });
+    if (!r) return "";
+    drafts.saved(e.id);
+    sound?.ui("dispatch", { ok: true });
+    const line = `Opened ${model.byId.get(r.id)?.ref || "a pull request"} with your changes to ${d.path}${r.compiled ? ` and its compiled ${r.compiled.split("/").pop()}` : ""}.`;
+    announceText(line);
+    return line;
+  }
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -1799,6 +8154,7 @@ function view(container, input, options = {}) {
     pauseButton.setAttribute("aria-pressed", String(paused));
     const hint = paused ? "Resume the simulation (P)" : "Pause the simulation (P)";
     pauseButton.title = hint; pauseButton.setAttribute("aria-label", hint);
+    sound?.hold(paused); sound?.ui("pause", { paused });
     lastTick = 0; schedule(); return paused;
   }
   function fullscreen(value) {
@@ -1817,12 +8173,67 @@ function view(container, input, options = {}) {
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null;
     }
-    fullButton.textContent = overlay ? "Exit full screen" : "Full screen";
-    fullButton.setAttribute("aria-pressed", String(!!overlay)); resize(); return !!overlay;
+    const hint = overlay ? "Exit full screen (F or Escape)" : "Full screen (F)";
+    fullButton.title = hint; fullButton.setAttribute("aria-label", hint);
+    fullButton.setAttribute("aria-pressed", String(!!overlay)); sound?.ui("fullscreen", { on: !!overlay }); resize(); return !!overlay;
   }
+  on(realYes, "click", () => answerReal(true));
+  on(realNo, "click", () => answerReal(false));
   on(host, "keydown", e => {
     e.stopPropagation();
-    if (e.key === "Escape") { e.preventDefault(); if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
+    if (!realBox.hidden) {
+      // "It's for real!" stays until answered: Escape cancels, Tab moves between its two buttons, nothing else runs.
+      if (e.key === "Escape") { e.preventDefault(); answerReal(false); }
+      else if (e.key === "Tab") { e.preventDefault(); (doc.activeElement === realNo ? realYes : realNo).focus(); }
+      else if (!realBox.contains(e.target)) e.preventDefault();
+      return;
+    }
+    if (editor && editor.id && editor.el.contains(e.target)) {
+      // Inside the editor only Escape and Tab are handled here, so typing a prompt never drives the camera.
+      // Escape first drops a block held on the cursor, then closes the dialog.
+      if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
+      else if (e.key === "Tab") {
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const first = all[0], last = all[all.length - 1];
+        if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (!buildMenu.hidden && buildMenu.contains(e.target)) {
+      // The build menu: arrows move between its items, Escape closes it and Tab leaves it.
+      const all = [...buildMenu.querySelectorAll("button")], i = all.indexOf(doc.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); closeBuild(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Tab") closeBuild(false);
+      return;
+    }
+    if (!pickMenu.hidden && pickMenu.contains(e.target)) {
+      // The vital sign picker: arrows move between the filter and its items, Escape closes it, Enter in the filter
+      // chooses the first match and Tab stays in the dialog.
+      const all = [pickFilter, ...pickItems.querySelectorAll("button")].filter(el => !el.hidden), i = all.indexOf(doc.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); closePick(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if ((e.key === "Home" || e.key === "End") && e.target !== pickFilter) { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Enter" && e.target === pickFilter) { e.preventDefault(); const first = pickItems.querySelector("button"); if (first) choosePick(first.dataset.id); }
+      else if (e.key === "Tab") { e.preventDefault(); all[((i + (e.shiftKey ? -1 : 1)) % all.length + all.length) % all.length].focus(); }
+      return;
+    }
+    if (permit?.isOpen && permit.el.contains(e.target)) {
+      // Inside the permit, keys type into the form; Escape cancels and Tab stays in the dialog.
+      if (e.key === "Escape") { e.preventDefault(); permit.close(); }
+      else if (e.key === "Tab") {
+        const all = [...permit.el.querySelectorAll("a[href],button,input")].filter(el => el.offsetParent !== null && !el.hidden);
+        const first = all[0], last = all[all.length - 1];
+        if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (e.key === "Escape") { e.preventDefault(); if (!pickMenu.hidden) closePick(); else if (!buildMenu.hidden) closeBuild(); else if (permit?.isOpen) permit.close(); else if (editor?.id) editor.close(); else if (!tooltip.hidden) hideTooltip(); else if (selected) select(null); else fullscreen(false); return; }
     if (overlay && e.key === "Tab") {
       const all = [...host.querySelectorAll("a[href],button,summary,canvas[tabindex]")].filter(el => el.offsetParent !== null || el === canvas);
       const first = all[0], last = all[all.length - 1];
@@ -1840,9 +8251,12 @@ function view(container, input, options = {}) {
     else if (e.key === "R") rotate(-1);
     else if (e.key.toLowerCase() === "p") pause(!paused);
     else if (e.key.toLowerCase() === "f") fullscreen(!overlay);
+    else if (e.key.toLowerCase() === "m" && sound) toggleSound();
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
-    else if (e.key === "Enter" && selected) focus(selected);
+    else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
+    else if (e.key.toLowerCase() === "b" && (permit || editor)) handled = openBuild(nearestLot());
+    else if (e.key === "Enter" && selected) { edit(model.byId.get(selected)); focus(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
     else handled = false;
@@ -1866,8 +8280,16 @@ function view(container, input, options = {}) {
     if (fresh && width > 1) Object.assign(camera, fitCamera());
   });
   observer.observe(canvas);
-  const themeObserver = new win.MutationObserver(() => { theme = readTheme(); staticDirty = true; uploadAtlas(); refreshHud(); schedule(); });
-  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
+  // Redraws only when an ancestor's attributes change the theme. Hosts rewrite classes often without changing them (the
+  // deck's dock wake removes an absent class on every focusin), and refreshing the HUD can move focus, so reacting to
+  // those records would loop forever while a picker is open.
+  const themeObserver = new win.MutationObserver(records => {
+    if (!records.some(r => r.oldValue !== r.target.getAttribute(r.attributeName))) return;
+    const next = readTheme();
+    if (JSON.stringify(next) === JSON.stringify(theme)) return;
+    theme = next; staticDirty = true; uploadAtlas(); refreshHud(); schedule();
+  });
+  for (let ancestor = container; ancestor; ancestor = ancestor.parentElement) themeObserver.observe(ancestor, { attributes: true, attributeOldValue: true, attributeFilter: ["style", "class", "data-skin", "data-scheme"] });
 
   // ----- start -----
   theme = readTheme();
@@ -1883,24 +8305,55 @@ function view(container, input, options = {}) {
       born.set(e.id, previous ? now : now + 0.15 + Math.min(1.4, Math.hypot(lot.x, lot.z) * 0.06));
     }
   }
-  seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
+  seenVersion = world.version; seedBirths(null); rebuildRoutes(); refreshHud(); announceText(`${model.name}: ${model.entities.length - 1} buildings, ${model.people.length} people.`);
   resize(); Object.assign(camera, fitCamera()); pause(paused);
 
   function update(state) {
-    const before = model.byId;
     world.update(state);
+    return sync();
+  }
+  // Redraws after the world's model changed: on update(), or when a client replica merges server state.
+  function sync() {
+    seenVersion = world.version;
+    if (world.model === model || destroyed) return api;
+    const before = model.byId;
     model = world.model; plan = world.plan;
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
       const old = before.get(e.id);
-      if (old && (old.state !== e.state || old.checks !== e.checks)) flash.set(e.id, clock());
+      if (old && (old.state !== e.state || old.checks !== e.checks || old.review !== e.review)) flash.set(e.id, clock());
     }
     seedBirths(before);
     if (selected && !model.byId.has(selected)) selected = null;
     if (hovered && !model.byId.has(hovered)) hovered = null;
-    rebuildRoutes(); staticDirty = true; refreshHud(); schedule();
+    // A lot something was just built on is no longer free.
+    if (hoverLot && !lotAt(plan, hoverLot.x, hoverLot.z)) hoverOn(null);
+    if (menuLot && !lotAt(plan, menuLot.x, menuLot.z)) closeBuild(false);
+    rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); permit?.refresh(); schedule();
     return api;
   }
+  const unsync = world.on("model:changed", sync);
+  // Following the real repository: every new poll updates the city and the live chip.
+  function refreshLive() {
+    if (!liveChip) return;
+    const at = live.updated ? new Date(live.updated) : null;
+    const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
+    const canWrite = live.mode === "write";
+    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${canWrite ? "read & write" : live.room ? "read only (room)" : live.anonymous ? "public \u00B7 read only" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${live.anonymous ? " anonymously, read only" : ""}${canWrite ? "; Merge, Run workflow, the permit and Propose act on it for real" : live.room ? "; writes are off while a room runs" : ""}`;
+    liveChip.classList.toggle("ccity-live-error", !!live.error);
+  }
+  let liveVersion = live?.version;
+  const unlive = live?.on(() => {
+    if (destroyed) return;
+    try { if (live.data && live.version !== liveVersion) { liveVersion = live.version; update(live.data); } } catch (err) { announceText(`GitHub data rejected: ${err.message}`); }
+    refreshLive();
+  });
+  refreshLive();
+  if (active) live?.start();
+  // Charges, refills and adoptions change the AI Credits chips without always changing the model.
+  const unecon = ["economy:charged", "economy:value", "economy:day", "economy:month", "economy:stalled", "economy:broken"]
+    .map(type => world.on(type, () => { if (!destroyed) refreshStats(); }));
   const api = {
     el: host,
     get model() { return model; },
@@ -1909,6 +8362,51 @@ function view(container, input, options = {}) {
     get world() { return world; },
     update, select: id => select(id), focus, rotate, zoom: f => zoom(f), fit, pause, fullscreen, pick: (x, y) => pick(x, y),
     isFullscreen: () => !!overlay, isPaused: () => paused,
+    /** The sound player (see sound.js), or null with options.sound false. */
+    get sound() { return sound; },
+    /** Turns city sound on or off (from a user gesture, so browsers allow audio), and the deck's sound in a deck with sound; returns whether it is on. */
+    setSound: value => toggleSound(!!value),
+    /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
+    editWorkflow: id => { const e = resolveRef(model, id); return !!(e?.kind === "agent" && editor?.open(e.id)); },
+    /** Opens the GitHub Actions crafting table for an Actions run; returns false for other buildings or without the table. */
+    editActions: id => { const e = resolveRef(model, id); return !!(e?.kind === "run" && actionsTable && editor.open(e.id)); },
+    closeEditor: () => editor?.close(),
+    /**
+     * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue). Returns
+     * false when filing is unavailable.
+     */
+    newIssue: ref => fileAbout(ref ?? null),
+    /** Opens the issue permit to edit an issue (an id or GitHub reference); returns false for other buildings or replicas. */
+    editIssue: ref => { const e = resolveRef(model, ref); return e?.kind === "issue" && edit(e); },
+    /** The id of the issue the permit is editing, or null. */
+    editingIssue: () => permit?.editing ?? null,
+    /** Closes the build menu and the issue permit. */
+    closeIssue: () => { closeBuild(false); permit?.close(); },
+    /** The free lot under a canvas point ({ bx, bz, slot, x, z, kinds }), or null: what a click there would build on. */
+    lotAt: (x, y) => freeLot(x, y),
+    /** Opens the build menu on a free lot (default: the one nearest the centre of the view); returns whether it opened. */
+    buildMenu: lot => openBuild(lot === undefined ? nearestLot() : lot && lotAt(plan, lot.x, lot.z)),
+    /**
+     * Opens the picker for a vital sign ("issues", "pulls", "merged", "features", "blocked", "running", "failing",
+     * "agents" or "people"); choosing an item selects it and centres the view on it. Returns false when it lists nothing.
+     */
+    pickVital: key => openPick(key),
+    /** Closes the vital sign picker. */
+    closeVital: () => closePick(false),
+    /** The vital sign whose picker is open, or null. */
+    pickingVital: () => pickKey,
+    /** The id of the item glowing after the view centred on it, or null once the glow has faded. */
+    glowing: () => beaconState()?.id ?? null,
+    /** Whether the issue permit is open. */
+    filingIssue: () => !!permit?.isOpen,
+    /** The id of the agent or Actions run whose crafting table is open, or null. */
+    editing: () => editor?.id ?? null,
+    /** The for-real client (options.live) or null. */
+    get live() { return live; },
+    /** Merges a pull request (id or reference) on GitHub in a live write city, after "It's for real!"; resolves whether it did. */
+    merge: async ref => { const e = resolveRef(model, ref); if (!writing || e?.kind !== "pull") return false; return !!(await writeLive(`merge pull request ${e.ref}`, { type: "pull.merge", id: e.id })); },
+    /** Runs an agent factory's or Actions run's workflow on GitHub in a live write city, after "It's for real!"; resolves whether it did. */
+    runWorkflow: async ref => { const e = resolveRef(model, ref); if (!writing || (e?.kind !== "agent" && e?.kind !== "run")) return false; return !!(await writeLive(`run the ${e.label} workflow`, { type: "workflow.dispatch", id: e.id })); },
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
     open: () => openSelected(),
     locate(id) {
@@ -1919,6 +8417,8 @@ function view(container, input, options = {}) {
       const p = project(basis(), at.x, e.kind === "person" ? 0.3 : heightOf(e) / 2, at.z);
       return { x: p.x, y: p.y };
     },
+    /** The health bars drawn in the last frame: `{ id, health, x, y, width }` in unscaled canvas pixels. */
+    healthBars: () => bars.map(o => ({ ...o })),
     camera: () => ({ x: camera.x, z: camera.z, zoom: camera.k, yaw: Math.round(camera.yaw * 180 / Math.PI), pitch: Math.round(camera.pitch * 180 / Math.PI) }),
     stats: () => ({ entities: model.entities.length, people: model.people.length, flows: model.flows.length, blocks: plan.blocks.size, triangles: Math.round(triangles), renderer: gl ? "webgl" : "none" }),
     /** Renders now and returns a PNG data URL of the map, labels included. */
@@ -1928,11 +8428,12 @@ function view(container, input, options = {}) {
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
     },
-    resume() { active = true; lastTick = 0; schedule(); },
-    cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
+    resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); live?.start(); schedule(); },
+    cancel() { active = false; answerReal(false); live?.stop(); sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
+      answerReal(false); live?.stop(); unlive?.();
+      editor?.close(); permit?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },
@@ -1947,6 +8448,613 @@ function view(container, input, options = {}) {
 module.exports = { view, ui };
 };
 
+defs["./workflow.js"] = function (module, exports, require) {
+// Agentic workflows: an agent factory runs a workflow of one trigger (WHEN), processing tools (DO) and safe outputs
+// (THEN). This module validates workflow specs, exports them as gh-aw markdown and simulates them inside a world.
+"use strict";
+
+const { fail, isObject, hash, oneOf } = require("./util.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES, AVATARS, STATES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS, MAX_PEOPLE } = require("./catalog.js");
+const { guardrail, createEconomy } = require("./economy.js");
+const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
+const { defineIssue, aboutOf } = require("./issues.js");
+const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
+
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", person: "people" });
+// The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
+const CODER = "coder", NEAR = 3;
+const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
+const NONE = Object.freeze([]);
+const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
+  engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE });
+// gh-aw stop-after deltas such as +30d or +1d12h; imports are workflow paths such as shared/mcp/tavily.md or owner/repo/path.md@v1.
+const STOP_AFTER = /^\+(?=\d)(\d{1,4}d)?(\d{1,4}h)?$/, IMPORT = /^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}\.md(@[A-Za-z0-9_.-]{1,64})?$/;
+
+const blocks = (value, catalog, where) => {
+  if (value == null) return [];
+  if (!Array.isArray(value)) fail(`${where} must be an array`);
+  const out = [];
+  for (const id of value) {
+    if (!Object.hasOwn(catalog, id)) fail(`${where} has ${JSON.stringify(id)}; expected one of ${Object.keys(catalog).join(", ")}`);
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+};
+
+/**
+ * Validates a workflow spec and returns it frozen: { on, tools, outputs, prompt, maxAic, maxDailyAic, engine,
+ * reaction, stopAfter, timeoutMinutes, network, permissions, imports }. on is one trigger; tools, outputs, network
+ * (allowed ecosystems) and permissions (read scopes) are lists of catalog ids (duplicates dropped) and prompt is the
+ * markdown body. maxAic (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of
+ * runs, in AI Credits; null keeps the game's defaults. engine (null keeps the agent's), reaction (on: reaction:),
+ * stopAfter (on: stop-after:, such as "+30d"), timeoutMinutes and imports (workflow .md paths) are exported to gh-aw.
+ * A missing spec is the default: a manual run that adds a comment.
+ */
+function defineWorkflow(input, where = "workflow") {
+  if (input == null) return DEFAULT;
+  if (!isObject(input)) fail(`${where} must be an object`);
+  const on = input.on ?? DEFAULT.on;
+  if (!Object.hasOwn(TRIGGERS, on)) fail(`${where}.on is ${JSON.stringify(on)}; expected one of ${Object.keys(TRIGGERS).join(", ")}`);
+  if (input.prompt != null && typeof input.prompt !== "string") fail(`${where}.prompt must be text`);
+  const engine = input.engine ?? null, reaction = input.reaction ?? null, stopAfter = input.stopAfter ?? "", timeout = input.timeoutMinutes ?? null;
+  if (engine != null && !ENGINES.includes(engine)) fail(`${where}.engine is ${JSON.stringify(engine)}; expected one of ${ENGINES.join(", ")}`);
+  if (reaction != null && !Object.hasOwn(REACTIONS, reaction)) fail(`${where}.reaction is ${JSON.stringify(reaction)}; expected one of ${Object.keys(REACTIONS).join(", ")}`);
+  if (typeof stopAfter !== "string" || (stopAfter && !STOP_AFTER.test(stopAfter))) fail(`${where}.stopAfter must be a delta such as +30d or +1d12h`);
+  if (timeout != null && !(Number.isInteger(timeout) && timeout >= 1 && timeout <= MAX_TIMEOUT)) fail(`${where}.timeoutMinutes must be a whole number of minutes from 1 to ${MAX_TIMEOUT}`);
+  const imports = input.imports == null ? [] : input.imports;
+  if (!Array.isArray(imports) || imports.length > MAX_IMPORTS) fail(`${where}.imports must be an array of at most ${MAX_IMPORTS} paths`);
+  for (const path of imports) if (typeof path !== "string" || !IMPORT.test(path)) fail(`${where}.imports has ${JSON.stringify(path)}; expected a workflow path such as shared/mcp/tavily.md`);
+  return Object.freeze({
+    on,
+    tools: Object.freeze(blocks(input.tools, TOOLS, `${where}.tools`)),
+    outputs: Object.freeze(blocks(input.outputs ?? DEFAULT.outputs, OUTPUTS, `${where}.outputs`)),
+    prompt: (input.prompt ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PROMPT),
+    maxAic: guardrail(input.maxAic, `${where}.maxAic`),
+    maxDailyAic: guardrail(input.maxDailyAic, `${where}.maxDailyAic`),
+    engine, reaction, stopAfter, timeoutMinutes: timeout,
+    network: Object.freeze(blocks(input.network, NETWORK, `${where}.network`)),
+    permissions: Object.freeze(blocks(input.permissions, PERMISSIONS, `${where}.permissions`)),
+    imports: Object.freeze([...new Set(imports)]),
+  });
+}
+
+const TRIGGER_YAML = {
+  issues: ["issues:", "  types: [opened]"], pull_request: ["pull_request:", "  types: [opened]"],
+  issue_comment: ["issue_comment:", "  types: [created]"], schedule: ["schedule: daily"],
+  workflow_dispatch: ["workflow_dispatch:"], push: ["push:", "  branches: [{branch}]"],
+  pull_request_review: ["pull_request_review:", "  types: [submitted]"], workflow_run: ["workflow_run:", "  workflows: [CI]", "  types: [completed]"],
+  slash_command: ["slash_command:", "  name: {command}"], discussion: ["discussion:", "  types: [created]"],
+  discussion_comment: ["discussion_comment:", "  types: [created]"], release: ["release:", "  types: [published]"],
+};
+// The slash command a workflow answers to: its name as a lowercase slug, such as /issue-triage.
+const command = name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/, "") || "agent";
+
+/** Exports an agent { label | name, engine, workflow } as a gh-aw workflow markdown file. */
+function toMarkdown(agent, branch = "main") {
+  if (!isObject(agent)) fail("toMarkdown: expects an agent");
+  const spec = defineWorkflow(agent.workflow);
+  const name = String(agent.label ?? agent.name ?? "Agentic workflow").replace(/\s+/g, " ").trim() || "Agentic workflow";
+  const engine = spec.engine ?? (ENGINES.includes(agent.engine) ? agent.engine : "copilot");
+  const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch).replace("{command}", command(name))}`)];
+  if (spec.reaction) lines.push(`  reaction: ${JSON.stringify(spec.reaction)}`);
+  if (spec.stopAfter) lines.push(`  stop-after: "${spec.stopAfter}"`);
+  if (spec.permissions.length) lines.push("permissions:", ...spec.permissions.map(p => `  ${p}: read`));
+  lines.push(`engine: ${engine}`);
+  if (spec.timeoutMinutes != null) lines.push(`timeout-minutes: ${spec.timeoutMinutes}`);
+  if (spec.maxAic != null) lines.push(`max-ai-credits: ${spec.maxAic}`);
+  if (spec.maxDailyAic != null) lines.push(`max-daily-ai-credits: ${spec.maxDailyAic}`);
+  if (spec.network.length) lines.push("network:", "  allowed:", ...spec.network.map(n => `    - ${n}`));
+  if (spec.imports.length) lines.push("imports:", ...spec.imports.map(p => `  - ${p}`));
+  if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
+  if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
+  lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
+  return lines.join("\n");
+}
+
+/** Turns a normalized model back into a repository state that normalize() accepts: the world edits it this way. */
+function toState(model) {
+  const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
+  const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
+    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+  for (const e of model.entities) {
+    const base = pick(e, ["number", "repo", "url"]);
+    if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
+    else if (e.kind === "issue") out.issues.push({ id: e.id, title: e.label, state: e.state, labels: [...e.labels], ...pick(e, ["assignee"]), ...base });
+    else if (e.kind === "pull") out.pulls.push({ id: e.id, title: e.label, state: e.state, size: e.size, ...pick(e, ["checks", "review", "author", "closes", "feature"]), ...(e.health != null ? { health: e.health } : {}), ...base });
+    else if (e.kind === "run") out.runs.push({ id: e.id, name: e.label, status: e.state, ...pick(e, ["for"]), ...(e.workflow && e.workflow !== DEFAULT_ACTIONS ? { workflow: e.workflow } : {}), ...base });
+    else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for"]), ...base });
+    else if (e.kind === "dependency") out.dependencies.push({ id: e.id, name: e.label, state: e.state, ...pick(e, ["ecosystem", "version", "latest", "severity"]), ...base });
+  }
+  for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
+  return out;
+}
+
+/**
+ * The workflow simulation inside a world. Triggers queue runs on agent factories; a run keeps the factory running
+ * for a while (longer with more tools), then succeeds and applies its safe outputs to the repository state.
+ * Each run costs AI Credits from the economy (see economy.js): a factory over its daily cap stalls until the next
+ * game day, a run over its per-run cap fails, and an empty monthly budget breaks every factory until the next month.
+ * Floors (pull requests) a factory builds draw their health from its engine's quality distribution (see quality.js).
+ * An adopted pull request merges only once a developer approved it and every floor below it in its building merged:
+ * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
+ * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
+ * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
+ * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
+ * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
+ * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
+ * real run: its GitHub state and whether its real workflow has the workflow_dispatch trigger, with no simulated jobs.
+ */
+function createRunner(host) {
+  const economy = host.economy || createEconomy(host, null);
+  const quality = host.quality || QUALITY, rng = host.random || (() => 0.5);
+  const runs = new Map(), overrides = new Map(), createdBy = new Map();
+  // Buildings the simulation owns (workflow-created issues and pull requests, editor-added agents), kept by id
+  // with their latest raw state so a data update that does not mention them carries them over.
+  const owned = new Map();
+  let created = 0, serial = 0, editing = false, broken = false;
+  const agents = () => host.model.entities.filter(e => e.kind === "agent");
+  const slot = id => { if (!runs.has(id)) runs.set(id, { queue: [], run: null, next: null }); return runs.get(id); };
+
+  function trigger(agent, target, depth = 0, manual = false) {
+    const s = slot(agent.id);
+    if (s.queue.length >= MAX_QUEUE || economy.broken) return false;
+    s.queue.push({ target: target || "", depth, manual });
+    host.emit("workflow:triggered", { id: agent.id, trigger: manual ? "workflow_dispatch" : agent.workflow.on, target: target || "" });
+    return true;
+  }
+  const live = !!host.live;
+  const fire = (on, target, detail = {}) => {
+    if (live) return;
+    for (const a of agents()) {
+      if (a.workflow.on !== on || createdBy.get(target) === a.id || detail.agent === a.id) continue;
+      trigger(a, target, detail.depth ?? 0);
+    }
+  };
+  host.on("entity:added", e => {
+    if (e.kind === "issue") { fire("issues", e.id); summon(e.id); }
+    else if (e.kind === "pull") fire("pull_request", e.id);
+  });
+  host.on("entity:changed", e => {
+    const now = host.model.byId.get(e.id);
+    if (e.kind === "issue" && (e.changed.includes("assignee") || e.changed.includes("state"))) summon(e.id);
+    if (e.kind === "pull" && e.changed.includes("state") && now?.state === "merged") fire("push", e.id);
+    if (e.kind === "pull" && e.changed.includes("review") && now?.review && now.review !== "pending") fire("pull_request_review", e.id);
+    if (e.kind === "run" && e.changed.includes("state") && ["success", "failure", "cancelled"].includes(now?.state)) fire("workflow_run", now.for && host.model.byId.has(now.for) ? now.for : e.id);
+  });
+  host.on("comment:added", e => { if ((e.depth ?? 0) < MAX_DEPTH) fire("issue_comment", e.target, { agent: e.agent, depth: (e.depth ?? 0) + 1 }); });
+
+  // Edits a copy of the repository state, then pushes it through the world's update so viewers and events follow.
+  function edit(fn) {
+    const state = toState(host.model);
+    fn(state);
+    state.events = state.events.slice(-MAX_EVENTS);
+    for (const [id, o] of owned) {
+      const raw = state[LISTS[o.kind]].find(x => x.id === id);
+      if (raw) o.raw = JSON.parse(JSON.stringify(raw));
+    }
+    editing = true;
+    try { host.update(state); } finally { editing = false; }
+  }
+  const own = (id, kind, state) => owned.set(id, { kind, raw: JSON.parse(JSON.stringify(state[LISTS[kind]].find(x => x.id === id))) });
+  // Adds the simulation's own buildings back into raw state from a data update that left them out.
+  function carry(state) {
+    if (editing || !owned.size || !isObject(state)) return state;
+    const out = { ...state }, ids = new Set();
+    for (const key of Object.values(LISTS)) for (const o of Array.isArray(state[key]) ? state[key] : []) if (isObject(o)) ids.add(String(o.id));
+    const missing = [...owned].filter(([id]) => !ids.has(id));
+    if (!missing.length) return state;
+    for (const [id] of missing) ids.add(id);
+    for (const [, o] of missing) {
+      const raw = { ...o.raw };
+      if (raw.closes && !ids.has(raw.closes)) delete raw.closes;
+      if (raw.for && !ids.has(raw.for) && raw.for !== "branch") delete raw.for;
+      if (raw.feature && !ids.has(raw.feature)) delete raw.feature;
+      out[LISTS[o.kind]] = [...(Array.isArray(out[LISTS[o.kind]]) ? out[LISTS[o.kind]] : []), raw];
+    }
+    return out;
+  }
+  const uid = (state, prefix) => {
+    const used = new Set([...state.features, ...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...(state.dependencies || []), ...state.people].map(o => o.id));
+    let id;
+    do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
+    return id;
+  };
+  const say = (state, text) => state.events.push({ time: "", text: text.slice(0, 140) });
+  const actions = createActions({ get model() { return host.model; }, get time() { return host.time; }, edit, emit: host.emit, random: host.actionsRandom });
+
+  function apply(state, agent, target, depth) {
+    const a = state.agents.find(o => o.id === agent.id);
+    const issue = state.issues.find(o => o.id === (target || a.for));
+    const pull = state.pulls.find(o => o.id === (target || a.for));
+    const any = issue || pull;
+    const results = [];
+    const total = () => state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
+    const feature = [target, a.for].map(id => state.features.find(f => f.id === id)?.id || state.pulls.find(o => o.id === id)?.feature).find(Boolean);
+    for (const out of agent.workflow.outputs) {
+      let to = "";
+      if (out === "create-issue" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        to = uid(state, `${agent.id}-issue`);
+        state.issues.push({ id: to, title: `${agent.label}: report`, state: "open", labels: ["agentic-workflow"] });
+        created++; createdBy.set(to, agent.id); own(to, "issue", state);
+      } else if (out === "create-pull-request" && created < MAX_CREATED && total() < MAX_ENTITIES) {
+        to = uid(state, `${agent.id}-pr`);
+        state.pulls.push({ id: to, title: `${agent.label}: changes`, state: "open", size: 40, author: agent.engine, health: sampleHealth(quality, agent.engine, rng),
+          ...(issue?.state === "open" ? { closes: issue.id } : {}), ...(feature ? { feature } : {}) });
+        created++; createdBy.set(to, agent.id); own(to, "pull", state);
+      } else if (out === "add-comment" && any) {
+        to = any.id;
+        host.emit("comment:added", { agent: agent.id, target: to, depth });
+      } else if (out === "add-labels" && issue) {
+        if (!issue.labels.includes("agentic-workflow") && issue.labels.length < 8) issue.labels.push("agentic-workflow");
+        to = issue.id;
+      } else if (out === "close-issue" && issue) {
+        issue.state = "closed"; to = issue.id;
+      } else if (out === "remove-labels" && issue) {
+        issue.labels = issue.labels.filter(l => l !== "agentic-workflow"); to = issue.id;
+      } else if ((out === "update-issue" || out === "assign-to-agent") && issue) {
+        to = issue.id;
+      } else if (out === "close-pull-request" && pull?.state === "open") {
+        pull.state = "closed"; to = pull.id;
+      } else if ((out === "add-reviewer" || out === "create-pull-request-review-comment" || out === "push-to-pull-request-branch") && pull) {
+        to = pull.id;
+      }
+      if (!to) continue;
+      results.push({ output: out, target: to });
+      host.emit("workflow:output", { agent: agent.id, output: out, target: to });
+    }
+    say(state, `${agent.label}: ${results.length ? results.map(r => OUTPUTS[r.output][0].toLowerCase()).join(", ") : "finished with no output"}`);
+    return results;
+  }
+
+  // The month turned over: the budget is back, so broken factories are idle again.
+  function refill() {
+    const idle = agents().filter(a => a.state === "failure" && !runs.get(a.id)?.run);
+    if (idle.length) edit(state => { for (const a of idle) { const o = state.agents.find(x => x.id === a.id); if (o) o.status = "idle"; } });
+  }
+  // The budget ran out: every factory not mid-run breaks and its queue is dropped.
+  function breakAll() {
+    for (const s of runs.values()) s.queue.length = 0;
+    edit(state => {
+      for (const o of state.agents) if (!runs.get(o.id)?.run) o.status = "failure";
+      say(state, "Out of AI Credits: every agent factory is broken until next month");
+    });
+  }
+  // Adoption decisions that came due: a person merged or closed a workflow's pull request, or closed its issue. An
+  // adopted pull request that is not ready to merge (unapproved, checks not green, or a floor below it still open)
+  // stays pending, blocking its building, until a developer approves it.
+  const waiting = p => p.adopted && p.output === "create-pull-request" && (e => e?.kind === "pull" && e.state === "open" && !e.stack?.ready)(host.model.byId.get(p.target));
+  function adopt() {
+    const due = economy.due(p => !waiting(p)).filter(p => p.output === "create-pull-request" || p.output === "create-issue");
+    if (!due.length) return;
+    edit(state => {
+      for (const p of due) {
+        const pull = p.output === "create-pull-request" && state.pulls.find(o => o.id === p.target && o.state === "open");
+        if (pull) { pull.state = p.adopted ? "merged" : "closed"; say(state, `${pull.title}: ${p.adopted ? `merged (+${p.value} value)` : "closed unmerged"}`); }
+        const issue = p.output === "create-issue" && state.issues.find(o => o.id === p.target && o.state === "open");
+        if (issue) { issue.state = "closed"; say(state, `${issue.title}: ${p.adopted ? `completed (+${p.value} value)` : "closed as not planned"}`); }
+      }
+    });
+  }
+
+  function tick() {
+    if (live) return;
+    const now = host.time;
+    actions.tick();
+    for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") { runs.delete(id); economy.forget(id); }
+    if (economy.clock() && broken) { broken = false; refill(); }
+    adopt();
+    for (const a of agents()) {
+      const s = slot(a.id);
+      if (a.workflow.on === "schedule") {
+        if (s.next == null) s.next = now + SCHEDULE_EVERY * (0.25 + hash(a.id) * 0.75);
+        if (now >= s.next) { s.next = now + SCHEDULE_EVERY; trigger(a, a.for); }
+      } else s.next = null;
+      if (s.run && now >= s.run.until) {
+        const run = s.run; s.run = null;
+        const { aic, failed } = economy.charge(a, run.cost);
+        let results = [];
+        edit(state => {
+          const o = state.agents.find(x => x.id === a.id);
+          if (o) o.status = failed ? "failure" : "success";
+          if (failed) say(state, `${a.label}: failed${run.cost.capped ? ` at its max-ai-credits (${aic} AIC)` : economy.on ? ` (${aic} AIC)` : ""}`);
+          else results = apply(state, a, run.target, run.depth);
+        });
+        for (const r of results) economy.deliver(a, r.output, r.target);
+        host.emit("workflow:completed", { id: a.id, target: run.target, outputs: results, aic, failed });
+        if (economy.broken && !broken) { broken = true; breakAll(); }
+      } else if (!s.run && s.queue.length) {
+        const gate = economy.check(a, s.queue[0].manual);
+        let next = 0;
+        if (gate === "broken") { s.queue.length = 0; continue; }
+        // A stalled factory still takes manual runs: they skip the event runs waiting for tomorrow.
+        if (gate === "stalled") { next = s.queue.findIndex(j => j.manual); if (next < 0) continue; }
+        const job = s.queue.splice(next, 1)[0], target = host.model.byId.get(job.target);
+        s.run = { ...job, until: now + 2 + 1.2 * a.workflow.tools.length, cost: economy.quote(a, job.manual ? "workflow_dispatch" : a.workflow.on) };
+        edit(state => {
+          const o = state.agents.find(x => x.id === a.id);
+          if (!o) return;
+          o.status = "running";
+          if (target && (target.kind === "issue" || target.kind === "pull")) o.for = target.id;
+          say(state, `${a.label}: started (${job.manual ? "manual run" : TRIGGERS[a.workflow.on][0].toLowerCase()})`);
+        });
+      }
+    }
+  }
+
+  // Specs set from the editor survive later data updates for the same agent or run id.
+  function withOverrides(model) {
+    model = actions.withOverrides(model);
+    if (!overrides.size) return model;
+    let touched = false;
+    const entities = model.entities.map(e => {
+      if (e.kind !== "agent" || !overrides.has(e.id)) return e;
+      touched = true;
+      const workflow = overrides.get(e.id);
+      return { ...e, workflow, engine: workflow.engine ?? e.engine };
+    });
+    if (!touched) return model;
+    return { ...model, entities, byId: new Map([...model.byId].map(([id, e]) => [id, entities.find(x => x.id === id) || e])) };
+  }
+  function set(id, spec) {
+    const agent = host.model.byId.get(String(id));
+    if (agent?.kind !== "agent") fail(`setWorkflow: unknown agent ${id}`);
+    const workflow = defineWorkflow(spec, `agent ${agent.id} workflow`);
+    overrides.set(agent.id, workflow);
+    runs.get(agent.id) && (runs.get(agent.id).next = null);
+    edit(() => {});
+    host.emit("workflow:changed", { id: agent.id });
+    return workflow;
+  }
+  function add(spec, options = {}) {
+    if (!isObject(options)) fail("addWorkflow: options must be an object");
+    const engine = options.engine ?? "copilot";
+    if (!ENGINES.includes(engine)) fail(`addWorkflow: engine is ${JSON.stringify(engine)}; expected one of ${ENGINES.join(", ")}`);
+    const workflow = defineWorkflow(spec);
+    let id = "";
+    edit(state => {
+      if (state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
+      economy.pay(economy.settings?.build, "addWorkflow: building an agent factory");
+      id = uid(state, "workflow");
+      state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
+      overrides.set(id, workflow);
+      own(id, "agent", state);
+      host.want?.(id, options.lot);
+    });
+    host.emit("workflow:changed", { id });
+    return id;
+  }
+  function dispatch(id, target) {
+    const agent = host.model.byId.get(String(id));
+    if (agent?.kind !== "agent") fail(`dispatch: unknown agent ${id}`);
+    const t = target == null ? agent.for : host.model.byId.get(String(target))?.id ?? "";
+    return trigger(agent, t, 0, true);
+  }
+  const status = id => {
+    const s = runs.get(String(id));
+    const f = economy.snapshot(host.model.byId.get(String(id))?.kind === "agent" ? [host.model.byId.get(String(id))] : [])?.factories[String(id)];
+    return { running: !!s?.run, queued: s?.queue.length || 0, until: s?.run?.until ?? null, target: s?.run?.target ?? "",
+      stalled: !!f?.stalled, broken: economy.broken, today: f?.today ?? 0, maxDailyAic: f?.maxDailyAic ?? null, maxAic: f?.maxAic ?? null };
+  };
+  const snapshot = () => economy.snapshot(agents());
+
+  // ----- developers -----
+  const pullOf = (id, where) => { const e = host.model.byId.get(String(id)); if (e?.kind !== "pull") fail(`${where}: unknown pull request ${id}`); return e; };
+  /** A developer reviews an open pull request: "approved" unblocks its floor, "changes" asks for rework. */
+  function review(id, verdict = "approved", by = "") {
+    const pull = pullOf(id, "review");
+    if (pull.state !== "open" || !["approved", "changes"].includes(verdict)) return false;
+    edit(state => {
+      const o = state.pulls.find(x => x.id === pull.id);
+      o.review = verdict;
+      say(state, `${by ? `${by} ` : ""}${verdict === "approved" ? "approved" : "requested changes on"} ${pull.label}`);
+    });
+    host.emit("pull:reviewed", { id: pull.id, verdict, by });
+    return true;
+  }
+  /** A developer reworks a shoddy floor: its health becomes the better of its own and a fresh draw from producer. */
+  function repair(id, producer, by = "") {
+    const pull = pullOf(id, "repair");
+    if (pull.state !== "open" && pull.state !== "draft") return false;
+    const health = Math.max(pull.health ?? 0, sampleHealth(quality, producer, rng));
+    edit(state => {
+      const o = state.pulls.find(x => x.id === pull.id);
+      o.health = health;
+      if (o.review === "changes") delete o.review;
+      say(state, `${by ? `${by} ` : ""}reworked ${pull.label} (health ${health})`);
+    });
+    host.emit("pull:repaired", { id: pull.id, health, by });
+    return true;
+  }
+  /** A developer updates an outdated or alerting dependency to its latest release: its tower is repaired and its sparks stop. */
+  function upgrade(id, by = "") {
+    const dep = host.model.byId.get(String(id));
+    if (dep?.kind !== "dependency") fail(`upgrade: unknown dependency ${id}`);
+    if (dep.state === "healthy") return false;
+    edit(state => {
+      const o = state.dependencies.find(x => x.id === dep.id);
+      if (o.latest) o.version = o.latest;
+      o.state = "healthy";
+      delete o.severity; delete o.number;
+      say(state, `${by ? `${by} ` : ""}updated ${dep.label}${o.version ? ` to ${o.version}` : ""}`);
+    });
+    host.emit("dependency:upgraded", { id: dep.id, by });
+    return true;
+  }
+  /** Merges a pull request that is ready: approved, checks green and every floor below it merged. */
+  function merge(id, by = "") {
+    const pull = pullOf(id, "merge");
+    if (!pull.stack?.ready) return false;
+    edit(state => { state.pulls.find(x => x.id === pull.id).state = "merged"; say(state, `${by ? `${by} ` : ""}merged ${pull.label}`); });
+    host.emit("pull:merged", { id: pull.id, by });
+    return true;
+  }
+  /** Marks a draft ready for review: the wireframe floor gets walls and waits for approval. */
+  function markReady(id, by = "") {
+    const pull = pullOf(id, "markReady");
+    if (pull.state !== "draft") return false;
+    edit(state => { state.pulls.find(x => x.id === pull.id).state = "open"; say(state, `${by ? `${by} ` : ""}marked ${pull.label} ready for review`); });
+    host.emit("pull:ready", { id: pull.id, by });
+    return true;
+  }
+  /** A developer (producer: mona or ducky) starts a new draft floor on a feature. Returns its id, or "". */
+  function build(featureId, producer, by = "") {
+    const feature = host.model.byId.get(String(featureId));
+    if (feature?.kind !== "feature") fail(`build: unknown feature ${featureId}`);
+    if (created >= MAX_CREATED || (feature.stack?.floors.length ?? 0) >= MAX_FLOORS) return "";
+    let id = "";
+    edit(state => {
+      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      id = uid(state, `${feature.id}-floor`);
+      state.pulls.push({ id, title: `${feature.label}: part ${serial}`, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
+        health: sampleHealth(quality, producer, rng), feature: feature.id });
+      created++; own(id, "pull", state);
+      say(state, `${by ? `${by} ` : ""}started a floor on ${feature.label}`);
+    });
+    if (id) host.emit("pull:built", { id, feature: feature.id, producer, by });
+    return id;
+  }
+  // ----- coding agents -----
+  // An issue assigned to an engine (copilot, claude, ...) summons that engine's coding agent: a simulation-owned
+  // person running the coder script, who walks to the issue's plot, opens a draft pull request that closes it
+  // (code), builds it and leaves. One agent per open issue; issues assigned in the initial data summon none.
+  const agentOf = issueId => host.model.people.find(p => p.script === CODER && p.visits[0] === issueId);
+  function summon(issueId) {
+    if (live) return "";
+    const issue = host.model.byId.get(issueId);
+    if (issue?.kind !== "issue" || issue.state !== "open" || !ENGINES.includes(issue.assignee) || agentOf(issue.id)) return "";
+    if (host.model.people.length >= MAX_PEOPLE) return "";
+    let id = "";
+    edit(state => {
+      id = uid(state, `${issue.assignee}-agent`);
+      state.people.push({ id, avatar: issue.assignee, label: `${ENGINE_NAMES[issue.assignee]} coding agent`, visits: [issue.id], script: CODER });
+      own(id, "person", state);
+      say(state, `${ENGINE_NAMES[issue.assignee]} coding agent picked up ${issue.label}`);
+    });
+    host.emit("agent:assigned", { id, issue: issue.id, engine: issue.assignee });
+    return id;
+  }
+  /**
+   * A coding agent (producer: its engine) opens a draft pull request that closes an open issue. It is a floor of the
+   * feature the issue is about (an "about" flow to a feature, or to one of its floors); otherwise it stands on the
+   * free lot nearest the issue's plot. Returns its id, or "".
+   */
+  function code(issueId, producer, by = "") {
+    const issue = host.model.byId.get(String(issueId));
+    if (issue?.kind !== "issue") fail(`code: unknown issue ${issueId}`);
+    if (![...ENGINES, ...AVATARS].includes(producer)) fail(`code: producer is ${JSON.stringify(producer)}; expected one of ${[...ENGINES, ...AVATARS].join(", ")}`);
+    if (issue.state !== "open" || created >= MAX_CREATED) return "";
+    const about = host.model.flows.filter(f => f.from === issue.id).map(f => host.model.byId.get(f.to));
+    const feature = about.map(e => e?.kind === "feature" ? e : e?.kind === "pull" && e.feature ? host.model.byId.get(e.feature) : null)
+      .find(f => f && (f.stack?.floors.length ?? 0) < MAX_FLOORS);
+    let id = "";
+    edit(state => {
+      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      id = uid(state, `${issue.id}-pr`);
+      state.pulls.push({ id, title: issue.label, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
+        health: sampleHealth(quality, producer, rng), closes: issue.id, ...(feature ? { feature: feature.id } : {}) });
+      created++; own(id, "pull", state);
+      if (!feature) host.want?.(id, freeLot(issue.id));
+      say(state, `${by ? `${by} ` : ""}opened a draft pull request for ${issue.label}`);
+    });
+    if (id) host.emit("pull:built", { id, feature: feature?.id ?? "", issue: issue.id, producer, by });
+    return id;
+  }
+  // The free lot nearest a building (in its own block first), for the pull request a coding agent builds by its plot.
+  function freeLot(id) {
+    const plan = host.plan, lot = plan?.lots.get(id);
+    if (!lot) return null;
+    for (let r = 0; r <= NEAR; r++) {
+      const ring = [];
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === r) ring.push([lot.bx + dx, lot.bz + dz]);
+      ring.sort((a, b) => Math.hypot(a[0] - lot.bx, a[1] - lot.bz) - Math.hypot(b[0] - lot.bx, b[1] - lot.bz));
+      for (const [bx, bz] of ring) {
+        const key = `${bx},${bz}`, block = plan.blocks.get(key);
+        if ((bx === 0 && bz === 0) || plan.terrain?.has(key) || plan.map?.pinned?.has(key) || block?.pinned) continue;
+        const slot = block ? block.slots.indexOf(null) : 0;
+        if (slot >= 0) return { bx, bz, slot };
+      }
+    }
+    return null;
+  }
+  /** A simulation-owned person (a coding agent) leaves the city: it is removed and its NPC despawns. */
+  function leave(personId) {
+    const o = owned.get(String(personId));
+    if (o?.kind !== "person") return false;
+    owned.delete(String(personId));
+    edit(state => { state.people = state.people.filter(p => p.id !== String(personId)); });
+    host.emit("agent:left", { id: String(personId) });
+    return true;
+  }
+  // ----- people file issues -----
+  /**
+   * Files a new open issue (see issues.js): a zoned plot is staked out in the issues district, linked to the building it is about
+   * by a flow, and every agent factory on: issues fires. options.lot ({ bx, bz, slot }, see lotAt) stakes it on that
+   * free lot instead. Returns its id; throws on invalid input or a full city.
+   */
+  function file(input, by = "", options = {}) {
+    const issue = defineIssue(input, host.model);
+    let id = "";
+    edit(state => {
+      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`fileIssue: more than ${MAX_ENTITIES} buildings`);
+      id = uid(state, "issue");
+      state.issues.push({ id, title: issue.title, state: "open", labels: issue.labels, ...(issue.assignee ? { assignee: issue.assignee } : {}) });
+      if (issue.about && state.flows.length < MAX_FLOWS) state.flows.push({ from: id, to: issue.about, label: "about", active: true });
+      own(id, "issue", state);
+      host.want?.(id, options?.lot);
+      say(state, `${by ? `${by} filed` : "New issue"}: ${issue.title}`);
+    });
+    host.emit("issue:filed", { id, about: issue.about, assignee: issue.assignee, labels: issue.labels, by });
+    return id;
+  }
+  /**
+   * Edits an issue: patch { title, labels, assignee, about, state } (see issues.js; state is open or closed, and keys
+   * left out keep their value). A new about replaces the issue's about flow. Returns the changed keys ([] when nothing
+   * changed); throws on an unknown issue or invalid input.
+   */
+  function editIssue(ref, patch, by = "") {
+    const issue = host.model.byId.get(String(ref));
+    if (issue?.kind !== "issue") fail(`editIssue: unknown issue ${ref}`);
+    if (!isObject(patch)) fail("editIssue: the patch must be an object");
+    const was = { title: issue.label, labels: issue.labels, assignee: issue.assignee || "", about: aboutOf(host.model, issue.id), state: issue.state };
+    const next = { ...defineIssue({ ...was, ...patch }, host.model, "editIssue"), state: patch.state == null ? was.state : oneOf(patch.state, STATES.issue, "editIssue: state") };
+    if (next.about === issue.id) fail("editIssue: an issue cannot be about itself");
+    const changed = Object.keys(next).filter(k => JSON.stringify(next[k]) !== JSON.stringify(was[k]));
+    if (!changed.length) return [];
+    edit(state => {
+      const o = state.issues.find(x => x.id === issue.id);
+      Object.assign(o, { title: next.title, state: next.state, labels: next.labels });
+      if (next.assignee) o.assignee = next.assignee; else delete o.assignee;
+      if (changed.includes("about")) {
+        state.flows = state.flows.filter(f => !(f.from === issue.id && f.label === "about"));
+        if (next.about && state.flows.length < MAX_FLOWS) state.flows.push({ from: issue.id, to: next.about, label: "about", active: true });
+      }
+      say(state, `${by ? `${by} ${changed.includes("state") ? (next.state === "closed" ? "closed" : "reopened") : "edited"}` : "Edited"}: ${next.title}`);
+    });
+    host.emit("issue:edited", { id: issue.id, changed, ...next, by });
+    return changed;
+  }
+  if (live) {
+    const real = name => () => fail(`${name}: a live city changes on GitHub, not in the simulation`);
+    const no = () => false, none = () => "";
+    // Nothing is ever dispatched here, so the status is the real run's: its GitHub state, and only its real triggers decide
+    // whether it can be dispatched (GitHub queues a dispatch behind a running one).
+    const runStatus = id => {
+      const s = actions.status(id);
+      if (!s) return null;
+      const reason = s.reason === "trigger" ? "trigger" : "";
+      return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
+    };
+    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
+      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
+  }
+  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, build, code, leave, summon, SHODDY };
+}
+
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
+};
+
 defs["./world.js"] = function (module, exports, require) {
 // The simulation world: a fixed-timestep game loop over the repository model, with scriptable NPCs, ordered systems
 // and a deterministic event queue. It is the proven sim-game shape (accumulator loop with interpolation, a seeded
@@ -1959,60 +9067,113 @@ const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
+const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
+const { createRunner } = require("./workflow.js");
+const { defineEconomy, createEconomy } = require("./economy.js");
+const { defineQuality } = require("./quality.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
 const games = new WeakSet();
+const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map", "economy", "quality"];
+const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map", "economy", "quality"];
 
 function scriptOf(name, value) {
-  if (typeof value === "function") return Object.freeze({ name, run: value, on: {} });
+  if (typeof value === "function") return Object.freeze({ name, run: value, on: Object.freeze({}) });
   if (!isObject(value)) fail(`game.scripts.${name} must be a generator function or an object of hooks`);
   for (const key of ["init", "update", "run"]) if (value[key] != null && typeof value[key] !== "function") fail(`game.scripts.${name}.${key} must be a function`);
   if (value.on != null && !isObject(value.on)) fail(`game.scripts.${name}.on must be an object of event handlers`);
-  const on = { ...(value.on || {}) };
+  const on = Object.assign(Object.create(null), value.on || {});
   for (const [type, fn] of Object.entries(on)) if (typeof fn !== "function") fail(`game.scripts.${name}.on.${type} must be a function`);
   return Object.freeze({ name, init: value.init, update: value.update, run: value.run, on: Object.freeze(on) });
 }
 
 /**
- * Validates a game definition: { scripts, cast, defaultScript, systems, map, seed, step, speed }. A person runs
- * person.script, else cast[person.id], else defaultScript. Scripts are trusted deck
- * JavaScript (no sandbox). Returns a frozen game that createWorld() and view({ game }) accept.
+ * Engine-internal: compiles a game definition (the built-in scripts plus def.scripts, and def.systems). Only
+ * defineGame (for built-in and registered game files) and the engine's own tests call it; it is not part of the
+ * CracktroCity API, so data, clients and participants can never hand the engine code to run. Returns a frozen game
+ * that createWorld() accepts.
  */
-function defineGame(input = {}) {
-  if (games.has(input)) return input;
-  if (!isObject(input)) fail("game must be an object");
-  const step = input.step ?? 1 / 30;
+function compileGame(def = {}) {
+  const step = def.step ?? 1 / 30;
   if (typeof step !== "number" || !(step >= 1 / 240 && step <= MAX_FRAME)) fail("game.step must be a number of seconds from 1/240 to 0.25");
-  const speed = input.speed ?? 0.8;
+  const speed = def.speed ?? 0.8;
   if (typeof speed !== "number" || !(speed > 0 && speed <= MAX_SPEED)) fail(`game.speed must be a number of cells per second above 0 and at most ${MAX_SPEED}`);
-  const seed = input.seed;
+  const seed = def.seed;
   if (seed != null && typeof seed !== "string" && !Number.isFinite(seed)) fail("game.seed must be a string or a number");
   const scripts = new Map(Object.entries(BUILTIN).map(([name, s]) => [name, scriptOf(name, s)]));
-  if (input.scripts != null) {
-    if (!isObject(input.scripts)) fail("game.scripts must be an object of named scripts");
-    for (const [name, s] of Object.entries(input.scripts)) {
-      if (!NAME.test(name)) fail(`game.scripts name ${JSON.stringify(name)} must be an identifier of at most 40 characters`);
-      scripts.set(name, scriptOf(name, s));
-    }
+  for (const [name, s] of Object.entries(def.scripts || {})) {
+    if (!NAME.test(name)) fail(`game.scripts name ${JSON.stringify(name)} must be an identifier of at most 40 characters`);
+    scripts.set(name, scriptOf(name, s));
   }
-  const defaultScript = input.defaultScript ?? "patrol";
-  if (!scripts.has(defaultScript)) fail(`game.defaultScript "${defaultScript}" is not defined`);
+  const defaultScript = def.defaultScript ?? "patrol";
+  if (typeof defaultScript !== "string" || !scripts.has(defaultScript)) fail(`game.defaultScript "${defaultScript}" is not defined`);
   const cast = new Map();
-  if (input.cast != null) {
-    if (!isObject(input.cast)) fail("game.cast must map person ids to script names");
-    for (const [id, name] of Object.entries(input.cast)) {
-      if (!scripts.has(name)) fail(`game.cast.${id} script "${name}" is not defined`);
+  if (def.cast != null) {
+    if (!isObject(def.cast)) fail("game.cast must map person ids to script names");
+    for (const [id, name] of Object.entries(def.cast)) {
+      if (typeof name !== "string" || !scripts.has(name)) fail(`game.cast.${id} script "${name}" is not defined`);
       cast.set(id, name);
     }
   }
-  const systems = input.systems ?? [];
+  const systems = def.systems ?? [];
   if (!Array.isArray(systems) || !systems.every(s => typeof s === "function")) fail("game.systems must be an array of functions (world, dt)");
-  const map = input.map == null ? null : defineMap(input.map);
-  const game = Object.freeze({ seed, step, speed, scripts, cast, defaultScript, systems: Object.freeze([...systems]), map });
+  const map = def.map == null ? null : defineMap(def.map);
+  const economy = defineEconomy(def.economy);
+  const quality = defineQuality(def.quality);
+  // Read-only views: a game handed to a deck must not be a way to slip a script in after validation.
+  const game = Object.freeze({
+    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, economy, quality, systems: Object.freeze([...systems]),
+    scripts: Object.freeze({ get: name => scripts.get(name), has: name => scripts.has(name), names: () => [...scripts.keys()] }),
+    cast: Object.freeze({ get: id => cast.get(id), has: id => cast.has(id) }),
+  });
   games.add(game);
   return game;
+}
+
+/**
+ * Registers a game from a game file: id (an identifier of at most 40 characters, not already defined) and a definition
+ * { scripts, systems, defaultScript, cast, seed, step, speed, map } (see city.md "Game files"). Call it at the top level
+ * of a JavaScript file loaded with <script src> (or required in Node); calls from inline scripts, the console, timers,
+ * eval or blob: and data: scripts are refused. The city worker loads the same file when spawn() runs this game.
+ */
+function registerGame(id, definition) {
+  const file = GAMES.callerFile();
+  if (file == null) fail(`registerGame("${id}") must run at the top level of a game file loaded with <script src>; Cracktro never runs game code from strings, data or messages`);
+  if (typeof id !== "string" || !NAME.test(id)) fail("registerGame: the game id must be an identifier of at most 40 characters");
+  if (GAMES.gameOf(id)) fail(`registerGame: game "${id}" is already defined`);
+  if (!isObject(definition)) fail(`registerGame("${id}"): the definition must be an object`);
+  for (const key of Object.keys(definition)) if (!DEFINITION.includes(key)) fail(`registerGame("${id}"): ${key} is not a game definition field (${DEFINITION.join(", ")})`);
+  if (definition.scripts != null && !isObject(definition.scripts)) fail(`registerGame("${id}"): scripts must be an object of named scripts`);
+  // A snapshot, validated now, so a later change to the file's objects cannot add code after registration.
+  const def = Object.freeze({ ...definition, scripts: Object.freeze({ ...(definition.scripts || {}) }), systems: Object.freeze([...(definition.systems || [])]) });
+  compileGame({ ...def, id });
+  GAMES.add(id, def, file || null);
+  return id;
+}
+
+/**
+ * Validates a game: a game id (see CracktroCity.games: a built-in game or one registered by a game file), or data
+ * options { game, seed, step, speed, cast, defaultScript, map, economy, quality } where game is the id (default "town"), cast
+ * maps person ids to script names, defaultScript names the script everyone else runs and economy sets the AI
+ * Credits budget (see defineEconomy; false turns it off) and quality retunes floor producers (see quality.js). Options are data only: scripts
+ * and systems come from the engine or a game file, never from options. A person runs person.script, else
+ * cast[person.id], else defaultScript. Returns a frozen game that createWorld() and view({ game }) accept.
+ */
+function defineGame(input = {}) {
+  if (games.has(input)) return input;
+  if (typeof input === "string") input = { game: input };
+  if (!isObject(input) || Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null) fail(`game must be a game id (${GAMES.gameIds().join(", ")}) or a plain object of options`);
+  for (const key of Object.keys(input)) {
+    if (key === "scripts" || key === "systems") fail(`game.${key} is not supported: Cracktro never runs game code from options. Pick a game id from CracktroCity.games, or write a game file that calls CracktroCity.registerGame (see city.md "Game files")`);
+    if (!OPTIONS.includes(key)) fail(`game.${key} is not a game option (${OPTIONS.join(", ")})`);
+  }
+  const id = input.game ?? GAMES.DEFAULT_GAME, entry = GAMES.gameOf(id);
+  if (!entry) fail(`game ${JSON.stringify(id)} is not a defined game (${GAMES.gameIds().join(", ")}); load its game file first`);
+  const { game: _, ...options } = input;
+  const cast = entry.def.cast || options.cast ? { ...(entry.def.cast || {}), ...(options.cast || {}) } : undefined;
+  return compileGame({ ...entry.def, ...options, cast, id, file: entry.file, defaultScript: input.defaultScript ?? entry.def.defaultScript });
 }
 
 // A signal is what a coroutine yields to wait: the world resumes it once done() is true, passing value().
@@ -2024,14 +9185,18 @@ const messageOf = err => String(err?.message || err).slice(0, 200);
 /**
  * Creates a simulation world for a repository state. step() advances one fixed tick; advance(seconds) feeds real
  * time through an accumulator and returns the interpolation alpha for rendering between the last two ticks.
+ * options.live makes a live world for a real repository (see real.js): people still walk, but nothing is simulated
+ * and the simulation's write actions throw (see createRunner). options.lots restores saved lot positions (see lotsOf):
+ * { [id]: { bx, bz, slot } }; a lot that is taken, pinned or terrain is ignored and the building is zoned as usual.
  */
-function createWorld(state, gameInput) {
+function createWorld(state, gameInput, options = {}) {
   const game = defineGame(gameInput ?? {});
   let model = state?.byId ? state : normalize(state);
-  let plan = layout(model, null, game.map || undefined);
+  const saved = isObject(options.lots) ? new Map(Object.entries(options.lots).filter(([, l]) => isObject(l))) : undefined;
+  let plan = layout(model, null, game.map || undefined, saved);
   const rng = random(game.seed ?? model.name);
   const listeners = new Map(), npcs = new Map(), runtime = new Map(), errors = [], broken = new Set();
-  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0;
+  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0, version = 0;
 
   const record = entry => { errors.push(Object.freeze({ ...entry, time })); if (errors.length > MAX_ERRORS) errors.shift(); };
   function emit(type, detail = {}) {
@@ -2066,6 +9231,28 @@ function createWorld(state, gameInput) {
     const w = r.walk;
     if (!w) return;
     r.walk = null; n.walking = false; n.target = null; w.job.result = result;
+  }
+  // Walks the roads to a lot's door. To sit, it then steps onto the middle of the lot's tile and stays seated there
+  // until it moves again; a seated NPC steps back to the door before walking anywhere else.
+  function go(n, r, target, sit) {
+    const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
+    endWalk(n, r, false);
+    const there = n.lot === id && (sit ? n.seated === id : !n.seated);
+    if (!to) job.result = false;
+    else if (there) job.result = true;
+    else {
+      const points = n.lot === id ? [standAt(id)] : routeBetween(plan.lots.get(n.lot) || plan.lots.get(HALL), to).slice(1, -1);
+      if (sit) points.push({ x: to.x, z: to.z });
+      const path = [{ x: n.x, z: n.z }];
+      for (const p of points) {
+        const last = path[path.length - 1];
+        if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
+      }
+      n.seated = null;
+      if (path.length < 2) { n.lot = id; n.seated = sit ? id : null; job.result = true; }
+      else { r.walk = { path, length: lengthOf(path), d: 0, target: id, sit, job }; n.walking = true; n.target = id; n.lot = null; }
+    }
+    return signal(() => job.result !== undefined, () => job.result);
   }
   function makeApi(n, r) {
     const api = {
@@ -2102,25 +9289,10 @@ function createWorld(state, gameInput) {
           if (!at) fail(`place: unknown lot ${target}`);
           n.lot = id;
         }
-        n.x = n.px = at.x; n.z = n.pz = at.z;
+        n.x = n.px = at.x; n.z = n.pz = at.z; n.seated = null;
       },
-      walkTo(target) {
-        const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
-        endWalk(n, r, false);
-        if (!to) job.result = false;
-        else if (n.lot === id) job.result = true;
-        else {
-          const from = plan.lots.get(n.lot) || plan.lots.get(HALL);
-          const path = [{ x: n.x, z: n.z }];
-          for (const p of routeBetween(from, to).slice(1, -1)) {
-            const last = path[path.length - 1];
-            if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
-          }
-          if (path.length < 2) { n.lot = id; job.result = true; }
-          else { r.walk = { path, length: lengthOf(path), d: 0, target: id, job }; n.walking = true; n.target = id; n.lot = null; }
-        }
-        return signal(() => job.result !== undefined, () => job.result);
-      },
+      walkTo: target => go(n, r, target, false),
+      sit: target => go(n, r, target, true),
       stop() { endWalk(n, r, false); },
       speed(value) {
         if (value === undefined) return r.speed;
@@ -2136,6 +9308,17 @@ function createWorld(state, gameInput) {
         if (typeof test !== "function") fail("until: expects a function");
         return signal(() => !!test());
       },
+      // Developer actions on pull request floors (see workflow.js): the NPC's avatar is the producer of its work.
+      approve: ref => workflows.review(idOf(ref), "approved", n.person.label),
+      requestChanges: ref => workflows.review(idOf(ref), "changes", n.person.label),
+      repair: ref => workflows.repair(idOf(ref), n.person.avatar, n.person.label),
+      merge: ref => workflows.merge(idOf(ref), n.person.label),
+      upgrade: ref => workflows.upgrade(idOf(ref), n.person.label),
+      markReady: ref => workflows.markReady(idOf(ref), n.person.label),
+      build: ref => workflows.build(idOf(ref), n.person.avatar, n.person.label),
+      // Coding agents (see the coder script): open a draft pull request that closes an issue, and leave the city.
+      code: ref => workflows.code(idOf(ref), n.person.avatar, n.person.label),
+      leave: () => workflows.leave(n.id),
       waitFor(type, filter) {
         if (typeof type !== "string" || !type) fail("waitFor: event type must be a non-empty string");
         const job = { event: undefined };
@@ -2175,7 +9358,7 @@ function createWorld(state, gameInput) {
     if (!script) fail(`person ${person.id} script "${name}" is not defined`);
     const hall = standAt(HALL);
     const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
-      lot: HALL, target: null, walking: false, speech: null, error: null, memory: {} };
+      lot: HALL, seated: null, target: null, walking: false, speech: null, error: null, memory: {} };
     const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
     r.api = makeApi(n, r);
     npcs.set(n.id, n); runtime.set(n.id, r);
@@ -2216,7 +9399,7 @@ function createWorld(state, gameInput) {
     n.x = p.x; n.z = p.z;
     if (p.dx || p.dz) { n.dx = p.dx; n.dz = p.dz; }
     if (w.d >= w.length - 1e-9) {
-      endWalk(n, r, true); n.lot = w.target;
+      endWalk(n, r, true); n.lot = w.target; if (w.sit) n.seated = w.target;
       emit("npc:arrived", { id: n.id, lot: w.target });
     }
   }
@@ -2225,6 +9408,7 @@ function createWorld(state, gameInput) {
     for (const n of npcs.values()) { n.px = n.x; n.pz = n.z; }
     const events = queue; queue = [];
     for (const event of events) dispatch(event);
+    try { workflows.tick(); } catch (err) { record({ system: "workflows", message: messageOf(err) }); }
     game.systems.forEach((system, i) => {
       if (broken.has(i)) return;
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
@@ -2251,11 +9435,13 @@ function createWorld(state, gameInput) {
 
   // ----- data updates -----
   const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
+  // Lots the player chose for buildings the next update adds (see layout's wanted).
+  const wanted = new Map();
   function update(next) {
-    next = next?.byId ? next : normalize(next);
+    next = workflows.withOverrides(next?.byId ? next : normalize(workflows.carry(next)));
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
-    model = next; plan = layout(next, plan);
+    model = next; plan = layout(next, plan, undefined, wanted); wanted.clear(); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);
       if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
@@ -2273,6 +9459,9 @@ function createWorld(state, gameInput) {
       const r = runtime.get(p.id);
       if (r.walk && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
       if (n.lot && !plan.lots.has(n.lot)) n.lot = null;
+      // A seated NPC moves with its tile when the layout changes, and stands up when the tile is gone.
+      const seat = n.seated && plan.lots.get(n.seated);
+      if (seat) { n.x = n.px = seat.x; n.z = n.pz = seat.z; } else n.seated = null;
     }
     return world;
   }
@@ -2283,7 +9472,9 @@ function createWorld(state, gameInput) {
     get game() { return game; },
     get time() { return time; },
     get frame() { return frame; },
+    get version() { return version; },
     get alpha() { return alpha; },
+    get live() { return !!options?.live; },
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
     npc: id => npcs.get(String(id)) || null,
@@ -2291,13 +9482,43 @@ function createWorld(state, gameInput) {
     random: () => rng(),
     step() { step(); return world; },
     advance, update, on, emit,
-    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+    dispatch: (id, target) => workflows.dispatch(id, target),
+    setWorkflow: (id, spec) => workflows.set(id, spec),
+    addWorkflow: (spec, options) => workflows.add(spec, options),
+    workflowStatus: id => workflows.status(id),
+    setActions: (id, spec) => workflows.setActions(id, spec),
+    dispatchRun: id => workflows.dispatchRun(id),
+    runStatus: id => workflows.runStatus(id),
+    economy: () => workflows.economy(),
+    approve: (id, by) => workflows.review(id, "approved", by),
+    requestChanges: (id, by) => workflows.review(id, "changes", by),
+    repair: (id, producer = "mona", by) => workflows.repair(id, producer, by),
+    merge: (id, by) => workflows.merge(id, by),
+    upgrade: (id, by) => workflows.upgrade(id, by),
+    markReady: (id, by) => workflows.markReady(id, by),
+    build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
+    fileIssue: (issue, by, options) => workflows.file(issue, by, options),
+    code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
+    editIssue: (id, patch, by) => workflows.editIssue(id, patch, by),
+    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
+  // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
+  const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
+  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
+    want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
+    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);
   return world;
 }
 
-module.exports = { createWorld, defineGame };
+/** A plan's building lots as { [id]: { bx, bz, slot } } for createWorld's options.lots (the hall and floors have none). */
+function lotsOf(plan) {
+  const out = {};
+  for (const [id, lot] of plan?.lots || []) if (lot.slot >= 0 && Number.isInteger(lot.bx) && Number.isInteger(lot.bz)) out[id] = { bx: lot.bx, bz: lot.bz, slot: lot.slot };
+  return out;
+}
+
+module.exports = { createWorld, defineGame, registerGame, compileGame, lotsOf };
 };
 
 return load("./index.js");

@@ -162,6 +162,8 @@ export const OPTIONAL_ENGINE = {
   "graph-demo": { files: ["assets/graph/gh-aw-go.layout.cgl", "assets/graph/gh-aw-go.tour.json"], uses: ["assets/graph/gh-aw-go."], needs: ["graph"] },
   // Synthetic five-agent recording replayed by #feature-uas-explorer (written by uas/synthetic.mjs).
   "uas-demo": { files: ["assets/uas/synthetic-fan-out.jsonl"], uses: ["assets/uas/synthetic-fan-out.jsonl"], needs: ["uas"] },
+  // Review-queue simulator model for #feature-simulation: models are files the sim worker imports, never inline code.
+  "sim-demo": { files: ["assets/sim/review-queue.js"], uses: ["assets/sim/review-queue.js"], needs: ["sim"] },
 };
 
 // Every engine file the skill ships (core and optional), at the same path under engine/.

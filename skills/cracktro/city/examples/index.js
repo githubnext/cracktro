@@ -13,6 +13,13 @@
   const TITLES = ["Flaky login test", "Dark mode contrast", "Docs: install on Windows", "Cache misses on CI", "Crash on empty config",
     "Add --json output", "Slow startup", "Typos in README", "Retry network calls", "Upgrade toolchain", "Bad error message", "Timezone bug",
     "Missing alt text", "Lint warnings", "Memory leak in watcher", "Support ARM runners"];
+  // What each agent factory is wired to: its intake shows the trigger and its docks the safe outputs. Click one to edit it.
+  const WORKFLOWS = {
+    "aw-triage": { on: "issues", outputs: ["add-labels", "add-comment"] },
+    "aw-ci-doctor": { on: "pull_request", tools: ["bash", "github"], outputs: ["add-comment"] },
+    "aw-docs": { on: "push", tools: ["edit", "cache-memory"], outputs: ["add-comment"] },
+    "aw-tests": { on: "workflow_dispatch", tools: ["bash", "edit"], outputs: ["create-pull-request"] },
+  };
   const sim = {
     clock: 9 * 60, next: 101, issues: [], pulls: [], runs: [], events: [],
     agents: [
@@ -149,7 +156,20 @@
       issues: sim.issues.map(i => ({ id: i.id, number: num(i.id), title: i.title, state: i.state, assignee: i.assignee || undefined, labels: ["synthetic"] })),
       pulls: sim.pulls.map(p => ({ id: p.id, number: num(p.id), title: p.title, state: p.state, size: p.size, checks: p.checks || undefined, review: p.review || undefined, author: p.author, closes: has(p.closes) })),
       runs: sim.runs.map(r => ({ id: r.id, number: num(r.id), name: r.name, status: r.status, for: has(r.for) })),
-      agents: sim.agents.map(a => ({ id: a.id, name: a.name, engine: a.engine, status: a.status, for: has(a.for) })),
+      agents: sim.agents.map(a => ({ id: a.id, name: a.name, engine: a.engine, status: a.status, for: has(a.for), workflow: WORKFLOWS[a.id] })),
+      // Power towers strung by ecosystem: healthy, outdated (breaking down) and Dependabot alerts (sparking).
+      dependencies: [
+        { id: "dep-react", name: "react", version: "18.3.1", latest: "18.3.1", ecosystem: "npm" },
+        { id: "dep-lodash", name: "lodash", version: "4.17.20", latest: "4.17.21", ecosystem: "npm" },
+        { id: "dep-axios", name: "axios", version: "0.21.1", latest: "1.7.9", severity: "high", number: 3, ecosystem: "npm" },
+        { id: "dep-vite", name: "vite", version: "5.4.0", latest: "5.4.0", ecosystem: "npm" },
+        { id: "dep-actions-checkout", name: "actions/checkout", version: "v4", latest: "v4", ecosystem: "actions" },
+        { id: "dep-actions-node", name: "actions/setup-node", version: "v3", latest: "v4", ecosystem: "actions" },
+        { id: "dep-actions-cache", name: "actions/cache", version: "v4", latest: "v4", ecosystem: "actions" },
+        { id: "dep-requests", name: "requests", version: "2.31.0", latest: "2.32.3", severity: "moderate", number: 5, ecosystem: "pip" },
+        { id: "dep-jinja2", name: "jinja2", version: "3.1.2", latest: "3.1.5", severity: "critical", number: 8, ecosystem: "pip" },
+        { id: "dep-numpy", name: "numpy", version: "2.1.0", latest: "2.1.0", ecosystem: "pip" },
+      ],
       people: [
         { id: "mona", avatar: "mona", label: "Maintainer", visits: ["branch", ...hot] },
         { id: "ducky-1", avatar: "ducky", label: "Contributor", visits: filed.length ? filed : ["branch"] },
@@ -170,8 +190,10 @@
       dimmed: { title: "Dark dimmed", scheme: "dark", tokens: themeTokens("#212830", "#d1d7e0", "#9198a1", "#3d444d", "#478be6", { "--city-ground": "#262c36", "--city-road": "#3d444d" }) },
       contrast: { title: "High contrast", scheme: "dark", tokens: themeTokens("#010409", "#ffffff", "#b7bdc8", "#9ea7b3", "#71b7ff", { "--city-ok": "#26cd4d", "--city-open": "#26cd4d", "--city-fail": "#ff6a69", "--city-done": "#b780ff", "--city-run": "#f0b72f" }) },
     };
-    // The city as a small game: a hand-drawn map (one character per block) with pinned items and a scripted reviewer NPC.
+    // The city as a small game: the predefined town game on a hand-drawn map (one character per block) with pinned
+    // items and a reviewer NPC.
     const game = CracktroCity.defineGame({
+      game: "town",
       seed: "hello-city",
       map: {
         grid: `
@@ -186,59 +208,52 @@
         pins: { 1: "#101", 2: "#116" },
         districts: { pull: "Review row" },
       },
-      // Behaviour binds to people here, so the repository data stays portable.
+      // Behaviour binds to people here, so the repository data stays portable. Games and scripts are picked by name
+      // (CracktroCity.games, CracktroCity.scripts); a new game is a game file, such as game.js next to this one.
       cast: { mona: "reviewer", "ducky-1": "wander" },
-      scripts: {
-        reviewer: {
-          *run(npc, api) {
-            api.place("branch");
-            for (;;) {
-              const pr = api.pick(api.find({ kind: "pull", state: "open" }));
-              if (pr) {
-                yield api.walkTo(pr.id);
-                api.say(pr.checks === "failure" ? "Checks are red" : "LGTM");
-                yield 1.5;
-              }
-              yield api.walkTo("branch");
-              yield 1;
-            }
-          },
-          on: {
-            "entity:changed"(npc, e, api) {
-              if (e.kind === "pull" && e.changed.includes("state") && api.get(e.id)?.state === "merged") api.say("Shipped!");
-            },
-          },
-        },
-      },
     });
     let viewer = null, timer = 0;
+    // Opened from the URL `serve.mjs --city-read` or `--city-write` printed, the city follows the real repository
+    // instead (see city.md, For real mode); otherwise real is null and the seeded simulation runs.
+    const real = CracktroCity.live();
     CracktroDeck.slide({
       id: "repo-city",
       build() {
-        const city = CracktroCity.slide({
+        const city = CracktroCity.slide(real ? {
+          id: "repo-city", embed: true, live: real, title: "Live GitHub repository",
+          notes: "LIVE: the repository's real GitHub state, polled by serve.mjs with gh. In write mode the permit, Merge and Run workflow act on GitHub for real.",
+        } : {
           id: "repo-city", embed: true, data: snapshot, title: "octo-org/hello-city", game,
           notes: "SYNTHETIC: every issue, pull request, run and agent here is simulated by a seeded script.",
         });
         const themePicker = h("select", { class: "city-theme", "aria-label": "Cracktro theme" },
           ...Object.entries(skins).map(([value, skin]) => h("option", { value }, skin.title)));
         themePicker.addEventListener("change", () => window.demoDeck.skin(themePicker.value));
-        const stepButton = h("button", { type: "button", title: "Advance the simulation one step" }, "Step");
+        const stepButton = h("button", { type: "button", title: "Advance the simulation one step", hidden: !!real }, "Step");
+        // The mode and repository arrive with the first poll.
+        const eyebrow = h("p", { class: "city-eyebrow" }, real ? "For real \u00B7 connecting to GitHub\u2026" : "Illustrative / synthetic repository");
+        real?.on(() => { if (real.repo) eyebrow.textContent = `For real \u00B7 ${real.repo} \u00B7 ${real.mode === "write" ? "read & write" : "read only"}`; });
         stepButton.addEventListener("click", () => { tick(); viewer?.update(snapshot()); });
         const el = h("section", { class: "slide city-demo" },
           h("header", { class: "city-top" },
             h("div", {},
-              h("p", { class: "city-eyebrow" }, "Illustrative / synthetic repository"),
+              eyebrow,
               h("h1", {}, "Your repo is a city."),
-              h("p", {}, "Issues are houses, pull requests are towers, Actions are factories and agentic workflows are labs. Mona and Ducky walk the roads.")),
+              h("p", {}, "Issues are zoned plots, pull requests are constructions, Actions are factories and agentic workflows are agent factories you can click to craft. Click an empty lot to build. Mona and Ducky walk the roads.")),
             h("div", { class: "city-controls" }, themePicker, stepButton)),
           h("main", { class: "city-map" }, city.el),
-          h("footer", { class: "city-source" }, "SYNTHETIC state from a seeded simulation; no real repository, people or runs are shown."));
+          h("footer", { class: "city-source" }, real
+            ? "LIVE state from GitHub, polled with gh on real clock time; Mona is you, Ducky stands for other contributors."
+            : "SYNTHETIC state from a seeded simulation; no real repository, people or runs are shown."));
         return {
           id: "repo-city", group: "city", el,
           enter() {
             city.enter();
+            if (real) return;
             viewer = city.viewer;
             window.demoViewer = viewer;
+            // The city opens in full screen; Escape (or F) returns to the slide with its theme and step controls.
+            viewer.fullscreen(true);
             clearInterval(timer);
             timer = setInterval(() => { if (!viewer.isPaused() && !document.hidden) { tick(); viewer.update(snapshot()); } }, 2400);
           },
@@ -324,9 +339,101 @@
         };
       },
     });
+    // Features as buildings: each pull request is a floor. Mona and Ducky play the built-in build game as developers:
+    // they rework shoddy floors, approve blocked ones, merge, mark drafts ready and start new floors. SYNTHETIC.
+    const FEATURES = {
+      name: "octo-org/feature-floors",
+      host: false,
+      features: [{ id: "feat-search", title: "Search" }, { id: "feat-dark", title: "Dark mode" }, { id: "feat-export", title: "Export" }],
+      pulls: [
+        { id: "pull-50", title: "Search index", state: "merged", review: "approved", checks: "success", author: "mona", feature: "feat-search", health: 92 },
+        { id: "pull-51", title: "Search filters", state: "merged", review: "approved", checks: "success", author: "ducky", feature: "feat-search", health: 74 },
+        { id: "pull-52", title: "Search ranking", state: "open", checks: "success", author: "copilot", feature: "feat-search", health: 38 },
+        { id: "pull-53", title: "Search history", state: "draft", author: "ducky", feature: "feat-search", health: 70 },
+        { id: "pull-60", title: "Dark palette", state: "merged", review: "approved", checks: "success", author: "claude", feature: "feat-dark", health: 81 },
+        { id: "pull-61", title: "Dark mode toggle", state: "closed", author: "pi", feature: "feat-dark", health: 22 },
+        { id: "pull-62", title: "Dark mode images", state: "open", checks: "success", author: "codex", feature: "feat-dark", health: 77 },
+      ],
+      people: [{ id: "mona", avatar: "mona", label: "Maintainer" }, { id: "ducky", avatar: "ducky", label: "Contributor" }],
+      events: [{ text: "Copilot opened a shoddy Search ranking floor (synthetic)" }],
+    };
+    CracktroDeck.slide({
+      id: "feature-floors",
+      build() {
+        const city = CracktroCity.slide({ id: "feature-floors", embed: true, data: FEATURES, title: "octo-org/feature-floors", game: { game: "build", seed: "floors" } });
+        const el = h("section", { class: "slide city-demo" },
+          h("header", { class: "city-top" },
+            h("div", {},
+              h("p", { class: "city-eyebrow" }, "Illustrative / synthetic features"),
+              h("h1", {}, "Features rise floor by floor."),
+              h("p", {}, "Each pull request is a floor: drafts are wireframes, merged floors are lit, closed ones fall away. Unapproved floors block their building until Mona or Ducky approves; cracked floors have low health and get reworked first."))),
+          h("main", { class: "city-map" }, city.el),
+          h("footer", { class: "city-source" }, "SYNTHETIC: no real repository, people or pull requests are shown."));
+        return {
+          id: "feature-floors", group: "city", el,
+          enter() { city.enter(); window.demoViewer = city.viewer; },
+          leave() { city.leave(); },
+        };
+      },
+    });
+    // History replay: history.json is a playlist mined from this repository with city/history.mjs (see city.md,
+    // History playlists). The slide fetches it on enter and steps through it while active.
+    CracktroDeck.slide({
+      id: "history",
+      build() {
+        const caption = h("p", { class: "city-step", "aria-live": "polite" }, "Loading history…");
+        const city = CracktroCity.slide({ id: "history", embed: true, playlist: "history.json", title: "githubnext/cracktro",
+          replay: { interval: 1, loop: true, onFrame: ({ position, length, frame }) => caption.replaceChildren(
+            h("b", {}, `${position}/${length}`), " ", frame ? `${frame.time}: ${frame.text}` : "Start") } });
+        const pause = h("button", { type: "button", title: "Pause or resume the replay" }, "Pause");
+        pause.addEventListener("click", () => {
+          const player = city.player;
+          if (!player) return;
+          if (player.playing) player.pause(); else player.play();
+          pause.textContent = player.playing ? "Pause" : "Play";
+        });
+        const el = h("section", { class: "slide city-demo" },
+          h("header", { class: "city-top" },
+            h("div", {},
+              h("p", { class: "city-eyebrow" }, "Replayed history"),
+              h("h1", {}, "A repository's history, replayed."),
+              h("p", {}, "Issues open and close and pull requests land as the city replays the repository's recent history.")),
+            h("div", { class: "city-controls" }, pause)),
+          caption,
+          h("main", { class: "city-map" }, city.el),
+          h("footer", { class: "city-source" }, "Mined from githubnext/cracktro issues and pull requests with city/history.mjs; people are shown as Mona and Ducky."));
+        return {
+          id: "history", group: "city", el,
+          enter() { city.enter(); pause.textContent = "Pause"; city.loading?.then(() => { window.demoViewer = city.viewer; }); },
+          leave() { city.leave(); },
+        };
+      },
+    });
+    // Repo picker: starts empty by default, reopens saved cities from IndexedDB, or follows a public repository
+    // anonymously and read only through api.github.com.
+    CracktroDeck.slide({
+      id: "repo-picker",
+      build() {
+        const city = CracktroCity.slide({ id: "repo-picker", embed: true, picker: { repos: ["githubnext/cracktro"] }, data: FEATURES, title: "Pick a repository" });
+        const el = h("section", { class: "slide city-demo" },
+          h("header", { class: "city-top" },
+            h("div", {},
+              h("p", { class: "city-eyebrow" }, "Repo picker"),
+              h("h1", {}, "Start empty, or open a repository."),
+              h("p", {}, "An empty synthetic city is the default. Saved cities reopen from IndexedDB; a public repository is followed anonymously and read only."))),
+          h("main", { class: "city-map" }, city.el),
+          h("footer", { class: "city-source" }, "Every city is saved in one IndexedDB database for this deployment."));
+        return {
+          id: "repo-picker", group: "city", el,
+          enter() { city.enter(); window.demoViewer = city.viewer; },
+          leave() { city.leave(); },
+        };
+      },
+    });
     status.remove();
     window.citySim = { tick, snapshot };
-    window.demoDeck = CracktroDeck.create({ css: "", skins, skin: "night", loader: false });
+    // Deck sound puts the sound button in the toolbar (and M); the city's music and cues follow it.
+    window.demoDeck = CracktroDeck.create({ css: "", skins, skin: "night", loader: false, sound: CracktroDeck.synth({ muted: true }) });
     const syncTheme = () => { const picker = document.querySelector(".city-theme"); if (picker) picker.value = window.demoDeck.skin(); };
     syncTheme();
     new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });

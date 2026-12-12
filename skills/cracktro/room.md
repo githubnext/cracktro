@@ -42,6 +42,39 @@ unencrypted. Use `--room-cert`/`--room-key`, or put an HTTPS tunnel in front
 (for example `cloudflared` or `devtunnel` forwarding to the room port) and
 pass its origin as `--room-url`.
 
+## Joining with a GitHub username
+
+Participants join with their github.com username, and the room shows their
+`@handle` and GitHub avatar on the phone and in the join dialog. Each username
+can be in the room once: a second join with the same username, in any case,
+gets "@handle is already in the room" (409) until the first one leaves or is
+kicked.
+
+1. The phone checks the username against the unauthenticated GitHub API
+   (`GET https://api.github.com/users/<login>`). A 404 or an organization is
+   refused on the phone; a match joins with the canonical login and
+   `resolved: true`.
+2. When the phone can't get an answer (GitHub's unauthenticated limit is 60
+   requests an hour per address, which a venue's shared Wi-Fi spends quickly,
+   or the API is blocked), it joins with the typed `login` alone, and the room
+   server resolves it with `gh api users/<login>` using the presenter's `gh`
+   login (`room/github.mjs`). Results are cached and coalesced per username,
+   and these lookups share a room-wide budget (a burst of 30, then 2/s).
+   Without a working `gh`, such joins get 503 and the phone asks to try again.
+
+To stay anonymous, a participant enters `mona` or `ducky` (any case) instead.
+These names skip both lookups, any number of people can use them at once, and
+they show as "Mona" or "Ducky" with the mascot from `engine/assets/avatars/`:
+the deck loads it beside `engine/room.js`, and phones load it from the room
+server at `/avatars/<name>.jpg` (`serve.mjs` reads the files and passes them
+in). Their `avatar` is `null` and `anonymous` is `true`. The GitHub accounts
+named mona and ducky can only join anonymously.
+
+`POST /api/join` takes `{ key | code, login, resolved? }` and returns
+`{ token, id, login, avatar, anonymous }`. Usernames are self-declared, not
+authenticated: anyone with the join key or code can claim any username that is
+not already in the room. The presenter can kick an impostor.
+
 ## Presence pill and join dialog
 
 Add `room.js` to the deck after `runtime.js`. `scaffold.mjs` copies it when the
@@ -68,7 +101,7 @@ A deck window on the loopback preview that was opened without the presenter
 token (for example the plain deck URL) still shows the pill with the joined
 count, which it polls from the token-free `status` endpoint. Its status is
 `locked` and its dialog only explains how to open the presenter URL; it never
-shows the QR code, the join code or nicknames.
+shows the QR code, the join code or who joined.
 
 Clicking the pill opens the join dialog, which shows:
 
@@ -76,7 +109,9 @@ Clicking the pill opens the join dialog, which shows:
 - the join URL and the 6-character join code (grouped, as in "K7P 4QX"), as
   text;
 - the joined count and the cap;
-- the 24 most recent nicknames, newest first (always inserted as text);
+- the 24 most recent arrivals, newest first, as GitHub avatars and `@handles`,
+  or the Mona and Ducky mascots for anonymous participants (handles are always
+  inserted as text);
 - **New join code**, which rotates the join key and code. People already in
   the room stay in; the old code and QR code stop working at once;
 - **Close**. Esc and a click on the backdrop also close the dialog.
@@ -98,13 +133,14 @@ current slide while the dialog is open.
 | `on(fn)` | Calls `fn(state, status)` now and on every update; returns an unsubscribe function |
 | `command(body)` | Sends a presenter command and resolves to the new state |
 | `openJoin()`, `closeJoin()`, `joinOpen()` | Open, close or query the join dialog |
+| `pipe(channel, handlers)` | Own a pipe channel in this window; returns `{ send(to, frame), close() }` (see [Pipe](#pipe)) |
 
 The presenter view has this shape:
 
 ```js
 { version, max, count,
   join: { url, base, key, code, paused, qr: { size, path } },
-  participants: [{ id, nick, score }],
+  participants: [{ id, login, avatar, anonymous, score }],   // avatar: https://avatars.githubusercontent.com/<login>?s=96, null when anonymous
   poll }                      // the current poll with its live counts, or null
 ```
 
@@ -116,6 +152,50 @@ Commands are idempotent, so both windows can send the same one:
 | `open` / `close` / `clear` | `id` | Open voting, close it, or stop showing the poll; ignored unless `id` is the current poll |
 | `rotate` | | Issue a new join key and code, and resume typed codes if they were paused |
 | `kick` | `participant` | Remove a participant and issue a new join key and code, so the removed phone can't join again |
+
+## Pipe
+
+The pipe lets deck code, such as a game server, exchange messages with phones
+over the connections the room already holds open: the presenter's event stream
+and each participant's `/api/events` stream. It relays opaque string frames on
+named channels and never reads them, so any protocol can ride on it. The
+[city engine](city.md#server-and-clients) uses it to serve participants from
+the presenter window.
+
+```js
+const link = CracktroRoom.pipe("city", {
+  message(from, frame) {},   // a participant sent a frame; from is its participant id
+  leave(from) {},            // that participant's link is gone (it left, was removed or frames were lost)
+  reset() {},                // every link is gone (the presenter stream reconnected)
+  error(err) {},             // the channel was refused (another window owns it, or the token was rejected)
+});
+link.send("p1", "hello");    // false once the pipe is closed
+link.close();
+```
+
+- **Channels.** A channel name is 1-32 lowercase letters, digits, `_`, `.` or
+  `-`, starting with a letter. One presenter window owns a channel: a second
+  window that asks for it gets `error`. A stream subscribes to at most 4
+  channels.
+- **Presenter side.** `CracktroRoom.pipe` reopens the presenter stream as
+  `GET events?pipe=<channels>`, which claims the channels. Frames to phones go
+  in batches to `POST pipe` with `{ ch, messages: [[participantId, frame], …] }`,
+  one request in flight per channel, which keeps them in order. The reply
+  lists recipients with no stream on the channel as `gone`.
+- **Participant side.** A phone or custom client opens
+  `GET /api/events?pipe=<channels>` and receives `event: pipe` messages
+  `{ ch, data: [frames] }`, or `{ ch, closed: true }` when the owner goes away.
+  It sends with `POST /api/send` and `{ ch, data: [frames] }` (1-64 strings,
+  at most 16 KiB), which needs its own stream on that channel and an owner.
+  The owner receives `{ ch, from, data }`, then `{ ch, from, closed: true }`
+  once the participant has no stream on the channel (it closed, or the
+  participant left or was kicked).
+- **Limits.** Participant sends are rate limited (a burst of 40, then 20/s per
+  participant, and 500/s across the room). A presenter `pipe` body is at most
+  1 MiB. A participant stream that falls more than 256 KiB behind is closed,
+  so keep frames well under that.
+- **Compatibility.** Streams without `?pipe=` never see `event: pipe`
+  messages, and the phone page ignores event types it does not know.
 
 ## Security model
 
@@ -162,9 +242,17 @@ Commands are idempotent, so both windows can send the same one:
   without the token can show the pill. It has the same `Host` and `Origin`
   checks as the rest of the presenter API.
 - **Participants.** Each participant gets a random token, and the server
-  stores only its SHA-256 digest. Nicknames are NFKC-normalized, stripped of
-  control, format and bidi characters, and capped at 24 code points.
-  Duplicates get a numeric suffix.
+  stores only its SHA-256 digest. Usernames must match GitHub's login syntax
+  (1-39 letters, digits or single inner hyphens; a leading `@` is dropped), so
+  no other text from phones reaches the deck. Avatar URLs are built by the
+  server from the validated login, never taken from phones. Duplicate
+  usernames are refused, except the anonymous `mona` and `ducky`.
+- **GitHub.** Phones contact `api.github.com` and
+  `avatars.githubusercontent.com` directly (without credentials or a
+  `Referer`), so GitHub sees their addresses. The deck loads avatars from
+  `avatars.githubusercontent.com`. The room server itself never spawns
+  processes; `serve.mjs` passes it the `gh` lookup, which runs only for a
+  syntactically valid login after the join key or code checked out.
 - **Limits.**
   - Join attempts are limited per address (a burst of 20, then 2/s) and
     across the room (a burst of 200, then 50/s).
@@ -174,8 +262,15 @@ Commands are idempotent, so both windows can send the same one:
   - Request bodies, header counts, stream counts and the poll history are
     capped.
   - Unknown `Host` headers get 421; cross-origin POSTs are rejected.
+- **Pipe.** The room only relays frames and never parses them. The owner sees
+  each frame with the sender's authenticated participant id, so the receiving
+  code must treat frames as untrusted participant input and act on that id,
+  not on ids inside the frames. Participants reach only the owner, never each
+  other, and the owner can send only to participants.
 - **Headers.** Every response sends a strict CSP (`default-src 'none'`, with
-  scripts and styles only from the same origin), `nosniff`, `no-referrer`,
+  scripts and styles only from the same origin, `connect-src` adding only
+  `https://api.github.com` and `img-src` only
+  `https://avatars.githubusercontent.com`), `nosniff`, `no-referrer`,
   `frame-ancestors 'none'`, COOP/CORP and `no-store`. HSTS is added under TLS.
 
 ## Tests
@@ -195,13 +290,19 @@ The browser test serves `room/examples/` with `--room` and checks:
   join code;
 - the dialog's QR code decodes (with `BarcodeDetector`, where available) to
   the join URL;
-- nicknames render as text;
+- only GitHub usernames join, a username joins once, and handles render as
+  text with their avatars;
 - deck keys stay with the dialog;
 - the open state syncs between windows;
-- **New join code** revokes the old key and code.
+- **New join code** revokes the old key and code;
+- a city server in the presenter page's Web Worker serves participants over
+  the pipe: replicas converge, a participant can't act as another, and a
+  participant who leaves can reconnect.
 
 `room.test.mjs` also checks code normalization, the wrong-guess budget
 (automatic rotation, the pause and resuming on **New join code**) and the
-token-free status endpoint. It also checks that a kicked phone can't join
-again, and that `room/server.mjs` and everything it imports never touch the
+token-free status endpoint. It also checks GitHub usernames (resolved by the
+phone or by the lookup, organizations and unknown users refused, duplicates
+refused before any lookup), anonymous `mona` and `ducky` joins (never looked
+up, any number of times, mascot served to phones), that a kicked phone can't join again, the pipe's channel ownership, relay and leave notices, and that `room/server.mjs` and everything it imports never touch the
 file system.

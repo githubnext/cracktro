@@ -26,6 +26,230 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### City maps reserve `d` for the dependency district
+
+**What broke and who is affected:** the city now draws `dependencies` as
+electrical towers and power lines, and the default map legend gains
+`d: "dependency"`. A city map that uses `d` as a pin character, or as a custom
+tile in `legend`, now throws because pins cannot reuse legend tiles. Search a
+consuming repository's `defineMap` calls and map files for a `d` pin or legend
+key.
+
+**How to migrate:** rename the custom `d` pin or tile to an unused character
+and update the grid rows that use it. Before: `pins: { d: ["#12"] }` with a `d`
+in the grid. After: `pins: { k: ["#12"] }` with a `k` in the grid. To zone
+dependencies in a custom map, draw `d` blocks. Data without `dependencies` is
+unchanged.
+
+**How to verify:** open the city slide. It loads without a map error, and
+`CracktroCity.summarize(model).dependencies` matches the number of
+`dependencies` rows.
+
+### The city's ♪ sound button is gone; city sound follows the deck's sound
+
+**What broke and who is affected:** `CracktroCity.view` and
+`CracktroCity.slide` no longer add a ♪ button (`button.ccity-sound`) to the
+city toolbar. In a deck with sound, city sound now follows the deck's own
+sound button and `M`, so the deck's choice (not `cracktro-city-sound` in
+`localStorage`) decides whether the city plays. `M` on the map and
+`viewer.setSound(on)` turn the deck's sound on or off too. Decks or tests that
+query, style or click `.ccity-sound` are affected: search a consuming
+repository for `ccity-sound`.
+
+**How to migrate:** remove references to `.ccity-sound`. To turn sound on from
+script, call `viewer.setSound(true)` or the new `CracktroDeck.deck().sound(true)`
+from a user gesture; `CracktroDeck.deck().soundState()` reports `{ available,
+on }` and the window event `cracktro:sound` (`detail.on`) announces changes.
+
+**How to verify:** open the city slide: its toolbar shows no ♪ button, and the
+deck's sound button starts and stops the city's music.
+
+### City PRs are architectural constructions in dependency order
+
+**What broke and who is affected:** City PRs now use a seeded library of four
+distinctive models: house, apartment, high rise and Empire State Building,
+including when stacked on features. Feature PRs keep their order in `pulls[]`;
+they no longer sort by merged/open/draft state. An earlier draft therefore
+blocks an approved open PR above it instead of moving out of its way.
+`stack.conflict` identifies this simulated merge conflict, and `stack.blocked`
+and `summarize().blocked` now include open PRs waiting for earlier merges.
+Heights change to fit each design.
+
+The default branch no longer has a building, label, picking target or entry in
+the keyboard building list. Its metadata, status pill, reserved `"branch"` id,
+`CracktroCity.HALL`, map `H` origin and routing anchor remain compatible.
+
+**How to migrate:** Search consuming decks for `features`, `pulls`, `stack` and
+branch-building UI assertions. List each feature's PRs in dependency order,
+bottom first, and preserve that order on updates; do not sort by state.
+Remove expectations that the branch has a building or that `blocked` means
+only missing approval. Use `stack.conflict` to distinguish dependency conflicts.
+No new PR data fields are required; an id consistently chooses its architecture.
+
+**How to verify:** Rebuild the deck and preview the city. Distinct constructions
+should retain their designs on updates and stack on supporting platforms.
+An approved open PR above a draft must show a merge conflict and reject
+`world.merge(id)` until the draft is opened, approved and merged. The branch
+must remain absent from the city building list.
+
+### City pull requests are floors that wait for a developer's approval
+
+**What broke and who is affected:** The city gains `features` (buildings) and
+`pulls[].feature`, which turns a pull request into a floor of that building,
+and `pulls[].health` (0 to 100). Behavior changed for existing data too:
+
+- An open pull request that is not approved is now blocked: it shows a blocked
+  sign and a barrier band, and `summarize` returns two new counts, `blocked`
+  and `features`.
+- Agent pull requests that maintainers adopt now merge, and earn their Value,
+  only after a developer approves them (`world.approve(id)`, or a person cast
+  as `reviewer` or `developer`). In the default `town` game nobody approves,
+  so they stay open and blocked.
+- The `reviewer` script now sets the review of the pull requests it visits,
+  which changes the data.
+- `CracktroCity.scripts` adds `developer`, and `CracktroCity.games` adds
+  `build`.
+
+This affects decks and tests that deep-compare `summarize` output or the script
+list, or that wait for agent pull requests to merge. Search for `summarize(`,
+`CracktroCity.scripts`, `"reviewer"` and `dispatch(`.
+
+**How to migrate:** Add `blocked` and `features` to expected `summarize`
+results. Where agent pull requests should still merge on their own, cast a
+developer:
+
+```js
+// Before
+CracktroCity.slide({ id: "city", data, game: { game: "town" } });
+// After
+CracktroCity.slide({ id: "city", data, game: { game: "town", cast: { mona: "developer" } } });
+```
+
+To show feature buildings, add `features: [{ id, title }]` and set `feature`
+on their pull requests; give finished ones `review: "approved"` so they do not
+look blocked. Tune floor quality with the game option `quality: { copilot: {
+mean, spread } }`.
+
+**How to verify:** `CracktroCity.summarize(CracktroCity.normalize({ pulls: [{
+id: "p", state: "open" }] })).blocked` is `1`, and with `review: "approved"`
+it is `0`.
+
+### City agent factories spend AI Credits and can fail, stall or break
+
+**What broke and who is affected:** City games now run an AI Credits economy
+by default. Agentic workflow runs cost AIC, about 14% of runs fail without
+delivering their safe outputs, and factories stall at their daily cap. When
+the monthly budget runs out, every factory breaks until the next month and
+`world.dispatch` returns `false`. `world.addWorkflow` costs 10 AIC and throws
+when the budget cannot pay it. Agent pull requests and issues are later merged
+or closed by simulated maintainers. This affects decks and tests that pass
+agents to `CracktroCity.slide`, `view`, `createWorld` or `createServer` and
+expect every run to succeed. Search for `workflow:`, `dispatch(` and
+`addWorkflow(`. Workflow specs gain `maxAic` and `maxDailyAic`, which
+`toMarkdown` exports as `max-ai-credits` and `max-daily-ai-credits`.
+
+**How to migrate:** To keep the old free and always-successful runs, turn the
+economy off in the game options:
+
+```js
+// Before
+CracktroCity.slide({ id: "city", data, game: { game: "town", seed: "demo" } });
+// After
+CracktroCity.slide({ id: "city", data, game: { game: "town", seed: "demo", economy: false } });
+```
+
+Otherwise tune it with `economy: { budget, maxAic, maxDailyAic, build }`, and
+handle `dispatch` returning `false` and `addWorkflow` throwing. Code that
+deep-compares `defineWorkflow({})` must add `maxAic: null, maxDailyAic: null`.
+
+**How to verify:** `CracktroCity.createWorld(data, { economy: false }).economy()`
+returns `null`. With the economy on, `world.economy().wallet` drops below
+`budget` after a dispatched run finishes.
+
+### Simulator models must be files; inline function models are refused
+
+**What broke and who is affected:** `CracktroSim.create` and `CracktroSim.attach`
+no longer accept a function as `model` (`model: Sim => Sim.simulator({ ... })`).
+They fail with `INVALID_ARGUMENT: inline function models are refused`. A model
+URL must also be a same-origin `.js` file, so `blob:`, `data:` and
+cross-origin URLs fail the same way. The sim and graph workers are now started
+from `sim.js` and `graph.js` themselves, never from a Blob, so a deck can serve
+`worker-src 'self'`. In Node, `nodeWorker` accepts only a `.js` path or
+`file:` URL. The starter's `#feature-simulation` slide now loads
+`assets/sim/review-queue.js`, a new engine file that the scaffold copies.
+`CracktroGraph.workerSource` is gone, and `CracktroGraph.nodeSearch(nodes)`
+ignores a second `fuzzy` argument. This affects any slide that passed an
+inline model. Find usages with
+`grep -rnE "model: *\(?[A-Za-z_]*\)? *=>|model: *function" deck deck.js`.
+
+**How to migrate:** move each inline model into its own file in the deck
+folder. The file calls `CracktroSim.simulator` directly and keeps its helpers
+inside the file. Then pass the file's URL. For a slide in `deck/<id>.js`:
+
+```js
+// Before, in deck/queue.js
+sims: { q: { model: Sim => Sim.simulator({ service: "my.v1.Queue", ... }) } }
+
+// After: assets/sim/queue.js
+/* global CracktroSim */
+CracktroSim.simulator({ service: "my.v1.Queue", ... });
+
+// After, in deck/queue.js: resolve the file while the slide script runs
+const MODEL = new URL("../assets/sim/queue.js", document.currentScript.src).href;
+sims: { q: { model: MODEL } }
+```
+
+Capture `document.currentScript` at the slide file's top level, inside an IIFE,
+because it is null later in `build` or `enter`. Rerun the scaffold to copy
+`assets/sim/review-queue.js` for a deck that keeps the starter's
+`#feature-simulation` slide. In Node tests, replace `nodeWorker(fn)` with
+`nodeWorker("path/to/model.js")`.
+
+**How to verify:** the grep above prints nothing, and
+`node <skill-dir>/verify/smoke.mjs <deck-url>` exits 0. Each simulation slide
+reaches its ready state in a browser with the console clear of
+`INVALID_ARGUMENT`.
+
+### City game code moves from game options into game files
+
+**What broke and who is affected:** `CracktroCity.defineGame`, `createWorld`,
+`view` and `slide` no longer take code in game options. The `scripts` option
+(custom generator or hooks NPC scripts) and the `systems` option now throw
+`game.scripts is not supported: Cracktro never runs game code from options`,
+and so do functions and unknown options. Game code now lives only in a game
+file, a deck source file loaded with `<script src>` that calls
+`CracktroCity.registerGame`. This affects city slides that defined their own
+scripts or systems inline. Find usages with
+`grep -rnE "defineGame|scripts:|systems:" deck deck.js index.html`.
+
+**How to migrate:** if a built-in game and built-in scripts cover the behavior,
+pick them by name. The games are `town` (everyone patrols, the default),
+`stroll` (everyone wanders) and `greet` (patrol and say hi on a `wave` event).
+The scripts are `patrol`, `wander`, `idle`, `reviewer` (visits open pull
+requests and gives a verdict from their checks) and `greeter`. Otherwise move
+`scripts` and `systems` into a game file, give the game an id, load the file
+after `engine/city.js` and pass the id as `game`. Keep `seed`, `step`,
+`speed`, `cast`, `defaultScript` and `map` in either place:
+
+```js
+// before, in deck/city.js
+const game = CracktroCity.defineGame({ cast: { mona: "lead" }, scripts: { *lead(npc, api) { … } } });
+CracktroCity.slide({ id: "city", data, game });
+
+// after, in deck/city-game.js, loaded with <script src="deck/city-game.js"> after engine/city.js
+CracktroCity.registerGame("lead", { cast: { mona: "lead" }, scripts: { *lead(npc, api) { … } } });
+// and in deck/city.js
+CracktroCity.slide({ id: "city", data, game: "lead" });
+```
+
+Call `registerGame` at the top level of the file, not from an inline script,
+a timer or the console. Rerun the scaffold to copy the new `engine/city.js`.
+
+**How to verify:** the grep above finds no `scripts:` or `systems:` in
+`defineGame`, `slide` or `view` options. `CracktroCity.games` in the browser
+console includes your game id, and the city slide loads with no
+`CracktroCity:` error.
+
 ## v0.3.2
 
 ### Scaffold copies optional engine modules only when the deck uses them

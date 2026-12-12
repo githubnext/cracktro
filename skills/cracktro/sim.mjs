@@ -1,5 +1,6 @@
 // Node entry for Cracktro micro-simulators: the same engine/sim.js API plus a worker_threads adapter, so simulator
-// models and slide-side code can be tested without a browser. Simulation code still runs only in a worker.
+// models and slide-side code can be tested without a browser. Simulation code still runs only in a worker, and only
+// from files (sim-worker.cjs loads engine/sim.js and the model file).
 //
 //   import { CracktroSim, nodeWorker } from "./sim.mjs";
 //   const sim = CracktroSim.create({ name: "queue", worker: nodeWorker("sim/work-queue.js"), config: { ... } });
@@ -14,48 +15,22 @@ const SIM_JS = fileURLToPath(new URL("./engine/sim.js", import.meta.url));
 /** @type {any} */
 export const CracktroSim = require(SIM_JS);
 
-// Runs inside the worker thread: emulates the DedicatedWorkerGlobalScope pieces simulators use (no `document`).
-const BOOTSTRAP = `
-const { parentPort, workerData } = require("node:worker_threads");
-const { readFileSync } = require("node:fs");
-const vm = require("node:vm");
-const listeners = new Map();
-globalThis.self = globalThis;
-globalThis.postMessage = data => parentPort.postMessage(data);
-globalThis.addEventListener = (type, fn) => {
-  const wrap = type === "message" ? data => fn({ data })
-    : type === "unhandledrejection" ? reason => fn({ reason })
-    : type === "error" ? error => fn({ error, message: error && error.message })
-    : null;
-  if (!wrap) return;
-  listeners.set(fn, wrap);
-  if (type === "message") parentPort.on("message", wrap);
-  else process.on(type === "error" ? "uncaughtException" : "unhandledRejection", wrap);
-};
-globalThis.removeEventListener = (type, fn) => {
-  const wrap = listeners.get(fn);
-  if (!wrap) return;
-  listeners.delete(fn);
-  if (type === "message") parentPort.off("message", wrap);
-  else process.off(type === "error" ? "uncaughtException" : "unhandledRejection", wrap);
-};
-globalThis.importScripts = (...files) => { for (const f of files) vm.runInThisContext(readFileSync(f, "utf8"), { filename: f }); };
-globalThis.CracktroSim = require(workerData.sim);
-if (workerData.file) importScripts(workerData.file);
-else vm.runInThisContext("(" + workerData.source + ")(self.CracktroSim)", { filename: "inline-simulator.js" });
-`;
+const WORKER = fileURLToPath(new URL("./sim-worker.cjs", import.meta.url));
 
 /**
- * Returns a `worker` factory for CracktroSim.create(): each call spawns a fresh worker thread running `model`,
- * a simulator script path (resolved from the current directory) or a self-contained function `(CracktroSim) => ...`.
- * @param {string | Function} model
+ * Returns a `worker` factory for CracktroSim.create(): each call spawns a fresh worker thread running `model`, a
+ * simulator .js file (a path resolved from the current directory, or a file: URL). Function models are refused:
+ * Cracktro never runs inline code.
+ * @param {string | URL} model
  */
 export function nodeWorker(model) {
-  const workerData = typeof model === "function"
-    ? { sim: SIM_JS, source: model.toString() }
-    : { sim: SIM_JS, file: resolve(String(model)) };
+  if (typeof model !== "string" && !(model instanceof URL))
+    throw new TypeError("nodeWorker(model) needs a simulator .js file path or file: URL; inline function models are refused");
+  const file = String(model).startsWith("file:") ? fileURLToPath(model) : resolve(String(model));
+  if (!file.endsWith(".js")) throw new TypeError(`nodeWorker(model) needs a .js file, not ${file}`);
+  const workerData = { sim: SIM_JS, file };
   return () => {
-    const w = new Worker(BOOTSTRAP, { eval: true, workerData });
+    const w = new Worker(WORKER, { workerData });
     /** @type {Map<Function, Function>} */
     const wraps = new Map();
     let exited = false;

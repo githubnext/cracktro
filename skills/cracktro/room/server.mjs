@@ -8,11 +8,23 @@ import { CSS, HTML, JS } from "./phone/page.mjs";
 import { encodeQR, qrPath } from "./qr.mjs";
 
 export const LIMITS = Object.freeze({
-  body: 1024, commandBody: 4096, nick: 24, question: 280, choice: 80, choices: 6, polls: 200,
+  body: 1024, commandBody: 4096, question: 280, choice: 80, choices: 6, polls: 200,
   streamsPerParticipant: 2, presenterStreams: 8, maxParticipants: 5000, backlog: 64 * 1024,
+  // the pipe (see room.md): bodies and stream backlogs, frames per participant send, channels per stream
+  pipeBody: 1024 * 1024, pipeSend: 16 * 1024, pipeBacklog: 256 * 1024, pipeFrames: 64, pipeChannels: 4,
 });
 export const PRESENTER_PREFIX = "/.cracktro/room/api/";
 const POLL_ID = /^[A-Za-z0-9_.-]{1,64}$/;
+/** A github.com username: 1-39 letters, digits or single inner hyphens. */
+export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+/**
+ * Anonymous names: anyone may join as one of the GitHub mascots instead of a username, as many times as they like.
+ * They skip the GitHub lookup and show the mascot (assets/avatars/<name>.jpg) instead of a GitHub avatar.
+ */
+export const ANONYMOUS = Object.freeze(["mona", "ducky"]);
+/** Avatar image for a validated login; phones and the deck load it straight from GitHub. */
+export const avatarURL = login => `https://avatars.githubusercontent.com/${login}?s=96`;
+const PIPE = /^[a-z][a-z0-9_.-]{0,31}$/;
 /**
  * Short join code people can type: CODE.length characters from A-Z and 0-9, 36^6 ≈ 2.2e9 codes. It can only be
  * guessed online, and the room caps wrong guesses room-wide: after CODE.guesses misses the code rotates, and after
@@ -29,7 +41,9 @@ const STATIC = new Map([
   ["/phone.js", [Buffer.from(JS), "text/javascript; charset=utf-8"]],
   ["/phone.css", [Buffer.from(CSS), "text/css; charset=utf-8"]],
 ]);
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; " +
+// Phones resolve usernames against api.github.com themselves and show avatars from avatars.githubusercontent.com.
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; " +
+  "img-src 'self' data: https://avatars.githubusercontent.com; " +
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const secret = (bytes = 32) => randomBytes(bytes).toString("base64url");
@@ -45,19 +59,25 @@ const digest = value => createHash("sha256").update(String(value)).digest();
 export const sameSecret = (given, expected) => typeof given === "string" && timingSafeEqual(digest(given), digest(expected));
 const fail = (status, message, headers) => Object.assign(new Error(message), { status, headers });
 const bearer = req => /^Bearer ([A-Za-z0-9_-]{16,128})$/.exec(req.headers.authorization || "")?.[1];
+const checkPipe = ch => {
+  if (typeof ch !== "string" || !PIPE.test(ch)) throw fail(400, "pipe channel must be 1-32 lowercase letters, digits, '_', '.' or '-', starting with a letter");
+  return ch;
+};
+/** The channels a stream subscribes to with ?pipe=a,b (none without the parameter). */
+function pipesOf(req) {
+  const value = new URL(req.url || "/", "http://room").searchParams.get("pipe");
+  if (value === null) return null;
+  const list = [...new Set(value.split(","))].map(checkPipe);
+  if (list.length > LIMITS.pipeChannels) throw fail(400, `a stream can subscribe to at most ${LIMITS.pipeChannels} pipe channels`);
+  return new Set(list);
+}
+const pipeEvent = data => `event: pipe\ndata: ${JSON.stringify(data)}\n\n`;
 
-/**
- * Normalizes a participant nickname: NFKC, no control/format/bidi/separator characters, collapsed whitespace,
- * at most two stacked combining marks and LIMITS.nick code points. Returns "" when nothing printable remains.
- */
-export function sanitizeNick(value) {
-  if (typeof value !== "string" || value.length > LIMITS.body) return "";
-  const clean = value.normalize("NFKC")
-    .replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "")
-    .replace(/\s+/gu, " ")
-    .replace(/(\p{M}{2})\p{M}+/gu, "$1")
-    .trim();
-  return Array.from(clean).slice(0, LIMITS.nick).join("").trim();
+/** Trims a typed GitHub username and a leading "@"; "" when it cannot be a github.com login. */
+export function normalizeLogin(value) {
+  if (typeof value !== "string" || value.length > 64) return "";
+  const login = value.trim().replace(/^@/, "");
+  return GITHUB_LOGIN.test(login) ? login : "";
 }
 
 /** Token bucket: `burst` requests at once, refilled at `rate` per second. */
@@ -113,10 +133,14 @@ function validatePoll(input) {
 }
 
 /**
- * Room state and HTTP handlers, independent of any listener. `join` is the public base URL phones open.
- * @param {{ join: string, max?: number, now?: () => number }} options
+ * Room state and HTTP handlers, independent of any listener. `join` is the public base URL phones open. `lookup(login)`
+ * resolves a GitHub username for phones that could not reach api.github.com themselves (rate limited): it resolves to
+ * `{ login, type }` with the canonical login, to null when no such user exists, and rejects when GitHub can't be asked.
+ * serve.mjs passes room/github.mjs, which asks `gh api`; without it, such joins get 503. `mascots` maps ANONYMOUS
+ * names to their JPEG bytes, served to phones at /avatars/<name>.jpg (serve.mjs reads them; this server never does).
+ * @param {{ join: string, max?: number, now?: () => number, lookup?: ((login: string) => Promise<{ login: string, type?: string } | null>) | null, mascots?: Record<string, Buffer> }} options
  */
-export function createRoom({ join, max = 500, now = Date.now } = {}) {
+export function createRoom({ join, max = 500, now = Date.now, lookup = null, mascots = {} } = {}) {
   if (!Number.isInteger(max) || max < 1 || max > LIMITS.maxParticipants) {
     throw new Error(`--room-max must be an integer from 1 to ${LIMITS.maxParticipants}`);
   }
@@ -130,6 +154,12 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
   let participantStreamCount = 0;
   const joinLimit = limiter(20, 2, now), globalJoin = bucket(200, 50, now);
   const voteLimit = limiter(8, 4, now);
+  // server-side GitHub lookups spend the presenter's gh quota: room-wide budget, cached and coalesced per login
+  const lookupLimit = bucket(30, 2, now), lookups = new Map();
+  const mascotFiles = new Map(ANONYMOUS.filter(name => Buffer.isBuffer(mascots[name])).map(name => [`/avatars/${name}.jpg`, mascots[name]]));
+  // The pipe: opaque frames on named channels between one presenter stream per channel (its owner) and participants.
+  const owners = new Map(), subscribed = new WeakMap(), caps = new WeakMap();
+  const pipeLimit = limiter(40, 20, now), globalPipe = bucket(1000, 500, now);
 
   const joinURL = () => `${join}#k=${joinKey}`;
   const info = () => {
@@ -151,7 +181,7 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     const p = poll();
     return {
       version, max, count: participants.size, join: info(),
-      participants: [...participants.values()].map(({ id, nick, score }) => ({ id, nick, score })),
+      participants: [...participants.values()].map(({ id, login, avatar, anonymous, score }) => ({ id, login, avatar, anonymous, score })),
       poll: p && {
         id: p.id, kind: p.kind, question: p.question, choices: p.choices, correct: p.correct, seconds: p.seconds,
         lock: p.lock, state: p.state, remaining: remaining(p), counts: counts(p),
@@ -174,11 +204,11 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
   }
   const participantView = (who, shared = participantShared()) => {
     const vote = shared.poll ? polls.get(shared.poll.id).votes.get(who.id) : undefined;
-    return { ...shared, you: { id: who.id, nick: who.nick, score: who.score, vote: vote ? vote.choice : null } };
+    return { ...shared, you: { id: who.id, login: who.login, avatar: who.avatar, anonymous: who.anonymous, score: who.score, vote: vote ? vote.choice : null } };
   };
 
   const send = (res, data) => {
-    if (res.writableLength > LIMITS.backlog) return res.destroy();
+    if (res.writableLength > (caps.get(res) ?? LIMITS.backlog)) return res.destroy();
     res.write(data);
   };
   function flush() {
@@ -294,29 +324,64 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     throw fail(403, "This join code is not valid; check the code on the big screen");
   }
 
+  /** Resolves a username with `lookup` (see createRoom) to its canonical login. */
+  async function resolveLogin(login) {
+    const key = login.toLowerCase();
+    if (!lookups.has(key)) {
+      if (!lookup) throw fail(503, "Couldn't check your GitHub username; try again in a minute");
+      const wait = lookupLimit.take();
+      if (wait) throw fail(429, "Too many GitHub lookups; try again shortly", { "Retry-After": String(wait) });
+      if (lookups.size >= 5000) lookups.clear();
+      const pending = Promise.resolve().then(() => lookup(login)).catch(error => {
+        lookups.delete(key);
+        console.error(`room: GitHub lookup failed: ${error.message}`);
+        throw fail(503, "Couldn't check your GitHub username; try again in a minute");
+      });
+      lookups.set(key, pending);
+    }
+    const found = await lookups.get(key);
+    if (!found || !normalizeLogin(found.login) || found.login.toLowerCase() !== key) throw fail(404, `No GitHub user named @${login}`);
+    if (found.type === "Organization") throw fail(400, `@${found.login} is an organization; enter your personal GitHub username`);
+    return found.login;
+  }
+  const taken = login => {
+    const key = login.toLowerCase();
+    for (const p of participants.values()) if (p.login.toLowerCase() === key) return true;
+    return false;
+  };
+
   /**
-   * Joins with `key` (from the QR code's link) or a typed `code`. `ip` null: the request came through the --room-url
-   * tunnel, whose address is shared by every phone.
+   * Joins with `key` (from the QR code's link) or a typed `code`, and a GitHub `login`. `resolved: true` says the phone
+   * already found the login on api.github.com (it sends the canonical case); otherwise the room asks `lookup`.
+   * Usernames are self-declared, not authenticated, and each may be in the room once; ANONYMOUS names (any case) skip
+   * the lookup and may be used by any number of participants. `ip` null: the request came
+   * through the --room-url tunnel, whose address is shared by every phone.
    */
-  function joinRoom({ key, code, nick } = {}, ip = "") {
+  async function joinRoom({ key, code, login, resolved } = {}, ip = "") {
     const wait = (ip === null ? 0 : joinLimit(ip)) || globalJoin.take();
     if (wait) throw fail(429, "Too many join attempts; try again shortly", { "Retry-After": String(wait) });
     if (key !== undefined) {
       if (!sameSecret(key, joinKey)) throw fail(403, "This join link is not valid; scan the code on screen again");
     } else checkCode(code);
-    let name = sanitizeNick(nick);
-    if (!name) throw fail(400, `Choose a nickname of 1-${LIMITS.nick} characters`);
+    let name = normalizeLogin(login);
+    if (!name) throw fail(400, "Enter your github.com username (letters, digits and hyphens)");
     if (participants.size >= max) throw fail(503, "The room is full");
-    const taken = new Set([...participants.values()].map(p => p.nick.toLowerCase()));
-    for (let n = 2; taken.has(name.toLowerCase()); n++) {
-      const suffix = ` ${n}`;
-      name = Array.from(sanitizeNick(nick)).slice(0, LIMITS.nick - suffix.length).join("").trim() + suffix;
+    const anonymous = ANONYMOUS.includes(name.toLowerCase());
+    if (anonymous) name = name.toLowerCase();
+    else {
+      if (taken(name)) throw fail(409, `@${name} is already in the room`);
+      if (resolved !== true) name = await resolveLogin(name);
+      if (participants.size >= max) throw fail(503, "The room is full");
+      if (taken(name)) throw fail(409, `@${name} is already in the room`);
     }
-    const token = secret(), who = { id: `p${nextId++}`, nick: name, score: 0, token: digest(token).toString("hex"), streams: new Set() };
+    const token = secret(), who = {
+      id: `p${nextId++}`, login: name, avatar: anonymous ? null : avatarURL(name), anonymous, score: 0,
+      token: digest(token).toString("hex"), streams: new Set(),
+    };
     participants.set(who.id, who);
     byToken.set(who.token, who);
     changed();
-    return { token, id: who.id, nick: who.nick };
+    return { token, id: who.id, login: who.login, avatar: who.avatar, anonymous };
   }
   function participantFor(req) {
     const token = bearer(req);
@@ -339,11 +404,60 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     return participantView(who);
   }
 
-  function stream(req, res, set, first, onClose) {
+  const listening = (who, ch) => [...who.streams].some(res => subscribed.get(res)?.has(ch));
+  /** A participant's frames to the presenter stream that owns the channel. */
+  function forward(who, { ch, data } = {}) {
+    const wait = pipeLimit(who.id) || globalPipe.take();
+    if (wait) throw fail(429, "Slow down", { "Retry-After": String(wait) });
+    checkPipe(ch);
+    if (!Array.isArray(data) || !data.length || data.length > LIMITS.pipeFrames || data.some(d => typeof d !== "string")) {
+      throw fail(400, `pipe data must be 1-${LIMITS.pipeFrames} strings`);
+    }
+    // Replies go to the participant's events stream, so it must be open first.
+    if (!listening(who, ch)) throw fail(409, `Open /api/events?pipe=${ch} before sending on it`);
+    const owner = owners.get(ch);
+    if (!owner) throw fail(409, `Nothing is listening on pipe channel ${ch}`);
+    send(owner, pipeEvent({ ch, from: who.id, data }));
+    return { ok: true };
+  }
+  /** The presenter's frames to participants: messages is [[participant id, frame], ...]. Reports who is gone. */
+  function deliver({ ch, messages } = {}) {
+    checkPipe(ch);
+    if (!Array.isArray(messages) || messages.some(m => !Array.isArray(m) || m.length !== 2 || typeof m[0] !== "string" || typeof m[1] !== "string")) {
+      throw fail(400, "pipe messages must be [participant id, string] pairs");
+    }
+    const byWho = new Map();
+    for (const [to, data] of messages) (byWho.get(to) || byWho.set(to, []).get(to)).push(data);
+    let sent = 0;
+    const gone = [];
+    for (const [to, data] of byWho) {
+      const who = participants.get(to), streams = who ? [...who.streams].filter(res => subscribed.get(res)?.has(ch)) : [];
+      if (!streams.length) gone.push(to);
+      const event = pipeEvent({ ch, data });
+      for (const res of streams) send(res, event);
+      sent += streams.length ? data.length : 0;
+    }
+    return { sent, gone };
+  }
+  /** A presenter stream ended: its channels have no owner, so participants on them learn the game is gone. */
+  function release(res) {
+    for (const [ch, owner] of owners) {
+      if (owner !== res) continue;
+      owners.delete(ch);
+      const event = pipeEvent({ ch, closed: true });
+      for (const who of participants.values()) for (const s of who.streams) if (subscribed.get(s)?.has(ch)) send(s, event);
+    }
+  }
+
+  function stream(req, res, set, first, onClose, pipes = null, cap = LIMITS.pipeBacklog) {
     res.writeHead(200, {
       "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no",
     });
     res.write(`retry: 2000\ndata: ${JSON.stringify(first)}\n\n`);
+    if (pipes) {
+      subscribed.set(res, pipes);
+      caps.set(res, cap);
+    }
     set.add(res);
     const done = () => {
       if (set.delete(res)) onClose?.();
@@ -364,10 +478,15 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
       if (path === "state" && req.method === "GET") return json(res, 200, presenterView());
       if (path === "events" && req.method === "GET") {
         if (presenterStreams.size >= LIMITS.presenterStreams) throw fail(429, "Too many presenter streams");
-        return stream(req, res, presenterStreams, presenterView());
+        const pipes = pipesOf(req);
+        for (const ch of pipes || []) if (owners.has(ch)) throw fail(409, `Another presenter window serves pipe channel ${ch}`);
+        stream(req, res, presenterStreams, presenterView(), () => release(res), pipes, LIMITS.pipeBody);
+        for (const ch of pipes || []) owners.set(ch, res);
+        return;
       }
       if (path === "command" && req.method === "POST") return json(res, 200, command(await body(req, LIMITS.commandBody)));
-      if (["state", "events", "command"].includes(path)) throw fail(405, "Method not allowed");
+      if (path === "pipe" && req.method === "POST") return json(res, 200, deliver(await body(req, LIMITS.pipeBody)));
+      if (["state", "events", "command", "pipe"].includes(path)) throw fail(405, "Method not allowed");
       throw fail(404, "Not found");
     } catch (error) {
       problem(res, error);
@@ -383,6 +502,11 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     try {
       const path = (req.url || "").split("?")[0];
       if (req.method === "GET" || req.method === "HEAD") {
+        const mascot = mascotFiles.get(path);
+        if (mascot) {
+          res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": mascot.length, "Cache-Control": "public, max-age=86400" });
+          return res.end(req.method === "HEAD" ? undefined : mascot);
+        }
         const asset = STATIC.get(path);
         if (asset) {
           const [data, type] = asset;
@@ -390,20 +514,27 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
           return res.end(req.method === "HEAD" ? undefined : data);
         }
         if (path === "/api/events" && req.method === "GET") {
-          const who = participantFor(req);
+          const who = participantFor(req), pipes = pipesOf(req);
           if (participantStreamCount >= max * LIMITS.streamsPerParticipant) throw fail(503, "Too many connections");
           if (who.streams.size >= LIMITS.streamsPerParticipant) [...who.streams][0].end();
           participantStreamCount++;
-          return stream(req, res, who.streams, participantView(who), () => { participantStreamCount--; });
+          return stream(req, res, who.streams, participantView(who), () => {
+            participantStreamCount--;
+            for (const ch of pipes || []) if (!listening(who, ch)) owners.get(ch) && send(owners.get(ch), pipeEvent({ ch, from: who.id, closed: true }));
+          }, pipes);
         }
         throw fail(404, "Not found");
       }
       if (req.method !== "POST") throw fail(405, "Method not allowed", { Allow: "GET, HEAD, POST" });
       sameOrigin(req, origin(req));
-      if (path === "/api/join") return json(res, 200, joinRoom(await body(req, LIMITS.body), client));
+      if (path === "/api/join") return json(res, 200, await joinRoom(await body(req, LIMITS.body), client));
       if (path === "/api/vote") {
         const who = participantFor(req);
         return json(res, 200, vote(who, await body(req, LIMITS.body)));
+      }
+      if (path === "/api/send") {
+        const who = participantFor(req);
+        return json(res, 200, forward(who, await body(req, LIMITS.pipeSend)));
       }
       if (path === "/api/leave") {
         removeParticipant(participantFor(req));
@@ -420,6 +551,7 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     clearTimeout(flushTimer);
     clearInterval(heartbeat);
     for (const p of polls.values()) clearTimeout(p.timer);
+    owners.clear();
     for (const res of presenterStreams) res.end();
     for (const who of participants.values()) for (const res of who.streams) res.end();
   }
@@ -509,9 +641,10 @@ export function parseRoomURL(value) {
 /**
  * Starts the participant listener. `tls` holds the PEM certificate and key contents (serve.mjs reads the
  * --room-cert/--room-key files); the room server itself never touches the file system.
- * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number }} options
+ * `lookup` and `mascots` are createRoom's GitHub username lookup and anonymous avatars.
+ * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any, mascots?: Record<string, Buffer> }} options
  */
-export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500 } = {}) {
+export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null, mascots = {} } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--room-port must be an integer from 0 to 65535");
   if (tls && !(tls.cert && tls.key)) throw new Error("--room-cert and --room-key must be used together");
   const publicURL = url === undefined ? undefined : parseRoomURL(url);
@@ -546,7 +679,7 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
   hosts = new Set([...addresses.map(a => hostPort(a, bound)), `localhost:${bound}`].map(h => h.toLowerCase()));
   if (publicURL) hosts.add(publicURL.host);
   const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
-  room = createRoom({ join, max });
+  room = createRoom({ join, max, lookup, mascots });
   const close = server.close.bind(server);
   server.close = callback => {
     room.close();

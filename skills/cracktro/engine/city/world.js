@@ -9,60 +9,113 @@ const { normalize } = require("./model.js");
 const { defineMap } = require("./map.js");
 const { layout, routeBetween, doorOf, pathAt, lengthOf } = require("./layout.js");
 const BUILTIN = require("./scripts.js");
+const GAMES = require("./games.js");
 const { resolveRef } = require("./refs.js");
+const { createRunner } = require("./workflow.js");
+const { defineEconomy, createEconomy } = require("./economy.js");
+const { defineQuality } = require("./quality.js");
 
 const MAX_FRAME = 0.25, MAX_STEPS = 8, MAX_ERRORS = 50, MAX_SPEED = 20;
 const NAME = /^[A-Za-z_][\w-]{0,39}$/;
 const games = new WeakSet();
+const OPTIONS = ["game", "seed", "step", "speed", "cast", "defaultScript", "map", "economy", "quality"];
+const DEFINITION = ["scripts", "systems", "seed", "step", "speed", "cast", "defaultScript", "map", "economy", "quality"];
 
 function scriptOf(name, value) {
-  if (typeof value === "function") return Object.freeze({ name, run: value, on: {} });
+  if (typeof value === "function") return Object.freeze({ name, run: value, on: Object.freeze({}) });
   if (!isObject(value)) fail(`game.scripts.${name} must be a generator function or an object of hooks`);
   for (const key of ["init", "update", "run"]) if (value[key] != null && typeof value[key] !== "function") fail(`game.scripts.${name}.${key} must be a function`);
   if (value.on != null && !isObject(value.on)) fail(`game.scripts.${name}.on must be an object of event handlers`);
-  const on = { ...(value.on || {}) };
+  const on = Object.assign(Object.create(null), value.on || {});
   for (const [type, fn] of Object.entries(on)) if (typeof fn !== "function") fail(`game.scripts.${name}.on.${type} must be a function`);
   return Object.freeze({ name, init: value.init, update: value.update, run: value.run, on: Object.freeze(on) });
 }
 
 /**
- * Validates a game definition: { scripts, cast, defaultScript, systems, map, seed, step, speed }. A person runs
- * person.script, else cast[person.id], else defaultScript. Scripts are trusted deck
- * JavaScript (no sandbox). Returns a frozen game that createWorld() and view({ game }) accept.
+ * Engine-internal: compiles a game definition (the built-in scripts plus def.scripts, and def.systems). Only
+ * defineGame (for built-in and registered game files) and the engine's own tests call it; it is not part of the
+ * CracktroCity API, so data, clients and participants can never hand the engine code to run. Returns a frozen game
+ * that createWorld() accepts.
  */
-function defineGame(input = {}) {
-  if (games.has(input)) return input;
-  if (!isObject(input)) fail("game must be an object");
-  const step = input.step ?? 1 / 30;
+function compileGame(def = {}) {
+  const step = def.step ?? 1 / 30;
   if (typeof step !== "number" || !(step >= 1 / 240 && step <= MAX_FRAME)) fail("game.step must be a number of seconds from 1/240 to 0.25");
-  const speed = input.speed ?? 0.8;
+  const speed = def.speed ?? 0.8;
   if (typeof speed !== "number" || !(speed > 0 && speed <= MAX_SPEED)) fail(`game.speed must be a number of cells per second above 0 and at most ${MAX_SPEED}`);
-  const seed = input.seed;
+  const seed = def.seed;
   if (seed != null && typeof seed !== "string" && !Number.isFinite(seed)) fail("game.seed must be a string or a number");
   const scripts = new Map(Object.entries(BUILTIN).map(([name, s]) => [name, scriptOf(name, s)]));
-  if (input.scripts != null) {
-    if (!isObject(input.scripts)) fail("game.scripts must be an object of named scripts");
-    for (const [name, s] of Object.entries(input.scripts)) {
-      if (!NAME.test(name)) fail(`game.scripts name ${JSON.stringify(name)} must be an identifier of at most 40 characters`);
-      scripts.set(name, scriptOf(name, s));
-    }
+  for (const [name, s] of Object.entries(def.scripts || {})) {
+    if (!NAME.test(name)) fail(`game.scripts name ${JSON.stringify(name)} must be an identifier of at most 40 characters`);
+    scripts.set(name, scriptOf(name, s));
   }
-  const defaultScript = input.defaultScript ?? "patrol";
-  if (!scripts.has(defaultScript)) fail(`game.defaultScript "${defaultScript}" is not defined`);
+  const defaultScript = def.defaultScript ?? "patrol";
+  if (typeof defaultScript !== "string" || !scripts.has(defaultScript)) fail(`game.defaultScript "${defaultScript}" is not defined`);
   const cast = new Map();
-  if (input.cast != null) {
-    if (!isObject(input.cast)) fail("game.cast must map person ids to script names");
-    for (const [id, name] of Object.entries(input.cast)) {
-      if (!scripts.has(name)) fail(`game.cast.${id} script "${name}" is not defined`);
+  if (def.cast != null) {
+    if (!isObject(def.cast)) fail("game.cast must map person ids to script names");
+    for (const [id, name] of Object.entries(def.cast)) {
+      if (typeof name !== "string" || !scripts.has(name)) fail(`game.cast.${id} script "${name}" is not defined`);
       cast.set(id, name);
     }
   }
-  const systems = input.systems ?? [];
+  const systems = def.systems ?? [];
   if (!Array.isArray(systems) || !systems.every(s => typeof s === "function")) fail("game.systems must be an array of functions (world, dt)");
-  const map = input.map == null ? null : defineMap(input.map);
-  const game = Object.freeze({ seed, step, speed, scripts, cast, defaultScript, systems: Object.freeze([...systems]), map });
+  const map = def.map == null ? null : defineMap(def.map);
+  const economy = defineEconomy(def.economy);
+  const quality = defineQuality(def.quality);
+  // Read-only views: a game handed to a deck must not be a way to slip a script in after validation.
+  const game = Object.freeze({
+    id: def.id ?? null, file: def.file ?? null, seed, step, speed, defaultScript, map, economy, quality, systems: Object.freeze([...systems]),
+    scripts: Object.freeze({ get: name => scripts.get(name), has: name => scripts.has(name), names: () => [...scripts.keys()] }),
+    cast: Object.freeze({ get: id => cast.get(id), has: id => cast.has(id) }),
+  });
   games.add(game);
   return game;
+}
+
+/**
+ * Registers a game from a game file: id (an identifier of at most 40 characters, not already defined) and a definition
+ * { scripts, systems, defaultScript, cast, seed, step, speed, map } (see city.md "Game files"). Call it at the top level
+ * of a JavaScript file loaded with <script src> (or required in Node); calls from inline scripts, the console, timers,
+ * eval or blob: and data: scripts are refused. The city worker loads the same file when spawn() runs this game.
+ */
+function registerGame(id, definition) {
+  const file = GAMES.callerFile();
+  if (file == null) fail(`registerGame("${id}") must run at the top level of a game file loaded with <script src>; Cracktro never runs game code from strings, data or messages`);
+  if (typeof id !== "string" || !NAME.test(id)) fail("registerGame: the game id must be an identifier of at most 40 characters");
+  if (GAMES.gameOf(id)) fail(`registerGame: game "${id}" is already defined`);
+  if (!isObject(definition)) fail(`registerGame("${id}"): the definition must be an object`);
+  for (const key of Object.keys(definition)) if (!DEFINITION.includes(key)) fail(`registerGame("${id}"): ${key} is not a game definition field (${DEFINITION.join(", ")})`);
+  if (definition.scripts != null && !isObject(definition.scripts)) fail(`registerGame("${id}"): scripts must be an object of named scripts`);
+  // A snapshot, validated now, so a later change to the file's objects cannot add code after registration.
+  const def = Object.freeze({ ...definition, scripts: Object.freeze({ ...(definition.scripts || {}) }), systems: Object.freeze([...(definition.systems || [])]) });
+  compileGame({ ...def, id });
+  GAMES.add(id, def, file || null);
+  return id;
+}
+
+/**
+ * Validates a game: a game id (see CracktroCity.games: a built-in game or one registered by a game file), or data
+ * options { game, seed, step, speed, cast, defaultScript, map, economy, quality } where game is the id (default "town"), cast
+ * maps person ids to script names, defaultScript names the script everyone else runs and economy sets the AI
+ * Credits budget (see defineEconomy; false turns it off) and quality retunes floor producers (see quality.js). Options are data only: scripts
+ * and systems come from the engine or a game file, never from options. A person runs person.script, else
+ * cast[person.id], else defaultScript. Returns a frozen game that createWorld() and view({ game }) accept.
+ */
+function defineGame(input = {}) {
+  if (games.has(input)) return input;
+  if (typeof input === "string") input = { game: input };
+  if (!isObject(input) || Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null) fail(`game must be a game id (${GAMES.gameIds().join(", ")}) or a plain object of options`);
+  for (const key of Object.keys(input)) {
+    if (key === "scripts" || key === "systems") fail(`game.${key} is not supported: Cracktro never runs game code from options. Pick a game id from CracktroCity.games, or write a game file that calls CracktroCity.registerGame (see city.md "Game files")`);
+    if (!OPTIONS.includes(key)) fail(`game.${key} is not a game option (${OPTIONS.join(", ")})`);
+  }
+  const id = input.game ?? GAMES.DEFAULT_GAME, entry = GAMES.gameOf(id);
+  if (!entry) fail(`game ${JSON.stringify(id)} is not a defined game (${GAMES.gameIds().join(", ")}); load its game file first`);
+  const { game: _, ...options } = input;
+  const cast = entry.def.cast || options.cast ? { ...(entry.def.cast || {}), ...(options.cast || {}) } : undefined;
+  return compileGame({ ...entry.def, ...options, cast, id, file: entry.file, defaultScript: input.defaultScript ?? entry.def.defaultScript });
 }
 
 // A signal is what a coroutine yields to wait: the world resumes it once done() is true, passing value().
@@ -74,14 +127,18 @@ const messageOf = err => String(err?.message || err).slice(0, 200);
 /**
  * Creates a simulation world for a repository state. step() advances one fixed tick; advance(seconds) feeds real
  * time through an accumulator and returns the interpolation alpha for rendering between the last two ticks.
+ * options.live makes a live world for a real repository (see real.js): people still walk, but nothing is simulated
+ * and the simulation's write actions throw (see createRunner). options.lots restores saved lot positions (see lotsOf):
+ * { [id]: { bx, bz, slot } }; a lot that is taken, pinned or terrain is ignored and the building is zoned as usual.
  */
-function createWorld(state, gameInput) {
+function createWorld(state, gameInput, options = {}) {
   const game = defineGame(gameInput ?? {});
   let model = state?.byId ? state : normalize(state);
-  let plan = layout(model, null, game.map || undefined);
+  const saved = isObject(options.lots) ? new Map(Object.entries(options.lots).filter(([, l]) => isObject(l))) : undefined;
+  let plan = layout(model, null, game.map || undefined, saved);
   const rng = random(game.seed ?? model.name);
   const listeners = new Map(), npcs = new Map(), runtime = new Map(), errors = [], broken = new Set();
-  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0;
+  let queue = [], acc = 0, time = 0, frame = 0, alpha = 0, version = 0;
 
   const record = entry => { errors.push(Object.freeze({ ...entry, time })); if (errors.length > MAX_ERRORS) errors.shift(); };
   function emit(type, detail = {}) {
@@ -116,6 +173,28 @@ function createWorld(state, gameInput) {
     const w = r.walk;
     if (!w) return;
     r.walk = null; n.walking = false; n.target = null; w.job.result = result;
+  }
+  // Walks the roads to a lot's door. To sit, it then steps onto the middle of the lot's tile and stays seated there
+  // until it moves again; a seated NPC steps back to the door before walking anywhere else.
+  function go(n, r, target, sit) {
+    const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
+    endWalk(n, r, false);
+    const there = n.lot === id && (sit ? n.seated === id : !n.seated);
+    if (!to) job.result = false;
+    else if (there) job.result = true;
+    else {
+      const points = n.lot === id ? [standAt(id)] : routeBetween(plan.lots.get(n.lot) || plan.lots.get(HALL), to).slice(1, -1);
+      if (sit) points.push({ x: to.x, z: to.z });
+      const path = [{ x: n.x, z: n.z }];
+      for (const p of points) {
+        const last = path[path.length - 1];
+        if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
+      }
+      n.seated = null;
+      if (path.length < 2) { n.lot = id; n.seated = sit ? id : null; job.result = true; }
+      else { r.walk = { path, length: lengthOf(path), d: 0, target: id, sit, job }; n.walking = true; n.target = id; n.lot = null; }
+    }
+    return signal(() => job.result !== undefined, () => job.result);
   }
   function makeApi(n, r) {
     const api = {
@@ -152,25 +231,10 @@ function createWorld(state, gameInput) {
           if (!at) fail(`place: unknown lot ${target}`);
           n.lot = id;
         }
-        n.x = n.px = at.x; n.z = n.pz = at.z;
+        n.x = n.px = at.x; n.z = n.pz = at.z; n.seated = null;
       },
-      walkTo(target) {
-        const id = idOf(target), to = plan.lots.get(id), job = { result: undefined };
-        endWalk(n, r, false);
-        if (!to) job.result = false;
-        else if (n.lot === id) job.result = true;
-        else {
-          const from = plan.lots.get(n.lot) || plan.lots.get(HALL);
-          const path = [{ x: n.x, z: n.z }];
-          for (const p of routeBetween(from, to).slice(1, -1)) {
-            const last = path[path.length - 1];
-            if (Math.abs(last.x - p.x) > 1e-9 || Math.abs(last.z - p.z) > 1e-9) path.push(p);
-          }
-          if (path.length < 2) { n.lot = id; job.result = true; }
-          else { r.walk = { path, length: lengthOf(path), d: 0, target: id, job }; n.walking = true; n.target = id; n.lot = null; }
-        }
-        return signal(() => job.result !== undefined, () => job.result);
-      },
+      walkTo: target => go(n, r, target, false),
+      sit: target => go(n, r, target, true),
       stop() { endWalk(n, r, false); },
       speed(value) {
         if (value === undefined) return r.speed;
@@ -186,6 +250,17 @@ function createWorld(state, gameInput) {
         if (typeof test !== "function") fail("until: expects a function");
         return signal(() => !!test());
       },
+      // Developer actions on pull request floors (see workflow.js): the NPC's avatar is the producer of its work.
+      approve: ref => workflows.review(idOf(ref), "approved", n.person.label),
+      requestChanges: ref => workflows.review(idOf(ref), "changes", n.person.label),
+      repair: ref => workflows.repair(idOf(ref), n.person.avatar, n.person.label),
+      merge: ref => workflows.merge(idOf(ref), n.person.label),
+      upgrade: ref => workflows.upgrade(idOf(ref), n.person.label),
+      markReady: ref => workflows.markReady(idOf(ref), n.person.label),
+      build: ref => workflows.build(idOf(ref), n.person.avatar, n.person.label),
+      // Coding agents (see the coder script): open a draft pull request that closes an issue, and leave the city.
+      code: ref => workflows.code(idOf(ref), n.person.avatar, n.person.label),
+      leave: () => workflows.leave(n.id),
       waitFor(type, filter) {
         if (typeof type !== "string" || !type) fail("waitFor: event type must be a non-empty string");
         const job = { event: undefined };
@@ -225,7 +300,7 @@ function createWorld(state, gameInput) {
     if (!script) fail(`person ${person.id} script "${name}" is not defined`);
     const hall = standAt(HALL);
     const n = { id: person.id, person, script: name, x: hall.x, z: hall.z, px: hall.x, pz: hall.z, dx: 1, dz: 0,
-      lot: HALL, target: null, walking: false, speech: null, error: null, memory: {} };
+      lot: HALL, seated: null, target: null, walking: false, speech: null, error: null, memory: {} };
     const r = { script, iter: null, wait: null, walk: null, speed: game.speed, stopped: false, waiters: [] };
     r.api = makeApi(n, r);
     npcs.set(n.id, n); runtime.set(n.id, r);
@@ -266,7 +341,7 @@ function createWorld(state, gameInput) {
     n.x = p.x; n.z = p.z;
     if (p.dx || p.dz) { n.dx = p.dx; n.dz = p.dz; }
     if (w.d >= w.length - 1e-9) {
-      endWalk(n, r, true); n.lot = w.target;
+      endWalk(n, r, true); n.lot = w.target; if (w.sit) n.seated = w.target;
       emit("npc:arrived", { id: n.id, lot: w.target });
     }
   }
@@ -275,6 +350,7 @@ function createWorld(state, gameInput) {
     for (const n of npcs.values()) { n.px = n.x; n.pz = n.z; }
     const events = queue; queue = [];
     for (const event of events) dispatch(event);
+    try { workflows.tick(); } catch (err) { record({ system: "workflows", message: messageOf(err) }); }
     game.systems.forEach((system, i) => {
       if (broken.has(i)) return;
       try { system(world, dt); } catch (err) { broken.add(i); record({ system: i, message: messageOf(err) }); }
@@ -301,11 +377,13 @@ function createWorld(state, gameInput) {
 
   // ----- data updates -----
   const fieldsOf = e => Object.keys(e).filter(k => k !== "id" && k !== "kind" && (e[k] == null || typeof e[k] !== "object"));
+  // Lots the player chose for buildings the next update adds (see layout's wanted).
+  const wanted = new Map();
   function update(next) {
-    next = next?.byId ? next : normalize(next);
+    next = workflows.withOverrides(next?.byId ? next : normalize(workflows.carry(next)));
     for (const p of next.people) { const name = scriptName(p); if (!game.scripts.has(name)) fail(`person ${p.id} script "${name}" is not defined`); }
     const before = model;
-    model = next; plan = layout(next, plan);
+    model = next; plan = layout(next, plan, undefined, wanted); wanted.clear(); version++;
     for (const e of next.entities) {
       const old = before.byId.get(e.id);
       if (!old || old.kind !== e.kind) { if (old && old.kind !== "person") emit("entity:removed", { id: e.id, kind: old.kind }); emit("entity:added", { id: e.id, kind: e.kind }); continue; }
@@ -323,6 +401,9 @@ function createWorld(state, gameInput) {
       const r = runtime.get(p.id);
       if (r.walk && !plan.lots.has(r.walk.target)) endWalk(n, r, false);
       if (n.lot && !plan.lots.has(n.lot)) n.lot = null;
+      // A seated NPC moves with its tile when the layout changes, and stands up when the tile is gone.
+      const seat = n.seated && plan.lots.get(n.seated);
+      if (seat) { n.x = n.px = seat.x; n.z = n.pz = seat.z; } else n.seated = null;
     }
     return world;
   }
@@ -333,7 +414,9 @@ function createWorld(state, gameInput) {
     get game() { return game; },
     get time() { return time; },
     get frame() { return frame; },
+    get version() { return version; },
     get alpha() { return alpha; },
+    get live() { return !!options?.live; },
     get npcs() { return [...npcs.values()]; },
     get errors() { return errors.slice(); },
     npc: id => npcs.get(String(id)) || null,
@@ -341,10 +424,40 @@ function createWorld(state, gameInput) {
     random: () => rng(),
     step() { step(); return world; },
     advance, update, on, emit,
-    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
+    dispatch: (id, target) => workflows.dispatch(id, target),
+    setWorkflow: (id, spec) => workflows.set(id, spec),
+    addWorkflow: (spec, options) => workflows.add(spec, options),
+    workflowStatus: id => workflows.status(id),
+    setActions: (id, spec) => workflows.setActions(id, spec),
+    dispatchRun: id => workflows.dispatchRun(id),
+    runStatus: id => workflows.runStatus(id),
+    economy: () => workflows.economy(),
+    approve: (id, by) => workflows.review(id, "approved", by),
+    requestChanges: (id, by) => workflows.review(id, "changes", by),
+    repair: (id, producer = "mona", by) => workflows.repair(id, producer, by),
+    merge: (id, by) => workflows.merge(id, by),
+    upgrade: (id, by) => workflows.upgrade(id, by),
+    markReady: (id, by) => workflows.markReady(id, by),
+    build: (feature, producer = "mona", by) => workflows.build(feature, producer, by),
+    fileIssue: (issue, by, options) => workflows.file(issue, by, options),
+    code: (issue, producer = "copilot", by) => workflows.code(issue, producer, by),
+    editIssue: (id, patch, by) => workflows.editIssue(id, patch, by),
+    snapshot: () => ({ time, frame, npcs: [...npcs.values()].map(n => ({ id: n.id, script: n.script, x: n.x, z: n.z, lot: n.lot, seated: n.seated, target: n.target, walking: n.walking, speech: n.speech?.text || null, error: n.error })) }),
   };
+  // The economy draws from its own seeded source, so costs never shift the NPC scripts' random numbers.
+  const economy = createEconomy({ get time() { return time; }, emit }, game.economy, random(`${game.seed ?? model.name}:aic`));
+  const workflows = createRunner({ get model() { return model; }, get plan() { return plan; }, get time() { return time; }, update, emit, on, economy,
+    want: (id, lot) => { if (lot) wanted.set(id, { bx: lot.bx, bz: lot.bz, slot: lot.slot }); },
+    quality: game.quality, random: random(`${game.seed ?? model.name}:quality`), actionsRandom: random(`${game.seed ?? model.name}:actions`), live: !!options?.live });
   for (const p of model.people) spawn(p);
   return world;
 }
 
-module.exports = { createWorld, defineGame };
+/** A plan's building lots as { [id]: { bx, bz, slot } } for createWorld's options.lots (the hall and floors have none). */
+function lotsOf(plan) {
+  const out = {};
+  for (const [id, lot] of plan?.lots || []) if (lot.slot >= 0 && Number.isInteger(lot.bx) && Number.isInteger(lot.bz)) out[id] = { bx: lot.bx, bz: lot.bz, slot: lot.slot };
+  return out;
+}
+
+module.exports = { createWorld, defineGame, registerGame, compileGame, lotsOf };

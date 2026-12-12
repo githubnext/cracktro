@@ -83,9 +83,14 @@ CracktroDeck.create({
   kit(services){window.connectorKit=services;window.drawn=aw.pickEngine()("codex");return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
-  sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle:()=>true,ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
+  sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle(){return this.muted=!this.muted},ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
   slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
-  captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:undefined,
+  captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:
+    new URLSearchParams(location.search).has("learning")?{reading:{
+      first:{heading:"Fixture",learning:{teaches:["basics"]}},
+      light:{heading:"Light",learning:{kind:"quiz",completion:"passed",assesses:["safety"],requires:["basics"]}},
+      red:{heading:"Red",learning:{kind:"exercise",teaches:["safety"],requires:["basics"]}}
+    }}:undefined,
   themes:{light:{light:true}},bands:new URLSearchParams(location.search).has("band")?{dark:{title:"Agents behind a remarkably careful boundary",subtitle:"Design every workflow as if the agent is already compromised, then prove the walls hold",id:"dark-band",kicker:"Threat model",question:"What can a compromised agent still reach?",icon:"pr"},light:["Light","Tuple form"]}:undefined,tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
   css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
@@ -215,6 +220,30 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     assert.equal(heading, expected);
   }
   try {
+    await t.test("learner progress follows real slide visits and persists separately from outcomes", async () => {
+      const p = await page("learn?learning&motion=off#first");
+      assert.deepEqual(await p.evaluate(() => CracktroDeck.deck().learning.state()), { visited: ["first"], completed: [], competencies: [] });
+      const result = await p.evaluate(async () => {
+        const d = CracktroDeck.deck();
+        const display = localStorage.getItem("cracktro-display-mode");
+        const before = d.learning.activities("safety");
+        d.setView("reading");
+        d.go("light");
+        await d.whenSettled();
+        d.learning.complete("light", "passed");
+        const afterCompletion = d.learning.state();
+        d.learning.demonstrate("basics");
+        d.setView("stage");
+        if (display === null) localStorage.removeItem("cracktro-display-mode");
+        else localStorage.setItem("cracktro-display-mode", display);
+        return { before, afterCompletion, ready: d.learning.activities("safety") };
+      });
+      assert.deepEqual(result.before.map(a => a.ready), [false, false]);
+      assert.deepEqual(result.afterCompletion, { visited: ["first", "light"], completed: ["light"], competencies: [] });
+      assert.deepEqual(result.ready.map(a => a.ready), [true, true]);
+      const restored = await page("learn?learning&motion=off#first");
+      assert.deepEqual(await restored.evaluate(() => CracktroDeck.deck().learning.state()), { visited: ["first", "light"], completed: ["light"], competencies: ["basics"] });
+    });
     await t.test("slide locks gate stage, reading and captures until every requirement is met", async () => {
       const p = await page("calendar/?locks&motion=off#bonus");
       const locked = await p.evaluate(async () => {
@@ -1638,6 +1667,25 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(result.spaceDown, false, "Space opens on keyup, like a native button");
       assert.deepEqual(result.spaceUp, { open: true, state: result.before });
       assert.deepEqual(result.sounds, ["on", "off", "on", "off", "on", "off", "on", "off"]);
+    });
+    await t.test("controller.sound sets the deck's sound, reports it and announces cracktro:sound", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const result = await p.evaluate(() => {
+        const deck = CracktroDeck.deck(), events = [], snd = () => document.querySelector(".cr-snd")?.getAttribute("aria-pressed");
+        addEventListener("cracktro:sound", e => events.push(e.detail.on));
+        const before = deck.soundState();
+        const on = deck.sound(true), again = deck.sound(true), state = deck.soundState(), pressed = snd();
+        const off = deck.sound(false), flip = deck.sound();
+        deck.sound(false);
+        return { before, on, again, state, pressed, off, flip, after: deck.soundState(), events, errors: window.errors };
+      });
+      assert.deepEqual(result.errors, []);
+      assert.deepEqual(result.before, { available: true, on: false });
+      assert.deepEqual({ on: result.on, again: result.again, off: result.off, flip: result.flip }, { on: true, again: true, off: false, flip: true });
+      assert.deepEqual(result.state, { available: true, on: true });
+      assert.equal(result.pressed, "true", "the deck sound button shows the new state");
+      assert.deepEqual(result.after, { available: true, on: false });
+      assert.deepEqual(result.events, [true, false, true, false], "only real changes are announced");
     });
     await t.test("math evidence uses equation cards and scrolls beneath the header", async () => {
       const p = await page("?motion=0", 360, 480);

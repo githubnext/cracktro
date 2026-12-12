@@ -1,9 +1,12 @@
 // Real-browser checks of engine/room.js on the demo deck (room/examples) served by serve.mjs --room: the presenter
 // token leaves the address bar, the presence pill counts participants live, clicking it opens the join dialog (QR code,
-// URL, grouped 6-character join code, recent nicknames as text), the dialog keeps deck keys while open and closes with
+// URL, grouped 6-character join code, recent GitHub handles as text with their avatars), the dialog keeps deck keys while open and closes with
 // Esc, a linked window's message opens and closes it, New join code rotates the key and code, the pill stays visible on
-// a tour but not in an embed, and a window without the token still shows the count. Needs Chrome or Chromium.
+// a tour but not in an embed, and a window without the token still shows the count. Then a city server in the
+// presenter page's Web Worker serves participants over the room pipe (CracktroRoom.pipe, hostRoom, roomEndpoint).
+// Needs Chrome or Chromium.
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { findChrome, launch } from "../perf/perf.mjs";
@@ -13,9 +16,9 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const chrome = findChrome();
 
 const grouped = (/** @type {string} */ code) => `${code.slice(0, 3)} ${code.slice(3)}`;
-async function join(base, key, nick, field = "key") {
+async function join(base, key, login, field = "key") {
   const res = await fetch(new URL("/api/join", base), {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ [field]: key, nick }),
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ [field]: key, login, resolved: true }),
   });
   return { status: res.status, body: await res.json() };
 }
@@ -56,20 +59,26 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
 
     const base = preview.room.join, firstKey = preview.room.room.joinKey(), firstCode = preview.room.room.joinCode();
     assert.equal((await join(base, firstKey, "Ada")).status, 200);
-    assert.equal((await join(base, firstCode.toLowerCase(), "<img src=x onerror=x>", "code")).status, 200);
-    await until(`document.querySelector(".crr-pill").textContent === "2 joined"`, "two participants");
-    assert.match(await evaluate(`document.querySelector(".crr-pill").getAttribute("aria-label")`), /2 people joined\. Open the join dialog/);
+    assert.equal((await join(base, firstCode.toLowerCase(), "<img src=x onerror=x>", "code")).status, 400, "only GitHub usernames join");
+    assert.equal((await join(base, firstCode.toLowerCase(), "grace-h", "code")).status, 200);
+    assert.equal((await join(base, firstKey, "ADA")).status, 409, "a username joins once");
+    assert.equal((await join(base, firstKey, "ducky")).status, 200);
+    assert.equal((await join(base, firstKey, "Ducky")).status, 200, "anonymous names join any number of times");
+    await until(`document.querySelector(".crr-pill").textContent === "4 joined"`, "four participants");
+    assert.match(await evaluate(`document.querySelector(".crr-pill").getAttribute("aria-label")`), /4 people joined\. Open the join dialog/);
 
     await evaluate(`document.querySelector(".crr-pill").click()`);
     assert.equal(await evaluate(`document.querySelector("dialog.crr-join").open`), true);
     const dialog = await evaluate(`(() => { const d = document.querySelector("dialog.crr-join"); return {
       title: d.querySelector("h2").textContent, url: d.querySelector(".crr-url").textContent, code: d.querySelector(".crr-code").textContent,
       count: d.querySelector(".crr-count").textContent, nicks: [...d.querySelectorAll(".crr-nicks li")].map(li => li.textContent),
-      images: d.querySelectorAll(".crr-nicks img").length, path: d.querySelector(".crr-qr path").getAttribute("d").length,
+      images: [...d.querySelectorAll(".crr-nicks img")].map(img => img.getAttribute("src")), path: d.querySelector(".crr-qr path").getAttribute("d").length,
       focus: document.activeElement.textContent }; })()`);
     assert.deepEqual(dialog, {
-      title: "Join the room", url: base.replace(/\/$/, ""), code: grouped(firstCode), count: "2people joined (room for 500)",
-      nicks: ["<img src=x onerror=x>", "Ada"], images: 0, path: dialog.path, focus: "Close",
+      title: "Join the room", url: base.replace(/\/$/, ""), code: grouped(firstCode), count: "4people joined (room for 500)",
+      nicks: ["Ducky", "Ducky", "@grace-h", "@Ada"],
+      images: [...Array(2).fill(new URL("/engine/assets/avatars/ducky.jpg", preview.url).href),
+        "https://avatars.githubusercontent.com/grace-h?s=96", "https://avatars.githubusercontent.com/Ada?s=96"], path: dialog.path, focus: "Close",
     });
     assert.ok(dialog.path > 100, "QR path drawn");
 
@@ -148,13 +157,100 @@ test("presence pill opens the join dialog and tracks who joined", { skip: !chrom
         token: sessionStorage.getItem("cracktro.room.host") }; })()`);
       if (locked) break;
     }
-    assert.deepEqual(locked, { text: "2 joined", status: "locked", token: null });
+    assert.deepEqual(locked, { text: "4 joined", status: "locked", token: null });
     assert.deepEqual(await evaluate2(`(() => { CracktroRoom.openJoin(); const d = document.querySelector("dialog.crr-join");
       return { open: d.open, locked: d.classList.contains("crr-locked"), code: d.querySelector(".crr-code").textContent,
         hint: getComputedStyle(d.querySelector(".crr-hint")).display !== "none", qr: getComputedStyle(d.querySelector(".crr-qr")).display }; })()`),
       { open: true, locked: true, code: "", hint: true, qr: "none" });
     await browser.send("Target.closeTarget", { targetId: other.targetId });
   } finally {
+    await browser.close();
+    preview.server.close();
+  }
+});
+
+test("a city server in the presenter's Web Worker serves participants over the room pipe", { skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 120000 }, async () => {
+  const City = createRequire(import.meta.url)("../engine/city.js");
+  const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  const browser = launch(/** @type {string} */ (chrome), []);
+  const clients = [];
+  try {
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+    const send = (/** @type {string} */ m, /** @type {any} */ p) => browser.send(m, p, sessionId);
+    await send("Page.enable");
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.errors = []; addEventListener("error", e => errors.push(e.message)); addEventListener("unhandledrejection", e => errors.push(String(e.reason)));` });
+    const loaded = new Promise(done => browser.on((/** @type {any} */ e) => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") done(undefined); }));
+    await send("Page.navigate", { url: preview.presenter });
+    await loaded;
+    const evaluate = async (/** @type {string} */ expression) => {
+      const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+      return result.value;
+    };
+    const until = async (/** @type {() => any} */ ok, /** @type {string} */ label) => {
+      for (const end = Date.now() + 10000; Date.now() < end; await new Promise(r => setTimeout(r, 25))) if (await ok()) return;
+      assert.fail(`timed out waiting for ${label}`);
+    };
+    await until(() => evaluate(`CracktroRoom.status() === "live"`), "the room to go live");
+    // The presenter page hosts the server in a Web Worker and serves room participants over the "city" pipe.
+    await evaluate(`new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = "../../engine/city.js";
+      s.onload = resolve; s.onerror = reject; document.head.append(s); })`);
+    await evaluate(`(async () => {
+      window.server = CracktroCity.spawn({ data: { name: "octo-org/room", issues: [{ id: "i1" }] } });
+      window.me = server.connect({ id: "presenter" });
+      await Promise.all([server.ready, me.ready]);
+      window.hosted = CracktroCity.hostRoom(server);
+    })()`);
+
+    const room = preview.room.room, key = room.joinKey();
+    const [ada, bob, eve] = await Promise.all(["Ada", "Bob", "Eve"].map(login => room.join({ key, login, resolved: true }, null)));
+    const connect = (/** @type {any} */ who, id = who.id) => {
+      const c = City.connect(City.roomEndpoint({ url: preview.room.join, token: who.token }), { id });
+      clients.push(c);
+      return c;
+    };
+    const a = connect(ada), b = connect(bob);
+    await Promise.all([a.ready, b.ready]);
+    assert.deepEqual(await a.transact([{ op: "put", key: "issues/i2", value: { title: "from Ada" } }]), { seq: 1, revision: 2 });
+    await until(() => b.model?.byId.has("i2"), "Bob to see Ada's issue");
+    await until(() => evaluate(`me.model.byId.has("i2")`), "the presenter replica to see it");
+    // The server wins: the presenter's write and Bob's concurrent write to one row converge on the server's order.
+    await Promise.all([evaluate(`me.transact([{ op: "put", key: "issues/i1", value: { title: "presenter" } }])`),
+      b.transact([{ op: "put", key: "issues/i1", value: { title: "Bob" } }])]);
+    await until(async () => a.pending === 0 && b.pending === 0 && a.revision === b.revision && a.revision === await evaluate(`me.revision`), "replicas to converge");
+    const title = (/** @type {any} */ c) => c.data().issues.find((/** @type {any} */ i) => i.id === "i1").title;
+    assert.equal(title(a), title(b));
+    assert.equal(await evaluate(`me.data().issues.find(i => i.id === "i1").title`), title(a));
+
+    await assert.rejects(connect(eve, ada.id).ready, { status: "PERMISSION_DENIED" }, "Eve cannot act as Ada");
+    // When Ada's stream closes the server frees her id, so she can reconnect.
+    a.close();
+    await until(async () => {
+      const again = connect(ada);
+      return again.ready.then(() => true, () => { again.close(); return false; });
+    }, "Ada to reconnect");
+
+    // Pipe batches stay under the server's 1 MiB body limit once JSON escapes the frames (each '"' doubles).
+    const statuses = await evaluate(`new Promise(resolve => {
+      const statuses = [], send = window.fetch;
+      let inflight = 0;
+      window.fetch = async (url, init) => {
+        if (!String(url).endsWith("/pipe")) return send(url, init);
+        inflight++;
+        try { const res = await send(url, init); statuses.push(res.status); return res; } finally { inflight--; }
+      };
+      const link = CracktroRoom.pipe("bulk", { leave: () => setTimeout(() => {
+        if (inflight) return;
+        window.fetch = send; link.close(); resolve(statuses);
+      }, 50) });
+      for (let i = 0; i < 8; i++) link.send("p404", '"'.repeat(100000));
+    })`);
+    assert.ok(statuses.length >= 2, `split into batches: ${statuses}`);
+    assert.deepEqual(statuses.filter(s => s !== 200), [], "no batch is rejected as too large");
+    assert.deepEqual(await evaluate(`errors`), []);
+  } finally {
+    for (const c of clients) c.close();
     await browser.close();
     preview.server.close();
   }
