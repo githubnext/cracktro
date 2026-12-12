@@ -44,6 +44,8 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     const body = FILES.get(String(req.url));
     const u = String(req.url);
     res.setHeader("Content-Type", body ? (u.endsWith(".js") ? "text/javascript" : u.endsWith(".svg") ? "image/svg+xml" : u.endsWith(".jpg") ? "image/jpeg" : "application/json") : "text/html");
+    // Graph workers are engine/graph.js itself: a blob:, data: or inline worker would be blocked here.
+    if (!body) res.setHeader("Content-Security-Policy", "worker-src 'self'");
     res.end(body ?? HTML);
   });
   await new Promise(done => server.listen(0, "127.0.0.1", () => done(undefined)));

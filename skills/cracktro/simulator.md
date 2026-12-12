@@ -9,7 +9,8 @@ Source: `engine/sim.js` (window and worker sides, one file), `engine/sim.proto`
 (generated contract), `engine/knobs.js` (hardware-style control kit), `sim.mjs`
 (Node test helper), `sim/` (reference models and
 example slides). The starter deck's `feature-simulation` slide
-(`starter/deck/feature-simulation.js`) is a complete inline-model example.
+(`starter/deck/feature-simulation.js`) is a complete example; its model is
+`engine/assets/sim/review-queue.js`.
 
 The scaffold copies `sim.js` (and `knobs.js`) into a deck whose `index.html`,
 `deck.js` or `deck/<id>.js` reference `CracktroSim` or `sim.js`, or when run with
@@ -73,10 +74,15 @@ reach the others.
 A model is a classic worker script that calls `CracktroSim.simulator(def)` once.
 The host injects `CracktroSim`; models do not import anything.
 
-A small model can also live in the slide file: pass a function as `model`, for
-example `model: Sim => Sim.simulator({ ... })`. Its source text is copied into the
-worker, so it cannot use anything from the slide's scope. Define every helper
-inside the function. The starter deck's `feature-simulation` slide works this way.
+A model is always its own file, never code inside a slide. `model` is the URL
+of a same-origin `.js` file. `create` refuses a function, and it refuses a
+cross-origin, `blob:`, `data:` or non-`.js` URL, with `INVALID_ARGUMENT`. The
+worker is `sim.js` itself, started with `new Worker(<sim.js URL>)`. Its first
+frame names the model file, which it checks again and loads with
+`importScripts`. Nothing is built from strings, so a deck can serve a
+Content-Security-Policy of `worker-src 'self'` with no `blob:`. Put the file in
+the deck folder, beside the slide or under `assets/`, and resolve it from the
+slide script: `new URL("../assets/sim/queue.js", document.currentScript.src)`.
 
 ```js
 /* global CracktroSim */
@@ -454,6 +460,7 @@ The transport is local `postMessage`, and **every frame is JSON text**:
 | `end` | worker → client | `id`, `s` status code and message (OK ends a stream) |
 | `cancel` | client → worker | `id` |
 | `ack` | client → worker | `id`, `n` stream credits |
+| `load` | client → worker | First frame: `file`, the same-origin model URL the worker imports |
 | `fatal`, `ready` | worker → client | Worker-level failure; bootstrap complete |
 
 Payloads use the proto3 JSON mapping: lowerCamel field names, 64-bit integers
@@ -555,6 +562,7 @@ Chrome and benchmarks main-thread responsiveness with three heavy simulators
 - Backward seek without checkpoints replays from the start, which can be slow for
   long runs. Checkpoints cost one `structuredClone` of the internal state each.
 - Models are classic scripts loaded with `importScripts`; ES module workers are
-  not supported. Cross-origin model URLs must be CORS-readable.
+  not supported. Model files must be same-origin `.js` files; functions,
+  cross-origin, `blob:` and `data:` models are refused.
 - Each simulator is a separate OS thread. A handful per slide is fine; dozens are
   not.

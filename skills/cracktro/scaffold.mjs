@@ -5,7 +5,7 @@ import { isMain } from "./is-main.mjs";
 //   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
-// (OPTIONAL_ENGINE: sim, kinetic, treemap, graph, uas and the #feature-* demo assets) are copied only when the deck's
+// (OPTIONAL_ENGINE: sim, kinetic, treemap, city, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
 // index.html, deck.js or deck/<id>.js reference their globals or files, or --with names them. runtime.js is stamped
 // with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
@@ -147,9 +147,14 @@ export const OPTIONAL_ENGINE = {
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
+  // Isometric WebGL repository city (window.CracktroCity, city.md): loaded only by a slide that shows repository state.
+  city: { files: ["city.js"], uses: ["CracktroCity", "city.js"] },
   // Graphs (window.CracktroGraph, graph.md): graph.js is loaded by a slide that shows a graph; its dedicated layout
   // worker imports the vendored MSAGL layout core (msagl.js, written by graph/vendor.mjs) from beside it.
   graph: { files: ["graph.js", "msagl.js", "msagl-LICENSE.txt"], uses: ["CracktroGraph", "graph.js", "msagl.js"] },
+  // Live audience room client (window.CracktroRoom, room.md): presence pill and join dialog; idle unless the deck was
+  // opened from `serve.mjs --room` with its presenter token.
+  room: { files: ["room.js"], uses: ["CracktroRoom", "room.js"] },
   // UAS explorer (uas-explorer.md): sim.js hosts the replay worker, uas.js is both the parser and the worker model,
   // uas-modules.js registers the views.
   uas: { files: ["uas.js", "uas-explorer.js", "uas-modules.js"], uses: ["CracktroUAS", "uas.js", "uas-explorer.js", "uas-modules.js"], needs: ["sim"] },
@@ -157,6 +162,8 @@ export const OPTIONAL_ENGINE = {
   "graph-demo": { files: ["assets/graph/gh-aw-go.layout.cgl", "assets/graph/gh-aw-go.tour.json"], uses: ["assets/graph/gh-aw-go."], needs: ["graph"] },
   // Synthetic five-agent recording replayed by #feature-uas-explorer (written by uas/synthetic.mjs).
   "uas-demo": { files: ["assets/uas/synthetic-fan-out.jsonl"], uses: ["assets/uas/synthetic-fan-out.jsonl"], needs: ["uas"] },
+  // Review-queue simulator model for #feature-simulation: models are files the sim worker imports, never inline code.
+  "sim-demo": { files: ["assets/sim/review-queue.js"], uses: ["assets/sim/review-queue.js"], needs: ["sim"] },
 };
 
 // Every engine file the skill ships (core and optional), at the same path under engine/.

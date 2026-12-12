@@ -25,6 +25,16 @@ test("server CLI accepts one positional directory as --dir and rejects ambiguous
   assert.throws(() => parseCLI(["one", "two"]), /at most; use --dir/);
   assert.throws(() => parseCLI(["public/talk", "--dir", "other"]), /both positionally and with --dir/);
   assert.throws(() => parseCLI(["--serve", "public"]), /requires --dir or a positional/);
+  assert.throws(() => parseCLI(["--room", "--room-cert", "c.pem"]), /--room-cert and --room-key must be used together/);
+});
+
+test("city flags pick read or write mode, are single player only and validate the poll interval", () => {
+  assert.deepEqual(parseCLI(["--city-read"]).city, { mode: "read", repo: undefined, interval: 30000 });
+  assert.deepEqual(parseCLI(["--city-read", "--city-write", "--city-repo", "octo/city", "--city-interval", "10"]).city, { mode: "write", repo: "octo/city", interval: 10000 });
+  assert.equal(parseCLI(["--port", "0"]).city, undefined);
+  assert.throws(() => parseCLI(["--city-write", "--room"]), /single player only; drop --room/);
+  assert.throws(() => parseCLI(["--city-repo", "octo/city"]), /requires --city-read or --city-write/);
+  assert.throws(() => parseCLI(["--city-read", "--city-interval", "1"]), /--city-interval/);
 });
 
 function fixture(t, deck = "public/talk", serve = "public") {
@@ -286,4 +296,21 @@ test("shellQuote keeps metacharacters literal for POSIX shells and PowerShell", 
   assert.equal(shellQuote("it's $x `y`", "linux"), `'it'\\''s $x \`y\`'`);
   assert.equal(shellQuote("C:\\skills\\serve.mjs", "win32"), "C:\\skills\\serve.mjs");
   assert.equal(shellQuote("C:\\my deck's $x", "win32"), "'C:\\my deck''s $x'");
+});
+
+test("the for-real city API rides the loopback preview behind the token in the printed URL", async t => {
+  const cwd = fixture(t);
+  const run = async args => {
+    if (args[0] === "api") return "octocat";
+    if (args[0] === "repo") return JSON.stringify({ nameWithOwner: "octo/city", url: "https://github.com/octo/city", defaultBranchRef: { name: "main" } });
+    return "[]";
+  };
+  await assert.rejects(startPreview({ cwd, port: 0, room: {}, city: { mode: "read", repo: "octo/city", run } }), /single player only/);
+  const { url, city, cityUrl } = await preview(t, { cwd, city: { mode: "read", repo: "octo/city", interval: 60000, run } });
+  assert.equal(cityUrl, `${url}#city=${city.token}`);
+  assert.equal((await get(url, "/.cracktro/city/api/state")).status, 401);
+  const res = await get(url, "/.cracktro/city/api/state", { headers: { Authorization: `Bearer ${city.token}` } });
+  assert.equal(res.status, 200);
+  assert.equal(JSON.parse(res.body).data.name, "octo/city");
+  assert.equal((await get(url, "/.cracktro/city/api/state", { headers: { Host: "evil.example", Authorization: `Bearer ${city.token}` } })).status, 403);
 });

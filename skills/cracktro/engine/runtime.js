@@ -164,8 +164,8 @@
     el.append(...children);
     return el;
   };
-  // Fuzzy matching shared by the slide search and the graph viewer's node search (CracktroDeck.fuzzy). Both functions
-  // are self-contained (no outer references) so CracktroGraph can stringify them into its search worker.
+  // Fuzzy matching for the slide search (CracktroDeck.fuzzy). engine/graph.js keeps an identical copy for its node
+  // search worker (graph.test.mjs checks they match); change both together.
   // fuzzyBounds: tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
   // The window is at most one and a half times the term, so scattered letters never match.
   function fuzzyBounds(text, term) {
@@ -6114,10 +6114,20 @@
       p?.catch?.(() => {});
     }
 
+    // Turns the deck's sound on or off (the sound button, M, a launch link, controller.sound) and announces a change as
+    // the window event cracktro:sound, so slides with audio of their own (a repository city) follow it. Returns whether
+    // it is on: never in an embed, the presenter window or a deck without sound.
+    function setSound(on) {
+      if (config.sound && !!on === !!sfx.muted) {
+        sfx.toggle();
+        paintSound();
+        if (sfx !== SILENT) dispatchEvent(new CustomEvent("cracktro:sound", { detail: { on: !sfx.muted } }));
+      }
+      return sfx !== SILENT && !sfx.muted;
+    }
     function toggleSound() {
       if (!config.sound) return;
-      sfx.toggle();
-      paintSound();
+      setSound(sfx.muted);
       snd.classList.add("flash");
       setTimeout(() => snd.classList.remove("flash"), 400);
     }
@@ -9986,10 +9996,7 @@
     /** @type {{ kiosk?: boolean, sound?: boolean, cc?: boolean, voice?: boolean } | null} */
     let lobby = null;
     const applySound = on => {
-      if (config.sound && on != null && !!sfx.muted === on) {
-        sfx.toggle();
-        paintSound();
-      }
+      if (on != null) setSound(on);
     };
     function launch(o) {
       if (o.cc != null) capPref = o.cc;
@@ -10874,6 +10881,8 @@
       kiosk: on => setKiosk(on ?? !kiosk),
       captions: on => setCap((capPref = on ?? !capOn)),
       voice: on => setVoice((voicePref = (on ?? !voiceOn) && VOICE)),
+      sound: on => setSound(on ?? sfx.muted),
+      soundState: () => ({ available: sfx !== SILENT, on: sfx !== SILENT && !sfx.muted }),
       motion: on => setMotion(on ?? motionOff),
       motionState: () => ({
         reduced: reducedMotion(),
