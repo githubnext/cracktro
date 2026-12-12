@@ -263,32 +263,64 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     })()`);
     assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory"], holding: true, cursor: true });
 
-    // The issue tool (the demo has no host, so no GitHub link): arm + Issue, point at a building (here from the building list), fill in the permit and a plot is zoned.
+    // Building on empty lots (the demo has no host, so no GitHub link): with a run selected, hovering a free issues lot
+    // highlights it, clicking it opens the build menu, Issue opens the permit about the run, and filing stakes the plot on that lot.
+    await evaluate(`demoViewer.select(demoViewer.model.entities.find(e => e.kind === "run").id)`);
+    const spot = kind => evaluate(`(() => {
+      const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
+      for (let y = 20; y < canvas.clientHeight - 20; y += 7) for (let x = 20; x < canvas.clientWidth - 20; x += 7) {
+        const lot = demoViewer.lotAt(x, y), at = { x: r.x + x * scale, y: r.y + y * scale };
+        if (lot && lot.kinds.length === 1 && lot.kinds[0] === ${JSON.stringify(kind)} && !demoViewer.pick(x, y) && document.elementFromPoint(at.x, at.y) === canvas) return { at, lot };
+      }
+      return null;
+    })()`);
+    const free = await spot("issue");
+    assert.ok(free, "a free lot in the issues district is on screen");
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...free.at });
+    assert.equal(await evaluate(`demoViewer.el.querySelector("canvas.ccity-gl").classList.contains("ccity-lot")`), true, "an empty lot highlights on hover");
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...free.at, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...free.at, button: "left", clickCount: 1 });
     const issued = await evaluate(`(() => {
-      const el = demoViewer.el, bar = [...el.querySelectorAll(".ccity-bar button")].find(b => b.textContent === "+ Issue");
-      const key = k => demoViewer.el.querySelector("canvas.ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
-      const run = demoViewer.model.entities.find(e => e.kind === "run");
-      const out = { button: !!bar };
-      key("i"); out.armed = el.querySelector("canvas.ccity-gl").classList.contains("ccity-stake");
-      key("Escape"); out.disarmed = !el.querySelector("canvas.ccity-gl").classList.contains("ccity-stake");
-      bar.click();
-      el.querySelector('.ccity-sr button[data-id="' + run.id + '"]').click();
+      const el = demoViewer.el, menu = el.querySelector(".ccity-build"), run = demoViewer.model.entities.find(e => e.kind === "run");
+      const items = [...menu.querySelectorAll("[role=menuitem]")];
+      const out = { bar: [...el.querySelectorAll(".ccity-bar button")].some(b => /^\\+ (Issue|Workflow)$/.test(b.textContent)), menu: !menu.hidden,
+        items: items.map(b => b.dataset.kind), focused: document.activeElement === items[0], about: items[0].textContent.includes(run.label) };
+      items[0].click();
       const permit = el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name");
-      Object.assign(out, { open: !permit.hidden && demoViewer.filingIssue(), prefilled: title.value.includes(run.label), focused: document.activeElement === title,
+      Object.assign(out, { menuClosed: menu.hidden, open: !permit.hidden && demoViewer.filingIssue(), prefilled: title.value.includes(run.label),
         github: permit.querySelector(".ccity-is-gh").hidden });
       title.value = "Make the build green"; title.dispatchEvent(new Event("input"));
       [...permit.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === "Ducky").click();
       permit.querySelector(".ccity-is-file").click();
-      const issue = demoViewer.model.entities.find(e => e.kind === "issue" && e.label === "Make the build green");
+      const issue = demoViewer.model.entities.find(e => e.kind === "issue" && e.label === "Make the build green"), lot = demoViewer.layout.lots.get(issue?.id);
       Object.assign(out, { closed: permit.hidden, assignee: issue?.assignee, flow: demoViewer.model.flows.some(f => f.from === issue?.id && f.to === run.id),
+        placed: lot && [lot.bx, lot.bz, lot.slot].join() === ${JSON.stringify([free.lot.bx, free.lot.bz, free.lot.slot].join())},
         listed: !!el.querySelector('.ccity-sr button[data-id="' + issue?.id + '"][aria-pressed="true"]') });
       demoViewer.newIssue(); permit.querySelector(".ccity-is-file").click();
       out.required = !permit.hidden && /title is required/i.test(permit.querySelector(".ccity-is-status").textContent);
       demoViewer.closeIssue(); out.cancelled = permit.hidden;
       return out;
     })()`);
-    assert.deepEqual(issued, { button: true, armed: true, disarmed: true, open: true, prefilled: true, focused: true, github: true,
-      closed: true, assignee: "ducky", flow: true, listed: true, required: true, cancelled: true });
+    assert.deepEqual(issued, { bar: false, menu: true, items: ["issue"], focused: true, about: true, menuClosed: true, open: true, prefilled: true, github: true,
+      closed: true, assignee: "ducky", flow: true, placed: true, listed: true, required: true, cancelled: true });
+    // The keyboard: B opens the menu on the free lot nearest the view's centre, Escape closes it; an agentic workflows lot builds a factory there.
+    const workflowLot = await spot("agent");
+    const built = await evaluate(`(() => {
+      const el = demoViewer.el, menu = el.querySelector(".ccity-build"), canvas = el.querySelector("canvas.ccity-gl");
+      canvas.focus();
+      const key = k => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+      key("b"); const out = { keyed: !menu.hidden && menu.contains(document.activeElement) };
+      key("Escape"); out.escaped = menu.hidden && document.activeElement === canvas;
+      out.opened = demoViewer.buildMenu(${JSON.stringify(workflowLot?.lot ?? null)});
+      menu.querySelector('[data-kind="agent"]').click();
+      const id = demoViewer.editing(), lot = demoViewer.layout.lots.get(id);
+      out.factory = demoViewer.model.byId.get(id)?.kind === "agent";
+      out.placed = lot && [lot.bx, lot.bz, lot.slot].join() === ${JSON.stringify(workflowLot ? [workflowLot.lot.bx, workflowLot.lot.bz, workflowLot.lot.slot].join() : "")};
+      demoViewer.closeEditor();
+      return out;
+    })()`);
+    assert.ok(workflowLot, "a free lot in the agentic workflows district is on screen");
+    assert.deepEqual(built, { keyed: true, escaped: true, opened: true, factory: true, placed: true });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

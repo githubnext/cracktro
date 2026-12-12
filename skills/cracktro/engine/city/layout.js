@@ -46,12 +46,11 @@ function layout(model, previous, map, wanted) {
       block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); pinnedIds.add(e.id);
     }
   }
-  const pending = { issue: [], pull: [], run: [], agent: [] };
+  const pending = { issue: [], pull: [], run: [], agent: [] }, hinted = [];
   for (const e of model.entities) {
     if (e.kind === "hall" || pinnedIds.has(e.id) || floorOf(e)) continue;
-    const hint = !previous?.lots?.has(e.id) && wanted?.get(e.id), zone = zoneOf(e.kind);
-    const old = hint && Number.isInteger(hint.bx) && Number.isInteger(hint.bz) && [0, 1, 2, 3].includes(hint.slot)
-      ? { kind: e.kind, bx: hint.bx, bz: hint.bz, slot: hint.slot } : previous?.lots?.get(e.id);
+    const old = previous?.lots?.get(e.id), zone = zoneOf(e.kind), hint = !old && wanted?.get(e.id);
+    if (hint && Number.isInteger(hint.bx) && Number.isInteger(hint.bz) && [0, 1, 2, 3].includes(hint.slot)) { hinted.push([e, hint]); continue; }
     if (old && old.kind === e.kind && !(old.bx === 0 && old.bz === 0) && !terrain.has(keyOf(old.bx, old.bz)) && !map.pinned.has(keyOf(old.bx, old.bz))) {
       const key = keyOf(old.bx, old.bz);
       if (!blocks.has(key)) blocks.set(key, { kind: zone, bx: old.bx, bz: old.bz, slots: [null, null, null, null] });
@@ -64,6 +63,14 @@ function layout(model, previous, map, wanted) {
   }
   // Keep the previous zoning so new buildings move into their district's empty lots before it sprawls.
   if (previous?.blocks) for (const [key, b] of previous.blocks) if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key) && KINDS.includes(b.kind)) blocks.set(key, { kind: b.kind, bx: b.bx, bz: b.bz, slots: [null, null, null, null] });
+  // New buildings take the free lot the player chose, once every surviving building and district is back in place.
+  for (const [e, { bx, bz, slot }] of hinted) {
+    const key = keyOf(bx, bz), zone = zoneOf(e.kind);
+    if (!blocks.has(key) && !terrain.has(key) && !map.pinned.has(key)) blocks.set(key, { kind: zone, bx, bz, slots: [null, null, null, null] });
+    const block = blocks.get(key);
+    if (block && block.kind === zone && !block.pinned && block.slots[slot] == null) { block.slots[slot] = e.id; lots.set(e.id, lotOf(e, bx, bz, slot)); }
+    else pending[zone].push(e);
+  }
   const cost = (bx, bz, kind) => Math.hypot(bx, bz) - 0.5 * (bx * zones[kind][0] + bz * zones[kind][1]) / Math.hypot(zones[kind][0], zones[kind][1]);
   const total = Object.values(pending).reduce((n, list) => n + Math.ceil(list.length / 4), 0) + blocks.size + terrain.size;
   const e0 = map.extent;
