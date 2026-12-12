@@ -1003,7 +1003,9 @@ CommonJS with relative `require`s only:
 - `city/examples/`: a simulated repository (`#repo-city`, which opens in full
   screen; `Escape` returns to the slide) and a six-step pull
   request reviewed by Mona, Ducky and the Copilot code reviewer
-  (`#pr-review`). `game.js` is the example [game file](#game-files). Serve it with
+  (`#pr-review`). `#history` replays `history.json`, a
+  [history playlist](#history-playlists) mined from this repository with
+  `--source github`. `game.js` is the example [game file](#game-files). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from
   `skills/cracktro`.
 - `node --test city/city.test.mjs city/engine.test.mjs city/net.test.mjs city/sound.test.mjs`

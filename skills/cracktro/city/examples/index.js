@@ -351,6 +351,39 @@
         };
       },
     });
+    // History replay: history.json is a playlist mined from this repository with city/history.mjs (see city.md,
+    // History playlists). The slide fetches it on enter and steps through it while active.
+    CracktroDeck.slide({
+      id: "history",
+      build() {
+        const caption = h("p", { class: "city-step", "aria-live": "polite" }, "Loading history…");
+        const city = CracktroCity.slide({ id: "history", embed: true, playlist: "history.json", title: "githubnext/cracktro",
+          replay: { interval: 1, loop: true, onFrame: ({ position, length, frame }) => caption.replaceChildren(
+            h("b", {}, `${position}/${length}`), " ", frame ? `${frame.time}: ${frame.text}` : "Start") } });
+        const pause = h("button", { type: "button", title: "Pause or resume the replay" }, "Pause");
+        pause.addEventListener("click", () => {
+          const player = city.player;
+          if (!player) return;
+          if (player.playing) player.pause(); else player.play();
+          pause.textContent = player.playing ? "Pause" : "Play";
+        });
+        const el = h("section", { class: "slide city-demo" },
+          h("header", { class: "city-top" },
+            h("div", {},
+              h("p", { class: "city-eyebrow" }, "Replayed history"),
+              h("h1", {}, "A repository's history, replayed."),
+              h("p", {}, "Issues open and close and pull requests land as the city replays the repository's recent history.")),
+            h("div", { class: "city-controls" }, pause)),
+          caption,
+          h("main", { class: "city-map" }, city.el),
+          h("footer", { class: "city-source" }, "Mined from githubnext/cracktro issues and pull requests with city/history.mjs; people are shown as Mona and Ducky."));
+        return {
+          id: "history", group: "city", el,
+          enter() { city.enter(); pause.textContent = "Pause"; city.loading?.then(() => { window.demoViewer = city.viewer; }); },
+          leave() { city.leave(); },
+        };
+      },
+    });
     status.remove();
     window.citySim = { tick, snapshot };
     window.demoDeck = CracktroDeck.create({ css: "", skins, skin: "night", loader: false });
