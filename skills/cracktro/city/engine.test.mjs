@@ -250,12 +250,13 @@ test("scripts address buildings by GitHub reference", () => {
 });
 
 test("workflows validate their trigger, tools and safe outputs and export gh-aw markdown", () => {
-  assert.deepEqual({ ...C.defineWorkflow() }, { on: "workflow_dispatch", tools: [], outputs: ["add-comment"], prompt: "", maxAic: null, maxDailyAic: null });
+  assert.deepEqual({ ...C.defineWorkflow() }, { on: "workflow_dispatch", tools: [], outputs: ["add-comment"], prompt: "", maxAic: null, maxDailyAic: null,
+    engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [] });
   const wf = C.defineWorkflow({ on: "issues", tools: ["github", "github"], outputs: ["add-labels", "add-comment"], prompt: "  Triage it.  " });
   assert.deepEqual(wf.tools, ["github"]);
   assert.equal(wf.prompt, "Triage it.");
   assert.ok(Object.isFrozen(wf));
-  assert.throws(() => C.defineWorkflow({ on: "release" }), /on.*issues/);
+  assert.throws(() => C.defineWorkflow({ on: "fork" }), /on.*issues/);
   assert.throws(() => C.defineWorkflow({ outputs: ["delete-repo"] }), /delete-repo/);
   assert.throws(() => C.defineWorkflow({ tools: "bash" }), /tools/);
   const model = C.normalize(state({ agents: [{ id: "triage", name: "Issue triage", engine: "copilot", workflow: wf }] }));
@@ -267,6 +268,37 @@ test("workflows validate their trigger, tools and safe outputs and export gh-aw 
   assert.match(md, /# Issue triage\n\nTriage it\.\n$/);
   // toState round-trips a normalized model.
   assert.deepEqual(C.normalize(C.toState(model)).byId.get("triage").workflow, wf);
+});
+
+test("workflows cover the gh-aw frontmatter: engine, reaction, stop-after, permissions, network, imports and timeouts", () => {
+  const wf = C.defineWorkflow({ on: "slash_command", engine: "claude", reaction: "eyes", stopAfter: "+30d", timeoutMinutes: 15,
+    permissions: ["issues", "contents"], network: ["defaults", "python"], imports: ["shared/mcp/tavily.md", "githubnext/agentics/shared/a.md@v1"],
+    tools: ["playwright"], outputs: ["create-discussion", "noop"] });
+  for (const [bad, pattern] of [[{ engine: "gpt" }, /engine/], [{ reaction: "wave" }, /reaction/], [{ stopAfter: "30 days" }, /stopAfter/],
+    [{ timeoutMinutes: 0 }, /timeoutMinutes/], [{ permissions: ["admin"] }, /admin/], [{ network: ["*"] }, /network/],
+    [{ imports: ["../secrets.md"] }, /imports/], [{ imports: ["https://example.com/x.md"] }, /imports/]]) assert.throws(() => C.defineWorkflow(bad), pattern);
+  const model = C.normalize(state({ agents: [{ id: "plan", name: "Plan It!", engine: "copilot", workflow: wf }] }));
+  assert.equal(model.byId.get("plan").engine, "claude", "the workflow's engine: picks the agent's engine");
+  const md = C.toMarkdown(model.byId.get("plan"));
+  assert.match(md, /^---\non:\n  slash_command:\n    name: plan-it\n  reaction: "eyes"\n  stop-after: "\+30d"\npermissions:\n  issues: read\n  contents: read\nengine: claude\ntimeout-minutes: 15\n/);
+  assert.match(md, /network:\n  allowed:\n    - defaults\n    - python\nimports:\n  - shared\/mcp\/tavily\.md\n  - githubnext\/agentics\/shared\/a\.md@v1\ntools:\n  playwright:\nsafe-outputs:\n  create-discussion:\n  noop:\n---/);
+  assert.deepEqual(C.normalize(C.toState(model)).byId.get("plan").workflow, wf);
+});
+
+test("review and CI completion trigger workflows, and pull request outputs act on the pull request", () => {
+  const world = C.createWorld(state({ agents: [
+    { id: "rev", name: "Reviewer", engine: "copilot", workflow: { on: "pull_request_review", outputs: ["close-pull-request"] } },
+    { id: "doc", name: "CI doctor", engine: "copilot", workflow: { on: "workflow_run", outputs: ["add-comment"] } },
+  ] }), { seed: 3, economy: false });
+  const fired = [];
+  world.on("workflow:triggered", e => fired.push(`${e.id}:${e.trigger}`));
+  const next = C.toState(world.model);
+  next.pulls[0].review = "changes";
+  next.runs[0].status = "failure";
+  world.update(next);
+  run(world, 10);
+  assert.deepEqual(fired.sort(), ["doc:workflow_run", "rev:pull_request_review"]);
+  assert.equal(world.model.byId.get("p1").state, "closed", "close-pull-request closed the reviewed pull request");
 });
 
 test("agentic workflows run on their trigger and their safe outputs edit the city", () => {
