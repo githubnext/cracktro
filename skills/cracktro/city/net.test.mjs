@@ -65,7 +65,8 @@ test("clients predict their own transactions and converge on the server state", 
 });
 
 test("clients mirror the server's AI Credits economy", async () => {
-  const { server, clients: [a], sync, close } = await setup({ clients: ["a"] });
+  const data = state({ agents: [{ id: "a1", engine: "copilot", workflow: { on: "workflow_dispatch", outputs: ["create-issue"] } }] });
+  const { server, clients: [a], sync, close } = await setup({ clients: ["a"], data });
   try {
     assert.deepEqual(a.economy(), server.world.economy());
     server.world.dispatch("a1");
@@ -73,6 +74,48 @@ test("clients mirror the server's AI Credits economy", async () => {
     await sync();
     assert.ok(server.world.economy().wallet < server.world.economy().budget, "the run cost AIC");
     assert.deepEqual(a.economy(), server.world.economy());
+    assert.equal(a.data().issues.length, 4, "the workflow output reaches the client alongside the economy");
+    assert.deepEqual(a.data(), server.data());
+  } finally { close(); }
+});
+
+test("the snapshot clock does not drift when the simulation step does not divide the interval", t => {
+  let ms = 0;
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  t.mock.method(performance, "now", () => ms);
+  const server = C.createServer(state(), { step: 0.03 }, { rate: 20 });
+  const times = [];
+  const watcher = server.watch({ clientId: "w" }, d => {
+    if (!d.full) { times.push(ms); watcher.ack(); }
+  });
+  try {
+    server.start();
+    for (ms = 30; ms <= 300; ms += 30) {
+      server.world.emit("tick");
+      t.mock.timers.tick(30);
+    }
+    assert.deepEqual(times, [60, 120, 150, 210, 270, 300]);
+  } finally { server.close(); }
+});
+
+test("simulation edits participate in revisions and survive concurrent client writes", async () => {
+  const { server, clients: [a, b], sync, close } = await setup();
+  try {
+    const rev = a.revision;
+    server.world.editIssue("i1", { title: "edited in town" });
+    const id = server.world.fileIssue({ title: "new in town", about: "i2" });
+    await assert.rejects(a.transact([{ op: "merge", key: "issues/i1", value: { title: "stale" }, rev }]), { status: "ABORTED" });
+    await b.transact([{ op: "merge", key: "issues/i3", value: { title: "three" }, rev }]);
+    await sync();
+    assert.equal(server.model.byId.get("i1").label, "edited in town");
+    assert.equal(a.model.byId.get(id).label, "new in town");
+    assert.ok(b.data().flows.some(f => f.from === id && f.to === "i2"));
+    assert.deepEqual(a.data(), server.data());
+    assert.deepEqual(b.data(), server.data());
+    await a.transact([{ op: "delete", key: `flows/${id}>i2` }, { op: "delete", key: `issues/${id}` }]);
+    await sync();
+    assert.equal(server.model.byId.has(id), false);
+    assert.equal(b.model.byId.has(id), false);
   } finally { close(); }
 });
 
@@ -169,7 +212,7 @@ test("update sends only the difference, so concurrent additions survive", async 
   } finally { close(); }
 });
 
-test("watch deltas carry only changed rows, tombstones and acks", async () => {
+test("watch deltas carry only changed rows, tombstones and acks", t => {
   const server = C.createServer(state(), null), sent = [];
   const handle = server.watch({ clientId: "w" }, d => sent.push(d));
   assert.equal(sent[0].full, true);
@@ -193,7 +236,9 @@ test("watch deltas carry only changed rows, tombstones and acks", async () => {
   server.flush();
   server.transact({ clientId: "x", seq: 3, ops: [{ op: "put", key: "issues/i6", value: {} }] });
   server.transact({ clientId: "x", seq: 4, ops: [{ op: "merge", key: "issues/i6", value: { title: "six" } }] });
+  const economy = t.mock.method(server.world, "economy");
   server.flush();
+  assert.equal(economy.mock.callCount(), 0, "do not sample a world nobody has credit to receive");
   assert.equal(sent.length, 4, "a window of 4 unacknowledged deltas");
   handle.ack(4);
   server.flush();
@@ -203,6 +248,68 @@ test("watch deltas carry only changed rows, tombstones and acks", async () => {
   handle.close();
   server.watch({ clientId: "w" }, () => {}).close();
   server.close();
+});
+
+test("a failed watcher releases its id and cannot interrupt delivery to other watchers", () => {
+  const server = C.createServer(state()), sent = [];
+  const fail = () => { throw new Error("offline"); };
+  try {
+    assert.throws(() => server.watch({ clientId: "w" }, fail), /offline/);
+    server.watch({ clientId: "w" }, d => { if (!d.full) fail(); });
+    server.watch({ clientId: "b" }, d => sent.push(d));
+    server.transact({ clientId: "w", seq: 1, ops: [{ op: "delete", key: "issues/i3" }] });
+    assert.throws(() => server.flush(), /offline/);
+    assert.deepEqual(sent[1].removed, ["issues/i3"]);
+    server.watch({ clientId: "w" }, d => assert.equal(d.ack, 0));
+  } finally { server.close(); }
+});
+
+test("a failed RPC send releases the stream as well as the watcher", () => {
+  const server = C.createServer(state());
+  let receive, offline = false, cancel = false;
+  const sent = [];
+  server.serve({
+    listen(fn) { receive = fn; return () => {}; },
+    post(raw) {
+      if (offline) throw new Error("offline");
+      sent.push(JSON.parse(raw));
+      if (cancel) receive(frame({ k: "cancel", id: 1 }));
+    },
+  });
+  const watch = frame({ k: "call", id: 1, m: "/cracktro.city.v1.City/Watch", p: { clientId: "w" } });
+  try {
+    receive(watch);
+    offline = true;
+    server.world.editIssue("i1", { title: "updated" });
+    assert.throws(() => server.flush(), /offline/);
+    assert.equal(server.watchers, 0);
+    offline = false;
+    cancel = true;
+    receive(watch);
+    assert.equal(server.watchers, 0, "synchronous cancellation during the initial snapshot releases the watcher");
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].p.full, true);
+    assert.equal(sent[1].p.rows.find(r => r.key === "issues/i1").value.title, "updated");
+  } finally { server.close(); }
+});
+
+test("a flush uses one snapshot even when a watcher edits the city during delivery", () => {
+  const server = C.createServer(state()), sent = [];
+  try {
+    server.watch({ clientId: "a" }, d => {
+      if (d.revision !== 2) return;
+      d.rows[0].value.title = "local";
+      server.transact({ clientId: "a", seq: 2, ops: [{ op: "delete", key: "issues/i3" }] });
+      server.flush();
+    });
+    server.watch({ clientId: "b" }, d => sent.push(d));
+    server.transact({ clientId: "a", seq: 1, ops: [{ op: "merge", key: "issues/i1", value: { title: "changed" } }] });
+    server.flush();
+    assert.deepEqual(sent.map(d => d.revision), [1, 2, 3]);
+    assert.equal(sent[1].rows[0].value.title, "changed");
+    assert.equal(server.data().issues[0].title, "changed");
+    assert.deepEqual(sent[2].removed, ["issues/i3"]);
+  } finally { server.close(); }
 });
 
 test("a second client with a connected client's id is refused", async () => {
