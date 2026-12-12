@@ -3,14 +3,18 @@
 "use strict";
 
 const { fail, isObject, hash } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, ENGINES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, MAX_ENTITIES, MAX_EVENTS, MAX_FLOWS } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue } = require("./issues.js");
 
 const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
-const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_FLOORS = 12;
-const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: Object.freeze([]), outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null });
+const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360, MAX_FLOORS = 12;
+const NONE = Object.freeze([]);
+const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
+  engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE });
+// gh-aw stop-after deltas such as +30d or +1d12h; imports are workflow paths such as shared/mcp/tavily.md or owner/repo/path.md@v1.
+const STOP_AFTER = /^\+(?=\d)(\d{1,4}d)?(\d{1,4}h)?$/, IMPORT = /^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}\.md(@[A-Za-z0-9_.-]{1,64})?$/;
 
 const blocks = (value, catalog, where) => {
   if (value == null) return [];
@@ -24,10 +28,13 @@ const blocks = (value, catalog, where) => {
 };
 
 /**
- * Validates a workflow spec { on, tools, outputs, prompt, maxAic, maxDailyAic } and returns it frozen. on is one
- * trigger, tools and outputs are lists of catalog ids (duplicates dropped) and prompt is the markdown body. maxAic
- * (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of runs, in AI Credits;
- * null keeps the game's defaults. A missing spec is the default: a manual run that adds a comment.
+ * Validates a workflow spec and returns it frozen: { on, tools, outputs, prompt, maxAic, maxDailyAic, engine,
+ * reaction, stopAfter, timeoutMinutes, network, permissions, imports }. on is one trigger; tools, outputs, network
+ * (allowed ecosystems) and permissions (read scopes) are lists of catalog ids (duplicates dropped) and prompt is the
+ * markdown body. maxAic (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of
+ * runs, in AI Credits; null keeps the game's defaults. engine (null keeps the agent's), reaction (on: reaction:),
+ * stopAfter (on: stop-after:, such as "+30d"), timeoutMinutes and imports (workflow .md paths) are exported to gh-aw.
+ * A missing spec is the default: a manual run that adds a comment.
  */
 function defineWorkflow(input, where = "workflow") {
   if (input == null) return DEFAULT;
@@ -35,6 +42,14 @@ function defineWorkflow(input, where = "workflow") {
   const on = input.on ?? DEFAULT.on;
   if (!Object.hasOwn(TRIGGERS, on)) fail(`${where}.on is ${JSON.stringify(on)}; expected one of ${Object.keys(TRIGGERS).join(", ")}`);
   if (input.prompt != null && typeof input.prompt !== "string") fail(`${where}.prompt must be text`);
+  const engine = input.engine ?? null, reaction = input.reaction ?? null, stopAfter = input.stopAfter ?? "", timeout = input.timeoutMinutes ?? null;
+  if (engine != null && !ENGINES.includes(engine)) fail(`${where}.engine is ${JSON.stringify(engine)}; expected one of ${ENGINES.join(", ")}`);
+  if (reaction != null && !Object.hasOwn(REACTIONS, reaction)) fail(`${where}.reaction is ${JSON.stringify(reaction)}; expected one of ${Object.keys(REACTIONS).join(", ")}`);
+  if (typeof stopAfter !== "string" || (stopAfter && !STOP_AFTER.test(stopAfter))) fail(`${where}.stopAfter must be a delta such as +30d or +1d12h`);
+  if (timeout != null && !(Number.isInteger(timeout) && timeout >= 1 && timeout <= MAX_TIMEOUT)) fail(`${where}.timeoutMinutes must be a whole number of minutes from 1 to ${MAX_TIMEOUT}`);
+  const imports = input.imports == null ? [] : input.imports;
+  if (!Array.isArray(imports) || imports.length > MAX_IMPORTS) fail(`${where}.imports must be an array of at most ${MAX_IMPORTS} paths`);
+  for (const path of imports) if (typeof path !== "string" || !IMPORT.test(path)) fail(`${where}.imports has ${JSON.stringify(path)}; expected a workflow path such as shared/mcp/tavily.md`);
   return Object.freeze({
     on,
     tools: Object.freeze(blocks(input.tools, TOOLS, `${where}.tools`)),
@@ -42,6 +57,10 @@ function defineWorkflow(input, where = "workflow") {
     prompt: (input.prompt ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PROMPT),
     maxAic: guardrail(input.maxAic, `${where}.maxAic`),
     maxDailyAic: guardrail(input.maxDailyAic, `${where}.maxDailyAic`),
+    engine, reaction, stopAfter, timeoutMinutes: timeout,
+    network: Object.freeze(blocks(input.network, NETWORK, `${where}.network`)),
+    permissions: Object.freeze(blocks(input.permissions, PERMISSIONS, `${where}.permissions`)),
+    imports: Object.freeze([...new Set(imports)]),
   });
 }
 
@@ -49,17 +68,29 @@ const TRIGGER_YAML = {
   issues: ["issues:", "  types: [opened]"], pull_request: ["pull_request:", "  types: [opened]"],
   issue_comment: ["issue_comment:", "  types: [created]"], schedule: ["schedule: daily"],
   workflow_dispatch: ["workflow_dispatch:"], push: ["push:", "  branches: [{branch}]"],
+  pull_request_review: ["pull_request_review:", "  types: [submitted]"], workflow_run: ["workflow_run:", "  workflows: [CI]", "  types: [completed]"],
+  slash_command: ["slash_command:", "  name: {command}"], discussion: ["discussion:", "  types: [created]"],
+  discussion_comment: ["discussion_comment:", "  types: [created]"], release: ["release:", "  types: [published]"],
 };
+// The slash command a workflow answers to: its name as a lowercase slug, such as /issue-triage.
+const command = name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/, "") || "agent";
 
 /** Exports an agent { label | name, engine, workflow } as a gh-aw workflow markdown file. */
 function toMarkdown(agent, branch = "main") {
   if (!isObject(agent)) fail("toMarkdown: expects an agent");
   const spec = defineWorkflow(agent.workflow);
   const name = String(agent.label ?? agent.name ?? "Agentic workflow").replace(/\s+/g, " ").trim() || "Agentic workflow";
-  const engine = ENGINES.includes(agent.engine) ? agent.engine : "copilot";
-  const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch)}`), `engine: ${engine}`];
+  const engine = spec.engine ?? (ENGINES.includes(agent.engine) ? agent.engine : "copilot");
+  const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch).replace("{command}", command(name))}`)];
+  if (spec.reaction) lines.push(`  reaction: ${JSON.stringify(spec.reaction)}`);
+  if (spec.stopAfter) lines.push(`  stop-after: "${spec.stopAfter}"`);
+  if (spec.permissions.length) lines.push("permissions:", ...spec.permissions.map(p => `  ${p}: read`));
+  lines.push(`engine: ${engine}`);
+  if (spec.timeoutMinutes != null) lines.push(`timeout-minutes: ${spec.timeoutMinutes}`);
   if (spec.maxAic != null) lines.push(`max-ai-credits: ${spec.maxAic}`);
   if (spec.maxDailyAic != null) lines.push(`max-daily-ai-credits: ${spec.maxDailyAic}`);
+  if (spec.network.length) lines.push("network:", "  allowed:", ...spec.network.map(n => `    - ${n}`));
+  if (spec.imports.length) lines.push("imports:", ...spec.imports.map(p => `  - ${p}`));
   if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
   if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
   lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
@@ -122,7 +153,12 @@ function createRunner(host) {
     if (e.kind === "issue") fire("issues", e.id);
     else if (e.kind === "pull") fire("pull_request", e.id);
   });
-  host.on("entity:changed", e => { if (e.kind === "pull" && e.changed.includes("state") && host.model.byId.get(e.id)?.state === "merged") fire("push", e.id); });
+  host.on("entity:changed", e => {
+    const now = host.model.byId.get(e.id);
+    if (e.kind === "pull" && e.changed.includes("state") && now?.state === "merged") fire("push", e.id);
+    if (e.kind === "pull" && e.changed.includes("review") && now?.review && now.review !== "pending") fire("pull_request_review", e.id);
+    if (e.kind === "run" && e.changed.includes("state") && ["success", "failure", "cancelled"].includes(now?.state)) fire("workflow_run", now.for && host.model.byId.has(now.for) ? now.for : e.id);
+  });
   host.on("comment:added", e => { if ((e.depth ?? 0) < MAX_DEPTH) fire("issue_comment", e.target, { agent: e.agent, depth: (e.depth ?? 0) + 1 }); });
 
   // Edits a copy of the repository state, then pushes it through the world's update so viewers and events follow.
@@ -166,7 +202,8 @@ function createRunner(host) {
   function apply(state, agent, target, depth) {
     const a = state.agents.find(o => o.id === agent.id);
     const issue = state.issues.find(o => o.id === (target || a.for));
-    const any = issue || state.pulls.find(o => o.id === (target || a.for));
+    const pull = state.pulls.find(o => o.id === (target || a.for));
+    const any = issue || pull;
     const results = [];
     const total = () => state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
     // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
@@ -190,6 +227,14 @@ function createRunner(host) {
         to = issue.id;
       } else if (out === "close-issue" && issue) {
         issue.state = "closed"; to = issue.id;
+      } else if (out === "remove-labels" && issue) {
+        issue.labels = issue.labels.filter(l => l !== "agentic-workflow"); to = issue.id;
+      } else if ((out === "update-issue" || out === "assign-to-agent") && issue) {
+        to = issue.id;
+      } else if (out === "close-pull-request" && pull?.state === "open") {
+        pull.state = "closed"; to = pull.id;
+      } else if ((out === "add-reviewer" || out === "create-pull-request-review-comment" || out === "push-to-pull-request-branch") && pull) {
+        to = pull.id;
       }
       if (!to) continue;
       results.push({ output: out, target: to });
@@ -279,7 +324,8 @@ function createRunner(host) {
     const entities = model.entities.map(e => {
       if (e.kind !== "agent" || !overrides.has(e.id)) return e;
       touched = true;
-      return { ...e, workflow: overrides.get(e.id) };
+      const workflow = overrides.get(e.id);
+      return { ...e, workflow, engine: workflow.engine ?? e.engine };
     });
     if (!touched) return model;
     return { ...model, entities, byId: new Map([...model.byId].map(([id, e]) => [id, entities.find(x => x.id === id) || e])) };
