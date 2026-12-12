@@ -161,9 +161,7 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.ok(architecture.rendered.triangles > 10000, "the full architectural gallery renders geometry");
     assert.match(architecture.conflict, /merge conflict/);
     assert.match(architecture.tooltip, /merge the constructions below first/);
-    for (const label of ["Gabled house", "Setback high-rise", "Stadium", "Warehouse", "Apartment block", "Eiffel Tower", "Big Ben",
-      "Taj Mahal", "Colosseum", "Sydney Opera House", "Great Pyramid of Giza", "Leaning Tower of Pisa", "Brandenburg Gate", "Space Needle", "Burj Khalifa",
-      "Atomium", "Seattle Central Library"]) {
+    for (const label of ["House", "Apartment", "High rise", "Empire State Building"]) {
       assert.ok(architecture.descriptions.includes(label), `${label} is accessible in the building list`);
     }
 

@@ -28,13 +28,14 @@ Each entry should tell an upgrading agent:
 
 ### City PRs are architectural constructions in dependency order
 
-**What broke and who is affected:** City PRs now use a seeded library of houses,
-high-rises, stadiums and twelve famous landmarks (17 models total), including when stacked
-on features. Feature PRs keep their order in `pulls[]`; they no longer sort by
-merged/open/draft state. An earlier draft therefore blocks an approved open PR
-above it instead of moving out of its way. `stack.conflict` identifies this
-simulated merge conflict, and `stack.blocked` and `summarize().blocked` now include
-open PRs waiting for earlier merges. Heights change to fit each design.
+**What broke and who is affected:** City PRs now use a seeded library of four
+distinctive models: house, apartment, high rise and Empire State Building,
+including when stacked on features. Feature PRs keep their order in `pulls[]`;
+they no longer sort by merged/open/draft state. An earlier draft therefore
+blocks an approved open PR above it instead of moving out of its way.
+`stack.conflict` identifies this simulated merge conflict, and `stack.blocked`
+and `summarize().blocked` now include open PRs waiting for earlier merges.
+Heights change to fit each design.
 
 The default branch no longer has a building, label, picking target or entry in
 the keyboard building list. Its metadata, status pill, reserved `"branch"` id,

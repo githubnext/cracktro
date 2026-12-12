@@ -36,23 +36,10 @@ defs["./architecture.js"] = function (module, exports, require) {
 const { hash } = require("./util.js");
 
 const ARCHITECTURES = [
-  { id: "house", label: "Gabled house", group: "basic", height: 0.65 },
-  { id: "high-rise", label: "Setback high-rise", group: "basic", height: 1.3 },
-  { id: "stadium", label: "Stadium", group: "basic", height: 0.55 },
-  { id: "warehouse", label: "Warehouse", group: "basic", height: 0.6 },
-  { id: "apartment", label: "Apartment block", group: "basic", height: 0.85 },
-  { id: "eiffel", label: "Eiffel Tower", group: "landmark", height: 1.4 },
-  { id: "big-ben", label: "Big Ben", group: "landmark", height: 1.15 },
-  { id: "taj-mahal", label: "Taj Mahal", group: "landmark", height: 0.85 },
-  { id: "colosseum", label: "Colosseum", group: "landmark", height: 0.65 },
-  { id: "opera-house", label: "Sydney Opera House", group: "landmark", height: 0.7 },
-  { id: "giza", label: "Great Pyramid of Giza", group: "landmark", height: 0.8 },
-  { id: "pisa", label: "Leaning Tower of Pisa", group: "landmark", height: 1.05 },
-  { id: "brandenburg", label: "Brandenburg Gate", group: "landmark", height: 0.8 },
-  { id: "space-needle", label: "Space Needle", group: "landmark", height: 1.25 },
-  { id: "burj-khalifa", label: "Burj Khalifa", group: "landmark", height: 1.5 },
-  { id: "atomium", label: "Atomium", group: "landmark", height: 1.14 },
-  { id: "seattle-central-library", label: "Seattle Central Library", group: "landmark", height: 0.9 },
+  { id: "house", label: "House", group: "basic", height: 0.65 },
+  { id: "apartment", label: "Apartment", group: "basic", height: 0.85 },
+  { id: "high-rise", label: "High rise", group: "basic", height: 1.3 },
+  { id: "empire-state-building", label: "Empire State Building", group: "landmark", height: 1.45 },
 ];
 
 // Identity, not state or array position, chooses the design: reviews and merges never replace a building.
@@ -2911,6 +2898,25 @@ const PREFABS = {
       }
     }
     b(-0.018, 0.9, -0.018, 0.018, 1, 0.018, roof);
+  },
+  "empire-state-building"(b, g, p, wall, roof, glass) {
+    b(-0.35, 0, -0.34, 0.35, 0.2, 0.34, wall);
+    for (const y of [0.05, 0.13]) for (const x of [-0.27, -0.16, -0.05, 0.06, 0.17, 0.28]) {
+      b(x, y, 0.341, x + 0.045, y + 0.04, 0.35, glass);
+      b(x, y, -0.35, x + 0.045, y + 0.04, -0.341, glass);
+    }
+    for (const [r, y, h] of [[0.29, 0.2, 0.24], [0.22, 0.44, 0.18], [0.15, 0.62, 0.14], [0.095, 0.76, 0.12]]) {
+      b(-r, y, -r, r, y + h, r, wall);
+      b(-r - 0.02, y + h - 0.025, -r - 0.02, r + 0.02, y + h, r + 0.02, roof);
+      for (const face of [-1, 1]) for (let i = -1; i <= 1; i++) {
+        const x = i * r * 0.48;
+        b(x - 0.025, y + 0.06, face * (r + 0.006), x + 0.025, y + h - 0.05, face * (r + 0.014), glass);
+        b(face * (r + 0.006), y + 0.06, x - 0.025, face * (r + 0.014), y + h - 0.05, x + 0.025, glass);
+      }
+    }
+    b(-0.055, 0.88, -0.055, 0.055, 0.94, 0.055, roof);
+    b(-0.018, 0.94, -0.018, 0.018, 0.98, 0.018, roof);
+    b(-0.008, 0.98, -0.008, 0.008, 1, 0.008, roof);
   },
   stadium(b, g, p, wall, roof, glass) {
     b(-0.27, 0, -0.19, 0.27, 0.08, 0.19, glass);
