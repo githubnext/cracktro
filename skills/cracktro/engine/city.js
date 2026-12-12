@@ -4489,8 +4489,11 @@ function view(container, input, options = {}) {
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
+  // In a deck with sound it follows the deck's choice instead of remembering its own.
+  const deckSound = () => { const s = deck.deck?.()?.soundState?.(); return s?.available ? s : null; };
+  const linked = deckSound();
   const sound = options.sound === false || deck.presenter ? null : createSound(defineSound(options.sound ?? true), {
-    audio: options.audio, timer: win,
+    audio: options.audio, timer: win, ...(linked ? { muted: !linked.on, storage: null } : {}),
     // Cues about a building pan towards where it stands on screen.
     pan: d => { const at = plan.lots.get(d?.id) || plan.lots.get(d?.agent) || plan.lots.get(d?.target); return at ? project(basis(), at.x, 0, at.z).x / Math.max(1, width) * 2 - 1 : 0; },
   });
@@ -5421,15 +5424,16 @@ function view(container, input, options = {}) {
     editor?.close();
     return permit.open(target);
   }
-  const soundButton = sound ? button("\u266A", "", () => toggleSound()) : null;
+  // The deck's sound (its sound button or M) turns city sound on and off; outside a deck with sound, M and setSound
+  // keep the city's own remembered choice.
   function toggleSound(value = sound?.muted) {
     if (!sound) return false;
-    if (value === sound.muted) sound.mute(!value);
-    const hint = sound.muted ? "Turn city sound on (M)" : "Turn city sound off (M)";
-    soundButton.title = hint; soundButton.setAttribute("aria-label", hint); soundButton.setAttribute("aria-pressed", String(!sound.muted));
+    if (deckSound()) value = deck.deck().sound(!!value);
+    if (!!value === sound.muted) sound.mute(!value);
     return !sound.muted;
   }
-  if (soundButton) { soundButton.classList.add("ccity-sound"); toggleSound(!sound.muted); sound.attach(world).hold(paused).active(active); }
+  function followDeck() { const s = deckSound(); if (s && sound && s.on === sound.muted) sound.mute(!s.on); }
+  if (sound) { on(win, "cracktro:sound", followDeck); sound.attach(world).hold(paused).active(active); }
   const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
   fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
   bar.appendChild(ghLink);
@@ -5602,7 +5606,7 @@ function view(container, input, options = {}) {
     isFullscreen: () => !!overlay, isPaused: () => paused,
     /** The sound player (see sound.js), or null with options.sound false. */
     get sound() { return sound; },
-    /** Turns city sound on or off (from a user gesture, so browsers allow audio); returns whether it is on. */
+    /** Turns city sound on or off (from a user gesture, so browsers allow audio), and the deck's sound in a deck with sound; returns whether it is on. */
     setSound: value => toggleSound(!!value),
     /** Opens the workflow editor for an agent factory; returns false for other buildings or when options.editor is false. */
     editWorkflow: id => { const e = resolveRef(model, id); return !!(e && editor?.open(e.id)); },
@@ -5641,7 +5645,7 @@ function view(container, input, options = {}) {
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
     },
-    resume() { active = true; lastTick = 0; sound?.active(true); schedule(); },
+    resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); schedule(); },
     cancel() { active = false; sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
