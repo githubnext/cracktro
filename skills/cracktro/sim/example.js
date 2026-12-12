@@ -1,6 +1,6 @@
 /* global CracktroSim */
 // Example slides that consume the reference simulators. Load after runtime.js and sim.js, next to this folder's
-// models (work-queue.js, handshake.js, monte-carlo.js). Visuals are deliberately plain DOM: the point is the wiring.
+// models (work-queue.js, handshake.js, monte-carlo.js, capacity.js, sky.js). Visuals are deliberately plain DOM: the point is the wiring.
 // Each slide attaches its simulators, so they start when the slide enters and stop when it is left.
 (() => {
   const here = /** @type {HTMLScriptElement} */ (document.currentScript).src;
@@ -105,17 +105,7 @@
           try {
             current = sim = CracktroSim.create({
               slide: "sim-capacity", name: "queue",
-              model: Sim => Sim.simulator({
-                service: "cracktro.sim.examples.v1.Capacity",
-                model: "fixed-step",
-                types: { State: { fixed: [1, "uint32"], staggered: [2, "uint32"] }, Input: { slots: [1, "uint32"] } },
-                state: "State", input: "Input",
-                inputs: { slots: { label: "Runner slots", min: 3, max: 12, step: 1, default: 3 } },
-                init: () => ({ slots: 3 }),
-                onInput: (s, v) => { if (v.slots !== undefined) s.slots = v.slots; },
-                step() {},
-                publicState: s => ({ fixed: Math.max(0, 8 - s.slots), staggered: Math.max(0, 4 - s.slots) }),
-              }),
+              model: model("capacity.js"),
               onError: () => { if (active && sim === current) fail(); },
             });
             await current.ready;
@@ -182,29 +172,7 @@
           try {
             current = sim = CracktroSim.create({
               slide: "sim-sky", name: "sky",
-              model: Sim => Sim.simulator({
-                service: "cracktro.sim.examples.v1.Sky",
-                model: "fixed-step",
-                types: {
-                  State: { stars: [1, "double"] },
-                  Input: { clouds: [1, "double"], style: [2, "Style"], hue: [3, "double"], lo: [4, "double"], hi: [5, "double"], stars: [6, "double"], night: [7, "bool"] },
-                },
-                enums: { Style: ["PIXAR", "STYLE", "REAL"] },
-                state: "State", input: "Input",
-                inputs: {
-                  clouds: { label: "Clouds", min: 0, max: 1, default: 0.5, control: "knob" },
-                  style: { label: "Style", control: "knob" },
-                  hue: { label: "Colour", min: 0, max: 360, step: 1, default: 200, control: "dial" },
-                  lo: { label: "Visible spectrum", min: 380, max: 750, step: 1, default: 420, unit: "nm" },
-                  hi: { label: "High", min: 380, max: 750, step: 1, default: 700, unit: "nm" },
-                  stars: { label: "Stars", min: 0, max: 100, step: 1, default: 40, control: "fader" },
-                  night: { label: "Day/Night", default: false, control: "switch" },
-                },
-                init: () => ({ stars: 40, night: false }),
-                onInput: (s, v) => { if (v.stars !== undefined) s.stars = v.stars; if (v.night !== undefined) s.night = v.night; },
-                step() {},
-                publicState: s => ({ stars: s.night ? s.stars / 100 : 0 }),
-              }),
+              model: model("sky.js"),
               onError: () => { if (active && sim === current) status.textContent = "Could not load the simulation."; },
             });
             const [, kit] = await Promise.all([current.ready, CracktroSim.knobs()]);

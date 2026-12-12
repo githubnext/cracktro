@@ -1,14 +1,15 @@
 // Join rate limits on the participant listener (one address gets a small burst, while a --room-url tunnel, where every
 // phone arrives from loopback, falls back to the room-wide limit only), the typed join code and its wrong-guess budget,
 // the preview's token-free room status, kicking, GitHub usernames (resolved by the phone or by the gh lookup, never
-// twice in the room), the anonymous mascot names, and the room server's lack of file-system access.
+// twice in the room), the anonymous mascot names, the pipe that relays opaque frames between the presenter and
+// participants, and the room server's lack of file-system access.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { request } from "node:http";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { startPreview } from "../serve.mjs";
-import { CODE, createRoom, normalizeCode, normalizeLogin, startRoom } from "./server.mjs";
+import { CODE, LIMITS, createRoom, normalizeCode, normalizeLogin, startRoom } from "./server.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -214,6 +215,95 @@ test("the room server and everything it imports never touch the file system", as
     assert.equal((await fetch(`${base}/server.mjs`)).status, 404);
   } finally {
     live.server.close();
+  }
+});
+
+/** Reads a server-sent event stream: next() resolves to the next { type, data } event. */
+async function events(url, headers) {
+  const controller = new AbortController();
+  const res = await fetch(url, { headers, signal: controller.signal });
+  if (!res.ok) {
+    controller.abort();
+    return { status: res.status, error: (await res.json().catch(() => ({}))).error };
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), queue = [], waiting = [];
+  (async () => {
+    let buffer = "";
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        for (let at; (at = buffer.indexOf("\n\n")) >= 0;) {
+          const block = buffer.slice(0, at);
+          buffer = buffer.slice(at + 2);
+          let type = "message", data = "";
+          for (const line of block.split("\n")) {
+            if (line.startsWith("event:")) type = line.slice(6).trim();
+            else if (line.startsWith("data:")) data += line.slice(5).trim();
+          }
+          if (data) (waiting.shift() || (e => queue.push(e)))({ type, data: JSON.parse(data) });
+        }
+      }
+    } catch {}
+    for (const w of waiting.splice(0)) w(null);
+  })();
+  return {
+    status: res.status,
+    next: () => (queue.length ? Promise.resolve(queue.shift()) : new Promise(r => waiting.push(r))),
+    async pipe() { for (let e; (e = await this.next());) if (e.type === "pipe") return e.data; return null; },
+    close: () => controller.abort(),
+  };
+}
+
+test("the pipe relays frames between the presenter window that owns a channel and participants", async () => {
+  const preview = await startPreview({ cwd: ROOT, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  const open = [];
+  try {
+    const api = new URL("/.cracktro/room/api/", preview.url), host = { authorization: `Bearer ${preview.room.room.hostToken}` };
+    const phone = `http://127.0.0.1:${preview.room.server.address().port}`;
+    const post = (url, headers, body) => fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
+    const ada = await preview.room.room.join({ key: preview.room.room.joinKey(), login: "Ada", resolved: true }, null), as = { authorization: `Bearer ${ada.token}` };
+
+    assert.equal((await post(`${phone}/api/send`, as, { ch: "city", data: ["x"] })).status, 409, "send needs a subscribed stream");
+    const mine = await events(`${phone}/api/events?pipe=city`, as);
+    open.push(mine);
+    assert.equal((await mine.next()).type, "message", "the participant view comes first");
+    assert.equal((await post(`${phone}/api/send`, as, { ch: "city", data: ["x"] })).status, 409, "nobody owns the channel yet");
+
+    const owner = await events(`${new URL("events", api)}?pipe=city`, host);
+    open.push(owner);
+    await owner.next();
+    assert.equal((await events(`${new URL("events", api)}?pipe=city`, host)).status, 409, "one presenter stream owns a channel");
+    assert.equal((await events(`${new URL("events", api)}?pipe=City`, host)).status, 400);
+
+    assert.equal((await post(`${phone}/api/send`, as, { ch: "city", data: ["hello", "again"] })).status, 200);
+    assert.deepEqual(await owner.pipe(), { ch: "city", from: ada.id, data: ["hello", "again"] });
+    for (const bad of [{ ch: "city", data: [] }, { ch: "city", data: [1] }, { ch: "city", data: Array(LIMITS.pipeFrames + 1).fill("x") }]) {
+      assert.equal((await post(`${phone}/api/send`, as, bad)).status, 400);
+    }
+
+    const reply = await post(new URL("pipe", api), host, { ch: "city", messages: [[ada.id, "hi"], ["p999", "lost"], [ada.id, "there"]] });
+    assert.deepEqual(await reply.json(), { sent: 2, gone: ["p999"] });
+    assert.deepEqual(await mine.pipe(), { ch: "city", data: ["hi", "there"] });
+    assert.equal((await post(new URL("pipe", api), {}, { ch: "city", messages: [] })).status, 401, "the presenter token is required");
+
+    mine.close();
+    assert.deepEqual(await owner.pipe(), { ch: "city", from: ada.id, closed: true }, "the owner learns the participant left the channel");
+    const again = await events(`${phone}/api/events?pipe=city`, as);
+    open.push(again);
+    await again.next();
+    owner.close();
+    assert.deepEqual(await again.pipe(), { ch: "city", closed: true }, "participants learn the owner is gone");
+
+    const next = await events(`${new URL("events", api)}?pipe=city`, host);
+    open.push(next);
+    await next.next();
+    preview.room.room.command({ op: "kick", participant: ada.id });
+    assert.deepEqual(await next.pipe(), { ch: "city", from: ada.id, closed: true }, "a kicked participant leaves the channel");
+  } finally {
+    for (const e of open) e.close?.();
+    preview.server.close();
   }
 });
 

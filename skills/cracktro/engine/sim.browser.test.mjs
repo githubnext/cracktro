@@ -15,6 +15,8 @@ const FILES = new Map([
   ["/sim/work-queue.js", file("../sim/work-queue.js")],
   ["/sim/handshake.js", file("../sim/handshake.js")],
   ["/sim/monte-carlo.js", file("../sim/monte-carlo.js")],
+  ["/sim/capacity.js", file("../sim/capacity.js")],
+  ["/sim/sky.js", file("../sim/sky.js")],
 ]);
 const HTML = `<!doctype html><meta charset="utf-8"><div id="cracktro-loader">Loading</div>
 <script>
@@ -40,6 +42,8 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
   const server = createServer((req, res) => {
     const body = FILES.get(String(req.url));
     res.setHeader("Content-Type", body ? "text/javascript" : "text/html");
+    // Workers start only from same-origin files: a blob:, data: or inline worker would be blocked here.
+    if (!body) res.setHeader("Content-Security-Policy", "worker-src 'self'");
     res.end(body ?? HTML);
   });
   await new Promise(done => server.listen(0, "127.0.0.1", () => done(undefined)));

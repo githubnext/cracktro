@@ -120,8 +120,8 @@
     el.append(...children);
     return el;
   };
-  // Fuzzy matching shared by the slide search and the graph viewer's node search (CracktroDeck.fuzzy). Both functions
-  // are self-contained (no outer references) so CracktroGraph can stringify them into its search worker.
+  // Fuzzy matching for the slide search (CracktroDeck.fuzzy). engine/graph.js keeps an identical copy for its node
+  // search worker (graph.test.mjs checks they match); change both together.
   // fuzzyBounds: tightest bounded window [start, end) of `text` holding the characters of `term` in order, or null.
   // The window is at most one and a half times the term, so scattered letters never match.
   function fuzzyBounds(text, term) {

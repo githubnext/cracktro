@@ -29,7 +29,10 @@ let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
-  const world = createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
+  if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
+  const world = options.world ?? createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   if (!doc.getElementById("cracktro-city-css")) doc.head.appendChild(h("style", { id: "cracktro-city-css", textContent: CSS }));
   const label = options.label || `${model.name} repository city`;
@@ -55,11 +58,11 @@ function view(container, input, options = {}) {
     return svg;
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs).
-  const editing = options.editor !== false;
+  const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const editor = editing ? createEditor({
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
-    onChange: e => { sync(model.byId); if (e) options.onWorkflow?.(e, e.workflow); },
+    onChange: e => { sync(); if (e) options.onWorkflow?.(e, e.workflow); },
     onClose: () => schedule(),
   }) : null;
   const map = h("div", { class: "ccity-map" }, canvas, labels,
@@ -514,7 +517,7 @@ function view(container, input, options = {}) {
     }
     drawLabels(b);
     tickTicker(now, still);
-    if (world.version !== seenVersion) sync(model.byId);
+    if (world.version !== seenVersion) sync();
     const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size)) schedule();
   }
@@ -791,7 +794,7 @@ function view(container, input, options = {}) {
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   if (editor) button("+ Workflow", "Build a new agentic workflow", () => {
     const id = world.addWorkflow({}, {});
-    sync(model.byId); select(id, true); editor.open(id);
+    sync(); select(id, true); editor.open(id);
     options.onWorkflow?.(model.byId.get(id), model.byId.get(id).workflow);
   });
   const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
@@ -903,14 +906,14 @@ function view(container, input, options = {}) {
   resize(); Object.assign(camera, fitCamera()); pause(paused);
 
   function update(state) {
-    const before = model.byId;
     world.update(state);
-    return sync(before);
+    return sync();
   }
-  // Applies the world's current model: after update(), and whenever the simulation itself edits the city
-  // (workflow safe outputs create issues and pull requests, the editor changes a workflow).
-  function sync(before) {
+  // Redraws after the world's model changed: on update(), or when a client replica merges server state.
+  function sync() {
     seenVersion = world.version;
+    if (world.model === model || destroyed) return api;
+    const before = model.byId;
     model = world.model; plan = world.plan;
     for (const id of [...born.keys()]) if (!model.byId.has(id)) born.delete(id);
     for (const e of model.entities) {
@@ -923,6 +926,7 @@ function view(container, input, options = {}) {
     rebuildRoutes(); staticDirty = true; refreshHud(); editor?.refresh(); schedule();
     return api;
   }
+  const unsync = world.on("model:changed", sync);
   const api = {
     el: host,
     get model() { return model; },
@@ -959,7 +963,7 @@ function view(container, input, options = {}) {
     cancel() { active = false; hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
-      editor?.close(); fullscreen(false); destroyed = true; observer.disconnect(); themeObserver.disconnect();
+      editor?.close(); fullscreen(false); destroyed = true; unsync(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
     },

@@ -98,4 +98,24 @@ function defineMap(input = {}) {
 
 const DEFAULT_MAP = defineMap({});
 
-module.exports = { defineMap, DEFAULT_MAP, TERRAIN, LEGEND };
+/** The JSON input that defineMap() turns back into an equivalent map: how servers ship their map to clients. */
+function mapInput(map) {
+  map = defineMap(map);
+  const out = { zones: { ...map.zones }, districts: { ...map.districts }, ring: map.ring };
+  if (!map.extent) return out;
+  const char = Object.fromEntries(Object.entries(LEGEND).map(([ch, tile]) => [tile, ch]));
+  const pins = {}, grid = [];
+  for (let bz = map.extent.minBz; bz <= map.extent.maxBz; bz++) {
+    let row = "";
+    for (let bx = map.extent.minBx; bx <= map.extent.maxBx; bx++) {
+      const key = keyOf(bx, bz), refs = map.pinned.get(key);
+      if (bx === 0 && bz === 0) row += "H";
+      else if (refs) { const ch = String.fromCodePoint(0x100 + Object.keys(pins).length); pins[ch] = refs.slice(); row += ch; }
+      else row += char[map.zoned.get(key) || map.terrain.get(key) || "open"];
+    }
+    grid.push(row);
+  }
+  return { ...out, grid, pins };
+}
+
+module.exports = { defineMap, mapInput, DEFAULT_MAP, TERRAIN, LEGEND };
