@@ -329,6 +329,26 @@ test("preview captures the City host at startup for live links and the browser p
   await assert.rejects(startPreview({ cwd, env: { GITHUB_SERVER_URL: "https://git.example.org/path" } }), /HTTP\(S\) origin/);
 });
 
+test("cloud tasks are an explicit presenter capability, never a participant or ordinary write capability", async t => {
+  assert.throws(() => parseCLI(["--city-tasks"]), /requires --room/);
+  assert.throws(() => parseCLI(["--room", "--city-tasks", "--city-write"]), /single player/);
+  const options = parseCLI(["--room", "--room-host", "127.0.0.1", "--room-port", "0", "--city-tasks", "--city-repo", "octo/city"]);
+  options.city.run = async args => args[0] === "api" ? "octocat" : args[0] === "repo" ? '{"nameWithOwner":"octo/city"}' : "[]";
+  const { url, room, presenter } = await preview(t, { ...options, cwd: fixture(t) });
+  const params = new URLSearchParams(new URL(presenter).hash.slice(1));
+  assert.equal(params.get("room"), room.room.hostToken);
+  assert.equal(params.has("city"), false);
+  const base = new URL("/.cracktro/city/api/", url);
+  const headers = { authorization: `Bearer ${params.get("room")}`, "content-type": "application/json" };
+  const state = await (await fetch(`${base}state`, { headers })).json();
+  assert.deepEqual(state.tasks, []);
+  assert.equal(state.mode, "read");
+  const post = { method: "POST", headers, body: "{}" };
+  assert.equal((await fetch(`${base}action`, post)).status, 403);
+  assert.equal((await fetch(`${base}task`, { ...post, headers: { ...headers, authorization: "Bearer participant" } })).status, 401);
+  assert.equal((await fetch(`${base}task`, { ...post, headers: { ...headers, origin: "https://example.com" } })).status, 403);
+});
+
 test("the for-real city API rides the loopback preview behind the token in the printed URL", async t => {
   const cwd = fixture(t);
   const run = async args => {
