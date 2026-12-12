@@ -231,6 +231,24 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     })()`);
     assert.deepEqual(networked, { before: 2, after: 3, seen: true, moved: true, game: "stroll", script: ["patrol", "attendee"], listed: true, early: "CANCELLED", refused: ["INVALID_ARGUMENT", "INVALID_ARGUMENT", "INVALID_ARGUMENT"],
       inline: "refused", fileGame: "standup", said: "1 open pull request" });
+
+    // The crafting table: a workflow always has its prompt block, and a trigger dropped on a tool puts the tool on the cursor.
+    const crafted = await evaluate(`(() => {
+      demoViewer.editWorkflow("aw-docs");
+      const ed = demoViewer.el.querySelector(".ccity-wf"), panel = () => ed.querySelector(".ccity-wf-panel:not([hidden])");
+      const click = (t, shiftKey = false) => t.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey, detail: 1 }));
+      const grid = () => [...panel().querySelectorAll(".ccity-wf-grid button")].map(b => b.dataset.block || null);
+      const out = { prompt: grid().includes("in:prompt"), book: !panel().querySelector(".ccity-wf-book").hidden };
+      click(panel().querySelector('.ccity-wf-grid [data-block="in:prompt"]'), true);
+      out.kept = grid().includes("in:prompt");
+      click(panel().querySelector('[data-inv="on:issues"]'));
+      click(panel().querySelector('.ccity-wf-grid [data-block="do:edit"]'));
+      const wf = demoViewer.model.byId.get("aw-docs").workflow;
+      Object.assign(out, { on: wf.on, tools: wf.tools, holding: ed.classList.contains("ccity-wf-holding"), cursor: !!ed.querySelector('.ccity-wf-cursor .ccity-wf-item') });
+      ed.querySelector('[data-act="close"]').click();
+      return out;
+    })()`);
+    assert.deepEqual(crafted, { prompt: true, book: true, kept: true, on: "issues", tools: ["cache-memory"], holding: true, cursor: true });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();

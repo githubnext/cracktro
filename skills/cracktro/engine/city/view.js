@@ -903,10 +903,11 @@ function view(container, input, options = {}) {
   on(host, "keydown", e => {
     e.stopPropagation();
     if (editor && editor.id && editor.el.contains(e.target)) {
-      // Inside the editor only Escape and Tab are handled, so typing a prompt never drives the camera.
-      if (e.key === "Escape") { e.preventDefault(); editor.close(); }
+      // Inside the editor only Escape and Tab are handled here, so typing a prompt never drives the camera.
+      // Escape first drops a block held on the cursor, then closes the dialog.
+      if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,summary")].filter(el => el.offsetParent !== null);
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
