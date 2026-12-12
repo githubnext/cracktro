@@ -1,10 +1,10 @@
 // Live room server for serve.mjs --room: participants join from their phones on a second listener, and the deck
 // reads and drives the room through a token-protected API on the loopback preview server. See room.md.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { networkInterfaces } from "node:os";
+import { CSS, HTML, JS } from "./phone/page.mjs";
 import { encodeQR, qrPath } from "./qr.mjs";
 
 export const LIMITS = Object.freeze({
@@ -23,11 +23,12 @@ const POLL_ID = /^[A-Za-z0-9_.-]{1,64}$/;
 export const CODE = Object.freeze({ alphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", length: 6, guesses: 100, rotations: 10 });
 const FLUSH_MS = 100, HEARTBEAT_MS = 20_000;
 
-const STATIC = {
-  "/": ["phone.html", "text/html; charset=utf-8"],
-  "/phone.js": ["phone.js", "text/javascript; charset=utf-8"],
-  "/phone.css": ["phone.css", "text/css; charset=utf-8"],
-};
+// The phone page, held in memory: the room server never reads or writes files.
+const STATIC = new Map([
+  ["/", [Buffer.from(HTML), "text/html; charset=utf-8"]],
+  ["/phone.js", [Buffer.from(JS), "text/javascript; charset=utf-8"]],
+  ["/phone.css", [Buffer.from(CSS), "text/css; charset=utf-8"]],
+]);
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; " +
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
@@ -258,17 +259,25 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
         current = null;
         changed();
       }
-    } else if (op === "rotate") {
-      joinKey = secret(16);
-      joinCode = makeCode();
-      misses = autoRotations = 0;
-      joinInfo = null;
-      changed();
-    } else if (op === "kick") {
+    } else if (op === "rotate") renew();
+    else if (op === "kick") {
       const who = participants.get(input.participant);
-      if (who) removeParticipant(who);
+      // The kicked phone still holds the join key, so renew the key and code to keep it from joining again.
+      if (who) {
+        removeParticipant(who);
+        renew();
+      }
     } else throw fail(400, "op must be poll, open, close, clear, rotate or kick");
     return presenterView();
+  }
+
+  /** Issues a new join key and code (the old ones stop working) and resets the wrong-guess budget. */
+  function renew() {
+    joinKey = secret(16);
+    joinCode = makeCode();
+    misses = autoRotations = 0;
+    joinInfo = null;
+    changed();
   }
 
   /** Checks a typed join code against the room-wide wrong-guess budget (see CODE). */
@@ -366,17 +375,18 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
   }
 
   /**
-   * Handles every request on the participant listener. `files` maps STATIC paths to Buffers; `origin(req)` lists allowed
+   * Handles every request on the participant listener. `origin(req)` lists allowed
    * Origins; `client` keys the per-address join limit (null: the shared tunnel address, global limit only).
    */
-  async function participant(req, res, files, origin, client = req.socket.remoteAddress) {
+  async function participant(req, res, origin, client = req.socket.remoteAddress) {
     headers(res);
     try {
       const path = (req.url || "").split("?")[0];
       if (req.method === "GET" || req.method === "HEAD") {
-        if (STATIC[path]) {
-          const data = files[path];
-          res.writeHead(200, { "Content-Type": STATIC[path][1], "Content-Length": data.length });
+        const asset = STATIC.get(path);
+        if (asset) {
+          const [data, type] = asset;
+          res.writeHead(200, { "Content-Type": type, "Content-Length": data.length });
           return res.end(req.method === "HEAD" ? undefined : data);
         }
         if (path === "/api/events" && req.method === "GET") {
@@ -497,15 +507,14 @@ export function parseRoomURL(value) {
 }
 
 /**
- * Starts the participant listener.
- * @param {{ host?: string, port?: number, url?: string, cert?: string, key?: string, max?: number }} options
+ * Starts the participant listener. `tls` holds the PEM certificate and key contents (serve.mjs reads the
+ * --room-cert/--room-key files); the room server itself never touches the file system.
+ * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number }} options
  */
-export async function startRoom({ host = "0.0.0.0", port = 4330, url, cert, key, max = 500 } = {}) {
+export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--room-port must be an integer from 0 to 65535");
-  if (Boolean(cert) !== Boolean(key)) throw new Error("--room-cert and --room-key must be used together");
+  if (tls && !(tls.cert && tls.key)) throw new Error("--room-cert and --room-key must be used together");
   const publicURL = url === undefined ? undefined : parseRoomURL(url);
-  const tls = cert ? { cert: readFileSync(cert), key: readFileSync(key) } : null;
-  const files = Object.fromEntries(Object.entries(STATIC).map(([path, [file]]) => [path, readFileSync(new URL(`phone/${file}`, import.meta.url))]));
   const options = { maxHeaderSize: 8192, requestTimeout: 15_000, headersTimeout: 10_000, keepAliveTimeout: 5_000 };
   let hosts = new Set(), room;
   const scheme = tls ? "https" : "http";
@@ -520,9 +529,9 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, cert, key,
     // A tunnel (cloudflared, devtunnel) connects from loopback for every phone, so its address keys no per-address limit.
     const remote = req.socket.remoteAddress || "";
     const tunneled = publicURL && reqHost === publicURL.host && /^(127\.|::1$|::ffff:127\.)/.test(remote);
-    room.participant(req, res, files, origin, tunneled ? null : remote);
+    room.participant(req, res, origin, tunneled ? null : remote);
   };
-  const server = tls ? createHttpsServer({ ...options, ...tls }, handler) : createHttpServer(options, handler);
+  const server = tls ? createHttpsServer({ ...options, cert: tls.cert, key: tls.key }, handler) : createHttpServer(options, handler);
   server.maxHeadersCount = 64;
   server.maxRequestsPerSocket = 1000;
   await new Promise((resolve, reject) => {

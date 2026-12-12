@@ -1,7 +1,8 @@
 // Join rate limits on the participant listener (one address gets a small burst, while a --room-url tunnel, where every
 // phone arrives from loopback, falls back to the room-wide limit only), the typed join code and its wrong-guess budget,
-// and the preview's token-free room status.
+// the preview's token-free room status, kicking, and the room server's lack of file-system access.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { request } from "node:http";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -98,5 +99,54 @@ test("the preview's room status needs no token and carries no secrets", async ()
     assert.equal((await fetch(new URL("status", api), { method: "POST" })).status, 401);
   } finally {
     preview.server.close();
+  }
+});
+
+test("kicking a participant renews the join key and code so the kicked phone cannot join again", () => {
+  let t = 0;
+  const room = createRoom({ join: "http://192.0.2.1:4330/", now: () => (t += 60_000) });
+  try {
+    const key = room.joinKey(), code = room.joinCode();
+    const rogue = room.join({ key, nick: "Rogue" }, null);
+    room.join({ code, nick: "Ada" }, null);
+    room.command({ op: "kick", participant: rogue.id });
+    assert.deepEqual(room.state().participants.map(p => p.nick), ["Ada"], "others stay in");
+    fail403(() => room.join({ key, nick: "Rogue" }, null), /link is not valid/);
+    fail403(() => room.join({ code, nick: "Rogue" }, null), /not valid/);
+    assert.equal(room.join({ key: room.joinKey(), nick: "Bob" }, null).nick, "Bob", "the new QR link joins");
+  } finally {
+    room.close();
+  }
+});
+
+test("the room server and everything it imports never touch the file system", async () => {
+  const seen = new Set(), queue = [new URL("./server.mjs", import.meta.url)];
+  while (queue.length) {
+    const url = queue.pop();
+    if (seen.has(url.href)) continue;
+    seen.add(url.href);
+    const source = readFileSync(url, "utf8");
+    assert.doesNotMatch(source, /\bimport\s*\(|\brequire\s*\(|process\.binding|createRequire/, `${url.pathname} loads modules dynamically`);
+    for (const [, spec] of source.matchAll(/^\s*(?:import|export)\b[^"'`;]*?from\s*["']([^"']+)["']/gm)) {
+      assert.doesNotMatch(spec, /^(node:)?fs(\/|$)/, `${url.pathname} imports ${spec}`);
+      if (spec.startsWith(".")) queue.push(new URL(spec, url));
+      else assert.match(spec, /^node:(crypto|http|https|os)$/, `${url.pathname} imports ${spec}`);
+    }
+  }
+  assert.ok(seen.size >= 3, "server.mjs, qr.mjs and phone/page.mjs are checked");
+
+  const live = await startRoom({ host: "127.0.0.1", port: 0 });
+  try {
+    const base = `http://localhost:${live.server.address().port}`;
+    const page = await fetch(`${base}/`);
+    assert.match(page.headers.get("content-type"), /^text\/html/);
+    assert.match(await page.text(), /<script src="\/phone\.js"><\/script>/);
+    const script = await (await fetch(`${base}/phone.js`)).text();
+    assert.doesNotThrow(() => new Function(script), "the phone script parses");
+    assert.match(script, /^"use strict";\n\(function phone\(\)/);
+    assert.equal((await fetch(`${base}/phone.css`)).status, 200);
+    assert.equal((await fetch(`${base}/server.mjs`)).status, 404);
+  } finally {
+    live.server.close();
   }
 });

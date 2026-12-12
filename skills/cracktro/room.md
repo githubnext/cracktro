@@ -115,7 +115,7 @@ Commands are idempotent, so both windows can send the same one:
 | `poll` | `poll: { id, question, kind, choices, correct, seconds, lock }` | Make this poll current (registering it once). `kind` is `yesno` or `choice` (2-6 choices); `correct` is a choice index for quizzes; `seconds` (1-3600) sets a timer |
 | `open` / `close` / `clear` | `id` | Open voting, close it, or stop showing the poll; ignored unless `id` is the current poll |
 | `rotate` | | Issue a new join key and code, and resume typed codes if they were paused |
-| `kick` | `participant` | Remove a participant |
+| `kick` | `participant` | Remove a participant and issue a new join key and code, so the removed phone can't join again |
 
 ## Security model
 
@@ -123,6 +123,12 @@ Commands are idempotent, so both windows can send the same one:
   preview server (`127.0.0.1`). Phones reach only the participant listener,
   which serves the phone page and `/api/join`, `/api/vote`, `/api/leave` and
   `/api/events`, never deck files.
+- **No file access.** The room server (`room/server.mjs` and its imports)
+  never reads or writes files. The phone page is built into
+  `room/phone/page.mjs` and served from memory, and all room state lives in
+  memory and ends with the process. The only file read is the
+  `--room-cert`/`--room-key` key pair, which `serve.mjs` loads once at
+  startup and passes to the room as PEM contents.
 - **Presenter token.** It is a 256-bit random bearer token and travels only in
   the URL fragment and the `Authorization` header. Comparisons are
   constant-time. Presenter requests also need a same-origin `Origin` and a
@@ -144,9 +150,13 @@ Commands are idempotent, so both windows can send the same one:
   chance of about 1 in 2 million. The per-address and room-wide join limits
   also apply. The tradeoff: someone can spend the budget on purpose to pause
   typed joins, but scanning still works and **New join code** resumes them.
-  A code grants only participant rights, never presenter rights, and the
-  presenter can kick anyone. **New join code** revokes both the key and the
-  code.
+  A code grants only participant rights, never presenter rights.
+- **Removing a rogue participant.** Kicking someone ends their session and
+  issues a new join key and code. The kicked phone still holds the old key,
+  so it can't join again; people already in the room stay in, and new
+  arrivals use the QR code and code now on screen. **New join code** does the
+  same without removing anyone, for example after a photo of the QR code
+  leaks.
 - **Room status.** `GET /.cracktro/room/api/status` on the loopback preview
   needs no token and returns only `{ room: true, count }`, so deck windows
   without the token can show the pill. It has the same `Host` and `Origin`
@@ -192,4 +202,6 @@ The browser test serves `room/examples/` with `--room` and checks:
 
 `room.test.mjs` also checks code normalization, the wrong-guess budget
 (automatic rotation, the pause and resuming on **New join code**) and the
-token-free status endpoint.
+token-free status endpoint. It also checks that a kicked phone can't join
+again, and that `room/server.mjs` and everything it imports never touch the
+file system.

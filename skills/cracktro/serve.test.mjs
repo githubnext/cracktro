@@ -25,6 +25,7 @@ test("server CLI accepts one positional directory as --dir and rejects ambiguous
   assert.throws(() => parseCLI(["one", "two"]), /at most; use --dir/);
   assert.throws(() => parseCLI(["public/talk", "--dir", "other"]), /both positionally and with --dir/);
   assert.throws(() => parseCLI(["--serve", "public"]), /requires --dir or a positional/);
+  assert.throws(() => parseCLI(["--room", "--room-cert", "c.pem"]), /--room-cert and --room-key must be used together/);
 });
 
 function fixture(t, deck = "public/talk", serve = "public") {

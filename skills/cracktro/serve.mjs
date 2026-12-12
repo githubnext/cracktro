@@ -64,6 +64,7 @@ export function parseCLI(args) {
   if (values.serve !== undefined && dir === undefined) throw new Error("--serve requires --dir or a positional deck directory.");
   const roomFlags = Object.keys(values).filter(k => k.startsWith("room-"));
   if (roomFlags.length && !values.room) throw new Error(`--${roomFlags[0]} requires --room`);
+  if ((values["room-cert"] === undefined) !== (values["room-key"] === undefined)) throw new Error("--room-cert and --room-key must be used together");
   const room = values.room ? {
     host: values["room-host"] ?? "0.0.0.0",
     port: values["room-port"] === undefined ? 4330 : Number(values["room-port"]),
@@ -75,7 +76,8 @@ export function parseCLI(args) {
 }
 
 // Unlike the build layout loader, preview also supports deck === serve (a deck at /).
-// With `room` (options for room/server.mjs startRoom), also starts the participant listener and serves the presenter
+// With `room` (options for room/server.mjs startRoom, with `cert`/`key` as PEM file paths that are read here once),
+// also starts the participant listener and serves the presenter
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
 export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
@@ -185,7 +187,11 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   log("listening on 127.0.0.1:%d (requested %d), allowed hosts %s", bound, port, [...hosts].join(" "));
   if (!roomOptions) return { server, url, root };
   try {
-    live = await startRoom(roomOptions);
+    const { cert, key, ...rest } = roomOptions;
+    if (Boolean(cert) !== Boolean(key)) throw new Error("--room-cert and --room-key must be used together");
+    // The room server never touches the file system, so the TLS key pair is loaded here, once, before it starts.
+    const tls = cert ? { cert: await readFile(resolve(cwd, cert)), key: await readFile(resolve(cwd, key)) } : null;
+    live = await startRoom({ ...rest, tls });
   } catch (error) {
     server.close();
     throw error;
