@@ -13,13 +13,19 @@ let forms = 0;
 
 /**
  * Creates the permit form. env: { h, octicon, world, links (false hides the GitHub link), onFile(id, issue),
- * onEdit(id, issue, changed), onOpen(), onClose() }. Returns { el, open(target, lot), edit(id), close(), refresh(),
- * isOpen, editing }. Editing needs world.editIssue.
+ * onEdit(id, issue, changed), onOpen(), onClose(), assignees, labels, submit }. Returns { el, open(target, lot),
+ * edit(id), close(), refresh(), isOpen, editing }. Editing needs world.editIssue or submit. assignees ([[id, name]])
+ * replaces the assignee chips. labels() returns the label stickers to offer instead of the default ones, as
+ * [{ name, color }], such as a real repository's labels; a new permit drops suggested labels that are not among them. submit(kind, id, issue) ("file" or "edit") saves somewhere else than the world, such as GitHub
+ * in a live city (see real.js): it returns a promise of { id, changed } once the world shows the result, null when
+ * the player called it off, or rejects with the reason to show.
  */
 function createIssueForm(env) {
   const { h, octicon, world } = env;
   const n = ++forms;
-  let draft = suggestIssue(null), lot = null, returnFocus = null, error = "", editing = null;
+  let draft = suggestIssue(null), lot = null, returnFocus = null, error = "", editing = null, busy = false;
+  const choices = env.assignees || ASSIGNEES;
+  const offered = () => env.labels ? env.labels() : Object.entries(LABELS).map(([name, color]) => ({ name, color }));
   const heading = h("h2", { id: `ccity-is-title-${n}` }, "File an issue");
   const about = h("p", { class: "ccity-is-about" });
   const close = h("button", { type: "button", class: "ccity-wf-x", title: "Cancel (Escape)", "aria-label": "Cancel the issue (Escape)" }, octicon("x", "currentColor"));
@@ -60,13 +66,15 @@ function createIssueForm(env) {
     submit.replaceChildren(...(issue ? [octicon("pencil", "currentColor"), "Save issue"] : [octicon("issue-opened", "currentColor"), "File issue"]));
     stateField.hidden = !issue;
     if (issue) states.replaceChildren(...[["open", "Open"], ["closed", "Closed"]].map(([id, text]) => chip(text, draft.state === id, "", () => { draft.state = id; })));
-    const labels = [...new Set([...Object.keys(LABELS), ...draft.labels])];
-    stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), LABELS[l] || "", () => {
+    const colors = new Map(offered().map(l => [l.name, l.color]));
+    const labels = [...new Set([...colors.keys(), ...draft.labels])];
+    stickers.replaceChildren(...labels.map(l => chip(l, draft.labels.includes(l), colors.get(l) || "", () => {
       draft.labels = draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l];
     })));
-    const who = ASSIGNEES.some(([id]) => id === draft.assignee) ? ASSIGNEES : [...ASSIGNEES, [draft.assignee, ENGINE_NAMES[draft.assignee] || draft.assignee]];
+    const who = choices.some(([id]) => id === draft.assignee) ? choices : [...choices, [draft.assignee, ENGINE_NAMES[draft.assignee] || draft.assignee]];
     people.replaceChildren(...who.map(([id, text]) => chip(text, draft.assignee === id, "", () => { draft.assignee = id; })));
-    status.textContent = error;
+    status.textContent = busy ? "Saving on GitHub\u2026" : error;
+    submit.disabled = busy;
     const url = env.links === false ? "" : issue ? issue.url : newIssueUrl(model, { ...draft, title: title.value.trim() });
     github.hidden = !url;
     if (url) github.href = url;
@@ -76,22 +84,39 @@ function createIssueForm(env) {
   title.addEventListener("input", () => { error = ""; render(); });
   close.addEventListener("click", () => api.close());
   cancel.addEventListener("click", () => api.close());
+  const reason = err => {
+    const text = String(err?.message || err).replace(/^CracktroCity: ((fileIssue|editIssue): )?/, "");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  function done(id, changed) {
+    const saved = world.model.byId.get(id);
+    if (changed) { api.close(); if (changed.length) env.onEdit?.(id, saved, changed); return; }
+    api.close(false);
+    env.onFile?.(id, saved);
+  }
   form.addEventListener("submit", e => {
     e.preventDefault();
+    if (busy) return;
     const issue = { title: title.value, labels: draft.labels, assignee: draft.assignee, about: draft.about };
+    if (env.submit) {
+      const id = editing;
+      busy = true; error = ""; render();
+      Promise.resolve().then(() => env.submit(id ? "edit" : "file", id, id ? { ...issue, state: draft.state } : issue)).then(result => {
+        busy = false;
+        if (!result) { render(); return; }
+        done(result.id || id, id ? result.changed || [] : null);
+      }, err => { busy = false; error = reason(err); render(); title.focus(); });
+      return;
+    }
     let id = editing, changed = null;
     try {
       if (id) changed = world.editIssue(id, { ...issue, state: draft.state }, "You");
       else id = world.fileIssue(issue, "You", lot ? { lot } : undefined);
     } catch (err) {
-      error = String(err.message).replace(/^CracktroCity: ((fileIssue|editIssue): )?/, "");
-      error = error.charAt(0).toUpperCase() + error.slice(1);
+      error = reason(err);
       render(); title.focus(); return;
     }
-    const saved = world.model.byId.get(id);
-    if (changed) { api.close(); if (changed.length) env.onEdit?.(id, saved, changed); return; }
-    api.close(false);
-    env.onFile?.(id, saved);
+    done(id, changed);
   });
 
   const api = {
@@ -102,18 +127,20 @@ function createIssueForm(env) {
     /** Opens the permit prefilled for target (an entity, a person or null), to stake the plot on lot (see lotAt) or null. */
     open(target, at = null) {
       editing = null;
-      return show(suggestIssue(target || null), at, target || null);
+      const next = suggestIssue(target || null);
+      if (env.labels) { const names = new Set(offered().map(l => l.name)); next.labels = next.labels.filter(l => names.has(l)); }
+      return show(next, at, target || null);
     },
     /** Opens the permit to edit the issue id; returns false when it is not an issue or the world cannot edit issues. */
     edit(id) {
       const issue = world.model.byId.get(String(id));
-      if (issue?.kind !== "issue" || typeof world.editIssue !== "function") return false;
+      if (issue?.kind !== "issue" || (typeof world.editIssue !== "function" && !env.submit)) return false;
       editing = issue.id;
       return show({ title: issue.label, labels: issue.labels, assignee: issue.assignee || "", about: aboutOf(world.model, issue.id), state: issue.state }, null, issue);
     },
     close(restore = true) {
       if (el.hidden) return;
-      el.hidden = true;
+      el.hidden = true; busy = false;
       if (restore && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null; env.onClose?.();
     },

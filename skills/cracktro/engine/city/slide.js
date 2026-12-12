@@ -4,13 +4,18 @@
 const { fail } = require("./util.js");
 const { view, ui } = require("./view.js");
 const { definePlaylist, play: replayHistory } = require("./playlist.js");
+const { live: connectLive } = require("./real.js");
 
 function slide(options) {
-  if (!options?.id || [options.data, options.world, options.playlist].filter(v => v != null).length !== 1) fail("slide requires id and one of data, world or playlist");
+  // live: true follows the real repository when the deck was opened from the URL serve.mjs printed for --city-read or
+  // --city-write, and falls back to data, world or playlist otherwise; a for-real client (CracktroCity.live()) needs none.
+  const liveClient = options?.live === true ? connectLive() : options?.live || null;
+  const sources = [options?.data, options?.world, options?.playlist].filter(v => v != null).length;
+  if (!options?.id || sources > 1 || (!sources && !(options.live && typeof options.live === "object"))) fail("slide requires id and one of data, world or playlist (or a live client)");
   if (options.playlist != null && typeof options.playlist !== "string" && typeof options.playlist !== "object") fail("slide playlist must be a playlist or the URL of a playlist JSON file");
   const { h } = ui();
   const el = h(options.embed ? "div" : "section", { class: options.embed ? "ccity-embed" : "slide ccity-slide", style: "position:relative;width:100%;height:100%;" });
-  let viewer = null, player = null, loading = null, failed = null, destroyed = false;
+  let viewer = null, player = null, loading = null, failed = null, destroyed = false, waiting = null, note = null;
   // backdrop: while the slide is active the city moves to a fixed, window-sized layer just before the deck's stage
   // (above its animated background), so it fills the window behind the slide's own content. The stage and slide let
   // pointer events through to it, and leaving puts it back, so overviews, print and thumbnails keep the in-slide copy.
@@ -56,8 +61,8 @@ function slide(options) {
     playing = true; conceal();
   };
   for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, play, { capture: true, passive: true });
-  const mount = data => {
-    viewer = view(el, data, { ...options, playlist: undefined, replay: undefined, screen: false, label: options.title,
+  const mount = (data, client) => {
+    viewer = view(el, client ? null : data, { ...options, live: client || undefined, world: client ? undefined : options.world, playlist: undefined, replay: undefined, screen: false, label: options.title,
       onEditor: open => { crafting(open); options.onEditor?.(open); } });
     if (options.screen) viewer.fullscreen(true);
   };
@@ -79,6 +84,19 @@ function slide(options) {
         el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, `City history unavailable: ${e.message}`));
       });
   };
+  // Live: mounts once the serve process has loaded the repository, showing why while it cannot.
+  const goLive = () => {
+    if (liveClient.data) return mount(null, liveClient);
+    note ||= el.appendChild(h("p", { class: "ccity-error", role: "status", style: "margin:auto;padding:24px;text-align:center;" }, "Loading the repository from GitHub\u2026"));
+    waiting ||= liveClient.on(() => {
+      if (liveClient.error && !liveClient.data) note.textContent = `GitHub unavailable: ${liveClient.error}`;
+      if (!liveClient.data || viewer || destroyed) return;
+      waiting(); waiting = null; note.remove(); note = null;
+      mount(null, liveClient);
+      if (!active) viewer.cancel();
+    });
+    liveClient.start();
+  };
   return {
     id: options.id, group: options.group || "city", el, notes: options.notes, reading: options.reading,
     get viewer() { return viewer; },
@@ -87,6 +105,8 @@ function slide(options) {
     get error() { return failed; },
     get backdrop() { return !!layer; },
     get playing() { return playing; },
+    /** The for-real client the slide follows, or null when it shows data, a world or a playlist. */
+    get live() { return liveClient; },
     enter() {
       active = true;
       const moved = toBackdrop();
@@ -94,11 +114,12 @@ function slide(options) {
         viewer.resume(); if (moved) viewer.fit();
         if (options.screen) viewer.fullscreen(true);
         if (player && options.replay?.autoplay !== false) player.play();
-      } else if (options.playlist != null) load();
+      } else if (liveClient) goLive();
+      else if (options.playlist != null) load();
       else mount(typeof options.data === "function" ? options.data() : options.data ?? null);
     },
-    leave() { player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
-    destroy() { player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
+    leave() { if (!viewer) liveClient?.stop(); player?.pause(); viewer?.closeEditor(); viewer?.fullscreen(false); viewer?.cancel(); active = playing = editing = false; conceal(); fromBackdrop(); },
+    destroy() { waiting?.(); waiting = null; liveClient?.stop(); player?.cancel(); player = null; viewer?.destroy(); viewer = null; destroyed = true; active = playing = editing = false; conceal(); fromBackdrop(); },
   };
 }
 

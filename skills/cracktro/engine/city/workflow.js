@@ -127,7 +127,11 @@ function toState(model) {
  * until then it blocks the building and its Value waits. Developers (the developer script) approve, rework, merge and
  * build floors through review(), repair(), merge(), markReady() and build(). Actions runs run their GitHub Actions
  * workflows (see actions.js) through setActions(), dispatchRun() and runStatus().
- * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom }.
+ * host: { model, plan, time, update(state), emit(type, detail), on(type, fn), want(id, lot), economy, quality, random, actionsRandom, live }.
+ * A live host (a city showing a real repository, see real.js) simulates nothing: workflows never fire, assigned
+ * issues summon no coding agent, developers cannot review, merge or build, and file, edit, dispatch, run dispatch and
+ * workflow edits throw, because those changes happen on GitHub and arrive with the next poll. runStatus() reports the
+ * real run: its GitHub state and whether its real workflow has the workflow_dispatch trigger, with no simulated jobs.
  */
 function createRunner(host) {
   const economy = host.economy || createEconomy(host, null);
@@ -147,7 +151,9 @@ function createRunner(host) {
     host.emit("workflow:triggered", { id: agent.id, trigger: manual ? "workflow_dispatch" : agent.workflow.on, target: target || "" });
     return true;
   }
+  const live = !!host.live;
   const fire = (on, target, detail = {}) => {
+    if (live) return;
     for (const a of agents()) {
       if (a.workflow.on !== on || createdBy.get(target) === a.id || detail.agent === a.id) continue;
       trigger(a, target, detail.depth ?? 0);
@@ -281,6 +287,7 @@ function createRunner(host) {
   }
 
   function tick() {
+    if (live) return;
     const now = host.time;
     actions.tick();
     for (const id of [...runs.keys()]) if (host.model.byId.get(id)?.kind !== "agent") { runs.delete(id); economy.forget(id); }
@@ -447,6 +454,7 @@ function createRunner(host) {
   // (code), builds it and leaves. One agent per open issue; issues assigned in the initial data summon none.
   const agentOf = issueId => host.model.people.find(p => p.script === CODER && p.visits[0] === issueId);
   function summon(issueId) {
+    if (live) return "";
     const issue = host.model.byId.get(issueId);
     if (issue?.kind !== "issue" || issue.state !== "open" || !ENGINES.includes(issue.assignee) || agentOf(issue.id)) return "";
     if (host.model.people.length >= MAX_PEOPLE) return "";
@@ -559,6 +567,20 @@ function createRunner(host) {
     });
     host.emit("issue:edited", { id: issue.id, changed, ...next, by });
     return changed;
+  }
+  if (live) {
+    const real = name => () => fail(`${name}: a live city changes on GitHub, not in the simulation`);
+    const no = () => false, none = () => "";
+    // Nothing is ever dispatched here, so the status is the real run's: its GitHub state, and only its real triggers decide
+    // whether it can be dispatched (GitHub queues a dispatch behind a running one).
+    const runStatus = id => {
+      const s = actions.status(id);
+      if (!s) return null;
+      const reason = s.reason === "trigger" ? "trigger" : "";
+      return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
+    };
+    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
+      file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, merge: no, markReady: no, build: none, code: none, leave, summon, SHODDY };
   }
   return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, merge, markReady, build, code, leave, summon, SHODDY };
 }
